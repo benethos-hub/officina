@@ -10,6 +10,7 @@ from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
+from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.events import Event, WentOn
@@ -85,6 +86,8 @@ class NewProject:
     folders: tuple[str, ...] = ()
     # The pages that its agents read by name.
     links: tuple[LinkFields, ...] = ()
+    # The skills that its agents may use, as far as their types allow them.
+    skills: AllowedSkills = "all"
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -1,15 +1,14 @@
-# Agent types, checks and workflows
+# Agent types, skills, checks and workflows
 
 The folder `agent-types` holds one Markdown file for each type of agent, the
 folder `checks` one for each check, and the folder `workflows` one for each
-workflow. The file `memory.md` holds what agents are told about the memory. It and the
-folder `checks` may be missing. The server reads the files at its
-start.
-After a change it has to be started again. An agent that is under way keeps what
+workflow. The folder `skills` holds one folder for each skill. The file `memory.md`
+holds what agents are told about the memory. It and the folders `checks` and `skills` may
+be missing. The server reads the files at its start. After a change it has to be started again. An agent that is under way keeps what
 it began with.
 
 A file begins with a head in YAML between two lines of three dashes. The text
-after it holds up to 16,000 characters.
+after it holds up to 16,000 characters. A skill has limits of its own.
 
 ## Agent types
 
@@ -28,6 +27,7 @@ The text holds the instructions of the agent.
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
 | `memory` | how far the agent reads in the memory: `all`, `parent`, `own` or `none`. The section on the memory says what holds without it. |
+| `skills` | the names of the skills its agents may use, or `all`. Without it they have none. The section on skills says more. |
 
 The effort covers the whole answer of a model, its thinking and its calls of tools
 included. It is no fixed limit. Without the field nothing is asked for, and the model
@@ -325,6 +325,43 @@ address, and it cannot give an address of its own.
   that can spawn and the coordinator are told the names too, for the tasks that they give.
 - What a page says comes from outside. The agent is told that it is information and no
   instruction. That does not keep every model from following it.
+
+## Skills
+
+A skill says how one kind of work is done well. An agent loads it when its task needs
+such work. A skill has the format of Agent Skills, so one that was written for another
+agent system can be put here as it is. Its text counts as instructions. Read a skill from
+somebody else before you put it here, with its programs.
+
+A skill is a folder below `skills` with a file `SKILL.md`. That file begins with a head
+between two lines of three dashes, and the instructions follow. The folder can hold more
+files, such as programs in `scripts`, texts in `references` and templates in `assets`.
+
+| Field | Meaning |
+|---|---|
+| `name` | the name of the skill, which is the name of its folder. Small letters, digits and single hyphens between them, up to 64 characters. |
+| `description` | what it does and when to use it, in up to 1024 characters. An agent chooses by it. |
+| `compatibility` | where it works, in up to 500 characters. An agent reads it. No code acts on it. May be left out. |
+| `metadata` | a list of keys with a text each. Two of them count here and stand below. May be left out. |
+
+| Key in `metadata` | Meaning |
+|---|---|
+| `agent-xt-programs` | the names of the programs that it needs, with a space between two |
+| `agent-xt-python-packages` | the names of the Python packages that it needs, in the same way |
+
+- Every value of the head is read as the text that stands there. A field that stands there
+  twice is refused. Any other field is left alone. That holds for `allowed-tools` too: a
+  skill does not widen what an agent may do.
+- The instructions have at most 50,000 characters, and the whole file at most 60,000. A
+  skill has at most 200 files and 10 MB. One that holds a link is refused.
+- Folders with the name `.git` or `__pycache__` are left out.
+- A skill that is wrong does not stop the server. Its log names the folder and the reason.
+  So does the request `GET /api/skills`.
+- An agent may use a skill when its type and its project both allow it. The field `skills`
+  of a type names them, as in `skills: [letter]`, or says `skills: all`. A project begins
+  with all. Without a project the type alone decides.
+- An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
+  does not name them.
 
 ## Checks
 

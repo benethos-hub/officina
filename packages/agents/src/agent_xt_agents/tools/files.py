@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Iterable, Iterator
 from contextlib import suppress
-from io import TextIOWrapper
+from io import StringIO, TextIOWrapper
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from stat import S_ISDIR, S_ISREG
 from typing import TextIO
@@ -159,6 +159,21 @@ def refusal_of_any(error: OSError, path: str, use: str) -> FileRefusedError:
     if isinstance(error, NotPlainError):
         return FileRefusedError(f"{path} is no plain file.")
     return FileRefusedError(f"{path} cannot be {use}.")
+
+
+def piece_of(
+    content: bytes, name: str, first_line: int, most_lines: int | None
+) -> str | None:
+    """Return the lines of a file as an agent reads them, or ``None`` for no text."""
+    try:
+        text = content.decode()
+    except UnicodeDecodeError:
+        return None
+    lines = (line.removesuffix("\n") for line in StringIO(text, newline=None))
+    try:
+        return numbered_text(lines, name, first_line, most_lines)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
 
 
 def numbered_text(

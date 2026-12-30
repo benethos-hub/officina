@@ -16,6 +16,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import (
     Commands,
     ProjectFiles,
+    Skills,
     Surroundings,
     Web,
 )
@@ -48,8 +49,9 @@ class PlaceOfAgent:
     that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
     the project, and ``remote`` is that remote for the commands of the agent. ``papers``
     is what a coordinator reads of the files. ``files`` and ``folders`` are those of the
-    project. Without ``has_files`` the project has no repository, and an agent without a
-    workplace gets no working directory.
+    project, and ``skills`` are those that the agent may use. Without ``has_files`` the
+    project has no repository, and an agent without a workplace gets no working
+    directory.
     """
 
     def __init__(
@@ -66,6 +68,7 @@ class PlaceOfAgent:
         remote: RemoteOfAgent | None = None,
         files: ProjectFiles | None = None,
         folders: Folders | None = None,
+        skills: Skills | None = None,
         *,
         has_files: bool = True,
     ) -> None:
@@ -81,6 +84,7 @@ class PlaceOfAgent:
         self._remote = remote
         self._files = files
         self._folders = folders
+        self._skills = skills
         self._has_files = has_files
 
     async def open(self) -> Surroundings:
@@ -105,6 +109,7 @@ class PlaceOfAgent:
                 web=self._web,
                 files=self._files,
                 folders=self._folders,
+                skills=self._skills,
                 papers=self._papers,
             )
         parts = await asyncio.to_thread(
@@ -119,6 +124,7 @@ class PlaceOfAgent:
             web=self._web,
             files=self._files,
             folders=self._folders,
+            skills=self._skills,
             papers=self._papers,
             strike=None if self._remote is None else self._remote.strike,
         )

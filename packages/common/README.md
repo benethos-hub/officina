@@ -15,17 +15,20 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `messaging/credentials` | the request of a worker for the credential of a remote |
 | `messaging/files` | the requests of a worker for the files of a project |
 | `messaging/links` | the links that a project names for its agents |
+| `messaging/skills` | the skills that an agent can load, and the requests for them |
 | `messaging/outcomes` | how an agent says that it brought a result in or checked one |
 | `messaging/signs` | the sign that a worker sends while a model answers |
 | `messaging/subjects` | the subjects of NATS that a worker and the server use |
 | `descriptions/agent_types` | what makes an agent of a type |
 | `descriptions/checks` | what a shell command of an agent has to pass |
+| `descriptions/skills` | what the head of a skill can say, and which skills a type or a project allows |
 | `descriptions/workflows` | what makes a workflow |
 | `api` | what the HTTP API of the server takes and sends |
 | `lists` | what that API answers for a list with filters |
 | `points` | what that API answers on the memory |
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
+| `skills` | what that API says about the skills |
 | `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
 | `texts` | texts and names of a bounded length |

@@ -39,6 +39,7 @@ from agent_xt_agents.tools.project_files import (
     save_text,
 )
 from agent_xt_agents.tools.runs import read_run
+from agent_xt_agents.tools.skills import load_skill, read_skill_file
 from agent_xt_agents.tools.threads import (
     add_task,
     answer_thread,
@@ -99,8 +100,10 @@ _TOOLS: dict[Tool, ToolFunction] = {
 
 
 def tools_for(briefing: Briefing) -> list[ToolFunction]:
-    """Return the tools that the type names, and those for the tree."""
+    """Return the tools that the type names, those for skills and for the tree."""
     tools = [_TOOLS[name] for name in briefing.type.tools]
+    if briefing.skills:
+        tools += [load_skill, read_skill_file]
     folds = briefing.console is not None and briefing.console.folds
     # The server entered these runs by itself. Nobody is there to answer.
     if not folds and briefing.ends is None:

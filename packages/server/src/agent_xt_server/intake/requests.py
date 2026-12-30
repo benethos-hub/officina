@@ -20,6 +20,7 @@ from agent_xt_common.messaging.files import (
     SavePart,
 )
 from agent_xt_common.messaging.memory import AskMemory
+from agent_xt_common.messaging.skills import LoadSkill, ReadSkillPart
 from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -40,6 +41,7 @@ from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
+from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
 
 # Servers with the same group share the requests. One of them answers each.
@@ -61,6 +63,7 @@ async def answer_requests(
     memory: Memory,
     credentials: Credentials,
     files: Files,
+    skills: SkillsOfAgents,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
@@ -93,6 +96,10 @@ async def answer_requests(
     )
     await _answer_each(client, subjects.list_files(prefix), ListFiles, files.list_files)
     await _answer_each(client, subjects.read_file(prefix), ReadPart, files.read_part)
+    await _answer_each(client, subjects.load_skill(prefix), LoadSkill, skills.load)
+    await _answer_each(
+        client, subjects.read_skill(prefix), ReadSkillPart, skills.read_part
+    )
     # The subscriptions are known to NATS after the second round trip. The
     # client can send the first one before them.
     await client.flush()

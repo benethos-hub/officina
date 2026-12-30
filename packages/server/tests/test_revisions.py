@@ -391,7 +391,7 @@ def test_a_project_from_before_gets_a_console(
     ]
 
 
-def test_a_project_from_before_gets_the_limits_of_its_memory(
+def test_a_project_from_before_gets_limits_for_its_memory_and_every_skill(
     engine: Engine, empty_postgres_url: str
 ) -> None:
     upgrade(empty_postgres_url, "0038")
@@ -409,8 +409,8 @@ def test_a_project_from_before_gets_the_limits_of_its_memory(
     with engine.connect() as connection:
         project = connection.execute(
             text(
-                "SELECT memory, pinned_size, thread_points_size, archive_size"
+                "SELECT memory, pinned_size, thread_points_size, archive_size, skills"
                 " FROM projects"
             )
         ).one()
-    assert tuple(project) == ("auto", 4_000, 2_000, 10_000_000)
+    assert tuple(project) == ("auto", 4_000, 2_000, 10_000_000, "all")

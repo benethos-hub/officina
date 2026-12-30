@@ -1,0 +1,300 @@
+"""A skill is read from its folder, and an agent gets those that it may use."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from httpx import AsyncClient
+
+from agent_xt_common.descriptions.skills import MAX_FILES
+from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.files import FILE_PART
+from agent_xt_common.messaging.skills import (
+    LoadSkill,
+    ReadSkillPart,
+    SkillFile,
+    SkillInList,
+    SkillLoaded,
+    SkillPartRead,
+)
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.reading import StoredRuns
+from agent_xt_server.domain.skills import Skill, Skills, in_a_list, read_skills
+from agent_xt_server.domain.turns.skills import SkillsOfAgents
+
+Work = Callable[[UUID], Awaitable[Any]]
+HEAD = "name: letter\ndescription: Writes a letter."
+
+
+def _write(folder: Path, head: str = HEAD, body: str = "Be kind.") -> Path:
+    """Put a skill into a folder of skills and return its own folder."""
+    skill = folder / "letter"
+    (skill / "scripts").mkdir(parents=True)
+    text = f"---\n{head}\n---\n\n{body}\n"
+    (skill / "SKILL.md").write_text(text, encoding="utf-8")
+    (skill / "scripts" / "make.py").write_bytes(b"print()\n")
+    return skill
+
+
+def _refused(folder: Path) -> str:
+    skills = read_skills(folder)
+    assert skills.every == ()
+    return skills.refused["letter"]
+
+
+def test_a_skill_is_read_with_all_its_files(tmp_path: Path) -> None:
+    head = (
+        f"{HEAD}\nlicense: MIT\nallowed-tools: Bash(git:*)\n"
+        "compatibility: Needs an office program.\nmetadata:\n  author: somebody\n"
+        "  version: 1.0\n  agent-xt-programs: git  pandoc\n"
+        "  agent-xt-python-packages: python-docx"
+    )
+    skill = _write(tmp_path, head, "Be kind.\n\n---\n\nSign it.")
+    # What Git and Python leave behind is no part of it.
+    for name in (".git", "scripts/__pycache__"):
+        (skill / name).mkdir()
+        (skill / name / "x").write_text("x")
+    (one,) = read_skills(tmp_path).every
+    assert (one.name, one.description) == ("letter", "Writes a letter.")
+    assert one.instructions == "Be kind.\n\n---\n\nSign it."
+    assert one.compatibility == "Needs an office program."
+    assert (one.programs, one.python_packages) == (("git", "pandoc"), ("python-docx",))
+    assert set(one.files) == {"SKILL.md", "scripts/make.py"}
+    assert one.files["scripts/make.py"] == b"print()\n"
+
+
+def test_a_folder_of_skills_can_be_missing(tmp_path: Path) -> None:
+    skills = read_skills(tmp_path / "skills")
+    assert (skills.every, skills.refused) == ((), {})
+
+
+@pytest.mark.parametrize(
+    ("head", "reason"),
+    [
+        ("name: other\ndescription: x", "Its name is other"),
+        ("name: Letter\ndescription: x", "field name is wrong"),
+        ("description: x", "field name is wrong"),
+        ("name: letter", "field description is wrong"),
+        (f"name: letter\ndescription: {'x' * 1025}", "field description is wrong"),
+        (f"{HEAD}\nname: letter", "The field name stands in the head twice."),
+        (f"{HEAD}\nmetadata: words", "field metadata is wrong"),
+        (
+            f"{HEAD}\nmetadata:\n  agent-xt-programs: --help",
+            "field metadata agent-xt-programs is wrong",
+        ),
+        ("- a list", "holds no fields"),
+        ("name: [", "is no YAML"),
+        ("? [a, b]\n: c", "no plain name"),
+    ],
+)
+def test_a_broken_head_is_refused_with_its_reason(
+    head: str, reason: str, tmp_path: Path
+) -> None:
+    _write(tmp_path, head)
+    assert reason in _refused(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (b"Be kind.", "does not begin"),
+        (b"---\nname: letter", "has no end"),
+        (b"---\n\xff\n---\nx", "no text in UTF-8"),
+        (f"---\n{HEAD}\n---\n".encode(), "holds no text"),
+        (f"---\n{HEAD}\n---\n{'x' * 60_000}".encode(), "more than 60000"),
+        (f"---\n{HEAD}\n---\n{'x' * 50_001}".encode(), "more than 50000"),
+    ],
+)
+def test_a_broken_file_is_refused_with_its_reason(
+    content: bytes, reason: str, tmp_path: Path
+) -> None:
+    (_write(tmp_path) / "SKILL.md").write_bytes(content)
+    assert reason in _refused(tmp_path)
+
+
+def test_a_folder_that_is_no_skill_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skill = _write(tmp_path)
+    monkeypatch.setattr("agent_xt_server.domain.skills.MAX_SKILL", 100)
+    (skill / "big").write_bytes(bytes(101))
+    assert "more than 0 MB together" in _refused(tmp_path)
+    (skill / "big").unlink()
+    for number in range(MAX_FILES):
+        (skill / f"{number}.txt").touch()
+    assert f"more than {MAX_FILES} files" in _refused(tmp_path)
+    (skill / "SKILL.md").unlink()
+    for number in range(9):
+        (skill / f"{number}.txt").unlink()
+    assert "has no file SKILL.md" in _refused(tmp_path)
+
+
+def test_a_skill_with_a_link_is_refused(tmp_path: Path) -> None:
+    skill = _write(tmp_path)
+    try:
+        os.symlink(tmp_path, skill / "scripts" / "out", target_is_directory=True)
+    except OSError:
+        pytest.skip("this machine makes no links")
+    assert _refused(tmp_path) == "out is a link."
+
+
+def test_the_list_of_an_agent_has_a_limit() -> None:
+    def skill(name: str, size: int) -> Skill:
+        return Skill(name=name, description="x" * size, instructions="x")
+
+    skills = [skill(f"skill-{number}", 1000) for number in range(10)]
+    listed = in_a_list([*skills, skill("small", 5)])
+    assert [one.name for one in listed] == [*(one.name for one in skills), "small"]
+    left_out = [one.name for one in listed if one.description is None]
+    # One that is short can still fit behind one that did not.
+    assert left_out == ["skill-7", "skill-8", "skill-9"]
+    size = sum(len(f"- {one.name}: {one.description or ''}\n") for one in listed)
+    assert size <= 8_100
+
+
+@pytest.fixture
+def catalog(catalog: Catalog) -> Catalog:
+    """The types of the other tests. Two of them allow skills."""
+    # One file of the skill travels in two parts.
+    letter = Skill(
+        name="letter",
+        description="Writes a letter.",
+        instructions="Be kind.",
+        compatibility="Needs paper.",
+        python_packages=("python-docx",),
+        files={"SKILL.md": b"x", "a/big": bytes(FILE_PART) + b"end"},
+    )
+    table = Skill(name="table", description="Draws a table.", instructions="Draw.")
+    allowed = {"dispatcher": "all", "reader": ("letter", "lost")}
+    types = [
+        one.model_copy(update={"skills": allowed.get(one.name, ())})
+        for one in catalog.types
+    ]
+    skills = Skills([table, letter], {"broken": "It has no file SKILL.md."})
+    return Catalog(types, skills=skills)
+
+
+@pytest.fixture
+def of_agents(database: Database, catalog: Catalog) -> SkillsOfAgents:
+    return SkillsOfAgents(database, catalog)
+
+
+def _names(briefing: Any) -> list[str]:
+    return [one.name for one in briefing.skills]
+
+
+@pytest.mark.parametrize(
+    ("family", "names"),
+    [("dispatcher", ["letter", "table"]), ("reader", ["letter"]), ("helper", [])],
+    indirect=["family"],
+)
+async def test_without_a_project_the_type_decides(
+    family: Any, names: list[str]
+) -> None:
+    assert _names(await family.begin(family.root)) == names
+
+
+async def test_a_project_narrows_what_a_type_allows(
+    projects: Projects, threads: Threads, work: Work, stored_runs: StoredRuns
+) -> None:
+    project = await projects.enter("lots")
+    assert project.skills == "all"
+    thread = await threads.open(project.id, "Count", None)
+    family = await work(await threads.enter(thread.id, "a"))
+    assert _names(await family.begin(family.root)) == ["letter", "table"]
+    await projects.change(project.id, skills=("table", "lost"))
+    briefing = await family.begin(family.root)
+    listed = SkillInList(name="table", description="Draws a table.")
+    assert briefing.skills == (listed,)
+    # The type of the child allows another one.
+    await family.spawn("1", "reader")
+    child = next(
+        one for one in await stored_runs.agents(family.run_id) if one.parent_id
+    )
+    assert _names(await family.begin(child.id)) == []
+
+
+async def test_an_agent_loads_a_skill_and_reads_its_files(
+    family: Any, of_agents: SkillsOfAgents
+) -> None:
+    asks = {"agent_id": family.root, "turn": family.turn_of(family.root)}
+    loaded = await of_agents.load(LoadSkill(**asks, name="letter"))
+    assert loaded == SkillLoaded(
+        instructions="Be kind.",
+        compatibility="Needs paper.",
+        programs=(),
+        python_packages=("python-docx",),
+        files=(
+            SkillFile(path="SKILL.md", size=1),
+            SkillFile(path="a/big", size=FILE_PART + 3),
+        ),
+    )
+
+    async def part(path: str, number: int) -> Any:
+        request = ReadSkillPart(**asks, name="letter", path=path, number=number)
+        return await of_agents.read_part(request)
+
+    first, second = await part("a/big", 1), await part("a/big", 2)
+    assert isinstance(first, SkillPartRead)
+    assert (len(first.content), second.content) == (FILE_PART, b"end")
+    for path, number in (("a/big", 3), ("a/none", 1), ("a", 1)):
+        assert isinstance(await part(path, number), NotAllowed)
+    late = asks | {"turn": asks["turn"] + 1}
+    assert await of_agents.load(LoadSkill(**late, name="letter")) == TurnOver()
+    nobody = asks | {"agent_id": uuid4()}
+    assert await of_agents.load(LoadSkill(**nobody, name="letter")) == TurnOver()
+
+
+@pytest.mark.parametrize("family", ["reader"], indirect=True)
+async def test_a_skill_that_is_not_allowed_is_as_one_that_is_not_there(
+    family: Any, of_agents: SkillsOfAgents
+) -> None:
+    asks = {"agent_id": family.root, "turn": family.turn_of(family.root)}
+    for name in ("table", "nothing", "broken", "lost"):
+        no = NotAllowed(reason=f"There is no skill {name} that you can use.")
+        assert await of_agents.load(LoadSkill(**asks, name=name)) == no
+        part = ReadSkillPart(**asks, name=name, path="SKILL.md", number=1)
+        assert await of_agents.read_part(part) == no
+
+
+async def test_a_person_sees_the_skills_and_what_is_wrong(api: AsyncClient) -> None:
+    new = {"name": "lots", "skills": ["table", "gone"]}
+    project = (await api.post("/api/projects", json=new)).json()
+    assert project["skills"] == ["table", "gone"]
+    found = (await api.get("/api/skills")).json()
+    letter, table = found["skills"]
+    assert letter == {
+        "name": "letter",
+        "description": "Writes a letter.",
+        "compatibility": "Needs paper.",
+        "programs": [],
+        "python_packages": ["python-docx"],
+        "files": 2,
+        "size": FILE_PART + 4,
+        "types": ["dispatcher", "reader"],
+    }
+    assert (table["name"], table["types"]) == ("table", ["dispatcher"])
+    assert found["refused"] == [
+        {"folder": "broken", "reason": "It has no file SKILL.md."}
+    ]
+    nowhere = {"type": None, "project_id": None, "project": None}
+    assert found["missing"] == [
+        nowhere | {"name": "lost", "type": "reader"},
+        nowhere | {"name": "gone", "project_id": project["id"], "project": "lots"},
+    ]
+    url = f"/api/projects/{project['id']}"
+    changed = await api.patch(url, json={"skills": "all"})
+    assert changed.json()["skills"] == "all"
+    changed = await api.patch(url, json={"skills": []})
+    assert changed.json()["skills"] == []
+    for wrong in (["Table"], ["table", "table"], "some", ["../table"]):
+        assert (await api.patch(url, json={"skills": wrong})).status_code == 422

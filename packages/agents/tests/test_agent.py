@@ -30,6 +30,7 @@ from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_common.descriptions.agent_types import AgentType, Tool
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.console import AskConsole, Done, Mode
+from agent_xt_common.messaging.skills import SkillInList
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing, TypeChoice, WorkflowChoice
 
@@ -694,3 +695,29 @@ async def test_a_type_that_only_reads_writes_into_temp_alone(tmp_path: Path) -> 
     context = SimpleNamespace(deps=_around(tmp_path))
     with pytest.raises(ToolFailed, match="no workplace"):
         await write_in_temp(context, "a.txt", "a")
+
+
+async def test_an_agent_that_may_use_a_skill_gets_the_tools_for_it() -> None:
+    skills = (
+        SkillInList(name="letter", description="Writes a letter."),
+        SkillInList(name="table", description=None),
+    )
+
+    async def told(**fields: Any) -> tuple[str, set[str]]:
+        found: list[tuple[str, set[str]]] = []
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            names = {one.name for one in info.function_tools}
+            found.append((info.instructions or "", names))
+            return ModelResponse([TextPart("Done.")])
+
+        agent = build_agent(_briefing(**fields), FunctionModel(answer))
+        await agent.run("Look.", deps=_around(Path()))
+        return found[0]
+
+    text, names = await told(skills=skills)
+    assert "\n- letter: Writes a letter.\n- table" in text
+    assert {"load_skill", "read_skill_file"} <= names
+    text, names = await told()
+    assert "skill" not in text
+    assert not {"load_skill", "read_skill_file"} & names

@@ -36,6 +36,7 @@ from agent_xt_common.projects import (
     ProjectFile,
     ProjectReturn,
 )
+from agent_xt_common.skills import SkillList
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
@@ -115,6 +116,10 @@ class Client(MemoryRequests):
         """Change a project. A field that ``change`` was not given stays."""
         path = f"/api/projects/{project_id}"
         return Project.model_validate_json(await self._ask("PATCH", path, sent(change)))
+
+    async def skills(self) -> SkillList:
+        """Return the skills of the server, and what is wrong with others."""
+        return SkillList.model_validate_json(await self._ask("GET", "/api/skills"))
 
     async def set_credential(
         self, project_id: UUID, secret: str, user: str | None = None

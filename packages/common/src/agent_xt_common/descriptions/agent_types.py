@@ -6,6 +6,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
+from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.messages import Message
 from agent_xt_common.texts import BoundedText, GivenId
 
@@ -150,4 +151,6 @@ class AgentType(Message):
     # A file that says nothing gets another value from the server. An agent that was
     # stored before there was a memory keeps this one.
     memory: MemoryReach = "none"
+    # The skills that its agents may use, as far as the project allows them too.
+    skills: AllowedSkills = ()
     instructions: Annotated[BoundedText, Field(min_length=1)]

@@ -29,6 +29,7 @@ from agent_xt_agents.turns.files import files_for
 from agent_xt_agents.turns.remote import SignIns, remote_for
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.signs import Signs, Watched
+from agent_xt_agents.turns.skills import skills_for
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.web import WebOfAgent
 from agent_xt_agents.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
@@ -300,6 +301,7 @@ class Worker:
             remote,
             files_for(briefing, self._connection, task.agent_id, self._disk),
             Folders(self._folders, briefing.folders) if briefing.folders else None,
+            skills_for(briefing, self._connection, task.agent_id),
             has_files=not briefing.lacks_repository,
         )
 

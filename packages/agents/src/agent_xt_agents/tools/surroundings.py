@@ -18,6 +18,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
 from agent_xt_common.messaging.console import Papers
+from agent_xt_common.messaging.skills import SkillLoaded
 
 
 class Commands(Protocol):
@@ -87,6 +88,18 @@ class ProjectFiles(Protocol):
         ...
 
 
+class Skills(Protocol):
+    """The skills that an agent may use. Each call can raise ``ToolFailed``."""
+
+    async def load(self, name: str) -> SkillLoaded:
+        """Return the instructions of a skill and which files it has."""
+        ...
+
+    async def read(self, name: str, path: str) -> bytes:
+        """Return the content of a file of a skill."""
+        ...
+
+
 @dataclass(frozen=True)
 class Surroundings:
     # The workplace of the agent. Without one it is a folder that is only read. An
@@ -105,6 +118,8 @@ class Surroundings:
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
     papers: Papers | None = None
+    # Missing when the agent may use none.
+    skills: Skills | None = None
     # Takes the credential for the remote out of a text. Missing when the agent does
     # not work with a remote or the project has no credential for it.
     strike: Callable[[str], str] | None = None

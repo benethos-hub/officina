@@ -2709,6 +2709,25 @@
         }
       }
     },
+    "/api/skills": {
+      "get": {
+        "summary": "List Skills",
+        "description": "List the skills that the server read when it started.\n\n`refused` holds the folders that it could not use, with the reason. `missing`\nholds the names in a type or in a project for which there is no skill.",
+        "operationId": "list_skills_api_skills_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run_id}/stop": {
       "post": {
         "summary": "Stop Run",
@@ -4859,6 +4878,57 @@
         ],
         "title": "MessageTaken"
       },
+      "MissingSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "project_id",
+          "project"
+        ],
+        "title": "MissingSkill",
+        "description": "A name for which there is no skill. A type or a project names it."
+      },
       "Mode": {
         "type": "string",
         "enum": [
@@ -5397,6 +5467,25 @@
             "maxItems": 20,
             "title": "Links",
             "default": []
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "type": "array",
+                "maxItems": 200
+              }
+            ],
+            "title": "Skills",
+            "default": "all"
           }
         },
         "additionalProperties": false,
@@ -7014,6 +7103,21 @@
             "type": "array",
             "title": "Links"
           },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Skills"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -7059,6 +7163,7 @@
           "files_at",
           "folders",
           "links",
+          "skills",
           "created_at",
           "archived_at"
         ],
@@ -7220,6 +7325,25 @@
             "maxItems": 20,
             "title": "Links",
             "default": []
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "type": "array",
+                "maxItems": 200
+              }
+            ],
+            "title": "Skills",
+            "default": "all"
           }
         },
         "additionalProperties": false,
@@ -7505,6 +7629,21 @@
             "type": "array",
             "title": "Links"
           },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Skills"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -7601,6 +7740,7 @@
           "files_at",
           "folders",
           "links",
+          "skills",
           "created_at",
           "archived_at",
           "standing",
@@ -7722,6 +7862,25 @@
         ],
         "title": "ProjectsByState",
         "description": "How many projects each filter would show."
+      },
+      "RefusedSkill": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "reason"
+        ],
+        "title": "RefusedSkill",
+        "description": "A folder that holds no skill which can be used."
       },
       "ResultOfThread": {
         "properties": {
@@ -8271,6 +8430,103 @@
           "stopped"
         ],
         "title": "RunState"
+      },
+      "Skill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "compatibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility"
+          },
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Programs"
+          },
+          "python_packages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Python Packages"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "compatibility",
+          "programs",
+          "python_packages",
+          "files",
+          "size",
+          "types"
+        ],
+        "title": "Skill",
+        "description": "A skill that the server read when it started."
+      },
+      "SkillList": {
+        "properties": {
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/RefusedSkill"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingSkill"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skills",
+          "refused",
+          "missing"
+        ],
+        "title": "SkillList"
       },
       "Text": {
         "properties": {

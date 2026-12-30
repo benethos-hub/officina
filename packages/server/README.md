@@ -46,10 +46,11 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
 The modules beside these folders are for all of them: in `domain` the
-`catalog` of the types, checks and workflows, the `tasks` for the workers, the
+`catalog` of the types, checks and workflows, the `skills`, the `tasks` for the
+workers, the
 `copies` in which agents work, `bringing_in` for the result of a thread and what
 shortens `texts`, in `data`
-the reading of the `description_files` and the `sealing` of what is stored
+the reading of the `description_files` and the `skill_folders`, and the `sealing` of what is stored
 encrypted.
 
 The test `tests/test_layers.py` holds these rules.
@@ -69,11 +70,12 @@ what was used. The server keeps the newest sign of each agent in memory for a pa
 is opened now, for 30 seconds at most. After a restart it has none until the next one
 arrives.
 
-The agent types, the checks and the workflows are files. The server reads them
-at its start from the folders `agent-types`, `checks` and `workflows` below the
+The agent types, the checks, the workflows and the skills are files. The server reads them
+at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the
 folder that `AGENT_XT_SERVER_CONFIG_FOLDER` names. The
 [README of the folder `config`](../../config/README.md) describes them. A file
-that is wrong stops the start with a sentence that names it.
+that is wrong stops the start with a sentence that names it. A skill that is wrong does
+not. The section on skills says more.
 
 `openapi.json` describes the API. After a change to the API the script
 `scripts/write_openapi.py` writes it anew. The models of the API are in the module
@@ -349,9 +351,31 @@ table that an agent made. The server keeps them in PostgreSQL.
 - The setting `links` of a project names pages that its agents read, up to 20, each with a
   name, an address and the mark `inside`. The server fetches none of them. The address
   holds no user and no password.
+- The setting `skills` of a project says which skills its agents may use: `all`, or a
+  list of names. It begins with `all`. An agent may use what its type and its project
+  both allow.
 - The setting `folders` of a project names folders at the workers that its agents read, up
   to 20. The server knows the names and no path. Nothing says here whether a worker has
   them.
+
+## Skills
+
+The server reads the skills from the folder `skills` of its configuration, once at its
+start. The README of the folder `config` says what a skill is.
+
+- `GET /api/skills` returns what the server read. Each skill comes with what its programs
+  need and with the types that allow it. `refused` names each folder that holds no skill
+  which can be used, with the reason. `missing` names each skill that a type or a project
+  names and that is not there. Projects in the archive are left out.
+- A refused skill is a line in the log and does not stop the server. The same holds for a
+  name in a type for which there is no skill.
+- An agent gets the names and the descriptions of its skills with its task. They have at
+  most 8,000 characters together. A skill that does not fit stands there with its name
+  alone.
+- A worker asks for the instructions of a skill and for its files over NATS. A skill that
+  the agent may not use gets the same answer as one that is not there.
+- An agent under way gets what the server read at its newest start. The setting of the
+  project counts at once.
 
 ## The credential for a Git remote
 

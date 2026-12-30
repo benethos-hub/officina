@@ -46,9 +46,11 @@ from agent_xt_server.domain.runs.states import (
     is_at_end,
     set_state_of_run,
 )
+from agent_xt_server.domain.skills import in_a_list
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.domain.turns.events import store_event
+from agent_xt_server.domain.turns.skills import skills_for
 from agent_xt_server.shared.records import Agent, Project, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
@@ -211,6 +213,7 @@ class Turns:
         is_first = agent.parent_id is None
         source = await source_of(data, run.id)
         console = await console_briefing(data, run, self._summaries)
+        skills = skills_for(self._catalog, agent, project)
         last_step = await data.steps.last_number(agent.id)
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
@@ -236,6 +239,7 @@ class Turns:
                 "confirm_within": self._confirm_within,
                 "max_requests": self._max_requests,
                 "spawns": self._catalog.choices(agent.type.spawns),
+                "skills": () if console and console.folds else in_a_list(skills),
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),
                 "workflow": agent.workflow,
                 "check": agent.check,

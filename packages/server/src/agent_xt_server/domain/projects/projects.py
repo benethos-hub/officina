@@ -6,6 +6,7 @@ from collections.abc import Collection
 from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
+from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.states import FilePlace, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
@@ -84,6 +85,7 @@ class ProjectFields(TypedDict, total=False):
     files_at: FilePlace
     folders: tuple[str, ...]
     links: tuple[LinkFields, ...]
+    skills: AllowedSkills
 
 
 class Projects:

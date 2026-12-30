@@ -30,6 +30,7 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.links import ProjectLinks
 from agent_xt_common.messaging.outcomes import Ends
+from agent_xt_common.messaging.skills import SkillInList
 from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import (
     MAX_MESSAGE,
@@ -265,6 +266,8 @@ class Briefing(Message):
     max_requests: Annotated[int, Field(ge=1)]
     # The types that the agent may spawn.
     spawns: tuple[TypeChoice, ...]
+    # The skills that it may use. It gets the tools to load one when there are any.
+    skills: tuple[SkillInList, ...] = ()
     # The workflows that the agent may name when it spawns.
     workflows: tuple[WorkflowChoice, ...]
     # The one that it leads itself.

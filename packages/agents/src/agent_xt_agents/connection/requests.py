@@ -45,6 +45,14 @@ from agent_xt_common.messaging.files import (
 )
 from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.messaging.signs import RequestSign
+from agent_xt_common.messaging.skills import (
+    LOAD_SKILL_ANSWER,
+    READ_SKILL_ANSWER,
+    LoadSkill,
+    ReadSkillPart,
+    SkillLoaded,
+    SkillPartRead,
+)
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -180,6 +188,22 @@ class Requests:
         """Ask for a part of a file, or raise ``TurnOverError``."""
         subject = subjects.read_file(self._prefix)
         answer = _accepted(await self._ask(subject, request, READ_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def load_skill(self, request: LoadSkill) -> SkillLoaded | NotAllowed:
+        """Ask for a skill, or raise ``TurnOverError``."""
+        subject = subjects.load_skill(self._prefix)
+        answer = _accepted(await self._ask(subject, request, LOAD_SKILL_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def read_skill(self, request: ReadSkillPart) -> SkillPartRead | NotAllowed:
+        """Ask for a part of a file of a skill, or raise ``TurnOverError``."""
+        subject = subjects.read_skill(self._prefix)
+        answer = _accepted(await self._ask(subject, request, READ_SKILL_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
         return answer

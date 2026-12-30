@@ -65,6 +65,8 @@ projects = Table(
     Column("files_at", Text, nullable=False),
     Column("folders", JSONB, nullable=False),
     Column("links", JSONB, nullable=False),
+    # The names of the skills that it allows, or one text for all of them.
+    Column("skills", JSONB, nullable=False),
     Column(
         "created_at",
         DateTime(timezone=True),

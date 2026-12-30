@@ -29,6 +29,7 @@ from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
+from agent_xt_server.domain.projects.skills import SkillLists
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Changes, Live
 from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
@@ -78,6 +79,7 @@ async def system(
     live: Live,
     events: Events,
     database: Database,
+    catalog: Catalog,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
@@ -95,6 +97,7 @@ async def system(
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),
+        SkillLists(database, catalog),
         live,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)

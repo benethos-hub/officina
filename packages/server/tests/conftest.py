@@ -93,6 +93,7 @@ from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
+from agent_xt_server.domain.projects.skills import SkillLists
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Agent, AgentState, StoredRuns
@@ -103,6 +104,7 @@ from agent_xt_server.domain.tree.tree import Limits, Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
+from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.shared.memory import Change, Point
 from agent_xt_server.web.app import create_app
@@ -188,6 +190,11 @@ def tasks(
                     published.append(task)
 
     return Tasks(database, Queue())
+
+
+@pytest.fixture
+def skills(database: Database, catalog: Catalog) -> SkillsOfAgents:
+    return SkillsOfAgents(database, catalog)
 
 
 @pytest.fixture
@@ -666,6 +673,7 @@ async def api(
     notes: Notes,
     live: Live,
     database: Database,
+    catalog: Catalog,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -682,6 +690,7 @@ async def api(
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),
+        SkillLists(database, catalog),
         live,
     )
     transport = ASGITransport(app=app)

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from io import StringIO
 from pathlib import Path
 from typing import Final
 
@@ -15,7 +14,7 @@ from agent_xt_agents.tools.files import (
     FileMissingError,
     FileRefusedError,
     directory_of,
-    numbered_text,
+    piece_of,
 )
 from agent_xt_agents.tools.surroundings import Context, FileInList, ProjectFiles
 from agent_xt_agents.tools.texts import refuse_unfit
@@ -72,21 +71,16 @@ async def read_project_file(
     """
     _refuse_version(version)
     file = await _files_of(context).read(name, version)
-    try:
-        text = file.content.decode()
-    except UnicodeDecodeError:
+    piece = await asyncio.to_thread(
+        piece_of, file.content, name, first_line, most_lines
+    )
+    if piece is None:
         return (
             f"{name} is no text file. Its kind is {kind_of(name)} and it has"
             f" {len(file.content)} bytes. An agent with a workplace can fetch it and"
             " work on it with a command."
         )
-    lines = (line.removesuffix("\n") for line in StringIO(text, newline=None))
-    try:
-        return await asyncio.to_thread(
-            numbered_text, lines, name, first_line, most_lines
-        )
-    except FileRefusedError as error:
-        raise ToolFailed(str(error)) from None
+    return piece
 
 
 async def save_text(context: Context, name: str, text: str) -> str:

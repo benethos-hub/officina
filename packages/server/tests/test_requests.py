@@ -24,6 +24,7 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from agent_xt_common.messaging.skills import LOAD_SKILL_ANSWER, LoadSkill
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
@@ -53,6 +54,7 @@ from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
+from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.requests import answer_requests
 
@@ -82,6 +84,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     memory: Memory,
     credentials: Credentials,
     files: Files,
+    skills: SkillsOfAgents,
     start: Callable[..., Awaitable[Task]],
 ) -> None:
     await answer_requests(
@@ -97,6 +100,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         memory,
         credentials,
         files,
+        skills,
     )
     task = await start()
 
@@ -117,6 +121,12 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     assert answer_from_bytes(READ_STEPS_ANSWER, message.data) == StepsPage(
         steps=(step,)
     )
+
+    # Nothing here allows a skill.
+    ask = to_bytes(LoadSkill(agent_id=task.agent_id, turn=briefing.turn, name="letter"))
+    message = await bare.request(subjects.load_skill(subject_prefix), ask)
+    answer = answer_from_bytes(LOAD_SKILL_ANSWER, message.data)
+    assert isinstance(answer, NotAllowed)
 
     # The largest part of a file fits into a message. This run has no project.
     asks = {"agent_id": task.agent_id, "turn": briefing.turn}
@@ -169,6 +179,7 @@ async def test_a_broken_request_is_refused_without_its_content(
     memory: Memory,
     credentials: Credentials,
     files: Files,
+    skills: SkillsOfAgents,
 ) -> None:
     await answer_requests(
         nats_client,
@@ -183,6 +194,7 @@ async def test_a_broken_request_is_refused_without_its_content(
         memory,
         credentials,
         files,
+        skills,
     )
     message = await bare.request(subject(subject_prefix), b'{"private": 1}')
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
@@ -206,6 +218,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     memory: Memory,
     credentials: Credentials,
     files: Files,
+    skills: SkillsOfAgents,
     database: Database,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -235,6 +248,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
         memory,
         credentials,
         files,
+        skills,
     )
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
@@ -260,6 +274,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     memory: Memory,
     credentials: Credentials,
     files: Files,
+    skills: SkillsOfAgents,
     start: Callable[..., Awaitable[Task]],
     stored_runs: StoredRuns,
 ) -> None:
@@ -276,6 +291,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
         memory,
         credentials,
         files,
+        skills,
     )
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)

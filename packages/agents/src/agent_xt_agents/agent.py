@@ -30,6 +30,7 @@ from agent_xt_common.descriptions.agent_types import (
     Tool,
 )
 from agent_xt_common.messaging.console import ConsoleBriefing, Mode
+from agent_xt_common.messaging.skills import SkillInList
 from agent_xt_common.messaging.turns import Briefing, TypeChoice
 
 _log = logging.getLogger(__name__)
@@ -370,6 +371,39 @@ def _about_places(briefing: Briefing) -> list[str]:
     return parts
 
 
+def _about_skills(skills: tuple[SkillInList, ...]) -> str:
+    """List the skills that an agent can load."""
+    return "\n".join(
+        [
+            "A skill says how one kind of work is done well. When your task needs such"
+            " work, load the skill with load_skill before you begin. You can use these"
+            " skills:",
+            *(
+                f"- {one.name}"
+                + ("" if one.description is None else f": {one.description}")
+                for one in skills
+            ),
+        ]
+    )
+
+
+def _about_choices(briefing: Briefing) -> list[str]:
+    """List the skills, the types and the workflows that an agent can choose from."""
+    parts = []
+    if briefing.skills:
+        parts.append(_about_skills(briefing.skills))
+    if briefing.spawns:
+        types = [_choice(one, briefing) for one in briefing.spawns]
+        parts.append("\n".join(["You can spawn agents of these types:", *types]))
+    if briefing.workflows:
+        workflows = [
+            f"- {one.name}, led by {one.lead}: {one.description}"
+            for one in briefing.workflows
+        ]
+        parts.append("\n".join(["You can choose these workflows:", *workflows]))
+    return parts
+
+
 def _instructions(briefing: Briefing) -> str:
     parts = [briefing.type.instructions]
     # An agent that folds the conversation has none of the tools for the memory.
@@ -401,13 +435,5 @@ def _instructions(briefing: Briefing) -> str:
     parts += _about_places(briefing)
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
-    if briefing.spawns:
-        types = [_choice(one, briefing) for one in briefing.spawns]
-        parts.append("\n".join(["You can spawn agents of these types:", *types]))
-    if briefing.workflows:
-        workflows = [
-            f"- {one.name}, led by {one.lead}: {one.description}"
-            for one in briefing.workflows
-        ]
-        parts.append("\n".join(["You can choose these workflows:", *workflows]))
+    parts += _about_choices(briefing)
     return "\n\n".join(parts)

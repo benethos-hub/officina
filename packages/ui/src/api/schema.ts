@@ -793,6 +793,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Skills
+         * @description List the skills that the server read when it started.
+         *
+         *     `refused` holds the folders that it could not use, with the reason. `missing`
+         *     holds the names in a type or in a project for which there is no skill.
+         */
+        get: operations["list_skills_api_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -1815,6 +1838,20 @@ export interface components {
             data: components["schemas"]["PersonMessageData"];
         };
         /**
+         * MissingSkill
+         * @description A name for which there is no skill. A type or a project names it.
+         */
+        MissingSkill: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Project */
+            project: string | null;
+        };
+        /**
          * Mode
          * @description Who decides a matter of a project.
          * @enum {string}
@@ -2070,6 +2107,11 @@ export interface components {
              * @default []
              */
             links: components["schemas"]["ProjectLink"][];
+            /**
+             * Skills
+             * @default all
+             */
+            skills: "all" | string[];
         };
         /**
          * NewRun
@@ -2596,6 +2638,8 @@ export interface components {
             folders: string[];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
+            /** Skills */
+            skills: "all" | string[];
             /**
              * Created At
              * Format: date-time
@@ -2685,6 +2729,11 @@ export interface components {
              * @default []
              */
             links: components["schemas"]["ProjectLink"][];
+            /**
+             * Skills
+             * @default all
+             */
+            skills: "all" | string[];
         };
         /**
          * ProjectFile
@@ -2795,6 +2844,8 @@ export interface components {
             folders: string[];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
+            /** Skills */
+            skills: "all" | string[];
             /**
              * Created At
              * Format: date-time
@@ -2871,6 +2922,16 @@ export interface components {
             at_rest: number;
             /** Archived */
             archived: number;
+        };
+        /**
+         * RefusedSkill
+         * @description A folder that holds no skill which can be used.
+         */
+        RefusedSkill: {
+            /** Folder */
+            folder: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * ResultOfThread
@@ -3009,6 +3070,37 @@ export interface components {
          * @enum {string}
          */
         RunState: "waiting" | "opened" | "running" | "finished" | "failed" | "stopped";
+        /**
+         * Skill
+         * @description A skill that the server read when it started.
+         */
+        Skill: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Compatibility */
+            compatibility: string | null;
+            /** Programs */
+            programs: string[];
+            /** Python Packages */
+            python_packages: string[];
+            /** Files */
+            files: number;
+            /** Size */
+            size: number;
+            /** Types */
+            types: string[];
+        };
+        /** SkillList */
+        SkillList: {
+            /** Skills */
+            skills: components["schemas"]["Skill"][];
+            /** Refused */
+            refused: components["schemas"]["RefusedSkill"][];
+            /** Missing */
+            missing: components["schemas"]["MissingSkill"][];
+        };
         /**
          * Text
          * @description A text and the mark that says whether its end was cut off.
@@ -5455,6 +5547,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_skills_api_skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillList"];
                 };
             };
         };

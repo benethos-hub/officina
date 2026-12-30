@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.messaging.console import Mode, Papers
 from agent_xt_common.messaging.links import ProjectLink, ProjectLinks
 from agent_xt_common.messaging.turns import Instructions
@@ -90,6 +91,8 @@ class Project(BaseModel):
     folders: list[str]
     # The pages that its agents read by name.
     links: list[ProjectLink]
+    # The skills that its agents may use, as far as their types allow them.
+    skills: Literal["all"] | list[str]
     created_at: datetime
     # An archived project can be read and takes no task. Its name is free for another.
     archived_at: datetime | None
@@ -124,6 +127,7 @@ class NewProject(BaseModel):
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
     links: ProjectLinks = ()
+    skills: AllowedSkills = "all"
 
     @model_validator(mode="after")
     def _names_no_other_repository(self) -> Self:
@@ -161,6 +165,7 @@ class ProjectChange(BaseModel):
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
     links: ProjectLinks = ()
+    skills: AllowedSkills = "all"
 
 
 class ProjectReturn(BaseModel):

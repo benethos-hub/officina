@@ -22,6 +22,7 @@ from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
+from agent_xt_server.domain.projects.skills import SkillLists
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
@@ -45,6 +46,7 @@ from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
 from agent_xt_server.web.points import add_point_routes
 from agent_xt_server.web.projects import add_archive_routes, add_project_routes
+from agent_xt_server.web.skills import add_skill_routes
 from agent_xt_server.web.threads import add_thread_routes
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -67,6 +69,7 @@ def create_app(
     points: PointStories,
     point_questions: PointQuestions,
     memory: MemoryByPerson,
+    skills: SkillLists,
     live: Live,
     *,
     host: str = "127.0.0.1",
@@ -153,6 +156,7 @@ def create_app(
     add_point_routes(app, points, threads, projects)
     add_entry_routes(app, points, point_questions, memory)
     add_clearing_routes(app, points, memory)
+    add_skill_routes(app, skills)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
@@ -176,5 +180,6 @@ def describe() -> dict[str, Any]:
         cast(PointStories, None),
         cast(PointQuestions, None),
         cast(MemoryByPerson, None),
+        cast(SkillLists, None),
         Live(reader),
     ).openapi()

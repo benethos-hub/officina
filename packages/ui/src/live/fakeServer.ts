@@ -165,6 +165,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     files_at: "server",
     folders: [],
     links: [],
+    skills: "all",
     ...changes,
   };
 }

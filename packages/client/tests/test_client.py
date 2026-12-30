@@ -49,6 +49,7 @@ from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
+from agent_xt_server.domain.projects.skills import SkillLists
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
@@ -122,6 +123,7 @@ class Server:
                 PointStories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live),
+                SkillLists(database, catalog),
                 live,
             )
         )
@@ -379,6 +381,8 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
     with pytest.raises(RefusedError, match="at its end"):
         await client.write_to_agent(agent_id, "Look at c.txt.")
+
+    assert (await client.skills()).skills == []
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
     ids["points/7"] = "points/{number}"

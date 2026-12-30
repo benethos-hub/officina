@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import signal
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -32,6 +33,7 @@ from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
+from agent_xt_server.domain.projects.skills import SkillLists
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
@@ -43,6 +45,7 @@ from agent_xt_server.domain.tree.tree import Limits, Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
+from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.events import Intake
 from agent_xt_server.intake.requests import answer_requests
@@ -52,6 +55,8 @@ from agent_xt_server.web.app import create_app
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
+
+_log = logging.getLogger(__name__)
 
 
 class _WebServer(uvicorn.Server):
@@ -74,6 +79,11 @@ class _WebServer(uvicorn.Server):
 async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
     """Run the server until a signal arrives or ``stop`` is set."""
     catalog = read_catalog(settings.config_folder)
+    for folder, reason in catalog.skills.refused.items():
+        _log.warning("The skill in the folder %s is left out. %s", folder, reason)
+    for kind in catalog.types:
+        for name in catalog.skills.missing(kind.skills):
+            _log.warning("The type %s names the unknown skill %s.", kind.name, name)
     file = settings.credentials_key_file
     seal = None if file is None else read_seal(file)
     database = Database(settings.database_url.get_secret_value())
@@ -149,6 +159,7 @@ async def _serve(
             PointStories(database),
             PointQuestions(database),
             MemoryByPerson(database, live),
+            SkillLists(database, catalog),
             live,
             host=settings.host,
         )
@@ -191,6 +202,7 @@ async def _serve(
                 Memory(database, live, points),
                 credentials,
                 files,
+                SkillsOfAgents(database, catalog),
             )
             await web.serve()
             stop.set()

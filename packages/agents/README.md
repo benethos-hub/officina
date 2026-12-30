@@ -285,6 +285,19 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   command can leave a hook or a setting behind that names a program.
 - The containers go with the workplace.
 
+## Skills
+
+An agent gets the names and the descriptions of the skills that it may use. The README of
+the folder [`config`](../../config/README.md) says what a skill is.
+
+- The tool `load_skill` returns the instructions of a skill and names its files. The tool
+  `read_skill_file` reads one of them, whole or in parts. An agent that may use a skill
+  has both.
+- The worker asks the server for a skill each time. It keeps none on its disk.
+- What an agent loaded stays in its stored steps, so a later turn has it too.
+- The call of `load_skill` is an event of the run, so the timeline shows which skill an
+  agent loaded.
+
 ## Models
 
 The variable `AGENT_XT_WORKER_MODELS` says what stands behind the name of a model,
@@ -461,6 +474,7 @@ The modules lie in eight folders.
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
 | `tools/project_files` | the tools for the files of a project |
+| `tools/skills` | the tools that load a skill and read its files |
 | `tools/commands` | the tool that runs a shell command |
 | `tools/web` | the tools that search the web and read a page |
 | `tools/parts` | gives a model a long text in parts |
@@ -496,6 +510,7 @@ The modules lie in eight folders.
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |
+| `turns/skills` | the skills of an agent, which the server has |
 | `turns/results` | reminds an agent of files that would not last and of points that it did not decide on |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |

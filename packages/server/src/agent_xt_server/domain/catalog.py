@@ -1,7 +1,7 @@
 """The agent types, the checks and the workflows that the server knows.
 
 They are read once, at the start of the server. A file that is wrong stops
-the start.
+the start. A skill that is wrong does not.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from agent_xt_common.descriptions.agent_types import (
     Tool,
 )
 from agent_xt_common.descriptions.checks import Check
+from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import TypeChoice, WorkflowChoice
 from agent_xt_common.texts import MAX_TEXT
@@ -33,6 +34,7 @@ from agent_xt_server.data.description_files import (
     read_file,
     read_folder,
 )
+from agent_xt_server.domain.skills import Skills, read_skills
 
 __all__ = ["Catalog", "DescriptionError", "read_catalog"]
 
@@ -58,6 +60,7 @@ class _TypeHead(BaseModel):
     remote: bool = False
     checks: str | None = None
     memory: MemoryReach | None = None
+    skills: AllowedSkills = ()
 
 
 class _CheckHead(BaseModel):
@@ -122,15 +125,21 @@ class Catalog:
         workflows: Sequence[Workflow] = (),
         checks: Sequence[Check] = (),
         memory: MemoryTexts | None = None,
+        skills: Skills | None = None,
     ) -> None:
         self._types = {one.name: one for one in types}
         self._workflows = {one.name: one for one in workflows}
         self._checks = {one.name: one for one in checks}
         self._memory = memory or MemoryTexts()
+        self.skills = skills or Skills()
 
     @property
     def root(self) -> AgentType:
         return self._types[ROOT_TYPE]
+
+    @property
+    def types(self) -> list[AgentType]:
+        return list(self._types.values())
 
     def type(self, name: str) -> AgentType | None:
         return self._types.get(name)
@@ -190,6 +199,7 @@ def read_catalog(folder: Path) -> Catalog:
         [workflow for _, workflow in workflows.values()],
         [check for _, check in checks.values()],
         _memory_texts(folder / "memory.md", [kind for _, kind in types.values()]),
+        read_skills(folder / "skills"),
     )
 
 

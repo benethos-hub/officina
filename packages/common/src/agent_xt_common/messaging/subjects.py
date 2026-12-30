@@ -143,6 +143,16 @@ def list_files(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.files.list"
 
 
+def load_skill(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request that loads a skill."""
+    return f"{_token(prefix)}.server.skills.load"
+
+
+def read_skill(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request for a part of a file of a skill."""
+    return f"{_token(prefix)}.server.skills.read"
+
+
 def read_file(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request for a part of a file."""
     return f"{_token(prefix)}.server.files.read"
