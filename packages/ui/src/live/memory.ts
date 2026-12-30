@@ -106,6 +106,8 @@ export interface PointFilter {
   text: string;
   /** Those alone that go along with every task. */
   pinned?: true;
+  /** The id of the thread in which they were found. */
+  thread?: string | undefined;
 }
 
 /**
@@ -135,8 +137,9 @@ export function usePinnedCharacters(projectId: string): number | null {
 }
 
 function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
-  const { state, kind, text, pinned } = filter;
+  const { state, kind, text, pinned, thread } = filter;
   const asked = new URLSearchParams({ state });
+  if (thread !== undefined) asked.set("thread_id", thread);
   if (kind !== null) asked.set("kind", kind);
   if (pinned === true) asked.set("pinned", "true");
   if (text.trim() !== "") asked.set("text", text.trim());

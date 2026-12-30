@@ -6,8 +6,9 @@ export type Page =
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
   | { name: "console" | "files" | "settings"; id: string }
-  // `entry` is the number of the one entry that the page shows.
-  | { name: "memory"; id: string; entry?: number }
+  // `entry` is the number of the one entry that the page shows. `from` is the id of a
+  // thread, of which it shows everything that came into the memory.
+  | { name: "memory"; id: string; entry?: number; from?: string }
   // `point` is the number of one of its points, which is open then.
   | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
@@ -41,16 +42,15 @@ const OF_PROJECT = new Map<string, Single>([
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
   const [, folder = "", id, part, within] =
-    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?(?:\/(\d+))?$/.exec(hash) ?? [];
+    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?(?:\/([\w-]+))?$/.exec(hash) ?? [];
   if (folder === "" && id === undefined) {
     return { name: hash.length > 2 ? "unknown" : "overview" };
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   if (hash === NEW_PROJECT) return { name: "entering" };
   if (within !== undefined) {
-    return folder === "projects" && part === "memory"
-      ? { name: "memory", id, entry: Number(within) }
-      : { name: "unknown" };
+    const isOfMemory = folder === "projects" && part === "memory";
+    return isOfMemory ? partOfMemory(id, within) : { name: "unknown" };
   }
   const single = SINGLE.get(folder);
   if ((single === "thread" || single === "run") && Number(part) > 0) {
@@ -64,6 +64,14 @@ export function pageOf(hash: string): Page {
         : undefined;
   if (name === undefined) return { name: "unknown" };
   return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
+}
+
+/** One entry by its number, or what came from the thread of an id. */
+function partOfMemory(id: string, named: string): Page {
+  if (!/^\d+$/.test(named)) return { name: "memory", id, from: named };
+  const entry = Number(named);
+  // A longer number is not kept exactly, and no entry has one.
+  return Number.isSafeInteger(entry) ? { name: "memory", id, entry } : { name: "unknown" };
 }
 
 /** Say whether two addresses name the same page. A page can have an older one. */
@@ -100,6 +108,11 @@ export function memoryAddress(projectId: string): string {
 /** The page of one entry of the memory. */
 export function entryAddress(projectId: string, number: number): string {
   return `${memoryAddress(projectId)}/${String(number)}`;
+}
+
+/** What came into the memory of a project from one of its threads. */
+export function entriesFrom(projectId: string, threadId: string): string {
+  return `${memoryAddress(projectId)}/${threadId}`;
 }
 
 export function filesAddress(projectId: string): string {

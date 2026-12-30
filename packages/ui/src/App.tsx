@@ -86,7 +86,7 @@ function show(page: Page) {
     case "memory":
       return (
         <OfProject id={page.id}>
-          <MemoryView projectId={page.id} entry={page.entry} />
+          <MemoryView projectId={page.id} entry={page.entry} from={page.from} />
         </OfProject>
       );
     case "files":

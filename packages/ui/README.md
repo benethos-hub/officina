@@ -48,7 +48,7 @@ The bar is narrow in a small window, and a person can change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. `#/projects/<id>/memory/<number>` shows the entry of that number alone. |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. `#/projects/<id>/memory/<number>` shows the entry of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |

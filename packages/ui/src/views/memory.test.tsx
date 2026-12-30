@@ -9,10 +9,12 @@ import {
   aPointPage,
   aPointQuestion,
   aProject,
+  aThread,
   join,
   settle,
   tell,
 } from "../live/fakeServer";
+import { entriesFrom } from "./address";
 import { ENGINEER, anEntry, step } from "./fakeEntries";
 
 let server: FakeServer;
@@ -332,6 +334,39 @@ test("a card stands under a filter when one of its points fits", async () => {
   await search("fees");
   expect(page().queryByRole("article")).toBeNull();
   expect(page().getByText("No entry fits.")).toBeTruthy();
+});
+
+test("the address with a thread shows what came from that thread alone", async () => {
+  const ofThread = (state: string) => `${POINTS}?state=${state}&thread_id=report`;
+  const [asked, other] = [forPerson(9), forPerson(8)];
+  const { by_state } = aPointPage([anEntry(5), asked]);
+  server.gives.set("/api/threads/report", aThread("report", { title: "Monthly report" }));
+  server.gives.set(ofThread("in_use"), aPointPage([anEntry(5)], { by_state }));
+  server.gives.set(ofThread("offered"), aPointPage([asked], { by_state }));
+  server.gives.set(WAITING, [
+    aPointQuestion(asOpen([asked]), { thread_id: "report", thread: "Monthly report" }),
+    aPointQuestion(asOpen([other]), { thread_id: "signs", thread: "Signs" }),
+  ]);
+  window.location.hash = entriesFrom("parking", "report");
+  render(<App />);
+  await join();
+  expect(rows()).toHaveLength(1);
+  const line = page().getByText(/^Only what came from the thread/);
+  expect(line.textContent).toBe(
+    "Only what came from the thread Monthly report. Show the whole memory",
+  );
+  expect([...line.querySelectorAll("a")].map((one) => one.getAttribute("href"))).toEqual([
+    "#/threads/report",
+    "#/projects/parking/memory",
+  ]);
+  // What a person writes would not stand here, and the explanation is for the whole.
+  expect(page().queryByRole("button", { name: "Write an entry" })).toBeNull();
+  expect(page().queryByText("How the memory works")).toBeNull();
+  // What waits from another thread is not counted here and does not stand here.
+  expect(page().getByText("One point waits for your decision.")).toBeTruthy();
+  await press("Decide");
+  expect(page().getAllByRole("article")).toHaveLength(1);
+  expect(page().getByText(/^Only what came from the thread/)).toBeTruthy();
 });
 
 test("a project where a person decides says so", async () => {
