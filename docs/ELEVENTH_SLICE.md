@@ -261,7 +261,7 @@ kind and the size of each.
 
 | Kind | What the agent gets |
 |---|---|
-| a picture as PNG, JPEG, GIF or WebP | the picture, together with the text, when its model can see |
+| a picture as PNG, JPEG, GIF, WebP or HEIC | the picture, together with the text, when its model can see |
 | plain text, such as Markdown, CSV or JSON | the name. It reads the content with `read_project_file`, in parts. |
 | a PDF, a Word document or an Excel table | the name. `read_project_file` returns its text. |
 | any other kind | the name. An agent with a workplace can fetch it and work on it with a command. |
