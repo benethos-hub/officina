@@ -22,8 +22,11 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import entries_that_go, entries_to_replace
 from agent_xt_server.domain.points.pins import characters_over
+from agent_xt_server.domain.points.places import (
+    entries_that_go,
+    take_place_in_thread,
+)
 from agent_xt_server.domain.points.undoing import NothingToUndoError, undo
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.memory import NewPoint, Point
@@ -192,7 +195,7 @@ class MemoryByPerson:
     ) -> None:
         """Put a point to use that is out of date or was left out.
 
-        The entries that go for it lose their place, unless both hold.
+        What goes for it loses its place, unless both hold.
         """
         refuse_secrets([reason])
         async with self._database.transaction() as data:
@@ -201,11 +204,8 @@ class MemoryByPerson:
                 raise PointRefusedError(
                     f"Point {number} is not out of date and was not left out."
                 )
-            found = [] if both_hold else await entries_that_go(data, entry)
-            replaced = [one for one in found if one.state == PointState.IN_USE]
             decision = Decision(by=PointAuthor.PERSON, reason=reason)
-            await _bring_back_in_its_thread(data, decision, entry)
-            await put_to_use(data, decision, entry, replaces=replaced)
+            await _use(data, decision, entry, both_hold=both_hold)
         self._tell(entry)
 
     async def undo(self, number: int, reason: str = "") -> None:
@@ -261,33 +261,36 @@ def _outcome(kind: PointKind) -> FindingOutcome | None:
     return FindingOutcome.OPEN if kind == PointKind.FINDING else None
 
 
-async def _bring_back_in_its_thread(
-    data: Transaction, decision: Decision, entry: Point
+async def _use(
+    data: Transaction,
+    decision: Decision,
+    entry: Point,
+    *,
+    both_hold: bool,
+    text: str | None = None,
+    kind: PointKind | None = None,
 ) -> None:
-    """Put the point of a thread back to use that lost its place with its entry."""
-    if entry.made_from is None:
-        return
-    below = await data.points.lock(entry.made_from)
-    if below is None or below.state != PointState.OUT_OF_DATE:
-        return
-    lost = {one.decision for one in await data.points.changes_of(entry.id)}
-    if (await data.points.changes_of(below.id))[-1].decision in lost:
-        new = {"state": PointState.IN_USE, "replaced_by": None}
-        await set_fields(data, decision, below, PointChange.PUT_TO_USE, **new)
+    """Put a point to use. What goes for it loses its place, unless both hold."""
+    found = [] if both_hold else await entries_that_go(data, entry)
+    goes = [one for one in found if one.state in (PointState.IN_USE, _OFFERED)]
+    await put_to_use(data, decision, entry, text=text, kind=kind, replaces=goes)
+    await take_place_in_thread(data, decision, entry, both_hold=both_hold)
+
+
+_OFFERED = PointState.OFFERED
 
 
 async def _take(
     data: Transaction, decision: Decision, offer: Point, verdict: Verdict
 ) -> None:
     refuse_long_text(verdict.kind or offer.kind, verdict.text or offer.text)
-    entries = [] if verdict.both_hold else await entries_to_replace(data, offer)
-    await put_to_use(
+    await _use(
         data,
         decision,
         offer,
+        both_hold=verdict.both_hold,
         text=verdict.text,
         kind=verdict.kind,
-        replaces=[one for one in entries if one.state == PointState.IN_USE],
     )
 
 

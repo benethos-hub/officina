@@ -10,7 +10,7 @@ from uuid import UUID
 from agent_xt_common.states import PointChange
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.stories import Story, stories_of
-from agent_xt_server.domain.points.offering import entries_to_replace
+from agent_xt_server.domain.points.places import entries_that_go
 from agent_xt_server.shared.memory import Point
 
 
@@ -90,5 +90,5 @@ async def _question(data: Transaction, points: Sequence[Point]) -> PointQuestion
 
 
 async def _open(data: Transaction, story: Story) -> OpenPoint:
-    entries = await entries_to_replace(data, story.point)
+    entries = await entries_that_go(data, story.point)
     return OpenPoint(story=story, entries=tuple(await stories_of(data, entries)))

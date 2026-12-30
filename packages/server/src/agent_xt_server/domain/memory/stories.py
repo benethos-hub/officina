@@ -18,8 +18,8 @@ from agent_xt_server.domain.memory.listing import (
 )
 from agent_xt_server.domain.points.handing_on import goes_up
 from agent_xt_server.domain.points.lines import of_entry, origin_in
-from agent_xt_server.domain.points.offering import entries_that_go
 from agent_xt_server.domain.points.pins import characters, pinned_in
+from agent_xt_server.domain.points.places import entries_that_go
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.shared.memory import Change, Origin, Point, WorkMissing

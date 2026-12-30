@@ -148,8 +148,9 @@ class PointPage(BaseModel):
 class OpenPoint(Point):
     """A point that a person decides on."""
 
-    # The entries in use whose place it takes, unless both hold. When none is in use any
-    # more, these are the ones that it speaks of, and it replaces nothing.
+    # The points of the project whose place it takes, unless both hold: entries in use,
+    # and an offer that its thread put in its place. When there is none, these are the
+    # entries that it speaks of, and it replaces nothing. The state of each tells.
     entries: list[Point]
 
 
@@ -298,7 +299,8 @@ class PointWithOriginals(Point):
 
     # The nearest comes first.
     originals: list[Point]
-    # The entries that lose their place when a person takes this point in or uses it
-    # again, unless both hold. When none of those that a point speaks of is in use any
-    # more, they come as they are, and it replaces nothing.
+    # What loses its place when a person takes this point in or uses it again, unless
+    # both hold: entries in use, and an offer that its thread put in its place. When
+    # there is none, the entries that it speaks of come as they are, and it replaces
+    # nothing. The state of each tells.
     entries: list[Point]

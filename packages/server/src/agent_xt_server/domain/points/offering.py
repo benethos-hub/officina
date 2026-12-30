@@ -154,41 +154,6 @@ async def entries_corrected(data: Transaction, offer: Point) -> list[Point]:
     return list(takewhile(lambda one: one.state != PointState.BLOCKED, entries))
 
 
-async def entries_to_replace(data: Transaction, offered: Point) -> list[Point]:
-    """Return the entries whose place a point would take now, by a person's word.
-
-    It goes from the entry that the point corrects, and from the one that the
-    coordinator named, to the one in use that stands for each. When none is in use any
-    more, the named ones come back as they are.
-    """
-    if offered.project_id is None:
-        return []
-    named = {one for one in (offered.corrects, offered.against) if one is not None}
-    lines = [await standing_for(data, one, offered.project_id) for one in sorted(named)]
-    in_use = {
-        line[-1].id: line[-1]
-        for line in lines
-        if line and line[-1].state == PointState.IN_USE
-    }
-    return list(in_use.values()) or [line[0] for line in lines if line]
-
-
-async def entries_that_go(data: Transaction, point: Point) -> list[Point]:
-    """Return the entries whose place a point takes when a person puts it to use.
-
-    That is one that was offered, left out or out of date. For every other one nothing
-    comes back.
-    """
-    if point.level != PointLevel.PROJECT or point.project_id is None:
-        return []
-    if point.state in (PointState.OFFERED, PointState.LEFT_OUT):
-        return await entries_to_replace(data, point)
-    if point.state != PointState.OUT_OF_DATE:
-        return []
-    line = await standing_for(data, point.id, point.project_id)
-    return [one for one in line[-1:] if one.state == PointState.IN_USE]
-
-
 @dataclass(frozen=True)
 class _Offer:
     """A point that is to be entered, and the entry whose place it takes."""
