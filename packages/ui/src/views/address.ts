@@ -19,7 +19,7 @@ export type Page =
   | { name: "threads"; id: string; outside?: boolean };
 
 /** The pages with what the agents of a project are given, in the order of their tabs. */
-export const OF_CONTEXT = ["memory", "attachments", "instructions", "skills"] as const;
+export const OF_CONTEXT = ["instructions", "memory", "attachments", "skills"] as const;
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -41,8 +41,8 @@ const SINGLE = new Map<string, Single>([
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
   ["outside", "threads"],
-  // What the agents are given begins with the memory.
-  ["context", "memory"],
+  // What the agents are given begins with the instructions.
+  ["context", "instructions"],
   ["memory", "memory"],
   ["attachments", "attachments"],
   // The files of both sides had one page once.
@@ -118,6 +118,14 @@ export function threadsAddress(projectId: string): string {
 /** The list of threads with those picked whose results were not brought in. */
 export function outsideAddress(projectId: string): string {
   return `#/projects/${projectId}/outside`;
+}
+
+/**
+ * Where Context leads: to the first of its pages. When something waits there for a person,
+ * it waits in the memory, so Context leads to that.
+ */
+export function contextAddress(projectId: string, waiting: number): string {
+  return waiting > 0 ? memoryAddress(projectId) : instructionsAddress(projectId);
 }
 
 export function memoryAddress(projectId: string): string {

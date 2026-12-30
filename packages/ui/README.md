@@ -43,10 +43,11 @@ the coordinator at the console. The bar is narrow in a small window, and a perso
 change its width.
 
 The pages of a project are tabs at its head. The tab Context stands for what its agents are
-given. The pages of that stand in a second row of tabs right below the first, and the bar
-shows Context alone. A number behind the word of a page says how much there is. A number in
-the colour for what waits says that a person has to decide on something in the memory. It
-stands at Context too, so that nobody misses it on another page.
+given: the instructions, the memory, the attachments and the skills. These pages stand in a
+second row of tabs right below the first, and the bar shows Context alone. A number behind
+the word of a page says how much there is. A number in the colour for what waits says that a
+person has to decide on something in the memory. It stands at Context too, so that nobody
+misses it on another page. Context leads to the memory then, and to the instructions else.
 
 | Page | Address | What it is for |
 |---|---|---|
@@ -56,9 +57,9 @@ stands at Context too, so that nobody misses it on another page.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
+| the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the attachments of a project | `#/projects/<id>/attachments` | what a person gives its agents: files, links and folders. Find one by its name, add one, change it and remove it. |
-| the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
@@ -70,9 +71,9 @@ Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
 the server knows none of these addresses. The older addresses `#/projects` and
 `#/consoles/<id of the project>` lead to the overview and to the console. The address
-`#/projects/<id>/context` leads to the first page of Context, which is the memory. So does
-`#/projects/<id>/settings/memory`, since the memory had a card in the settings once. The
-address `#/projects/<id>/files` leads to the attachments.
+`#/projects/<id>/context` leads to the first page of Context, which is the one of the
+instructions. The address `#/projects/<id>/settings/memory` leads to the memory, since that
+had a card in the settings once, and `#/projects/<id>/files` leads to the attachments.
 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says

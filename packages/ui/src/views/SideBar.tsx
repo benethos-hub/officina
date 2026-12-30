@@ -23,7 +23,7 @@ import {
   RUNS,
   WAITING,
   WORKING,
-  memoryAddress,
+  contextAddress,
   projectAddress,
   resultsAddress,
   settingsAddress,
@@ -197,7 +197,7 @@ function ContextEntry({ projectId, current, waiting }: ContextProps) {
   return (
     <BarEntry
       icon="context"
-      href={memoryAddress(projectId)}
+      href={contextAddress(projectId, waiting)}
       label="Context"
       title={`Context of the project${said}`}
       current={current}
