@@ -1,11 +1,14 @@
 // What belongs to the user who is signed in.
 //
-// The description of the API does not hold these requests yet. Their form stands here
-// alone until it does.
+// The description of the API holds the password and the tokens. The form of the text and of
+// the sessions stands here alone until it holds them too.
 
 import { post } from "./post";
+import type { components } from "./schema";
 import type { User } from "./session";
 import type { Proof } from "./users";
+
+type Schemas = components["schemas"];
 
 export interface Me extends User {
   /** What the agents of the user are told. Missing at a server that has no such text. */
@@ -23,12 +26,7 @@ export interface OwnSession {
   own: boolean;
 }
 
-export interface Token {
-  id: string;
-  name: string;
-  ends: string;
-  last_used: string | null;
-}
+export type Token = Schemas["Token"];
 
 /** The most characters of the text and of the name of a token. */
 export const MAX_TEXT = 10_000;
@@ -41,7 +39,8 @@ export async function changeText(text: string) {
 }
 
 export async function changePassword(new_password: string, proof: Proof) {
-  await post(`${ME_PATH}/password`, { proof, new_password }, "PUT");
+  const change: Schemas["PasswordChange"] = { proof, new_password };
+  await post(`${ME_PATH}/password`, change, "PUT");
 }
 
 export async function endSession(id: string) {
@@ -54,8 +53,9 @@ export async function endOtherSessions() {
 
 /** Make a token. What this gives is its value, which the server says this one time. */
 export async function makeToken(name: string, days: number, proof: Proof): Promise<string> {
-  const answer = await post(`${ME_PATH}/tokens`, { name, days, proof });
-  return ((await answer.json()) as { value: string }).value;
+  const wished: Schemas["NewToken"] = { name, days, proof };
+  const answer = await post(`${ME_PATH}/tokens`, wished);
+  return ((await answer.json()) as Schemas["MadeToken"]).value;
 }
 
 export async function removeToken(id: string) {

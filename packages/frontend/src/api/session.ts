@@ -1,31 +1,23 @@
 // Who is signed in, and the requests of the sign-in.
 //
-// The description of the API does not hold these requests yet. Their form stands here
-// alone until it does, so that no page has to change with it.
+// The description of the API does not hold the second step of the sign-in yet. Its form
+// stands here alone until it does.
 
 import { ask } from "./ask";
 import { RefusedError, post } from "./post";
+import type { components } from "./schema";
 import type { Second, Way } from "./secondFactor";
 
-export interface User {
-  id: string;
-  name: string;
-  administrator: boolean;
-}
+type Schemas = components["schemas"];
+
+export type User = Schemas["SignedInUser"];
 
 /** What the server says of the session of a browser. */
-interface Session {
-  /**
-   * With `second_factor_due` the password was right, and the second step is missing. With
-   * `password_due` a one-time password was used, and a new one is needed.
-   */
-  state: "nobody" | "second_factor_due" | "password_due" | "signed_in";
-  user: User | null;
-  users_exist: boolean;
+interface Session extends Omit<Schemas["Session"], "state"> {
+  /** With `second_factor_due` the password was right, and the second step is missing. */
+  state: Schemas["Session"]["state"] | "second_factor_due";
   /** The ways of the second step. A server of an earlier version has none. */
   ways?: Way[];
-  /** Whether the other requests need a user. */
-  required: boolean;
 }
 
 /** How a browser stands with the server. */
@@ -58,7 +50,8 @@ export async function readSession(signal: AbortSignal): Promise<Standing> {
 
 /** Sign in. Throws `RefusedError` when the server does not take the name or the password. */
 export async function signIn(name: string, password: string): Promise<Standing> {
-  return standingIn(await post(SESSION, { name, password }));
+  const given: Schemas["SignInWithPassword"] = { name, password };
+  return standingIn(await post(SESSION, given));
 }
 
 /** Show the second factor. The sign-in that waits for it ends after some minutes or tries. */
@@ -73,10 +66,9 @@ export async function showSecond(second: Second): Promise<Standing> {
 
 /** Set a password in place of the one-time one. The session can have ended meanwhile. */
 export async function setFirstPassword(password: string): Promise<Standing> {
+  const change: Schemas["PasswordChange"] = { new_password: password };
   try {
-    return await standingIn(
-      await post("/api/me/password", { new_password: password }, "PUT"),
-    );
+    return await standingIn(await post("/api/me/password", change, "PUT"));
   } catch (error) {
     if (!isWithoutSession(error)) throw error;
     return { at: "out", users_exist: true };
