@@ -388,14 +388,22 @@ the findings of the first round with their outcome.
   so is the coordinator. What it leaves open even then stays
   offered. Later runs of the console are told how many such points
   there are, and not the points again.
+- A run of the console is told of the memory once, when it begins.
+  What comes up while it waits goes to the next run. So does what a
+  person decided and did not fit. A run that ended before its first
+  step was told of nothing.
+- A coordinator whose type does not read the level of the project is
+  told of no point. A person decides on the offers then.
 - The first decision on a point holds. Whoever comes later is told
   what was decided and by whom. A person can decide on every open
   offer, also on one that nobody asked them about.
 - An offer names the entry that it touches. That is the entry that
   the point corrects. Or it is the entry that was made from another
-  point of the thread, whose place the new point took there. When
-  that entry lost its place meanwhile, the offer also names the one
-  that has it now.
+  point of the thread, whose place the new point took there. Such an
+  earlier point can correct an entry too, and the offer names that
+  one then. When the entry lost its place meanwhile, the offer also
+  names the one that has it now. The list of the offers says the
+  same.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
@@ -406,7 +414,8 @@ the findings of the first round with their outcome.
 - The person keeps the old entry, takes the new one, or writes the
   entry in words of their own. That holds at once, without a model.
   The coordinator is told at its next run. No run is started for
-  it.
+  it. Of a point that the person blocked it gets the number and no
+  words.
 - A question shows every entry whose place the new one would take at
   that moment. That is the entry that the point corrects and the one
   that the coordinator named, or what stands in their place by now.
@@ -427,7 +436,9 @@ the findings of the first round with their outcome.
 - Every decision shows in the web interface with its reason. A
   person can undo the newest one. State, words, kind, reason and
   pin are then as before, also those of an entry that lost its
-  place. An entry that is offered after that waits for a person.
+  place. An entry comes back without its pin when that does not fit
+  any more, since others can have been pinned meanwhile. An entry
+  that is offered after that waits for a person.
   The coordinator is not asked again. An undo does not change the
   instructions back.
 - An undo is refused when one of the entries that the decision changed
@@ -458,7 +469,9 @@ the findings of the first round with their outcome.
   proposes to bring both together.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
-  The person can also say that both hold.
+  The same holds for what its thread put in its place. That can be
+  an entry, or an offer on which nobody decided yet. The person can
+  also say that both hold.
 - In the same way a person takes in a single point that was left out.
   An undo would bring back everything that the same decision left
   out.
@@ -503,8 +516,9 @@ the findings of the first round with their outcome.
   an entry is read.
 - Whoever gives up the result of a thread learns which entries in
   use came from it. The coordinator gets them with the answer of its
-  tool, and a person sees them on the page. Nothing changes by
-  itself, since what was found can hold all the same.
+  tool, each cut to a size, and a person sees them on the page.
+  Nothing changes by itself, since what was found can hold all the
+  same.
 
 ### Memory and instructions
 
@@ -783,6 +797,9 @@ differently.
     and the memory holds what all have to know. Section 12 proposes
     another way. A run that sums up a talk offers points and puts
     none to use.
+35. A run of the console is told of the memory when it begins, and
+    not while it goes on.
+36. An undo brings a pin back only when it fits.
 
 ## 12. Open points
 
