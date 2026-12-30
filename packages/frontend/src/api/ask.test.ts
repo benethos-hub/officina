@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { ask, onSignInNeeded, signedInAnew } from "./ask";
+import { watchPerson } from "./person";
 
 const modules = import.meta.glob<string>("../**/*.{ts,tsx}", {
   query: "?raw",
@@ -49,6 +50,37 @@ test("a late answer from before a new sign-in does not ask for another one", asy
   expect((await late).status).toBe(401);
   expect(needed).not.toHaveBeenCalled();
   end();
+});
+
+test("a request says when no person caused it, so that it keeps no session alive", async () => {
+  vi.useFakeTimers();
+  const fetched = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null)));
+  vi.stubGlobal("fetch", fetched);
+  const headers = () => fetched.mock.lastCall?.[1]?.headers;
+  const end = watchPerson();
+  await ask("/api/projects");
+  expect(headers()).toBeUndefined();
+
+  vi.advanceTimersByTime(10_000);
+  const { signal } = new AbortController();
+  await ask("/api/projects", { signal });
+  expect(fetched.mock.lastCall?.[1]).toEqual({
+    signal,
+    headers: { "Officina-Follows": "1" },
+  });
+  // Only a person changes something.
+  await ask("/api/projects", { method: "POST" });
+  expect(headers()).toBeUndefined();
+
+  window.dispatchEvent(new Event("pointerdown"));
+  await ask("/api/projects");
+  expect(headers()).toBeUndefined();
+  end();
+  vi.advanceTimersByTime(10_000);
+  window.dispatchEvent(new Event("pointerdown"));
+  await ask("/api/projects");
+  expect(headers()).toEqual({ "Officina-Follows": "1" });
+  vi.useRealTimers();
 });
 
 test("no other module of the interface asks the server by itself", () => {

@@ -1,7 +1,11 @@
+import { signOut } from "../api/session";
+import type { User } from "../api/session";
 import { Icon } from "../blocks/Icon";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
+import { page, useUser } from "../live/session";
 import { useColours } from "./colours";
 import type { Colours } from "./colours";
+import { useSending } from "./sending";
 
 const COLOURS: [Colours, string][] = [
   ["light", "Light"],
@@ -12,18 +16,21 @@ const COLOURS: [Colours, string][] = [
 /**
  * The menu of the account at the foot of the bar.
  *
- * The server knows no accounts yet. The menu holds the choice of the colours, and
- * it marks what comes with signing in.
+ * It shows who is signed in, holds the choice of the colours and ends the session. A server
+ * of an earlier version knows no users. The menu then marks what comes with signing in.
  */
 export function AccountMenu() {
   const [colours, setColours] = useColours();
+  const user = useUser();
+  const { failed, send } = useSending();
   const button = (
     <>
       <span className="letter round">
-        <Icon name="person" />
+        {user === null ? <Icon name="person" /> : user.name.slice(0, 1)}
       </span>
       <span className="label">
-        Account<small>Nobody is signed in</small>
+        {user?.name ?? "Account"}
+        <small>{failed === null ? sayStanding(user) : `Not signed out. ${failed}`}</small>
       </span>
       <Icon name="updown" />
     </>
@@ -47,9 +54,32 @@ export function AccountMenu() {
         </MenuItem>
       ))}
       <MenuLine />
-      <MenuItem icon="out" later="not available yet">
-        Sign out
-      </MenuItem>
+      <SignOut
+        known={user !== null}
+        act={() => {
+          void send(async () => {
+            await signOut();
+            page.beginAnew();
+          });
+        }}
+      />
     </Menu>
+  );
+}
+
+function sayStanding(user: User | null): string {
+  if (user === null) return "Nobody is signed in";
+  return user.administrator ? "Administrator" : "Signed in";
+}
+
+function SignOut({ known, act }: { known: boolean; act: () => void }) {
+  return known ? (
+    <MenuItem icon="out" act={act}>
+      Sign out
+    </MenuItem>
+  ) : (
+    <MenuItem icon="out" later="not available yet">
+      Sign out
+    </MenuItem>
   );
 }

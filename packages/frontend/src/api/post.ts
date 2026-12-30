@@ -1,7 +1,17 @@
 import { ask } from "./ask";
 
 /** The server did not do what it was asked. The message says why. */
-export class RefusedError extends Error {}
+export class RefusedError extends Error {
+  readonly status: number;
+  /** After how many seconds the server takes such a request again, or null. */
+  readonly wait: number | null;
+
+  constructor(message: string, status = 0, wait: number | null = null) {
+    super(message);
+    this.status = status;
+    this.wait = wait;
+  }
+}
 
 /** Ask the server to change something. Throws `RefusedError` when it does not. */
 export async function post(
@@ -16,7 +26,7 @@ export async function post(
       body: JSON.stringify(body),
     }),
   });
-  if (!answer.ok) throw new RefusedError(await reasonOf(answer));
+  if (!answer.ok) throw await refusalOf(answer);
   return answer;
 }
 
@@ -27,8 +37,17 @@ export async function postBytes(path: string, body: Blob): Promise<Response> {
     headers: { "Content-Type": "application/octet-stream" },
     body,
   });
-  if (!answer.ok) throw new RefusedError(await reasonOf(answer));
+  if (!answer.ok) throw await refusalOf(answer);
   return answer;
+}
+
+async function refusalOf(answer: Response): Promise<RefusedError> {
+  const wait = Number(answer.headers.get("Retry-After") ?? "none");
+  return new RefusedError(
+    await reasonOf(answer),
+    answer.status,
+    Number.isInteger(wait) && wait > 0 ? wait : null,
+  );
 }
 
 /** What a server says to a path or a method that it does not have. Its own words are others. */

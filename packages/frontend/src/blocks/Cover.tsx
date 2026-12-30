@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { useTabNameAbove } from "./tabTitle";
 import "./card.css";
 import "./cover.css";
 
@@ -18,10 +19,11 @@ interface Props {
  */
 export function Cover({ title, lead, children }: Props) {
   const own = useRef<HTMLDialogElement>(null);
+  useTabNameAbove(title);
   // Before the browser draws it, so that the page is not seen in between.
   useLayoutEffect(() => {
     const { current } = own;
-    current?.showModal();
+    if (current !== null) show(current);
     // To close it gives the focus back to where it was in the page.
     return () => current?.close();
   }, []);
@@ -35,7 +37,7 @@ export function Cover({ title, lead, children }: Props) {
       }}
       onClose={({ currentTarget }) => {
         // A browser can close it on a second Escape without a question.
-        if (currentTarget.isConnected && !currentTarget.open) currentTarget.showModal();
+        if (currentTarget.isConnected && !currentTarget.open) show(currentTarget);
       }}
     >
       <section className="card" aria-label={title}>
@@ -45,4 +47,10 @@ export function Cover({ title, lead, children }: Props) {
       </section>
     </dialog>
   );
+}
+
+/** The browser gives the focus to the first part that can take it, which can be a form. */
+function show(cover: HTMLDialogElement) {
+  cover.showModal();
+  cover.querySelector<HTMLElement>("input, select, textarea")?.focus();
 }

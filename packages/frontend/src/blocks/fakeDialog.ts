@@ -1,7 +1,7 @@
 // A stand-in for the `dialog` element of the browser, for the tests. The one of jsdom
 // cannot be shown.
 
-const STOPS = "input, select, textarea, button, a[href]";
+const STOPS = "input, select, textarea, button, a[href], [tabindex]";
 const before = new WeakMap<HTMLDialogElement, Element | null>();
 
 /** What a browser gives a `dialog` as a window above the page. */

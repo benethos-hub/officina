@@ -36,7 +36,35 @@ scrolls has a `position`, and `src/scrolling.test.ts` holds that. Without it a h
 text far down in the part would make the whole page longer than the window.
 Every request to the server goes through `src/api/ask.ts`, and a test beside it holds that.
 It notices when the server asks for a sign-in.
-`main.tsx` starts the interface, and `App.tsx` picks the page.
+`main.tsx` starts the interface, `views/Entrance.tsx` lets a person in, and `App.tsx` picks
+the page.
+
+## The sign-in
+
+Nobody sees a page before they signed in. The address stays, so the page opens that the
+person asked for. Whoever signs in with a one-time password sets one of their own first.
+While no user exists, the page shows the command that makes the first one. After too many
+wrong tries it counts down to the next one.
+
+When a session ends, a cover hides the whole page and asks for the password. The page below
+stays as it is, with every text that was not sent. The same user goes on where they were.
+For another user the page begins anew. `live/session.ts` keeps who is signed in. While a
+person has to sign in, the live connections rest and nothing is loaded.
+
+The page learns of the end from the status 401 of a request, or from the code with which the
+server closes a live connection. A picture and a download are plain addresses that go past
+`src/api/ask.ts`. Between the end of a session and the cover a picture can therefore be
+missing, and a download can fail. The live connection brings the cover soon after.
+
+`src/api/session.ts` holds the requests of the sign-in and their form, since the description
+of the API does not have them yet. A server of an earlier version, or one whose sign-in is not
+in use yet, asks nobody to sign in. The pages open at once then, and the menu of the account
+says that nobody is signed in.
+
+A page that only follows what happens does not keep its session alive. When no person did
+something at the page for ten seconds, a request that reads carries the header
+`Officina-Follows: 1`. `src/api/person.ts` watches for a click, a key, the wheel and a new
+address.
 
 ## The pages
 

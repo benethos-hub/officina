@@ -31,7 +31,9 @@ function Shown() {
       />
       {covered && (
         <Cover title="Your session ended" lead="Sign in again.">
-          <input aria-label="Password" />
+          <form tabIndex={-1}>
+            <input aria-label="Password" />
+          </form>
           <button
             type="button"
             onClick={() => {
@@ -78,6 +80,7 @@ test("a person cannot close a cover", async () => {
     await Promise.resolve();
   });
   expect(dialog.open).toBe(true);
+  expect(document.activeElement).toBe(within(dialog).getByLabelText("Password"));
 });
 
 test("the page is as it was when the cover goes, with its text and its focus", () => {
