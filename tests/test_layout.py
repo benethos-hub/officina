@@ -112,8 +112,8 @@ def _imports_nats(module: Path) -> bool:
 def test_one_folder_of_the_worker_speaks_nats_and_none_of_the_client() -> None:
     speaking = {module for module in _modules() if _imports_nats(module)}
     worker = PACKAGES / "worker" / "src" / "benethos_officina_worker"
-    ours = {one.relative_to(worker) for one in speaking if one.is_relative_to(worker)}
-    assert {one.parts[0] for one in ours} == {"connection"}
+    own = {one.relative_to(worker) for one in speaking if one.is_relative_to(worker)}
+    assert {one.parts[0] for one in own} == {"connection"}
     client = PACKAGES / "client"
     assert not {one for one in speaking if one.is_relative_to(client)}
     needs = _toml(client / "pyproject.toml")["project"]["dependencies"]

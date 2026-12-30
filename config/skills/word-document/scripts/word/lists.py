@@ -1,4 +1,4 @@
-"""The lists of our own documents. Word counts them by rules in a part of the file."""
+"""The lists that the program makes. Word counts them by rules in a part of the file."""
 
 from __future__ import annotations
 

@@ -782,7 +782,7 @@ async def test_an_agent_that_may_use_a_skill_gets_the_tools_for_it() -> None:
 
     text, names = await told(skills=skills)
     assert "\n- letter: Writes a letter.\n- table" in text
-    # A task that describes a way made agents pass by the program of a skill.
+    # The way of a skill goes before one that the task describes.
     assert "also when the task or a point of the memory describes a way" in text
     assert {"load_skill", "read_skill_file"} <= names
     text, names = await told()

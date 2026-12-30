@@ -22,7 +22,7 @@ class NewStyles:
 
     def __init__(self, opened: OpenedDocument) -> None:
         self._there = opened.document.styles
-        self._ours = new_document(None, "en").styles
+        self._own = new_document(None, "en").styles
         # What the person who asked should know.
         self.notes: list[str] = []
 
@@ -45,8 +45,8 @@ class NewStyles:
         return str(own)
 
     def _copy(self, name: str) -> Element:
-        """Return our style of this name, in the font of the document."""
-        new = deepcopy(self._ours[name].element)
+        """Return a copy of a style of the program, in the font of the document."""
+        new = deepcopy(self._own[name].element)
         drop(new, "next", "link", "basedOn")
         default = self._there.default(WD_STYLE_TYPE.PARAGRAPH)
         if new.get(qn("w:type")) == "paragraph" and default is not None:

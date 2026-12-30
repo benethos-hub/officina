@@ -1,8 +1,8 @@
 """New blocks for a document that exists. They look like those that it has.
 
-A text in Markdown becomes blocks in a document of our own first. Then each block gets
-the look of one like it: a heading that of a heading of its level, a plain paragraph
-that of most of the text around it.
+A text in Markdown first becomes blocks in a document that the program makes. Then each
+block gets the look of one like it: a heading that of a heading of its level, a plain
+paragraph that of most of the text around it.
 """
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ from word.texts import FORMAT, LINK, RUN, Element
 
 # How many plain paragraphs around a place say how the text looks there.
 _NEAR: Final = 12
-# The styles of ours that a document can lack, by what a draft names them.
-_OURS: Final = {"Caption": "Caption", "Quote": "Quote", "CodeBlock": "Code Block"}
+# The styles of the program that a document can lack, by what a draft names them.
+_STYLES: Final = {"Caption": "Caption", "Quote": "Quote", "CodeBlock": "Code Block"}
 _DRAWING: Final = qn("w:drawing")
 
 
@@ -107,8 +107,8 @@ class Dresser:
             return self._picture(made)
         if style.startswith("Heading"):
             look = self._heading_look(int(style[-1]))
-        elif style in _OURS:
-            look = self._look_of_ours(_OURS[style])
+        elif style in _STYLES:
+            look = self._look_in_style(_STYLES[style])
         elif item is not None:
             look = self._lists.look(made, item, self._look_around())
         elif draft.is_in_list(made):
@@ -149,13 +149,13 @@ class Dresser:
     def _take_over(self, draft: Draft, made: Element) -> None:
         """Bring the addresses of the links and the pictures into the document."""
         relation, embed = qn("r:id"), qn("r:embed")
-        ours = draft.document.part
+        source = draft.document.part
         for link in made.iter(LINK):
-            address = ours.rels[link.get(relation)].target_ref
+            address = source.rels[link.get(relation)].target_ref
             kind = RELATIONSHIP_TYPE.HYPERLINK
             link.set(relation, self._part.relate_to(address, kind, is_external=True))
         for picture in made.iter(qn("a:blip")):
-            content = ours.related_parts[picture.get(embed)].blob
+            content = source.related_parts[picture.get(embed)].blob
             name, _ = self._part.get_or_add_image(BytesIO(content))
             picture.set(embed, name)
         for about in made.iter(qn("wp:docPr")):
@@ -197,7 +197,7 @@ class Dresser:
         like = self._look_around() if other is None else look_of(other.texts[0])
         return self._styled(f"Heading {level}", like)
 
-    def _look_of_ours(self, name: str) -> Look:
+    def _look_in_style(self, name: str) -> Look:
         """Return the look of a block with this style, or that of the style alone."""
         names = self._opened.styles.names
         there = self._opened.nearest(

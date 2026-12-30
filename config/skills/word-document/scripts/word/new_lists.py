@@ -23,7 +23,7 @@ from word.texts import Element
 _NUMBER: Final = qn("w:numPr")
 _INDENT: Final = qn("w:ind")
 _OF_ITEMS: Final = "List Paragraph"
-# How far the items of our own lists stand in, for each level.
+# How far the items stand in for each level, in a list with the rules of the program.
 _STEP: Final = 425
 _DEEPEST: Final = 8
 
@@ -103,15 +103,15 @@ class NewLists:
 
         It takes after the item that it shall look like, that it goes on from, or that
         is the nearest one of its kind. When there is none, or when the list of that one
-        has no such level, it gets a list of our own.
+        has no such level, it gets a list with the rules of the program.
         """
         level = min(item.level + self._deeper.get(block, self._without()), _DEEPEST)
         like = self._alike(item, level)
         number = None if like is None else self._number(like, item, level)
         if like is None or number is None:
             self._left = _STEP * (level + 1)
-            place = _place(self._number_of_ours(item, level), level)
-            return _with(self._look_in_ours(like, text).without("ind"), place)
+            place = _place(self._own_number(item, level), level)
+            return _with(self._own_look(like, text).without("ind"), place)
         look = look_of(like.texts[0])
         if like.level != level + 1:
             look = look.without("ind")
@@ -120,8 +120,8 @@ class NewLists:
             return look
         return _with(look, _place(number, level), *indent)
 
-    def _look_in_ours(self, like: Block | None, text: Look) -> Look:
-        """Return the look of an item in a list of our own.
+    def _own_look(self, like: Block | None, text: Look) -> Look:
+        """Return the look of an item in a list with the rules of the program.
 
         It is that of an item of its kind, or of one of the other kind that a person
         marked by hand. When there is neither, it is that of the ``text`` around, in the
@@ -173,7 +173,7 @@ class NewLists:
         self._numbers[item.key] = number
         return number
 
-    def _number_of_ours(self, item: Item, level: int) -> str:
+    def _own_number(self, item: Item, level: int) -> str:
         if item.key not in self._numbers:
             if self._own is None:
                 self._rules()

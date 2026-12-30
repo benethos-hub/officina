@@ -148,7 +148,7 @@ def test_a_table_alone_can_be_kept_apart(word: Word) -> None:
     ]
 
 
-def test_a_document_without_our_styles_gets_what_it_lacks(word: Word) -> None:
+def test_a_document_gets_the_styles_that_it_lacks(word: Word) -> None:
     document = report()
     kept = ("Normal", "Title", "Heading 1", "Heading 2", "Light Grid Accent 1")
     for style in list(document.styles):

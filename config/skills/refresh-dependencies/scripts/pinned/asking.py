@@ -59,7 +59,7 @@ _HEADERS: Final = {
 
 
 class NoAnswerError(Exception):
-    """A source gave no answer that can be used. The text says why, in our words."""
+    """A source gave no usable answer. The text says why, in words of this program."""
 
 
 class UnknownError(NoAnswerError):

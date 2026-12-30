@@ -36,7 +36,7 @@ class Item:
 
 
 class Draft:
-    """The blocks of a text in Markdown, in a document of our own.
+    """The blocks of a text in Markdown, in a document that the program makes.
 
     Nothing of the document that changes is touched yet. When the text goes on from an
     item there, that one is ``beside``, and the levels of the draft count from its own.

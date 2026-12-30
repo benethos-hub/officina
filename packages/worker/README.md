@@ -315,8 +315,8 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   `.cache` of the workplace. `HOME` stays `/tmp`. Git reads settings there that can start
   a program, and they shall not last as long as the workplace.
 - For a type with `network: true` the workplace gets a second container with a network
-  of its own. It can reach the internet, but no other container of an agent.
-  Whether it reaches the local network of the machine was not tried.
+  of its own. It can reach the internet, but no other container of an agent. Expect
+  that it reaches the local network of the machine too. This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
   until the container is removed.
 - The model gets the exit code and the output. The middle of a long output is left
@@ -484,8 +484,7 @@ as a table in JSON. An entry has one of two ways:
 - A request to a model is built from these settings alone. The libraries of the
   providers also read variables such as `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL` and
   `ANTHROPIC_CUSTOM_HEADERS` by themselves. The worker takes no address, no key and no
-  header from them. Until 2026-12-29 the way `direct` took its key from there and
-  knew every provider of the framework.
+  header from them.
 - The variables for a proxy, such as `HTTPS_PROXY`, still apply.
 
 ## The web
@@ -527,8 +526,8 @@ search fails with a reason. The log says at the start whether the worker searche
   alone uses it. When a release takes it away, no page is read.
 - A page that a script builds in the browser gives little text or none. A page that is
   no text, such as a PDF, is not read.
-- A turn of an agent has three searches and five pages. On 2026-12-29 one search cost
-  about 1.2 US cents with `haiku`, by the count of the gateway.
+- A turn of an agent has three searches and five pages. One search costs about 1.2 US
+  cents with `haiku`, at the prices of December 2026.
 
 ## Signs of an answer
 

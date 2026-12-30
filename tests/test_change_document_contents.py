@@ -439,9 +439,9 @@ def test_a_numbered_line_of_the_text_moves_the_numbers_too(word: Word) -> None:
     next(one for one in document.paragraphs if one.text == "Goal")._p.addnext(line)
     numbers = ("1.", "3.", "1.", "4.")
     before = [replace(a, number=b) for a, b in zip(PLAN, numbers, strict=True)]
-    ours = document.element.body
+    body = document.element.body
     for old, new in zip(document.paragraphs[1:5], LINKED.lines(*before), strict=False):
-        ours.replace(old._p, xml(new))
+        body.replace(old._p, xml(new))
     done = word.change(document, {"remove": "A line"})
     assert done.code == 0, done.err
     assert contents(word.made()) == as_stored(*LINKED.lines(*COUNTED))
