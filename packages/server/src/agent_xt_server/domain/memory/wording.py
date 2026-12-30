@@ -40,8 +40,13 @@ _STATES = {
 }
 
 
-def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
-    """Write everything that an agent reads of a point."""
+def whole_point(
+    point: Point, reach: Reach, origin: Origin | None, corrected: Sequence[Point] = ()
+) -> str:
+    """Write everything that an agent reads of a point.
+
+    ``corrected`` is for an offer, as ``about_its_place`` takes it.
+    """
     parts = [
         f"Point {point.id}, {kind_of(point)}, {place_of(point, reach)}."
         f" {came_from(point, origin)}"
@@ -56,7 +61,9 @@ def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
         parts.append(f"It rests on: {', '.join(map(piece_of, point.evidence))}.")
     if point.outcome_reason:
         parts.append(f"On its outcome: {in_one_line(point.outcome_reason)}")
-    if point.corrects is not None:
+    if corrected:
+        parts.append(about_its_place(corrected))
+    elif point.corrects is not None:
         parts.append(f"It corrects point {point.corrects}.")
     if point.replaced_by is not None:
         parts.append(f"Point {point.replaced_by} took its place.")
@@ -130,17 +137,22 @@ def write_offered(
     lines = []
     for one in points:
         line = of_entry(one, origin_in(origins, one))
-        lines.append(line + _about_its_place(corrected.get(one.id, ())))
+        place = about_its_place(corrected.get(one.id, ()))
+        lines.append(" ".join(filter(None, [line, place])))
     return lines
 
 
-def _about_its_place(corrected: Sequence[Point]) -> str:
+def about_its_place(corrected: Sequence[Point]) -> str:
+    """Say what becomes of the entry that an offer corrects.
+
+    ``corrected`` holds that entry and those that took its place one after the other.
+    """
     if not corrected:
         return ""
     first, last = corrected[0], corrected[-1]
     if first.state == PointState.IN_USE:
-        return f" When you take it in, it takes the place of entry {first.id}."
-    text = f" It corrects entry {first.id}, which is not in use any more."
+        return f"When you take it in, it takes the place of entry {first.id}."
+    text = f"It corrects entry {first.id}, which is not in use any more."
     if last.state == PointState.IN_USE:
         text += f" Entry {last.id} took its place."
     return text

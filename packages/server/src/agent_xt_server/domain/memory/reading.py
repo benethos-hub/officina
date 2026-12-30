@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from types import MappingProxyType
 from uuid import UUID
 
 from agent_xt_common.messaging.memory import (
@@ -17,10 +18,12 @@ from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.reach import Reach, reach_of, readable
 from agent_xt_server.domain.memory.wording import (
     INFORMATION,
+    about_its_place,
     in_a_list,
     whole_point,
 )
 from agent_xt_server.domain.points.lines import origin_in
+from agent_xt_server.domain.points.offering import entries_corrected
 from agent_xt_server.shared.memory import Origin, Point
 from agent_xt_server.shared.records import Agent
 
@@ -82,7 +85,15 @@ async def list_points(data: Transaction, agent: Agent, asked: ListPoints) -> str
     if asked.point_kind is not None:
         points = [one for one in points if one.kind == asked.point_kind]
     origins = await _origins(data, points)
-    return _page(points, reach, asked.after, origins, of_others=asked.level != "own")
+    of_others = asked.level != "own"
+    if asked.level != "offered":
+        return _page(points, reach, asked.after, origins, of_others=of_others)
+    points = _behind(points, asked.after)
+    places = {
+        one.id: about_its_place(await entries_corrected(data, one))
+        for one in points[:_POINTS]
+    }
+    return _page(points, reach, asked.after, origins, places, of_others=of_others)
 
 
 async def read_child(data: Transaction, agent: Agent, asked: ReadChild) -> str:
@@ -103,7 +114,9 @@ async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
         raise PointRefusedError(f"There is no point {asked.point} that you can read.")
     found_by = [] if point.found_by is None else [point.found_by]
     origins = await data.points.origins(found_by)
-    text = whole_point(point, reach, origin_in(origins, point))
+    is_offer = point.state == PointState.OFFERED
+    corrected = await entries_corrected(data, point) if is_offer else []
+    text = whole_point(point, reach, origin_in(origins, point), corrected)
     return text if point.agent_id == agent.id else f"{INFORMATION}\n\n{text}"
 
 
@@ -124,16 +137,21 @@ def _page(
     reach: Reach,
     after: int | None,
     origins: Mapping[UUID, Origin],
+    places: Mapping[int, str] = MappingProxyType({}),
     *,
     of_others: bool,
 ) -> str:
-    """Write as many points as fit into one answer, behind the one named last."""
-    rest = [one for one in points if after is None or one.id < after]
+    """Write as many points as fit into one answer, behind the one named last.
+
+    ``places`` says of an offer what becomes of the entry that it corrects.
+    """
+    rest = _behind(points, after)
     if not rest:
         return "There is no point." if after is None else "There is no further point."
     lines: list[str] = []
     for one in rest[:_POINTS]:
         line = in_a_list(one, reach, origin_in(origins, one))
+        line = " ".join(filter(None, [line, places.get(one.id)]))
         if lines and sum(map(len, lines)) + len(line) > _CHARACTERS:
             break
         lines.append(line)
@@ -142,6 +160,10 @@ def _page(
         last = rest[len(lines) - 1].id
         lines.append(f"{left} more follow. Ask again with {last} as after.")
     return "\n".join([INFORMATION, *lines] if of_others else lines)
+
+
+def _behind(points: Sequence[Point], after: int | None) -> list[Point]:
+    return [one for one in points if after is None or one.id < after]
 
 
 def words_in(text: str) -> list[str]:

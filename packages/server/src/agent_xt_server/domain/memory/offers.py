@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from itertools import takewhile
 from uuid import UUID
 
 from agent_xt_common.messaging.console import Mode
@@ -32,7 +31,7 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import standing_for, touched_entry
+from agent_xt_server.domain.points.offering import entries_corrected, touched_entry
 from agent_xt_server.shared.memory import Point
 from agent_xt_server.shared.records import Agent, Project, Run
 
@@ -198,7 +197,7 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     if offers:
         ids = {one.found_by for one in offers if one.found_by is not None}
         origins = await data.points.origins(ids)
-        corrected = {one.id: await _corrected(data, one) for one in offers}
+        corrected = {one.id: await entries_corrected(data, one) for one in offers}
         lines = write_offered(offers, origins, corrected)
         parts.append(as_many(_OFFERS, lines, _OFFERED, _READ_THEM))
     if decided:
@@ -209,15 +208,6 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
             ' lists them with the level "offered".'
         )
     return "\n\n".join(parts) or None
-
-
-async def _corrected(data: Transaction, offer: Point) -> list[Point]:
-    """Return the entry that an offer corrects, and those that took its place since."""
-    if offer.corrects is None or offer.project_id is None:
-        return []
-    entries = await standing_for(data, offer.corrects, offer.project_id)
-    # What a person blocked is not told.
-    return list(takewhile(lambda one: one.state != PointState.BLOCKED, entries))
 
 
 _OFFERS = "These points are offered to the memory of the project:"
