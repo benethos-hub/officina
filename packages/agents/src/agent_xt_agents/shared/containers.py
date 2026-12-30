@@ -67,11 +67,32 @@ class Box:
     network: bool = False
     # The folder in it where a program begins. Without one it is the folder itself.
     begins: str = ""
+    # The folder in it where a command keeps what it needs again. Without one that is
+    # ``/tmp``.
+    keeps: str = ""
 
     @property
     def begins_at(self) -> str:
         """Return the place inside of the container where a program begins."""
         return posixpath.join(_INSIDE, self.begins)
+
+    @property
+    def variables(self) -> dict[str, str]:
+        """Return what leads the programs of a command to the folder for such things.
+
+        ``/tmp`` is small. No program that lies there runs, and no compiled part of a
+        package is loaded from there.
+        """
+        if not self.keeps:
+            return {}
+        folder = posixpath.join(_INSIDE, self.keeps)
+        return {
+            # The caches of uv, of pip and of other programs.
+            "XDG_CACHE_HOME": folder,
+            "TMPDIR": folder,
+            # The packages that pip installs without an environment.
+            "PYTHONUSERBASE": posixpath.join(folder, "python"),
+        }
 
     @property
     def full_name(self) -> str:
@@ -148,8 +169,8 @@ class Containers:
         begin = time.monotonic()
         code, output, too_much = call.read(
             [
-                *("exec", "--workdir", box.begins_at, box.full_name),
-                *(*_limited(within), *_SHELL, command),
+                *("exec", "--workdir", box.begins_at, *_set(box.variables)),
+                *(box.full_name, *_limited(within), *_SHELL, command),
             ],
             within + _LEEWAY,
         )
@@ -172,9 +193,7 @@ class Containers:
         can bring it to say anything.
         """
         self.start(box)
-        settings = [
-            f"--env={name}={value}" for name, value in (variables or {}).items()
-        ]
+        settings = _set(variables or {})
         place = f"--workdir={box.begins_at}"
         words = ["docker", "exec", "--interactive", place, *settings, box.full_name]
         with (
@@ -308,8 +327,13 @@ def _inside() -> tuple[str, ...]:
     return (
         *_LIMITS,
         *("--user", _user(), "--env", "HOME=/tmp"),
-        *[f"--env={name}=" for name in (*_PROXIES, *map(str.lower, _PROXIES))],
+        *_set(dict.fromkeys((*_PROXIES, *map(str.lower, _PROXIES)), "")),
     )
+
+
+def _set(variables: Mapping[str, str]) -> list[str]:
+    """Return the words that set variables inside of a container."""
+    return [f"--env={name}={value}" for name, value in variables.items()]
 
 
 def _limited(within: float) -> tuple[str, ...]:

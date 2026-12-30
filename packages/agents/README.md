@@ -201,6 +201,10 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   the other and follow no link there. So a command does not lead them out, also when it
   puts a link in the place of a folder at the very moment of the use. A worker on
   Windows opens a path as a whole. It runs no command.
+- Beside the parts lies the folder `.cache`. The programs of a command keep there what
+  they need again: the caches of uv and pip, temporary files and the packages that pip
+  installs without an environment. A plain list of the folders does not show it. It goes
+  with the workplace.
 - Nothing limits the size of a workplace.
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
@@ -270,6 +274,10 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   `/workplace`, and has no network. A command begins in the copy, or in `temp` when
   there is none. The file system is read-only apart from the workplace and `/tmp`. The
   container gets no variable and no file of the worker.
+- `/tmp` holds 256 megabytes, and nothing that lies there can be run. So the worker sets
+  `XDG_CACHE_HOME`, `TMPDIR` and `PYTHONUSERBASE` for a command. They lead to the folder
+  `.cache` of the workplace. `HOME` stays `/tmp`. Git reads settings there that can start
+  a program, and they shall not last as long as the workplace.
 - For a type with `network: true` the workplace gets a second container with a network
   of its own. It can reach the internet, but no other container of an agent.
   Whether it reaches the local network of the machine was not tried.
