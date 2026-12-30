@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Point, PointStep } from "../api/types";
 import { aPoint, anAgent } from "../live/fakeServer";
-import { fateOf, knownOf, newestOf, sayHanded, storyOf } from "./ofPoints";
+import { fateOf, knownOf, lastChange, newestOf, sayHanded, storyOf } from "./ofPoints";
 
 const agents = [
   anAgent("top", null, { type: "dispatcher" }),
@@ -45,6 +45,23 @@ test("a point says what became of it", () => {
   // The agent above took it back again, so it goes no further.
   const gone = aPoint(2, { ...entry, state: "taken_back" });
   expect(fateOf(taken, known(taken, gone))).toBe("left");
+});
+
+test("the last change of an entry is of what happened after it came into the memory", () => {
+  const changed = (...steps: PointStep[]) => lastChange(aPoint(1, { steps }))?.slice(14, 16);
+  const [offered, taken] = [step("offered", 10), step("put_to_use", 12)];
+  expect(changed()).toBeUndefined();
+  expect(changed(offered, step("asked", 11))).toBeUndefined();
+  expect(changed(offered, taken)).toBeUndefined();
+  expect(changed(step("handed_on", 10), step("left_out", 12))).toBeUndefined();
+  expect(changed(step("written", 10))).toBeUndefined();
+  // A clearing of the archive leaves the entry as it is.
+  expect(changed(offered, taken, step("original_removed", 13))).toBeUndefined();
+  expect(changed(offered, taken, step("pinned", 13))).toBe("13");
+  expect(changed(offered, step("left_out", 12), step("put_to_use", 14))).toBe("14");
+  expect(changed(step("written", 10), step("reworded", 11), step("undone", 15))).toBe("15");
+  // Nobody had decided on this one when its thread took it back.
+  expect(changed(offered, step("out_of_date", 11))).toBe("11");
 });
 
 test("the outcome of a finding stands at the newest point that was made from it", () => {

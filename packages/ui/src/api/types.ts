@@ -99,8 +99,9 @@ export type PointQuestion = Omit<Schemas["PointQuestion"], "points"> & {
   points: OpenPoint[];
 };
 /**
- * A point that waits for a person. Its `entries` are those in use whose place it takes.
- * When none is in use any more, they are what it speaks of, and it replaces nothing.
+ * A point that waits for a person. Its `entries` are those whose place it takes. One of
+ * them can be an offer on which nobody decided yet. When nothing loses its place, they are
+ * what the point speaks of.
  */
 export type OpenPoint = Point & { entries: Point[] };
 export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &

@@ -195,10 +195,11 @@ point into the memory or leaves it out. The page of the memory shows the entries
 first. Filters lead to those that are offered, left out, out of date or blocked. The server
 filters them and says how many each filter would show.
 
-The line below an entry says where it comes from: a thread, the console or a person. It
-also says when the result of that thread is not brought in yet or was given up, since the
-entry can speak of work that nobody finds in the project. An entry that is not in use says
-why instead.
+The line below an entry says where it comes from and when: from a thread, the console or a
+person. It adds the time of the last change when something happened after the entry came
+into the memory. It also says when the result of that thread is not brought in yet or was
+given up, since the entry can speak of work that nobody finds in the project. An entry that
+is not in use says why in a line above that.
 
 An entry opens in its row, as a point of a run does. What it was made from is loaded when a
 person opens it. Its story begins with the agent that marked it. On its way up the server
@@ -217,8 +218,9 @@ project. The form there opens with them, and a person keeps the text or changes 
 
 A person also uses an entry again that is out of date, takes in a point that was left out,
 and decides on an offered one before the coordinator does. The row says before that which
-entries lose their place, or that none does. The server works that out, and the page does
-not follow the numbers of the entries by itself.
+entries lose their place, or that none does. That can also be an offer on which nobody
+decided yet, when the thread put it in the place of the point. The server works that out,
+and the page does not follow the numbers of the entries by itself.
 
 One entry has an address of its own. `views/OneEntry.tsx` shows it alone, so a link leads to
 it however old it is and whatever state it has. It stays there when a person does something

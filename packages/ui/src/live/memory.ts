@@ -65,6 +65,14 @@ export async function putBack(number: number, bothHold: boolean) {
 }
 
 /**
+ * Say whether one of the `entries` of a point loses its place when a person puts the point
+ * to use. That is an entry in use, or an offer on which nobody decided yet.
+ */
+export function losesPlace({ state }: Pick<Point, "state">): boolean {
+  return state === "in_use" || state === "offered";
+}
+
+/**
  * Take the newest decision on a point back, with everything that it did. A point that is
  * offered again waits for a person.
  */

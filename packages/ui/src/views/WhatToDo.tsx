@@ -7,6 +7,7 @@ import {
   blockPoint,
   changeEntry,
   decideOnPoint,
+  losesPlace,
   newestDecision,
   putBack,
   undoDecision,
@@ -21,7 +22,7 @@ import { WhatGoes } from "./WhatGoes";
 
 interface Props {
   entry: Point;
-  /** The entries that lose their place when it comes to use. Null while they load. */
+  /** What loses its place when it comes to use. Null while that loads. */
   against: Point[] | null;
   project: Project;
   /** How many characters all pinned entries take together. */
@@ -115,7 +116,7 @@ function WhileInUse({ entry, project, pinned, change }: Omit<Props, "against">) 
 
 /**
  * Buttons for a point that no agent reads. Before a person puts it to use, the page says
- * which entries lose their place, or that none does.
+ * what loses its place, or that no entry does.
  */
 function PutToUse({ entry, against }: Pick<Props, "entry" | "against">) {
   const { busy, put, refusal } = usePut(entry);
@@ -123,14 +124,22 @@ function PutToUse({ entry, against }: Pick<Props, "entry" | "against">) {
   const [writing, setWriting] = useState(false);
   const isOffered = entry.state === "offered";
   const isOld = entry.state === "out_of_date";
-  const lost = (against ?? []).filter((one) => one.state === "in_use");
+  const lost = (against ?? []).filter(losesPlace);
   const isOne = lost.length === 1;
+  // Nobody has decided on an offer. So it does not hold beside the point, it only stays.
+  const hasOffer = lost.some((one) => one.state === "offered");
+
+  function sayBoth(): string {
+    if (hasOffer) return isOne ? "Leave that one as it is" : "Leave those as they are";
+    return isOne ? "That one holds too" : "Those hold too";
+  }
 
   function follows(): string {
     if (against === null) return "";
     if (lost.length === 0) {
       return "The agents of every thread can look it up then. No entry loses its place.";
     }
+    if (both && hasOffer) return "The agents of every thread can look it up then.";
     if (both) return `${isOne ? "Both" : "All of them"} are in the memory then.`;
     const pin = lost.some((one) => one.pinned) ? " It gets the pin when it fits." : "";
     return `${isOne ? "That one is" : "Those are"} out of date then.${pin}`;
@@ -148,11 +157,7 @@ function PutToUse({ entry, against }: Pick<Props, "entry" | "against">) {
     <div className="todo">
       <WhatGoes entries={against ?? []} hadPlace={isOld} />
       {lost.length > 0 && (
-        <Check
-          label={isOne ? "That one holds too" : "Those hold too"}
-          checked={both}
-          change={setBoth}
-        />
+        <Check label={sayBoth()} checked={both} change={setBoth} />
       )}
       {writing ? (
         <OwnWords
