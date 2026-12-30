@@ -1,0 +1,122 @@
+"""The tools for the points that an agent keeps in its memory.
+
+The server keeps the points. It decides what an agent may do with one.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from pydantic_ai.exceptions import ToolFailed
+
+from agent_xt_agents.tools.surroundings import Context
+from agent_xt_agents.tools.texts import refuse_unfit
+from agent_xt_common.messaging.memory import (
+    MAX_EVIDENCE,
+    MAX_NOTE_POINT,
+    MAX_REASON,
+    Evidence,
+    PointKind,
+    most_characters,
+)
+
+
+async def mark_point(
+    context: Context,
+    kind: PointKind,
+    text: str,
+    reason: str,
+    evidence: list[Evidence] | None = None,
+    corrects: int | None = None,
+) -> str:
+    """Keep a point that would cost the next one time to find out again.
+
+    It goes into your own memory. At your end the level above gets it and decides
+    whether to take it in. The answer names the number of the point.
+
+    Args:
+        kind: What it is. A finding says that something is wrong or missing. A note is
+            for yourself: it may be longer, and it is not handed on.
+        text: The point in a few sentences. It has to make sense without your task.
+        reason: Why it matters.
+        evidence: What it rests on, at most five things: the path of a file with the
+            line, a commit, a run, or what somebody said.
+        corrects: The number of a point above you that is wrong. Yours takes its place
+            when it gets there.
+    """
+    refuse_unfit("text", text, most_characters(kind))
+    fields = {
+        "point_kind": kind,
+        "text": text,
+        "reason": reason,
+        "evidence": _evidence(evidence or []),
+        "corrects": corrects,
+    }
+    _refuse_long_reason(reason)
+    _refuse_credential(context, [text, reason, *(one.text for one in evidence or [])])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "mark_point", **fields
+    )
+
+
+async def change_point(
+    context: Context,
+    point: int,
+    text: str | None = None,
+    reason: str | None = None,
+    evidence: list[Evidence] | None = None,
+) -> str:
+    """Word a point of your own memory anew. What you leave out stays as it is.
+
+    Args:
+        point: The number of the point.
+        text: The whole new text.
+        reason: The new reason.
+        evidence: Everything that it rests on, in place of what stands there.
+    """
+    if text is not None:
+        refuse_unfit("text", text, MAX_NOTE_POINT)
+    _refuse_long_reason(reason or "")
+    given = [text or "", reason or "", *(one.text for one in evidence or [])]
+    _refuse_credential(context, given)
+    fields = {
+        "point": point,
+        "text": text,
+        "reason": reason,
+        "evidence": None if evidence is None else _evidence(evidence),
+    }
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "change_point", **fields
+    )
+
+
+async def take_back_point(context: Context, point: int, reason: str) -> str:
+    """Take back a point of your own memory that is wrong or needed no more.
+
+    Args:
+        point: The number of the point.
+        reason: Why you take it back.
+    """
+    _refuse_long_reason(reason)
+    _refuse_credential(context, [reason])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "take_back_point", point=point, reason=reason
+    )
+
+
+def _evidence(given: list[Evidence]) -> tuple[Evidence, ...]:
+    if len(given) > MAX_EVIDENCE:
+        raise ToolFailed(f"Name at most {MAX_EVIDENCE} things that it rests on.")
+    return tuple(given)
+
+
+def _refuse_long_reason(reason: str) -> None:
+    if len(reason) > MAX_REASON:
+        raise ToolFailed(f"The reason is longer than {MAX_REASON} characters.")
+
+
+def _refuse_credential(context: Context, texts: Iterable[str]) -> None:
+    """Refuse the credential for the remote. The server looks for other secrets."""
+    strike = context.deps.strike
+    if strike is not None and any(strike(text) != text for text in texts):
+        raise ToolFailed("The text holds the credential for the remote.")

@@ -1,0 +1,166 @@
+"""What an agent does with the points of its own memory.
+
+It marks a point, words it anew and takes it back. No request changes a point of another
+one.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID, uuid4
+
+from agent_xt_common.messaging.memory import (
+    MAX_NOTE_POINT,
+    ChangePoint,
+    FindingOutcome,
+    MarkPoint,
+    PointKind,
+    TakeBackPoint,
+    most_characters,
+)
+from agent_xt_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.forms_of_secrets import secret_in
+from agent_xt_server.domain.memory.reach import points_above
+from agent_xt_server.shared.memory import NewChange, NewPoint, Point
+from agent_xt_server.shared.records import Agent
+
+
+@dataclass(frozen=True)
+class PointLimits:
+    """What the server allows an agent to mark."""
+
+    # The most points that an agent marks in one turn.
+    in_a_turn: int = 20
+    kinds: Collection[PointKind] = tuple(PointKind)
+
+
+async def mark(
+    data: Transaction, agent: Agent, asked: MarkPoint, limits: PointLimits
+) -> str:
+    """Add a point to the memory of an agent, or raise ``PointRefusedError``."""
+    if asked.point_kind not in limits.kinds:
+        kinds = ", ".join(limits.kinds)
+        raise PointRefusedError(f"This kind is not in use. Take one of: {kinds}.")
+    refuse_secrets([asked.text, asked.reason, *(one.text for one in asked.evidence)])
+    own = await data.points.of_agent(agent.id)
+    if sum(one.turn == agent.turn for one in own) >= limits.in_a_turn:
+        raise PointRefusedError(
+            f"You marked {limits.in_a_turn} points in this turn, which is the limit."
+            " Word one of them anew when it can say more."
+        )
+    if asked.corrects is not None:
+        await _refuse_what_is_not_above(data, agent, asked.corrects)
+    run = await data.runs.one(agent.run_id)
+    finding = asked.point_kind == PointKind.FINDING
+    number = await data.points.add(
+        NewPoint(
+            level=PointLevel.AGENT,
+            project_id=None if run is None else run.project_id,
+            thread_id=None if run is None else run.thread_id,
+            agent_id=agent.id,
+            turn=agent.turn,
+            kind=asked.point_kind,
+            text=asked.text,
+            reason=asked.reason,
+            evidence=asked.evidence,
+            outcome=FindingOutcome.OPEN if finding else None,
+            found_by=agent.id,
+            corrects=asked.corrects,
+        )
+    )
+    await data.points.note(_change(agent, number, PointChange.MARKED, "", {}))
+    return f"Point {number} is marked."
+
+
+async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
+    """Word a point of an agent anew. The words from before stay stored."""
+    point = await _own(data, agent.id, asked.point)
+    given = {"text": asked.text, "reason": asked.reason, "evidence": asked.evidence}
+    fields = {
+        name: value
+        for name, value in given.items()
+        if value is not None and value != getattr(point, name)
+    }
+    if not fields:
+        raise PointRefusedError(f"Nothing would change in point {point.id}.")
+    if asked.text is not None and len(asked.text) > most_characters(point.kind):
+        raise PointRefusedError(
+            f"A point has at most {most_characters(point.kind)} characters. Only a"
+            f" note may have {MAX_NOTE_POINT}."
+        )
+    refuse_secrets(
+        [
+            asked.text or "",
+            asked.reason or "",
+            *(one.text for one in asked.evidence or ()),
+        ]
+    )
+    before = {name: getattr(point, name) for name in fields}
+    done = _change(agent, point.id, PointChange.REWORDED, "", before)
+    await data.points.change(done, fields)
+    return f"Point {point.id} is changed."
+
+
+async def take_back(data: Transaction, agent: Agent, asked: TakeBackPoint) -> str:
+    """Take a point of an agent back. It stays stored and counts no more."""
+    point = await _own(data, agent.id, asked.point)
+    refuse_secrets([asked.reason])
+    before = {"state": point.state}
+    done = _change(agent, point.id, PointChange.TAKEN_BACK, asked.reason, before)
+    await data.points.change(done, {"state": PointState.TAKEN_BACK})
+    return f"Point {point.id} is taken back."
+
+
+def refuse_secrets(texts: Iterable[str]) -> None:
+    """Refuse texts that seem to hold a secret. The answer does not repeat it."""
+    for text in texts:
+        if (found := secret_in(text)) is not None:
+            raise PointRefusedError(
+                f"The text seems to hold {found}. The memory keeps no secret. Say"
+                " where it is kept instead."
+            )
+
+
+async def _own(data: Transaction, agent_id: UUID, number: int) -> Point:
+    """Return a point of an agent that is in use, and lock it."""
+    point = await data.points.lock(number)
+    if point is None or point.agent_id != agent_id:
+        # It does not say whether another one has it.
+        raise PointRefusedError(f"You have no point {number} in your own memory.")
+    if point.state != PointState.IN_USE:
+        raise PointRefusedError(f"Point {number} is not in use any more.")
+    return point
+
+
+async def _refuse_what_is_not_above(
+    data: Transaction, agent: Agent, number: int
+) -> None:
+    above = {one.id for one in await points_above(data, agent)}
+    if number not in above:
+        raise PointRefusedError(
+            f"You read no point {number} above you, so you cannot correct it."
+        )
+
+
+def _change(
+    agent: Agent, number: int, what: PointChange, reason: str, before: dict[str, Any]
+) -> NewChange:
+    return NewChange(
+        point_id=number,
+        decision=uuid4(),
+        what=what,
+        by=PointAuthor.AGENT,
+        agent_id=agent.id,
+        run_id=agent.run_id,
+        reason=reason,
+        before=before,
+    )

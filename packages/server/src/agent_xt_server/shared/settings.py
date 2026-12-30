@@ -12,6 +12,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BeforeValidator, Field, SecretStr
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
 
@@ -57,6 +58,15 @@ class Settings(BaseSettings):
     # the summary of the conversation. It has a limit of its own.
     summaries_of_runs: Annotated[int, Field(ge=200, le=20_000)] = 6_000
     summary_of_conversation: Annotated[int, Field(ge=200, le=10_000)] = 4_000
+    # The most points that an agent marks in one turn, and the kinds that it can take,
+    # with a comma between two.
+    points_per_turn: Annotated[int, Field(ge=1, le=1_000)] = 20
+    point_kinds: Annotated[
+        tuple[PointKind, ...],
+        NoDecode,
+        BeforeValidator(_in_parts),
+        Field(min_length=1),
+    ] = tuple(PointKind)
     # The file with the key that encrypts the credentials for remotes. Without it the
     # server stores none.
     credentials_key_file: Path | None = None

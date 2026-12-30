@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ToolFailed
 
 from agent_xt_common.messaging.console import AskConsole, Done
+from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.messaging.tree import (
     Accepted,
     AskVerdict,
@@ -31,6 +32,8 @@ class TreeServer(Protocol):
     async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed: ...
 
     async def ask_console(self, request: AskConsole) -> Done | NotAllowed: ...
+
+    async def ask_memory(self, request: AskMemory) -> Done | NotAllowed: ...
 
 
 class Tree:
@@ -83,10 +86,13 @@ class Tree:
         """Ask for something outside the tree. The server answers at once."""
         asked = {"request": {"kind": kind, **fields}}
         request = self._request(AskConsole, call_id, asked)
-        answer = await self._server.ask_console(request)
-        if isinstance(answer, NotAllowed):
-            raise ToolFailed(answer.reason)
-        return answer.text
+        return _said(await self._server.ask_console(request))
+
+    async def ask_memory(self, call_id: str, kind: str, **fields: Any) -> str:
+        """Ask something of the memory. The server answers at once."""
+        asked = {"request": {"kind": kind, **fields}}
+        request = self._request(AskMemory, call_id, asked)
+        return _said(await self._server.ask_memory(request))
 
     def _request[Request: TreeCall](
         self, form: type[Request], call_id: str, fields: dict[str, Any]
@@ -103,6 +109,13 @@ class Tree:
         except ValidationError as error:
             first = error.errors(include_input=False, include_url=False)[0]
             raise ToolFailed(f"The {first['loc'][-1]} is not valid.") from None
+
+
+def _said(answer: Done | NotAllowed) -> str:
+    """Return what the server said, or tell the model why nothing was done."""
+    if isinstance(answer, NotAllowed):
+        raise ToolFailed(answer.reason)
+    return answer.text
 
 
 def _wait(answer: Accepted | NotAllowed) -> str:

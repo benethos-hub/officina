@@ -320,3 +320,9 @@ def test_the_coordinator_of_the_repository_changes_no_files() -> None:
         "read_project_file",
     }
     assert coordinator.model == "opus"
+
+
+def test_a_type_without_a_memory_names_no_tool_for_it(folder: Path) -> None:
+    _write(folder, "other.md", *HEAD, "tools: [mark_point]", "memory: none")
+    with pytest.raises(DescriptionError, match="mark_point and no memory"):
+        read_catalog(folder)

@@ -1,0 +1,141 @@
+"""The tools for the memory hand the points of an agent to the server."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from pydantic_ai import Agent
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.memory import change_point, mark_point, take_back_point
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_common.messaging.console import Done
+from agent_xt_common.messaging.memory import AskMemory
+from agent_xt_common.messaging.tree import NotAllowed
+
+EVIDENCE = [{"sort": "file", "text": "fees.py:12"}]
+STRUCK = "made-up-credential"
+
+
+class MemoryServer:
+    def __init__(self, answer: Done | NotAllowed) -> None:
+        self.asked: list[AskMemory] = []
+        self._answer = answer
+
+    async def ask_memory(self, request: AskMemory) -> Done | NotAllowed:
+        self.asked.append(request)
+        return self._answer
+
+
+async def _call(server: Any, name: str, given: dict[str, Any]) -> tuple[str, str]:
+    """Let a model call one tool. Return how that went and what it said."""
+    back: list[ToolReturnPart] = []
+
+    def answer(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        back.extend(
+            one for one in messages[-1].parts if isinstance(one, ToolReturnPart)
+        )
+        if back:
+            return ModelResponse([TextPart("done")])
+        return ModelResponse([ToolCallPart(name, given, "a")])
+
+    tree = Tree(server, uuid4(), 1)
+    tree.step = 2
+    around = Surroundings(
+        Path(), tree, strike=lambda text: text.replace(STRUCK, "[struck]")
+    )
+    agent = Agent(
+        FunctionModel(answer),
+        deps_type=Surroundings,
+        tools=[mark_point, change_point, take_back_point],
+    )
+    await agent.run("Go.", deps=around)
+    return back[0].outcome, str(back[0].content)
+
+
+MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests need it."}
+
+
+@pytest.mark.parametrize(
+    ("name", "given", "asked"),
+    [
+        (
+            "mark_point",
+            MARKED | {"evidence": EVIDENCE, "corrects": 7},
+            {
+                "kind": "mark_point",
+                "point_kind": "fact",
+                "text": "The fee is rounded up.",
+                "reason": "Tests need it.",
+                "evidence": EVIDENCE,
+                "corrects": 7,
+            },
+        ),
+        (
+            "change_point",
+            {"point": 7, "text": "Another text."},
+            {
+                "kind": "change_point",
+                "point": 7,
+                "text": "Another text.",
+                "reason": None,
+                "evidence": None,
+            },
+        ),
+        (
+            "take_back_point",
+            {"point": 7, "reason": "It was wrong."},
+            {"kind": "take_back_point", "point": 7, "reason": "It was wrong."},
+        ),
+    ],
+)
+async def test_a_tool_asks_the_server(
+    name: str, given: dict[str, Any], asked: dict[str, Any]
+) -> None:
+    server = MemoryServer(Done(text="Point 7."))
+    assert await _call(server, name, given) == ("success", "Point 7.")
+    (request,) = server.asked
+    assert request.request.model_dump(mode="json") == asked
+    assert (request.step, request.turn, request.call_id) == (2, 1, "a")
+
+
+async def test_a_refusal_reaches_the_model() -> None:
+    server = MemoryServer(NotAllowed(reason="You marked too many."))
+    assert await _call(server, "mark_point", MARKED) == (
+        "failed",
+        "You marked too many.",
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "given", "reason"),
+    [
+        ("mark_point", MARKED | {"text": " "}, "The text is empty."),
+        ("mark_point", MARKED | {"text": "a" * 601}, "longer than 600"),
+        ("mark_point", MARKED | {"reason": "a" * 401}, "longer than 400"),
+        ("mark_point", MARKED | {"evidence": EVIDENCE * 6}, "at most 5 things"),
+        ("mark_point", MARKED | {"text": f"It is {STRUCK}."}, "holds the credential"),
+        ("change_point", {"point": 0, "text": "a"}, "The point is not valid."),
+        ("change_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
+        ("take_back_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
+    ],
+)
+async def test_what_does_not_fit_is_not_sent(
+    name: str, given: dict[str, Any], reason: str
+) -> None:
+    server = MemoryServer(Done(text=""))
+    outcome, said = await _call(server, name, given)
+    assert outcome == "failed"
+    assert reason in said
+    assert server.asked == []

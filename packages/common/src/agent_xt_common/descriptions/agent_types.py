@@ -38,6 +38,9 @@ Tool = Literal[
     "save_result",
     "fetch_project_file",
     "write_in_temp",
+    "mark_point",
+    "change_point",
+    "take_back_point",
 ]
 # Those that need a workplace: they change something there, take a file out of it or
 # bring one in.
@@ -84,6 +87,10 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
 # Those that reach outside of the system. An agent with one of them reads nothing above
 # its own memory, unless its file says so.
 OUTSIDE_TOOLS: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
+# Those for the memory. An agent that keeps none has none of them.
+MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
+    {"mark_point", "change_point", "take_back_point"}
+)
 # What a coordinator has while it folds the summaries of its runs.
 FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"list_notes", "read_note", "write_note", "remove_note", "read_run"}

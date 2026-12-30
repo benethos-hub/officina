@@ -18,6 +18,8 @@ from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.own import PointLimits
+from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.projects.credentials import (
     Credentials,
     Seal,
@@ -109,6 +111,7 @@ async def _serve(
             runs=settings.summaries_of_runs,
             conversation=settings.summary_of_conversation,
         )
+        points = PointLimits(settings.points_per_turn, settings.point_kinds)
         turns = Turns(
             database,
             live,
@@ -179,6 +182,7 @@ async def _serve(
                 messages,
                 verdicts,
                 Console(database, live, tasks, catalog, summaries),
+                Memory(database, points),
                 credentials,
                 files,
             )

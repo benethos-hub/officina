@@ -1,0 +1,68 @@
+"""Answer what an agent asks of the memory."""
+
+from __future__ import annotations
+
+from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.console import ConsoleAnswer, Done
+from agent_xt_common.messaging.memory import (
+    AskMemory,
+    ChangePoint,
+    MarkPoint,
+    TakeBackPoint,
+)
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.own import PointLimits, change, mark, take_back
+from agent_xt_server.domain.tree.waiting import agent_at_work
+from agent_xt_server.shared.records import Agent
+
+
+class Memory:
+    """Answers the requests of the agents at once.
+
+    An answer is stored with what it did. A call that is made again gets it back and
+    does nothing a second time.
+    """
+
+    def __init__(self, database: Database, limits: PointLimits) -> None:
+        self._database = database
+        self._limits = limits
+
+    async def ask(self, call: AskMemory) -> ConsoleAnswer:
+        """Do what an agent asks and say what became of it."""
+        async with self._database.transaction() as data:
+            agent = await agent_at_work(data, call)
+            if agent is None:
+                return TurnOver()
+            before = await data.answered.one(call)
+            if before is not None:
+                same, stored = before
+                if not same:
+                    return NotAllowed(reason="Another call has the same id.")
+                return stored
+            answer = await self._answer(data, agent, call)
+            await data.answered.add(call, answer)
+        return answer
+
+    async def _answer(
+        self, data: Transaction, agent: Agent, call: AskMemory
+    ) -> ConsoleAnswer:
+        kind = call.request.kind
+        if agent.type.memory == "none" or kind not in agent.type.tools:
+            return NotAllowed(reason="Your type does not do this with the memory.")
+        try:
+            return Done(text=await self._do(data, agent, call))
+        except PointRefusedError as error:
+            return NotAllowed(reason=str(error))
+
+    async def _do(self, data: Transaction, agent: Agent, call: AskMemory) -> str:
+        """Do what is asked, or raise ``PointRefusedError``."""
+        match call.request:
+            case MarkPoint() as asked:
+                return await mark(data, agent, asked, self._limits)
+            case ChangePoint() as asked:
+                return await change(data, agent, asked)
+            case TakeBackPoint() as asked:
+                return await take_back(data, agent, asked)
+        raise PointRefusedError("The server cannot do this yet.")

@@ -43,6 +43,7 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
@@ -205,7 +206,13 @@ class Requests:
 
     async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
         """Ask what a coordinator may ask, or raise ``TurnOverError``."""
-        subject = subjects.ask_console(self._prefix)
+        return await self._at_once(subjects.ask_console(self._prefix), request)
+
+    async def ask_memory(self, request: AskMemory) -> Done | NotAllowed:
+        """Ask something of the memory, or raise ``TurnOverError``."""
+        return await self._at_once(subjects.ask_memory(self._prefix), request)
+
+    async def _at_once(self, subject: str, request: TreeCall) -> Done | NotAllowed:
         answer = _accepted(await self._ask(subject, request, CONSOLE_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError

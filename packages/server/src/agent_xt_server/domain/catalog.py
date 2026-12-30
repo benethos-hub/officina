@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
+    MEMORY_TOOLS,
     OUTSIDE_TOOLS,
     AgentType,
     Effort,
@@ -183,6 +184,11 @@ def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) 
     if changing and kind.workplace == "none":
         raise DescriptionError(
             f"The file {file} names the tool {changing[0]} and no workplace."
+        )
+    remembering = [tool for tool in kind.tools if tool in MEMORY_TOOLS]
+    if remembering and kind.memory == "none":
+        raise DescriptionError(
+            f"The file {file} names the tool {remembering[0]} and no memory."
         )
     if kind.remote and "run_command" not in changing:
         raise DescriptionError(

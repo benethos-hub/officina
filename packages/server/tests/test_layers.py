@@ -32,6 +32,7 @@ CALLS = {
 FOLDERS: dict[str, dict[str, set[str]]] = {
     "domain": {
         "console": {"projects", "runs", "tree"},
+        "memory": {"tree"},
         "projects": {"runs"},
         "runs": set(),
         "tree": {"runs"},

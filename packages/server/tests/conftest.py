@@ -39,6 +39,7 @@ from agent_xt_common.messaging.events import (
     ModelRespondedData,
     WaitingCall,
 )
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.outcomes import Outcome
 from agent_xt_common.messaging.subjects import tasks_stream
 from agent_xt_common.messaging.tree import (
@@ -69,6 +70,8 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.own import PointLimits
+from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
@@ -324,6 +327,13 @@ def console_requests(
     summaries: SummarySizes,
 ) -> Console:
     return Console(database, live, tasks, catalog, summaries)
+
+
+@pytest.fixture
+def memory(database: Database) -> Memory:
+    """The memory. An agent marks at most three points in a turn, and no question."""
+    kinds = [one for one in PointKind if one != PointKind.QUESTION]
+    return Memory(database, PointLimits(in_a_turn=3, kinds=kinds))
 
 
 @pytest.fixture

@@ -19,6 +19,7 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -31,6 +32,7 @@ from agent_xt_common.messaging.turns import (
     StartFound,
 )
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.results import Results
@@ -56,6 +58,7 @@ async def answer_requests(
     messages: Messages,
     verdicts: Verdicts,
     console: Console,
+    memory: Memory,
     credentials: Credentials,
     files: Files,
 ) -> None:
@@ -80,6 +83,7 @@ async def answer_requests(
     )
     await _answer_each(client, subjects.ask_verdict(prefix), AskVerdict, verdicts.ask)
     await _answer_each(client, subjects.ask_console(prefix), AskConsole, console.ask)
+    await _answer_each(client, subjects.ask_memory(prefix), AskMemory, memory.ask)
     await _answer_each(
         client, subjects.ask_credential(prefix), AskCredential, credentials.ask
     )
