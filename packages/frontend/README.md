@@ -57,8 +57,12 @@ made. The page keeps each only while it stands there. What lasts longer than a s
 for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
 mark of an administrator does not see the pages of the users, and the page asks the server
 for nothing there.
-`src/api/users.ts` and `src/api/me.ts` hold the requests of the users and of the profile until
-the description of the API does.
+A user with a second factor shows it in a second step of the sign-in, and in each such form.
+`views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
+recovery code. A browser takes no passkey under an address in numbers. The page says so and
+names the address that works.
+`src/api/users.ts`, `src/api/me.ts`, `src/api/secondFactor.ts` and `src/api/removedFiles.ts`
+hold requests that the description of the API does not have yet.
 
 The page learns of the end from the status 401 of a request, or from the code with which the
 server closes a live connection. A picture and a download are plain addresses that go past
@@ -111,7 +115,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
-| your profile | `#/profile` | the own name, the text for the own agents, the password, the sessions, the tokens for programs, and what happened to the own account |
+| your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
 | one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |

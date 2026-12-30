@@ -4,10 +4,14 @@
 // alone until it does.
 
 import { post } from "./post";
+import type { Second } from "./secondFactor";
 import type { User } from "./session";
 
-/** What shows that the person at the page is the one who signed in. */
-export interface Proof {
+/**
+ * What shows that the person at the page is the one who signed in. A user with a second factor
+ * shows both.
+ */
+export interface Proof extends Second {
   password: string;
 }
 
