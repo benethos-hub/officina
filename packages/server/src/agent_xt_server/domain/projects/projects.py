@@ -11,6 +11,7 @@ from agent_xt_common.states import FilePlace, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.points.offering import hand_over
+from agent_xt_server.domain.points.pins import characters, pinned_in
 from agent_xt_server.domain.projects.console import new_console
 from agent_xt_server.domain.runs.first_agents import coordinator_of
 from agent_xt_server.domain.runs.line import begin_waiting, tell_others
@@ -51,6 +52,15 @@ class FilesStayError(Exception):
     """The files of a project cannot lie elsewhere from now on."""
 
 
+class PinnedAlreadyError(Exception):
+    """The pinned entries of a project have more characters than they may have."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__(
+            f"The pinned entries have {count} characters. Take the pin off some first."
+        )
+
+
 class ProjectFields(TypedDict, total=False):
     """What changes in a project. A field that is missing stays."""
 
@@ -68,6 +78,9 @@ class ProjectFields(TypedDict, total=False):
     results: Mode
     questions: Mode
     memory: Mode
+    pinned_size: int
+    thread_points_size: int
+    archive_size: int
     files_at: FilePlace
     folders: tuple[str, ...]
     links: tuple[LinkFields, ...]
@@ -179,8 +192,8 @@ class Projects:
         """Change a project. Raise ``UnknownProjectError`` when there is none.
 
         Raise ``UnknownTypeError`` when it names an unknown type for its coordinator,
-        ``RemoteRefusedError``, and ``FilesStayError`` when it has files and they are
-        to lie elsewhere.
+        ``RemoteRefusedError``, ``FilesStayError`` when it has files and they are to lie
+        elsewhere, and ``PinnedAlreadyError`` when its pinned entries would not fit.
         What was handed to an agent before stays as it was. A project whose remote
         changes loses the credential for it.
         """
@@ -192,6 +205,10 @@ class Projects:
             if before and fields.get("files_at", before.files_at) != before.files_at:
                 if await data.files.any(project_id):
                     raise FilesStayError
+            if "pinned_size" in fields:
+                pinned = await pinned_in(data, project_id)
+                if (count := await characters(data, pinned)) > fields["pinned_size"]:
+                    raise PinnedAlreadyError(count)
             if fields:
                 await data.projects.change(project_id, dict(fields))
             decides = fields.get("memory")

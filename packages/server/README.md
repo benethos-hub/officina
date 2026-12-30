@@ -37,7 +37,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 |---|---|---|
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
-| `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along | none |
+| `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
@@ -185,9 +185,10 @@ with the work of the thread, not with what the agents made of it.
 |---|---|
 | `GET /api/waiting` | the questions and the commands of the agents |
 | `GET /api/waiting/lines` | the threads whose line is held while at least one run waits in it, with the run that holds it, why, how many runs wait and since when |
+| `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
-Both begin with what waits longest, and both take a `project`. The live connection of the
-lists sends one change, `waiting`, for both. The line of a console counts too, also when it
+Each begins with what waits longest, and each takes a `project`. The live connection of
+the lists sends one change, `waiting`, for the first two, and `memory` for the third. The line of a console counts too, also when it
 is held since too many runs began with notices. A line that is held with no run behind it
 is in no list, since it holds nobody up.
 
@@ -210,6 +211,40 @@ is in no list, since it holds nobody up.
 - `taken_in_as` is the number of the point that was made from it one level above. Of
   several the newest one counts.
 - The lists of a run and of a thread have no pages yet.
+
+## The memory of a project
+
+A thread that comes to rest offers its points to its project. The coordinator decides on
+them, or a person when the project has `memory` on `manual`. The coordinator can leave a
+single one to a person.
+
+| Request | What it does |
+|---|---|
+| `GET /api/projects/{id}/points` | lists the points of a project in pages, the newest first |
+| `POST /api/projects/{id}/points` | writes an entry, which is in use at once |
+| `POST /api/points/{number}/decision` | takes an offered point in or leaves it out |
+| `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use |
+| `POST /api/points/{number}/block` | keeps a point from every agent |
+| `POST /api/points/{number}/use-again` | puts an entry back to use that is out of date |
+| `POST /api/points/{number}/undo` | takes the newest decision on a point back |
+
+- The list takes `state`, `kind`, `pinned`, `thread_id` and `text`. `by_state` and
+  `by_kind` count under the other filters of the request.
+- The first decision on an offered point holds. A later one gets the status 409 and reads
+  what was decided, by whom and why.
+- `entries` of a point that waits for a person holds the entries whose place it takes.
+  They are out of date after `take`, unless `both_hold` is set.
+- What is blocked or out of date in the project is so in its thread too.
+- An undo takes back everything that the decision did. It is refused when one of the
+  points changed once more since. A point that is offered again waits for a person. An
+  entry that a person wrote is left out then.
+- `characters` is what an entry takes of the `pinned_size` of its project, and
+  `pinned_characters` of the list what all pinned ones take. A pin or a change beyond that
+  is refused, and so is a smaller `pinned_size`. An entry that takes the place of a pinned
+  one gets the pin when it fits.
+- `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
+  the thread was `given_up`.
+- `thread_points_size` and `archive_size` are stored. Nothing reads them yet.
 
 ## Threads in pages
 

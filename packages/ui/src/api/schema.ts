@@ -599,7 +599,11 @@ export interface paths {
          */
         get: operations["page_points_of_project_api_projects__project_id__points_get"];
         put?: never;
-        post?: never;
+        /**
+         * Write Entry
+         * @description Write an entry into the memory of a project. It is in use at once.
+         */
+        post: operations["write_entry_api_projects__project_id__points_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -623,7 +627,13 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Entry
+         * @description Change the words, the kind or the pin of an entry in use.
+         *
+         *     A field that is left out stays as it is.
+         */
+        patch: operations["change_entry_api_points__number__patch"];
         trace?: never;
     };
     "/api/waiting/points": {
@@ -665,6 +675,73 @@ export interface paths {
          *     date then, unless both hold.
          */
         post: operations["decide_on_point_api_points__number__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/points/{number}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block Point
+         * @description Keep a point of a project from every agent, and that of its thread too.
+         *
+         *     A point in the same words is blocked when it is offered.
+         */
+        post: operations["block_point_api_points__number__block_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/points/{number}/use-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Entry Again
+         * @description Put an entry back to use that is out of date.
+         *
+         *     The one that has its place now is out of date then, unless both hold.
+         */
+        post: operations["use_entry_again_api_points__number__use_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/points/{number}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Decision
+         * @description Take back the newest decision on a point of a project.
+         *
+         *     All points that it changed are as before. One that is offered again waits for a
+         *     person.
+         */
+        post: operations["undo_decision_api_points__number__undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1387,6 +1464,39 @@ export interface components {
             folder: string;
         };
         /**
+         * EntryChange
+         * @description What a person changes in an entry in use. A field that is left out stays.
+         */
+        EntryChange: {
+            /** @default fact */
+            kind: components["schemas"]["PointKind"];
+            /**
+             * Text
+             * @default -
+             */
+            text: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["Evidence"][];
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /**
          * Event
          * @description An event of the contract and its position on the server.
          */
@@ -1743,6 +1853,35 @@ export interface components {
             secret: string;
         };
         /**
+         * NewEntry
+         * @description What a person writes into the memory of a project.
+         */
+        NewEntry: {
+            kind: components["schemas"]["PointKind"];
+            /** Text */
+            text: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["Evidence"][];
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Replaces
+             * @default []
+             */
+            replaces: number[];
+        };
+        /**
          * NewMessage
          * @description What a person writes to an agent while its run goes on.
          */
@@ -1813,6 +1952,21 @@ export interface components {
             questions: components["schemas"]["Mode"];
             /** @default auto */
             memory: components["schemas"]["Mode"];
+            /**
+             * Pinned Size
+             * @default 4000
+             */
+            pinned_size: number;
+            /**
+             * Thread Points Size
+             * @default 2000
+             */
+            thread_points_size: number;
+            /**
+             * Archive Size
+             * @default 10000000
+             */
+            archive_size: number;
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
@@ -1955,6 +2109,8 @@ export interface components {
             taken_in_as: number | null;
             /** Pinned */
             pinned: boolean;
+            /** Characters */
+            characters: number | null;
             /** Work Missing */
             work_missing: ("not_in" | "given_up") | null;
             /** For Person */
@@ -2026,6 +2182,8 @@ export interface components {
             taken_in_as: number | null;
             /** Pinned */
             pinned: boolean;
+            /** Characters */
+            characters: number | null;
             /** Work Missing */
             work_missing: ("not_in" | "given_up") | null;
             /** For Person */
@@ -2104,6 +2262,8 @@ export interface components {
             older: boolean;
             by_state: components["schemas"]["PointsByState"];
             by_kind: components["schemas"]["PointsByKind"];
+            /** Pinned Characters */
+            pinned_characters: number;
         };
         /**
          * PointQuestion
@@ -2135,6 +2295,33 @@ export interface components {
              * Format: date-time
              */
             since: string;
+        };
+        /**
+         * PointReason
+         * @description Why a person does something with a point. It can be empty.
+         */
+        PointReason: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * PointReturn
+         * @description How an entry comes back to use that is out of date.
+         */
+        PointReturn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Both Hold
+             * @default false
+             */
+            both_hold: boolean;
         };
         /**
          * PointState
@@ -2204,6 +2391,8 @@ export interface components {
             taken_in_as: number | null;
             /** Pinned */
             pinned: boolean;
+            /** Characters */
+            characters: number | null;
             /** Work Missing */
             work_missing: ("not_in" | "given_up") | null;
             /** For Person */
@@ -2297,6 +2486,12 @@ export interface components {
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
             memory: components["schemas"]["Mode"];
+            /** Pinned Size */
+            pinned_size: number;
+            /** Thread Points Size */
+            thread_points_size: number;
+            /** Archive Size */
+            archive_size: number;
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
@@ -2364,6 +2559,21 @@ export interface components {
             questions: components["schemas"]["Mode"];
             /** @default auto */
             memory: components["schemas"]["Mode"];
+            /**
+             * Pinned Size
+             * @default 4000
+             */
+            pinned_size: number;
+            /**
+             * Thread Points Size
+             * @default 2000
+             */
+            thread_points_size: number;
+            /**
+             * Archive Size
+             * @default 10000000
+             */
+            archive_size: number;
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
@@ -2475,6 +2685,12 @@ export interface components {
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
             memory: components["schemas"]["Mode"];
+            /** Pinned Size */
+            pinned_size: number;
+            /** Thread Points Size */
+            thread_points_size: number;
+            /** Archive Size */
+            archive_size: number;
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
@@ -3569,7 +3785,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The project has files already */
+            /** @description It has files already, or more entries are pinned */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4686,6 +4902,55 @@ export interface operations {
             };
         };
     };
+    write_entry_api_projects__project_id__points_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown project or point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The words are refused, or too much is pinned */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_point_api_points__number__get: {
         parameters: {
             query?: never;
@@ -4708,6 +4973,55 @@ export interface operations {
             };
             /** @description Unknown point */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_entry_api_points__number__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in use, or what is to change is refused */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4787,6 +5101,153 @@ export interface operations {
                 content?: never;
             };
             /** @description It was decided already, or the words are refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_point_api_points__number__block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is blocked already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_entry_again_api_points__number__use_again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointReturn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not out of date */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_decision_api_points__number__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing can be taken back */
             409: {
                 headers: {
                     [name: string]: unknown;

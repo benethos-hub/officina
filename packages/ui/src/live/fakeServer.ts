@@ -157,6 +157,9 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     results: "auto",
     questions: "auto",
     memory: "auto",
+    pinned_size: 4000,
+    thread_points_size: 2000,
+    archive_size: 10_000_000,
     created_at: "2026-01-02T03:04:05Z",
     archived_at: null,
     files_at: "server",
@@ -265,6 +268,7 @@ export function aPoint(
     above: null,
     taken_in_as: null,
     pinned: false,
+    characters: null,
     work_missing: null,
     for_person: false,
     question: null,
@@ -295,6 +299,7 @@ export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): P
   return {
     points,
     older: false,
+    pinned_characters: 0,
     by_state: {
       in_use: count("state", "in_use"),
       offered: count("state", "offered"),

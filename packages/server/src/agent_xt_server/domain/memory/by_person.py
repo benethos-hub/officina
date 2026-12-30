@@ -2,27 +2,44 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Literal
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from typing import Any, Literal, TypedDict, Unpack
+from uuid import UUID
 
-from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.decided import what_was_decided
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.stories import UnknownPointError
-from agent_xt_server.domain.points.decisions import Decision, put_to_use, set_fields
-from agent_xt_server.domain.points.offering import entries_to_replace
+from agent_xt_server.domain.points.decisions import (
+    Decision,
+    block,
+    lose_place,
+    put_to_use,
+    set_fields,
+)
+from agent_xt_server.domain.points.offering import entries_to_replace, standing_for
+from agent_xt_server.domain.points.pins import characters_over
+from agent_xt_server.domain.points.undoing import NothingToUndoError, undo
 from agent_xt_server.domain.runs.live import Change, Live
-from agent_xt_server.shared.memory import Point
+from agent_xt_server.shared.memory import NewPoint, Point
 
 __all__ = [
+    "EntryFields",
     "MemoryByPerson",
+    "NewEntry",
     "PointRefusedError",
     "UnknownPointError",
+    "UnknownProjectError",
     "Verdict",
 ]
+
+
+class UnknownProjectError(Exception):
+    """There is no project with this id."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -36,6 +53,29 @@ class Verdict:
     kind: PointKind | None = None
     # Whether the entries that it would replace hold beside it.
     both_hold: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewEntry:
+    """What a person writes into the memory of a project."""
+
+    kind: PointKind
+    text: str
+    reason: str = ""
+    evidence: tuple[Evidence, ...] = ()
+    pinned: bool = False
+    # The entries whose place it takes.
+    replaces: tuple[int, ...] = ()
+
+
+class EntryFields(TypedDict, total=False):
+    """What changes in an entry. A field that is missing stays."""
+
+    kind: PointKind
+    text: str
+    reason: str
+    evidence: tuple[Evidence, ...]
+    pinned: bool
 
 
 class MemoryByPerson:
@@ -65,7 +105,162 @@ class MemoryByPerson:
                 await _take(data, decision, offer, verdict)
             # The next run of the console hears of what the coordinator asked.
             await data.points.tell([offer.id], None)
-        self._live.put(Change("memory", project_id=offer.project_id))
+        self._tell(offer)
+
+    async def write(self, project_id: UUID, new: NewEntry) -> int:
+        """Write an entry and return its number. It is in use at once.
+
+        Raise ``UnknownProjectError``.
+        """
+        _refuse_words(new.kind, new.text, new.reason, new.evidence)
+        async with self._database.transaction() as data:
+            project = await data.projects.lock(project_id)
+            if project is None:
+                raise UnknownProjectError(str(project_id))
+            if project.archived_at is not None:
+                raise PointRefusedError(_IN_ARCHIVE)
+            replaced = [
+                _in_use(await _of_project(data, one, project_id))
+                for one in dict.fromkeys(new.replaces)
+            ]
+            number = await data.points.add(
+                NewPoint(
+                    level=PointLevel.PROJECT,
+                    project_id=project_id,
+                    kind=new.kind,
+                    text=new.text,
+                    reason=new.reason,
+                    evidence=new.evidence,
+                    outcome=_outcome(new.kind),
+                )
+            )
+            entry = await _of_project(data, number, project_id)
+            decision = Decision(by=PointAuthor.PERSON)
+            for one in replaced:
+                await lose_place(data, decision, one, replaced_by=number)
+            wants_pin = new.pinned or any(one.pinned for one in replaced)
+            over = await characters_over(data, entry) if wants_pin else None
+            if new.pinned:
+                _refuse_too_many(over)
+            # When it is taken back it is left out, since nothing was there before.
+            left_out = {"state": PointState.LEFT_OUT, "pinned": False}
+            step = decision.step(number, PointChange.WRITTEN, left_out)
+            pinned = wants_pin and over is None
+            await data.points.change(step, {"pinned": pinned})
+        self._tell(entry)
+        return number
+
+    async def change(
+        self, number: int, *, why: str = "", **fields: Unpack[EntryFields]
+    ) -> None:
+        """Change the words of an entry in use, its kind or its pin."""
+        async with self._database.transaction() as data:
+            entry = _in_use(await _of_project(data, number))
+            new: dict[str, Any] = {
+                name: value
+                for name, value in fields.items()
+                if value != getattr(entry, name)
+            }
+            wanted = replace(entry, **new)
+            _refuse_words(wanted.kind, wanted.text, wanted.reason, wanted.evidence)
+            refuse_secrets([why])
+            if wanted.pinned:
+                _refuse_too_many(await characters_over(data, wanted))
+            decision = Decision(by=PointAuthor.PERSON, reason=why)
+            pinned = new.pop("pinned", None)
+            if "kind" in new:
+                new["outcome"] = _outcome(wanted.kind)
+            if new:
+                await set_fields(data, decision, entry, PointChange.REWORDED, **new)
+            if pinned is not None:
+                what = PointChange.PINNED if pinned else PointChange.UNPINNED
+                await set_fields(data, decision, entry, what, pinned=pinned)
+        self._tell(entry)
+
+    async def block(self, number: int, reason: str = "") -> None:
+        """Keep a point of a project from every agent, in whatever state it is."""
+        refuse_secrets([reason])
+        async with self._database.transaction() as data:
+            entry = await _of_project(data, number)
+            if entry.state == PointState.BLOCKED:
+                raise PointRefusedError(f"Point {number} is blocked already.")
+            await block(data, Decision(by=PointAuthor.PERSON, reason=reason), entry)
+        self._tell(entry)
+
+    async def use_again(
+        self, number: int, reason: str = "", *, both_hold: bool = False
+    ) -> None:
+        """Put an entry back to use that is out of date.
+
+        The one that has its place now loses it, unless both hold.
+        """
+        refuse_secrets([reason])
+        async with self._database.transaction() as data:
+            entry = await _of_project(data, number)
+            if entry.state != PointState.OUT_OF_DATE or entry.project_id is None:
+                raise PointRefusedError(f"Point {number} is not out of date.")
+            line = await standing_for(data, number, entry.project_id)
+            replaced = [
+                one
+                for one in line[-1:]
+                if not both_hold and one.state == PointState.IN_USE
+            ]
+            decision = Decision(by=PointAuthor.PERSON, reason=reason)
+            await _bring_back_in_its_thread(data, decision, entry)
+            await put_to_use(data, decision, entry, replaces=replaced)
+        self._tell(entry)
+
+    async def undo(self, number: int, reason: str = "") -> None:
+        """Take back the newest decision on a point of a project."""
+        refuse_secrets([reason])
+        async with self._database.transaction() as data:
+            point = await _of_project(data, number)
+            try:
+                await undo(data, Decision(by=PointAuthor.PERSON, reason=reason), point)
+            except NothingToUndoError as error:
+                raise PointRefusedError(str(error)) from None
+        self._tell(point)
+
+    def _tell(self, point: Point) -> None:
+        self._live.put(Change("memory", project_id=point.project_id))
+
+
+_IN_ARCHIVE = "The project is in the archive."
+
+
+def _refuse_words(
+    kind: PointKind, text: str, reason: str, evidence: Iterable[Evidence]
+) -> None:
+    refuse_long_text(kind, text)
+    refuse_secrets([text, reason, *(one.text for one in evidence)])
+
+
+def _refuse_too_many(over: tuple[int, int] | None) -> None:
+    if over is not None:
+        count, most = over
+        raise PointRefusedError(
+            f"The pinned entries would have {count} characters. They may have {most}."
+        )
+
+
+def _outcome(kind: PointKind) -> FindingOutcome | None:
+    """Only a finding has an outcome."""
+    return FindingOutcome.OPEN if kind == PointKind.FINDING else None
+
+
+async def _bring_back_in_its_thread(
+    data: Transaction, decision: Decision, entry: Point
+) -> None:
+    """Put the point of a thread back to use that lost its place with its entry."""
+    if entry.made_from is None:
+        return
+    below = await data.points.lock(entry.made_from)
+    if below is None or below.state != PointState.OUT_OF_DATE:
+        return
+    lost = {one.decision for one in await data.points.changes_of(entry.id)}
+    if (await data.points.changes_of(below.id))[-1].decision in lost:
+        new = {"state": PointState.IN_USE, "replaced_by": None}
+        await set_fields(data, decision, below, PointChange.PUT_TO_USE, **new)
 
 
 async def _take(
@@ -83,17 +278,30 @@ async def _take(
     )
 
 
-async def _of_project(data: Transaction, number: int) -> Point:
-    """Lock a point of a project, with the project before it."""
+def _in_use(entry: Point) -> Point:
+    if entry.state != PointState.IN_USE:
+        raise PointRefusedError(f"Point {entry.id} is not in use.")
+    return entry
+
+
+async def _of_project(
+    data: Transaction, number: int, project_id: UUID | None = None
+) -> Point:
+    """Lock a point of a project, with the project before it.
+
+    With ``project_id`` it has to be one of that project.
+    """
     found = await data.points.one(number)
     if found is None:
         raise UnknownPointError(str(number))
     if found.level != PointLevel.PROJECT or found.project_id is None:
         raise PointRefusedError(f"Point {number} is not one of a project.")
+    if project_id not in (None, found.project_id):
+        raise PointRefusedError(f"Point {number} is one of another project.")
     # The end of a run and the coordinator take the project first as well.
     project = await data.projects.lock(found.project_id)
     if project is None or project.archived_at is not None:
-        raise PointRefusedError("The project is in the archive.")
+        raise PointRefusedError(_IN_ARCHIVE)
     point = await data.points.lock(number)
     if point is None:
         raise UnknownPointError(str(number))

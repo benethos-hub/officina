@@ -9,9 +9,11 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent_xt_common.messaging.memory import (
+    AllEvidence,
     Evidence,
     FindingOutcome,
     PointKind,
+    PointNumber,
     PointText,
     Reason,
 )
@@ -29,6 +31,7 @@ DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
 # Why the work that an entry of a project speaks of is missing in what new threads start
 # from: the result of its thread is not brought in yet, or the thread was given up.
 WorkMissing = Literal["not_in", "given_up"]
+PointNumbers = Annotated[tuple[PointNumber, ...], Field(max_length=20)]
 PointsInPage = Annotated[int, Field(ge=1, le=100)]
 
 
@@ -92,6 +95,8 @@ class Point(BaseModel):
     taken_in_as: int | None
     # The following are for a point of a project. A pinned entry comes with every task.
     pinned: bool
+    # How many characters it takes of those that the pinned entries may have.
+    characters: int | None
     work_missing: WorkMissing | None
     # Whether a person decides on it. The coordinator can say why it asks, and what the
     # point speaks against: an entry, or the instructions of the project.
@@ -133,6 +138,9 @@ class PointPage(BaseModel):
     # Each group counts under the other filters that were given, and not its own.
     by_state: PointsByState
     by_kind: PointsByKind
+    # How many characters all pinned entries of the project have. The project says how
+    # many they may have.
+    pinned_characters: int
 
 
 class OpenPoint(Point):
@@ -178,11 +186,68 @@ class PointDecision(BaseModel):
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
-        if self.kind == PointKind.NOTE:
-            raise ValueError("an entry of a project is no note")
+        _refuse_note(self.kind)
         if self.answer == "leave" and (self.text or self.kind or self.both_hold):
             raise ValueError("a point that is left out takes a reason alone")
         return self
+
+
+class NewEntry(BaseModel):
+    """What a person writes into the memory of a project."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: PointKind
+    text: PointText
+    reason: Reason = ""
+    evidence: AllEvidence = ()
+    pinned: bool = False
+    # The entries in use whose place it takes.
+    replaces: PointNumbers = ()
+
+    @model_validator(mode="after")
+    def _is_no_note(self) -> Self:
+        _refuse_note(self.kind)
+        return self
+
+
+class EntryChange(BaseModel):
+    """What a person changes in an entry in use. A field that is left out stays."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: PointKind = PointKind.FACT
+    text: PointText = "-"
+    reason: Reason = ""
+    evidence: AllEvidence = ()
+    pinned: bool = False
+    # Why it is changed. The history shows it.
+    why: Reason = ""
+
+    @model_validator(mode="after")
+    def _is_no_note(self) -> Self:
+        _refuse_note(self.kind)
+        return self
+
+
+class PointReason(BaseModel):
+    """Why a person does something with a point. It can be empty."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Reason = ""
+
+
+class PointReturn(PointReason):
+    """How an entry comes back to use that is out of date."""
+
+    # Without it the entry that has its place now is out of date then.
+    both_hold: bool = False
+
+
+def _refuse_note(kind: PointKind | None) -> None:
+    if kind == PointKind.NOTE:
+        raise ValueError("an entry of a project is no note")
 
 
 class PointWithOriginals(Point):

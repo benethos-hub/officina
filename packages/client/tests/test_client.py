@@ -21,9 +21,10 @@ from agent_xt_common.messaging.events import (
     AgentWaitsData,
     WaitingCall,
 )
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.points import PointDecision
+from agent_xt_common.points import EntryChange, NewEntry, PointDecision
 from agent_xt_common.projects import NewProject, ProjectChange
 from agent_xt_common.states import (
     AgentState,
@@ -219,6 +220,19 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert await client.files(project_id) == []
 
 
+async def _use_the_memory(client: Client, project_id: UUID) -> None:
+    new = NewEntry(kind=PointKind.FACT, text="Two gates.", pinned=True)
+    entry = await client.write_entry(project_id, new)
+    change = EntryChange(text="Three gates.", why="Counted.")
+    entry = await client.change_entry(entry.id, change)
+    assert (entry.text, entry.pinned, entry.kind) == ("Three gates.", True, "fact")
+    entry = await client.undo_decision(entry.id)
+    assert entry.text == "Two gates."
+    with pytest.raises(RefusedError, match="not out of date"):
+        await client.use_entry_again(entry.id, both_hold=True)
+    assert (await client.block_point(entry.id)).state == PointState.BLOCKED
+
+
 async def _use_lists(client: Client, thread: Thread) -> None:
     """Read the lists while a thread has two runs."""
     assert await client.points_of_thread(thread.id) == []
@@ -227,6 +241,7 @@ async def _use_lists(client: Client, thread: Thread) -> None:
         project_id, pinned=False, state=PointState.IN_USE, thread_id=thread.id, after=7
     )
     assert (memory.points, memory.by_state.in_use) == ([], 0)
+    await _use_the_memory(client, project_id)
     found = await client.list_of_projects(ProjectFilter.WORKING, "LOTS")
     assert [(one.id, one.runs_working) for one in found.projects] == [(project_id, 1)]
     assert (await client.list_of_projects(text="cars")).projects == []
@@ -362,6 +377,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
     ids["points/7"] = "points/{number}"
+    ids["points/1"] = "points/{number}"
     asked = set()
     for method, path in server.asked:
         for one, name in ids.items():

@@ -274,6 +274,30 @@ async def test_what_the_coordinator_marks_goes_into_the_project(
     ]
 
 
+async def test_a_mark_that_meets_a_newer_entry_is_only_offered(project: Any) -> None:
+    (first,) = await project.leave(await project.thread(), "Two gates.")
+    (newer,) = await project.leave(await project.thread("Gates"), "Three gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(first))
+    mark = await coordinator.mark(text="Four gates.", corrects=first)
+    await coordinator.told(_take(newer, replaces=first))
+    await coordinator.family.finish(coordinator.root)
+    offer = (await project.entries())[-1]
+    assert (offer.made_from, offer.state) == (mark, PointState.OFFERED)
+    _, told = await project.coordinate()
+    assert f"Entry {newer} took its place." in told
+
+
+async def test_a_mark_goes_into_use_when_nothing_has_the_place(project: Any) -> None:
+    (first,) = await project.leave(await project.thread(), "Two gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(first))
+    await coordinator.mark(text="Four gates.", corrects=first)
+    await coordinator.told(MarkOutOfDate(point=first, reason="Rebuilt."))
+    await coordinator.family.finish(coordinator.root)
+    assert (await project.entries())[-1].state == PointState.IN_USE
+
+
 @pytest.mark.parametrize("stopped", [True, False])
 async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
     project: Any, runs: Runs, stopped: bool

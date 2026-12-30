@@ -231,6 +231,15 @@ class PointTable:
             insert(point_changes).values(asdict(change) | {"before": before})
         )
 
+    async def changes_in(self, decision: UUID) -> list[Change]:
+        """Return everything that was done in one decision, the oldest first."""
+        rows = await self._connection.execute(
+            select(point_changes)
+            .where(point_changes.c.decision == decision)
+            .order_by(point_changes.c.position)
+        )
+        return [_change(row) for row in rows]
+
     async def changes_of(self, *numbers: int) -> list[Change]:
         """Return what was done with these points, the oldest first."""
         rows = await self._connection.execute(

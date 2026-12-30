@@ -31,6 +31,11 @@ The class `Client` has one method for each request of the API:
 | `point` | reads one point and what it was made from, down to the first one |
 | `point_questions` | reads the points for the memory of a project that a person decides on, from all projects or from one |
 | `decide_on_point` | takes such a point into the memory, or leaves it out |
+| `write_entry` | writes an entry into the memory of a project |
+| `change_entry` | changes the words, the kind or the pin of an entry |
+| `block_point` | keeps a point of a project from every agent |
+| `use_entry_again` | puts an entry back to use that is out of date |
+| `undo_decision` | takes back the newest decision on a point of a project |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
