@@ -1,0 +1,108 @@
+import type { Point, Project } from "../api/types";
+import { None, Page, Section, Sheet } from "../blocks/Page";
+import { PageHead } from "../blocks/PageHead";
+import { Unfolds } from "../blocks/Unfold";
+import { usePinnedCharacters } from "../live/memory";
+import { usePoint } from "../live/points";
+import { usePointsWaiting } from "../live/waiting";
+import { OVERVIEW, memoryAddress, projectAddress } from "./address";
+import { EntryChip, waitsForPerson } from "./EntryChip";
+import { LastAct } from "./LastAct";
+import { MemoryEntry } from "./MemoryEntry";
+import { isOfConsole } from "./ofPoints";
+import { OnPoints } from "./OnPoints";
+import { nameOf } from "./WaitingEntry";
+
+interface Props {
+  project: Project;
+  number: number;
+}
+
+/**
+ * The page of one entry, to which a link leads. It stays there whatever a person does with
+ * it. In the lists of the memory it would go to another one.
+ */
+export function OneEntry({ project, number }: Props) {
+  const { data: point, unknown } = usePoint(number, project.id);
+  const pinned = usePinnedCharacters(project.id);
+  const isHere = point?.level === "project" && point.project_id === project.id;
+  const entry = isHere ? point : null;
+  if (!unknown && (point === null || (isHere && pinned === null))) return null;
+  // What was taken in is an entry. Before that it is a point.
+  const isPoint = entry?.state === "offered" || entry?.state === "left_out";
+  const title = `${isPoint ? "Point" : "Entry"} ${String(number)}`;
+  return (
+    <Page>
+      <PageHead
+        steps={[
+          { label: "Overview", address: OVERVIEW },
+          { label: project.name, address: projectAddress(project.id) },
+          { label: "Memory", address: memoryAddress(project.id) },
+          { label: title },
+        ]}
+        title={title}
+        tabName={`${title} of ${project.name}`}
+        within={project.id}
+      >
+        {entry !== null && <EntryChip entry={entry} project={project} />}
+      </PageHead>
+      <Sheet slim>
+        <LastAct />
+        <Section title="The entry" bare>
+          {entry === null ? (
+            <None>The memory of this project has no entry with this number.</None>
+          ) : (
+            <Known entry={entry} project={project} pinned={pinned ?? 0} />
+          )}
+        </Section>
+      </Sheet>
+    </Page>
+  );
+}
+
+interface KnownProps {
+  entry: Point;
+  project: Project;
+  /** How many characters all pinned entries of the project take together. */
+  pinned: number;
+}
+
+function Known({ entry, project, pinned }: KnownProps) {
+  const cards = usePointsWaiting(project.id).filter((one) =>
+    one.points.some(({ id }) => id === entry.id),
+  );
+  if (waitsForPerson(entry, project)) {
+    return cards.map((one) => <OnPoints key={nameOf(one)} question={one} inProject />);
+  }
+  return (
+    <>
+      <p className="hint onpage">{sayState(entry, project)}</p>
+      <Unfolds label="The entry">
+        <MemoryEntry entry={entry} project={project} pinned={pinned} open />
+      </Unfolds>
+    </>
+  );
+}
+
+/** What it means for the agents that an entry stands as it does. */
+function sayState(entry: Point, project: Project): string {
+  const { state, pinned, found_by: who } = entry;
+  switch (state) {
+    case "in_use":
+      return pinned
+        ? "It goes along with every task. An agent gets it whole when it begins, if it reads the memory of the project."
+        : "The agents of every thread can look it up. They find it by its words.";
+    case "offered":
+      return project.archived_at == null
+        ? "Nobody has decided on it yet. The coordinator does so in its next run, unless you do it before."
+        : "Nobody has decided on it.";
+    case "left_out":
+      return who === null || isOfConsole(entry)
+        ? "It was left out. No agent reads it."
+        : "It was left out. Its own thread alone keeps it.";
+    case "blocked":
+      return "It was taken away from the agents. A new point that says the same, word for word, is blocked by itself.";
+    default:
+      return "It does not hold any more. No agent reads it.";
+  }
+}

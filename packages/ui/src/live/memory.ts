@@ -127,6 +127,13 @@ export function usePinned(projectId: string, filter: PointFilter, some: boolean)
   return usePageAt(projectId, some ? path : null).data;
 }
 
+/** How many characters all pinned entries of a project take together, or null at first. */
+export function usePinnedCharacters(projectId: string): number | null {
+  // The counts come with every page of points, so one point is enough.
+  const path = `${pathOfPoints(projectId)}?pinned=true&most=1`;
+  return usePageAt(projectId, path).data?.pinned_characters ?? null;
+}
+
 function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
   const { state, kind, text, pinned } = filter;
   const asked = new URLSearchParams({ state });

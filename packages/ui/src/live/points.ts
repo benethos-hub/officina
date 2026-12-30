@@ -2,6 +2,7 @@
 
 import type { Event, Point, PointWithOriginals } from "../api/types";
 import { useLoaded } from "./loaded";
+import type { Loaded } from "./loaded";
 
 /** The tools with which an agent does something to a point. */
 const CHANGING = new Set([
@@ -48,17 +49,20 @@ export function usePointsOfThread(threadId: string): Point[] | null {
 }
 
 /**
- * One point, or null before the first load. With its project it is loaded again when the
- * memory there changes, as on a page where a person decides on it.
+ * One point. With its project it is loaded again when the memory there changes, as on a
+ * page where a person decides on it.
  */
-export function usePoint(number: number, projectId?: string): PointWithOriginals | null {
+export function usePoint(
+  number: number,
+  projectId?: string,
+): Loaded<PointWithOriginals> {
   return useLoaded<PointWithOriginals>(
     `/api/points/${String(number)}`,
     (change) =>
       projectId !== undefined &&
       change.what === "memory" &&
       change.project_id === projectId,
-  ).data;
+  );
 }
 
 /** The position of the newest event after which a point can be another than before. */

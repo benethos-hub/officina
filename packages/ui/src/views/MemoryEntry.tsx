@@ -20,13 +20,15 @@ interface Props {
   project: Project;
   /** How many characters all pinned entries of the project take together. */
   pinned: number;
+  /** Open from the start. */
+  open?: boolean;
 }
 
 /**
  * One entry of the memory. It opens to why it is there, how it got here and what can be
  * done with it.
  */
-export function MemoryEntry(props: Props) {
+export function MemoryEntry({ open = false, ...props }: Props) {
   const { entry } = props;
   return (
     <Unfold
@@ -38,6 +40,7 @@ export function MemoryEntry(props: Props) {
           ? `${entry.characters.toLocaleString()} characters`
           : undefined
       }
+      open={open}
       onDemand
     >
       <Opened {...props} />
@@ -67,8 +70,8 @@ function About({ entry }: { entry: Point }) {
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */
-function Opened({ entry, project, pinned }: Props) {
-  const whole = usePoint(entry.id, project.id);
+function Opened({ entry, project, pinned }: Omit<Props, "open">) {
+  const { data: whole } = usePoint(entry.id, project.id);
   const [changing, setChanging] = useState(false);
   const originals = whole?.originals ?? [];
   const known = knownOf([entry, ...originals], []);

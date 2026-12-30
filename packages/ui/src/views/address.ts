@@ -5,7 +5,9 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "memory" | "files" | "settings"; id: string }
+  | { name: "console" | "files" | "settings"; id: string }
+  // `entry` is the number of the one entry that the page shows.
+  | { name: "memory"; id: string; entry?: number }
   // `point` is the number of one of its points, which is open then.
   | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
@@ -38,13 +40,18 @@ const OF_PROJECT = new Map<string, Single>([
 
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
-  const [, folder = "", id, part] =
-    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?$/.exec(hash) ?? [];
+  const [, folder = "", id, part, within] =
+    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?(?:\/(\d+))?$/.exec(hash) ?? [];
   if (folder === "" && id === undefined) {
     return { name: hash.length > 2 ? "unknown" : "overview" };
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   if (hash === NEW_PROJECT) return { name: "entering" };
+  if (within !== undefined) {
+    return folder === "projects" && part === "memory"
+      ? { name: "memory", id, entry: Number(within) }
+      : { name: "unknown" };
+  }
   const single = SINGLE.get(folder);
   if ((single === "thread" || single === "run") && Number(part) > 0) {
     return { name: single, id, point: Number(part) };
@@ -88,6 +95,11 @@ export function outsideAddress(projectId: string): string {
 
 export function memoryAddress(projectId: string): string {
   return `#/projects/${projectId}/memory`;
+}
+
+/** The page of one entry of the memory. */
+export function entryAddress(projectId: string, number: number): string {
+  return `${memoryAddress(projectId)}/${String(number)}`;
 }
 
 export function filesAddress(projectId: string): string {

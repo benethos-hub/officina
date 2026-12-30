@@ -287,7 +287,7 @@ function OfProject({ numbers }: { numbers: number[] }) {
 }
 
 function OneOfProject({ number }: { number: number }) {
-  const point = usePoint(number);
+  const { data: point } = usePoint(number);
   if (point === null) return <li>{`Point ${String(number)}`}</li>;
   return <OnePoint kind={point.kind} text={point.text} />;
 }

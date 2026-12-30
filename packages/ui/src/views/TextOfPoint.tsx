@@ -15,6 +15,6 @@ export function TextOfPoint({ number, known }: Props) {
 
 /** A point that is not of this run lies in the thread or in the project. */
 function FromElsewhere({ number }: { number: number }) {
-  const point = usePoint(number);
+  const { data: point } = usePoint(number);
   return point === null ? `point ${String(number)}` : showHidden(point.text);
 }

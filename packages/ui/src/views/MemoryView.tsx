@@ -16,6 +16,7 @@ import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
 import "./memory.css";
+import { OneEntry } from "./OneEntry";
 import { OnPoints } from "./OnPoints";
 import { PagesOfPoints } from "./PagesOfPoints";
 import { ProjectHead } from "./ProjectHead";
@@ -55,15 +56,22 @@ const MEANS: Record<Exclude<State, "in_use">, string> = {
 const FOR_PERSON =
   "The agents of a thread marked these. In this project a person decides on each of them.";
 
+interface Props {
+  projectId: string;
+  /** The number of the one entry that a link leads to. */
+  entry?: number | undefined;
+}
+
 /**
  * The memory of a project: what its agents learned, what became of each point, and what a
  * person can do with it.
  */
-export function MemoryView({ projectId }: { projectId: string }) {
+export function MemoryView({ projectId, entry }: Props) {
   const { data: project, unknown } = useProject(projectId);
   const [writing, setWriting] = useState(false);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
+  if (entry !== undefined) return <OneEntry project={project} number={entry} />;
   return (
     <Page>
       <ProjectHead project={project} open="memory">
