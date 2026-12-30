@@ -134,11 +134,11 @@ function Fields({ projectId, note, taken = [], done }: FieldsProps) {
           maxLength={60}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           title="Small letters and digits, with single hyphens between them."
-          hint={exists ? "A note of this name exists. Change it where it stands." : undefined}
         />
       ) : (
         <b>{note.name}</b>
       )}
+      {exists && <p role="alert">A note of this name exists. Change it where it stands.</p>}
       <Area
         label="Text of the note"
         value={text}

@@ -1,4 +1,8 @@
-/* The question before something is removed */
+/* The question before something is removed. It stands below the button that asks. */
+.buttons + .asking {
+  margin-top: 10px;
+}
+
 .asking p {
   margin: 0 0 8px;
 }
