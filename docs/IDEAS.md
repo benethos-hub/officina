@@ -741,12 +741,13 @@ documentation calls each of them a filter, not a security boundary.
   flow in section 4 says the same: the engineer cuts work packages
   and workers build them. The type named `engineer` in the folder
   `config` today changes the files itself and spawns a reviewer
-  alone. It is the worker of that flow, and no type cuts work
-  packages yet. No type for the architect exists either.
-  [TENTH_SLICE.md](TENTH_SLICE.md) proposes these types. Workers with a copy of their own each
-  leave a branch, so this needs the bringing together of branches
-  named above. Workers in one shared copy would change the same
-  files at the same time.
+  alone. No type cuts work packages yet, and none is an architect.
+  [TENTH_SLICE.md](TENTH_SLICE.md) proposes these types. Workers in
+  one shared copy would change the same files at the same time.
+  **Found 2026-12-30.** The way for it is built. An agent below
+  another one gets a copy that is made from the copy above, and its
+  work comes back there as a branch. A branch that the agent above
+  does not merge is lost with its copy. No type uses this way today.
 - **Decided 2026-12-29.** A Git server in a container is the
   remote for trials and tests. It gets a folder of its own beside
   those for the database and for NATS. It does not settle which

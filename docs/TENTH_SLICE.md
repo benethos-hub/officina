@@ -1,18 +1,17 @@
 # The tenth slice
 
-Written 2026-12-29. This file is the design of the tenth slice of
-agent-xt: the roles of a change in a repository. An architect says
-what is built. An engineer cuts the work into packages. Agents below
-it build the packages, and one agent brings their work together. It
-is a proposal. Nothing of it is built. It builds on the start of a
-child at the work of another agent, which is ordered.
-[IDEAS.md](IDEAS.md) holds the ideas of the project, and
+Written 2026-12-29, changed 2026-12-30. This file is the design of the
+tenth slice of agent-xt: the roles of a change in a repository. An
+architect says what is built. An engineer cuts the work into packages
+when that helps. Agents below it build the packages side by side, and
+one agent brings their work together. It is a proposal. Nothing of it
+is built. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
-[Section 10](#10-choices-of-this-design) lists the choices that this
-design made on its own. [Section 11](#11-open-points) lists what is
+[Section 12](#12-choices-of-this-design) lists the choices that this
+design made on its own. [Section 13](#13-open-points) lists what is
 open.
 
 **Contents**
@@ -22,12 +21,14 @@ open.
 - [3. What the slice does](#3-what-the-slice-does)
 - [4. What it leaves out](#4-what-it-leaves-out)
 - [5. The types](#5-the-types)
-- [6. Who spawns whom](#6-who-spawns-whom)
-- [7. Work packages](#7-work-packages)
-- [8. Bringing the work together](#8-bringing-the-work-together)
-- [9. What can go wrong](#9-what-can-go-wrong)
-- [10. Choices of this design](#10-choices-of-this-design)
-- [11. Open points](#11-open-points)
+- [6. Three ways for a change](#6-three-ways-for-a-change)
+- [7. The architect](#7-the-architect)
+- [8. Work packages](#8-work-packages)
+- [9. Bringing the packages together](#9-bringing-the-packages-together)
+- [10. Known limits](#10-known-limits)
+- [11. The parts and their order](#11-the-parts-and-their-order)
+- [12. Choices of this design](#12-choices-of-this-design)
+- [13. Open points](#13-open-points)
 
 ## 1. What is decided
 
@@ -43,223 +44,263 @@ Decided 2026-12-28:
 - A level that cannot solve a problem hands it to the level above,
   together with the context or a part of it.
 
-Decided 2026-12-29:
+Decided 2026-12-29 and 2026-12-30:
 
 - Not every agent gets a copy or a branch of its own. Agents can
   share one, and some have none.
-- For now an engineer works with Git on the command line.
-- The agent that spawns names the agent whose work the child begins
-  from.
+- For now an engineer works with Git on the command line, the remote
+  included.
+- Text and small files of a project belong in a repository.
 - Runs against a real provider use the cheapest Claude model. The
   coordinator of a project is the exception.
+- A solved conflict is checked by a second agent that reads the code.
 
-Not decided. These are ideas in [IDEAS.md](IDEAS.md), and this
-design builds on them:
+Directions given that are not decided:
 
-- The table of roles. The architect says what is built and within
-  which restrictions. The engineer says how.
-- An engineer has agents below it that work side by side.
-- A thread is not limited to one branch.
-- Bringing branches together can mean a rebase and not a merge
-  alone.
+- The architect says what is built and within which restrictions. The
+  engineer says how.
+- An engineer has agents below it that do parts of a change side by
+  side when that is needed.
+- The architect works with Git too, the remote included.
 
 ## 2. Where the system stands
 
-- The folder `config` holds nine types: `dispatcher`, `engineer`,
-  `change-reviewer`, `researcher`, `reader`, `reviewer`,
-  `web-researcher`, `adviser` and `coordinator`.
-- The workflow `change-in-a-repository` has one lead, the type
-  `engineer`. It looks, changes, tests, commits and has the change
-  reviewed once.
-- The type `engineer` changes the files itself. It spawns a
-  `change-reviewer` and nothing else. In the table of roles it is
-  the worker and not the engineer.
-- The dispatcher spawns the engineer. Its text says that one agent
-  is the rule.
-- An agent with a copy of its own leaves a branch. Nothing brings
-  two branches together.
-- No type says what is built, none cuts work packages and none
-  brings work together.
-- In one run of 2026-12-29 the dispatcher spawned a second engineer
-  for the findings of a review. It did not get the work of the
-  first one. The start of a child at the work of another agent is
-  ordered for that.
+- The type `engineer` changes the files itself. It works in a copy of
+  its own and spawns a `change-reviewer`, which works in that copy.
+- The dispatcher picks the engineer for a change. No type says what is
+  built, and none cuts work into packages.
+- The way down and back up is built. An agent that has a copy can
+  spawn one that gets a copy of its own. The new copy begins with
+  what the agent above has committed. At the end the work comes back
+  into the copy above as a branch, and the agent above is told its
+  name. A test shows it. No type in the folder `config` uses it.
+- A branch that the agent above does not merge is lost, because its
+  copy is removed at its end.
+- The type `integrator` brings the result of a thread together with
+  the start of the project. It works in a copy of its own, in a run of
+  its own.
+- A tree has at most four levels and 20 agents. Both are settings.
+- A worker does one turn at a time.
 
 ## 3. What the slice does
 
-- The type that changes files gets a name of its own. This design
-  calls it `builder`. It is today's `engineer` with today's text.
-- The type `engineer` gets the meaning of the table of roles. It
-  reads the repository, cuts the task into work packages, spawns a
-  builder for each, answers their questions and hands the result
-  up. It changes no file.
-- A type `architect` is new. It reads the repository and writes a
-  design: the parts of the solution, what they offer each other,
-  and restrictions that can be checked. It changes no file.
-- A type `integrator` is new. It brings the branches of several
-  builders into one and runs the tests on it.
-- The folder `config` gets a second workflow for a larger change.
-  Today's workflow stays for a small one, with the builder as its
-  lead.
-- The dispatcher picks between the two from the task.
+1. The engineer can hand parts of a change to agents of a new type,
+   `builder`. They work side by side, each in a copy of its own.
+2. An integration agent brings their branches together in the copy of
+   the engineer.
+3. A new type, `architect`, writes a design for a larger change and
+   hands it to an engineer.
+4. No work gets lost when an agent forgets to merge a branch.
+5. The dispatcher chooses between three ways for a change.
+
+A small change goes as today.
 
 ## 4. What it leaves out
 
 - The other roles of the table: product owner and knowledge keeper.
 - A workflow file with fields for stages. A workflow stays a text.
 - Types and workflows that live at the server and not in files.
-- The remote. Pushing, a request to merge and protected branches
-  belong to the [eighth slice](EIGHTH_SLICE.md).
-- The memory of an agent. A builder learns what it needs from its
-  task. The [seventh slice](SEVENTH_SLICE.md) can change that.
-- A rebase. Section 8 says why.
+- A rebase, a request to merge and protected branches. They belong to
+  the work with a remote.
+- Agents that change files in one shared copy at the same time.
+- Several engineers side by side below one architect.
 
 ## 5. The types
 
-| Type | Tools | Spawns | Working copy | Model |
-|---|---|---|---|---|
-| `architect` | read a file, list a folder | `engineer`, `researcher`, `web-researcher` | a copy for reading | `sonnet` |
-| `engineer` | read a file, list a folder | `builder`, `integrator`, `change-reviewer` | a copy for reading | `sonnet` |
-| `builder` | as `engineer` today | none | its own | `default` |
-| `integrator` | as `builder` | none | its own | `default` |
+| Type | Works in | Spawns | Changes files |
+|---|---|---|---|
+| `dispatcher` | nothing | the types of today, and `architect` | no |
+| `architect`, new | its own copy | `engineer`, `researcher`, `web-researcher` | only its design |
+| `engineer` | its own copy | `change-reviewer`, `builder`, `package-integrator` | yes |
+| `builder`, new | its own copy, made from that of the engineer | none | yes |
+| `package-integrator`, new | the copy of the engineer | none | yes |
+| `change-reviewer` | the copy of the engineer | none | no |
 
-- The model is a name that the table of a worker resolves. In the
-  development system all of these names lead to the cheapest
-  Claude model.
-- The architect and the engineer run no command. They read the
-  repository and let a builder run what has to run.
-- The builder no longer spawns the reviewer in the larger workflow.
-  The engineer has the whole change reviewed, once, after it was
-  brought together. In the small workflow the builder spawns the
-  reviewer as today.
-- A design of the architect is a text in its answer. The engineer
-  gets it in its task. Section 11 names the other place.
+- The type `engineer` keeps its name, its tools and its text. The text
+  grows by the names of the agents below it.
+- A `builder` has the tools of the engineer for files and commands. It
+  has no remote, saves nothing to the project and spawns nobody.
+- The `package-integrator` is a type of its own beside `integrator`.
+  Where an agent works stands in the file of its type, and the two
+  work in different places.
+- All of these types use the model `default`.
+- With the memory of the seventh slice the architect, the engineer,
+  the builder and the package-integrator read every level above them
+  and mark points of their own.
 
-## 6. Who spawns whom
-
-A larger change, with a design:
+## 6. Three ways for a change
 
 ```
-dispatcher
-  architect
-    engineer
-      builder, builder, builder
-      integrator
-      change-reviewer
+small            in parts                 with a design
+
+dispatcher       dispatcher               dispatcher
+  engineer         engineer                 architect
+    reviewer         builder, builder         engineer
+                     package-integrator         builder, builder
+                     reviewer                   package-integrator
+                                                reviewer
 ```
 
-A larger change that needs no design leaves the architect out. The
-dispatcher spawns the engineer. A small change stays as today: the
-dispatcher spawns a builder, and the builder a reviewer.
+| Workflow | Lead | For what |
+|---|---|---|
+| `change-in-a-repository` | engineer | one change that belongs together, as today |
+| `change-in-parts` | engineer | a change with parts that can be built apart from each other |
+| `change-with-a-design` | architect | a change where it is not clear which parts there are or what they offer each other |
 
-- A question goes to the agent that spawned the one who asks. So a
-  builder asks the engineer, the engineer the architect, and the
-  architect the level above it. That is why the architect spawns
-  the engineer and the dispatcher does not spawn both in turn.
-- The architect waits while the engineer works. It costs nothing in
-  that time, and it holds the design when a question comes.
-- The architect checks the result of the engineer against its
-  restrictions before it answers.
+- The dispatcher picks one from the task. When it is unsure, it takes
+  the small one. An engineer in the way with parts can still find that
+  the parts hang together, and then does the work alone.
+- The third way uses all four levels of a tree. A builder can so spawn
+  nobody and has no adviser. It asks the engineer.
 
-## 7. Work packages
+## 7. The architect
 
-- A work package is the task of one builder. It says what to
-  change, which files it is likely to touch, how it is known to be
-  done and what it begins from.
-- The engineer says the order. Packages that touch different files
-  can run side by side. A package that needs another one begins
-  from the work of that builder.
-- The workflow names how many builders work at once. This design
-  starts with three.
-- A builder that cannot go on asks the engineer. The engineer
-  answers, cuts the package anew or hands the question up.
-- A finding of the review becomes a new package. Its builder begins
-  from the state that was brought together. The builder of the
-  first round has ended and is not started again.
+It works in this order:
 
-## 8. Bringing the work together
+1. **Look.** It reads the repository and its history, and what the
+   project knows. It can spawn a researcher for a question.
+2. **Ask.** When the goal can be read in two ways, it asks the level
+   above before it designs.
+3. **Design.** It writes the parts and what each is for, what they
+   offer each other, what stays as it is, the restrictions, and how
+   each restriction can be checked.
+4. **Hand on.** It spawns one engineer and gives it the whole task and
+   the design.
+5. **Compare.** The branch of the engineer lies in its copy. It
+   brings it in, looks at the change and goes through the
+   restrictions. When one is not met, it spawns an engineer once
+   more. The copy of that one begins with the work so far.
+6. **Answer.** It says what was built, how each restriction was
+   checked, and what stays open.
 
-- Packages in a chain need nothing. Each builder begins from the
-  one before, so the last branch holds all of it.
-- Packages side by side leave several branches from one start. The
-  engineer spawns an integrator and names the builders whose work
-  it brings together. Its copy begins from the first of them and
-  holds the branches of the others.
-- The integrator merges with Git on the command line, solves
-  conflicts, runs the tests and commits. Its branch is the result.
-- It merges and does not rebase. A merge keeps the commits of the
-  builders under their names. A start that is held as a commit
-  stays valid, and the page can still show who made which commit.
-- A rebase belongs to the meeting with a remote, where a project
-  can ask for a straight history. That is a matter of the eighth
-  slice and of what follows it.
-- The start of a child at the work of another agent takes one agent
-  today. The integrator needs several. That is an addition to the
-  field.
+- The design becomes a file in the repository when the instructions of
+  the project name a folder for designs. The architect then writes and
+  commits it before the engineer begins. Every agent below finds it in
+  its own copy. Otherwise the design is part of the task.
+- The architect changes no other file. Its text says so. Nothing holds
+  it.
+- What the design decided for later work goes into the memory of the
+  seventh slice, as points of the architect.
+- It has Git and the remote, as the engineer does. Its commands so
+  have the network.
 
-## 9. What can go wrong
+## 8. Work packages
 
-- Two builders change the same lines. The integrator solves the
-  conflict or says that it cannot. Then the engineer cuts one
-  package that begins from the other.
-- A builder fails. The engineer spawns another one for the package
-  or reports the gap. It does not build the package itself.
-- The design cannot be met. The engineer asks the architect and
-  does not leave a restriction out on its own.
-- A small change takes the larger workflow. It then costs several
-  agents where one would do. The text of the dispatcher has to say
-  when the larger one fits.
-- The tree is four levels deep. Whether the server limits the depth
-  or the number of agents of a run was not read for this design.
-- A worker works on one task at a time. Several builders at once
-  need a worker each. With two workers two builders run and the
-  third waits.
+In the way with parts the engineer works in this order:
 
-## 10. Choices of this design
+1. **Look.** It reads what the task is about and runs the tests once.
+2. **Prepare.** What several parts need in common it writes itself: a
+   function that others call, a new module, a dependency. It commits
+   that. Each builder begins with this commit.
+3. **Cut.** A package says what is built, which files belong to it,
+   what it uses of the other packages and how it is known to be done.
+   Two packages name no file in common where that is possible.
+4. **Hand out.** It spawns at most three builders in one answer. A
+   package that needs another one comes in the next round.
+5. **Bring together,** as the next section says.
+6. **Review.** One change-reviewer looks at the whole change. It gets
+   the task and the restrictions of the design.
+7. **Correct.** The engineer corrects what the review found, or cuts
+   one more package for it.
+
+- A builder that cannot go on asks the engineer. The engineer answers,
+  cuts the package anew or hands the question up.
+- A builder that fails leaves a gap. The engineer builds the package
+  itself or spawns another builder.
+
+## 9. Bringing the packages together
+
+- The engineer spawns one package-integrator and names the branches.
+  It works in the copy of the engineer, where the branches lie. It
+  merges one after another, solves conflicts, runs the tests and
+  commits.
+- It merges and does not rebase. So the commits of the builders keep
+  their names.
+- The review that follows looks at the whole change. So a second agent
+  has read every solved conflict.
+- The branch of the engineer, or that of the architect above it, is
+  the result of the run. The rule of today for the branch of a run
+  stays.
+
+**Nothing gets lost.** Two additions in the worker take care of it:
+
+1. Before an agent with a copy ends, the worker looks for branches
+   that came from below and that its last commit does not hold. It
+   tells the agent once and names them, as it does today for files
+   that were not saved.
+2. What is still not merged at the end is stored beside the work, as a
+   branch in the place that the copy came from. An event names it, and
+   the page of the run shows it.
+
+## 10. Known limits
+
+- An agent goes on when every call of its last answer has a result. A
+  question of one builder so waits until the others have ended or ask
+  too.
+- Three builders at once need three free workers. With fewer of them
+  the others wait. All workers of one pool run on one machine.
+- More agents cost more tokens. Whether the way with parts is faster
+  or better than one engineer is not known. The trial of this slice
+  compares both on one task.
+- Packages can fit each other in every line and still not work
+  together. The tests and the review find that or do not.
+- A small model can cut a change badly. The integration then costs
+  more than the packages saved.
+- The architect can forget a restriction. The review sees only those
+  that it was given.
+
+## 11. The parts and their order
+
+Each part is of use without the ones behind it.
+
+1. The two additions so that nothing gets lost.
+2. The type `builder`, the type `package-integrator` and the workflow
+   `change-in-parts`.
+3. A trial: the same task once with one engineer and once in parts,
+   with the cheapest model. It compares the time, the tokens and what
+   the review finds.
+4. The type `architect` and the workflow `change-with-a-design`.
+5. A second trial with a design.
+
+Parts 2 and 4 are files in the folder `config`. The server needs no new
+rule for them.
+
+## 12. Choices of this design
 
 This design made these choices on its own. Each can be made
 differently.
 
-1. The type that changes files is named `builder`. The table of
-   roles calls it worker. A worker is already the process that runs
+1. The engineer keeps a copy and can work alone. The version of
+   2026-12-29 took its copy and its tools away and gave today's
+   engineer another name. That would have needed new rules at the
+   server and a new name for what works today.
+2. The architect has a copy. Without one it could neither read the
+   history nor look at the result. The price is one more merge.
+3. The architect spawns the engineer. Questions so rise along the tree
+   without a rule of their own.
+4. An agent brings the packages together in every case, also when Git
+   sees no conflict. That follows the decision on the integration
+   agent.
+5. The whole change is reviewed once, and not each package.
+6. At most three builders at once.
+7. The dispatcher picks among three workflows, and the small one is
+   the rule.
+8. The name `builder`. A worker is already the process that runs
    agents.
-2. The architect spawns the engineer. Questions then rise along
-   the tree without a rule of their own.
-3. The architect and the engineer change no file and run no
-   command.
-4. A design is a text in an answer and not a file.
-5. The engineer has the change reviewed, not each builder its own
-   part.
-6. Bringing together is the work of an agent in every case, also
-   when Git reports no conflict. The tests decide whether the
-   result is right.
-7. The integrator merges and does not rebase.
-8. Rework goes to a fresh builder.
-9. Three builders at once.
-10. Two workflows, and the dispatcher picks.
 
-## 11. Open points
+## 13. Open points
 
-1. The names of the types, `builder` above all.
-2. Which model each type gets once runs are not trials any more.
-3. Whether a design is written into the repository as a file, so
-   that it is versioned and a later run finds it.
-4. Whether the dispatcher spawns the architect and the engineer in
-   stages, and how a question of the engineer then reaches the
-   architect.
-5. Whether fixed code brings branches together when Git reports no
-   conflict, and an agent only when it does.
-6. Whether a project can ask for a rebase, and what then becomes of
-   a start that is held as a commit.
-7. Which branch counts as the result of a run when several agents
-   left one. Today's rule was not read for this design.
-8. Whether the engineer gets commands that only read, such as the
-   history of Git. The eighth slice proposes checks in parts for
-   that.
-9. Whether builders can share one copy, and what keeps them from
-   changing the same file at the same time.
-10. How a person steps in: whether a person approves the design
-    before the engineer starts, and the packages before a builder
-    starts.
-11. Whether the coordinator of a project hands a goal to an
-    architect directly and the dispatcher falls away there.
+1. Whether the engineer merges by itself when Git sees no conflict.
+   That saves one agent in most cases. The decision on the integration
+   agent speaks against it.
+2. Whether the builder and the architect get the network for their
+   commands, as the engineer has it. The proposal is yes. It is the
+   same state for trials with the same risk.
+3. Which model the architect gets. The decision names the cheapest one
+   for all but the coordinator.
+4. Whether a person approves a design before the engineer begins. The
+   proposal is no. The architect asks when it is unsure.
+5. Whether the coordinator hands a goal to an architect directly, so
+   that the dispatcher falls away there.
+6. Whether a project can ask for a straight history, and what then
+   becomes of a start that is held as a commit.
