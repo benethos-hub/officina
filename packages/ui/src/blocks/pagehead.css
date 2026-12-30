@@ -63,8 +63,10 @@
   font-size: 13px;
 }
 
+/* A place too narrow for all tabs has them in two lines, so that none is out of reach. */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 10px;
 }
@@ -82,6 +84,17 @@
 .tabs a:hover {
   background: var(--hover);
   color: var(--text);
+}
+
+/* Beside the bar of a narrow window the words alone have room. */
+@media (width < 1000px) {
+  .tabs a {
+    padding: 7px 9px;
+  }
+
+  .tabs svg {
+    display: none;
+  }
 }
 
 /* The tab that is open has the soft accent, as everything that is picked. */
