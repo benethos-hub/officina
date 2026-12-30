@@ -347,16 +347,17 @@ The numbers for a PDF are from the same documentation:
 ### What a new project begins with
 
 The settings hold the values with which the form of a new project
-begins: who confirms a result, who answers a question, the model of
-the coordinator, whether notices wake it, how many threads work at a
-time, and whether a thread gets a branch with a lasting name. A
-person can change each of them in the form, where they stand folded. A
-project that exists keeps its own.
+begins: who confirms a result, who answers a question, who decides on
+the memory, the model of the coordinator, whether notices wake it, how
+many threads work at a time, and whether a thread gets a branch with a
+lasting name. A person can change each of them in the form, where they
+stand folded. A project that exists keeps its own.
 
 ### What can be looked at
 
-- The types, the workflows and the checks that the server read, with
-  their texts. They are changed in their files.
+- The types, the workflows, the checks and the skills that the server
+  read, with their texts. They are changed in their files. A skill that
+  was refused stands there with the reason.
 - The workers that are there. Each one sends a sign every 30 seconds
   with a name, the logical names of its models and what it can do:
   search the web, run commands, reach the folders and the files on a
@@ -384,7 +385,7 @@ project that exists keeps its own.
 | `POST /api/files/{name}` | takes a file that waits for its text |
 | `GET /api/files/{id}/content`, `DELETE` | hands a file out, and removes one that waits |
 | `GET /api/settings`, `PUT` | the two texts and the values for a new project |
-| `GET /api/config` | the types, the workflows and the checks |
+| `GET /api/config` | the types, the workflows, the checks and the skills |
 | `GET /api/state` | the workers, what none of them can do, and the state of the server |
 
 - A text that takes files gets the field `attachments` with their
