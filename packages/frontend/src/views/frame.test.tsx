@@ -97,7 +97,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/")).toEqual({ name: "overview" });
 });
 
-test("an address of before the rework still leads to its page", () => {
+test("an older address still leads to its page", () => {
   expect(pageOf("#/projects")).toEqual({ name: "overview" });
   expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
   expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a", part: "files" });

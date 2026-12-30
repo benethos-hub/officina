@@ -87,7 +87,7 @@ test("a link is added by itself", async () => {
   await open("links", { links: [DOCS] });
   await press("Add a link");
   expect(button("Add the link").disabled).toBe(true);
-  // Nobody is told off for a field that is still empty.
+  // A field that is still empty is no error.
   fill("Name", " wiki ");
   expect(page().queryByRole("alert")).toBeNull();
   expect(button("Add the link").disabled).toBe(true);

@@ -130,7 +130,7 @@ interface ItemProps {
   act?: () => void;
   /** It is the one that is picked, as the project that is open. */
   current?: boolean;
-  /** It does nothing yet. The words say when it will, as "later step". */
+  /** It does nothing yet. These words at its end say so, as "not available yet". */
   later?: string;
   /** A mark at its end, as a dot for what waits. */
   mark?: ReactNode;

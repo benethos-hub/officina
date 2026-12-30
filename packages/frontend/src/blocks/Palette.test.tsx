@@ -112,10 +112,10 @@ test("the focus goes back to where it was when the window closes", () => {
   expect(document.activeElement).toBe(button);
 });
 
-test("the field has the focus while someone works at the code, too", () => {
+test("the field has the focus in development too", () => {
   const button = render(<button type="button">Open</button>).getByRole("button");
   button.focus();
-  // React runs each effect twice then, with its end in between.
+  // In development React runs each effect twice, with its end in between.
   const { unmount } = render(
     <StrictMode>
       <Palette label="Search" close={vi.fn()}>

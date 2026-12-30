@@ -28,11 +28,11 @@ export function Button(props: Props) {
 
 interface DownloadProps {
   href: string;
-  /** What it loads down. A screen reader says it with the button. */
+  /** What it downloads. A screen reader says it with the button. */
   what: string;
 }
 
-/** A small button that loads something down. It is a link, and no page opens. */
+/** A small button that downloads something. It is a link, and no page opens. */
 export function DownloadButton({ href, what }: DownloadProps) {
   return (
     <a className="btn small signed" href={href} download aria-label={`Download ${what}`}>

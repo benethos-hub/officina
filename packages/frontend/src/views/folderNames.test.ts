@@ -6,7 +6,7 @@ test("a name that the server takes is taken", () => {
   for (const name of ["plans", "Contracts_2026", "a.b-c", "9"]) {
     expect(whyNot(name, ["notes"])).toBeNull();
   }
-  // Nobody is told off for a field that is still empty.
+  // A field that is still empty is no error.
   expect(whyNot("", [])).toBeNull();
 });
 

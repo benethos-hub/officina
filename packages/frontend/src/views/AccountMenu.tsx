@@ -30,7 +30,7 @@ export function AccountMenu() {
   );
   return (
     <Menu label="Account" button={button} upwards>
-      <MenuItem icon="person" later="later step">
+      <MenuItem icon="person" later="not available yet">
         Your profile
       </MenuItem>
       <MenuLine />
@@ -47,7 +47,7 @@ export function AccountMenu() {
         </MenuItem>
       ))}
       <MenuLine />
-      <MenuItem icon="out" later="later step">
+      <MenuItem icon="out" later="not available yet">
         Sign out
       </MenuItem>
     </Menu>

@@ -54,7 +54,7 @@
   scroll-margin-bottom: 24px;
 }
 
-/* The field for a file is drawn by the browser. Its button looks like ours. */
+/* The field for a file is drawn by the browser. Its button looks like every other one. */
 .fields .filepick {
   color: var(--soft);
   font: inherit;

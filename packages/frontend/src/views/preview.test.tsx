@@ -73,7 +73,7 @@ test("of a long text the beginning is shown, and the window says so", async () =
   expect(dialog.querySelector("pre")?.textContent).toHaveLength(200_000);
   expect(
     inside.getByText(
-      "This is the beginning, 200 kB of 3 MB. Load the file down for the rest.",
+      "This is the beginning, 200 kB of 3 MB. Download the file for the rest.",
     ),
   ).toBeTruthy();
 });
@@ -87,7 +87,7 @@ test("a picture takes the room there is, and a drawing grows to it", async () =>
   expect(server.asked).toEqual([]);
   fireEvent.error(picture);
   expect(photo.dialog.querySelector(".notshown")?.textContent).toBe(
-    "JPGThis page cannot show the file. Load it down to open it.",
+    "JPGThis page cannot show the file. Download it to open it.",
   );
   cleanup();
   const plan = await open(aFile("plan.svg", { kind: "image/svg+xml" }));
@@ -95,7 +95,7 @@ test("a picture takes the room there is, and a drawing grows to it", async () =>
 });
 
 test("a text that holds none and one that is gone say that the page cannot show them", async () => {
-  const words = "This page cannot show the file. Load it down to open it.";
+  const words = "This page cannot show the file. Download it to open it.";
   const data = await open(aFile("data.txt", { kind: "text/plain" }), "a\0b");
   expect(data.inside.getByText(words)).toBeTruthy();
   cleanup();

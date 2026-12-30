@@ -68,7 +68,7 @@ export function TextField(props: Props) {
     <form className={inCard ? "write incard" : "write"} onSubmit={submit}>
       <div className="writebox">
         {!inCard && (
-          <IconButton icon="plus" label="Add a file. This comes in a later step." disabled />
+          <IconButton icon="plus" label="Add a file. Not available yet." disabled />
         )}
         <textarea
           ref={field}

@@ -23,7 +23,7 @@ export function useOwnFocus<Part extends HTMLElement>(
     (current.querySelector<HTMLElement>(FIELDS) ?? current).focus({ preventScroll: true });
     current.scrollIntoView({ block: "nearest" });
     return () => {
-      // While someone works at the code, React also runs this for a part that stays.
+      // In development React also runs this for a part that stays.
       if (current.isConnected) return;
       // Whoever went on elsewhere keeps the focus there.
       if (document.activeElement !== document.body) return;

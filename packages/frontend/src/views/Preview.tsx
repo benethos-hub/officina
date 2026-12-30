@@ -39,7 +39,7 @@ export function Preview({ projectId, file, everyVersion = false, close }: Props)
   const isPart = beginning !== null && !beginning.whole;
   const instead = (
     <NotShown sign={<SignOfFile file={file} />}>
-      This page cannot show the file. Load it down to open it.
+      This page cannot show the file. Download it to open it.
     </NotShown>
   );
   return (
@@ -50,7 +50,7 @@ export function Preview({ projectId, file, everyVersion = false, close }: Props)
       tools={<DownloadButton href={contentAddress(projectId, file)} what={name} />}
       hint={
         isPart
-          ? `This is the beginning, ${saySize(OF_TEXT)} of ${saySize(size)}. Load the file down for the rest.`
+          ? `This is the beginning, ${saySize(OF_TEXT)} of ${saySize(size)}. Download the file for the rest.`
           : undefined
       }
       fills={shows !== "text"}

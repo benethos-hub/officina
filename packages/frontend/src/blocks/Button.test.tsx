@@ -55,7 +55,7 @@ test("a sign can stand before the word of a button", () => {
   expect(button.firstElementChild?.getAttribute("data-icon")).toBe("preview");
 });
 
-test("a button for a download is a link that says what it loads", () => {
+test("a button for a download is a link that says what it downloads", () => {
   render(<DownloadButton href="/files/fees.csv" what="fees.csv" />);
   const link = screen.getByRole("link", { name: "Download fees.csv" });
   expect(link.getAttribute("href")).toBe("/files/fees.csv");
