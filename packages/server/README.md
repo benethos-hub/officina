@@ -331,15 +331,23 @@ does not look into tasks or into what agents wrote.
 
 ## The files of a project
 
-A project has files beside its repository, such as a paper that a person gives or a
-table that an agent made. The server keeps them in PostgreSQL.
+A project has files beside its repository. What a person gives is an attachment, and what
+an agent saves is a result. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.
+- The first version of a name decides on which side all of them are. The field
+  `belongs_to` of a file says `attachments` or `results`. Nothing stores it, since the
+  first version is there as long as the file. A name that was removed is free for both.
 - `POST /api/projects/{id}/files/{name}` saves the body of the request. `GET` on the
   same path lists the versions, and `/content` behind it hands one out. `DELETE` removes
   the file with all versions. Only a person can do that. `GET /api/projects/{id}/files`
-  lists the newest version of each file.
+  lists the newest version of each file, of both sides together.
+- With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
+  an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
+  person means a result that is not there.
+- No agent changes an attachment. A worker that saves under the name of one is refused,
+  also when a person was faster between two parts of its file.
 - A file has at most 20 megabytes. All versions of all files of a project have at most
   1000 megabytes together.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser
@@ -353,6 +361,10 @@ table that an agent made. The server keeps them in PostgreSQL.
   folder of the workers, and the server keeps the list of what agents saved there. Then it
   takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on
   the disk. The setting changes only while the project has no files.
+- The server does not see what a person puts on that disk, so its list has no attachment.
+  When a worker reports a later version of a name that the list does not have, earlier ones
+  lie there that no agent reported. The server takes them for those of a person and refuses
+  the new one. This also holds for a file that was taken out of the list.
 - The setting `links` of a project names pages that its agents read, up to 20, each with a
   name, an address and the mark `inside`. The server fetches none of them. The address
   holds no user and no password.

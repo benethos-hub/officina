@@ -821,7 +821,7 @@
     "/api/projects/{project_id}/files/{name}": {
       "post": {
         "summary": "Save File",
-        "description": "Save the body as a file. A name that exists gets a new version.",
+        "description": "Save the body as a file. A name that exists gets a new version.\n\n`belongs_to` says where the person means to save it. A new file is an\nattachment. A result can only get a new version.",
         "operationId": "save_file_api_projects__project_id__files__name__post",
         "parameters": [
           {
@@ -844,6 +844,15 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$",
               "title": "Name"
             }
+          },
+          {
+            "name": "belongs_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FileSide",
+              "default": "attachments"
+            }
           }
         ],
         "responses": {
@@ -858,10 +867,10 @@
             }
           },
           "404": {
-            "description": "Unknown project"
+            "description": "Unknown project, or no result has this name"
           },
           "409": {
-            "description": "The files of the project are too large together"
+            "description": "The name belongs to the other side, the files are too large together, or they lie on a disk of the workers"
           },
           "413": {
             "description": "The file is too large"
@@ -4506,6 +4515,15 @@
         "title": "FilePlace",
         "description": "Where the files of a project lie."
       },
+      "FileSide": {
+        "type": "string",
+        "enum": [
+          "attachments",
+          "results"
+        ],
+        "title": "FileSide",
+        "description": "Where a file of a project belongs. Its first version decides for all of them."
+      },
       "FindingOutcome": {
         "type": "string",
         "enum": [
@@ -7376,6 +7394,9 @@
             "type": "string",
             "title": "Kind"
           },
+          "belongs_to": {
+            "$ref": "#/components/schemas/FileSide"
+          },
           "saved_at": {
             "type": "string",
             "format": "date-time",
@@ -7427,6 +7448,7 @@
           "version",
           "size",
           "kind",
+          "belongs_to",
           "saved_at",
           "run_id",
           "thread_id",

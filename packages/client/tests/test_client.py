@@ -21,6 +21,7 @@ from agent_xt_common.messaging.events import (
     AgentWaitsData,
     WaitingCall,
 )
+from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
@@ -208,8 +209,11 @@ async def client(server: Server) -> AsyncIterator[Client]:
 
 
 async def _use_files(client: Client, project_id: UUID) -> None:
+    with pytest.raises(RefusedError, match="no such file"):
+        await client.save_file(project_id, "fees.csv", b"1", FileSide.RESULTS)
     file = await client.save_file(project_id, "fees.csv", b"1;2")
     assert (file.version, file.kind) == (1, "text/csv")
+    assert file.belongs_to == FileSide.ATTACHMENTS
     assert (await client.save_file(project_id, "fees.csv", b"")).version == 2
     assert [one.version for one in await client.files(project_id)] == [2]
     versions = await client.versions_of_file(project_id, "fees.csv")

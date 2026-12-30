@@ -27,6 +27,7 @@ from agent_xt_agents.turns.files import FilesAtDisk, FilesAtServer
 from agent_xt_common.messaging.files import (
     FILE_PART,
     FileSaved,
+    FileSide,
     FilesListed,
     ListFiles,
     Outdated,
@@ -320,6 +321,7 @@ class Server:
             name="a.bin",
             version=self.version,
             size=size,
+            belongs_to=FileSide.RESULTS,
             saved_at=WHEN,
             thread="Count",
             by_coordinator=True,

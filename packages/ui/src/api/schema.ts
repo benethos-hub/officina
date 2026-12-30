@@ -270,6 +270,9 @@ export interface paths {
         /**
          * Save File
          * @description Save the body as a file. A name that exists gets a new version.
+         *
+         *     `belongs_to` says where the person means to save it. A new file is an
+         *     attachment. A result can only get a new version.
          */
         post: operations["save_file_api_projects__project_id__files__name__post"];
         /**
@@ -1633,6 +1636,12 @@ export interface components {
          */
         FilePlace: "server" | "disk";
         /**
+         * FileSide
+         * @description Where a file of a project belongs. Its first version decides for all of them.
+         * @enum {string}
+         */
+        FileSide: "attachments" | "results";
+        /**
          * FindingOutcome
          * @description What became of a finding. The one who got it says so.
          * @enum {string}
@@ -2748,6 +2757,7 @@ export interface components {
             size: number;
             /** Kind */
             kind: string;
+            belongs_to: components["schemas"]["FileSide"];
             /**
              * Saved At
              * Format: date-time
@@ -4347,7 +4357,9 @@ export interface operations {
     };
     save_file_api_projects__project_id__files__name__post: {
         parameters: {
-            query?: never;
+            query?: {
+                belongs_to?: components["schemas"]["FileSide"];
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -4370,14 +4382,14 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectFile"];
                 };
             };
-            /** @description Unknown project */
+            /** @description Unknown project, or no result has this name */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description The files of the project are too large together */
+            /** @description The name belongs to the other side, the files are too large together, or they lie on a disk of the workers */
             409: {
                 headers: {
                     [name: string]: unknown;

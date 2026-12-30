@@ -6,6 +6,7 @@ A file is larger than one message, so it travels in parts, one request for each.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated, Final, Literal, Self
 from uuid import UUID
 
@@ -23,6 +24,16 @@ MAX_FILE: Final = 20_000_000
 FILE_PART: Final = 500_000
 
 FileSize = Annotated[int, Field(ge=0, le=MAX_FILE)]
+
+
+class FileSide(StrEnum):
+    """Where a file of a project belongs. Its first version decides for all of them."""
+
+    # A person gave it to the project. No agent changes it.
+    ATTACHMENTS = "attachments"
+    # An agent saved it.
+    RESULTS = "results"
+
 
 # The machine that asks can know other kinds. These are the same everywhere.
 _KINDS: Final = {
@@ -73,6 +84,8 @@ class ProjectFile(Message):
     name: FileName
     version: Number
     size: FileSize
+    # The same for every version of a name.
+    belongs_to: FileSide
     saved_at: datetime
     # The title of the thread whose run saved it. Without one a person did.
     thread: BoundedText | None

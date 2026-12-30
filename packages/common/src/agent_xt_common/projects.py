@@ -10,11 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.messaging.console import Mode, Papers
+from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.messaging.links import ProjectLink, ProjectLinks
 from agent_xt_common.messaging.turns import Instructions
-from agent_xt_common.states import (
-    FilePlace,
-)
+from agent_xt_common.states import FilePlace
 from agent_xt_common.texts import (
     BoundedText,
     BranchName,
@@ -187,6 +186,8 @@ class ProjectFile(BaseModel):
     size: int
     # The media type that the ending of the name stands for. Nobody looked inside.
     kind: str
+    # The same for every version of a name.
+    belongs_to: FileSide
     saved_at: datetime
     # The run whose agent saved it, with its thread and the title of that. Without
     # them a person did.

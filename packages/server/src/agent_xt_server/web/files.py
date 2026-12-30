@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
-from agent_xt_common.messaging.files import MAX_FILE, parts_of
+from agent_xt_common.messaging.files import MAX_FILE, FileSide, parts_of
 from agent_xt_common.projects import ProjectFile
 from agent_xt_common.texts import FileName
 from agent_xt_server.domain.projects.files import (
@@ -56,20 +56,30 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         "/api/projects/{project_id}/files/{name}",
         status_code=201,
         dependencies=[Depends(refuse_other_sites)],
-        responses=UNKNOWN_PROJECT
-        | {
-            409: {"description": "The files of the project are too large together"},
+        responses={
+            404: {"description": "Unknown project, or no result has this name"},
+            409: {
+                "description": "The name belongs to the other side, the files are too"
+                " large together, or they lie on a disk of the workers"
+            },
             413: {"description": "The file is too large"},
         },
         openapi_extra={"requestBody": {"required": True, "content": _BYTES}},
     )
     async def save_file(
-        project_id: UUID, name: FileName, request: Request
+        project_id: UUID,
+        name: FileName,
+        request: Request,
+        belongs_to: FileSide = FileSide.ATTACHMENTS,
     ) -> ProjectFile:
-        """Save the body as a file. A name that exists gets a new version."""
+        """Save the body as a file. A name that exists gets a new version.
+
+        `belongs_to` says where the person means to save it. A new file is an
+        attachment. A result can only get a new version.
+        """
         content = await _body_of(request)
         with _said_to_a_person():
-            return file_sent(await files.save(project_id, name, content))
+            return file_sent(await files.save(project_id, name, content, belongs_to))
 
     @app.get("/api/projects/{project_id}/files/{name}", responses=_UNKNOWN_FILE)
     async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:

@@ -73,7 +73,11 @@ await client.save_file(project.id, "fees.csv", Path("fees.csv").read_bytes())
 content = await client.load_file(project.id, "fees.csv")
 ```
 
-`NewProject` comes from the module `agent_xt_common.projects`.
+It is an attachment then. A file that an agent saved is a result. It gets a new version
+from a person when `save_file` is told `FileSide.RESULTS`.
+
+`NewProject` comes from the module `agent_xt_common.projects`, and `FileSide` from
+`agent_xt_common.messaging.files`.
 
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.

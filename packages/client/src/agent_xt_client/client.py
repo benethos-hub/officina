@@ -26,6 +26,7 @@ from agent_xt_common.api import (
     WaitingForPerson,
 )
 from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
+from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.projects import (
     NewCredential,
     NewProject,
@@ -141,13 +142,21 @@ class Client(MemoryRequests):
         return _FILES.validate_json(await self._ask("GET", path))
 
     async def save_file(
-        self, project_id: UUID, name: str, content: bytes
+        self,
+        project_id: UUID,
+        name: str,
+        content: bytes,
+        side: FileSide = FileSide.ATTACHMENTS,
     ) -> ProjectFile:
-        """Save a file. A name that exists gets a new version."""
+        """Save a file. A name that exists gets a new version.
+
+        A new name is an attachment. A result of an agent gets a new version when
+        ``side`` says so.
+        """
         path = _file(project_id, name)
         kind = "application/octet-stream"
         return ProjectFile.model_validate_json(
-            await self._send("POST", path, content, kind, {})
+            await self._send("POST", path, content, kind, {"belongs_to": side})
         )
 
     async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
