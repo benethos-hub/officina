@@ -92,9 +92,15 @@ Settled for this design on 2026-12-30, each for now:
   | dispatcher, engineer | every level above | yes |
   | integrator, integration-reviewer | every level above | yes |
   | reviewer, change-reviewer | every level above | yes, as findings |
+  | repository-reviewer | every level above | yes |
+  | part-reviewer | its parent alone | no, it leaves its findings in files |
   | reader, researcher | its parent alone | yes |
   | web-researcher | nothing but its own | yes |
   | adviser | nothing | no |
+
+  The lines of the `repository-reviewer` and the `part-reviewer` came
+  later on the same day, with the review of a repository. They are
+  choices of that step.
 
   The engineer reads every level although its commands have a
   network. Without what the project knows it cannot work. The risk

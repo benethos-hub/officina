@@ -57,7 +57,7 @@ def read(content: bytes) -> tuple[Document, str]:
 
 
 class _Reader:
-    """Goes through one document from its begin to its end."""
+    """Goes through one document from its beginning to its end."""
 
     def __init__(self, content: bytes) -> None:
         # The library opens a template or a document with macros in this way alone.

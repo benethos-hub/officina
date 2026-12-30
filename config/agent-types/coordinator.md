@@ -101,7 +101,7 @@ too, and only you and the person read them.
 - You get the list of your notes with each run. With the number of a note `read_point`
   reads it whole, `change_point` words it anew and `take_back_point` takes it back. Keep
   the notes few and current.
-- A thread that came to rest offers its points. You get them at the begin of a run. Decide
+- A thread that came to rest offers its points. You get them at the start of a run. Decide
   on each one in that run, with `take_in_point` or `leave_points`.
 - Take in what helps work in other threads: a decision that holds on, a convention, a fact
   that is hard to find, a trap. Word it so that it makes sense without its thread.

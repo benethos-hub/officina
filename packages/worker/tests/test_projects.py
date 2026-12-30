@@ -10,7 +10,7 @@ import asyncio
 import shutil
 import subprocess
 import sys
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -51,17 +51,6 @@ MESSAGE = "Name the currency too."
 def config_folder() -> Path:
     """The example of the repository, in place of the types for tests."""
     return Path(__file__).resolve().parents[3] / "config"
-
-
-@pytest.fixture
-async def containers(
-    api: httpx.AsyncClient, image_for_commands: str
-) -> AsyncIterator[Containers]:
-    containers = Containers(image_for_commands)
-    yield containers
-    for run in (await api.get("/api/runs")).json():
-        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
-            containers.remove(f"officina-{agent['id'].replace('-', '')}")
 
 
 def _prompts(messages: list[ModelMessage]) -> list[str]:

@@ -88,7 +88,7 @@ class _Text(HTMLParser):
             self.text.append(data if self._as_written else self._closed_up(data))
 
     def _closed_up(self, data: str) -> str:
-        """Make every space a single one, and none at the begin of a line."""
+        """Make every space a single one, and none at the start of a line."""
         data = _SPACE.sub(" ", data)
         begins = not self.text or self.text[-1].endswith("\n")
         return data.lstrip() if begins else data

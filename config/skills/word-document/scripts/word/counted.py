@@ -34,7 +34,7 @@ class _UnknownFormError(Exception):
 
 
 class Count:
-    """Counts the numbered paragraphs of a document from its begin on."""
+    """Counts the numbered paragraphs of a document from its beginning on."""
 
     def __init__(self, numbering: Numbering) -> None:
         self._numbering = numbering

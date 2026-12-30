@@ -336,12 +336,13 @@ async def test_a_person_sees_how_the_newest_load_went(
 def test_the_example_holds_the_skills_that_its_engineer_may_use() -> None:
     catalog = read_catalog(Path(__file__).resolve().parents[3] / "config")
     assert catalog.skills.refused == {}
-    versions, word = catalog.skills.every
+    versions, review, word = catalog.skills.every
     assert (versions.name, versions.programs) == ("refresh-dependencies", ("git", "uv"))
     assert {"SKILL.md", "scripts/versions.py"} <= set(versions.files)
     assert (word.name, word.python_packages) == ("word-document", ("python-docx",))
     programs = {"scripts/make_document.py", "scripts/change_document.py"}
     assert {"SKILL.md", *programs} <= set(word.files)
+    assert (review.name, review.programs) == ("review", ())
     engineer = catalog.type("engineer")
     assert engineer is not None
     assert engineer.skills == "all"

@@ -217,6 +217,7 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
         "network: true",
         "remote: true",
         "effort: high",
+        "keeps_work: false",
     )
     catalog = read_catalog(folder)
     engineer = catalog.type("engineer")
@@ -224,6 +225,7 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
     assert (engineer.workplace, engineer.network) == ("own", True)
     assert (engineer.remote, catalog.root.remote) == (True, False)
     assert (engineer.effort, catalog.root.effort) == ("high", None)
+    assert (engineer.keeps_work, catalog.root.keeps_work) == (False, True)
     assert catalog.check_of(engineer) == Check(
         name="careful",
         description="Asks.",
@@ -289,6 +291,7 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     assert {(lead.name, lead.spawns) for lead in leads if lead} == {
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer",)),
+        ("repository-reviewer", ("part-reviewer",)),
     }
 
 
@@ -306,14 +309,34 @@ def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None
         assert (kind.network, kind.remote) == (True, False)
 
 
-def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
+def test_which_types_of_the_repository_reach_the_network() -> None:
+    """A command with a network can send out what lies in the workplace."""
+    types = read_catalog(SHIPPED).types
+    assert len(types) == len(list((SHIPPED / "agent-types").glob("*.md")))
+    assert {one.name for one in types if one.network} == {
+        "engineer",
+        "integration-reviewer",
+        "integrator",
+        "repository-reviewer",
+    }
+    assert {one.name for one in types if one.remote} == {"engineer"}
+
+
+def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> None:
     """It costs more, so whoever wants an adviser enters it."""
     names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]
     types = [one for one in map(read_catalog(SHIPPED).type, names) if one]
     assert len(types) == len(names)
-    larger = {one.name for one in types if one.model != "default"}
-    assert larger == {"adviser", "coordinator"}
-    assert not any(larger & set(one.spawns) for one in types)
+    larger = {one.name: one.model for one in types if one.model != "default"}
+    assert larger == {
+        "adviser": "sonnet",
+        "coordinator": "opus",
+        "repository-reviewer": "sonnet",
+    }
+    spawned = {
+        (one.name, below) for one in types for below in one.spawns if below in larger
+    }
+    assert spawned == {("dispatcher", "repository-reviewer")}
 
 
 def test_the_coordinator_of_the_repository_changes_no_repository() -> None:
@@ -348,7 +371,7 @@ def test_a_type_without_a_memory_names_no_tool_for_it(folder: Path) -> None:
 
 
 def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
-    """The table stands in section 1 of the seventh slice."""
+    """Each one reads what its work needs, and most of them mark points."""
     catalog = read_catalog(SHIPPED)
     files = (SHIPPED / "agent-types").glob("*.md")
     types = {file.stem: catalog.type(file.stem) for file in files}
@@ -359,6 +382,8 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "engineer": "all",
         "integrator": "all",
         "integration-reviewer": "all",
+        "repository-reviewer": "all",
+        "part-reviewer": "parent",
         "reviewer": "all",
         "change-reviewer": "all",
         "reader": "parent",
@@ -369,13 +394,15 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
-    assert marks == reach.keys() - {"adviser"}
-    # Whoever spawns reads the points of those below it and decides on them.
+    # A part-reviewer leaves its findings in files for the agent above it.
+    assert marks == reach.keys() - {"adviser", "part-reviewer"}
+    # Whoever spawns one that marks points reads these and decides on them.
     for kind in types.values():
         assert kind is not None
+        gets_points = bool(marks & set(kind.spawns))
         for tool in ("read_child", "take_in_point", "leave_points", "set_outcome"):
             decides = kind.name == "coordinator" and tool.endswith(("_point", "points"))
-            assert (tool in kind.tools) == (bool(kind.spawns) or decides)
+            assert (tool in kind.tools) == (gets_points or decides)
 
 
 def test_each_type_is_told_of_the_memory_what_fits_it(folder: Path) -> None:

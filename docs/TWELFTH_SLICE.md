@@ -1,14 +1,15 @@
 # The twelfth slice
 
-Written 2026-12-30. This file is the design of the twelfth slice of
-Officina: users, the sign-in and the profile of a person. It is a
-proposal. Nothing of it is built. [IDEAS.md](IDEAS.md) holds the
-ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+Written 2026-12-30 and changed on the same day. This file is the design
+of the twelfth slice of Officina: users, the sign-in and the profile of
+a person. It is a proposal. Nothing of it is built. [IDEAS.md](IDEAS.md)
+holds the ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is
+decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
-[Section 17](#17-choices-of-this-design) lists the choices that this
-design made on its own. [Section 18](#18-open-points) lists what is
+[Section 16](#16-choices-of-this-design) lists the choices that this
+design made on its own. [Section 17](#17-open-points) lists what is
 open.
 
 **Contents**
@@ -18,19 +19,18 @@ open.
 - [3. What the slice does](#3-what-the-slice-does)
 - [4. What it leaves out](#4-what-it-leaves-out)
 - [5. What it protects against](#5-what-it-protects-against)
-- [6. Users and roles](#6-users-and-roles)
+- [6. Users](#6-users)
 - [7. Signing in](#7-signing-in)
 - [8. The second factor](#8-the-second-factor)
 - [9. Sessions](#9-sessions)
 - [10. Programs that call the API](#10-programs-that-call-the-api)
 - [11. Who did what](#11-who-did-what)
 - [12. The pages](#12-the-pages)
-- [13. On one machine without a sign-in](#13-on-one-machine-without-a-sign-in)
-- [14. When another machine reaches the server](#14-when-another-machine-reaches-the-server)
-- [15. The API and the parts in their order](#15-the-api-and-the-parts-in-their-order)
-- [16. Known limits](#16-known-limits)
-- [17. Choices of this design](#17-choices-of-this-design)
-- [18. Open points](#18-open-points)
+- [13. When another machine reaches the server](#13-when-another-machine-reaches-the-server)
+- [14. The API and the parts in their order](#14-the-api-and-the-parts-in-their-order)
+- [15. Known limits](#15-known-limits)
+- [16. Choices of this design](#16-choices-of-this-design)
+- [17. Open points](#17-open-points)
 
 ## 1. What is decided
 
@@ -53,6 +53,8 @@ Directions given that are not decided:
 - Each user has a text of their own for their agents and can change
   it. That was given on 2026-12-30.
 - The API tells roles apart, and each role has rights of its own.
+  Since 2026-12-30 no large set of roles and rights is expected. What
+  is needed of them is looked at later.
 - A missing sign-in is accepted as long as the server is reached from
   its own machine alone.
 
@@ -77,24 +79,26 @@ Directions given that are not decided:
 ## 3. What the slice does
 
 1. A person signs in with a name and a password.
-2. Every path of the API asks for a user.
+2. Every path of the API asks for a user, also on a machine that
+   nobody else reaches.
 3. A user can add a second factor: an app that shows codes, or a
    passkey.
-4. An administrator makes users, gives them a role and switches them
-   off.
-5. A person keeps their own page: name, password, second factor,
-   sessions and tokens.
+4. An administrator makes users and switches them off.
+5. A person keeps their own page: password, second factor, sessions,
+   tokens and the text for their agents.
 6. A program uses the API with a token of a user.
 7. What a person does is stored with the user who did it.
 8. The server can stand behind a proxy with TLS.
-9. A user writes a text for the agents that work for them.
 
 ## 4. What it leaves out
 
-- OAuth, in both of its uses. [Section 10](#10-programs-that-call-the-api)
-  says how they fit in later.
-- Rights for a single project. Every user sees every project.
+- Roles, beyond one mark for administrators, and rights for a single
+  project. Every user sees every project and can work in it.
+- OAuth. [Section 10](#10-programs-that-call-the-api) says how it fits
+  in later.
 - A passkey in place of the password.
+- A setting that asks everyone for a second factor.
+- A user for a program. A token belongs to the user of a person.
 - Mail. The server sends none, so no user has an address, and nobody
   resets a password by mail.
 - The access of a worker to NATS and its encryption. They need a
@@ -105,54 +109,56 @@ Directions given that are not decided:
 | Who | Today | With this slice |
 |---|---|---|
 | the page of another site in the same browser | is refused by its origin | is refused by its origin, and its request carries no session |
-| a program on the same machine | can do everything | needs a session or a token, unless the sign-in is off |
+| a program on the same machine | can do everything | needs a session or a token |
 | someone in the network | does not reach the server | needs a user, and comes through a proxy with TLS |
 | a command of an agent in a container | did not reach the server when it was tried | the same, and it would need a token |
-| someone with a copy of the database | reads all but the sealed credentials | the same, and finds no password, session or token that works |
-| a user with bad intent | | can do what the role allows, and each act names the user |
+| someone with a copy of the database | reads all but the sealed credentials | the same, and finds no password, session, code or token that works |
+| a user with bad intent | | can do what every user can, and each act names the user |
 
-## 6. Users and roles
+## 6. Users
 
-A user has a name for the sign-in, a name that is shown, a role and a
-state. No mail address is stored. The name for the sign-in has small
-letters, digits and hyphens, and it is not changed later. Each user
-can change the one that is shown.
+A user has a name, a password and a state: active or switched off.
+Some users carry a mark: administrator. There are no other roles.
 
-| Right | reader | member | administrator |
-|---|---|---|---|
-| read projects, threads, runs and files | yes | yes | yes |
-| enter tasks, write to agents, answer, allow commands, confirm results, change files and notes, decide on the memory | | yes | yes |
-| make, change and archive projects, set the credential of a remote, and clear the archives of the memory | | yes | yes |
-| the settings for all projects | | | yes |
-| users, and the record of sign-ins | | | yes |
+| May | every user | administrator |
+|---|---|---|
+| see and do everything in the projects, allowing commands included | yes | yes |
+| keep the own page | yes | yes |
+| manage the users and read the record of all sign-ins | | yes |
 
-- A role holds for the whole server.
-- One place in the code answers whether a user may do something. It
-  gets the project with the question. So rights for a single project
-  can be added without touching the paths.
-- The role is read with each request. A change of it counts at once.
+- One place in the code answers whether a user may do something. It is
+  told the user, the act and the project. So roles, or rights for a
+  single project, can be added there without touching the paths.
+- The mark is read with each request. A change of it counts at once.
+- **The name** serves for the sign-in, and the page shows it. It has up
+  to 60 characters. Upper and lower case make no second name, and
+  neither does another way to store the same accent. An administrator
+  can change it.
+- **A new user** gets a one-time password. The administrator sees it
+  once and hands it on. It holds for one sign-in and for seven days.
+- An administrator can give another user a new one-time password. It
+  ends the sessions of that user and leaves the second factor.
+- An administrator can take away the second factor of another user and
+  end the sessions and the tokens of that user.
 - A user who is switched off cannot sign in. Their sessions and
   tokens end, and switching on again brings none of them back.
-- An administrator can give another user a new first password. It ends
-  the sessions of that user and leaves the second factor. An
-  administrator can also end the sessions and the tokens of a user
-  alone.
 - A user who is removed loses the name, the password, the devices
   and the tokens. What they did stays and names a person who is gone.
-- The last administrator can be neither switched off nor removed nor
-  given another role.
+- Nobody switches off or removes the own user, or takes the mark from
+  it. The server also holds that one administrator is left when two of
+  them change each other at the same time.
 
-**The first user** is made on the machine of the server:
+**On the machine of the server** there are three commands:
 
 ```sh
-benethos-officina-server users add NAME --role administrator
+benethos-officina-server users create-admin NAME
+benethos-officina-server users set-password NAME
+benethos-officina-server users reset-second-factor NAME
 ```
 
-The command prints a password that holds for the first sign-in and for
-seven days. After it the person sets one of their own. The same way an
-administrator makes users on the page. `benethos-officina-server users reset
-NAME` prints a new one and takes the second factor away. It is the last
-way in for an administrator who lost everything.
+The first one makes the first user. It and the second one print a
+one-time password, and nothing else goes to the standard output. The
+last two are the way back in for an administrator who lost everything.
 
 ## 7. Signing in
 
@@ -162,11 +168,12 @@ way in for an administrator who lost everything.
    keeps a sign-in that waits. It ends after five minutes or five
    wrong tries and reaches nothing else.
 3. The server begins a session.
-4. A password that holds once has to be changed before anything else
-   opens. After it a second factor is added, when one is asked for.
+4. A one-time password has to be changed before anything else opens.
+   The second factor comes before that. So whoever holds a one-time
+   password alone cannot take over a user who has one.
 5. The page opens that the person asked for.
 
-**The password** has at least 15 characters and may have up to 200.
+**The password** has at least 15 characters and may have up to 256.
 It needs no mix of kinds of characters, and it does not run out after
 some time. That follows the guideline of NIST. The length is the one
 that it names for a password that is the only factor.
@@ -174,44 +181,58 @@ that it names for a password that is the only factor.
 **How it is stored:** with Argon2id, with 64 MiB of memory and two
 passes. The library that the server has for sealing brings it. One
 check took 74 milliseconds on the machine of the development. The
-minimum that OWASP names is 19 MiB. The stored text holds the numbers,
-so they can be raised later. At most two checks run at a time, because
-of the memory.
+minimum that OWASP names is 19 MiB. The other common way, scrypt from
+the standard library, took more than ten times as long there with half
+of the memory. The stored text holds the numbers, so they can be raised
+later. At most two checks run at a time, because of the memory.
 
-**Brakes:** after five wrong tries for one name the next one waits a
-minute, and the wait doubles up to 15 minutes. The same counts for one
-address after 20. A right sign-in clears the count of the name.
+**Brakes:**
+
+- Ten wrong tries from one address within 15 minutes close the sign-in
+  for that address, for 15 minutes. A wrong token counts like a wrong
+  password.
+- Ten wrong tries for one name within 15 minutes, from any address,
+  make that name wait for a minute.
+- After five wrong codes of an app the server takes none for that user
+  for a minute. After each five more the wait is twice as long, up to a
+  day. A right sign-in does not shorten it, since whoever tries codes
+  knows the password already. A passkey and a recovery code work
+  meanwhile.
 
 ## 8. The second factor
 
-Each user decides on their own whether to have one. When the server is
-reached from another machine, an administrator needs one. A setting can
-ask it of everyone.
+Each user decides on their own whether to have one.
 
 **An app that shows codes** (TOTP). The person scans a picture or types
-a text and confirms with the first code. The secret is sealed with the
-key that the server has for credentials. Without that key no app can be
-added. A code counts once. The one before and the one after the current
-code are taken too, for clocks that differ.
+a text and confirms with the first code, within 15 minutes. The secret
+is stored with the first right code and not before. It is sealed with
+the key that the server has for credentials. A code counts once. The
+one before and the one after the current code are taken too, for clocks
+that differ.
 
 **A passkey.** The server stores the public key alone. The device has
-to check its user with a PIN, a finger or a face. A passkey belongs to
-one address. Browsers make one under a name with HTTPS and under
-`localhost`. They make none under an address in numbers, such as
-`127.0.0.1`. The page says so and names the address that works.
+to check its user with a PIN, a finger or a face. An answer of the
+device counts once, and only from the own page of the server. A counter
+that did not grow is refused, since it shows a copy of the key. A
+passkey belongs to one address. Browsers make one under a name with
+HTTPS and under `localhost`. They make none under an address in
+numbers, such as `127.0.0.1`. The page says so and names the address
+that works.
 
 **Both:**
 
 - A user can have up to ten of each, with names of their own.
 - Adding or removing one ends the other sessions of the user.
-- As long as a second factor is asked of a user, the last one cannot
-  be removed. The new one is added first.
-- With the first one come ten recovery codes, shown once. Each
-  counts once in place of a second factor. The server stores their
-  hashes. The page says how many are left and warns at three. New ones
-  can be made at any time and take the place of all old ones. With the
-  last second factor the codes go too.
-- The page draws the picture for the app from its secret. It asks no
+- With the first one come ten recovery codes of fifteen characters,
+  shown once. Each counts once in place of a second factor. The page
+  says how many are left. New ones can be made at any time and take the
+  place of all old ones. With the last device the codes go too.
+- The server stores a hash of each recovery code that needs a key. The
+  key is made from the one for credentials. So a copy of the database
+  alone is not enough to try a guess.
+- Without the key for credentials no second factor can be added. The
+  page says so.
+- The server draws the picture for the app from the secret. It asks no
   service for that.
 - An administrator can take the second factor of another user away
   and cannot add one.
@@ -225,17 +246,18 @@ one address. Browsers make one under a name with HTTPS and under
 - A session ends eight hours after its last use, and after 24 hours
   in any case. Both are settings. A page that only follows what
   happens does not count as a use.
+- A user has at most ten sessions. A new one ends the oldest.
 - A live connection is opened with the session. The server closes it
   at most a minute after the session ended.
 - A request that changes something and comes with a session has to
   name its origin. That is the check of today, and it gets stricter.
 - A new password ends the other sessions of the user.
-- The person sees the own sessions, with their begin, their last use
+- The person sees the own sessions, with their start, their last use
   and the browser, and can end each of them.
 - A request without a session that counts gets the status 401, and no
   other refusal uses it. The live connection closes with a code of its
-  own then. So the page knows when a sign-in is needed. What the role
-  does not allow gets 403.
+  own then. So the page knows when a sign-in is needed. What a user may
+  not do gets 403.
 
 **What outlasts the session** asks for the password again, and for a
 second factor when there is one:
@@ -243,43 +265,43 @@ second factor when there is one:
 - a new password, a second factor that is added or removed, and new
   recovery codes
 - a token
-- a new user, another role and a new first password for someone else
+- a new user, the mark of an administrator and a one-time password for
+  someone else
 
-Such a proof counts for one act and for at most five minutes. So
-somebody who took over an open session cannot make a lasting way in
-from it.
+The request that does it carries both, and they count for that request
+alone. So somebody who took over an open session cannot make a lasting
+way in from it.
 
 ## 10. Programs that call the API
 
-A user makes a token on their own page, with a name, a role and an end.
-The role is at most their own. The end is at most a year away. The page
-shows the token once, and the database holds its hash. A token can
-outlast the session that made it, so making one asks for the password
-again.
+A user makes a token on their own page, with a name and an end. The end
+is at most a year away. The page shows the token once, and the database
+holds its hash.
 
 - A program sends it in the header `Authorization: Bearer`. A token
   is not taken from an address, since addresses end up in logs.
+- It may do what its user may. It does not reach users, passwords,
+  second factors or other tokens.
 - The Python client takes a token. A command line tool and an
   extension of an editor use the same way later.
-- A token does not reach users, passwords, second factors or other
-  tokens.
 - It begins with a fixed word, so that a search for secrets finds
   one that was left in a file. The hook of this repository learns
   the word.
 - The page shows when a token was last used. A token ends with its
   user.
 - A worker needs none. It reaches the system through NATS alone.
+- A test or a trial signs in like everyone else. Its script makes a
+  user with the command and goes on through the API.
 
-**OAuth later.** It has two uses, and each has a place here.
+**OAuth later.** It lets a program in for a person without a token that
+is copied by hand, such as an editor, a client of MCP or a caller of an
+A2A address. An authorization server beside this one does the protocol.
+The person still signs in here, agrees on a page of this server and
+sees and ends what a program got.
 
-1. A person signs in with the account of another service. That is
-   another first step of the same sign-in. The user is tied to the
-   account there and has no password here. A ready product for users
-   can stand in front of the server in this way.
-2. A program gets access for a person without a token that is copied
-   by hand. The person agrees on a page of the server. At the end the
-   program has a token as above. An editor, a client of MCP or a
-   caller of an A2A address would use it.
+OAuth can also let a person sign in with the account of another
+service. That would be another first step of the same sign-in. It is not
+planned here.
 
 ## 11. Who did what
 
@@ -299,40 +321,26 @@ again.
 
 ## 12. The pages
 
-- **Sign in:** the name, the password, then the second factor. While
-  no user exists, the page shows the command that makes the first
-  one.
-- **Your profile:** the shown name, the text for the own agents, the
+- **Sign in:** the name, the password, then the second factor. After a
+  password it offers one way and lists the others. While no user
+  exists, the page shows the command that makes the first one.
+- **Your profile:** the name, the text for the own agents, the
   password, the second factor, the sessions, the tokens and the own
   part of the record.
-- **Users,** for administrators: the list with role, state and last
-  sign-in, the form for a new user, and the page of one user.
+- **Users,** for administrators: the list with state and last sign-in,
+  the form for a new user, and the page of one user.
 - **The session ended:** the sign-in lies over the open page and
   hides it, so nobody reads there what stood on it. The same user goes
   on where they were, and a text that was not sent is still there. For
-  another user the page begins anew.
-- **The sign-in is off:** one page takes the place of the profile and
-  the users. It says what that means and how to switch it on.
-- The menu of the account gets its two entries. It shows the name and
-  the role.
-- A control that the role does not allow is not shown. The server
-  refuses the request in any case.
+  another user the page starts anew.
+- The menu of the account gets its two entries and shows the name.
+- What a user may not do is not shown. The server refuses the request
+  in any case.
 - The pages were drawn with made-up data on 2026-12-30, outside of
-  the repository.
+  the repository. The drawing still has three roles and a way to
+  switch the sign-in off.
 
-## 13. On one machine without a sign-in
-
-The setting `OFFICINA_SERVER_SIGN_IN` can be `off`. Then everything is
-as today, and a person has no name.
-
-- It can be off only while the server listens on the loopback address
-  of its machine. With another address the server says so and does
-  not start.
-- Without the setting the sign-in is on.
-- The file of settings that the set-up for development writes gets the
-  value `off`, so trials and tests go on as today.
-
-## 14. When another machine reaches the server
+## 13. When another machine reaches the server
 
 The server speaks no TLS of its own. A proxy in front of it does.
 
@@ -341,7 +349,8 @@ The server speaks no TLS of its own. A proxy in front of it does.
   under, the origin of its page, the kind of the cookie and the
   address of the passkeys follow from it.
 - A second setting names the proxy. Only from there the server
-  believes which address a request came from.
+  believes which address a request came from. Without it every visitor
+  counts as the proxy, and the brakes of section 7 hit all at once.
 - When the server listens on another address than the loopback one, it
   starts only with a public address. That one has HTTPS or names the
   own machine, such as `http://localhost:8400`. So no password travels
@@ -355,19 +364,20 @@ before a machine from outside reaches the system:
 - The network that some types of agents have for their commands.
 - The passwords and keys of the trials. New ones take their place.
 
-## 15. The API and the parts in their order
+## 14. The API and the parts in their order
 
 | Path | What it is for |
 |---|---|
-| `GET /api/session` | says who is signed in and whether there is a sign-in |
-| `POST /api/session`, `/code`, `/passkey` | the two steps of the sign-in |
-| `POST /api/session/proof` | the password again, before an act that outlasts the session |
+| `GET /api/session` | says who is signed in |
+| `POST /api/session` | the name and the password |
+| `POST /api/session/second-factor` | the second step: a code, a passkey or a recovery code |
+| `POST /api/session/challenge` | what a passkey answers to |
 | `DELETE /api/session` | signs out |
-| `GET /api/me`, `PATCH` | the own user |
+| `GET /api/me`, `PATCH` | the own user with the text for the own agents |
 | `PUT /api/me/password` | a new password |
 | `/api/me/second-factor`, `/sessions`, `/tokens` | what belongs to the own user |
 | `GET /api/users`, `POST`, `PATCH`, `DELETE` | the users, for administrators |
-| `POST /api/users/{id}/password` | a new first password for another user |
+| `POST /api/users/{id}/password` | a one-time password for another user |
 | `DELETE /api/users/{id}/second-factor` | takes it away from another user |
 | `DELETE /api/users/{id}/sessions`, `/tokens` | ends them for another user |
 | `GET /api/sign-ins` | the record |
@@ -377,94 +387,100 @@ paths of the sign-in itself are listed there as open. A test goes
 through every path of the application and holds that nothing else
 answers without a user.
 
-Each part is of use without the ones behind it:
+1. Users, passwords, sessions, the brakes, the three commands, the
+   check in front of all paths, and the page for the sign-in. Until the
+   fourth part each user is made with the command and is an
+   administrator.
+2. Tokens, and the Python client with one. This part goes into use
+   together with the first. Without it every program is locked out.
+3. Who did what.
+4. The page of the users, the mark, and the record.
+5. The profile: the password, the sessions and the text for the own
+   agents.
+6. The app that shows codes, and the recovery codes.
+7. Passkeys.
+8. The public address behind a proxy.
 
-1. Users, passwords, sessions, the command for the first user, the
-   check in front of all paths, the page for the sign-in, and the
-   setting that switches it off. Until the third part every user is an
-   administrator, and no other role can be given.
-2. Who did what.
-3. The roles, the page of the users and the record.
-4. The app that shows codes, and the recovery codes.
-5. Passkeys.
-6. Tokens, and the Python client with one.
-7. The public address behind a proxy.
+The second factor is of use as soon as others reach the server. So the
+parts 6 to 8 can come later than the ones before them.
 
-## 16. Known limits
+## 15. Known limits
 
-- Every user sees every project.
-- A member lets agents run commands. The checks for commands hold
-  them back, and the role does not.
+- Every user sees every project and can let agents run commands. The
+  checks for commands hold agents back, and no right holds a user back.
 - Who reads the database reads the work of all projects. Only
-  passwords, tokens and credentials are protected there.
+  passwords, codes, tokens and credentials are protected there.
 - The sign-in protects the API. It does not protect NATS and
   PostgreSQL, which have accesses of their own.
-- Whoever tries wrong passwords for a name makes its user wait too,
-  for at most 15 minutes. The counts are kept in memory, so a restart
-  clears them.
+- Whoever tries wrong passwords for a name makes its user wait too, for
+  a minute at a time.
+- The counts of the brakes are kept in memory. A restart clears them.
 - A new password is not compared with a list of known ones. The
   guideline of NIST asks for that.
-- When the file with the key is lost, the apps that show codes no
-  longer work. The recovery codes and the passkeys do.
+- When the file with the key is lost, the apps and the recovery codes
+  no longer work. The passkeys do. The command takes the second factor
+  away.
 - The record holds addresses and names of persons.
 - The clock of the server has to be right for the codes of an app.
-- In a container the server listens on all addresses of the container.
-  So the sign-in cannot be off there.
+- The server slows down wrong tries and no other requests.
 
-## 17. Choices of this design
+## 16. Choices of this design
 
 This design made these choices on its own. Each can be made
 differently.
 
 1. The server has the sign-in itself. The other way is a ready product
    for users in front of it. It brings a service of its own with its
-   own database, also for one person on one machine. It can come later,
-   through OAuth.
-2. Three roles for the whole server.
-3. The sign-in can be off on the loopback address, and is on without
-   a setting.
-4. Sessions and tokens are entries in the database and no signed
-   texts. So each of them can be ended at once.
-5. The numbers: 15 characters, 64 MiB, five tries, eight and 24 hours,
-   a year for a token, 90 days for the record. NIST recommends one
-   hour without use for a sign-in with two factors. Eight are chosen,
-   since a person watches runs that take long.
+   own database, also for one person on one machine.
+2. One mark for administrators in place of roles. Without any mark
+   every user could give another one a new password and act under that
+   name.
+3. No switch turns the sign-in off, also not on one machine. So every
+   act has a name, and there is one way to build, to test and to
+   describe.
+4. Sessions and tokens are entries in the database. Each of them can be
+   ended at once, and a restart of the server signs nobody out.
+5. The numbers: 15 characters, 64 MiB, ten tries, eight and 24 hours,
+   seven days for a one-time password, a year for a token, 90 days for
+   the record. NIST recommends one hour without use for a sign-in with
+   two factors. Eight are chosen, since a person watches runs that take
+   long.
 6. The passkey comes after the password and not in place of it.
-7. A user is known by a name and not by a mail address.
+7. One name for the sign-in and for the page, and no mail address.
 8. The name of a user does not go to a model.
-9. A token is made by hand and has at most the role of its user.
-10. The secret of an app is sealed with the key for credentials, and
-    no second key file is needed.
-11. The acts that ask for the password again, and that such a proof
-    counts once.
+9. A token is made by hand and has an end.
+10. The key for credentials protects the second factor too. No second
+    key file is needed.
+11. The acts that ask for the password again.
 12. The page is hidden once its session ended, and not only locked.
-13. The picture for the app is drawn on the page. A small library or
-    code of its own does that.
+13. The server draws the picture for the app, with the library `segno`.
+    It needs no other one besides.
 14. The codes of an app are checked by the library that the server has
     for sealing. Passkeys need one more. `fido2` needs no other one
     besides, as its page at PyPI said on 2026-12-30.
 
-## 18. Open points
+## 17. Open points
 
-1. Which use of OAuth is meant: a person who signs in with the account
-   of another service, a program that gets access, or both.
-2. Whether the sign-in can be off on one machine. The proposal is yes.
-3. Whether the three roles are enough, or a user gets rights for single
-   projects.
-4. Whether a second factor is asked of everyone.
-5. Which agents work for a user, and so get the text of that user. The
-   proposal is those of a run that the user entered, and those of the
-   runs that follow from it. Open as well is where the text stands in
-   the order type, all projects, project. The proposal is in front of
-   the instructions of the project, so that a project counts more.
-6. Whether the chats of the eleventh slice are seen by their user
-   alone. The proposal is yes.
-7. When it is built. The proposal is before anything outside of its
-   own machine reaches the server.
-8. Whether the rule of section 1 gets an exception. A first password,
+1. Whether the rule of section 1 gets an exception. A one-time password,
    the secret of an app, the recovery codes and a token have to reach
    their person once. The proposal is yes. Each stands in the one
    response that makes it and in none after it, and that response says
    that nothing may store it. In the other way the page makes the four
    itself and only sends them. Then none stands in a response, and the
-   server takes over what a browser chose.
+   server takes over what a browser chose. The parts 2, 4 and 6 of
+   section 14 need the answer. Part 1 does not, since a command prints
+   its password in a terminal.
+2. When it is built. The proposal is before anything outside of its
+   own machine reaches the server.
+3. Whether more than the one mark is needed.
+4. Which agents work for a user, and so get the text of that user. The
+   proposal is those of a run that the user entered, and those of the
+   runs that follow from it. Open as well is where the text stands in
+   the order type, all projects, project. The proposal is in front of
+   the instructions of the project, so that a project counts more.
+5. Whether the chats of the eleventh slice are seen by their user
+   alone. The proposal is yes. That would be the first thing that one
+   user does not see of another.
+6. Whether a second factor is asked of everyone once other machines
+   reach the server. The proposal is no, with a setting for it when it
+   is wanted.

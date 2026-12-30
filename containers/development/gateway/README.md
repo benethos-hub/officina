@@ -207,9 +207,11 @@ tested.
 
 ## Notes
 
-- A worker has a key that may ask the models and nothing else. The master
-  key of LiteLLM may change the limit. It stays in `secrets/master_key`, and
-  no worker needs it.
+- A worker has a key that may ask the models above and nothing else.
+  `add_client.py` names them and the ways to ask. A batch at the provider is
+  refused, since LiteLLM does not compare the models in it with the list.
+- The master key of LiteLLM may change the limit. It stays in
+  `secrets/master_key`, and no worker needs it.
 - The database holds the tokens and the cost of each request. The texts of
   the requests and the answers are not in it.
 - LiteLLM reads the key of the Claude API from its environment.

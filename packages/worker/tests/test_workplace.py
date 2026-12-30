@@ -74,7 +74,8 @@ async def _run(api: httpx.AsyncClient, kind: str) -> tuple[Any, Any]:
     """Run the task ``root`` until it ends and return the agents and the events."""
     started = await api.post("/api/runs", json={"task": "root", "type": kind})
     run_id = started.json()["id"]
-    async with asyncio.timeout(20):
+    # Runs with containers take long while all the checks run at once.
+    async with asyncio.timeout(60):
         while (await api.get(f"/api/runs/{run_id}")).json()["state"] not in (
             "finished",
             "failed",
@@ -377,7 +378,7 @@ async def test_commands_pass_the_check_and_run_in_the_copy(
     run_worker: RunWorker,
     trial_repository: Path,
     copies: Path,
-    image_for_commands: str,
+    containers: Containers,
 ) -> None:
     lines = ("cat README.md", "git push", "echo words > new.txt", "make harm")
     model = Played({"root": [[("run_command", {"command": one})] for one in lines]})
@@ -390,7 +391,6 @@ async def test_commands_pass_the_check_and_run_in_the_copy(
         verdict = {"reason": "I say so.", "verdict": "refuse" if harm else "allow"}
         return ModelResponse([ToolCallPart(info.output_tools[0].name, verdict)])
 
-    containers = Containers(image_for_commands)
     async with run_worker(answer, trial_repository, copies, containers):
         (agent,), events = await _run(api, "engineer")
     checked = [one["data"] for one in events if one["kind"] == "command_checked"]

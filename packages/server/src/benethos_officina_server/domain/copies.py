@@ -177,8 +177,8 @@ def workplace_for(
 
     The copy in one of its own comes from the copy of the parent, when that has one.
     ``start`` is the commit with which it begins in place of the usual one. Without
-    ``has_copy`` a workplace of its own holds no copy. Raise
-    ``NoWorkplaceAboveError``.
+    ``has_copy`` a workplace of its own holds no copy. The type says whether the work
+    in one of its own counts. Raise ``NoWorkplaceAboveError``.
     """
     above = None if parent is None else parent.workplace
     match kind.workplace:
@@ -187,7 +187,11 @@ def workplace_for(
         case "own":
             origin = above.owner if has_copy and above and above.has_copy else None
             return Workplace(
-                owner=agent_id, has_copy=has_copy, origin=origin, start=start
+                owner=agent_id,
+                has_copy=has_copy,
+                origin=origin,
+                start=start,
+                keeps_work=kind.keeps_work,
             )
         case "parent":
             if above is None:

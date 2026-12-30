@@ -155,6 +155,8 @@ class AgentType(Message):
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]
     workplace: Place = "none"
+    # Whether what it changes in a copy of its own comes back as a branch.
+    keeps_work: bool = True
     # Whether its commands have a network.
     network: bool = False
     # Whether it works with the remote of the project.

@@ -295,7 +295,7 @@ def _without_repository(briefing: Briefing) -> str:
         can = (
             "You have no files of your own. An agent that you spawn can have a folder"
             " for files and commands, when its type works on files. That folder"
-            " is empty at the begin and is removed when the agent ends."
+            " is empty at the start and is removed when the agent ends."
         )
     # One that changes a file makes no new one.
     saving = sorted((SAVING_TOOLS - {"change_project_file"}) & set(kind.tools))

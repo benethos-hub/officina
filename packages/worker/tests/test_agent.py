@@ -567,7 +567,7 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         "Read what the task needs.\n\n"
         "This project has no repository. You have no files of your own. An agent that"
         " you spawn can have a folder for files and commands, when its type works on"
-        " files. That folder is empty at the begin and is removed when the agent ends."
+        " files. That folder is empty at the start and is removed when the agent ends."
         " You have no place for a file yourself. An agent that you spawn can save one"
         " to the files of the project, and there it lasts. Say so in its task when a"
         " file is asked for. When your task needs the files of a repository, do not try"

@@ -166,14 +166,28 @@ def test_the_gateway_names_each_model_with_its_provider() -> None:
         assert re.fullmatch(r"[a-z0-9-]+/[a-z0-9.-]+", name), name
 
 
-def test_a_worker_may_ask_the_models_of_the_gateway_and_no_other() -> None:
+def _rights_of_a_worker() -> dict[str, list[str]]:
     script = CONTAINERS / "development" / "gateway" / "add_client.py"
-    given = [
+    (rights,) = (
         ast.literal_eval(line.value)
         for line in ast.parse(script.read_text(encoding="utf-8")).body
-        if isinstance(line, ast.Assign) and ast.unparse(line.targets[0]) == "MODELS"
-    ]
-    assert given == [[model["model_name"] for model in _models_of_the_gateway()]]
+        if isinstance(line, ast.Assign) and ast.unparse(line.targets[0]) == "RIGHTS"
+    )
+    assert isinstance(rights, dict)
+    return rights
+
+
+def test_a_worker_may_ask_the_models_of_the_gateway_and_no_other() -> None:
+    offered = [model["model_name"] for model in _models_of_the_gateway()]
+    assert _rights_of_a_worker()["models"] == offered
+
+
+def test_a_worker_asks_only_where_the_gateway_looks_for_the_model() -> None:
+    # A batch holds its models deeper. The gateway would pass on any of them.
+    ways = _rights_of_a_worker()["allowed_routes"]
+    asks = r"(/v1)?/(messages|chat/completions|embeddings|models)"
+    assert ways
+    assert [one for one in ways if not re.fullmatch(asks, one)] == []
 
 
 def test_the_gateway_knows_the_price_of_every_model() -> None:

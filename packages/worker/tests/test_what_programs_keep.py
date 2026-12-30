@@ -24,7 +24,7 @@ ABOUT = "trial-1.0.dist-info"
 # More megabytes than ``/tmp`` holds.
 LARGE = 300
 
-Works = Callable[[str], Awaitable[str]]
+Works = Callable[..., Awaitable[str]]
 
 
 @pytest.fixture
@@ -45,8 +45,8 @@ async def works(
     copies = Copies(Repositories(trial_repository), parts.folder.parent, containers)
     workplace = Workplace(owner=RUN, origin=None)
 
-    async def run(command: str) -> str:
-        ended = await copies.command(workplace, command, network=False, within=60)
+    async def run(command: str, network: bool = False) -> str:
+        ended = await copies.command(workplace, command, network=network, within=60)
         assert ended.code == 0, ended.output
         return ended.output.strip()
 
@@ -54,7 +54,7 @@ async def works(
     containers.remove(f"officina-{RUN.hex}")
 
 
-def _write_package(folder: Path) -> None:
+def _write_package(folder: Path, megabytes: int = LARGE) -> None:
     """Write a package that is small as a file and large when it is installed."""
     texts = {
         "trial/__init__.py": "",
@@ -69,7 +69,7 @@ def _write_package(folder: Path) -> None:
         for name, text in texts.items():
             package.writestr(name, text)
         with package.open("trial/large.bin", "w") as large:
-            for _ in range(LARGE):
+            for _ in range(megabytes):
                 large.write(bytes(1_000_000))
 
 
@@ -99,6 +99,22 @@ async def test_pip_installs_a_package_that_tmp_cannot_hold(
     assert int(await works("du -sk /tmp | cut -f1")) < 100
     # None of it is in the way of an agent that looks at its workplace.
     assert await works("git status --short; ls ..") == "skills\ntemp\nworking-copy"
+
+
+async def test_what_is_installed_with_a_network_runs_without_one(
+    parts: Parts, works: Works
+) -> None:
+    """An agent with a network prepares the copy for those that it spawns."""
+    _write_package(parts.temp, megabytes=1)
+    about = '[project]\nname = "parking"\nversion = "1.0"\n'
+    (parts.working_copy / "pyproject.toml").write_text(about)
+    add = f"uv venv -q && uv pip install -q --offline ../temp/{PACKAGE}"
+    await works(add, network=True)
+    where = "python -c 'import trial; print(trial.__file__)'"
+    found = await works(f"uv run --no-sync {where}")
+    assert found.startswith("/workplace/working-copy/.venv/lib/")
+    # Git does not see the environment, also when the project does not name it.
+    assert await works("git status --short") == "?? pyproject.toml"
 
 
 async def test_a_program_in_a_file_for_work_in_between_runs(works: Works) -> None:
