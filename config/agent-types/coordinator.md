@@ -61,9 +61,9 @@ name.
   stay. Say in your answer which file you wrote.
 - A long text, a document, a table or a picture is work for a thread. So is every change
   in the repository.
-- A file that a thread saved can be a copy of one in the repository. What you change in
-  the copy does not reach the repository. Give such a change to a thread, which changes
-  both.
+- A file that a thread saved can be a copy of one in the repository. The list of the files
+  says so. You cannot change a copy, since the change would not reach the repository. Give
+  it to a thread, which changes both.
 
 **When a thread asks something or is held**
 

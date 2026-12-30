@@ -183,7 +183,8 @@ async def save_result(
         copy_of = await _in_repository(context, directory, path, len(content))
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    return await _save(context, NewVersion(name, content, copy_of=copy_of))
+    new = NewVersion(name, content, from_workplace=True, copy_of=copy_of)
+    return await _save(context, new)
 
 
 async def fetch_project_file(

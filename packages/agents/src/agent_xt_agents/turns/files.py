@@ -132,6 +132,7 @@ class FilesAtServer:
                     file_id=file_id,
                     name=new.name,
                     size=len(new.content),
+                    from_workplace=new.from_workplace,
                     copy_of=new.copy_of,
                     number=number,
                     content=part,
@@ -231,6 +232,7 @@ async def save_on_disk(
         turn=turn,
         name=new.name,
         size=len(new.content),
+        from_workplace=new.from_workplace,
         copy_of=new.copy_of,
         version=version,
     )

@@ -22,7 +22,7 @@ from agent_xt_common.messaging.files import (
     SavePart,
 )
 from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.states import FilePlace
+from agent_xt_common.states import FilePlace, ThreadKind
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Project, Projects
@@ -35,13 +35,24 @@ OF_A_PERSON = NotAllowed(
 )
 
 
+OF_A_COPY = NotAllowed(
+    reason="about.md is a copy of docs/about.md in the repository. A change here would"
+    " not reach it. Save yours under another name, or say in your answer what has to"
+    " change there."
+)
+# What an agent says of a file that it copies from the repository.
+COPIED = {"from_workplace": True, "copy_of": "docs/about.md"}
+
+
 @pytest.fixture
 def catalog(catalog: Catalog) -> Catalog:
     """The same types. The first agent of a run saves and reads files."""
-    helper = catalog.type("helper")
+    tools = {"tools": ("save_text", "read_project_file")}
+    helper, coordinator = catalog.type("helper"), catalog.type("coordinator")
     assert helper is not None
-    tools = ("save_text", "read_project_file")
-    return Catalog([catalog.root.model_copy(update={"tools": tools}), helper])
+    assert coordinator is not None
+    first = (catalog.root, coordinator)
+    return Catalog([*(one.model_copy(update=tools) for one in first), helper])
 
 
 @pytest.fixture
@@ -96,6 +107,18 @@ class Agent:
 async def agent(files: Files, project: Project, threads: Threads, work: Work) -> Agent:
     thread = await threads.open(project.id, "Count", None)
     return Agent(files, (await work(await threads.enter(thread.id, "a"))).root)
+
+
+@pytest.fixture
+async def coordinator(
+    files: Files, project: Project, threads: Threads, work: Work
+) -> Agent:
+    console, *_ = [
+        one
+        for one in await threads.of_project(project.id)
+        if one.kind == ThreadKind.CONSOLE
+    ]
+    return Agent(files, (await work(await threads.enter(console.id, "a"))).root)
 
 
 class Person:
@@ -281,13 +304,59 @@ async def test_the_parts_of_a_copy_belong_together(
     assert saved["copy_of"] == "about.md"
 
 
+async def test_a_text_takes_the_place_of_no_copy(
+    person: Person, agent: Agent, coordinator: Agent
+) -> None:
+    await agent.save("about.md", **COPIED)
+    for made_from in (None, 1, 2):
+        assert await agent.save("about.md", made_from=made_from) == OF_A_COPY
+        refused = await coordinator.save("about.md", made_from=made_from)
+        assert refused.reason == (
+            "about.md is a copy of docs/about.md in the repository. A change here would"
+            " not reach it. Let a thread change it there."
+        )
+    # A file of a workplace can do it, also one that is no copy itself.
+    assert await agent.save("about.md", **COPIED) == FileSaved(version=2)
+    assert await agent.save("about.md") == OF_A_COPY
+    assert await agent.save("about.md", from_workplace=True) == FileSaved(version=3)
+    # The newest version decides, whoever saved it.
+    assert await coordinator.save("about.md", made_from=3) == FileSaved(version=4)
+    await agent.save("about.md", **COPIED)
+    await person.save("about.md", "results")
+    assert await agent.save("about.md") == FileSaved(version=7)
+
+
+async def test_a_copy_can_be_faster_than_a_text(person: Person, agent: Agent) -> None:
+    await agent.save("about.md")
+    first, last = agent.parts("about.md", b"a" * FILE_PART * 2, made_from=1)
+    assert await agent.files.save_part(first) == PartKept()
+    await agent.save("about.md", **COPIED)
+    for part in (last, first):
+        assert await agent.files.save_part(part) == OF_A_COPY
+    assert len(await person.versions("about.md")) == 2
+
+
+async def test_on_a_disk_the_version_before_decides(
+    agent: Agent, project: Project, projects: Projects
+) -> None:
+    await projects.change(project.id, files_at=FilePlace.DISK)
+    await agent.report("about.md", 1, **COPIED)
+    assert await agent.report("about.md", 2) == OF_A_COPY
+    # A person put a second version there, which nobody reports.
+    assert await agent.report("about.md", 3) == FileSaved(version=3)
+    assert await agent.report("about.md", 4, **COPIED) == FileSaved(version=4)
+    # A report that comes again gets the same answer, whatever came meanwhile.
+    assert await agent.report("about.md", 3) == FileSaved(version=3)
+    assert await agent.report("about.md", 5) == OF_A_COPY
+
+
 async def test_the_list_of_a_disk_knows_a_copy(
     person: Person, agent: Agent, project: Project, projects: Projects
 ) -> None:
     await projects.change(project.id, files_at=FilePlace.DISK)
     # A report that comes again changes nothing.
     for _ in range(2):
-        await agent.report("about.md", 1, copy_of="docs/about.md")
-    await agent.report("about.md", 2)
+        await agent.report("about.md", 1, **COPIED)
+    await agent.report("about.md", 2, from_workplace=True)
     copied = [one["copy_of"] for one in await person.versions("about.md")]
     assert copied == [None, "docs/about.md"]

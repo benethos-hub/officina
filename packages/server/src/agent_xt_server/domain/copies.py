@@ -48,7 +48,7 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
     project, run = await data.projects.of_run(run_id), await data.runs.one(run_id)
     if project is None or project.repository is None or run is None:
         return None
-    if not project.papers and await _is_in_console(data, run):
+    if not project.papers and await is_in_console(data, run):
         return None
     remote = None
     if project.remote is not None:
@@ -87,7 +87,8 @@ def files_folder_of(project: Project) -> str | None:
     return f"{project.name}_{project.id}"
 
 
-async def _is_in_console(data: Transaction, run: Run) -> bool:
+async def is_in_console(data: Transaction, run: Run) -> bool:
+    """Say whether the agent of a run is the coordinator of its project."""
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
     return thread is not None and thread.kind == ThreadKind.CONSOLE
 
@@ -103,7 +104,7 @@ async def _branch_of_thread(
     if not project.lasting_branches or run.thread_id is None:
         return None
     thread = await data.threads.one(run.thread_id)
-    if thread is None or await _is_in_console(data, run):
+    if thread is None or await is_in_console(data, run):
         return None
     return f"agent-xt/{project.name}_{project.id}/{thread.short}_{thread.id}"
 

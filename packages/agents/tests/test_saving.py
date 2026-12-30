@@ -40,7 +40,7 @@ WORK: tuple[tuple[Call, ...], ...] = (
     ),
     (("write_file", {"path": "notes.md", "text": "two", "place": "temp"}),),
 )
-# Git leaves the second file of the first agent out.
+# Git leaves the second file of the first agent out. The second agent gives a text.
 COPYING: tuple[tuple[Call, ...], ...] = (
     (
         ("write_file", {"path": "docs/Über uns.md", "text": "one"}),
@@ -49,7 +49,10 @@ COPYING: tuple[tuple[Call, ...], ...] = (
         ("write_file", {"path": "out/table.csv", "text": "1"}),
         ("save_result", {"path": "out/table.csv"}),
     ),
-    (("list_project_files", {}),),
+    (
+        ("save_text", {"name": "about.md", "text": "two"}),
+        ("list_project_files", {}),
+    ),
 )
 
 
@@ -165,6 +168,13 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
         "about.md": "docs/Über uns.md",
         "table.csv": None,
     }
-    copied, other = agent.returned[-1].splitlines()
+    refused, listed = agent.returned[-2:]
+    assert refused == (
+        "about.md is a copy of docs/Über uns.md in the repository. A change here would"
+        " not reach it. Save yours under another name, or say in your answer what has"
+        " to change there."
+    )
+    copied, other = listed.splitlines()
+    assert copied.startswith("about.md (version 1, 3 bytes")
     assert copied.endswith("Count, a copy of docs/Über uns.md in the repository)")
     assert other.endswith("by the thread Count)")

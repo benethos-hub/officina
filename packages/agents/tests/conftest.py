@@ -467,6 +467,7 @@ WORKING_TOOLS = (
     "list_project_files",
     "read_project_file",
     "fetch_project_file",
+    "save_text",
     "save_result",
 )
 

@@ -326,6 +326,9 @@ with them when its type names these tools:
   without a project has none of these tools.
 - A name is one word with an ending. A file that is saved again gets a new version, and
   the earlier ones stay. An agent removes no file.
+- A file can be a copy of one in the repository, and the list says so. `save_text` and
+  `change_project_file` do not change a copy, since the change would not reach the
+  repository. `save_result` makes the next version of it.
 - Two can change a file at the same time. `change_project_file` then makes its change
   anew on the newer version, up to three times. The other tools save without a look at
   what came meanwhile. The version of the other one stays below the new one.

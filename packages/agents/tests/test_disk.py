@@ -208,7 +208,7 @@ async def test_a_saved_file_is_reported(files: FilesOnDisk) -> None:
     agent_id: UUID = uuid4()
     files.save("a.txt", b"a")
     server = _Server(FileSaved(version=2))
-    new = NewVersion("a.txt", b"abc", copy_of="docs/a.txt")
+    new = NewVersion("a.txt", b"abc", from_workplace=True, copy_of="docs/a.txt")
     assert await save_on_disk(files, server, agent_id, 3, new) == 2
     assert server.reported == [
         ReportFile(
@@ -217,6 +217,7 @@ async def test_a_saved_file_is_reported(files: FilesOnDisk) -> None:
             name="a.txt",
             version=2,
             size=3,
+            from_workplace=True,
             copy_of="docs/a.txt",
         )
     ]

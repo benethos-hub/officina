@@ -64,6 +64,8 @@ class Kept:
         self.others: list[bytes] = []
         # Of which file in the repository the newest version of each one is a copy.
         self.copies: dict[str, str | None] = {}
+        # The names of those that lay in the workplace, in the order of their saves.
+        self.from_workplace: list[str] = []
 
     async def newest(self) -> tuple[list[FileInList], int]:
         found = [
@@ -85,6 +87,8 @@ class Kept:
             raise OutdatedError(new.name)
         self.files.setdefault(new.name, []).append(new.content)
         self.copies[new.name] = new.copy_of
+        if new.from_workplace:
+            self.from_workplace.append(new.name)
         return len(self.files[new.name])
 
 
@@ -336,9 +340,12 @@ async def test_a_result_names_its_place_in_the_repository(
     ]
     # Nobody can say it without a working copy, and a text comes from no file.
     context.deps = replace(context.deps, in_repository=None)
-    await save(context, "docs/Übersicht.md", "overview.md")
+    await save(context, "docs/Übersicht.md", "last.md")
     await tools.save_text(context, "same.md", "words")
-    assert (kept.copies["overview.md"], kept.copies["same.md"]) == (None, None)
+    await _change(context, "same.md", "words")
+    assert (kept.copies["last.md"], kept.copies["same.md"]) == (None, None)
+    names = ["overview.md", "same.md", "table.csv", "notes.md", "again.md", "deep.md"]
+    assert kept.from_workplace == [*names, "last.md"]
 
 
 @pytest.mark.parametrize(

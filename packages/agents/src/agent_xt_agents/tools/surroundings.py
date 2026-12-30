@@ -93,6 +93,8 @@ class NewVersion:
     content: bytes
     # The version that it was made from, when that has to be the newest one still.
     made_from: int | None = None
+    # Whether it lay in the workplace. Otherwise the agent gave the text itself.
+    from_workplace: bool = False
     # The file in the repository, when this is a copy of one.
     copy_of: str | None = None
 

@@ -367,6 +367,10 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   holds the path there. An agent saved it from its working copy then. The two do not
   follow each other. What a person saves has no path, and neither has a text that an agent
   wrote.
+- No text of an agent becomes the next version of a copy, since the change would not reach
+  the repository. A worker says of each file whether it lay in the workplace of the agent.
+  Such a file can become the next version. Anything else is refused, also when the copy was
+  faster. A person can give a copy a new version.
 - A file has at most 20 megabytes. All versions of all files of a project have at most
   1000 megabytes together.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser

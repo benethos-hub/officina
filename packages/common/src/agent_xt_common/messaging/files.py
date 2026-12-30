@@ -113,6 +113,9 @@ class _FileOfAgent(Message):
     name: FileName
     # Of the whole file.
     size: FileSize
+    # Whether it lay in the workplace of the agent. Otherwise the agent gave the text
+    # itself, which cannot take the place of a copy.
+    from_workplace: bool = False
     # The file in the repository, when this is a copy of one.
     copy_of: PathOfCopy | None = None
 
