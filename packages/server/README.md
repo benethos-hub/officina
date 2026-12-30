@@ -83,6 +83,19 @@ not. The section on skills says more.
 
 The name of the package is a placeholder.
 
+## A turn that does not begin or does not end
+
+A worker that is gone leaves a turn open. The next worker then begins another one. An
+error in the server can also keep a turn from beginning. The worker gets no answer then
+and asks again. The server counts both for the agent. At the third in a row without an
+end the agent fails. A person reads which of the two it was, `WorkerLost` or
+`TurnNotBegun`, and for the second the name of the error. While the database is away
+nothing is counted.
+
+For each request without an answer the log names the kind of the request, the error, and
+the module and line of this project where it came through last. It never holds the text
+of the error, since that can hold data.
+
 ## The archive
 
 `POST /api/projects/{id}/archive` puts a project into the archive.

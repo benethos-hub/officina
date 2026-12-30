@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from traceback import walk_tb
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
@@ -130,11 +131,25 @@ async def _answer_each[Request: BaseModel](
         except Exception as error:
             # The worker gets no answer and asks again.
             _log.error(
-                "A request was not answered: %s, %s",
+                "A request was not answered: %s, %s in %s",
                 kind.__name__,
                 type(error).__name__,
+                _place_of(error),
             )
             return
         await client.publish(message.reply, data)
 
     await client.subscribe(subject, queue=_GROUP, cb=answer)
+
+
+def _place_of(error: Exception) -> str:
+    """Name the module and the line of this project where an error came through last.
+
+    Never its text, since that can hold data.
+    """
+    place = "no module of this project"
+    for frame, line in walk_tb(error.__traceback__):
+        module = frame.f_globals.get("__name__", "")
+        if module.startswith("agent_xt_"):
+            place = f"{module}, line {line}"
+    return place
