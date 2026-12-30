@@ -343,10 +343,10 @@ def console_requests(
 
 
 @pytest.fixture
-def memory(database: Database) -> Memory:
+def memory(database: Database, live: Live) -> Memory:
     """The memory. An agent marks at most three points in a turn, and no question."""
     kinds = [one for one in PointKind if one != PointKind.QUESTION]
-    return Memory(database, PointLimits(in_a_turn=3, kinds=kinds))
+    return Memory(database, live, PointLimits(in_a_turn=3, kinds=kinds))
 
 
 @pytest.fixture
@@ -837,17 +837,23 @@ class Marking:
         return MarkPoint(**given | fields)
 
     async def ask(
-        self, request: MemoryRequest, agent_id: UUID | None = None, turn: int = 1
+        self,
+        request: MemoryRequest,
+        agent_id: UUID | None = None,
+        turn: int | None = None,
     ) -> ConsoleAnswer:
         self._step += 2
         return await self._memory.ask(self.call(request, agent_id, turn))
 
     def call(
-        self, request: MemoryRequest, agent_id: UUID | None = None, turn: int = 1
+        self,
+        request: MemoryRequest,
+        agent_id: UUID | None = None,
+        turn: int | None = None,
     ) -> AskMemory:
         return AskMemory(
             agent_id=agent_id or self.root,
-            turn=turn,
+            turn=turn or self.family.turn_of(agent_id or self.root),
             step=self._step,
             call_id="a",
             request=request,

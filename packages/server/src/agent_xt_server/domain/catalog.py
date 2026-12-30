@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
+    CONSOLE_TOOLS,
     MEMORY_TOOLS,
     OUTSIDE_TOOLS,
     AgentType,
@@ -98,13 +99,13 @@ class MemoryTexts(BaseModel):
 
     def of(self, kind: AgentType) -> str | None:
         """Return the text for a type, or ``None`` for one without a memory."""
+        fitting = [("search_memory", self.reads)]
+        # A coordinator marks and decides for the whole project. Its own file says how.
+        if not CONSOLE_TOOLS & set(kind.tools):
+            fitting += [("mark_point", self.marks), ("take_in_point", self.spawns)]
         parts = [
             text.strip()
-            for tool, text in (
-                ("search_memory", self.reads),
-                ("mark_point", self.marks),
-                ("take_in_point", self.spawns),
-            )
+            for tool, text in fitting
             if tool in kind.tools and text.strip()
         ]
         if kind.memory == "none" or not parts:

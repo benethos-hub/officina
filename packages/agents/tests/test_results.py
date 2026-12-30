@@ -21,6 +21,7 @@ from pydantic_ai.messages import (
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.turns.results import reminder
 from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.messaging.console import ConsoleBriefing
 from agent_xt_common.messaging.turns import Briefing
 
 
@@ -38,7 +39,9 @@ def _briefing(
             "instructions": "Work.",
         }
     )
-    return Briefing.model_construct(type=kind, max_requests=most, largest_file=largest)
+    return Briefing.model_construct(
+        type=kind, max_requests=most, largest_file=largest, console=None
+    )
 
 
 def _begun(ago: int = 60) -> list[ModelMessage]:
@@ -139,6 +142,19 @@ def test_points_and_files_stand_in_one_reminder(parts: Parts) -> None:
     assert both.count("[A note of the system]") == 1
     told: list[ModelMessage] = [ModelRequest([UserPromptPart(text)])]
     assert reminder(_briefing(), parts, _begun() + told, points) is None
+
+
+def test_a_coordinator_is_reminded_of_what_threads_offer() -> None:
+    briefing = _briefing("none", "read_file")
+    console = ConsoleBriefing.model_construct(place=1)
+    points = "- 41, fact: The fee is rounded up."
+    text = reminder(
+        briefing.model_copy(update={"console": console}), None, _begun(), points
+    )
+    assert text is not None
+    assert "that threads offer to the memory of the project:" in text
+    assert "What you do not decide on stays offered." in text
+    assert "below you" not in text
 
 
 def test_a_link_is_not_followed(

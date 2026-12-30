@@ -55,11 +55,16 @@ async def tell_of_rest(
     thread = await data.threads.one(run.thread_id)
     if thread is None:
         return ()
-    unfinished = await data.runs.unfinished(thread.project_id)
-    if not thread.held and any(one.thread_id == thread.id for one in unfinished):
+    if not await is_at_rest(data, thread):
         return ()
     text = await last_words(data, run.id)
     return await _enter(data, catalog, thread, run, _REASONS[state], text)
+
+
+async def is_at_rest(data: Transaction, thread: Thread) -> bool:
+    """Say whether the line of a thread is empty or held."""
+    unfinished = await data.runs.unfinished(thread.project_id)
+    return thread.held or all(one.thread_id != thread.id for one in unfinished)
 
 
 async def tell_of_result(

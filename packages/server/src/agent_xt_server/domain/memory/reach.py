@@ -8,10 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from agent_xt_common.states import PointLevel, PointState
+from agent_xt_common.states import PointLevel, PointState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.memory import Point
-from agent_xt_server.shared.records import Agent
+from agent_xt_server.shared.records import Agent, Project
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,8 @@ class Reach:
     project_id: UUID | None
     # The agents that it spawned.
     children: tuple[UUID, ...]
+    # Whether it works in the console. It then reads what threads offer to the project.
+    console: bool = False
 
     def holds(self, point: Point) -> bool:
         """Say whether a point lies in a level that the agent reads.
@@ -34,8 +36,14 @@ class Reach:
         """
         if point.level == PointLevel.AGENT and point.agent_id == self.agent_id:
             return True
-        return point.state == PointState.IN_USE and (
+        return self.counts(point) and (
             self.is_above(point) or point.agent_id in self.children
+        )
+
+    def counts(self, point: Point) -> bool:
+        """Say whether a point is in use, or is offered to the one who decides on it."""
+        return point.state == PointState.IN_USE or (
+            self.console and point.state == PointState.OFFERED
         )
 
     def is_above(self, point: Point) -> bool:
@@ -51,6 +59,17 @@ class Reach:
                 )
 
 
+async def console_of(data: Transaction, agent: Agent) -> Project | None:
+    """Return the project in whose console an agent works, if it does."""
+    run = await data.runs.one(agent.run_id)
+    if run is None or run.thread_id is None:
+        return None
+    thread = await data.threads.one(run.thread_id)
+    if thread is None or thread.kind != ThreadKind.CONSOLE:
+        return None
+    return await data.projects.one(thread.project_id)
+
+
 async def reach_of(data: Transaction, agent: Agent) -> Reach:
     """Return how far an agent reads."""
     of_run = {one.id: one for one in await data.agents.of_run(agent.run_id)}
@@ -64,7 +83,10 @@ async def reach_of(data: Transaction, agent: Agent) -> Reach:
     project_id = None if run is None else run.project_id
     match agent.type.memory:
         case "all":
-            return Reach(agent.id, tuple(above), thread_id, project_id, children)
+            console = await console_of(data, agent) is not None
+            return Reach(
+                agent.id, tuple(above), thread_id, project_id, children, console
+            )
         case "parent" if above:
             return Reach(agent.id, (above[0],), None, None, children)
         case "parent":
@@ -86,7 +108,7 @@ async def readable(data: Transaction, reach: Reach, number: int) -> Point | None
     seen, found = {point.id}, [point]
     while found:
         above = await data.points.made_from([one.id for one in found])
-        if any(one.state == PointState.IN_USE and reach.holds(one) for one in above):
+        if any(reach.counts(one) and reach.holds(one) for one in above):
             return point
         found = [one for one in above if one.id not in seen]
         seen |= {one.id for one in found}

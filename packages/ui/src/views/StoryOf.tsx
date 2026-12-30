@@ -20,6 +20,7 @@ const DONE: Record<PointStep["what"], string> = {
   put_to_use: "took it into the memory",
   left_out: "left it out",
   replaced: "put another one in its place",
+  out_of_date: "said that it does not hold any more",
   blocked: "blocked it",
   pinned: "pinned it",
   unpinned: "took the pin off",

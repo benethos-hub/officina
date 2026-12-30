@@ -125,7 +125,7 @@ async def search_memory(context: Context, words: str) -> str:
 
 async def list_points(
     context: Context,
-    level: Literal["own", "tree", "thread", "project"],
+    level: Literal["own", "tree", "thread", "project", "offered"],
     kind: PointKind | None = None,
     after: int | None = None,
 ) -> str:
@@ -133,7 +133,8 @@ async def list_points(
 
     Args:
         level: Whose points: your own, those of the agents above you in the tree of this
-            run, those of this thread, or those of the project.
+            run, those of this thread, or those of the project. Only a coordinator reads
+            those that threads offer to the project.
         kind: Leaves only the points of this kind.
         after: The number of the last point that you have, to go on behind it.
     """
@@ -180,16 +181,17 @@ async def take_in_point(
     reason: str = "",
     replaces: int | None = None,
 ) -> str:
-    """Take a point of an agent that you spawned into your own memory.
+    """Take a point that was handed to you into your memory.
 
-    At your end the level above you gets it. What you do not take in goes no further. It
-    stays in the archive.
+    That is a point of an agent that you spawned. At your end the level above you gets
+    it. What you do not take in goes no further. It stays in the archive. A coordinator
+    takes what a thread offers into the memory of the project.
 
     Args:
-        point: The number of the point, as its agent handed it to you.
+        point: The number of the point, as you were told it.
         text: The point in fewer or better words. Without it the words stay.
         reason: Why you take it in.
-        replaces: The number of a point of your own that this one takes the place of.
+        replaces: The number of a point of your memory that this one takes the place of.
     """
     if text is not None:
         refuse_unfit("text", text, MAX_POINT)
@@ -206,7 +208,7 @@ async def take_in_point(
 
 
 async def leave_points(context: Context, points: list[int], reason: str) -> str:
-    """Leave points of agents that you spawned, since nobody later needs them.
+    """Leave points that were handed to you, since nobody later needs them.
 
     Args:
         points: The numbers of the points, at most twenty.
@@ -218,6 +220,23 @@ async def leave_points(context: Context, points: list[int], reason: str) -> str:
     _refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "leave_points", points=tuple(points), reason=reason
+    )
+
+
+async def mark_out_of_date(context: Context, point: int, reason: str) -> str:
+    """Say that an entry of the memory of the project does not hold any more.
+
+    No agent reads it from then on. When a new point takes its place, name it as
+    ``replaces`` of take_in_point instead.
+
+    Args:
+        point: The number of the entry.
+        reason: Why it does not hold.
+    """
+    refuse_unfit("reason", reason, MAX_REASON)
+    _refuse_credential(context, [reason])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "mark_out_of_date", point=point, reason=reason
     )
 
 

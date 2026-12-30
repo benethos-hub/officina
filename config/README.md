@@ -212,8 +212,8 @@ An agent keeps points in a memory of its own at the server. A point is a decisio
 a convention, a warning, a question, a finding or a note. The memory has three levels: an
 agent, a thread and a project. An agent writes into its own alone. When it ends, the agent
 that spawned it gets its points beside the answer and decides on each one. At the end of a
-run the points of its first agent go into the memory of the thread. So far nothing brings
-a point from there to the project.
+run the points of its first agent go into the memory of the thread. A thread that comes to
+rest offers its points to the project, and the coordinator decides on each one.
 
 | `memory` | What the agent reads |
 |---|---|
@@ -237,6 +237,7 @@ question. The example says otherwise for the engineer, the reader and the resear
 | `read_child` | lists the points of an agent that this one spawned |
 | `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
 | `leave_points` | leaves points of such agents where they are, with a reason |
+| `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
 
 The file `memory.md` tells the agents how to use it. Each part goes to the types that it
@@ -246,14 +247,19 @@ fits, behind the text of the type and before the instructions of the project.
 |---|---|
 | the body of the file | each type that gets one of the others |
 | `reads` | those with the tool `search_memory` |
-| `marks` | those with the tool `mark_point` |
-| `spawns` | those with the tool `take_in_point` |
+| `marks` | those with the tool `mark_point`, without a coordinator |
+| `spawns` | those with the tool `take_in_point`, without a coordinator |
 
 - An agent hands its points up once, when it ends. Its notes stay with it, and so do the
   findings that are settled. What the agent above takes in becomes a point of its own and
   names the one that it was made from. What it leaves stays stored and goes no further.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
+- For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It
+  gets the offers with its run and lists the open ones with the level `offered`. What it
+  marks itself goes into the memory of the project at the end of its run.
+- An entry of a project says when the result of its thread is not brought in yet, or when
+  that thread was given up.
 - The server decides what an agent reads, by its place in the tree and by its type. Agents
   that work side by side do not read each other.
 - A point has a number. An agent that may not read it gets the same answer as for a number

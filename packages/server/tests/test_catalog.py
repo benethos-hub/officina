@@ -321,6 +321,12 @@ def test_the_coordinator_of_the_repository_changes_no_files() -> None:
         "search_memory",
         "list_points",
         "read_point",
+        "mark_point",
+        "change_point",
+        "take_back_point",
+        "take_in_point",
+        "leave_points",
+        "mark_out_of_date",
         "read_file",
         "list_folder",
         "list_project_files",
@@ -357,12 +363,13 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
-    assert marks == reach.keys() - {"coordinator", "adviser"}
+    assert marks == reach.keys() - {"adviser"}
     # Whoever spawns reads the points of those below it and decides on them.
     for kind in types.values():
         assert kind is not None
         for tool in ("read_child", "take_in_point", "leave_points", "set_outcome"):
-            assert (tool in kind.tools) == bool(kind.spawns)
+            decides = kind.name == "coordinator" and tool.endswith(("_point", "points"))
+            assert (tool in kind.tools) == (bool(kind.spawns) or decides)
 
 
 def test_each_type_is_told_of_the_memory_what_fits_it(folder: Path) -> None:

@@ -482,9 +482,9 @@ class Change(BaseModel):
     with a request.
     """
 
-    what: Literal["run", "thread", "project", "waiting"]
-    # A run names its thread and its project, and a thread its project. The list of
-    # what waits for a person names nothing.
+    what: Literal["run", "thread", "project", "waiting", "memory"]
+    # A run names its thread and its project, and a thread its project. The memory names
+    # its project. The list of what waits for a person names nothing.
     run_id: UUID | None
     thread_id: UUID | None
     project_id: UUID | None

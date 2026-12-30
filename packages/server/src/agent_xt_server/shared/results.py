@@ -13,6 +13,8 @@ class StoredResult:
     """What became of the confirmed result of a thread."""
 
     state: ResultState
+    # Whether it was confirmed. Of some older threads nobody can say it any more.
+    taken: bool | None
     commit: str | None
     # The branch that threads start from, once a worker looked it up.
     start_branch: str | None

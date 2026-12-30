@@ -243,14 +243,15 @@ async def _to_say(
     """Return what an agent hears before it ends.
 
     It is what persons wrote, or else the one reminder of files that would not last and
-    of points from below that it did not decide on.
+    of points that it did not decide on.
     """
     if conversation.prompts:
         return conversation.prompts
     if not can_be_reminded(briefing, conversation.messages):
         return []
     points = ""
-    if briefing.type.spawns and "take_in_point" in briefing.type.tools:
+    folds = briefing.console is not None and briefing.console.folds
+    if "take_in_point" in briefing.type.tools and not folds:
         points = await surroundings.tree.undecided()
     text = await asyncio.to_thread(
         reminder, briefing, surroundings.works_in, conversation.messages, points

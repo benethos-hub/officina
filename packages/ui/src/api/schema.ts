@@ -1911,7 +1911,7 @@ export interface components {
          * @description What was done with a point.
          * @enum {string}
          */
-        PointChange: "marked" | "written" | "taken_in" | "handed_on" | "offered" | "reworded" | "taken_back" | "left" | "outcome_set" | "put_to_use" | "left_out" | "replaced" | "blocked" | "pinned" | "unpinned" | "asked" | "undone" | "original_removed";
+        PointChange: "marked" | "written" | "taken_in" | "handed_on" | "offered" | "reworded" | "taken_back" | "left" | "outcome_set" | "put_to_use" | "left_out" | "replaced" | "out_of_date" | "blocked" | "pinned" | "unpinned" | "asked" | "undone" | "original_removed";
         /**
          * PointKind
          * @enum {string}

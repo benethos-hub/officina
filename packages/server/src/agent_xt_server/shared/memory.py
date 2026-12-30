@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
@@ -14,6 +14,9 @@ from agent_xt_common.states import (
     PointLevel,
     PointState,
 )
+
+# The result of a thread is not brought in yet, or the thread was given up.
+WorkMissing = Literal["not_in", "given_up"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -61,6 +64,8 @@ class Point(NewPoint):
     question: str | None
     against: int | None
     against_instructions: bool
+    # The run of the console that was told of it last.
+    told_in: UUID | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -75,7 +80,10 @@ class Origin:
     agent: str
     run_id: UUID
     place: int | None
+    thread_id: UUID | None
     thread: str | None
+    # Whether the work of its thread is missing in what new threads start from.
+    work_missing: WorkMissing | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

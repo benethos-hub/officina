@@ -82,11 +82,14 @@ class ThreadTable:
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)
 
-    async def ask_result(self, thread_id: UUID, state: ResultState) -> None:
-        """Begin anew with the result of a thread."""
+    async def ask_result(
+        self, thread_id: UUID, state: ResultState, *, taken: bool = True
+    ) -> None:
+        """Begin anew with the result of a thread. ``taken`` says if it is confirmed."""
         await self._change(
             thread_id,
             result_state=state,
+            result_taken=taken,
             result_commit=None,
             result_branch=None,
             result_reason=None,
@@ -155,6 +158,7 @@ def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
         return None
     return StoredResult(
         state=ResultState(row.result_state),
+        taken=row.result_taken,
         commit=row.result_commit,
         start_branch=row.result_branch,
         asked_at=row.result_asked_at,

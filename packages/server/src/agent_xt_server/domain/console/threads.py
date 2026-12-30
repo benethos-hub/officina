@@ -32,6 +32,8 @@ from agent_xt_server.domain.console.overview import (
     standings,
     whole_thread,
 )
+from agent_xt_server.domain.memory.offers import entries_of
+from agent_xt_server.domain.memory.wording import write_entries
 from agent_xt_server.domain.projects.opening import (
     NewTask,
     enter_run,
@@ -198,6 +200,8 @@ async def _close(
     text = "The thread is closed."
     if request.take_result:
         text += _of_a_result(project)
+    elif entries := await entries_of(data, project, thread.id):
+        text += f"{_ENTRIES}\n{write_entries(entries)}\n"
     if standing.runs:
         text += " What is at work in it or waits in its line still has its turn."
     return Outcome(text, runs=effect.others, thread=thread)
@@ -210,6 +214,10 @@ def _of_a_result(project: Project) -> str:
     return _TAKEN if moves_start(project) else _NOT_MOVED
 
 
+_ENTRIES = (
+    " These entries of the memory came from it. Mark those as out of date that do not"
+    " hold without its work:"
+)
 _TAKEN = (
     " A worker brings its result into the branch that new threads start from. When that"
     " branch has moved, agents bring both together first. The list of threads says what"

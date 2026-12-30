@@ -36,6 +36,8 @@ MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the begin of a run.
 MAX_NOTICES: Final = 12_000
 MAX_OVERVIEW: Final = 8_000
+# What threads offer to the memory of the project, and what a person decided on that.
+MAX_OFFERED: Final = 12_000
 # What a coordinator writes into a thread. The server says in front of it who writes.
 MAX_THREAD_MESSAGE: Final = MAX_MESSAGE - 100
 
@@ -74,6 +76,9 @@ class ConsoleBriefing(Message):
     # What the server tells of the threads that came to rest or ask something, in
     # the order in which it happened. A run that a person began has none.
     notices: Annotated[BoundedText, Field(max_length=MAX_NOTICES)] | None
+    # The points that threads offer to the memory of the project, and what a person
+    # decided on those that the coordinator asked about.
+    points: Annotated[BoundedText, Field(max_length=MAX_OFFERED)] | None = None
     # The threads of the project with their state, and the notes that there are.
     overview: Annotated[BoundedText, Field(max_length=MAX_OVERVIEW)]
     # The agent reads what lies below these in the repository, and nothing else.

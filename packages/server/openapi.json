@@ -4897,6 +4897,7 @@
           "put_to_use",
           "left_out",
           "replaced",
+          "out_of_date",
           "blocked",
           "pinned",
           "unpinned",

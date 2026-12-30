@@ -1,0 +1,160 @@
+"""Offer points to the memory of a project.
+
+A thread does so when it comes to rest, and a run of the console with what its
+coordinator marked itself.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
+
+from agent_xt_common.messaging.console import Mode
+from agent_xt_common.messaging.memory import FindingOutcome
+from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.points.decisions import Decision, block, put_to_use
+from agent_xt_server.shared.memory import NewPoint, Point
+from agent_xt_server.shared.records import Project, Run, Thread
+
+
+async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -> bool:
+    """Offer the points of a thread that were not offered yet. Return if there are any.
+
+    ``run`` is the one behind which the thread rests. The project is locked.
+    """
+    of_thread = await data.points.of_thread(thread.id)
+    made = await data.points.made_from([one.id for one in of_thread])
+    entries = [one for one in made if one.level == PointLevel.PROJECT]
+    offered = {one.made_from for one in entries}
+    new = [
+        _Offer(point, _touched(point, of_thread, entries))
+        for point in of_thread
+        if point.state == PointState.IN_USE
+        and point.id not in offered
+        # It was no fault. That matters in its thread alone.
+        and point.outcome != FindingOutcome.DROPPED
+    ]
+    server = Decision(by=PointAuthor.SERVER, run_id=run.id)
+    for one in await _entered(data, project, new, server):
+        what = PointChange.OFFERED
+        await data.points.note(server.step(one.id, what))
+        await _block_the_same(data, project, one, server)
+    return bool(new)
+
+
+async def enter_own(
+    data: Transaction, project: Project, run: Run, own: Sequence[Point]
+) -> None:
+    """Enter what the coordinator marked itself, at the end of its run.
+
+    It decides on the memory anyway, unless a person decides on every point.
+    """
+    new = [_Offer(point, point.corrects) for point in own]
+    server = Decision(by=PointAuthor.SERVER, run_id=run.id)
+    for one in await _entered(data, project, new, server):
+        for number in (one.made_from, one.id):
+            if number is not None:
+                step = server.step(number, PointChange.HANDED_ON)
+                await data.points.note(step)
+        if await _block_the_same(data, project, one, server):
+            continue
+        if project.memory != Mode.MANUAL:
+            coordinator = Decision(
+                by=PointAuthor.COORDINATOR, agent_id=one.found_by, run_id=run.id
+            )
+            replaced = await touched_entry(data, one)
+            replaces = [] if replaced is None else [replaced]
+            await put_to_use(data, coordinator, one, replaces=replaces)
+
+
+async def touched_entry(data: Transaction, offered: Point) -> Point | None:
+    """Return the entry in use whose place an offered point takes, and lock it."""
+    if offered.corrects is None:
+        return None
+    entry = await data.points.lock(offered.corrects)
+    if entry is None or entry.level != PointLevel.PROJECT:
+        return None
+    same = entry.project_id == offered.project_id
+    return entry if same and entry.state == PointState.IN_USE else None
+
+
+@dataclass(frozen=True)
+class _Offer:
+    """A point that is to be entered, and the entry whose place it takes."""
+
+    point: Point
+    touches: int | None
+
+
+async def _entered(
+    data: Transaction, project: Project, new: Collection[_Offer], server: Decision
+) -> list[Point]:
+    """Store points at the level of the project. Nobody decided on them yet."""
+    entered = []
+    for one in new:
+        point = one.point
+        number = await data.points.add(
+            NewPoint(
+                level=PointLevel.PROJECT,
+                project_id=project.id,
+                kind=point.kind,
+                text=point.text,
+                reason=point.reason,
+                evidence=point.evidence,
+                state=PointState.OFFERED,
+                outcome=point.outcome,
+                outcome_reason=point.outcome_reason,
+                found_by=point.found_by,
+                made_from=point.id,
+                corrects=one.touches,
+            ),
+            for_person=project.memory == Mode.MANUAL,
+        )
+        stored = await data.points.lock(number)
+        entered += [] if stored is None else [stored]
+    return entered
+
+
+def _touched(
+    point: Point, of_thread: Sequence[Point], entries: Sequence[Point]
+) -> int | None:
+    """Return the entry that a point of a thread touches.
+
+    The point corrects it. Or it was made from an earlier point of the thread, whose
+    place this one took, maybe over several steps.
+    """
+    if point.corrects is not None:
+        return point.corrects
+    before = {point.id}
+    # A point takes the place of an older one, so the newest are looked at first.
+    for one in reversed(of_thread):
+        if one.replaced_by in before:
+            before.add(one.id)
+    made = [
+        one.id
+        for one in entries
+        if one.made_from in before and one.state == PointState.IN_USE
+    ]
+    return max(made, default=None)
+
+
+async def _block_the_same(
+    data: Transaction, project: Project, offered: Point, server: Decision
+) -> bool:
+    """Block a point that says word for word what a person blocked."""
+    words = _words(offered.text)
+    for one in await data.points.of_project(project.id):
+        if one.state == PointState.BLOCKED and _words(one.text) == words:
+            why = f"Point {one.id} says the same and is blocked."
+            decision = Decision(
+                by=server.by, run_id=server.run_id, reason=why, id=server.id
+            )
+            await block(data, decision, offered)
+            return True
+    return False
+
+
+def _words(text: str) -> str:
+    """Spaces, line breaks and capital letters make no difference."""
+    return " ".join(text.casefold().split())

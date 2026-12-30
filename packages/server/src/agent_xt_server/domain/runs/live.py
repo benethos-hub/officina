@@ -36,7 +36,7 @@ _log = logging.getLogger(__name__)
 class Change:
     """Something is new or changed that a list shows."""
 
-    what: Literal["run", "thread", "project", "waiting"]
+    what: Literal["run", "thread", "project", "waiting", "memory"]
     run_id: UUID | None = None
     thread_id: UUID | None = None
     project_id: UUID | None = None

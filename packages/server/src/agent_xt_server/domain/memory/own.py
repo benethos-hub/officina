@@ -30,6 +30,7 @@ from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.forms_of_secrets import secret_in
 from agent_xt_server.domain.memory.reach import reach_of
+from agent_xt_server.domain.points.decisions import Decision
 from agent_xt_server.shared.memory import NewChange, NewPoint, Point
 from agent_xt_server.shared.records import Agent
 
@@ -168,13 +169,11 @@ def change_by(
     decision: UUID | None = None,
 ) -> NewChange:
     """Say what an agent did with a point. A decision can hold several changes."""
-    return NewChange(
-        point_id=number,
-        decision=decision or uuid4(),
-        what=what,
+    done = Decision(
         by=PointAuthor.AGENT,
         agent_id=agent.id,
         run_id=agent.run_id,
         reason=reason,
-        before=before,
+        id=decision or uuid4(),
     )
+    return done.step(number, what, before)

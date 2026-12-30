@@ -25,7 +25,7 @@ from agent_xt_server.domain.memory.own import (
     refuse_secrets,
 )
 from agent_xt_server.domain.memory.reach import reach_of
-from agent_xt_server.domain.runs.handing_on import goes_up
+from agent_xt_server.domain.points.handing_on import goes_up
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.shared.memory import NewPoint, Point
 from agent_xt_server.shared.records import Agent

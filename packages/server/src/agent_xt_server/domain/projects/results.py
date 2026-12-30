@@ -65,7 +65,8 @@ async def end_thread(
         await _refuse_at_work(data, thread)
     await data.threads.close(thread.id)
     if not take_result or not moves_start(project):
-        await data.threads.ask_result(thread.id, ResultState.NOT_ASKED)
+        state = ResultState.NOT_ASKED
+        await data.threads.ask_result(thread.id, state, taken=take_result)
         return Effect()
     await data.threads.ask_result(thread.id, ResultState.WAITING)
     return await hand_out(data, catalog, project.id)

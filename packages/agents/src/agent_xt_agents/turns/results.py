@@ -31,6 +31,14 @@ _ABOUT_POINTS: Final = (
     "What you do not take in goes no further. Take in with take_in_point what a later"
     " agent needs, and leave the rest with leave_points."
 )
+_OFFERS: Final = (
+    "You have not decided on these points that threads offer to the memory of the"
+    " project:"
+)
+_ABOUT_OFFERS: Final = (
+    "Take in with take_in_point what helps work in other threads, and leave the rest"
+    " with leave_points. What you do not decide on stays offered."
+)
 _END: Final = (
     "Then give your whole answer once more, since the last answer is the one that"
     " counts."
@@ -57,7 +65,8 @@ def reminder(
 ) -> str | None:
     """Return what an agent is told once before it ends, or ``None``.
 
-    ``points`` lists those from the agents below it that it did not decide on.
+    ``points`` lists those that it did not decide on. They come from the agents below
+    it, or from the threads of a project for its coordinator.
     """
     if not can_be_reminded(briefing, messages):
         return None
@@ -65,7 +74,12 @@ def reminder(
     if files := _files_not_saved(briefing, works_in, messages):
         parts += [_FILES, *files, _ABOUT_FILES]
     if points:
-        parts += [_POINTS, points, _ABOUT_POINTS]
+        decides = briefing.console is not None
+        parts += [
+            _OFFERS if decides else _POINTS,
+            points,
+            _ABOUT_OFFERS if decides else _ABOUT_POINTS,
+        ]
     if not parts:
         return None
     first, *others = parts

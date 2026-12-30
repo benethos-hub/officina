@@ -25,6 +25,7 @@ from agent_xt_server.domain.console.repository import (
     about_places,
     about_repository,
 )
+from agent_xt_server.domain.memory.offers import news_of_points
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.records import Note, Notice, Project, Run
@@ -48,6 +49,7 @@ async def console_briefing(
         folds=folds,
         summary_size=sizes.conversation if folds else sizes.run,
         notices=write_notices(notices) if notices else None,
+        points=None if folds else await news_of_points(data, project, run),
         overview=write_overview(
             project,
             await standings(data, project),

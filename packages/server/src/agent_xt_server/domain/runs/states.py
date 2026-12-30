@@ -19,12 +19,14 @@ from agent_xt_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
-from agent_xt_common.states import AgentState, RunState
+from agent_xt_common.states import AgentState, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.runs.handing_on import hand_on
+from agent_xt_server.domain.points.handing_on import hand_on
+from agent_xt_server.domain.points.offering import offer
 from agent_xt_server.domain.runs.line import ENDS, Effect, after_end
-from agent_xt_server.domain.runs.notices import tell_of_rest
+from agent_xt_server.domain.runs.live import Change
+from agent_xt_server.domain.runs.notices import is_at_rest, tell_of_rest
 from agent_xt_server.domain.runs.results import after_joining
 from agent_xt_server.shared.records import Agent, Run
 
@@ -137,14 +139,30 @@ async def set_state_of_run(
     task_added = agent.turn > 0 and await _remove_files(data, agent)
     others = await after_end(data, run, state)
     effect = Effect(run_changed=True, task_added=task_added, others=others)
+    # One that was taken out of the line changed nothing in its thread.
+    taken_out = run.purpose is None and run.state == RunState.WAITING
     if run.purpose is not None:
         # The thread is closed. What follows is about its result alone.
-        return effect.with_other(await after_joining(data, catalog, run))
-    # One that was taken out of the line changed nothing in its thread.
-    if run.state != RunState.WAITING:
+        effect = effect.with_other(await after_joining(data, catalog, run))
+    elif not taken_out:
         rest = await tell_of_rest(data, catalog, run, state)
         effect = effect.with_other(Effect(others=rest))
-    return effect
+    return effect.with_other(await _offer_at_rest(data, run))
+
+
+async def _offer_at_rest(data: Transaction, run: Run) -> Effect:
+    """Offer the points of a thread to its project once the thread is at rest."""
+    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    project = None if thread is None else await data.projects.one(thread.project_id)
+    if thread is None or project is None:
+        return Effect()
+    if thread.kind != ThreadKind.CONSOLE:
+        if not await is_at_rest(data, thread):
+            return Effect()
+        if not await offer(data, project, thread, run):
+            return Effect()
+    # What the coordinator marked itself is in the memory already.
+    return Effect(changes=(Change("memory", project_id=project.id),))
 
 
 async def _remove_files(data: Transaction, root: Agent) -> bool:

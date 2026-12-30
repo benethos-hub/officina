@@ -15,6 +15,7 @@ from agent_xt_agents.tools.memory import (
     change_point,
     leave_points,
     list_points,
+    mark_out_of_date,
     mark_point,
     read_child,
     read_point,
@@ -91,6 +92,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "take_in_point": take_in_point,
     "leave_points": leave_points,
     "set_outcome": set_outcome,
+    "mark_out_of_date": mark_out_of_date,
 }
 
 

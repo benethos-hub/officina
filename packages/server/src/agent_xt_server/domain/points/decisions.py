@@ -1,0 +1,107 @@
+"""Change points of the memory and keep who did it and why."""
+
+from __future__ import annotations
+
+from collections.abc import Collection
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID, uuid4
+
+from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.shared.memory import NewChange, Point
+
+
+@dataclass(frozen=True, kw_only=True)
+class Decision:
+    """Who decides something about points, and why.
+
+    What it does with several points belongs together. An undo takes all of it back.
+    """
+
+    by: PointAuthor
+    agent_id: UUID | None = None
+    run_id: UUID | None = None
+    reason: str = ""
+    id: UUID = field(default_factory=uuid4)
+
+    def step(
+        self, number: int, what: PointChange, before: dict[str, Any] | None = None
+    ) -> NewChange:
+        """Say what it did with one point. ``before`` holds the fields as they were."""
+        return NewChange(
+            point_id=number,
+            decision=self.id,
+            what=what,
+            by=self.by,
+            agent_id=self.agent_id,
+            run_id=self.run_id,
+            reason=self.reason,
+            before=before or {},
+        )
+
+
+async def set_fields(
+    data: Transaction, decision: Decision, point: Point, what: PointChange, **new: Any
+) -> None:
+    """Change fields of a point and keep how they were."""
+    before = {name: getattr(point, name) for name in new}
+    await data.points.change(decision.step(point.id, what, before), new)
+
+
+async def put_to_use(
+    data: Transaction,
+    decision: Decision,
+    offer: Point,
+    *,
+    text: str | None = None,
+    kind: PointKind | None = None,
+    replaces: Collection[Point] = (),
+) -> None:
+    """Make an entry in use of what was offered to a project.
+
+    The entries that it replaces lose their place to it.
+    """
+    new: dict[str, Any] = {"state": PointState.IN_USE, "for_person": False}
+    new |= {} if text is None else {"text": text}
+    new |= {} if kind is None else {"kind": kind}
+    await set_fields(data, decision, offer, PointChange.PUT_TO_USE, **new)
+    for old in replaces:
+        await lose_place(data, decision, old, replaced_by=offer.id)
+
+
+async def lose_place(
+    data: Transaction, decision: Decision, entry: Point, replaced_by: int | None = None
+) -> None:
+    """Take an entry of a project out of use, since another holds or it is wrong.
+
+    The point of the thread that it was made from loses its place with it. Otherwise the
+    later runs of that thread would go on reading it.
+    """
+    replaced = replaced_by is not None
+    what = PointChange.REPLACED if replaced else PointChange.OUT_OF_DATE
+    new = {"state": PointState.OUT_OF_DATE, "replaced_by": replaced_by}
+    await set_fields(data, decision, entry, what, **new, pinned=False)
+    if (below := await _in_its_thread(data, entry)) is not None:
+        await set_fields(data, decision, below, what, **new)
+
+
+async def block(data: Transaction, decision: Decision, entry: Point) -> None:
+    """Keep an entry from every agent, and the point of its thread with it."""
+    new = {"state": PointState.BLOCKED}
+    what = PointChange.BLOCKED
+    fields: dict[str, Any] = {**new, "pinned": False, "for_person": False}
+    await set_fields(data, decision, entry, what, **fields)
+    if (below := await _in_its_thread(data, entry)) is not None:
+        await set_fields(data, decision, below, what, **new)
+
+
+async def _in_its_thread(data: Transaction, entry: Point) -> Point | None:
+    """Return the point in use of a thread that an entry was made from."""
+    if entry.made_from is None:
+        return None
+    below = await data.points.lock(entry.made_from)
+    if below is None or below.level != PointLevel.THREAD:
+        return None
+    return below if below.state == PointState.IN_USE else None

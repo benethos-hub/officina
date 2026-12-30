@@ -35,6 +35,7 @@ def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
     ]
     if point.state != PointState.IN_USE:
         parts.append(_STATES[point.state])
+    parts += _about_its_work(point, origin)
     parts.append(_quoted(point.text))
     if point.reason:
         parts.append(f"Why it matters: {_in_a_line(point.reason)}")
@@ -53,13 +54,30 @@ def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
     return "\n".join(parts)
 
 
-def in_a_list(point: Point, reach: Reach, text: str | None = None) -> str:
+def in_a_list(
+    point: Point, reach: Reach, origin: Origin | None = None, text: str | None = None
+) -> str:
     """Write a point as one line, with a part of its text when that is given."""
     said = _in_a_line(point.text if text is None else text)
-    return (
+    line = (
         f"- {point.id}, {_kind(point)}, {place_of(point, reach)}:"
         f" {shortened(said, _IN_A_LIST)}"
     )
+    return " ".join([line, *_about_its_work(point, origin)])
+
+
+def _about_its_work(point: Point, origin: Origin | None) -> list[str]:
+    """Say when an entry of a project can speak of work that nobody finds there."""
+    missing = None if origin is None else origin.work_missing
+    if point.level != PointLevel.PROJECT or missing is None:
+        return []
+    return [_WORK_MISSING[missing]]
+
+
+_WORK_MISSING = {
+    "not_in": "The result of its thread is not brought in yet.",
+    "given_up": "Its thread was given up, so its work is not part of the project.",
+}
 
 
 def write_handed_up(points: Sequence[Point], size: int) -> str | None:
@@ -84,6 +102,30 @@ def _more(left_out: int) -> list[str]:
     if not left_out:
         return []
     return [f"{left_out} more are left out here. read_child lists them."]
+
+
+def write_offered(points: Sequence[Point], origins: Mapping[UUID, Origin]) -> list[str]:
+    """Write each point that a thread offers, with where it comes from."""
+    lines = []
+    for one in points:
+        line = (
+            f"{_in_a_line_with_reason(one)} {_came_from(one, origin_in(origins, one))}"
+        )
+        if one.corrects is not None:
+            line += f" When you take it in, it takes the place of entry {one.corrects}."
+        lines.append(line)
+    return lines
+
+
+def write_verdicts(points: Sequence[Point]) -> list[str]:
+    """Write what a person decided on points that the coordinator asked about."""
+    said = {**_STATES, PointState.IN_USE: "It is in the memory now."}
+    return [f"{_in_a_line_with_reason(one)} {said[one.state]}" for one in points]
+
+
+def write_entries(points: Sequence[Point]) -> str:
+    """List entries for the one who may have to mark them as out of date."""
+    return "\n".join(_in_a_line_with_reason(one) for one in points)
 
 
 def write_undecided(points: Sequence[Point]) -> str:

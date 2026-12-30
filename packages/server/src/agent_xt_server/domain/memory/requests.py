@@ -10,6 +10,7 @@ from agent_xt_common.messaging.memory import (
     LeavePoints,
     ListPoints,
     ListUndecided,
+    MarkOutOfDate,
     MarkPoint,
     ReadChild,
     ReadPoint,
@@ -27,7 +28,9 @@ from agent_xt_server.domain.memory.from_below import (
     take_in,
     undecided,
 )
+from agent_xt_server.domain.memory.offers import OfferRequest, decide
 from agent_xt_server.domain.memory.own import PointLimits, change, mark, take_back
+from agent_xt_server.domain.memory.reach import console_of
 from agent_xt_server.domain.memory.reading import (
     list_points,
     read_child,
@@ -35,8 +38,12 @@ from agent_xt_server.domain.memory.reading import (
     search,
 )
 from agent_xt_server.domain.memory.wording import write_undecided
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
+
+# What changes the memory of a project, when the coordinator asks it.
+_DECISIONS = (TakeInPoint, LeavePoints, MarkOutOfDate)
 
 
 class Memory:
@@ -46,8 +53,9 @@ class Memory:
     does nothing a second time.
     """
 
-    def __init__(self, database: Database, limits: PointLimits) -> None:
+    def __init__(self, database: Database, live: Live, limits: PointLimits) -> None:
         self._database = database
+        self._live = live
         self._limits = limits
 
     async def ask(self, call: AskMemory) -> ConsoleAnswer:
@@ -64,6 +72,11 @@ class Memory:
                 return stored
             answer = await self._answer(data, agent, call)
             await data.answered.add(call, answer)
+            project = None
+            if isinstance(answer, Done) and isinstance(call.request, _DECISIONS):
+                project = await console_of(data, agent)
+        if project is not None:
+            self._live.put(Change("memory", project_id=project.id))
         return answer
 
     async def _answer(
@@ -81,6 +94,10 @@ class Memory:
 
     async def _do(self, data: Transaction, agent: Agent, call: AskMemory) -> str:
         """Do what is asked, or raise ``PointRefusedError``."""
+        if isinstance(call.request, OfferRequest):
+            project = await console_of(data, agent)
+            if project is not None:
+                return await decide(data, project, agent, call.request)
         match call.request:
             case MarkPoint() as asked:
                 return await mark(data, agent, asked, self._limits)
@@ -111,4 +128,4 @@ async def _read(data: Transaction, agent: Agent, call: AskMemory) -> str:
             return await read_point(data, agent, asked)
         case ReadChild() as asked:
             return await read_child(data, agent, asked)
-    raise PointRefusedError("The server cannot do this yet.")
+    raise PointRefusedError("Only the coordinator of a project does this.")

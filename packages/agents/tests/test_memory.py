@@ -22,6 +22,7 @@ from agent_xt_agents.tools.memory import (
     change_point,
     leave_points,
     list_points,
+    mark_out_of_date,
     mark_point,
     read_child,
     read_point,
@@ -82,6 +83,7 @@ async def _call(server: Any, name: str, given: dict[str, Any]) -> tuple[str, str
             take_in_point,
             leave_points,
             set_outcome,
+            mark_out_of_date,
         ],
     )
     await agent.run("Go.", deps=around)
@@ -158,6 +160,11 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
             "leave_points",
             {"points": [7, 8], "reason": "Known."},
             {"kind": "leave_points", "points": [7, 8], "reason": "Known."},
+        ),
+        (
+            "mark_out_of_date",
+            {"point": 7, "reason": "Two gates now."},
+            {"kind": "mark_out_of_date", "point": 7, "reason": "Two gates now."},
         ),
         (
             "set_outcome",

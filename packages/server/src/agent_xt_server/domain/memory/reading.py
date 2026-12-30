@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from uuid import UUID
 
 from agent_xt_common.messaging.memory import (
     ListPoints,
@@ -10,6 +11,7 @@ from agent_xt_common.messaging.memory import (
     ReadPoint,
     SearchMemory,
 )
+from agent_xt_common.states import PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.reach import Reach, reach_of, readable
@@ -19,7 +21,7 @@ from agent_xt_server.domain.memory.wording import (
     origin_in,
     whole_point,
 )
-from agent_xt_server.shared.memory import Point
+from agent_xt_server.shared.memory import Origin, Point
 from agent_xt_server.shared.records import Agent
 
 # How many points a search returns, and how many characters of each around the hit.
@@ -44,7 +46,12 @@ async def search(data: Transaction, agent: Agent, asked: SearchMemory) -> str:
     )
     if not fitting:
         return "No point above you holds these words. Other words may find one."
-    lines = [in_a_list(one, reach, _around(one, words)) for _, one in fitting[:_HITS]]
+    shown = [one for _, one in fitting[:_HITS]]
+    origins = await _origins(data, shown)
+    lines = [
+        in_a_list(one, reach, origin_in(origins, one), _around(one, words))
+        for one in shown
+    ]
     if len(fitting) > _HITS:
         lines.append(
             f"{len(fitting) - _HITS} more fit. Search for more words to narrow it."
@@ -64,13 +71,18 @@ async def list_points(data: Transaction, agent: Agent, asked: ListPoints) -> str
             points = await data.points.in_use(thread_id=reach.thread_id)
         case "project" if reach.project_id is not None:
             points = await data.points.in_use(project_id=reach.project_id)
+        case "offered" if reach.console and reach.project_id is not None:
+            of_project = await data.points.of_project(reach.project_id)
+            # A person decides on the others.
+            points = [one for one in reversed(of_project) if is_open_offer(one)]
         case _:
             raise PointRefusedError(
                 f'There is no level "{asked.level}" above you that you read.'
             )
     if asked.point_kind is not None:
         points = [one for one in points if one.kind == asked.point_kind]
-    return _page(points, reach, asked.after, of_others=asked.level != "own")
+    origins = await _origins(data, points)
+    return _page(points, reach, asked.after, origins, of_others=asked.level != "own")
 
 
 async def read_child(data: Transaction, agent: Agent, asked: ReadChild) -> str:
@@ -79,7 +91,7 @@ async def read_child(data: Transaction, agent: Agent, asked: ReadChild) -> str:
     if asked.child not in reach.children:
         raise PointRefusedError("You spawned no agent with this id.")
     points = await data.points.in_use([asked.child])
-    return _page(points, reach, asked.after, of_others=True)
+    return _page(points, reach, asked.after, {}, of_others=True)
 
 
 async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
@@ -95,8 +107,25 @@ async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
     return text if point.agent_id == agent.id else f"{INFORMATION}\n\n{text}"
 
 
+async def _origins(data: Transaction, points: Sequence[Point]) -> dict[UUID, Origin]:
+    """Return where the entries of a project come from."""
+    of_project = [one for one in points if one.level == PointLevel.PROJECT]
+    ids = {one.found_by for one in of_project if one.found_by is not None}
+    return await data.points.origins(ids)
+
+
+def is_open_offer(point: Point) -> bool:
+    """Say whether the coordinator is to decide on a point."""
+    return point.state == PointState.OFFERED and not point.for_person
+
+
 def _page(
-    points: Sequence[Point], reach: Reach, after: int | None, *, of_others: bool
+    points: Sequence[Point],
+    reach: Reach,
+    after: int | None,
+    origins: Mapping[UUID, Origin],
+    *,
+    of_others: bool,
 ) -> str:
     """Write as many points as fit into one answer, behind the one named last."""
     rest = [one for one in points if after is None or one.id < after]
@@ -104,7 +133,7 @@ def _page(
         return "There is no point." if after is None else "There is no further point."
     lines: list[str] = []
     for one in rest[:_POINTS]:
-        line = in_a_list(one, reach)
+        line = in_a_list(one, reach, origin_in(origins, one))
         if lines and sum(map(len, lines)) + len(line) > _CHARACTERS:
             break
         lines.append(line)

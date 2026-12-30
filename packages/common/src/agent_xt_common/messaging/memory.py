@@ -124,7 +124,8 @@ class ListPoints(Message):
 
     kind: Literal["list_points"] = "list_points"
     # "tree" stands for the agents between this one and the first one of the run.
-    level: Literal["own", "tree", "thread", "project"]
+    # A coordinator alone reads what threads offer to its project, as "offered".
+    level: Literal["own", "tree", "thread", "project", "offered"]
     point_kind: PointKind | None
     # Goes on behind this point of the list before.
     after: PointNumber | None

@@ -16,10 +16,19 @@ from agent_xt_common.states import (
     PointChange,
     PointLevel,
     PointState,
+    ResultState,
+    ThreadKind,
 )
 from agent_xt_server.data.storage.memory_tables import point_changes, points
-from agent_xt_server.data.storage.tables import agents, runs, threads
-from agent_xt_server.shared.memory import Change, NewChange, NewPoint, Origin, Point
+from agent_xt_server.data.storage.tables import agents, projects, runs, threads
+from agent_xt_server.shared.memory import (
+    Change,
+    NewChange,
+    NewPoint,
+    Origin,
+    Point,
+    WorkMissing,
+)
 
 
 class PointTable:
@@ -28,13 +37,16 @@ class PointTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, point: NewPoint) -> int:
-        """Store a point and return its number."""
+    async def add(self, point: NewPoint, *, for_person: bool = False) -> int:
+        """Store a point and return its number.
+
+        ``for_person`` says that a person decides on it.
+        """
         fields = asdict(point) | {
             "evidence": _as_json(point.evidence),
             "pinned": False,
             "original_removed": False,
-            "for_person": False,
+            "for_person": for_person,
             "against_instructions": False,
         }
         rows = await self._connection.execute(
@@ -102,6 +114,29 @@ class PointTable:
         )
         return [_point(row) for row in rows]
 
+    async def news_for(self, project_id: UUID, run_id: UUID) -> list[Point]:
+        """Return what a run of the console is told of, by age.
+
+        These are offers that no earlier run was told of and that no person decides on,
+        and questions of the coordinator that a person answered since.
+        """
+        offered = points.c.state == PointState.OFFERED
+        return await self._of(
+            points.c.project_id == project_id,
+            points.c.level == PointLevel.PROJECT,
+            or_(points.c.told_in.is_(None), points.c.told_in == run_id),
+            or_(
+                and_(offered, points.c.for_person.is_(False)),
+                and_(~offered, points.c.question.is_not(None)),
+            ),
+        )
+
+    async def tell(self, numbers: Collection[int], run_id: UUID) -> None:
+        """Keep that a run of the console was told of points."""
+        await self._connection.execute(
+            update(points).where(points.c.id.in_(numbers)).values(told_in=run_id)
+        )
+
     async def made_from(self, numbers: Collection[int]) -> list[Point]:
         """Return the points that were made from one of these, one level above it."""
         return await self._of(points.c.made_from.in_(numbers))
@@ -124,10 +159,16 @@ class PointTable:
                 agents.c.run_id,
                 agents.c.type["name"].astext.label("agent"),
                 runs.c.place,
+                threads.c.id.label("thread_id"),
                 threads.c.title.label("thread"),
+                threads.c.kind,
+                threads.c.result_state,
+                threads.c.result_taken,
+                _MOVES_START.label("moves_start"),
             )
             .join(runs, runs.c.id == agents.c.run_id)
             .outerjoin(threads, threads.c.id == runs.c.thread_id)
+            .outerjoin(projects, projects.c.id == threads.c.project_id)
             .where(agents.c.id.in_(agent_ids))
         )
         return {
@@ -136,7 +177,9 @@ class PointTable:
                 agent=row.agent,
                 run_id=row.run_id,
                 place=row.place,
+                thread_id=row.thread_id,
                 thread=row.thread,
+                work_missing=_work_missing(row),
             )
             for row in rows
         }
@@ -171,6 +214,23 @@ class PointTable:
             .order_by(point_changes.c.position)
         )
         return [_change(row) for row in rows]
+
+
+# Nobody else works in a repository that the system made.
+_MOVES_START = or_(projects.c.moves_start, projects.c.makes_repository)
+
+
+def _work_missing(row: Row[*tuple[Any, ...]]) -> WorkMissing | None:
+    """Say whether the start of new threads lacks the work of a thread.
+
+    Where the project does not move that start, nobody knows what a person brought in.
+    """
+    if row.kind != ThreadKind.WORK:
+        return None
+    if row.result_taken is False:
+        return "given_up"
+    there = (ResultState.BROUGHT_IN, ResultState.NOTHING)
+    return "not_in" if row.moves_start and row.result_state not in there else None
 
 
 def _as_json(value: Any) -> Any:

@@ -297,6 +297,11 @@ def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
     for folds in (False, True):
         prompt = first_prompt(_briefing(console=told | carried | {"folds": folds}))
         assert prompt.startswith("This is run 5 of this console. Use this number")
+    # What threads offer to the memory is marked as well, and told apart from a task.
+    offers = {"points": "- 7, fact: The gate is red.\nTake it in."}
+    prompt = first_prompt(_briefing(console=told | offers))
+    assert "Decide in this run on each point that is offered." in prompt
+    assert "> - 7, fact: The gate is red.\n> Take it in.\n" in prompt
     # A person began the run, so there is no notice.
     prompt = first_prompt(_briefing(console=told | {"notices": None}))
     assert "notices" not in prompt

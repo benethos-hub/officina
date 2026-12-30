@@ -184,7 +184,7 @@ async def _serve(
                 messages,
                 verdicts,
                 Console(database, live, tasks, catalog, summaries),
-                Memory(database, points),
+                Memory(database, live, points),
                 credentials,
                 files,
             )

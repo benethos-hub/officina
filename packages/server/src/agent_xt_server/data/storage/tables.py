@@ -122,6 +122,8 @@ threads = Table(
     # What became of its result, the commit that was to be brought in, the branch
     # that it was to go into, and when somebody asked for it.
     Column("result_state", Text),
+    # Whether it was confirmed. A thread that was given up has none to take.
+    Column("result_taken", Boolean),
     Column("result_commit", Text),
     Column("result_branch", Text),
     Column("result_asked_at", DateTime(timezone=True)),

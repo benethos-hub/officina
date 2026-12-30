@@ -213,6 +213,7 @@ class PointChange(StrEnum):
     PUT_TO_USE = "put_to_use"
     LEFT_OUT = "left_out"
     REPLACED = "replaced"
+    OUT_OF_DATE = "out_of_date"
     BLOCKED = "blocked"
     PINNED = "pinned"
     UNPINNED = "unpinned"

@@ -1,9 +1,11 @@
-"""At its end a run hands the points of its first agent on to its thread."""
+"""At its end a run hands the points of its first agent on.
+
+Those of a run of the console go to the project, and all others to the thread.
+"""
 
 from __future__ import annotations
 
-from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from agent_xt_common.messaging.memory import FindingOutcome, PointKind
 from agent_xt_common.states import (
@@ -14,7 +16,9 @@ from agent_xt_common.states import (
     ThreadKind,
 )
 from agent_xt_server.data.storage.database import Transaction
-from agent_xt_server.shared.memory import NewChange, NewPoint, Point
+from agent_xt_server.domain.points.decisions import Decision, set_fields
+from agent_xt_server.domain.points.offering import enter_own
+from agent_xt_server.shared.memory import NewPoint, Point
 from agent_xt_server.shared.records import Run
 
 
@@ -30,21 +34,27 @@ def goes_up(point: Point) -> bool:
 
 
 async def hand_on(data: Transaction, run: Run, root_id: UUID) -> None:
-    """Put the points that the first agent of a run holds into the memory of its thread.
+    """Put the points that the first agent of a run holds one level higher.
 
-    That happens at every end of a run. The run and its thread are locked. A console
-    keeps no points of its own.
+    That happens at every end of a run. The run, its thread and its project are locked.
     """
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
-    if thread is None or thread.kind == ThreadKind.CONSOLE:
+    if thread is None:
         return
-    decision = uuid4()
-    for point in await data.points.of_agent(root_id):
-        if goes_up(point):
-            await _hand_on(data, run, point, decision)
+    points = [one for one in await data.points.of_agent(root_id) if goes_up(one)]
+    if thread.kind == ThreadKind.CONSOLE:
+        project = await data.projects.one(thread.project_id)
+        if project is not None:
+            await enter_own(data, project, run, points)
+        return
+    decision = Decision(by=PointAuthor.SERVER, run_id=run.id)
+    for point in points:
+        await _hand_on(data, run, point, decision)
 
 
-async def _hand_on(data: Transaction, run: Run, point: Point, decision: UUID) -> None:
+async def _hand_on(
+    data: Transaction, run: Run, point: Point, decision: Decision
+) -> None:
     """Make a point of the thread out of one, and take out the one that it corrects."""
     corrected = None
     if point.corrects is not None:
@@ -72,27 +82,16 @@ async def _hand_on(data: Transaction, run: Run, point: Point, decision: UUID) ->
         )
     )
     for one in (point.id, number):
-        await data.points.note(_by_server(run, one, PointChange.HANDED_ON, decision))
+        await data.points.note(decision.step(one, PointChange.HANDED_ON))
     if corrected is not None and gets_there and corrected.state == PointState.IN_USE:
-        before = {"state": corrected.state, "replaced_by": None}
-        gone = _by_server(run, corrected.id, PointChange.REPLACED, decision, before)
-        await data.points.change(
-            gone, {"state": PointState.OUT_OF_DATE, "replaced_by": number}
-        )
+        new = {"state": PointState.OUT_OF_DATE, "replaced_by": number}
+        await set_fields(data, decision, corrected, PointChange.REPLACED, **new)
+        await _withdraw(data, decision, corrected)
 
 
-def _by_server(
-    run: Run,
-    number: int,
-    what: PointChange,
-    decision: UUID,
-    before: dict[str, Any] | None = None,
-) -> NewChange:
-    return NewChange(
-        point_id=number,
-        decision=decision,
-        what=what,
-        by=PointAuthor.SERVER,
-        run_id=run.id,
-        before=before or {},
-    )
+async def _withdraw(data: Transaction, decision: Decision, point: Point) -> None:
+    """Take back the offer of a point that lost its place before anybody decided."""
+    for one in await data.points.made_from([point.id]):
+        if one.level == PointLevel.PROJECT and one.state == PointState.OFFERED:
+            new = {"state": PointState.OUT_OF_DATE, "for_person": False}
+            await set_fields(data, decision, one, PointChange.OUT_OF_DATE, **new)

@@ -55,6 +55,8 @@ points = Table(
     Column("question", Text),
     _to_point("against", "points_against"),
     Column("against_instructions", Boolean, nullable=False),
+    # The run of the console that was told of it last.
+    Column("told_in", Uuid, ForeignKey("runs.id", name="points_told_in")),
     Column(
         "created_at",
         DateTime(timezone=True),
