@@ -30,11 +30,13 @@ from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
 from agent_xt_agents.agent import Output, RunnableAgent, first_prompt
+from agent_xt_agents.models import sees
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import given_id, in_words
 from agent_xt_agents.tools.ending import Ended
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.pictures import with_pictures
 from agent_xt_agents.turns.reporting import (
     Reporter,
     called,
@@ -103,6 +105,7 @@ async def work_turn(
             try:
                 around = await workplace.open()
                 agent = build(briefing)
+                await _show_pictures(agent, conversation, around)
                 output = await _run(agent, briefing, conversation, around, reporter)
             finally:
                 await workplace.close()
@@ -175,6 +178,14 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
         from_memory=None if memory is None else cut_text(memory),
     )
     await reporter.add(AgentStarted, started)
+
+
+async def _show_pictures(
+    agent: RunnableAgent, conversation: Conversation, around: Surroundings
+) -> None:
+    """Let the model see what an earlier turn showed it. A step holds no picture."""
+    around.pictures.sees = isinstance(agent.model, Model) and sees(agent.model)
+    conversation.messages = await with_pictures(conversation.messages, around)
 
 
 async def _run(

@@ -248,7 +248,7 @@ async def test_a_file_that_cannot_be_read_says_why(
         "half.docx": [_word("one")[:2_000]],
     }
     for reader, name, reason in (
-        (Reader(opened_here), "photo.txt", "photo.txt is a picture. An agent with a"),
+        (Reader(opened_here), "photo.txt", "photo.txt is a picture, and your model"),
         (Reader(opened_here), "old.doc", "old.doc is of a kind that is not read here."),
         (Reader(opened_here), "half.docx", "half.docx cannot be read. The file is dam"),
         (
