@@ -7,7 +7,7 @@ import { Check, Form, Input } from "../blocks/Form";
 import { changeProject } from "../live/projects";
 import { Credential } from "./Credential";
 import { useSending } from "./sending";
-import { startsAt } from "./startsAt";
+import { MOVES_WHEN, startsAt } from "./startsAt";
 
 /** Where the work of the project lies, with a way to change it. */
 export function RepositoryCard({ project }: { project: Project }) {
@@ -150,17 +150,12 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         change={setLasting}
       />
       {canMove && (
-        <>
-          <Check
-            label="A result that is taken moves the branch that threads start from"
-            checked={moves}
-            change={setMoves}
-          />
-          <p className="hint">
-            It works only while that branch is checked out nowhere, and it does nothing
-            with a remote.
-          </p>
-        </>
+        <Check
+          label="A result that is taken moves the branch that threads start from"
+          hint={MOVES_WHEN}
+          checked={moves}
+          change={setMoves}
+        />
       )}
       <Buttons>
         <Button look="main" type="submit" disabled={sending}>

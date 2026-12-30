@@ -194,32 +194,46 @@ export function FilePick({ label, hint, pick }: FilePickProps) {
 
 interface CheckProps {
   label: string;
+  /** A line below it that says what it is for. */
+  hint?: ReactNode;
   checked: boolean;
   change: (checked: boolean) => void;
   disabled?: boolean;
 }
 
 /** A box to tick, with its words beside it. */
-export function Check({ label, checked, change, disabled = false }: CheckProps) {
+export function Check({ label, hint, checked, change, disabled = false }: CheckProps) {
+  const id = useId();
   return (
-    <label className="checkrow">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(changed) => {
-          change(changed.target.checked);
-        }}
-      />
-      {label}
-    </label>
+    <>
+      <label className="checkrow">
+        <input
+          type="checkbox"
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          checked={checked}
+          disabled={disabled}
+          onChange={(changed) => {
+            change(changed.target.checked);
+          }}
+        />
+        {label}
+      </label>
+      <Hint id={id} hint={hint} ofBox />
+    </>
   );
 }
 
-function Hint({ id, hint }: { id: string; hint: ReactNode }) {
+interface HintProps {
+  id: string;
+  hint: ReactNode;
+  /** It stands below the words of a box, and not below the box. */
+  ofBox?: boolean;
+}
+
+function Hint({ id, hint, ofBox = false }: HintProps) {
   if (hint === undefined) return null;
   return (
-    <p id={`${id}-hint`} className="hint">
+    <p id={`${id}-hint`} className={ofBox ? "hint ofbox" : "hint"}>
       {hint}
     </p>
   );

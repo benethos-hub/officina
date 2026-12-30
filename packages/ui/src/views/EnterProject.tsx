@@ -7,7 +7,7 @@ import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { projectAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
-import { startsAt } from "./startsAt";
+import { MOVES_WHEN, startsAt } from "./startsAt";
 import { useSending } from "./sending";
 
 const EMPTY = {
@@ -95,17 +95,17 @@ export function EnterProject() {
         />
         <Check
           label="The system makes the repository"
+          hint={
+            fields.makes_repository
+              ? "The server gives the repository a name. A worker makes it when the first run begins."
+              : undefined
+          }
           checked={fields.makes_repository}
           change={(makes) => {
             setFields({ ...fields, makes_repository: makes });
           }}
         />
-        {fields.makes_repository ? (
-          <p className="hint">
-            The server gives the repository a name. A worker makes it when the first run
-            begins.
-          </p>
-        ) : (
+        {!fields.makes_repository && (
           <>
             <Input
               label="Repository"
@@ -144,20 +144,15 @@ export function EnterProject() {
             system makes.
           </p>
         ) : (
-          <>
-            <Check
-              label="A result that is taken moves the branch that threads start from"
-              checked={fields.moves_start}
-              disabled={!named}
-              change={(moves) => {
-                setFields({ ...fields, moves_start: moves });
-              }}
-            />
-            <p className="hint">
-              It works only while that branch is checked out nowhere, and it does nothing
-              with a remote.
-            </p>
-          </>
+          <Check
+            label="A result that is taken moves the branch that threads start from"
+            hint={MOVES_WHEN}
+            checked={fields.moves_start}
+            disabled={!named}
+            change={(moves) => {
+              setFields({ ...fields, moves_start: moves });
+            }}
+          />
         )}
         <Select
           label="The files of the project lie"
