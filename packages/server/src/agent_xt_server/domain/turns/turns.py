@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import urldefrag
@@ -26,6 +27,7 @@ from agent_xt_common.messaging.turns import (
     StartKept,
     StepsPage,
     StepStored,
+    Task,
 )
 from agent_xt_common.states import AgentState
 from agent_xt_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
@@ -94,21 +96,31 @@ class Turns:
     async def begin(self, request: BeginTurn) -> Briefing | NothingToDo:
         """Begin the next turn of an agent, when its task still needs one.
 
-        The same request gives the same turn again.
+        The same request gives the same turn again. An error that keeps the turn from
+        beginning is counted and raised. The worker asks again, and at the limit the
+        agent has failed.
         """
-        task = request.task
+        try:
+            answer, effect = await self._begin(request)
+        except Exception as error:
+            # Without the database nothing is counted, and the first error says more.
+            with suppress(Exception):
+                await self._count_not_begun(request.task, type(error).__name__)
+            raise
+        if effect is not None:
+            await pass_on(effect, request.task.run_id, self._tasks, self._live)
+        return answer
+
+    async def _begin(
+        self, request: BeginTurn
+    ) -> tuple[Briefing | NothingToDo, Effect | None]:
         async with self._database.transaction() as data:
-            run = await data.runs.lock(task.run_id)
-            agent = await data.agents.lock(task.agent_id)
-            stored = await data.tasks.one(task.id)
-            if run is None or agent is None or stored is None:
-                return NothingToDo()
-            if (stored.run_id, stored.agent_id) != (run.id, agent.id):
-                return NothingToDo()
-            if stored.ended or is_at_end(agent):
-                return NothingToDo()
+            found = await _needs_turn(data, request.task)
+            if found is None:
+                return NothingToDo(), None
+            run, agent = found
             if agent.turn_open and agent.turn_request == request.id:
-                return await self._briefing(data, run, agent)
+                return await self._briefing(data, run, agent), None
             if agent.turn_open:
                 # It belongs to a worker that is gone.
                 agent = replace(
@@ -116,7 +128,8 @@ class Turns:
                 )
             answer: Briefing | NothingToDo
             if agent.lost_turns >= MAX_LOST_TURNS:
-                effect = await _fail(data, self._catalog, run, agent)
+                why = f"{MAX_LOST_TURNS} turns in a row began and never ended."
+                effect = await _fail(data, self._catalog, run, agent, "WorkerLost", why)
                 answer = NothingToDo()
             else:
                 agent = replace(
@@ -129,8 +142,31 @@ class Turns:
                 await data.agents.change(agent)
                 effect = await set_state_of_run(data, self._catalog, run, agent)
                 answer = await self._briefing(data, run, agent)
+        return answer, effect
+
+    async def _count_not_begun(self, task: Task, error: str) -> None:
+        """Count a turn that the server could not begin like one that was lost.
+
+        At the limit the agent fails. Without that its run would wait for good, and
+        nobody would learn why.
+        """
+        async with self._database.transaction() as data:
+            found = await _needs_turn(data, task)
+            if found is None:
+                return
+            run, agent = found
+            agent = replace(agent, lost_turns=agent.lost_turns + 1)
+            if agent.lost_turns < MAX_LOST_TURNS:
+                await data.agents.change(agent)
+                return
+            if not agent.turn_open:
+                agent = replace(agent, turn=agent.turn + 1, turn_open=True)
+            why = (
+                f"The server could not begin the turn, because of an error of its own:"
+                f" {error}. The log of the server says where it happened."
+            )
+            effect = await _fail(data, self._catalog, run, agent, "TurnNotBegun", why)
         await pass_on(effect, run.id, self._tasks, self._live)
-        return answer
 
     async def give_back(self, request: GiveTurnBack) -> TurnOver:
         """End the turn of a worker that is stopped. It does not count as lost.
@@ -310,8 +346,24 @@ async def _points(
     return write_handed_up(points, min(_POINTS_SIZE, _RESULTS_SIZE // 2 // calls))
 
 
-async def _fail(data: Transaction, catalog: Catalog, run: Run, agent: Agent) -> Effect:
-    """Let an agent fail whose workers were lost again and again."""
+async def _needs_turn(data: Transaction, task: Task) -> tuple[Run, Agent] | None:
+    """Lock the run and the agent of a task, when the task still needs a turn."""
+    run = await data.runs.lock(task.run_id)
+    agent = await data.agents.lock(task.agent_id)
+    stored = await data.tasks.one(task.id)
+    if run is None or agent is None or stored is None:
+        return None
+    if (stored.run_id, stored.agent_id) != (run.id, agent.id):
+        return None
+    if stored.ended or is_at_end(agent):
+        return None
+    return run, agent
+
+
+async def _fail(
+    data: Transaction, catalog: Catalog, run: Run, agent: Agent, error: str, why: str
+) -> Effect:
+    """Let an agent fail whose turns do not begin or do not end, again and again."""
     seq = await data.events.last_number(run.id, agent.id) + 1
     failed = AgentFailed(
         id=uuid4(),
@@ -321,8 +373,8 @@ async def _fail(data: Transaction, catalog: Catalog, run: Run, agent: Agent) -> 
         seq=seq,
         time=datetime.now(UTC),
         data=AgentFailedData(
-            error="WorkerLost",
-            message=cut_text(f"{MAX_LOST_TURNS} turns in a row began and never ended."),
+            error=error,
+            message=cut_text(why),
         ),
     )
     return await store_event(data, catalog, run, agent, failed)
