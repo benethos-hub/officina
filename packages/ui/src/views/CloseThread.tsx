@@ -1,10 +1,9 @@
 import type { Project } from "../api/types";
 import { Ask } from "../blocks/Ask";
-import { Button } from "../blocks/Button";
+import { Button, HintedButton, HintedButtons } from "../blocks/Button";
 import { closeThread } from "../live/threads";
 import { movesStart, whyNothingMoves } from "./result";
 import { useSending } from "./sending";
-import "./result.css";
 
 interface Props {
   threadId: string;
@@ -30,33 +29,31 @@ export function CloseThread({ threadId, project, atWork, cancel }: Props) {
   return (
     <Ask label="Close the thread" putAway={cancel}>
       <h3>Is the result of this thread taken?</h3>
-      <div className="choices">
-        <div>
-          <Button
-            disabled={sending || atWork}
-            onClick={() => {
-              close(true);
-            }}
-          >
-            Take the result
-          </Button>
-          <p className="hint">{atWork ? NOT_YET : onTaking(project)}</p>
-        </div>
-        <div>
-          <Button
-            disabled={sending}
-            onClick={() => {
-              close(false);
-            }}
-          >
-            Give the result up
-          </Button>
-          <p className="hint">
-            The work stays on the branch of the thread. New threads do not start with it.
-            {atWork && " A run that works or waits still has its turn."}
-          </p>
-        </div>
-      </div>
+      <HintedButtons>
+        <HintedButton
+          disabled={sending || atWork}
+          onClick={() => {
+            close(true);
+          }}
+          hint={atWork ? NOT_YET : onTaking(project)}
+        >
+          Take the result
+        </HintedButton>
+        <HintedButton
+          disabled={sending}
+          onClick={() => {
+            close(false);
+          }}
+          hint={
+            <>
+              The work stays on the branch of the thread. New threads do not start with it.
+              {atWork && " A run that works or waits still has its turn."}
+            </>
+          }
+        >
+          Give the result up
+        </HintedButton>
+      </HintedButtons>
       {failed !== null && <p role="alert">{failed}</p>}
       <Button small onClick={cancel}>
         Do not close

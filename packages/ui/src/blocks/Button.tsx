@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import { Icon } from "./Icon";
@@ -20,6 +21,29 @@ export function Button({ look, small = false, type = "button", ...rest }: Props)
 /** Buttons side by side, as below a question. */
 export function Buttons({ children }: { children: ReactNode }) {
   return <div className="buttons">{children}</div>;
+}
+
+interface HintedProps extends Props {
+  /** What follows from it. A screen reader says it with the button. */
+  hint: ReactNode;
+}
+
+/** A button that says below it what follows, as where a person decides something. */
+export function HintedButton({ hint, ...rest }: HintedProps) {
+  const id = useId();
+  return (
+    <div className="hinted">
+      <Button aria-describedby={id} {...rest} />
+      <p id={id} className="hint">
+        {hint}
+      </p>
+    </div>
+  );
+}
+
+/** Such buttons side by side, where there is room. */
+export function HintedButtons({ children }: { children: ReactNode }) {
+  return <div className="hintedbuttons">{children}</div>;
 }
 
 interface IconProps extends ButtonHTMLAttributes<HTMLButtonElement> {

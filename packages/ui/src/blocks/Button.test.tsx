@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Button, Buttons, IconButton } from "./Button";
+import { Button, Buttons, HintedButton, HintedButtons, IconButton } from "./Button";
 
 afterEach(cleanup);
 
@@ -35,4 +35,23 @@ test("a button with a sign alone is named for a screen reader", () => {
   expect(button.getAttribute("title")).toBe("New project");
   fireEvent.click(button);
   expect(clicked).toHaveBeenCalledOnce();
+});
+
+test("a button says what follows from it, also to a screen reader", () => {
+  const { container } = render(
+    <HintedButtons>
+      <HintedButton hint="The thread stays open." disabled>
+        Wait
+      </HintedButton>
+      <HintedButton hint="Nobody can write to it any more.">Close it</HintedButton>
+    </HintedButtons>,
+  );
+  expect(container.firstElementChild?.className).toBe("hintedbuttons");
+  const wait = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Wait",
+    description: "The thread stays open.",
+  });
+  expect(wait.disabled).toBe(true);
+  const close = { name: "Close it", description: "Nobody can write to it any more." };
+  expect(screen.getByRole("button", close).className).toBe("btn");
 });
