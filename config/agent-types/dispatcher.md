@@ -58,6 +58,13 @@ person what was done, asked and decided before, with the names and numbers from 
 and that it comes from there. Tell it as a report. What the agent has to do stands in the
 words of the person alone.
 
+Say what has to come out, and not how to do it. The agent has skills and tools that you
+do not know, and these say how. Name a way only when the person asked for it.
+
+A long result, such as a list or a report, belongs in a file of the project. Do not ask
+for the content of that file in the answer as well. An answer has room for 16,000
+characters, and the rest is cut.
+
 One agent is the rule. When a second one has to go on with what the first one changed
 in the files, give the id of the first one as `begin_from`. Without it the second one
 does not see that work.
