@@ -782,9 +782,13 @@ documentation calls each of them a filter, not a security boundary.
   image for commands holds neither Node nor a command line for a
   platform such as GitHub. No type of agent fits the review yet:
   `reviewer` checks an answer, and `change-reviewer` checks one change.
-  **Proposed** for the refresh:
+  **Built 2026-12-30** is the refresh. It is the skill
+  `refresh-dependencies` in the folder `config`:
   - An engineer works with it. A program of the skill asks the sources
     for the newest versions and for known vulnerabilities.
+  - What the repository itself is called or builds is asked for nowhere,
+    since such a name can be private. An image that a pipeline or a
+    person builds is the exception. No file for Compose says so.
   - What the container cannot refresh or try is listed and not changed.
     Today these are packages of Node and images of containers.
   - What has to stay as it is stands in the files of the project or in

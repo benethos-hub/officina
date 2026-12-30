@@ -547,6 +547,35 @@ It showed these weak places:
 - A new run does not have the pictures of the one before it. In ten
   runs the coordinator opened each picture twice.
 
-Not seen with a real model were a Word document that a person gave, a
-picture as GIF or WebP, a model that cannot see, and a project whose
-files lie on a disk.
+Not seen with a real model were a picture as GIF or WebP, a model that
+cannot see, and a project whose files lie on a disk.
+
+### A Word document that is changed in place
+
+An agent got a program for that directly after the slice. Three runs
+tried it on 2026-12-30, with the same models as above. A person gave an
+offer that Word itself had written, with a table of contents, a
+footnote, a comment, lists and a table. The first request asked for
+another fee, for a new row in the table and for a new chapter. The
+look was to stay.
+
+| Run | What was asked | Cost | How the agent made it |
+|---|---|---|---|
+| 1 | three requests, one after another | 0.67 dollars | with code of its own |
+| 2 | the first request | 0.30 dollars | it read the document with the program and changed it with code of its own |
+| 3 | the first request | 0.20 dollars | with one call of the program that held seven changes, and one row by hand |
+
+Every document came out right, and Word opened each of them without a
+repair. A sentence that Word itself had added between two requests
+stayed in the document. The runs showed why the program was left aside:
+
+- The coordinator had written into the task how a document is to be
+  changed. It does not know the skills. A task says now what is to
+  come out, and the skill says how.
+- The program left the table of contents alone, and the task asked for
+  the entry of the new chapter. The program takes the table of contents
+  along now. In 214 documents it was compared with what Word makes, and
+  few known cases differ. Word counts the pages anew when a person
+  brings the fields of the document up to date.
+- Word can keep settings of a table at a single row. A new row did not
+  take them along, and the agent mended that by itself.

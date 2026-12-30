@@ -37,8 +37,9 @@ above it takes that in or leaves it, and the coordinator decides what stays
 for the whole project. A person sees each entry with where it came from, and
 can change or block it. A project also has skills. A skill is a folder with
 instructions for one kind of task, and an agent loads it when it needs it.
-One comes with the system. It makes a Word document from a text and changes
-one that exists.
+Two come with the system. One makes a Word document from a text and changes
+one that exists. The other brings the packages up to date that a repository
+pins.
 
 A person can give a project files, links and folders for its agents. An
 agent reads texts, PDF files, Word documents and Excel tables among them, and
