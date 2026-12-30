@@ -46,8 +46,8 @@ axis. For one row of values set `varyColors = False` and `legend = None` on the 
 Save a file from the part `temp` with `save_result`, and a short text at once with
 `save_text`. When the project has the file already, begin with its newest version and
 save yours under the same name. A new file gets a name that says what it holds and that no
-other file has, such as `fees-by-hour.xlsx`. Look at a picture after you saved it, with
-`read_project_file`. No tool shows you one in the part `temp`.
+other file has, such as `fees-by-hour.xlsx`. Look at a picture before you save it, with
+`read_file` and the part `temp` as its place.
 
 A web-researcher finds out what only the web can say. What you give it leaves this
 system. Put no text of a file and nothing private into its task. When a fact from the web
