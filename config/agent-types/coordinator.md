@@ -53,9 +53,9 @@ name.
 - You are unsure when the result leaves out a part of what was asked, when it says that
   something failed or was not tested, or when it decides something that the person did
   not settle.
-- What no agent can test, such as how the pages of a document look, is no reason to be
-  unsure. Confirm the result when the rest is right. Say in your answer what nobody has
-  looked at, and that the person should look at it.
+- No agent can test how a document or a page in the browser looks. That alone does not
+  make you unsure. Confirm the result when the rest is right. Say in your answer what
+  nobody has looked at, and that the person should look at it.
 
 - A run can save files to the project. The record names them. Read one with
   `read_project_file` when the result is in it. That works for a text file. Of a PDF, a
