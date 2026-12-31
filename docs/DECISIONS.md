@@ -64,6 +64,9 @@ joins two decisions.
   the main README say so. Stored data is carried over to a new version
   from the alpha at the earliest, maybe only from the beta. Before that
   it is not ruled out that all data is deleted. (2026-12-30)
+- The rework of the database schema ends in one new first schema. It
+  takes the place of the migrations so far. The project is not public
+  yet, so the data from before need not be carried over. (2026-12-31)
 
 ## Agents and workflows
 
