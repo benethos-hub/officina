@@ -114,7 +114,12 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     assert asked.target is None
     short = (await yard.api.get(f"/api/threads/{thread}")).json()["short"]
     assert asked.branch == f"officina/parking_{yard.project_id}/{short}_{thread}"
-    for named in (ONE, asked.branch, "The Git server says which branch"):
+    for named in (
+        ONE,
+        asked.branch,
+        "open a request to merge",
+        "origin names as its own",
+    ):
         assert named in run["task"]
     (agent,) = await family.agents()
     assert not agent.workplace.keeps_work
@@ -144,7 +149,7 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
 async def test_a_push_to_github_makes_no_request(yard: Any) -> None:
     await _change(yard, git_server="github")
     thread = await _confirmed(yard)
-    assert "A person makes the request" in (await _runs(yard, thread))[-1]["task"]
+    assert "A person opens the request" in (await _runs(yard, thread))[-1]["task"]
     await yard.end(await yard.begin_last(thread), None, PUSHED, "It is pushed.")
     result = await yard.result(thread)
     assert (result["state"], result["request_to_merge"]) == ("pushed", None)
