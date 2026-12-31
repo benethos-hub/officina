@@ -18,7 +18,6 @@ from version_sources import Release, Sources, day, lock_file, moment
 
 Part = Callable[[str], Any]
 Fits = Callable[..., dict[str, Any]]
-NOW = datetime.now(UTC)
 VERSIONS = """
 0 0.1 0.9.0 1 1.0 1.0.0 1.0.1 1.1 1.1.dev1 1.1a1 1.1a1.dev2 1.1a2 1.1b1 1.1rc1
 1.1rc1.post1 1.1.post1 1.1.post1.dev3 1.1.post2.dev0 1.1.post2 1.1+local 1.1+local.7
@@ -173,7 +172,7 @@ def projects(part: Part) -> Callable[..., list[Any]]:
 
     def read(files: Mapping[str, str]) -> list[Any]:
         there = part("repository").Files(files, lambda name: files[name].encode())
-        found = part("python_projects").python_projects(there, NOW)
+        found = part("python_projects").python_projects(there, datetime.now(UTC))
         return list(found)
 
     return read
