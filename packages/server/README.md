@@ -1092,9 +1092,11 @@ session or the token of the request. No request names one.
 - The table `project_changes` holds what a person changed in the project itself: that it
   was entered, changed, archived or taken back, its folders, links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
-  chat that was taken in, a repository that was packed and a result that somebody asked for
-  once more. It names the thing or the fields, and never a value. A change that changes
-  nothing leaves no row.
+  chat that was taken in, a repository that was packed and a result that somebody asked for.
+  It names the thing or the fields, and never a value. A change that changes nothing leaves
+  no row.
+- The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
+  confirmed result, or asked for one that nobody had confirmed, which confirms it.
 - `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
   the number of the last one of a page.
 - What the coordinator changes stands in the events of its run.

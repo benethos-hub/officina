@@ -158,8 +158,8 @@ class Results:
                     await data.threads.close(thread_id, by)
                 taker = _taker(thread, by)
                 await data.threads.ask_result(thread_id, ResultState.WAITING, by=taker)
-                again = ProjectAct.RESULT_ASKED_AGAIN
-                await data.project_steps.add(project.id, again, by, thread.title)
+                asked = ProjectAct.RESULT_ASKED_FOR
+                await data.project_steps.add(project.id, asked, by, thread.title)
                 effect = await hand_out(data, self._catalog, project.id)
             thread = known(await data.threads.one(thread_id), thread_id)
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)

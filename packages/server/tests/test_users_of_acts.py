@@ -377,5 +377,5 @@ async def test_who_asks_again_does_not_become_who_confirmed(
     # Where nobody confirmed the result, asking does.
     assert asked["result"]["confirmed_by_user"] == (bo.user if take else ada.user)
     (newest, *_) = (await bo.get(f"{at}/changes"))["steps"]
-    assert (newest["what"], newest["about"]) == ("result_asked_again", ["Count"])
+    assert (newest["what"], newest["about"]) == ("result_asked_for", ["Count"])
     assert newest["by_user"] == ada.user

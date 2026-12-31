@@ -322,8 +322,8 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     asked = await person.do(f"{path}bring-in", thread_id=thread)
     assert asked["closed_by_user"] == person.user
     assert asked["result"]["confirmed_by_user"] is None
-    again = ("result_asked_again", ["Count cars"])
-    assert await person.newest_change(yard.project) == again
+    asked_for = ("result_asked_for", ["Count cars"])
+    assert await person.newest_change(yard.project) == asked_for
 
 
 async def _ask_for_a_request(yard: Yard, database: Database) -> None:
@@ -357,8 +357,8 @@ async def _ask_for_a_request(yard: Yard, database: Database) -> None:
     result = (await person.do(f"{path}bring-in", thread_id=thread))["result"]
     assert result["state"] == "requesting"
     assert result["confirmed_by_user"] == person.user
-    again = ("result_asked_again", ["Count fees"])
-    assert await person.newest_change(yard.project) == again
+    asked_for = ("result_asked_for", ["Count fees"])
+    assert await person.newest_change(yard.project) == asked_for
     yard.project = own
 
 
