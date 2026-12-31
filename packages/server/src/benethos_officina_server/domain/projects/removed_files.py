@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 from collections.abc import Sequence
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
@@ -20,6 +18,7 @@ from benethos_officina_server.domain.projects.files import (
     UnknownFileError,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.domain.repeating import repeat
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.shared.files import RemovedFile, StoredFile
 
@@ -32,8 +31,6 @@ _NAME_ON_DISK: Final = (
     "The file lies on a disk of the workers under its old name. It can come back under"
     " that name alone."
 )
-
-_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -138,14 +135,8 @@ class RemovedFiles:
 
     async def run(self, stop: asyncio.Event, *, interval: float = 3600.0) -> None:
         """Delete what is old at the start and at intervals, until ``stop`` is set."""
-        while not stop.is_set():
-            try:
-                await self.delete_old()
-            except Exception as error:
-                _log.warning("No old file was deleted: %s", type(error).__name__)
-            with suppress(TimeoutError):
-                async with asyncio.timeout(interval):
-                    await stop.wait()
+        failure = "No old file was deleted"
+        await repeat(self.delete_old, stop, interval=interval, failure=failure)
 
 
 async def _kept(data: Transaction, project_id: UUID, removal: UUID) -> RemovedFile:

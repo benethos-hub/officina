@@ -41,6 +41,7 @@ from benethos_officina_server.web.answers import (
 )
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import refuse_files
 
 _CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown thread"}}
@@ -131,9 +132,13 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         It also waits when the line is held, unless the line goes on with it. The
         console always goes on, and it takes no type.
         """
-        with refuse_with_reason(), refuse_unknown_type():
+        with refuse_with_reason(), refuse_unknown_type(), refuse_files():
             run_id = await threads.enter(
-                thread_id, new.task, new.type, go_on=new.let_line_go_on
+                thread_id,
+                new.task,
+                new.type,
+                go_on=new.let_line_go_on,
+                files=new.attachments,
             )
         return run_sent(await reader.run(run_id))
 

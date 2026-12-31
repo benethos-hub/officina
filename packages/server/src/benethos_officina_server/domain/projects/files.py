@@ -44,6 +44,7 @@ from benethos_officina_server.domain.projects.file_lists import (
     choose,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.shared.files import NewFile, StoredFile
 from benethos_officina_server.shared.records import Project
@@ -51,8 +52,6 @@ from benethos_officina_server.shared.records import Project
 # The layers above take this from here and not from the data.
 __all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]
 
-# In bytes, over all versions of all files of a project.
-_MOST_OF_PROJECT: Final = 1_000_000_000
 # How many files a worker is told of. The answer has to fit into one message.
 _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
@@ -418,10 +417,10 @@ def _refuse_disk(project: Project) -> None:
 
 
 async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
-    if await data.files.size_of_all(new.project_id) + new.size > _MOST_OF_PROJECT:
+    if await data.files.size_of_all(new.project_id) + new.size > MOST_IN_ONE_PLACE:
         raise FileRefusedError(
             f"The files of the project would have more than"
-            f" {_MOST_OF_PROJECT // 1_000_000} megabytes with this one. Removed files"
+            f" {MOST_IN_ONE_PLACE // 1_000_000} megabytes with this one. Removed files"
             " count as long as they are kept. A person makes room by deleting them for"
             " good, in the list of the removed files."
         )

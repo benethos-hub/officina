@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterable
 from typing import Final
 
 from benethos_officina_common.descriptions.agent_types import Tool
-from benethos_officina_common.messaging.files import FileSide, kind_of
+from benethos_officina_common.messaging.files import FileSide, file_in_words
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.tools.surroundings import FileInList, Listed
 
@@ -88,15 +88,7 @@ def _about_files(briefing: Briefing, listed: Listed) -> str:
 
 
 def _file(file: FileInList) -> str:
-    return f"{file.name} ({kind_of(file.name)}, {_size(file.size)})"
-
-
-def _size(size: int) -> str:
-    if size < 1_000:
-        return f"{size} bytes"
-    if size < 1_000_000:
-        return f"{size / 1_000:.0f} kB"
-    return f"{size / 1_000_000:.1f} MB"
+    return file_in_words(file.name, file.size)
 
 
 def _how(what: Collection[str], tools: Collection[Tool]) -> str:

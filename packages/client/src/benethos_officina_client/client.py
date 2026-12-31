@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Literal
 from urllib.parse import quote
 from uuid import UUID
@@ -284,14 +284,20 @@ class Client(
         type: str | None = None,
         *,
         let_line_go_on: bool = False,
+        attachments: Sequence[UUID] = (),
     ) -> Run:
         """Enter a run at the end of the line of a thread.
 
         It waits when another one works. It also waits when the line is held,
-        unless the line goes on with it.
+        unless the line goes on with it. ``attachments`` are ids that ``send_file``
+        returned.
         """
         body = body_of(
-            NewRunOfThread, task=task, type=type, let_line_go_on=let_line_go_on
+            NewRunOfThread,
+            task=task,
+            type=type,
+            let_line_go_on=let_line_go_on,
+            attachments=tuple(attachments),
         )
         answer = await self._ask("POST", f"/api/threads/{thread_id}/runs", body)
         return Run.model_validate_json(answer)
@@ -370,14 +376,18 @@ class Client(
             await self._ask("GET", "/api/waiting/lines", None, **query)
         )
 
-    async def answer_agent(self, agent_id: UUID, answer: str) -> None:
+    async def answer_agent(
+        self, agent_id: UUID, answer: str, attachments: Sequence[UUID] = ()
+    ) -> None:
         """Answer the question of the first agent of a run."""
-        body = body_of(Answer, answer=answer)
+        body = body_of(Answer, answer=answer, attachments=tuple(attachments))
         await self._ask("POST", f"/api/agents/{agent_id}/answer", body)
 
-    async def write_to_agent(self, agent_id: UUID, text: str) -> None:
+    async def write_to_agent(
+        self, agent_id: UUID, text: str, attachments: Sequence[UUID] = ()
+    ) -> None:
         """Give an agent a message that it takes before its next request."""
-        body = body_of(NewMessage, text=text)
+        body = body_of(NewMessage, text=text, attachments=tuple(attachments))
         await self._ask("POST", f"/api/agents/{agent_id}/messages", body)
 
     async def fold_console(self, project_id: UUID, keep: str | None = None) -> Run:

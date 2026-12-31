@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.projects import (
     UnknownProjectError,
     add_project,
 )
+from benethos_officina_server.domain.runs.given_files import move_to_project
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.shared.chats import Chat
 from benethos_officina_server.shared.records import Thread
@@ -49,11 +50,16 @@ async def hold_project(data: Transaction, to: UUID | ProjectForChat) -> UUID:
 async def move_chat(data: Transaction, chat: Chat, project_id: UUID) -> Thread:
     """Make a thread of a chat. Both the chat and the project are held.
 
-    Raise ``ChatAtWorkError`` while a run of the chat works or waits.
+    Raise ``ChatAtWorkError`` while a run of the chat works or waits, and
+    ``TextFilesError`` when the project cannot take its files.
     """
     line = await data.runs.of_thread(chat.id)
     if any(run.state not in ENDS for run in line):
         raise ChatAtWorkError(str(chat.id))
     short = await free_short_form(data, project_id, chat.title)
+    project = await data.projects.one(project_id)
+    if project is None:
+        raise UnknownProjectError(str(project_id))
+    await move_to_project(data, chat.id, project)
     await data.chats.move(chat.id, project_id, short, after_run=len(line))
     return known(await data.threads.one(chat.id), chat.id)

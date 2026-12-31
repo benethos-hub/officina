@@ -13,7 +13,8 @@ from uuid import UUID
 from benethos_officina_common.states import AgentState, NoticeReason, RunState
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.ending import return_what_waits
-from benethos_officina_server.shared.records import Notice, Run
+from benethos_officina_server.shared.notices import Notice
+from benethos_officina_server.shared.records import Run
 
 _OF_A_HELD_LINE = frozenset({NoticeReason.FAILED, NoticeReason.STOPPED})
 

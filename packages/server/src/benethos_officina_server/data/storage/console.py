@@ -25,7 +25,10 @@ from benethos_officina_server.data.storage.tables import (
     runs,
     threads,
 )
-from benethos_officina_server.shared.records import NewNotice, Notice
+from benethos_officina_server.shared.notices import (
+    NewNotice,
+    Notice,
+)
 
 
 class NoticeTable:

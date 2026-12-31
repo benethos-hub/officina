@@ -18,6 +18,8 @@ from benethos_officina_common.messaging.links import ProjectLinks
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.texts import BoundedText, FileName, FolderNames, Name
 
+# So many files go along with one text of a person.
+MAX_FILES_OF_TEXT: Final = 10
 # In bytes.
 MAX_FILE: Final = 20_000_000
 # NATS carries messages of up to 1 MiB. A part travels as base64, which is a third
@@ -84,6 +86,19 @@ _KINDS: Final = dict.fromkeys(_PLAIN, "text/plain") | {
 def kind_of(name: str) -> str:
     """Return the kind of a file, which its ending says. Nobody looked inside."""
     return _KINDS.get(_ending_of(name), "application/octet-stream")
+
+
+def file_in_words(name: str, size: int) -> str:
+    """Return the name of a file with its kind and its size, for a model."""
+    return f"{name} ({kind_of(name)}, {_size_in_words(size)})"
+
+
+def _size_in_words(size: int) -> str:
+    if size < 1_000:
+        return f"{size} bytes"
+    if size < 1_000_000:
+        return f"{size / 1_000:.0f} kB"
+    return f"{size / 1_000_000:.1f} MB"
 
 
 # These know more endings than the kinds. A person gives files that nothing here reads.

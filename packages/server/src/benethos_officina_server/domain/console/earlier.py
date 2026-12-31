@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import ReadRun
@@ -21,8 +22,17 @@ from benethos_officina_common.texts import Text
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.briefing import write_notice
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
+from benethos_officina_server.domain.runs.given_files import (
+    files_by_place,
+    with_files,
+)
 from benethos_officina_server.domain.texts import CUT
-from benethos_officina_server.shared.records import Notice, Run
+from benethos_officina_server.shared.notices import (
+    Notice,
+)
+from benethos_officina_server.shared.records import (
+    Run,
+)
 
 # The characters of one part. With the words around it, it fits into one answer.
 PART = 15_000
@@ -44,6 +54,8 @@ async def read_run(
         )
     line = await data.runs.of_thread(reader.thread_id)
     run = next(one for one in line if one.place == request.run)
+    given = files_by_place(await data.given_files.of_thread(reader.thread_id))
+    run = replace(run, task=with_files(run.task, given.get(request.run, ())))
     if in_console:
         notices = await data.notices.of_run(run.id)
         text = write_run(run, notices, await _events(data, run))
