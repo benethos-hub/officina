@@ -42,11 +42,14 @@ _ANSWERS: Final[TypeAdapter[Answer]] = TypeAdapter(Answer)
 BY_COMMAND: Final = (
     "An agent with a workplace can fetch the file and work on it with a command."
 )
-# What an agent is told, after the name of the file.
+# For a file that lies where an agent works.
+BY_COMMAND_THERE: Final = "An agent that runs commands can work on it with one."
+# What an agent is told, after the name of the file. In place of ``{else}`` stands what
+# else can be done.
 SENTENCES: Final[dict[Reason, str]] = {
     "unknown": (
         "is of a kind that is not read here. These are read: text in UTF-8, PDF, Word"
-        f" (.docx) and Excel (.xlsx). An older .doc or .xls is not. {BY_COMMAND}"
+        " (.docx) and Excel (.xlsx). An older .doc or .xls is not. {else}"
     ),
     "broken": "cannot be read. The file is damaged.",
     "password": "has a password. Ask for a copy without one.",
@@ -54,7 +57,7 @@ SENTENCES: Final[dict[Reason, str]] = {
         "holds no text. Its pages are pictures, such as those of a scanner. Ask for the"
         " text or for a document that has one."
     ),
-    "too_large": f"is too large to be read here. {BY_COMMAND}",
+    "too_large": "is too large to be read here. {else}",
     "library": "cannot be read here. This worker lacks what opens such a file.",
 }
 

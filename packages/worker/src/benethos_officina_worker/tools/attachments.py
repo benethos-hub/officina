@@ -114,6 +114,13 @@ def _how(what: Collection[str], tools: Collection[Tool]) -> str:
             "Read the page behind a link with read_page and its name in place of the"
             " address."
         )
+        by = " or ".join(one for one in ("list_folder", "read_file") if one in tools)
+        if by:
+            ways.append(
+                "When a link leads to a Git repository that is open to everybody, look"
+                f" into its source code with {by} and the name of the link as the"
+                " place. Take over ideas from there and copy no code."
+            )
     if "folders" in what:
         by = " or ".join(one for one in ("list_folder", "read_file") if one in tools)
         ways.append(

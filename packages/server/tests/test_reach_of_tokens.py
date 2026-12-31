@@ -20,6 +20,8 @@ PASSWORD = "a password of my own"
 
 REACHED = """
 POST /api/agents/{agent_id}/answer
+DELETE /api/agents/{agent_id}/compaction
+POST /api/agents/{agent_id}/compaction
 POST /api/agents/{agent_id}/messages
 POST /api/agents/{agent_id}/verdict
 GET /api/chats
@@ -45,6 +47,7 @@ GET /api/projects/{project_id}
 PATCH /api/projects/{project_id}
 POST /api/projects/{project_id}/archive
 GET /api/projects/{project_id}/attachments
+POST /api/projects/{project_id}/console/fold
 DELETE /api/projects/{project_id}/credential
 PUT /api/projects/{project_id}/credential
 GET /api/projects/{project_id}/download

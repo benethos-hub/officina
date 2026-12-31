@@ -509,6 +509,9 @@ differently.
    2026-12-30. A change is a new version. A file that is removed is
    gone, so a way to bring one back would belong to it.
 2. Whether a model gets the pages of a scan as pictures.
+3. Whether an agent can search through the source code behind a link.
+   It lists the folders there and reads the files. No command sees
+   them, so it finds a word only by reading.
 
 ## 14. What the build showed
 

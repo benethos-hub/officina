@@ -265,6 +265,30 @@ The line of a console counts too, also when it is held since too many runs began
 notices. A line that is held with no run behind it is in no list, since it holds nobody
 up.
 
+## A long history of an agent
+
+A worker compacts the history of an agent when it has become long. The README of the
+worker package says how. A person can ask for it earlier:
+
+- `POST /api/agents/{agent_id}/compaction` asks the agent. The field `keep` says in at
+  most 1,000 characters what the summary has to hold. It can be left out.
+- `DELETE /api/agents/{agent_id}/compaction` takes that back.
+- The agent does it before its next request to its model. The wish wakes no agent that
+  waits. A second wish takes the place of the first.
+- The server refuses it with the status 409 for an agent at its end, for a run that folds
+  the talk of a console, and for an agent that did nothing since its beginning or since
+  its history was compacted. It refuses to take a wish back that the agent has begun with.
+- An agent carries the wish as `compaction_wish`. Its field `begun` says whether the agent
+  is at it. `compacts_at` is the size of the context at which it compacts by itself.
+- When the agent ends before, the event `compaction_not_done` says so.
+
+The coordinator folds the summaries of a console by itself when they have become long.
+`POST /api/projects/{project_id}/console/fold` has it done now, also when they are short.
+It takes the same field `keep` and answers with the run that folds. That run carries
+`entered_by` as `person` and the field `keep`. The server refuses it with the status 409
+while a run of the console works or waits, for a project in the archive, and when no run
+is left that was not folded. A line that a failed run holds goes on with it.
+
 ## The points of the memory
 
 | Path | What it returns |

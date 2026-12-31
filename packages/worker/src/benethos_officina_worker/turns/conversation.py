@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from uuid import UUID
 
 from pydantic_ai.messages import (
+    InstructionBaselinePart,
+    InstructionDeltaPart,
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
+    ModelRequestPart,
     ModelResponse,
     ThinkingPart,
     ToolCallPart,
@@ -80,6 +83,22 @@ class Conversation:
         self._goes_on()
         self.messages.append(message)
         self._numbers.append(self._last_step)
+
+    async def add_answer(
+        self, answer: ModelResponse, told: Sequence[ModelRequestPart] = ()
+    ) -> None:
+        """Store an answer, and with it which instructions its request was sent with.
+
+        The library notes that in the request when it sends it, so it is not stored yet.
+        """
+        known = [part for one in self._requests_at_the_end() for part in one.parts]
+        new = [part for part in told if part not in known]
+        before = [ModelRequest(parts=new)] if new else []
+        answer, data = _to_store(answer, before)
+        await self._add_step("message", data)
+        self._goes_on()
+        self.messages += [*before, answer]
+        self._numbers += [self._last_step] * (len(before) + 1)
 
     async def add_beside(self, message: ModelMessage, meets: UUID | None) -> None:
         """Store a message of a compaction. The history stays as it is."""
@@ -259,14 +278,31 @@ class Conversation:
         return requests
 
 
-def _to_store(message: ModelMessage) -> tuple[ModelMessage, bytes]:
-    """Return a message as the history keeps it, and as a step does."""
-    data = ModelMessagesTypeAdapter.dump_json([without_pictures(message)])
+def instructions_noted_in(messages: Sequence[ModelMessage]) -> list[ModelRequestPart]:
+    """Return what the newest request of a history notes on its instructions."""
+    for message in reversed(messages):
+        if isinstance(message, ModelRequest):
+            kinds = InstructionBaselinePart | InstructionDeltaPart
+            return [part for part in message.parts if isinstance(part, kinds)]
+    return []
+
+
+def _to_store[Message: ModelMessage](
+    message: Message, before: Sequence[ModelRequest] = ()
+) -> tuple[Message, bytes]:
+    """Return a message as the history keeps it, and as a step does.
+
+    ``before`` stands in the same step.
+    """
+    data = ModelMessagesTypeAdapter.dump_json([*before, without_pictures(message)])
     if len(data) > MAX_STEP and isinstance(message, ModelResponse):
         # The thinking helps with the next request, and it works without it.
         _log.warning("An answer of %s bytes is stored without thinking.", len(data))
-        message = _without_thinking(message)
-        data = ModelMessagesTypeAdapter.dump_json([message])
+        message = replace(
+            message,
+            parts=[one for one in message.parts if not isinstance(one, ThinkingPart)],
+        )
+        data = ModelMessagesTypeAdapter.dump_json([*before, message])
     _refuse_large(data)
     return message, data
 
@@ -276,11 +312,6 @@ def _refuse_large(data: bytes) -> None:
         raise StepTooLargeError(
             f"A message has {len(data)} bytes. The server stores {MAX_STEP}."
         )
-
-
-def _without_thinking(response: ModelResponse) -> ModelResponse:
-    parts = [one for one in response.parts if not isinstance(one, ThinkingPart)]
-    return replace(response, parts=parts)
 
 
 def _prompts(messages: Messages) -> list[UserPromptPart]:

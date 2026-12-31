@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from pydantic_ai import Agent, DeferredToolRequests, ToolOutput
 from pydantic_ai.models import Model
@@ -60,15 +61,30 @@ def build_agent(
         by_kind = tool is mark_point and briefing.point_kinds
         prepare = take_kinds(briefing.point_kinds) if by_kind else None
         tools.add_function(tool, sequential=one_by_one, prepare=prepare)
-    return Agent(
+    agent: RunnableAgent = Agent(
         model,
         name=briefing.type.name,
         deps_type=Surroundings,
         output_type=_ends(briefing),
-        instructions=_instructions(briefing, work_counts=work_counts),
+        instructions=_of_the_type(briefing),
         model_settings=_settings(briefing, model),
         toolsets=[Noted(Struck(tools))],
     )
+    # A change of these between two turns is told behind the history, and the first text
+    # stays in front. Else the thinking of the agent so far and the cache would be lost.
+    if everywhere := "\n\n".join(_for_all_projects(briefing)):
+        agent.instructions(name="all_projects", on_change="append")(_says(everywhere))
+    if briefing.instructions is not None:
+        project = f"This holds in the whole project:\n\n{briefing.instructions}"
+        agent.instructions(name="project", on_change="append")(_says(project))
+    work = _about_the_work(briefing, work_counts=work_counts)
+    if work:
+        agent.instructions(name="work", on_change="append")(_says(work))
+    return agent
+
+
+def _says(text: str) -> Callable[[], str]:
+    return lambda: text
 
 
 def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
@@ -409,16 +425,20 @@ def _about_choices(briefing: Briefing) -> list[str]:
     return parts
 
 
-def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
+def _of_the_type(briefing: Briefing) -> str:
+    """Return what the files of the configuration say to an agent of this type."""
     system = () if briefing.system is None else (briefing.system,)
     parts = [*system, briefing.type.instructions]
     # The task of a run that folds the conversation says what it does with the memory.
     folds = briefing.console is not None and briefing.console.folds
     if briefing.memory is not None and not folds:
         parts.append(briefing.memory)
-    parts += _for_all_projects(briefing)
-    if briefing.instructions is not None:
-        parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
+    return "\n\n".join(parts)
+
+
+def _about_the_work(briefing: Briefing, *, work_counts: bool) -> str:
+    """Return what holds for the run, the thread and the workplace of an agent."""
+    parts: list[str] = []
     if briefing.console is not None:
         parts += _for_console(briefing.console)
     if briefing.talk is not None:

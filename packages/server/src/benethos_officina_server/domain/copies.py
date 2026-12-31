@@ -137,9 +137,9 @@ class NoWorkplaceAboveError(Exception):
 def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
-    It works with a remote only when the project has one. Without a repository and
-    without folders there is nothing to read for an agent that has no workplace. A run
-    without a project has no files of a project either.
+    It works with a remote only when the project has one. Without a repository, folders
+    and links there is nothing to read for an agent that has no workplace. Behind a link
+    can be source code. A run without a project has no files of a project either.
     """
     if project is None:
         kind = _without(kind, PROJECT_FILE_TOOLS)
@@ -147,7 +147,9 @@ def fitted(kind: AgentType, project: Project | None) -> AgentType:
         kind = kind.model_copy(update={"remote": False})
     if has_repository(project) or kind.workplace != "none":
         return kind
-    if project is not None and project.folders:
+    if project is not None and (
+        project.folders or (project.links and "read_page" in kind.tools)
+    ):
         return _without(kind, CHANGING_TOOLS)
     return _without(kind, FILE_TOOLS)
 

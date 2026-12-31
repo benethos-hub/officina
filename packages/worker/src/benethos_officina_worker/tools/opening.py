@@ -2,20 +2,31 @@
 
 from __future__ import annotations
 
+from typing import Final
+
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import BinaryImage
 
 from benethos_officina_worker.reading.program.answers import Document, Picture, Refused
-from benethos_officina_worker.reading.reader import SENTENCES
+from benethos_officina_worker.reading.reader import BY_COMMAND, SENTENCES
 from benethos_officina_worker.shared.containers import ContainerError
 from benethos_officina_worker.tools.pictures import Origin, picture_of
 from benethos_officina_worker.tools.surroundings import Surroundings
 
+_WHAT_IT_IS: Final = {
+    "pdf": "a PDF",
+    "word": "a Word document",
+    "excel": "an Excel table",
+}
+
 
 async def opened(
-    around: Surroundings, name: str, content: bytes
+    around: Surroundings, name: str, content: bytes, by_command: str = BY_COMMAND
 ) -> tuple[Picture | Document, bytes]:
-    """Have a file opened that is no text, or raise ``ToolFailed`` with the reason."""
+    """Have a file opened that is no text, or raise ``ToolFailed`` with the reason.
+
+    ``by_command`` says what a command could do with a file that is not opened.
+    """
     if around.reader is None:
         raise ToolFailed(
             f"{name} is no text in UTF-8, and this worker cannot open other files."
@@ -25,7 +36,8 @@ async def opened(
     except ContainerError as error:
         raise ToolFailed(f"{name} could not be opened. {error}") from None
     if isinstance(answer, Refused):
-        raise ToolFailed(f"{name} {SENTENCES[answer.reason]}")
+        why = SENTENCES[answer.reason].replace("{else}", by_command)
+        raise ToolFailed(f"{name} {why}")
     return answer, data
 
 
@@ -48,6 +60,14 @@ def shown(
     """
     around.pictures.take(origin.file)
     return [_about(picture, origin), picture_of(origin, picture.kind, data)]
+
+
+def about_document(document: Document, by_command: str = BY_COMMAND) -> str:
+    """Say what kind of document a text comes from, and whether that is all of it."""
+    about = f"This is the text of {_WHAT_IT_IS[document.kind]}, without its layout."
+    if document.cut:
+        about += f" The document is longer than this text. {by_command}"
+    return about
 
 
 def _about(picture: Picture, origin: Origin) -> str:

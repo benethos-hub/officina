@@ -374,7 +374,7 @@ test("a person asks an agent to compact its history and says what to keep", asyn
   expect(card().queryByRole("form")).toBeNull();
 
   // The agent says that the wish waits. It can be taken back until the agent begins.
-  const wish = { keep: "Keep the prices.", time: "2026-01-02T03:04:05Z" };
+  const wish = { keep: "Keep the prices.", time: "2026-01-02T03:04:05Z", begun: false };
   follow(anAgent("a", null, { ...SIZES, compaction_wish: wish }));
   const waits = within(card().getByRole("status"));
   expect(waits.getByText(/You asked for a compaction/).textContent).toContain(

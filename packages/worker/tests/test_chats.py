@@ -127,11 +127,12 @@ class _Partner:
     async def _report(self, event: Event) -> None:
         self.events.append(event)
 
-    async def turn(self, folder: Path, number: int = 1) -> None:
+    async def turn(self, folder: Path, number: int = 1, **given: Any) -> None:
         briefing = _briefing(
             turn=number,
             went_on="worker_lost" if number > 1 else None,
             last_step=len(self.steps),
+            **given,
         )
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self.answer)),
@@ -186,11 +187,10 @@ async def test_an_agent_of_a_chat_puts_a_question_into_its_answer(
 
 
 async def test_an_agent_hears_that_a_talk_is_longer(tmp_path: Path) -> None:
-    briefing = _briefing(talk=TALK.model_copy(update={"begins_later": True}))
+    (tmp_path / "a.txt").write_text("words")
     partner = _Partner()
-    agent = build_agent(briefing, FunctionModel(partner.answer))
-    told = str(agent._instructions)
-    assert "You see its newest part." in told
+    await partner.turn(tmp_path, talk=TALK.model_copy(update={"begins_later": True}))
+    assert "You see its newest part." in partner.told
 
 
 def test_a_summary_comes_before_the_texts() -> None:

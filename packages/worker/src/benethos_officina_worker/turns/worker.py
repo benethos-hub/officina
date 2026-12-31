@@ -33,6 +33,7 @@ from benethos_officina_worker.connection.tasks import TakenTask
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Start
+from benethos_officina_worker.copies.sources import Sources
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.contents import Contents
@@ -51,6 +52,7 @@ from benethos_officina_worker.turns.remote import SignIns, remote_for
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.signs import Signs, Watched
 from benethos_officina_worker.turns.skills import skills_for
+from benethos_officina_worker.turns.sources import SourcesOfAgent
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.web import WebOfAgent
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
@@ -106,6 +108,7 @@ class Worker:
             self._reader = Reader(copies.containers)
         self._disk = disk
         self._folders = folders
+        self._sources = Sources(copies.folder, copies.containers)
         self._task_wait = task_wait
         self._sign_interval = sign_interval
         self._presence = Presence(
@@ -242,6 +245,16 @@ class Worker:
         with suppress(ServerConnectionError):
             await taken.confirm()
 
+    def _folders_for(
+        self, briefing: Briefing, attachments: AttachmentsOfAgent
+    ) -> Folders | None:
+        """Return the folders that an agent reads, with the source code behind links."""
+        if briefing.project_id is None:
+            return None
+        sources = SourcesOfAgent(self._sources, briefing.project_id, attachments.links)
+        find_source = sources.of if attachments.has_links else None
+        return Folders(self._folders, attachments.folders, find_source)
+
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
         async def store(step: Step, takes: Messages, meets: UUID | None) -> StepStored:
             return await self._connection.add_step(
@@ -332,9 +345,7 @@ class Worker:
             sign_ins,
             remote,
             files_for(briefing, self._connection, task.agent_id, self._disk),
-            Folders(self._folders, attachments.folders)
-            if briefing.project_id
-            else None,
+            self._folders_for(briefing, attachments),
             skills_for(
                 briefing,
                 self._connection,

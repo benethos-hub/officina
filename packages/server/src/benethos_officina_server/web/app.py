@@ -13,6 +13,7 @@ from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
 from benethos_officina_common.stored_events import Event
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.stories import PointStories
@@ -31,6 +32,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.web.actions import add_action_routes
@@ -43,6 +45,7 @@ from benethos_officina_server.web.answers import (
 )
 from benethos_officina_server.web.chats import add_chat_routes
 from benethos_officina_server.web.clearing import add_clearing_routes
+from benethos_officina_server.web.console import add_console_routes
 from benethos_officina_server.web.credentials import add_credential_routes
 from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
@@ -84,6 +87,8 @@ def create_app(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    wishes: Wishes,
+    console: ConsoleByPerson,
     points: PointStories,
     point_questions: PointQuestions,
     memory: MemoryByPerson,
@@ -182,6 +187,7 @@ def create_app(
     add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
+    add_console_routes(app, reader, console)
     add_chat_routes(app, reader, chats)
     add_list_routes(app, lists)
     add_note_routes(app, points, memory)
@@ -190,7 +196,7 @@ def create_app(
     add_clearing_routes(app, points, memory)
     add_skill_routes(app, skills)
     add_system_routes(app, system)
-    add_action_routes(app, reader, runs, messages, verdicts)
+    add_action_routes(app, reader, runs, messages, verdicts, wishes)
     add_live_routes(app, reader, live)
     return app
 
@@ -212,6 +218,8 @@ def describe() -> dict[str, Any]:
         cast(Runs, None),
         cast(Messages, None),
         cast(Verdicts, None),
+        cast(Wishes, None),
+        cast(ConsoleByPerson, None),
         cast(PointStories, None),
         cast(PointQuestions, None),
         cast(MemoryByPerson, None),

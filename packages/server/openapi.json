@@ -3630,6 +3630,63 @@
         }
       }
     },
+    "/api/projects/{project_id}/console/fold": {
+      "post": {
+        "summary": "Fold Conversation",
+        "description": "Enter a run that sums up the conversation of the console between two runs.\n\nIt does so also when the summaries of the runs are short.",
+        "operationId": "fold_conversation_api_projects__project_id__console_fold_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCompaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "A run works or waits, or nothing is left to sum up"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chats": {
       "get": {
         "summary": "Page Chats",
@@ -5558,6 +5615,94 @@
           },
           "409": {
             "description": "No such command waits for a person"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/{agent_id}/compaction": {
+      "post": {
+        "summary": "Compact History",
+        "description": "Ask an agent to compact its history before its next request.\n\nA second wish takes the place of the first. It wakes no agent that waits.",
+        "operationId": "compact_history_api_agents__agent_id__compaction_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCompaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "There is nothing to compact"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take Compaction Back",
+        "description": "Take a wish back that the agent has not begun with.",
+        "operationId": "take_compaction_back_api_agents__agent_id__compaction_delete",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "No wish waits, or the agent has begun with it"
           },
           "422": {
             "description": "Validation Error",
@@ -7957,12 +8102,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Time"
+          },
+          "begun": {
+            "type": "boolean",
+            "title": "Begun"
           }
         },
         "type": "object",
         "required": [
           "keep",
-          "time"
+          "time",
+          "begun"
         ],
         "title": "CompactionWish",
         "description": "A person asked an agent to compact its history."
@@ -9446,6 +9596,27 @@
         ],
         "title": "NewApp",
         "description": "What an app needs to show codes. No other answer holds it."
+      },
+      "NewCompaction": {
+        "properties": {
+          "keep": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewCompaction",
+        "description": "A person asks an agent to compact its history."
       },
       "NewCredential": {
         "properties": {
@@ -13177,6 +13348,17 @@
             ],
             "title": "Conversation"
           },
+          "keep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep"
+          },
           "messages_not_taken": {
             "items": {
               "type": "string"
@@ -13223,6 +13405,7 @@
           "summary",
           "folds_to",
           "conversation",
+          "keep",
           "messages_not_taken",
           "notices",
           "files"

@@ -132,7 +132,10 @@ def _not_opened(context: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     ("change", "reason"),
     [
         (_broken, "cannot be read. The file is damaged."),
-        (_too_large, "has more than 0 megabytes. No larger picture is shown."),
+        (
+            _too_large,
+            "has more than 0 megabytes. No larger picture or document is opened.",
+        ),
         (_not_seen, "is a picture, and your model takes none."),
         (_not_opened, "is no text in UTF-8, and this worker cannot open other files."),
     ],

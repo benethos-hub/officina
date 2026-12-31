@@ -74,7 +74,7 @@ export type RunOfThread = Omit<Schemas["RunOfThread"], New | "files" | "notices"
     files?: ProjectFile[];
     notices: Notice[];
   };
-type New = "summary" | "folds_to" | "conversation" | "purpose";
+type New = "summary" | "folds_to" | "conversation" | "keep" | "purpose";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */

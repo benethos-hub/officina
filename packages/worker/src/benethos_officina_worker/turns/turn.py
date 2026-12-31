@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import replace
 
 from pydantic_ai import (
     Agent,
@@ -64,7 +65,10 @@ from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.compacting import Compacting
-from benethos_officina_worker.turns.conversation import Conversation
+from benethos_officina_worker.turns.conversation import (
+    Conversation,
+    instructions_noted_in,
+)
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures
 from benethos_officina_worker.turns.reporting import (
@@ -261,7 +265,9 @@ async def _go_on(
     usage: RunUsage,
 ) -> Output | None:
     """Let an agent go on. Return ``None`` when its history begins anew."""
-    before = list(conversation.messages)
+    # The run of the library changes the parts of the last request, and a part that
+    # is in the history here counts as stored.
+    before = [_copied(one) for one in conversation.messages]
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)
     async with agent.iter(
@@ -292,7 +298,8 @@ async def _go_on(
                         return None
                     raise
                 if Agent.is_call_tools_node(node):
-                    await conversation.add(node.model_response)
+                    told = instructions_noted_in(run.all_messages())
+                    await conversation.add_answer(node.model_response, told)
                     surroundings.tree.step = conversation.last_response
                     answered = responded(
                         node.model_response, compacting.window, compacting.next_size
@@ -375,6 +382,12 @@ async def _store_last_request(
     """Store what the last message holds when it is a request and not stored yet."""
     if messages and isinstance(messages[-1], ModelRequest):
         await conversation.add_request(messages[-1])
+
+
+def _copied(message: ModelMessage) -> ModelMessage:
+    if isinstance(message, ModelRequest):
+        return replace(message, parts=list(message.parts))
+    return message
 
 
 def _is_result(step: object) -> bool:

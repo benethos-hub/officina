@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from benethos_officina_common.messaging.events import Number
+from benethos_officina_common.messaging.events import MAX_KEEP, Number
 from benethos_officina_common.messaging.signs import Phase
 from benethos_officina_common.projects import ProjectFile
 from benethos_officina_common.results import ResultOfThread
@@ -112,6 +112,15 @@ class NewMessage(BaseModel):
     text: Annotated[GivenText, Field(max_length=MAX_MESSAGE)]
 
 
+class NewCompaction(BaseModel):
+    """A person asks an agent to compact its history."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # What the summary has to keep, in the words of the person.
+    keep: Annotated[GivenText, Field(max_length=MAX_KEEP)] | None = None
+
+
 class Run(BaseModel):
     id: UUID
     task: str
@@ -178,6 +187,8 @@ class RunOfThread(Run):
     # conversation, and what it wrote. Other runs have neither.
     folds_to: int | None
     conversation: str | None
+    # What a person asked that summary to keep.
+    keep: str | None
     # What persons wrote to its agents too late. No model has read it.
     messages_not_taken: list[str]
     # What the server told a run of the console. Other runs have none.
@@ -324,6 +335,8 @@ class CompactionWish(BaseModel):
     # What the summary has to keep, in the words of the person.
     keep: str | None
     time: datetime
+    # The agent is at it. Nobody takes the wish back then.
+    begun: bool
 
 
 class Agent(BaseModel):
