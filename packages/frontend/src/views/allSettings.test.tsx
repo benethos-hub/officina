@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { KeptSettings, ProjectDefaults, SettingsForAll } from "../api/types";
 import { App } from "../App";
 import { FakeServer, join, settle } from "../live/fakeServer";
+import { UserContext } from "../live/session";
 import { ALL_SETTINGS, pageOf } from "./address";
 
 let server: FakeServer;
@@ -236,4 +237,36 @@ test("values that the server refuses stay in their form", async () => {
   expect(values.getByRole("alert").textContent).toBe("No worker has this model.");
   await press(values, "Cancel");
   expect(values.getByText("up to 3 threads")).toBeTruthy();
+});
+
+test("a user who is no administrator reads the settings and changes none", async () => {
+  give();
+  window.location.hash = ALL_SETTINGS;
+  render(
+    <UserContext value={{ id: "u2", name: "Kim", administrator: false }}>
+      <App />
+    </UserContext>,
+  );
+  await join();
+  expect(page().getByText(/An administrator changes them\./).textContent).toContain(
+    "Changed last by Ada, ",
+  );
+  expect(card("Writing rules").queryByRole("button")).toBeNull();
+  expect(card("Language of the answers").getByText("German")).toBeTruthy();
+  expect(card("Language of the answers").queryByRole("button")).toBeNull();
+  expect(card("Coordinator, threads and memory").queryByRole("button")).toBeNull();
+});
+
+test("an administrator changes them and reads who did so last", async () => {
+  give();
+  window.location.hash = ALL_SETTINGS;
+  render(
+    <UserContext value={{ id: "u1", name: "Ada", administrator: true }}>
+      <App />
+    </UserContext>,
+  );
+  await join();
+  expect(page().getByText(/^\s*Changed last by you, /)).toBeTruthy();
+  expect(page().queryByText(/An administrator changes them/)).toBeNull();
+  expect(card("Writing rules").getByRole("button", { name: "Edit" })).toBeTruthy();
 });

@@ -57,6 +57,7 @@ made. The page keeps each only while it stands there. What lasts longer than a s
 for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
 mark of an administrator does not see the pages of the users, and the page asks the server
 for nothing there.
+Such a user reads the settings for all projects and gets no button to change them.
 A user with a second factor shows it in a second step of the sign-in, and in each such form.
 `views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
 recovery code. A browser takes no passkey under an address in numbers. The page says so and

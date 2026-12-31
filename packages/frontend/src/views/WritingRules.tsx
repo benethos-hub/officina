@@ -1,15 +1,16 @@
 import { useState } from "react";
 
-import type { SettingsForAll } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Written } from "../blocks/Card";
 import { Area, Form } from "../blocks/Form";
 import { MAX_RULES } from "../live/settings";
+import type { Keep } from "./keep";
 import { useSending } from "./sending";
 
 interface Props {
   rules: string;
-  keep: (change: Partial<SettingsForAll>) => Promise<void>;
+  /** Null for a user who may not change the settings. */
+  keep: Keep | null;
 }
 
 /** The writing rules for all projects, with a way to change them. */
@@ -18,6 +19,7 @@ export function WritingRules({ rules, keep }: Props) {
   const { sending, failed, send } = useSending();
 
   function save() {
+    if (keep === null) return;
     void send(async () => {
       await keep({ writing_rules: (draft ?? "").trim() });
       setDraft(null);
@@ -28,6 +30,7 @@ export function WritingRules({ rules, keep }: Props) {
     <Card
       title="Writing rules"
       tools={
+        keep !== null &&
         draft === null && (
           <Button
             small
