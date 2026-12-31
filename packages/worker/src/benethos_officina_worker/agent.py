@@ -5,9 +5,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
-from pydantic_ai import Agent, DeferredToolRequests, ToolOutput
+from pydantic_ai import Agent
 from pydantic_ai.models import Model
-from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import FunctionToolset
 
@@ -22,26 +21,17 @@ from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.turns import Briefing, TypeChoice
 from benethos_officina_worker.models import effort_for, protocol_of, settings_for
 from benethos_officina_worker.tools.attachments import joined, opened_below, opens
-from benethos_officina_worker.tools.ending import (
-    MAX_TRIES,
-    Ended,
-    end_check,
-    end_directory,
-    end_fold,
-    end_joining,
-    end_run,
-)
 from benethos_officina_worker.tools.memory import mark_point, take_kinds
+from benethos_officina_worker.tools.requests_to_merge import how_to_ask
 from benethos_officina_worker.tools.skills import load_skill
 from benethos_officina_worker.tools.striking import Struck
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.tools.table import tools_for
 from benethos_officina_worker.tools.versions import Noted
+from benethos_officina_worker.tools.ways_to_end import Output, ways_to_end
 
 _log = logging.getLogger(__name__)
 
-# An agent ends a turn with its result or with calls that wait.
-Output = str | Ended | DeferredToolRequests
 RunnableAgent = Agent[Surroundings, Output]
 
 _ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS | SAVING_TOOLS
@@ -66,7 +56,7 @@ def build_agent(
         model,
         name=briefing.type.name,
         deps_type=Surroundings,
-        output_type=_ends(briefing),
+        output_type=ways_to_end(briefing),
         instructions=_of_the_type(briefing),
         model_settings=_settings(briefing, model),
         toolsets=[Noted(Struck(tools))],
@@ -106,30 +96,6 @@ def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
             "none" if effort is None else f"the effort {effort}",
         )
     return None if effort is None else settings_for(model, effort)
-
-
-def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
-    """Return how a turn of the agent can end."""
-    by_tool: ToolOutput[Output]
-    if briefing.ends == "joining":
-        by_tool = ToolOutput(end_joining, name="end_joining", max_retries=MAX_TRIES)
-        return [by_tool, DeferredToolRequests]
-    if briefing.ends == "check":
-        by_tool = ToolOutput(end_check, name="end_check", max_retries=MAX_TRIES)
-        return [by_tool, DeferredToolRequests]
-    if briefing.ends == "directory":
-        by_tool = ToolOutput(end_directory, name="end_directory", max_retries=MAX_TRIES)
-        return [by_tool, DeferredToolRequests]
-    of_console = briefing.console is not None and briefing.console.folds
-    of_chat = briefing.talk is not None and briefing.talk.folds_to_size is not None
-    if of_console or of_chat:
-        fold = ToolOutput(end_fold, name="end_fold", max_retries=MAX_TRIES)
-        return [fold, DeferredToolRequests]
-    if briefing.console is None:
-        return [str, DeferredToolRequests]
-    # A model can still answer without it. The run then leaves no summary.
-    ends = ToolOutput(end_run, name="end_run", max_retries=MAX_TRIES)
-    return [ends, str, DeferredToolRequests]
 
 
 def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
@@ -453,6 +419,8 @@ def _about_the_work(briefing: Briefing, *, work_counts: bool) -> str:
         parts.append(
             f"End your run with end_{briefing.ends}. Nobody answers a question."
         )
+    if briefing.ends == "request_to_merge":
+        parts.append(how_to_ask(briefing.request_to_merge))
     if briefing.thread_branch is not None:
         parts.append(
             f"The branch of this thread is {briefing.thread_branch}. The system puts"

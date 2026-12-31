@@ -46,7 +46,7 @@ from benethos_officina_worker.copies.notes import (
 from benethos_officina_worker.copies.origin import SETTINGS, Origin, take_out
 from benethos_officina_worker.copies.places import Places, box_of, container_of
 from benethos_officina_worker.copies.reading import files_of, remove_files_of
-from benethos_officina_worker.copies.remotes import branches_at, place_of
+from benethos_officina_worker.copies.remotes import place_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
 from benethos_officina_worker.shared.below import remove
 from benethos_officina_worker.shared.containers import (
@@ -236,9 +236,10 @@ class Copies:
         box = box_of(workplace.owner, folder, network=True)
         return Origin(self._places.with_containers(), box, address, sign_in)
 
-    def branches_at(self, address: str, sign_in: SignIn | None) -> dict[str, str]:
-        """Ask a remote for its branches, outside of every copy."""
-        return branches_at(self._places.below, address, sign_in)
+    @property
+    def outside(self) -> Path:
+        """A folder outside of every copy, in which Git can ask a remote."""
+        return self._places.below
 
     def in_repository(self, workplace: Workplace, path: str, size: int) -> bool:
         """Say whether a file of a copy is in the repository or gets there at the end.

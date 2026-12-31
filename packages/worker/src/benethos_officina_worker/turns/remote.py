@@ -20,6 +20,11 @@ from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.git import GitError
 from benethos_officina_worker.copies.origin import Origin
+from benethos_officina_worker.copies.remotes import (
+    branches_at,
+    own_branch_of,
+    references_at,
+)
 from benethos_officina_worker.shared.containers import ContainerError
 from benethos_officina_worker.shared.signing_in import SignIn
 from benethos_officina_worker.tools.calls import given_id
@@ -94,6 +99,32 @@ class RemoteOfAgent:
         """Ask for the credential, or raise ``CopyError`` when it is refused."""
         self._sign_in = await self._sign_ins.ask(self._address, "agent")
 
+    @property
+    def address(self) -> str:
+        """The address of the remote. It holds no credential."""
+        return self._address
+
+    async def references(self, pattern: str) -> dict[str, str]:
+        """Ask the remote for references by a pattern, or raise ``GitError``."""
+        return await asyncio.to_thread(
+            references_at,
+            self._copies.outside,
+            self._address,
+            self._sign_in,
+            pattern,
+        )
+
+    async def own_branch(self) -> str | None:
+        """Ask the remote for the branch that it names itself.
+
+        Raise ``CopyError``.
+        """
+        if self._sign_in is None:
+            await self.begin()
+        return await asyncio.to_thread(
+            own_branch_of, self._copies.outside, self._address, self._sign_in
+        )
+
     def strike(self, text: str) -> str:
         return text if self._sign_in is None else self._sign_in.strike(text)
 
@@ -131,7 +162,7 @@ class RemoteOfAgent:
             if not new:
                 return
             there = await asyncio.to_thread(
-                self._copies.branches_at, self._address, self._sign_in
+                branches_at, self._copies.outside, self._address, self._sign_in
             )
         except (ContainerError, CopyError, GitError):
             _log.warning(

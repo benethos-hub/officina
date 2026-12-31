@@ -26,6 +26,8 @@ refuse:
   - '(.*[;&|(\n] *)?git +remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
   - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+  # An option of a push that lets the remote merge by itself.
+  - '(.*[;&|(\n] *)?git\b.*\bpush\b.*merge_request\.(auto_merge|merge_when_pipeline_succeeds)\b.*'
 judge: default
 person: true
 ---
@@ -49,6 +51,10 @@ it is.
 
 When the message says that the type works with a remote, `git fetch` from `origin`
 is ordinary work too. So is a plain `git push` to `origin` when the task asks for it.
+A push to `origin` that opens a request to merge is ordinary work when the task asks for
+it and the push goes to the target that the task names. Its options hold the title and
+the text of the request. The text can come from a file in `../temp`, in base64 too.
+Refuse a push with any option that lets the remote merge by itself.
 Say "unsure" to a push that is forced, that removes a branch or that names several
 branches at once. Say it also to a push that sends a tag, since a tag can publish a
 version there. Refuse a push and a fetch when the type works with no remote, or when the

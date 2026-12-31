@@ -58,12 +58,13 @@ from benethos_officina_common.messaging.events import (
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.texts import cut_name, cut_text
-from benethos_officina_worker.agent import Output, RunnableAgent, first_prompt
+from benethos_officina_worker.agent import RunnableAgent, first_prompt
 from benethos_officina_worker.models import sees
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.tools.ways_to_end import Output
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.compacting import Compacting
 from benethos_officina_worker.turns.conversation import (
