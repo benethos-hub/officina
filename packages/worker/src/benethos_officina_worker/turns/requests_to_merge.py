@@ -58,6 +58,10 @@ _WHY: Final[dict[Missing, str]] = {
     " taken. So nothing was pushed.",
 }
 
+_MOVED: Final = (
+    " It was there before and moved to this commit. Its page can still show its earlier"
+    " title and text, and not what was sent now."
+)
 _NO_TITLE: Final = (
     " The title of the thread was not sent, because it is empty or seems to hold a"
     " secret. The name of the branch was sent in its place."
@@ -137,7 +141,8 @@ class RequestAtRemote:
         )
 
     async def _push_request(self, text: str) -> tuple[Requested, str]:
-        before = await self._numbers()
+        known = await self._commits()
+        before = self._here(known)
         title = self._title()
         try:
             said = await self._remote.push(
@@ -146,7 +151,7 @@ class RequestAtRemote:
         except GitError as error:
             # A push can arrive although its answer is lost. Nobody knows then whose
             # request it is.
-            if there := before | await self._numbers():
+            if there := before | self._here(await self._commits()):
                 return self._made_before(max(there), error.said)
             return _nothing("no_request", error.said)
         named = self._named_in(said)
@@ -154,12 +159,13 @@ class RequestAtRemote:
         for look in range(_LOOKS):
             if look:
                 await asyncio.sleep(_BETWEEN)
-            there = await self._numbers()
+            there = self._here(await self._commits())
             if mine := (there & named) or (there - before):
                 number = max(mine)
+                moved = _MOVED if number in known.keys() - before else ""
                 return self._found(number), (
                     f"The request to merge {number} stands at the confirmed commit."
-                    f"{'' if title else _NO_TITLE} It was sent with this text:"
+                    f"{moved}{'' if title else _NO_TITLE} This text was sent:"
                     f"\n\n{text}"
                 )
         if there:
@@ -173,16 +179,18 @@ class RequestAtRemote:
             return None
         return title or None
 
-    async def _numbers(self) -> set[int]:
-        """Return the requests at the confirmed commit, or raise ``GitError``."""
+    def _here(self, commits: dict[int, str]) -> set[int]:
+        """Return the requests that stand at the confirmed commit."""
+        return {one for one, at in commits.items() if at == self._request.commit}
+
+    async def _commits(self) -> dict[int, str]:
+        """Return the commit of each request there, or raise ``GitError``."""
         pattern = _REFERENCES[self._request.git_server]
         form = re.compile(re.escape(pattern).replace(r"\*", "([1-9][0-9]{0,15})"))
         return {
-            number
+            number: commit
             for one, commit in (await self._remote.references(pattern)).items()
-            if commit == self._request.commit
-            and (name := form.fullmatch(one))
-            and (number := int(name[1])) <= MAX_NUMBER
+            if (name := form.fullmatch(one)) and (number := int(name[1])) <= MAX_NUMBER
         }
 
     def _named_in(self, said: str) -> set[int]:

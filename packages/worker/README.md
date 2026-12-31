@@ -255,7 +255,7 @@ documentation and not tried. When the result of a thread is confirmed a second t
 of the tried servers do the same:
 
 - An open request moves to the new commit when that follows from the one before. It keeps
-  its earlier title and text.
+  its earlier title and text. The answer of the run says that it can.
 - When the new commit does not follow from it, the server refuses the push. The request
   stays as it is.
 - When the earlier request is merged or closed, a new one opens.
@@ -269,6 +269,8 @@ This has limits.
   next one finds the request and says that it did not make it.
 - A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
   every repository of its user. Use a user of its own for it.
+- A result that does not follow from the commit of the request before is refused by the Git
+  server. A person closes the earlier request there or pushes by hand.
 - When the answer to the push names the page of a request at the confirmed commit, that
   request counts as the one of this run.
 - Up to 1,000 characters of what the Git server answered go into the answer of the run, the

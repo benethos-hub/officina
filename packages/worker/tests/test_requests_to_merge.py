@@ -228,6 +228,22 @@ async def test_only_what_this_push_made_counts(
         assert "This run did not make it." in words
 
 
+async def test_a_request_that_moved_can_show_its_earlier_text() -> None:
+    moved = "It was there before and moved to this commit."
+    before = _pulls(4, commit=OTHER)
+    for looks, said, told in (
+        ((before, _pulls(4)), "", True),
+        ((before, _pulls(4)), f"{PAGES}/4", True),
+        # A new one beside an earlier one, and one that stood here already.
+        ((before, before | _pulls(5)), "", False),
+        ((_pulls(4), _pulls(4)), f"{PAGES}/4", False),
+    ):
+        found, words = await _opened(Remote(*looks, said=said))
+        assert found.missing is None
+        assert (moved in words) is told
+        assert words.endswith(f"This text was sent:\n\n{TEXT}")
+
+
 async def test_a_refused_push_claims_nothing() -> None:
     refused = GitError("push", "remote: not allowed\x1b[2J")
     found, words = await _opened(Remote({}, {}, said=refused))
@@ -469,6 +485,7 @@ async def test_a_git_server_opens_the_request(
             numbers.append(found.number)
         # More work goes into the same request.
         assert numbers[0] == numbers[1]
+        assert "It was there before and moved to this commit." in words
         path = f"/repos/{git_server.user}/{name}/pulls/{numbers[0]}"
         there = git_server.get("GET", path, token=token)
         assert (there["state"], there["head"]["sha"]) == ("open", commit)
