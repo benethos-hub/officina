@@ -399,8 +399,9 @@ lets an agent sort them by subject.
   `being_written` says that a new one is on its way, and `failed_run_id` names the newest
   run when it failed or was stopped.
 - The runs stand in a thread of the kind `upkeep`, which the project gets with the first
-  one. No list of threads, no search and no overview shows it, and the counts of a project
-  leave it out. A run is read under its own address. Nobody enters a run there or closes
+  one. No list of threads or runs, no search and no overview shows it, and the counts of a
+  project leave it out. A run is read under its own address. While one works, the project
+  cannot be archived, and the refusal says why. Nobody enters a run there or closes
   the thread. It takes no place among the threads at work, its line is never held, the
   coordinator is not told of its end, and nothing of it is offered to the memory.
 

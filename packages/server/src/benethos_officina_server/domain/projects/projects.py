@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import Mode
-from benethos_officina_common.states import FilePlace, RunState
+from benethos_officina_common.states import FilePlace, RunPurpose, RunState
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.points.offering import hand_over
@@ -274,9 +274,11 @@ async def add_project(
 async def _open_in(data: Transaction, project_id: UUID) -> str | None:
     """Say what works or waits in a project, or return ``None``."""
     unfinished = await data.runs.unfinished(project_id)
-    in_line = sum(one.state == RunState.WAITING for one in unfinished)
+    # A person finds the run for the directory in no list, so it is named by itself.
+    others = [one for one in unfinished if one.purpose != RunPurpose.DIRECTORY]
+    in_line = sum(one.state == RunState.WAITING for one in others)
     counts = {
-        "Runs at work": len(unfinished) - in_line,
+        "Runs at work": len(others) - in_line,
         "Runs waiting in a line": in_line,
         "Questions and commands for a person": len(
             await data.waiting.every(project_id)
@@ -284,6 +286,8 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Results that are being brought in": len(await on_their_way(data, project_id)),
     }
     parts = [f"{what}: {number}." for what, number in counts.items() if number]
+    if len(others) < len(unfinished):
+        parts.append("An agent writes the directory of the memory and ends by itself.")
     return " ".join(["The project has open work.", *parts]) if parts else None
 
 

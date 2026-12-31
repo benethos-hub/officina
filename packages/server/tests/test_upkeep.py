@@ -144,6 +144,11 @@ async def test_the_thread_is_shown_nowhere(
     listed = (await api.get("/api/overview/projects")).json()["projects"]
     (counts,) = [one for one in listed if one["id"] == str(project.project_id)]
     assert (counts["runs_working"], counts["threads_working"]) == (1, 1)
+    for query in ("", "?at_work=true", f"?project={project.project_id}"):
+        (listed_run,) = (await api.get(f"/api/runs{query}")).json()
+        assert listed_run["purpose"] is None
+    (hidden,) = await upkeep.runs()
+    assert (await api.get(f"/api/runs/{hidden.id}")).status_code == 200
     # Its console hears of the thread for work alone.
     run, console = await project.brief()
     assert "Upkeep" not in console.overview
@@ -174,6 +179,26 @@ async def test_nobody_hears_of_the_end_and_nothing_is_offered(
     assert await threads.runs(console) == []
     entries = await upkeep.project.entries()
     assert len(entries) == 3
+
+
+async def test_a_project_at_rest_but_for_its_upkeep(
+    upkeep: Any, api: AsyncClient
+) -> None:
+    """It shows as one at rest. It is archived once the directory is written."""
+    await upkeep.fill()
+    await upkeep.begin()
+    (shown,) = (await api.get("/api/overview/projects")).json()["projects"]
+    assert (shown["standing"], shown["last_run_at"]) == ("at_rest", None)
+    assert (await api.get("/api/runs?at_work=true")).json() == []
+    url = f"/api/projects/{upkeep.project.project_id}/archive"
+    refused = await api.post(url)
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "The project has open work. An agent writes the directory of the memory and"
+        " ends by itself."
+    )
+    await upkeep.end()
+    assert (await api.post(url)).status_code < 300
 
 
 async def test_an_archived_project_gets_none(

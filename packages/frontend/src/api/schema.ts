@@ -16,7 +16,8 @@ export interface paths {
          * @description List the runs, the newest first.
          *
          *     `project` leaves those of a project, and `alone` those without one.
-         *     `at_work` leaves out those that wait in a line or have ended.
+         *     `at_work` leaves out those that wait in a line or have ended. A run that writes
+         *     the directory of a memory is in no list. It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
