@@ -494,7 +494,9 @@ does not look into tasks or into what agents wrote.
   `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what
   they mean in a project. The server gives them to none by itself. A project that is
   entered over the API keeps the values of the request, and one that exists its own.
-- For now the settings are open to every user, also to one who is no administrator.
+- Every user reads them, and so does a token. Only an administrator changes them, and no
+  token does. A server that asks for no sign-in lets everybody change them.
+- `by_user` and `changed_at` say who changed them last and when.
 
 ## The chats
 
@@ -711,6 +713,8 @@ one request each, and the text names their ids in `attachments`.
   chat with files does not move into such a project.
 - The files of a chat have at most 1000 megabytes together, and so do all files that wait.
   In a project the limit for its files holds.
+- A file that waits belongs to the user who sent it. For everybody else its id is one that
+  nobody has. Only its content can be read by every user who knows the id.
 - A file that no text took is deleted after a day. The server looks at its start, once an
   hour and whenever a file comes.
 
@@ -951,7 +955,7 @@ An administrator does this. Everybody else gets 403, and so does a token.
 
 - What opens a way in or changes one needs `proof`. What only closes one does not:
   switching off, and ending the sessions or the tokens.
-- `domain/users/rights.py` answers whether a user may do something. The mark is read with
+- `domain/rights.py` answers whether a user may do something. The mark is read with
   each request, so a change of it counts at once.
 - The answer that makes a one-time password shows it once.
 - Nobody changes the own user this way, except for the name. An administrator is looked up
@@ -966,6 +970,40 @@ An administrator does this. Everybody else gets 403, and so does a token.
   It repeats no name that nobody has, since that can be a password in the wrong field. A
   wrong token is not in it. An entry is removed after 90 days. The name of a user goes with
   the user, and the id stays.
+
+### Who did what
+
+The server stores which user did something in a project. It takes the user from the
+session or the token of the request. No request names one.
+
+| What | Where it stands in the answer |
+|---|---|
+| a thread or a chat was opened | `opened_by_user` |
+| a thread was closed | `closed_by_user` |
+| a task or a text was written | `entered_by_user` of the run |
+| a run was stopped or taken out | `stopped_by_user` of the run |
+| an agent got a message, an answer or a verdict on a command | `by_user` of the event, and of a message that waits |
+| an agent was asked to compact its history | `by_user` of `compaction_wish` |
+| a file was saved or removed | `by_user`, `removed_by_user` |
+| an entry of the memory was written, decided on or changed | `by_user` of the step |
+| the credential was set | `credential_by_user` of the project |
+| the settings for all projects were changed | `by_user` and `changed_at` |
+
+- A user has an `id` and a `name`. The name is null once the user is removed.
+- The field is null when no person did it, and for everything from before this was stored.
+  `opened_by` and `entered_by` say whether it was a person, the coordinator or the server.
+- The table `project_changes` holds what a person changed in the project itself: that it
+  was entered, changed, archived or taken back, its folders, links and credential, a file
+  that was removed, brought back or deleted for good, a cleared archive of the memory, a
+  chat that was taken in and a repository that was packed. It names the thing or the
+  fields, and never a value. A change that changes nothing leaves no row.
+- `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
+  the number of the last one of a page.
+- What the coordinator changes stands in the events of its run.
+- A new name of a chat leaves no trace, and neither does letting a line go on.
+- No agent and no worker learns the name or the id of a user. They read "a person".
+- Every user does everything in every project. The settings for all projects are for an
+  administrator alone. A file that waits for its text belongs to the user who sent it.
 
 ## The credential for a Git remote
 

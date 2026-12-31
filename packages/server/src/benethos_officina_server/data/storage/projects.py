@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.states import FilePlace
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import (
     credentials,
     projects,
@@ -26,6 +27,11 @@ from benethos_officina_server.shared.records import NewProject, Project
 PROJECTS = select(
     projects,
     exists().where(credentials.c.project_id == projects.c.id).label("has_credential"),
+    select(named(credentials.c.by_id, "by_user"))
+    .where(credentials.c.project_id == projects.c.id)
+    .correlate(projects)
+    .scalar_subquery()
+    .label("credential_by_user"),
 )
 
 
@@ -108,6 +114,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     names = [*projects.c.keys(), "has_credential"]
     fields: dict[str, Any] = {
         **{name: row._mapping[name] for name in names},
+        "credential_by_user": user_in(row.credential_by_user),
         "papers": tuple(row.papers),
         "results": Mode(row.results),
         "questions": Mode(row.questions),

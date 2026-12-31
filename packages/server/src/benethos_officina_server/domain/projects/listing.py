@@ -16,6 +16,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.opening import UnknownThreadError
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.shared.chats import ChatHit
+from benethos_officina_server.shared.project_steps import ProjectStep
 from benethos_officina_server.shared.records import (
     ListedProject,
     ListedThread,
@@ -33,6 +34,7 @@ __all__ = [
     "ListedThread",
     "Lists",
     "ProjectList",
+    "ProjectStepPage",
     "ThreadPage",
     "WantedProjects",
     "WantedThreads",
@@ -57,6 +59,16 @@ class ThreadPage:
     # Whether others follow that were opened earlier.
     older: bool
     counts: ThreadCounts
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectStepPage:
+    """Some of what persons did with a project."""
+
+    steps: list[ProjectStep]
+    # Whether older ones follow, and how many there are in all.
+    older: bool
+    total: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -109,6 +121,21 @@ class Lists:
             found = await data.thread_lists.page(project_id, wanted, last, most + 1)
             counts = await data.thread_lists.counts(project_id, wanted)
         return ThreadPage(threads=found[:most], older=len(found) > most, counts=counts)
+
+    async def steps(
+        self, project_id: UUID, *, after: int | None = None, most: int = 20
+    ) -> ProjectStepPage:
+        """Return what persons did with a project itself, the newest first.
+
+        ``after`` is the number of the last step that the reader has. Raise
+        ``UnknownProjectError``.
+        """
+        async with self._database.transaction() as data:
+            if await data.projects.one(project_id) is None:
+                raise UnknownProjectError(str(project_id))
+            found = await data.project_steps.some(project_id, after, most + 1)
+            total = await data.project_steps.count(project_id)
+        return ProjectStepPage(steps=found[:most], older=len(found) > most, total=total)
 
     async def search(self, text: str, most: int = 10) -> Found:
         """Return what holds a text, at most so many of each kind.

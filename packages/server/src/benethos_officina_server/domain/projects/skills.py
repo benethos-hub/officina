@@ -8,7 +8,7 @@ from uuid import UUID
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.skills import Skill
-from benethos_officina_server.shared.records import SkillLoad
+from benethos_officina_server.shared.skill_loads import SkillLoad
 
 # The layers above take this from here.
 __all__ = [

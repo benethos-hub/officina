@@ -62,7 +62,7 @@ class UnknownChatError(Exception):
 class Chats:
     """What a person does with the chats.
 
-    ``by`` is the person who acts. Nothing is kept of it yet.
+    ``by`` is the user who acts.
     """
 
     def __init__(
@@ -82,9 +82,9 @@ class Chats:
         """
         chat_id = uuid4()
         async with self._database.transaction() as data:
-            await data.chats.add(chat_id, _title_of(text))
+            await data.chats.add(chat_id, _title_of(text), by)
             chat = _known(await data.chats.lock(chat_id), chat_id)
-            run_id, begun = await self._enter(data, chat, text, files)
+            run_id, begun = await self._enter(data, chat, text, files, by)
         self._tell(chat_id)
         await self._pass_on(run_id, begun)
         return chat
@@ -104,7 +104,7 @@ class Chats:
         """
         async with self._database.transaction() as data:
             chat = _known(await data.chats.lock(chat_id), chat_id)
-            run_id, begun = await self._enter(data, chat, text, files)
+            run_id, begun = await self._enter(data, chat, text, files, by)
         await self._pass_on(run_id, begun)
         return run_id
 
@@ -147,7 +147,10 @@ class Chats:
     async def rename(
         self, chat_id: UUID, title: str, *, by: UUID | None = None
     ) -> Chat:
-        """Give a chat another title. Raise ``UnknownChatError``."""
+        """Give a chat another title. Raise ``UnknownChatError``.
+
+        Nothing keeps who does it.
+        """
         async with self._database.transaction() as data:
             _known(await data.chats.lock(chat_id), chat_id)
             await data.chats.rename(chat_id, title)
@@ -164,26 +167,32 @@ class Chats:
         ``move_chat`` raise. The files of the chat become attachments.
         """
         async with self._database.transaction() as data:
-            project_id = await hold_project(data, to)
+            project_id = await hold_project(data, to, by)
             chat = _known(await data.chats.lock(chat_id), chat_id)
-            thread = await move_chat(data, chat, project_id)
+            thread = await move_chat(data, chat, project_id, by)
         if isinstance(to, ProjectForChat):
             self._live.put(Change("project", project_id=project_id))
         self._live.put(Change("thread", thread_id=chat_id, project_id=project_id))
         return thread
 
     async def _enter(
-        self, data: Transaction, chat: Chat, text: str, files: Sequence[UUID]
+        self,
+        data: Transaction,
+        chat: Chat,
+        text: str,
+        files: Sequence[UUID],
+        by: UUID | None,
     ) -> tuple[UUID, tuple[UUID, ...]]:
         """Enter a run at the end of the line. Return it and those that begin now."""
         new = NewRun(
             id=uuid4(),
             task=text,
             state=RunState.WAITING,
+            entered_by_id=by,
             thread_id=chat.id,
             place=len(await data.runs.of_thread(chat.id)) + 1,
         )
-        given = await give_to_chat(data, chat.id, files)
+        given = await give_to_chat(data, chat.id, files, by)
         told = with_files(text, given)
         root = first_agent(self._catalog, new.id, told, chat_partner(self._catalog))
         await add_run(data, new, root)

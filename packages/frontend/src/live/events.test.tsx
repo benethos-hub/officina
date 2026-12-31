@@ -51,6 +51,7 @@ function returned(position: number, callId: string, result = "words"): Event {
   return {
     ...frame(position),
     kind: "tool_returned",
+    by_user: null,
     data: {
       call_id: callId,
       tool: "read_file",
@@ -218,6 +219,7 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "command_checked",
+      by_user: null,
       data: {
         call_id: "a",
         stage: "judge",
@@ -326,6 +328,7 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "message_taken",
+      by_user: null,
       data: { id: "m", text: text("Look at b.txt.") },
     },
     ["A person wrote to the agent", "Look at b.txt."],
@@ -335,6 +338,7 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "message_not_taken",
+      by_user: null,
       data: { id: "m", text: text("Look at b.txt.") },
     },
     ["came too late", "Look at b.txt."],
@@ -505,6 +509,7 @@ test("the check of a command is shown with its call", () => {
   const check: Event = {
     ...frame(3),
     kind: "command_checked",
+    by_user: null,
     data: {
       call_id: "a",
       stage: "rules",
@@ -531,11 +536,13 @@ test("a refused command is told once", () => {
       {
         ...frame(position + 1),
         kind: "command_checked",
+        by_user: null,
         data: { call_id, stage: "rules", verdict, reason, ...none },
       },
       {
         ...frame(position + 2),
         kind: "tool_returned",
+        by_user: null,
         data: { call_id, tool: "read_file", succeeded: false, result: text(result) },
       },
     ];

@@ -174,6 +174,31 @@ class Author(StrEnum):
     SERVER = "server"
 
 
+class ProjectAct(StrEnum):
+    """What a person did with a project itself."""
+
+    ENTERED = "entered"
+    # Fields of the project have other values.
+    CHANGED = "changed"
+    ARCHIVED = "archived"
+    TAKEN_BACK = "taken_back"
+    FOLDER_ADDED = "folder_added"
+    FOLDER_REMOVED = "folder_removed"
+    LINK_ADDED = "link_added"
+    LINK_CHANGED = "link_changed"
+    LINK_REMOVED = "link_removed"
+    CREDENTIAL_SET = "credential_set"
+    CREDENTIAL_REMOVED = "credential_removed"
+    FILE_REMOVED = "file_removed"
+    FILE_BROUGHT_BACK = "file_brought_back"
+    FILE_DELETED = "file_deleted"
+    # Points went out of the archives of the memory.
+    ARCHIVE_CLEARED = "archive_cleared"
+    CHAT_TAKEN_IN = "chat_taken_in"
+    # A person asked for the files of the repository. They leave the server with it.
+    REPOSITORY_PACKED = "repository_packed"
+
+
 class NoticeReason(StrEnum):
     """Why the server tells the console about a thread."""
 

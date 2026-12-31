@@ -266,6 +266,7 @@ function checked(
   return {
     ...requested(position, "a"),
     kind: "command_checked",
+    by_user: null,
     data: {
       call_id: `call-${String(call)}`,
       stage,
@@ -281,6 +282,7 @@ function returned(position: number, call: number, result: string, succeeded = tr
   return {
     ...requested(position, "a"),
     kind: "tool_returned",
+    by_user: null,
     data: {
       call_id: `call-${String(call)}`,
       tool: "read_file",
@@ -369,6 +371,7 @@ test("the timeline is shown under a filter", () => {
     {
       ...requested(2, "a"),
       kind: "message_taken",
+      by_user: null,
       data: { id: "m", text: { text: "Use euros.", cut: false } },
     },
     called(3, "run_command", '{"command":"make"}'),
@@ -394,7 +397,7 @@ test("a message is sent to the agent that is picked", async () => {
   await reply(204);
   expect(field.value).toBe("");
   const time = "2026-01-02T03:04:05Z";
-  change({ ...waits, messages: [{ id: "m", text: "Use euros.", time }] });
+  change({ ...waits, messages: [{ id: "m", text: "Use euros.", time, by_user: null }] });
   const list = screen.getByRole("list", { name: "On the way" });
   expect(list.textContent).toContain("Use euros.");
   // The agent has taken it.

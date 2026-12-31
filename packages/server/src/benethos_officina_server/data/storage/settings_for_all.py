@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import settings_for_all
-from benethos_officina_server.shared.records import SettingsForAll
+from benethos_officina_server.shared.settings_for_all import SettingsForAll
 
 
 class SettingsForAllTable:
@@ -22,14 +23,28 @@ class SettingsForAllTable:
         """Return the settings. Before the first change they are empty."""
         table = settings_for_all.c
         found = await self._connection.execute(
-            select(table.writing_rules, table.answer_language, table.new_project)
+            select(
+                table.writing_rules,
+                table.answer_language,
+                table.new_project,
+                table.changed_at,
+                named(table.by_id, "by_user"),
+            )
         )
         row = found.one_or_none()
-        return SettingsForAll() if row is None else SettingsForAll(**row._mapping)
+        if row is None:
+            return SettingsForAll()
+        return SettingsForAll(**{**row._mapping, "by_user": user_in(row.by_user)})
 
-    async def keep(self, settings: SettingsForAll) -> None:
-        """Store the settings in place of the ones before."""
-        fields = asdict(settings)
+    async def keep(self, settings: SettingsForAll, by: UUID | None) -> None:
+        """Store the settings in place of the ones before, with who does it."""
+        fields = {
+            "writing_rules": settings.writing_rules,
+            "answer_language": settings.answer_language,
+            "new_project": settings.new_project,
+            "by_id": by,
+            "changed_at": func.now(),
+        }
         await self._connection.execute(
             insert_or_change(settings_for_all)
             .values(is_only=True, **fields)

@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI
 from benethos_officina_common.states import Ability
 from benethos_officina_common.system import (
     Configuration,
+    KeptSettings,
     Missing,
     NamedProject,
     ProjectDefaults,
@@ -15,6 +16,12 @@ from benethos_officina_common.system import (
     SettingsForAll,
 )
 from benethos_officina_server.domain import system
+from benethos_officina_server.web.answers import user_sent
+from benethos_officina_server.web.asking import (
+    NOT_AN_ADMINISTRATOR,
+    By,
+    refuse_other_users,
+)
 from benethos_officina_server.web.origin import refuse_other_sites
 
 
@@ -58,16 +65,22 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
         )
 
     @app.get("/api/settings")
-    async def read_settings() -> SettingsForAll:
+    async def read_settings() -> KeptSettings:
         """Show the texts for all projects and the values for a new one.
 
         Before somebody set them the texts are empty.
         """
         return _settings_sent(await known.settings())
 
-    @app.put("/api/settings", dependencies=[Depends(refuse_other_sites)])
-    async def set_settings(settings: SettingsForAll) -> SettingsForAll:
+    @app.put(
+        "/api/settings",
+        dependencies=[Depends(refuse_other_sites), Depends(refuse_other_users)],
+        responses=NOT_AN_ADMINISTRATOR,
+    )
+    async def set_settings(settings: SettingsForAll, by: By) -> KeptSettings:
         """Set all of them at once. What is left out goes back to its first value.
+
+        Only an administrator does it.
 
         An agent gets the texts with its next turn. No project changes. The form of a
         new one begins with the values of `new_project`, and the server gives them to
@@ -78,14 +91,16 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
             answer_language=settings.answer_language.strip(),
             new_project=settings.new_project.model_dump(mode="json"),
         )
-        return _settings_sent(await known.keep_settings(kept))
+        return _settings_sent(await known.keep_settings(kept, by=by))
 
 
-def _settings_sent(one: system.SettingsForAll) -> SettingsForAll:
-    return SettingsForAll(
+def _settings_sent(one: system.SettingsForAll) -> KeptSettings:
+    return KeptSettings(
         writing_rules=one.writing_rules,
         answer_language=one.answer_language,
         new_project=ProjectDefaults(**one.new_project),
+        by_user=user_sent(one.by_user),
+        changed_at=one.changed_at,
     )
 
 

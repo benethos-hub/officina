@@ -15,11 +15,11 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.proofs import Given, Proofs
 from benethos_officina_server.domain.users.record import note
-from benethos_officina_server.domain.users.rights import NotAllowedError
 from benethos_officina_server.domain.users.sessions import Sessions
 from benethos_officina_server.domain.users.users import (
     TAKEN,

@@ -14,6 +14,7 @@ import type {
   FileGroup,
   FilePage,
   HeldLine,
+  KeptSettings,
   MemoryArchive,
   OpenPoint,
   Point,
@@ -25,7 +26,6 @@ import type {
   ProjectList,
   Run,
   RunOfThread,
-  SettingsForAll,
   Skill,
   SkillList,
   Thread,
@@ -207,6 +207,8 @@ export function aRun(id: string, changes: Partial<Run> = {}): Run {
     branch: null,
     commit: null,
     opened_at: "2026-01-02T03:04:05Z",
+    entered_by_user: null,
+    stopped_by_user: null,
     ...changes,
   };
 }
@@ -225,6 +227,7 @@ export function aFile(name: string, changes: Partial<ProjectFile> = {}): Project
     thread: null,
     by_coordinator: false,
     copy_of: null,
+    by_user: null,
     ...changes,
   };
 }
@@ -259,6 +262,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     start_branch: null,
     remote: null,
     has_credential: false,
+    credential_by_user: null,
     lasting_branches: false,
     moves_start: false,
     coordinator: null,
@@ -434,6 +438,7 @@ export function aPoint(
         decision: `decision ${id.toString()}`,
         what: "marked",
         by: "agent",
+        by_user: null,
         agent,
         run_id: "first",
         reason: "",
@@ -567,6 +572,8 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
     branch: null,
     result: null,
     opened_at: "2026-01-02T03:04:05Z",
+    opened_by_user: null,
+    closed_by_user: null,
     ...changes,
   };
 }
@@ -653,7 +660,7 @@ export function anAgent(
 }
 
 /** The settings for all projects as a server gives them before anybody changed one. */
-export function someSettings(changes: Partial<SettingsForAll> = {}): SettingsForAll {
+export function someSettings(changes: Partial<KeptSettings> = {}): KeptSettings {
   return {
     writing_rules: "",
     answer_language: "",
@@ -671,6 +678,8 @@ export function someSettings(changes: Partial<SettingsForAll> = {}): SettingsFor
       threads_at_work: 3,
       lasting_branches: false,
     },
+    by_user: null,
+    changed_at: null,
     ...changes,
   };
 }

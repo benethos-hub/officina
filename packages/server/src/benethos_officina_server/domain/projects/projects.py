@@ -8,7 +8,12 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import Mode
-from benethos_officina_common.states import FilePlace, RunPurpose, RunState
+from benethos_officina_common.states import (
+    FilePlace,
+    ProjectAct,
+    RunPurpose,
+    RunState,
+)
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.points.offering import hand_over
@@ -96,7 +101,7 @@ class NewProjectFields(ProjectFields, total=False):
 
 
 class Projects:
-    """What a person does with the projects.
+    """What a person does with the projects. ``by`` is the user who does it.
 
     ``without_tls`` names the hosts whose remotes can be reached over plain HTTP, each
     with its port.
@@ -121,6 +126,7 @@ class Projects:
         name: str,
         repository: str | None = None,
         *,
+        by: UUID | None = None,
         makes_repository: bool = False,
         **fields: Unpack[NewProjectFields],
     ) -> Project:
@@ -132,7 +138,12 @@ class Projects:
         """
         async with self._database.transaction() as data:
             project_id = await add_project(
-                data, name, repository, makes_repository=makes_repository, **fields
+                data,
+                name,
+                repository,
+                by=by,
+                makes_repository=makes_repository,
+                **fields,
             )
             project = self._usable(await data.projects.one(project_id), project_id)
         self._live.put(Change("project", project_id=project.id))
@@ -146,7 +157,7 @@ class Projects:
         async with self._database.transaction() as data:
             return await data.projects.every(archived=archived)
 
-    async def archive(self, project_id: UUID) -> Project:
+    async def archive(self, project_id: UUID, *, by: UUID | None = None) -> Project:
         """Put a project into the archive. Everything in it stays and can be read.
 
         One that is there already stays as it is. Raise ``UnknownProjectError``, or
@@ -159,11 +170,14 @@ class Projects:
                 if open_yet := await _open_in(data, project_id):
                     raise ProjectAtWorkError(open_yet)
                 await data.projects.archive(project_id)
+                await data.project_steps.add(project_id, ProjectAct.ARCHIVED, by)
             project = _known(await data.projects.one(project_id), project_id)
         self._live.put(Change("project", project_id=project.id))
         return project
 
-    async def take_back(self, project_id: UUID, name: str | None = None) -> Project:
+    async def take_back(
+        self, project_id: UUID, name: str | None = None, *, by: UUID | None = None
+    ) -> Project:
         """Take a project out of the archive, under another name when one is given.
 
         One that is not there stays as it is. Raise ``UnknownProjectError``, or
@@ -175,6 +189,10 @@ class Projects:
                 name = name or project.name
                 if not await data.projects.take_back(project_id, name):
                     raise NameTakenError(name)
+                other = (name,) if name != project.name else ()
+                await data.project_steps.add(
+                    project_id, ProjectAct.TAKEN_BACK, by, *other
+                )
             project = _known(await data.projects.one(project_id), project_id)
         self._live.put(Change("project", project_id=project.id))
         return project
@@ -185,7 +203,11 @@ class Projects:
             return _known(await data.projects.one(project_id), project_id)
 
     async def change(
-        self, project_id: UUID, **fields: Unpack[ProjectFields]
+        self,
+        project_id: UUID,
+        *,
+        by: UUID | None = None,
+        **fields: Unpack[ProjectFields],
     ) -> Project:
         """Change a project. Raise ``UnknownProjectError`` when there is none.
 
@@ -214,6 +236,7 @@ class Projects:
             if other_decides:
                 await hand_over(data, project_id, to_person=decides == Mode.MANUAL)
             project = self._usable(await data.projects.one(project_id), project_id)
+            await _keep_change(data, before, project, fields, by)
             # More of its threads can work side by side now.
             begun = await begin_waiting(data, project_id)
         await tell_others(begun, self._tasks, self._live)
@@ -247,12 +270,14 @@ async def add_project(
     name: str,
     repository: str | None = None,
     *,
+    by: UUID | None,
     makes_repository: bool = False,
     **fields: Unpack[NewProjectFields],
 ) -> UUID:
     """Store a project with its console and return its id. Nobody looks at the fields.
 
-    Raise ``NameTakenError`` when its name is not free.
+    ``by`` is the user who enters it. Raise ``NameTakenError`` when its name is not
+    free.
     """
     project_id = uuid4()
     if makes_repository:
@@ -268,7 +293,21 @@ async def add_project(
     if not await data.projects.add(new):
         raise NameTakenError(name)
     await data.threads.add(new_console(project_id))
+    await data.project_steps.add(project_id, ProjectAct.ENTERED, by)
     return project_id
+
+
+async def _keep_change(
+    data: Transaction,
+    before: Project | None,
+    after: Project,
+    fields: Collection[str],
+    by: UUID | None,
+) -> None:
+    """Keep which fields of a project have another value now, if any has."""
+    names = [one for one in fields if getattr(before, one) != getattr(after, one)]
+    if names:
+        await data.project_steps.add(after.id, ProjectAct.CHANGED, by, *names)
 
 
 async def _open_in(data: Transaction, project_id: UUID) -> str | None:

@@ -7,7 +7,7 @@ from typing import Final
 
 from benethos_officina_common.messaging.console import RemoveAttachment, RemoveResult
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import FilePlace
+from benethos_officina_common.states import Author, FilePlace
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.projects.removed_files import DAYS_KEPT
@@ -48,7 +48,7 @@ async def remove_file(
         raise NotDoneError(NOBODY_ASKED)
     if not person.named(name):
         raise NotDoneError(NOT_NAMED.format(what="file"))
-    await data.files.remove(project.id, name)
+    await data.files.remove(project.id, name, Author.COORDINATOR)
     text = f"The {_ONE[side]} {name} is removed."
     text += (
         " It had one version."

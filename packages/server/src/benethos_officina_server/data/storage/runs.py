@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 from uuid import UUID
 
@@ -36,6 +36,11 @@ from benethos_officina_server.data.storage.file_tables import (
     files,
     files_of_texts,
 )
+from benethos_officina_server.data.storage.named import (
+    named,
+    user_in,
+    user_of_event,
+)
 from benethos_officina_server.data.storage.tables import (
     agents,
     events,
@@ -60,6 +65,8 @@ _RUNS = (
         threads.c.title.label("thread"),
         threads.c.project_id,
         projects.c.name.label("project"),
+        named(runs.c.entered_by_id, "entered_by_user"),
+        named(runs.c.stopped_by_id, "stopped_by_user"),
     )
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
     .outerjoin(projects, projects.c.id == threads.c.project_id)
@@ -96,6 +103,12 @@ class RunTable:
     async def set_state(self, run_id: UUID, state: RunState) -> None:
         await self._connection.execute(
             update(runs).where(runs.c.id == run_id).values(state=state)
+        )
+
+    async def stopped_by(self, run_id: UUID, by: UUID | None) -> None:
+        """Keep who stopped a run."""
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(stopped_by_id=by)
         )
 
     async def set_place(self, run_id: UUID, place: int) -> None:
@@ -398,12 +411,14 @@ class EventTable:
     async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
         rows = await self._connection.execute(
-            select(events)
+            select(events, user_of_event())
             .where(events.c.run_id == run_id, events.c.position > after)
             .order_by(events.c.position)
             .limit(limit)
         )
-        return [_stored_event(row) for row in rows]
+        return [
+            replace(_stored_event(row), by_user=user_in(row.by_user)) for row in rows
+        ]
 
 
 def _run(row: Row[*tuple[Any, ...]]) -> Run:
@@ -411,8 +426,13 @@ def _run(row: Row[*tuple[Any, ...]]) -> Run:
 
 
 def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
+    # The one who stopped it is read with the name alone.
+    fields = {**row._mapping}
+    del fields["stopped_by_id"]
     return {
-        **row._mapping,
+        **fields,
+        "entered_by_user": user_in(row.entered_by_user),
+        "stopped_by_user": user_in(row.stopped_by_user),
         "state": RunState(row.state),
         "entered_by": Author(row.entered_by),
         "purpose": None if row.purpose is None else RunPurpose(row.purpose),

@@ -37,6 +37,7 @@ from benethos_officina_common.lists import (
     HeldLine,
     Opener,
     ProjectList,
+    ProjectStepPage,
     ThreadPage,
 )
 from benethos_officina_common.messaging.links import ProjectLink
@@ -51,7 +52,12 @@ from benethos_officina_common.projects import (
 from benethos_officina_common.skills import SkillList
 from benethos_officina_common.states import ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
-from benethos_officina_common.system import Configuration, ServerState, SettingsForAll
+from benethos_officina_common.system import (
+    Configuration,
+    KeptSettings,
+    ServerState,
+    SettingsForAll,
+)
 
 _PROJECTS = TypeAdapter(list[Project])
 _THREADS = TypeAdapter(list[Thread])
@@ -147,15 +153,19 @@ class Client(
         """Return how the server stands, its workers and what none of them can do."""
         return ServerState.model_validate_json(await self._ask("GET", "/api/state"))
 
-    async def settings(self) -> SettingsForAll:
-        """Return the texts for all projects and the values for a new one."""
-        return SettingsForAll.model_validate_json(
-            await self._ask("GET", "/api/settings")
-        )
+    async def settings(self) -> KeptSettings:
+        """Return the texts for all projects and the values for a new one.
 
-    async def set_settings(self, settings: SettingsForAll) -> SettingsForAll:
-        """Set all of them. What ``settings`` was not given gets its first value."""
-        return SettingsForAll.model_validate_json(
+        They come with the user who changed them last.
+        """
+        return KeptSettings.model_validate_json(await self._ask("GET", "/api/settings"))
+
+    async def set_settings(self, settings: SettingsForAll) -> KeptSettings:
+        """Set all of them. What ``settings`` was not given gets its first value.
+
+        Only an administrator does it, and no token does.
+        """
+        return KeptSettings.model_validate_json(
             await self._ask("PUT", "/api/settings", sent(settings))
         )
 
@@ -242,6 +252,21 @@ class Client(
         query |= {name: str(one) for name, one in given.items() if one is not None}
         path = f"/api/projects/{project_id}/threads/page"
         return ThreadPage.model_validate_json(
+            await self._ask("GET", path, None, **query)
+        )
+
+    async def changes_of_project(
+        self, project_id: UUID, after: int | None = None, most: int = 20
+    ) -> ProjectStepPage:
+        """Return what persons did with a project itself, the newest first.
+
+        ``after`` is the number of a step. Those that are older than it follow.
+        """
+        query: dict[str, str | int] = {"most": most}
+        if after is not None:
+            query["after"] = after
+        path = f"/api/projects/{project_id}/changes"
+        return ProjectStepPage.model_validate_json(
             await self._ask("GET", path, None, **query)
         )
 

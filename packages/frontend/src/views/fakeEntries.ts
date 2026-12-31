@@ -22,6 +22,7 @@ export function step(
     decision: `${what} at ${String(minute)}`,
     what,
     by,
+    by_user: null,
     agent: null,
     run_id: null,
     reason: "",

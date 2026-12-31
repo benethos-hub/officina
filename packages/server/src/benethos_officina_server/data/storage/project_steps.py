@@ -1,0 +1,72 @@
+"""Read and write what persons did with the projects themselves."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from sqlalchemy import func, insert, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from benethos_officina_common.states import ProjectAct
+from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables import project_changes
+from benethos_officina_server.shared.project_steps import ProjectStep
+
+
+class ProjectStepTable:
+    """The steps, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(
+        self, project_id: UUID, what: ProjectAct, by: UUID | None, *about: str
+    ) -> None:
+        """Keep that a person did something, and the names of what it was done with."""
+        await self._connection.execute(
+            insert(project_changes).values(
+                project_id=project_id, what=what, by_id=by, about=list(about)
+            )
+        )
+
+    async def some(
+        self, project_id: UUID, after: int | None, most: int
+    ) -> list[ProjectStep]:
+        """Return at most so many steps of a project, the newest first.
+
+        With ``after`` they are those that are older than the step with this number.
+        """
+        table = project_changes.c
+        query = (
+            select(
+                table.number,
+                table.time,
+                table.what,
+                table.about,
+                named(table.by_id, "by_user"),
+            )
+            .where(table.project_id == project_id)
+            .order_by(table.number.desc())
+            .limit(most)
+        )
+        if after is not None:
+            query = query.where(table.number < after)
+        rows = await self._connection.execute(query)
+        return [
+            ProjectStep(
+                number=row.number,
+                time=row.time,
+                what=ProjectAct(row.what),
+                about=tuple(row.about),
+                by_user=user_in(row.by_user),
+            )
+            for row in rows
+        ]
+
+    async def count(self, project_id: UUID) -> int:
+        found: int | None = await self._connection.scalar(
+            select(func.count())
+            .select_from(project_changes)
+            .where(project_changes.c.project_id == project_id)
+        )
+        return found or 0

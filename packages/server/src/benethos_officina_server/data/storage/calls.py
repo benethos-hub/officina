@@ -117,7 +117,10 @@ class CallTable:
         )
         return [_call(row) for row in rows]
 
-    async def set_result(self, call: StoredCall, outcome: str, result: str) -> None:
+    async def set_result(
+        self, call: StoredCall, outcome: str, result: str, by: UUID | None
+    ) -> None:
+        """Store what a call waited for. ``by`` is the user, when a person gave it."""
         await self._connection.execute(
             update(calls)
             .where(
@@ -125,7 +128,7 @@ class CallTable:
                 calls.c.step == call.step,
                 calls.c.call_id == call.call_id,
             )
-            .values(outcome=outcome, result=result)
+            .values(outcome=outcome, result=result, answered_by_id=by)
         )
 
 

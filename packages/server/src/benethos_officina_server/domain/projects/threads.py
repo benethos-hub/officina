@@ -67,7 +67,10 @@ _ENDS: Final = frozenset(
 
 
 class Threads:
-    """What a person does with the threads of the projects."""
+    """What a person does with the threads of the projects.
+
+    ``by`` is the user who does it.
+    """
 
     def __init__(
         self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
@@ -77,7 +80,14 @@ class Threads:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def open(self, project_id: UUID, title: str, short: str | None) -> Thread:
+    async def open(
+        self,
+        project_id: UUID,
+        title: str,
+        short: str | None,
+        *,
+        by: UUID | None = None,
+    ) -> Thread:
         """Open a thread. Without a short form it gets one from its title.
 
         Raise ``UnknownProjectError`` when there is no such project, and what
@@ -87,7 +97,7 @@ class Threads:
             # Two threads that are opened at once do not take the same short form.
             if await data.projects.lock(project_id) is None:
                 raise UnknownProjectError(str(project_id))
-            thread = await open_thread(data, project_id, title, short)
+            thread = await open_thread(data, project_id, title, short, by_id=by)
         self._tell(thread)
         return thread
 
@@ -132,6 +142,7 @@ class Threads:
         *,
         go_on: bool = False,
         files: Sequence[UUID] = (),
+        by: UUID | None = None,
     ) -> UUID:
         """Enter a run at the end of the line and return its id.
 
@@ -148,7 +159,7 @@ class Threads:
             thread = await _locked(data, thread_id)
             # A person who writes to the console wants an answer.
             go_on = go_on or thread.kind == ThreadKind.CONSOLE
-            new = NewTask(task, kind=kind, go_on=go_on, files=tuple(files))
+            new = NewTask(task, by_id=by, kind=kind, go_on=go_on, files=tuple(files))
             run_id, begun = await enter_run(data, self._catalog, thread, new)
         effect = Effect(run_changed=True, others=begun)
         await pass_on(effect, run_id, self._tasks, self._live)
@@ -161,7 +172,7 @@ class Threads:
     async def go_on(self, thread_id: UUID) -> Thread:
         """Let a line go on that a run holds which failed or was stopped.
 
-        A line that nothing holds stays as it is.
+        A line that nothing holds stays as it is. Nothing keeps who does it.
         """
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
@@ -171,7 +182,9 @@ class Threads:
         self._tell(thread)
         return thread
 
-    async def close(self, thread_id: UUID, *, take_result: bool = False) -> Thread:
+    async def close(
+        self, thread_id: UUID, *, take_result: bool = False, by: UUID | None = None
+    ) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 
         With ``take_result`` its result is confirmed. A thread that is closed already
@@ -187,7 +200,7 @@ class Threads:
             if project is None:
                 raise UnknownProjectError(str(thread.project_id))
             effect = await end_thread(
-                data, self._catalog, project, thread, take_result=take_result
+                data, self._catalog, project, thread, take_result=take_result, by=by
             )
             thread = known(await data.threads.one(thread_id), thread_id)
         self._tell(thread)

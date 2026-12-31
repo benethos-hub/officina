@@ -10,7 +10,7 @@ from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import FilePlace
+from benethos_officina_common.states import FilePlace, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.file_lists import hold
 from benethos_officina_server.domain.projects.files import (
@@ -95,7 +95,7 @@ class RemovedFiles:
 
         It gets its old name when none is given. Raise ``UnknownProjectError``,
         ``UnknownFileError`` when it is gone, and ``FileRefusedError`` when the name is
-        taken. ``by`` is the user who does it. Nothing keeps it yet.
+        taken. ``by`` is the user who does it.
         """
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
@@ -108,6 +108,8 @@ class RemovedFiles:
             if await data.files.version(project_id, name, None) is not None:
                 raise FileRefusedError(f"The project has a file {name} already.")
             await data.removed_files.bring_back(removal, name)
+            what = ProjectAct.FILE_BROUGHT_BACK
+            await data.project_steps.add(project_id, what, by, name)
             back = await data.files.version(project_id, name, None)
         if back is None:
             raise UnknownFileError(name)
@@ -119,13 +121,15 @@ class RemovedFiles:
     ) -> None:
         """Delete a removed file for good, or raise as ``bring_back``.
 
-        ``by`` is the user who does it. Nothing keeps it yet.
+        ``by`` is the user who does it.
         """
         async with self._database.transaction() as data:
             if await data.projects.lock(project_id) is None:
                 raise UnknownProjectError(str(project_id))
-            await _kept(data, project_id, removal)
+            file = await _kept(data, project_id, removal)
             await data.removed_files.delete(removal)
+            what = ProjectAct.FILE_DELETED
+            await data.project_steps.add(project_id, what, by, file.name)
         self._live.put(Change("project", project_id=project_id))
 
     async def delete_old(self) -> None:

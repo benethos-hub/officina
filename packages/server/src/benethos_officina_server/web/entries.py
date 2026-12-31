@@ -24,6 +24,7 @@ from benethos_officina_server.domain.memory.stories import (
     PointStories,
     UnknownPointError,
 )
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.points import PointId, point_fields
 from benethos_officina_server.web.projects import unknown_project
@@ -59,14 +60,18 @@ def add_entry_routes(
             409: {"description": "It was decided already, or the words are refused"},
         },
     )
-    async def decide_on_point(number: PointId, decision: PointDecision) -> Point:
+    async def decide_on_point(
+        number: PointId, decision: PointDecision, by: By
+    ) -> Point:
         """Take an offered point into the memory of its project, or leave it out.
 
         The first decision holds. The entries in use that the question shows are out of
         date then, unless both hold.
         """
         with refuse_with_reason():
-            await memory.decide(number, by_person.Verdict(**decision.model_dump()))
+            await memory.decide(
+                number, by_person.Verdict(**decision.model_dump()), by=by
+            )
         return await one(number)
 
     @app.post(
@@ -78,11 +83,11 @@ def add_entry_routes(
             409: {"description": "The words are refused, or too much is pinned"},
         },
     )
-    async def write_entry(project_id: UUID, new: NewEntry) -> Point:
+    async def write_entry(project_id: UUID, new: NewEntry, by: By) -> Point:
         """Write an entry into the memory of a project. It is in use at once."""
         fields = {name: getattr(new, name) for name in NewEntry.model_fields}
         with refuse_with_reason():
-            number = await memory.write(project_id, by_person.NewEntry(**fields))
+            number = await memory.write(project_id, by_person.NewEntry(**fields), by=by)
         return await one(number)
 
     @app.patch(
@@ -93,7 +98,7 @@ def add_entry_routes(
             409: {"description": "It is not in use, or what is to change is refused"},
         },
     )
-    async def change_entry(number: PointId, change: EntryChange) -> Point:
+    async def change_entry(number: PointId, change: EntryChange, by: By) -> Point:
         """Change the words, the kind or the pin of an entry in use.
 
         A field that is left out stays as it is. Of a note only the text can change.
@@ -102,7 +107,7 @@ def add_entry_routes(
         fields = {name: getattr(change, name) for name in given}
         with refuse_with_reason():
             await memory.change(
-                number, why=change.why, **cast(by_person.EntryFields, fields)
+                number, why=change.why, by=by, **cast(by_person.EntryFields, fields)
             )
         return await one(number)
 
@@ -111,13 +116,13 @@ def add_entry_routes(
         dependencies=_CHANGES,
         responses={404: _UNKNOWN, 409: {"description": "It is blocked already"}},
     )
-    async def block_point(number: PointId, why: PointReason) -> Point:
+    async def block_point(number: PointId, why: PointReason, by: By) -> Point:
         """Keep a point of a project from every agent, and that of its thread too.
 
         A point in the same words is blocked when it is offered.
         """
         with refuse_with_reason():
-            await memory.block(number, why.reason)
+            await memory.block(number, why.reason, by=by)
         return await one(number)
 
     @app.post(
@@ -128,13 +133,13 @@ def add_entry_routes(
             409: {"description": "It is not out of date and was not left out"},
         },
     )
-    async def use_entry_again(number: PointId, how: PointReturn) -> Point:
+    async def use_entry_again(number: PointId, how: PointReturn, by: By) -> Point:
         """Put a point to use that is out of date or was left out.
 
         Its `entries` are out of date then, unless both hold.
         """
         with refuse_with_reason():
-            await memory.use_again(number, how.reason, both_hold=how.both_hold)
+            await memory.use_again(number, how.reason, both_hold=how.both_hold, by=by)
         return await one(number)
 
     @app.post(
@@ -142,14 +147,14 @@ def add_entry_routes(
         dependencies=_CHANGES,
         responses={404: _UNKNOWN, 409: {"description": "Nothing can be taken back"}},
     )
-    async def undo_decision(number: PointId, why: PointReason) -> Point:
+    async def undo_decision(number: PointId, why: PointReason, by: By) -> Point:
         """Take back the newest decision on a point of a project or on a note.
 
         All points that it changed are as before. One that is offered again waits for a
         person.
         """
         with refuse_with_reason():
-            await memory.undo(number, why.reason)
+            await memory.undo(number, why.reason, by=by)
         return await one(number)
 
 

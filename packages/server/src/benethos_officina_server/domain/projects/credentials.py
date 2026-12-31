@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.credentials import (
     CredentialGiven,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.sealing import (
     KeyFileError,
     Seal,
@@ -42,14 +43,19 @@ class CredentialRefusedError(Exception):
 
 
 class Credentials:
-    """The credential of each project. Without a seal the server stores none."""
+    """The credential of each project. Without a seal the server stores none.
+
+    ``by`` is the user who sets or removes one.
+    """
 
     def __init__(self, database: Database, live: Live, seal: Seal | None) -> None:
         self._database = database
         self._live = live
         self._seal = seal
 
-    async def keep(self, project_id: UUID, credential: Credential) -> Project:
+    async def keep(
+        self, project_id: UUID, credential: Credential, *, by: UUID | None = None
+    ) -> Project:
         """Store the credential for the remote of a project, in place of an older one.
 
         Raise ``UnknownProjectError`` or ``CredentialRefusedError``.
@@ -66,15 +72,21 @@ class Credentials:
                 raise CredentialRefusedError("The project names no remote.")
             text = to_bytes(credential).decode()
             sealed = self._seal.close(text, _purpose(project_id, project.remote))
-            await data.credentials.keep(project_id, sealed)
+            await data.credentials.keep(project_id, sealed, by)
+            await data.project_steps.add(project_id, ProjectAct.CREDENTIAL_SET, by)
         return await self._changed(project_id)
 
-    async def remove(self, project_id: UUID) -> Project:
+    async def remove(self, project_id: UUID, *, by: UUID | None = None) -> Project:
         """Forget the credential of a project, or raise ``UnknownProjectError``."""
         async with self._database.transaction() as data:
-            if await data.projects.lock(project_id) is None:
+            project = await data.projects.lock(project_id)
+            if project is None:
                 raise UnknownProjectError(str(project_id))
-            await data.credentials.remove(project_id)
+            if project.has_credential:
+                await data.credentials.remove(project_id)
+                await data.project_steps.add(
+                    project_id, ProjectAct.CREDENTIAL_REMOVED, by
+                )
         return await self._changed(project_id)
 
     async def _changed(self, project_id: UUID) -> Project:

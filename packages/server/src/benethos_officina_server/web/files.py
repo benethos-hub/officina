@@ -30,6 +30,7 @@ from benethos_officina_server.domain.projects.files import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.answers import file_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
@@ -117,6 +118,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         project_id: UUID,
         name: FileName,
         request: Request,
+        by: By,
         belongs_to: FileSide = FileSide.ATTACHMENTS,
     ) -> ProjectFile:
         """Save the body as a file. A name that exists gets a new version.
@@ -126,7 +128,9 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         """
         content = await body_of(request)
         with said_to_a_person():
-            return file_sent(await files.save(project_id, name, content, belongs_to))
+            return file_sent(
+                await files.save(project_id, name, content, belongs_to, by=by)
+            )
 
     @app.get("/api/projects/{project_id}/files/{name}", responses=UNKNOWN_FILE)
     async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:
@@ -164,13 +168,13 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE,
     )
-    async def remove_file(project_id: UUID, name: FileName) -> None:
+    async def remove_file(project_id: UUID, name: FileName, by: By) -> None:
         """Remove a file with all its versions.
 
         It can be brought back for 30 days.
         """
         with said_to_a_person():
-            await files.remove(project_id, name)
+            await files.remove(project_id, name, by=by)
 
 
 def handed_out(

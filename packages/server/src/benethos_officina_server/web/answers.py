@@ -11,11 +11,17 @@ from benethos_officina_common import projects as project_forms
 from benethos_officina_common.messaging.files import kind_of
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.stored_events import Event
+from benethos_officina_common.users import NamedUser
 from benethos_officina_server.domain.chats import chats
 from benethos_officina_server.domain.projects import files, listing, projects, threads
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.users import Named
+
+
+def user_sent(user: Named | None) -> NamedUser | None:
+    return None if user is None else NamedUser(id=user.id, name=user.name)
 
 
 def project_sent(project: projects.Project) -> project_forms.Project:
@@ -35,6 +41,7 @@ def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
         thread=file.thread,
         by_coordinator=file.by_coordinator,
         copy_of=file.copy_of,
+        by_user=user_sent(file.by_user),
     )
 
 
@@ -138,6 +145,14 @@ def thread_page_sent(page: listing.ThreadPage) -> lists.ThreadPage:
     )
 
 
+def step_page_sent(page: listing.ProjectStepPage) -> lists.ProjectStepPage:
+    return lists.ProjectStepPage(
+        steps=[project_forms.ProjectStep(**asdict(one)) for one in page.steps],
+        older=page.older,
+        total=page.total,
+    )
+
+
 def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
     last = one.last_run
     return lists.ThreadInPage(
@@ -169,12 +184,20 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         compacts_at=agent.compacts_at,
         compaction_wish=agent.wish
         and api.CompactionWish(
-            keep=agent.wish.keep, time=agent.wish.time, begun=agent.wish_begun
+            keep=agent.wish.keep,
+            time=agent.wish.time,
+            begun=agent.wish_begun,
+            by_user=user_sent(agent.wish_by_user),
         ),
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
         messages=[
-            api.WaitingMessage(id=one.id, text=one.text, time=one.time)
+            api.WaitingMessage(
+                id=one.message.id,
+                text=one.message.text,
+                time=one.message.time,
+                by_user=user_sent(one.by_user),
+            )
             for one in agent.messages
         ],
         working_copy=_working_copy(agent),
@@ -220,6 +243,13 @@ def _working_copy(agent: reading.Agent) -> Literal["own", "shared"] | None:
 
 
 def event_sent(stored: reading.StoredEvent) -> Event:
-    return Event.model_validate(
-        {**stored.event.model_dump(), "position": stored.position}
-    )
+    fields = {**stored.event.model_dump(), "position": stored.position}
+    if stored.event.kind in _TELLS_OF_A_USER:
+        fields["by_user"] = user_sent(stored.by_user)
+    return Event.model_validate(fields)
+
+
+# The kinds of events that say what came of a message, an answer or a verdict.
+_TELLS_OF_A_USER = frozenset(
+    {"message_taken", "message_not_taken", "tool_returned", "command_checked"}
+)

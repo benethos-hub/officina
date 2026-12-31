@@ -25,6 +25,10 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
 
+# A column whose name ends with ``by_id`` holds the user who did something. It is empty
+# for what no person did and for what was done before the users were kept. The user can
+# be removed later, so the column refers to no table.
+
 projects = Table(
     "projects",
     metadata,
@@ -95,6 +99,9 @@ settings_for_all = Table(
     Column("answer_language", Text, nullable=False),
     # The values with which the form of a new project begins.
     Column("new_project", JSONB, nullable=False),
+    # Who changed them last, and when.
+    Column("by_id", Uuid),
+    Column("changed_at", DateTime(timezone=True)),
     CheckConstraint("is_only", name="settings_for_all_only"),
 )
 
@@ -109,6 +116,32 @@ credentials = Table(
     ),
     # What signs in at the remote, encrypted. The key is not in the database.
     Column("sealed", LargeBinary, nullable=False),
+    # Who set it.
+    Column("by_id", Uuid),
+)
+
+# What persons did with the projects themselves. It names what changed and no value.
+project_changes = Table(
+    "project_changes",
+    metadata,
+    Column("number", BigInteger, Identity(always=True), primary_key=True),
+    Column(
+        "project_id",
+        Uuid,
+        ForeignKey("projects.id", name="project_changes_project"),
+        nullable=False,
+    ),
+    Column(
+        "time",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    ),
+    Column("by_id", Uuid),
+    Column("what", Text, nullable=False),
+    # The names of what it was done with, such as fields, a link or a file, as a list.
+    Column("about", JSONB, nullable=False),
+    Index("project_changes_of_project", "project_id", "number"),
 )
 
 threads = Table(
@@ -123,6 +156,9 @@ threads = Table(
     # Work, the console of the project, its upkeep, or a chat.
     Column("kind", Text, nullable=False),
     Column("opened_by", Text, nullable=False),
+    # The users who opened and closed it.
+    Column("opened_by_id", Uuid),
+    Column("closed_by_id", Uuid),
     Column("state", Text, nullable=False),
     # The run behind which the others wait until somebody lets the line go on, and
     # why. It has no foreign key, since the runs refer to the threads.
@@ -143,6 +179,8 @@ threads = Table(
     Column("result_commit", Text),
     Column("result_branch", Text),
     Column("result_asked_at", DateTime(timezone=True)),
+    # The user who asked to bring it in.
+    Column("result_asked_by_id", Uuid),
     # Why it stayed beside that branch, and what the agent said about it.
     Column("result_reason", Text),
     Column("result_said", Text),
@@ -177,6 +215,9 @@ runs = Table(
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     Column("entered_by", Text, nullable=False),
+    # The users who entered it and who stopped it.
+    Column("entered_by_id", Uuid),
+    Column("stopped_by_id", Uuid),
     # A run that belongs to no thread has neither.
     Column("thread_id", Uuid, ForeignKey("threads.id", name="runs_thread")),
     Column("place", BigInteger),
@@ -253,6 +294,7 @@ agents = Table(
     Column("wish_keep", Text),
     Column("wish_time", DateTime(timezone=True)),
     Column("wish_begun", Boolean, nullable=False, server_default=false()),
+    Column("wish_by_id", Uuid),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
     # The branch with the work that it did in a copy of its own, and its last commit.
@@ -328,6 +370,8 @@ calls = Table(
     Column("reason", Text),
     # What an agent asked the level above.
     Column("question", Text),
+    # The user who answered the question or decided on the command.
+    Column("answered_by_id", Uuid),
     # At most one call waits for an agent.
     Index(
         "calls_waiting_for_child",
@@ -354,6 +398,8 @@ person_messages = Table(
     # Missing while it waits. Then a step of the agent holds it, or the agent came
     # to its end before.
     Column("outcome", Text),
+    # The user who wrote it.
+    Column("by_id", Uuid),
     UniqueConstraint("id", name="person_messages_id"),
     Index(
         "person_messages_waiting",

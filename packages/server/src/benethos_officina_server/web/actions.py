@@ -29,6 +29,7 @@ from benethos_officina_server.domain.tree.messages import (
 from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.refusals import refuse_files
 
@@ -44,9 +45,9 @@ def add_action_routes(
     """Add the requests that change something."""
 
     @app.post("/api/runs", status_code=201, dependencies=[Depends(refuse_other_sites)])
-    async def start_run(new: NewRun) -> Run:
+    async def start_run(new: NewRun, by: By) -> Run:
         with refuse_unknown_type():
-            run_id = await runs.start(new.task, new.type)
+            run_id = await runs.start(new.task, new.type, by=by)
         return run_sent(await reader.run(run_id))
 
     @app.post(
@@ -54,10 +55,10 @@ def add_action_routes(
         dependencies=[Depends(refuse_other_sites)],
         responses={404: {"description": "Unknown run"}},
     )
-    async def stop_run(run_id: UUID) -> Run:
+    async def stop_run(run_id: UUID, by: By) -> Run:
         """Stop a run. One that has ended stays as it is."""
         try:
-            await runs.stop(run_id)
+            await runs.stop(run_id, by=by)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
         return run_sent(await reader.run(run_id))
@@ -70,10 +71,10 @@ def add_action_routes(
             409: {"description": "The run does not wait"},
         },
     )
-    async def take_run_out(run_id: UUID) -> Run:
+    async def take_run_out(run_id: UUID, by: By) -> Run:
         """Take a run that waits out of the line of its thread."""
         try:
-            await runs.take_out(run_id)
+            await runs.take_out(run_id, by=by)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
         except NotWaitingError:
@@ -107,11 +108,11 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
             409: {"description": "No question waits, or a file cannot go along"},
         },
     )
-    async def answer_agent(agent_id: UUID, answer: Answer) -> None:
+    async def answer_agent(agent_id: UUID, answer: Answer, by: By) -> None:
         to_agent = AnswerToAgent(to=agent_id, text=answer.answer)
         try:
             with refuse_files():
-                await messages.send_as_person(to_agent, answer.attachments)
+                await messages.send_as_person(to_agent, answer.attachments, by=by)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
         except MessageRefusedError:
@@ -128,11 +129,11 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
             409: {"description": "The agent is at its end, or a file cannot go along"},
         },
     )
-    async def write_to_agent(agent_id: UUID, message: NewMessage) -> None:
+    async def write_to_agent(agent_id: UUID, message: NewMessage, by: By) -> None:
         """Give an agent a message. It takes it before its next request."""
         try:
             with refuse_files():
-                await messages.write(agent_id, message.text, message.attachments)
+                await messages.write(agent_id, message.text, message.attachments, by=by)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
         except MessageRefusedError:
@@ -149,7 +150,7 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
             409: {"description": "No such command waits for a person"},
         },
     )
-    async def decide_on_command(agent_id: UUID, verdict: Verdict) -> None:
+    async def decide_on_command(agent_id: UUID, verdict: Verdict, by: By) -> None:
         """Allow or refuse a command that waits."""
         try:
             await verdicts.decide(
@@ -157,6 +158,7 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
                 verdict.step,
                 verdict.call_id,
                 allowed=verdict.verdict == "allow",
+                by=by,
             )
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
@@ -176,13 +178,13 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
             409: {"description": "There is nothing to compact"},
         },
     )
-    async def compact_history(agent_id: UUID, wish: NewCompaction) -> None:
+    async def compact_history(agent_id: UUID, wish: NewCompaction, by: By) -> None:
         """Ask an agent to compact its history before its next request.
 
         A second wish takes the place of the first. It wakes no agent that waits.
         """
         with _refuse_wish():
-            await wishes.ask(agent_id, wish.keep)
+            await wishes.ask(agent_id, wish.keep, by=by)
 
     @app.delete(
         "/api/agents/{agent_id}/compaction",
@@ -193,10 +195,10 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
             409: {"description": "No wish waits, or the agent has begun with it"},
         },
     )
-    async def take_compaction_back(agent_id: UUID) -> None:
+    async def take_compaction_back(agent_id: UUID, by: By) -> None:
         """Take a wish back that the agent has not begun with."""
         with _refuse_wish():
-            await wishes.take_back(agent_id)
+            await wishes.take_back(agent_id, by=by)
 
 
 @contextmanager

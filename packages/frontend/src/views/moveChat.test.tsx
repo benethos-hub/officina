@@ -53,7 +53,13 @@ function aText(place: number, changes: Partial<RunOfThread> = {}): RunOfThread {
 }
 
 function give(runs: RunOfThread[]) {
-  const chat: Chat = { id: "c1", title: "Tables", opened_at: "2026-01-02T03:04:05Z", runs };
+  const chat: Chat = {
+    id: "c1",
+    title: "Tables",
+    opened_at: "2026-01-02T03:04:05Z",
+    opened_by_user: null,
+    runs,
+  };
   server.gives.set(PATH, chat);
 }
 

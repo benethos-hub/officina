@@ -156,7 +156,8 @@ async def database(tables: str) -> AsyncIterator[Database]:
             " file_parts, repository_packs, repository_pack_parts, directories,"
             " threads, runs, agents, steps, tasks, calls, person_messages,"
             " notices, answered_requests, events, points, point_changes, users,"
-            " sessions, tokens, sign_ins, apps, recovery_codes, devices"
+            " sessions, tokens, sign_ins, apps, recovery_codes, devices,"
+            " project_changes"
         )
     database = Database(tables)
     yield database
