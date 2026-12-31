@@ -141,6 +141,15 @@ uv run --env-file containers/development/server/secrets/server.env benethos-offi
 uv run --env-file containers/development/server/secrets/server.env benethos-officina-server serve
 ```
 
+Nobody has to sign in for now. With `OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every
+path of the server asks for a user. Then one more line comes after the second and
+before the third. It makes the first user, an administrator, and prints a password
+that holds for one sign-in.
+
+```
+uv run --env-file containers/development/server/secrets/server.env benethos-officina-server users create-admin NAME
+```
+
 The web interface runs in a second terminal. It is then at
 <http://127.0.0.1:5173>.
 
