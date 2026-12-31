@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Collection
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from typing import Protocol
 from uuid import UUID, uuid4
@@ -36,7 +36,7 @@ from benethos_officina_worker.files.disk import (
     FilesOnDisk,
     NewerOnDiskError,
 )
-from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.attachments import READS_FOLDERS, READS_LINKS
 from benethos_officina_worker.tools.surroundings import (
     FileContent,
@@ -292,10 +292,10 @@ async def save_on_disk(
 ) -> int:
     """Save a file, report it to the server and return its version.
 
-    What the server does not take is removed again. Raise ``DiskError`` then, or
-    ``TurnOverError``.
+    What the server does not take is removed again, also when the report did not
+    reach it. Raise ``DiskError`` for its refusal.
     """
-    version = await asyncio.to_thread(files.save, new.name, new.content, new.made_from)
+    version = await _write_to_disk(files, new)
     report = ReportFile(
         agent_id=agent_id,
         turn=turn,
@@ -307,10 +307,31 @@ async def save_on_disk(
     )
     try:
         answer = await server.report_file(report)
-    except TurnOverError:
-        await asyncio.to_thread(files.remove, new.name, version)
+    except BaseException:
+        # The call is made again. A file that stayed would count as saved by then,
+        # and the server would never list it.
+        await _take_back(files, new.name, version)
         raise
     if isinstance(answer, NotAllowed):
         await asyncio.to_thread(files.remove, new.name, version)
         raise DiskError(answer.reason)
     return version
+
+
+async def _write_to_disk(files: FilesOnDisk, new: NewVersion) -> int:
+    saving = asyncio.ensure_future(
+        asyncio.to_thread(files.save, new.name, new.content, new.made_from)
+    )
+    try:
+        return await asyncio.shield(saving)
+    except asyncio.CancelledError:
+        # The thread goes on, and nobody would report what it saves.
+        with suppress(DiskError):
+            await _take_back(files, new.name, await saving)
+        raise
+
+
+async def _take_back(files: FilesOnDisk, name: str, version: int) -> None:
+    """Remove a version that was just saved. What kept it from the server counts."""
+    with suppress(DiskError):
+        await asyncio.to_thread(files.remove, name, version)

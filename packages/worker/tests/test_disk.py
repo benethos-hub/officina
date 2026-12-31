@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,7 +15,7 @@ import pytest
 from benethos_officina_common.messaging.files import MAX_FILE, FileSaved, ReportFile
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_worker.files.disk import Disk, DiskError, FilesOnDisk
-from benethos_officina_worker.shared.errors import TurnOverError
+from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.surroundings import NewVersion
 from benethos_officina_worker.turns.files import save_on_disk
 
@@ -234,3 +236,69 @@ async def test_a_file_that_the_server_does_not_take_is_removed(
     with pytest.raises(TurnOverError):
         await save_on_disk(files, gone, uuid4(), 1, NewVersion("a.txt", b"a"))
     assert _names(folder) == []
+
+
+async def test_a_file_is_saved_anew_after_a_report_that_did_not_arrive(
+    files: FilesOnDisk, folder: Path
+) -> None:
+    class Away(_Server):
+        async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
+            raise ServerConnectionError("away")
+
+    new = NewVersion("a.txt", b"abc", made_from=0)
+    with pytest.raises(ServerConnectionError):
+        await save_on_disk(files, Away(None), uuid4(), 1, new)
+    assert _names(folder) == []
+    server = _Server(FileSaved(version=1))
+    assert await save_on_disk(files, server, uuid4(), 1, new) == 1
+    assert [one.version for one in server.reported] == [1]
+
+
+async def test_a_file_is_removed_when_the_turn_is_cancelled_during_the_report(
+    files: FilesOnDisk, folder: Path
+) -> None:
+    asked = asyncio.Event()
+
+    class Slow(_Server):
+        async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
+            asked.set()
+            await asyncio.Event().wait()
+            raise AssertionError
+
+    saving = asyncio.create_task(
+        save_on_disk(files, Slow(None), uuid4(), 1, NewVersion("a.txt", b"a"))
+    )
+    await asked.wait()
+    saving.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await saving
+    assert _names(folder) == []
+
+
+async def test_a_file_is_removed_when_the_turn_is_cancelled_during_the_write(
+    files: FilesOnDisk, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    writing, go_on, saved = threading.Event(), threading.Event(), threading.Event()
+    save = files.save
+
+    def slow(name: str, content: bytes, made_from: int | None = None) -> int:
+        writing.set()
+        assert go_on.wait(10)
+        version = save(name, content, made_from)
+        saved.set()
+        return version
+
+    monkeypatch.setattr(files, "save", slow)
+    server = _Server(FileSaved(version=1))
+    saving = asyncio.create_task(
+        save_on_disk(files, server, uuid4(), 1, NewVersion("a.txt", b"a"))
+    )
+    await asyncio.to_thread(writing.wait, 10)
+    saving.cancel()
+    await asyncio.sleep(0)
+    go_on.set()
+    with pytest.raises(asyncio.CancelledError):
+        await saving
+    assert await asyncio.to_thread(saved.wait, 10)
+    assert _names(folder) == []
+    assert server.reported == []

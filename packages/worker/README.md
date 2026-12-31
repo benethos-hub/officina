@@ -122,6 +122,9 @@ benethos-officina-worker work --files path/to/files
   `fees.csv`, and the next one is `fees (2).csv`.
 - The worker reports each file that an agent saved. The server keeps that list and not the
   content. What a person does in the folder is not in the list.
+- When the report does not reach the server, the worker removes the file again. A worker
+  that is killed between the two leaves it, and it then counts as one that a person put
+  there.
 - A paper that a person puts into the folder counts as a file of the project, when its
   name is one word with an ending. Every agent of the project whose type has the tools for
   these files can read it.
