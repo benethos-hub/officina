@@ -556,6 +556,10 @@ of the kind `chat`, and it is the only thread without a project.
   alone. It has no workplace, no memory and no commands, whatever the file of its type says.
 - The agent gets the texts of the chat with every turn, the oldest first. A text that got no
   answer is among them. One that was taken out of the line before an agent began is not.
+- With an answer goes a line on what the agent used for it: the names of the tools whose
+  calls succeeded, how often it called each, and the names of the files of the chat that it
+  read. The server writes it from the stored events. It names at most ten tools and ten
+  files. No other argument of a call stands in it, and no result.
 - When the texts together have more than 60,000 characters, the server enters a run that
   folds the oldest half into a summary of at most 4,000 characters. It does so when nothing
   waits in the line. The later runs get the summary and the texts behind it. `runs` holds

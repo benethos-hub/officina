@@ -2,23 +2,35 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from uuid import UUID
 
 import pytest
 
 from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, Talk
-from benethos_officina_common.messaging.events import WebSearched, WebSearchedData
+from benethos_officina_common.messaging.events import (
+    ToolCalled,
+    ToolCalledData,
+    ToolReturned,
+    ToolReturnedData,
+    WebSearched,
+    WebSearchedData,
+)
 from benethos_officina_common.messaging.turns import Briefing, FindPage, PageLookedUp
-from benethos_officina_common.states import RunState
+from benethos_officina_common.states import Author, RunState
 from benethos_officina_common.texts import cut_text
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.talk import in_a_talk
+from benethos_officina_server.domain.chats.used import used_in_words
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import MessageRefusedError, Messages
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.shared.records import EarlierRun
+from benethos_officina_server.shared.chats import UsedTool
+from benethos_officina_server.shared.records import RunOfConsole
 
 
 async def _last(chats: Chats, chat: UUID) -> UUID:
@@ -53,6 +65,50 @@ async def test_the_next_agent_gets_the_talk(chats: Chats, work: Any) -> None:
     assert _said(talk) == [("person", "One"), ("agent", "Answer")]
 
 
+async def test_a_later_agent_learns_what_was_used_for_an_answer(
+    chats: Chats, work: Any, events: Events, database: Database
+) -> None:
+    async def call(tool: str, succeeded: bool = True, **arguments: Any) -> None:
+        one = {"call_id": "a", "tool": tool}
+        given = cut_text(json.dumps(arguments))
+        called = ToolCalledData(**one, arguments=given)
+        await events.take(ToolCalled(**family._frame(family.root), data=called))
+        back = ToolReturnedData(**one, succeeded=succeeded, result=cut_text("secret"))
+        await events.take(ToolReturned(**family._frame(family.root), data=back))
+
+    waiting = WaitingFiles(database)
+    sent = [(await waiting.take(name, b"1;2")).id for name in ("a.csv", "b.csv")]
+    chat = await chats.begin("One", sent)
+    family = await work(await _last(chats, chat.id))
+    await call("read_project_file", name="a.csv")
+    await call("read_project_file", name="a.csv", page=2)
+    await call("read_project_file", False, name="b.csv")
+    # A name that the chat does not have is not passed on.
+    await call("read_project_file", name="of-others.csv")
+    await call("search_web", question="What does a heat pump cost?")
+    await family.finish(family.root, "Answer")
+
+    await chats.write(chat.id, "Two")
+    family = await work(await _last(chats, chat.id))
+    talk = (await _briefing(family)).talk
+    assert talk is not None
+    assert [one.used for one in talk.said] == [
+        None,
+        "Tools used: read_project_file (3 times), search_web. Files read: a.csv.",
+    ]
+
+
+def test_the_line_on_an_answer_is_short() -> None:
+    names = [f"{number}.csv" for number in range(12)]
+    used = [UsedTool("read_project_file", json.dumps({"name": one})) for one in names]
+    told = used_in_words(used, names)
+    assert told is not None
+    assert told.endswith("8.csv, 9.csv and 2 more.")
+    odd = [UsedTool("read_project_file", one) for one in ("", "[1]", '{"name": 1}')]
+    assert used_in_words(odd, names) == "Tools used: read_project_file (3 times)."
+    assert used_in_words([], names) is None
+
+
 async def test_a_text_without_an_answer_stays_in_the_talk(
     chats: Chats, runs: Runs, work: Any
 ) -> None:
@@ -71,8 +127,16 @@ async def test_a_run_outside_of_a_chat_has_no_talk(family: Any) -> None:
     assert (await _briefing(family)).talk is None
 
 
-def _run(place: int, size: int) -> EarlierRun:
-    return EarlierRun(place, "x" * size, RunState.FINISHED, "y" * size)
+def _run(place: int, size: int) -> RunOfConsole:
+    return RunOfConsole(
+        place=place,
+        task="x" * size,
+        state=RunState.FINISHED,
+        entered_by=Author.PERSON,
+        summary=None,
+        answer="y" * size,
+        failure=None,
+    )
 
 
 def test_a_long_talk_begins_later() -> None:

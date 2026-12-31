@@ -96,6 +96,27 @@ def branches_at(folder: Path, address: str, sign_in: SignIn | None) -> dict[str,
     return {name.removeprefix(_HEADS): commit for commit, name in lines}
 
 
+def references_at(
+    folder: Path, address: str, sign_in: SignIn | None, pattern: str
+) -> dict[str, str]:
+    """Ask a remote for the references that fit a pattern, with their commits.
+
+    Git takes a pattern for the end of a name, so more can come than it says. Raise
+    ``GitError``. ``folder`` is any folder. No repository is needed.
+    """
+    said = OnMachine(folder, sign_in).git("ls-remote", "--", address, pattern)
+    lines = (line.split("\t") for line in said.splitlines())
+    return {name: commit for commit, name in lines}
+
+
+def own_branch_of(folder: Path, address: str, sign_in: SignIn | None) -> str | None:
+    """Ask a remote for the branch that it names itself. An empty one has none.
+
+    Raise ``CopyError``. ``folder`` is any folder. No repository is needed.
+    """
+    return _head_of(OnMachine(folder, sign_in), address, sign_in)
+
+
 def _head_of(repository: OnMachine, address: str, sign_in: SignIn | None) -> str | None:
     """Ask a remote for the branch that it names itself. An empty one has none."""
     try:

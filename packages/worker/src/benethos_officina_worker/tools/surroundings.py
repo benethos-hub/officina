@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +13,7 @@ from pydantic_ai import RunContext
 from benethos_officina_common.messaging.console import Papers
 from benethos_officina_common.messaging.events import MissingNeeds
 from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.messaging.requests_to_merge import Requested
 from benethos_officina_common.messaging.skills import SkillLoaded
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.reading.reader import Reader
@@ -212,6 +213,9 @@ class Surroundings:
     # Takes the credential for the remote out of a text. Missing when the agent does
     # not work with a remote or the project has no credential for it.
     strike: Callable[[str], str] | None = None
+    # Asks the remote for the request to merge that the agent was to open. Missing when
+    # its run is for something else, or when there is no remote any more.
+    find_request: Callable[[], Awaitable[Requested]] | None = None
 
     @property
     def may_change(self) -> bool:
