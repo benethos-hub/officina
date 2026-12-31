@@ -37,6 +37,7 @@ _ASKS: Final = "ask_above"
 _WENT_ON: Final = {
     "worker_lost": "went on after its worker was lost",
     "worker_stopped": "went on after its worker was stopped",
+    "provider_away": "went on after its pause",
 }
 # What is told of an event, and which of its texts stands below that.
 _TOLD: Final[dict[str, tuple[str, str | None]]] = {
@@ -50,6 +51,7 @@ _TOLD: Final[dict[str, tuple[str, str | None]]] = {
     "agent_reminded": ("was reminded before it ended", "text"),
     "compaction_failed": ("kept its whole history. It was not compacted", "reason"),
     "compaction_not_done": ("ended before its history was compacted", None),
+    "agent_paused": ("paused, since its provider was away with {error}", "message"),
     "agent_failed": ("failed with {error}", "message"),
 }
 

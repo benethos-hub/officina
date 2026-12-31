@@ -6310,6 +6310,46 @@
           }
         }
       }
+    },
+    "/api/agents/{agent_id}/go-on": {
+      "post": {
+        "summary": "End Pause",
+        "description": "Let a paused agent go on now and not only at its time.",
+        "operationId": "end_pause_api_agents__agent_id__go_on_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "The agent is not paused"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6528,6 +6568,40 @@
               }
             ]
           },
+          "goes_on_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goes On At"
+          },
+          "paused_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Since"
+          },
+          "went_on_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "question": {
             "anyOf": [
               {
@@ -6600,6 +6674,9 @@
           "context_window",
           "compacts_at",
           "compaction_wish",
+          "goes_on_at",
+          "paused_since",
+          "went_on_by_user",
           "question",
           "commands",
           "messages",
@@ -7091,6 +7168,76 @@
         "title": "AgentOfPoint",
         "description": "An agent that found a point or did something with it."
       },
+      "AgentPaused": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "agent_paused",
+            "title": "Kind",
+            "default": "agent_paused"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AgentFailedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "AgentPaused"
+      },
       "AgentReminded": {
         "properties": {
           "position": {
@@ -7306,6 +7453,7 @@
           "ready",
           "working",
           "waiting",
+          "paused",
           "finished",
           "failed",
           "stopped"
@@ -7670,7 +7818,8 @@
             "enum": [
               "worker_lost",
               "worker_stopped",
-              "results"
+              "results",
+              "provider_away"
             ],
             "title": "Reason"
           }
@@ -9042,6 +9191,9 @@
             "$ref": "#/components/schemas/AgentWaits"
           },
           {
+            "$ref": "#/components/schemas/AgentPaused"
+          },
+          {
             "$ref": "#/components/schemas/AgentFinished"
           },
           {
@@ -9056,6 +9208,7 @@
             "agent_compacted": "#/components/schemas/AgentCompacted",
             "agent_failed": "#/components/schemas/AgentFailed",
             "agent_finished": "#/components/schemas/AgentFinished",
+            "agent_paused": "#/components/schemas/AgentPaused",
             "agent_reminded": "#/components/schemas/AgentReminded",
             "agent_started": "#/components/schemas/AgentStarted",
             "agent_waits": "#/components/schemas/AgentWaits",

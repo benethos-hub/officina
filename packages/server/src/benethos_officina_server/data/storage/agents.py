@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -31,7 +31,11 @@ from benethos_officina_server.shared.records import (
     TaskKind,
 )
 
-_AGENTS = select(agents, named(agents.c.wish_by_id, "wish_by_user"))
+_AGENTS = select(
+    agents,
+    named(agents.c.wish_by_id, "wish_by_user"),
+    named(agents.c.went_on_by_id, "went_on_by_user"),
+)
 
 
 class AgentTable:
@@ -94,6 +98,15 @@ class AgentTable:
         )
         return [_agent(row) for row in rows]
 
+    async def due(self, now: datetime) -> list[tuple[UUID, UUID]]:
+        """Return the paused agents that go on by now, each behind its run."""
+        rows = await self._connection.execute(
+            select(agents.c.run_id, agents.c.id)
+            .where(agents.c.state == AgentState.PAUSED, agents.c.goes_on_at <= now)
+            .order_by(agents.c.goes_on_at)
+        )
+        return [(row.run_id, row.id) for row in rows]
+
     async def change(self, agent: Agent) -> None:
         """Store the state, the turn and the tokens of an agent."""
         await self._connection.execute(
@@ -106,6 +119,9 @@ class AgentTable:
                 turn_request=agent.turn_request,
                 lost_turns=agent.lost_turns,
                 went_on=agent.went_on,
+                paused_since=agent.paused_since,
+                goes_on_at=agent.goes_on_at,
+                went_on_by_id=agent.went_on_by_id,
                 input_tokens=agent.input_tokens,
                 output_tokens=agent.output_tokens,
                 context_tokens=agent.context_tokens,
@@ -333,6 +349,10 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         turn_request=row.turn_request,
         lost_turns=row.lost_turns,
         went_on=row.went_on,
+        paused_since=row.paused_since,
+        goes_on_at=row.goes_on_at,
+        went_on_by_id=row.went_on_by_id,
+        went_on_by_user=user_in(row.went_on_by_user),
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
         context_tokens=row.context_tokens,

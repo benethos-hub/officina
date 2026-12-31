@@ -422,6 +422,10 @@ class Client(
         """Take that wish back, as long as the agent has not begun with it."""
         await self._ask("DELETE", f"/api/agents/{agent_id}/compaction", None)
 
+    async def end_pause(self, agent_id: UUID) -> None:
+        """Let an agent go on now that is paused, since its provider was away."""
+        await self._ask("POST", f"/api/agents/{agent_id}/go-on")
+
     async def decide_on_command(
         self,
         agent_id: UUID,

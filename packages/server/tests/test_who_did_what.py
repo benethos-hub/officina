@@ -224,6 +224,10 @@ async def _reach_an_agent(
     await person.do(f"POST {path}/answer", {"answer": "So."}, **at)
     judged = {"step": 2, "call_id": "b", "verdict": "allow"}
     await person.do(f"POST {path}/verdict", judged, **at)
+    told.append(await family.begin(family.root))
+    await family.pause()
+    await person.do(f"POST {path}/go-on", **at)
+    assert (await agent())["went_on_by_user"] == person.user
     return told, await family.begin(family.root)
 
 

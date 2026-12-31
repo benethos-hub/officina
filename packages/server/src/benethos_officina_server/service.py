@@ -51,6 +51,7 @@ from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.tree.tree import Limits, Tree
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes
@@ -165,7 +166,15 @@ async def _serve(
         removed_files = RemovedFiles(database, live)
         packs = RepositoryPacks(database, live, queue)
         waiting_files = WaitingFiles(database)
-        events = Events(database, live, tasks, catalog, summaries)
+        events = Events(
+            database,
+            live,
+            tasks,
+            catalog,
+            summaries,
+            pause_at_most=timedelta(hours=settings.pause_hours),
+        )
+        pauses = Pauses(database, live, tasks)
         workers = Workers()
         intake = Intake(client, prefix, events.take, events.give_up)
         app = create_app(
@@ -185,6 +194,7 @@ async def _serve(
             messages,
             verdicts,
             Wishes(database, live),
+            pauses,
             ConsoleByPerson(database, live, tasks, catalog),
             PointStories(database),
             MemoryWrittenOut(database),
@@ -229,7 +239,7 @@ async def _serve(
         ending = _finishing_record(sign_in.entrance.sessions)
         async with ending, asyncio.TaskGroup() as group:
             group.create_task(take_events())
-            for one in (tasks, removed_files, packs, waiting_files):
+            for one in (tasks, pauses, removed_files, packs, waiting_files):
                 group.create_task(one.run(stop))
             group.create_task(stop_web())
             await answer_requests(

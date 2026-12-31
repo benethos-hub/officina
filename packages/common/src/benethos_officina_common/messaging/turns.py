@@ -329,6 +329,9 @@ class Briefing(Message):
     confirm_within: Annotated[float, Field(gt=0)]
     # The most requests to a model in this turn.
     max_requests: Annotated[int, Field(ge=1)]
+    # A request without an answer is repeated for at most so many seconds. Without a
+    # number the worker decides alone.
+    repeat_within: Annotated[float, Field(gt=0)] | None = None
     # The types that the agent may spawn.
     spawns: tuple[TypeChoice, ...]
     # The skills that it may use. It gets the tools to load one when there are any.

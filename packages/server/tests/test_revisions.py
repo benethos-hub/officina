@@ -696,3 +696,41 @@ def test_a_memory_that_was_left_to_the_ai_is_on_auto(
     assert kept == {"memory": "auto", "results": "ai"}
     _downgrade(engine, "0065")
     upgrade(empty_postgres_url)
+
+
+def test_an_agent_that_is_paused_goes_on_in_an_older_version(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO runs (id, task, state, entered_by) VALUES"
+                " (gen_random_uuid(), 'a', 'running', 'person')"
+            )
+        )
+        for state in ("paused", "waiting"):
+            connection.execute(
+                text(
+                    "INSERT INTO agents (id, run_id, type, has_copy, copy_counts, task,"
+                    " state, turn, turn_open, lost_turns, input_tokens, output_tokens)"
+                    " SELECT gen_random_uuid(), id, '{}', false, true, :state, :state,"
+                    " 1, false, 0, 0, 0 FROM runs"
+                ),
+                {"state": state},
+            )
+    _downgrade(engine, "0066")
+    with engine.connect() as connection:
+        states = connection.execute(text("SELECT task, state FROM agents")).all()
+        tasks = connection.execute(
+            text(
+                "SELECT agents.task, kind, ended FROM tasks"
+                " JOIN agents ON agents.id = agent_id"
+            )
+        ).all()
+    assert {tuple(one) for one in states} == {
+        ("paused", "ready"),
+        ("waiting", "waiting"),
+    }
+    assert [tuple(one) for one in tasks] == [("paused", "turn", False)]
+    upgrade(empty_postgres_url)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.events import (
@@ -30,6 +30,7 @@ from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.notices import tell_of_question
+from benethos_officina_server.domain.runs.pausing import or_failure
 from benethos_officina_server.domain.runs.states import (
     agent_after,
     is_at_end,
@@ -76,12 +77,15 @@ class Events:
         tasks: Tasks,
         catalog: Catalog,
         summaries: SummarySizes,
+        *,
+        pause_at_most: timedelta = timedelta(hours=24),
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
         self._summaries = summaries
+        self._pause_at_most = pause_at_most
 
     async def take(self, event: Event) -> None:
         """Store an event and pass it on. A known event changes nothing."""
@@ -96,6 +100,7 @@ class Events:
                 return
             if event.turn != agent.turn or not agent.turn_open:
                 raise TurnOverError(str(event.id))
+            event = or_failure(agent, event, self._pause_at_most, datetime.now(UTC))
             effect = await store_event(data, self._catalog, run, agent, event)
             if isinstance(event, AgentFinished) and agent.parent_id is None:
                 sizes = self._summaries

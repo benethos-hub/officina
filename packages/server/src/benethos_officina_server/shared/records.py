@@ -420,9 +420,14 @@ class Agent(NewAgent):
     commands: tuple[StoredCall, ...] = ()
     # What persons wrote to it and it did not take yet. Filled in for a reader too.
     messages: tuple[WaitingMessage, ...] = ()
-    # The user whose wish it is, as an id to store and with the name for a reader.
+    # Since when its provider gave no answer, and when it goes on while it is paused.
+    paused_since: datetime | None = None
+    goes_on_at: datetime | None = None
+    # The users whose wish it is and who ended its last pause, as ids and for a reader.
     wish_by_id: UUID | None = None
     wish_by_user: Named | None = None
+    went_on_by_id: UUID | None = None
+    went_on_by_user: Named | None = None
 
 
 @dataclass(frozen=True)

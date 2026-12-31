@@ -23,6 +23,7 @@ REACHED = """
 POST /api/agents/{agent_id}/answer
 DELETE /api/agents/{agent_id}/compaction
 POST /api/agents/{agent_id}/compaction
+POST /api/agents/{agent_id}/go-on
 POST /api/agents/{agent_id}/messages
 POST /api/agents/{agent_id}/verdict
 GET /api/chats

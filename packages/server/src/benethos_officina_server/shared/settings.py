@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     questions_per_agent: Annotated[int, Field(ge=1)] = 10
     # The most requests to a model in one turn of an agent.
     requests_per_turn: Annotated[int, Field(ge=1)] = 50
+    # An agent whose provider is away pauses and goes on by itself. After so many hours
+    # without an answer it fails. With 0 it fails at once.
+    pause_hours: Annotated[int, Field(ge=0)] = 24
     # The most characters of the summary that a run of a console leaves of itself.
     summary_of_run: Annotated[int, Field(ge=200, le=4_000)] = 1_000
     # Past this many characters of these summaries together, the oldest are folded into

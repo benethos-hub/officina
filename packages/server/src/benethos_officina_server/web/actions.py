@@ -25,6 +25,7 @@ from benethos_officina_server.domain.tree.messages import (
     Messages,
     UnknownReceiverError,
 )
+from benethos_officina_server.domain.tree.pauses import NotPausedError, Pauses
 from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
@@ -40,6 +41,7 @@ def add_action_routes(
     messages: Messages,
     verdicts: Verdicts,
     wishes: Wishes,
+    pauses: Pauses,
 ) -> None:
     """Add the requests that change something."""
 
@@ -76,6 +78,7 @@ def add_action_routes(
 
     _add_routes_to_agents(app, messages, verdicts)
     _add_routes_to_histories(app, wishes)
+    _add_route_to_pauses(app, pauses)
 
 
 @contextmanager
@@ -192,6 +195,26 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
         """Take a wish back that the agent has not begun with."""
         with _refuse_wish():
             await wishes.take_back(agent_id, by=by)
+
+
+def _add_route_to_pauses(app: FastAPI, pauses: Pauses) -> None:
+    @app.post(
+        "/api/agents/{agent_id}/go-on",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "The agent is not paused"},
+        },
+    )
+    async def end_pause(agent_id: UUID, by: By) -> None:
+        """Let a paused agent go on now and not only at its time."""
+        try:
+            await pauses.go_on(agent_id, by=by)
+        except UnknownReceiverError:
+            raise HTTPException(404, "There is no agent with this id.") from None
+        except NotPausedError:
+            raise HTTPException(409, "The agent is not paused any more.") from None
 
 
 @contextmanager
