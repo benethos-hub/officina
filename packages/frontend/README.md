@@ -210,7 +210,8 @@ in by hand, and the server does not see that. So these places say what the serve
 nothing about new threads.
 
 The card of the repository says whether a result that is taken moves the start of new
-threads. For a repository that the system makes this is fixed and no switch.
+threads. For a repository that the system makes this is fixed and no switch. The server takes
+no remote for such a repository, so the form has no field for one.
 
 A project with a remote can name what runs there. The card of the repository offers
 Forgejo, Gitea and GitHub, and it says what naming it does. GitLab is known to the server and
