@@ -236,6 +236,14 @@ async def test_what_cannot_be_read_says_why(
         await fetch(PAGE)
 
 
+@pytest.mark.parametrize("name", ["punycode", "PunyCode", "idna"])
+async def test_a_slow_set_of_letters_is_not_used(name: str, web: Web) -> None:
+    headers = {"content-type": f"text/html; charset={name}"}
+    content = "<p>Gr\u00fcn".encode()
+    web.answer = lambda _: httpx2.Response(200, content=content, headers=headers)
+    assert (await fetch(PAGE)).lines == ["Gr\u00fcn"]
+
+
 async def test_a_server_that_fails_gives_one_sentence(web: Web) -> None:
     def fail(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("private words")

@@ -12,6 +12,7 @@ as private, so a release can change it. When it is missing no page is read.
 from __future__ import annotations
 
 import asyncio
+import codecs
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from importlib import import_module
@@ -32,6 +33,9 @@ _HTML = frozenset({"", "text/html", "application/xhtml+xml"})
 _OTHER_TEXT = frozenset({"application/json", "application/xml"})
 # The signs that count as the dot at the end of a host. Other scripts have their own.
 _DOTS = (".", "\u3002", "\uff0e", "\uff61")
+# Sets of letters that take minutes for a large page. The server of a page names the
+# set, and no limit of time stops the decoding.
+_SLOW = frozenset({"punycode", "idna"})
 
 
 class PageError(Exception):
@@ -192,7 +196,8 @@ def _lines(response: httpx2.Response) -> list[str]:
     if kind not in _HTML | _OTHER_TEXT and not kind.startswith("text/"):
         raise PageError(f"It is no text but {kind[:100]}.")
     try:
-        text = response.content.decode(response.encoding or "utf-8", "replace")
+        name = codecs.lookup(response.encoding or "utf-8").name
+        text = response.content.decode("utf-8" if name in _SLOW else name, "replace")
     except (LookupError, UnicodeError):
         raise PageError("Its letters cannot be read.") from None
     return lines_of_page(text) if kind in _HTML else lines_of_text(text)
