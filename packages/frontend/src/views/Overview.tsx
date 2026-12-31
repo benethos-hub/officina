@@ -7,6 +7,7 @@ import { Chip, Count } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Picks, SearchField } from "../blocks/Filters";
 import { ButtonLink, Link } from "../blocks/Link";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows, Tile, Tiles } from "../blocks/Rows";
@@ -99,13 +100,16 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
   );
 }
 
-/** Every project as a tile. The server filters and counts. */
+/** Every project as a tile. The server filters and counts, and the page shows them in parts. */
 function Projects({ waiting }: { waiting: Waiting[] }) {
   const [words, setWords] = useState("");
   const [state, setState] = useState<State>("all");
   const text = words.trim();
   const list = useProjectList(state === "all" ? null : state, text);
   const counts = list?.by_state;
+  const all = list?.projects.length ?? null;
+  const soFar = useSoFar({ filter: `${state} ${text}`, all });
+  const shown = list?.projects.slice(0, soFar.most) ?? [];
   // Without a project there is nothing to filter.
   const some =
     counts !== undefined && (text !== "" || counts.every > 0 || counts.archived > 0);
@@ -139,19 +143,21 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
       {list?.projects.length === 0 && (
         <None>{some ? "No project fits." : "There is no project yet."}</None>
       )}
-      <Tiles>
-        {list?.projects.map((project) => (
-          <Tile
-            key={project.id}
-            href={projectAddress(project.id)}
-            title={project.name}
-            state={<StateChip standing={project.standing} />}
-            about={project.description === "" ? undefined : project.description}
-            foot={footOf(project, waiting)}
-            quiet={project.standing === "archived"}
-          />
-        ))}
-      </Tiles>
+      <LongList soFar={soFar} shown={shown.length} of={all ?? 0}>
+        <Tiles>
+          {shown.map((project) => (
+            <Tile
+              key={project.id}
+              href={projectAddress(project.id)}
+              title={project.name}
+              state={<StateChip standing={project.standing} />}
+              about={project.description === "" ? undefined : project.description}
+              foot={footOf(project, waiting)}
+              quiet={project.standing === "archived"}
+            />
+          ))}
+        </Tiles>
+      </LongList>
     </Section>
   );
 }
