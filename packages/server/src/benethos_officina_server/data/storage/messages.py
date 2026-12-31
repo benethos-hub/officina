@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import agents, person_messages
-from benethos_officina_server.shared.records import WaitingMessage
+from benethos_officina_server.data.storage.tables import agents, person_messages, runs
+from benethos_officina_server.shared.records import MessageOfRun, WaitingMessage
 
 
 class PersonMessageTable:
@@ -85,6 +85,27 @@ class PersonMessageTable:
             one = WaitingMessage(message, user_in(row.by_user))
             found[row.agent_id] = (*found.get(row.agent_id, ()), one)
         return found
+
+    async def of_thread(self, thread_id: UUID) -> list[MessageOfRun]:
+        """Return all that persons wrote to the agents of a thread, in its order."""
+        table = person_messages
+        rows = await self._connection.execute(
+            select(
+                agents.c.run_id,
+                table.c.text,
+                table.c.time,
+                table.c.outcome,
+                named(table.c.by_id, "by_user"),
+            )
+            .join(agents, agents.c.id == table.c.agent_id)
+            .join(runs, runs.c.id == agents.c.run_id)
+            .where(runs.c.thread_id == thread_id)
+            .order_by(table.c.position)
+        )
+        return [
+            MessageOfRun(**{**row._mapping, "by_user": user_in(row.by_user)})
+            for row in rows
+        ]
 
     async def end(
         self, agent_id: UUID, ids: Sequence[UUID], outcome: Literal["taken", "returned"]

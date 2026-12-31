@@ -14,13 +14,20 @@ class TextFile:
     # From the top of the archive, with "/" between the parts.
     path: str
     time: datetime
-    text: str
+    # A long one comes in pieces. They are taken before the next file is asked for.
+    text: str | AsyncIterator[str]
 
 
 @dataclass(frozen=True)
 class PartOfArchive:
     """Something of a project that goes along as texts."""
 
+    name: str
     # What the description of the project says about it, as Markdown.
     about: str
     files: AsyncIterator[TextFile]
+
+
+def quoted(text: str, indent: str = "") -> str:
+    """Set a text apart, so that nothing in it reads like a part of the file."""
+    return "\n".join(f"{indent}> {line}".rstrip() for line in text.splitlines())

@@ -121,18 +121,7 @@ class Threads:
         """Return the runs of a thread with their answers, in the order of its line."""
         async with self._database.transaction() as data:
             known(await data.threads.one(thread_id), thread_id)
-            told: dict[UUID, list[Notice]] = {}
-            for one in await _notices(data, thread_id):
-                told.setdefault(one.run_id, []).append(one)
-            saved = await data.files.of_threads(thread_id)
-            return [
-                replace(
-                    run,
-                    notices=tuple(told.get(run.id, ())),
-                    files=tuple(file for file in saved if file.run_id == run.id),
-                )
-                for run in await runs_with_files(data, thread_id)
-            ]
+            return await runs_in(data, thread_id)
 
     async def enter(
         self,
@@ -213,6 +202,22 @@ class Threads:
     def _tell(self, thread: Thread) -> None:
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
         self._live.put(change)
+
+
+async def runs_in(data: Transaction, thread_id: UUID) -> list[RunOfThread]:
+    """Return the runs of a thread with all that a person reads of them there."""
+    told: dict[UUID, list[Notice]] = {}
+    for one in await _notices(data, thread_id):
+        told.setdefault(one.run_id, []).append(one)
+    saved = await data.files.of_threads(thread_id)
+    return [
+        replace(
+            run,
+            notices=tuple(told.get(run.id, ())),
+            files=tuple(file for file in saved if file.run_id == run.id),
+        )
+        for run in await runs_with_files(data, thread_id)
+    ]
 
 
 async def _notices(data: Transaction, console_id: UUID) -> list[Notice]:

@@ -46,7 +46,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -754,15 +754,35 @@ person asks for it. The server keeps both in PostgreSQL.
     state, and the notes of the coordinator. A file says at its top whose the point is and
     whether it is in use. At its end stands what was done with it, with the earlier words.
     `memory/directory.md` is the directory by subject. What a clearing removed is gone.
+  - The histories are in the folders `threads`, `console` and `upkeep`. A thread has the
+    folder `threads/<short name>_<id>`. `thread.md` in it holds what was said. For each run
+    that is the task, what the server told it, the messages of persons and what became of
+    them, and the answer or why it failed. It names the files that came with the task and
+    those that the run saved, and the users who did something. `console/console.md` and
+    `upkeep/upkeep.md` hold the same for the console and for the runs that keep the project
+    in order.
+  - Each run has two more files there. `run-<number>.md` tells its steps in words, with a
+    call and its result in one line. `run-<number>.jsonl` holds every event, one in each
+    line, in the form of `GET /api/runs/{id}/events`. What an agent sent to its model, word
+    for word, is not in the archive.
+  - Nothing looks for a secret in an event when the server stores it. What has the form of
+    a password, a token or a key is struck in the histories on their way into the archive,
+    and a mark stands in its place. What is stored stays as it was. A secret of another
+    form is not known and goes along.
   - The files of the repository are in the folder `repository` when a pack of it is ready.
     A link stays a link, and a file that can be run stays one. `project.md` names the
     branch, the commit and its day then. Otherwise it says that the repository is not in
     the archive.
   - The archive is packed while it is sent. The server holds one or two parts of a file at
     a time, and no header says how large the archive is.
+  - Of the histories the server holds a hundred events at a time, and the steps of one run
+    in words. In a trial with 120,000 events in 200 runs, about 150 megabytes, that took
+    about 6 megabytes of memory and a minute. One run with 24,000 events took about 25
+    megabytes.
   - The days and the times of the files are in the zone of the machine of the server. In a
     container that is the zone of `TZ`. The files of the repository keep the times of the
-    pack, and a time with `UTC` behind it is in UTC.
+    pack, and a time with `UTC` behind it is in UTC. A time in the histories names its zone,
+    such as `(UTC+01:00)`. The files with every event have their times in UTC.
   - The server holds the list of the files in the archive as a whole. In a trial with
     100,000 files in the repository that took about 120 megabytes of memory.
   - A file that is removed during a download is still in the archive. When one is deleted

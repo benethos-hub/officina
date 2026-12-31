@@ -70,7 +70,7 @@ async def test_the_archive_of_a_project_holds_its_repository(
         assert archive.testzip() is None
         assert commit in archive.read("project.md").decode()
         assert archive.read("repository/large.txt").decode() == large
-        names = [name for name in archive.namelist() if name != "project.md"]
+        names = [one for one in archive.namelist() if one.startswith("repository/")]
     tracked = subprocess.run(
         ["git", "ls-files"], cwd=folder, check=True, capture_output=True, text=True
     )
@@ -101,4 +101,5 @@ async def test_a_person_hears_why_there_is_no_repository(
     assert str(folder.parent) not in pack["reason"]
     answer = await api.get(f"{project}/download")
     with ZipFile(BytesIO(answer.content)) as archive:
-        assert archive.namelist() == ["project.md"]
+        names = [one for one in archive.namelist() if one.startswith("repository/")]
+    assert names == []
