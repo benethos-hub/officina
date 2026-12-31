@@ -1357,8 +1357,8 @@ export interface paths {
          * Close Thread
          * @description Close a thread. The runs that wait in it still have their turn.
          *
-         *     Its result can be taken when no run of it works or waits. The console of a
-         *     project stays open.
+         *     Its result can be taken when no run of it works or waits, and not in an archived
+         *     project. The console of a project stays open.
          */
         post: operations["close_thread_api_threads__thread_id__close_post"];
         delete?: never;
@@ -9927,7 +9927,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The thread is the console, or its result not final */
+            /** @description The thread is the console, its result is not final, or it is to be taken in an archived project */
             409: {
                 headers: {
                     [name: string]: unknown;

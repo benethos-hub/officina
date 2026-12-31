@@ -161,7 +161,8 @@ task to bring a result in, since the next result of the project waits for it.
 `POST /api/projects/{id}/archive` puts a project into the archive.
 
 - Nothing is removed, and all of it can still be read. The project takes no thread, no
-  task and no message, and the same holds for its console.
+  task and no message, and the same holds for its console. A thread can be closed there,
+  but its result cannot be taken.
 - It is refused while a run works or waits in a line, or while something waits for a
   person. A result that a worker or an agent still brings into the start of new threads
   counts as open work too. The answer counts what is open. A run that writes the

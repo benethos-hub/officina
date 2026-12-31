@@ -3838,7 +3838,7 @@
     "/api/threads/{thread_id}/close": {
       "post": {
         "summary": "Close Thread",
-        "description": "Close a thread. The runs that wait in it still have their turn.\n\nIts result can be taken when no run of it works or waits. The console of a\nproject stays open.",
+        "description": "Close a thread. The runs that wait in it still have their turn.\n\nIts result can be taken when no run of it works or waits, and not in an archived\nproject. The console of a project stays open.",
         "operationId": "close_thread_api_threads__thread_id__close_post",
         "parameters": [
           {
@@ -3884,7 +3884,7 @@
             "description": "Unknown thread"
           },
           "409": {
-            "description": "The thread is the console, or its result not final"
+            "description": "The thread is the console, its result is not final, or it is to be taken in an archived project"
           },
           "422": {
             "description": "Validation Error",

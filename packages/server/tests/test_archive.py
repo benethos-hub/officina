@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
+import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.states import ThreadKind
@@ -63,6 +64,41 @@ async def test_an_archived_project_can_be_read_and_takes_no_task(
     assert (back["archived_at"], back["name"]) == (None, "parking")
     answer = await api.post(f"/api/threads/{thread.id}/runs", json={"task": "b"})
     assert answer.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"makes_repository": True},
+        {
+            "repository": "Parking",
+            "remote": "https://git.example/team/parking",
+            "git_server": "forgejo",
+        },
+    ],
+    ids=["moves the branch", "asks for a merge"],
+)
+async def test_an_archived_project_takes_no_result(
+    fields: dict[str, Any], yard_of: Any, api: AsyncClient
+) -> None:
+    yard = await yard_of(notices=False, **fields)
+    thread = await yard.thread("Count")
+    await yard.run(thread, "0a" * 20)
+    url = f"{URL}/{yard.project_id}"
+    assert (await api.post(f"{url}/archive")).status_code == 200
+    close = f"/api/threads/{thread}/close"
+    refused = await api.post(close, json={"take_result": True})
+    assert (refused.status_code, refused.json()["detail"]) == (
+        409,
+        "The project is archived. It takes no task.",
+    )
+    assert await yard.handed_out() == []
+    assert (await yard.state(thread), await yard.result(thread)) == ("open", None)
+    assert len((await api.get(f"/api/threads/{thread}/runs")).json()) == 1
+    # Closing it without the result stays possible.
+    closed = await api.post(close, json={"take_result": False})
+    assert (closed.status_code, closed.json()["state"]) == (200, "closed")
+    assert closed.json()["result"]["state"] == "not_asked"
 
 
 async def _console(threads: Threads, project_id: UUID) -> UUID:
