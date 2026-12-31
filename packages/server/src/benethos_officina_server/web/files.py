@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 from urllib.parse import quote
 from uuid import UUID
 
@@ -55,6 +56,8 @@ AS_DOWNLOAD = {
     "Content-Security-Policy": "sandbox; default-src 'none'",
     "Cross-Origin-Resource-Policy": "same-origin",
 }
+# ``body_of`` counts what comes and says how large a file may be.
+COUNTED_BY_BODY_OF: Final = sys.maxsize
 
 Version = Annotated[int | None, Query(ge=1)]
 
@@ -103,6 +106,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
 
     @app.post(
         "/api/projects/{project_id}/files/{name}",
+        max_body_size=COUNTED_BY_BODY_OF,
         status_code=201,
         dependencies=[Depends(refuse_other_sites)],
         responses={

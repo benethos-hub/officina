@@ -19,7 +19,12 @@ from benethos_officina_server.domain.projects.files import (
 )
 from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.files import BYTES, body_of, handed_out
+from benethos_officina_server.web.files import (
+    BYTES,
+    COUNTED_BY_BODY_OF,
+    body_of,
+    handed_out,
+)
 from benethos_officina_server.web.origin import refuse_other_sites
 
 _CHANGES = [Depends(refuse_other_sites)]
@@ -31,6 +36,7 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
 
     @app.post(
         "/api/files/{name}",
+        max_body_size=COUNTED_BY_BODY_OF,
         status_code=201,
         dependencies=_CHANGES,
         responses={

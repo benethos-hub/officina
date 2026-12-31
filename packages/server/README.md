@@ -942,6 +942,9 @@ sends a token of a user.
 - One place in front of all paths looks who asks. Without a session every path but those
   of `/api/session` answers 401, and nothing else gives that status. What a user may not
   do gets 403. The server serves no page. The files of one would have to be open.
+- A request of the sign-in has at most 64 kilobytes, and every other one at most 2
+  megabytes. A larger one gets 413, and the server reads no more of it. A request that
+  sends a file has the limit of a file.
 - At most 60 passwords are checked or wait for it at the same time, from all addresses
   together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that
