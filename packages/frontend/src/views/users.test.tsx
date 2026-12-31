@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
+import type { User } from "../api/session";
 import type { Account, SignInEntry } from "../api/users";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { UserContext, page } from "../live/session";
@@ -65,7 +66,7 @@ function give(users: Account[]) {
   server.gives.set("/api/users", { users });
 }
 
-async function open(address: string, user = ROBIN) {
+async function open(address: string, user: User | null = ROBIN) {
   window.location.hash = address;
   render(
     <UserContext value={user}>
@@ -370,6 +371,16 @@ test.each(["#/users", "#/users/u2", "#/sign-ins"])(
     expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
     fireEvent.click(screen.getByTitle("Account"));
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
+  },
+);
+
+test.each(["#/users", "#/users/u2", "#/sign-ins"])(
+  "a server where nobody signs in says so at %s",
+  async (address) => {
+    await open(address, null);
+    expect(screen.getByText(/^Nobody signs in at this server yet/)).toBeDefined();
+    expect(screen.queryByText(/administrator/)).toBeNull();
+    expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
   },
 );
 
