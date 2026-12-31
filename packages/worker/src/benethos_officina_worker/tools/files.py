@@ -187,7 +187,8 @@ async def list_folder(
     """
     try:
         directory = await _directory_to_read(context.deps, place, path)
-        return names_in(directory, path, context.deps.papers)
+        # A large folder takes a while, as a large file does.
+        return await asyncio.to_thread(names_in, directory, path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
