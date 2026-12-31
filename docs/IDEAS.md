@@ -710,7 +710,7 @@ documentation calls each of them a filter, not a security boundary.
   It shows the commit that was packed, and the button that packs
   anew brings it up to date. Another branch or a tag needs a worker
   that packs it. **State:** the first form was ordered on
-  2026-12-31, as a small one. The tab stands there only for a
+  2026-12-31, as a small one, and is built. The tab stands there only for a
   project that has a repository. The row of tabs stands in every
   project. The server answers one level of a folder at a time. A
   pack is removed a day after it was made, and the tab has no
@@ -721,11 +721,15 @@ documentation calls each of them a filter, not a security boundary.
   the page of that part: all results as one archive on the page
   with the results, and the repository as one archive on the tab
   that shows it. **State:** decided on 2026-12-31. Both downloads
-  of a part are in work in a small form. The whole download gets
-  the memory and the histories of the threads and of the console.
-  **Open:** the form of a history in the archive, and how large
-  such an archive gets. A credential of a project stays out. That
-  was decided on the same day.
+  of a part are built, and the whole download holds the memory.
+  The histories of the threads and of the console are begun and
+  wait until after the review. So do older versions of a file,
+  removed files that can still come back, the list of what
+  persons changed and the settings that the archive does not name
+  yet. A text with the form of a secret is to be struck while a
+  history is written into the archive. **Open:** how large an
+  archive with histories and versions gets. A credential of a
+  project stays out. That was decided on the same day.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
