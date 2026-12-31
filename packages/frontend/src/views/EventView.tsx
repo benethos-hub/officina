@@ -1,9 +1,9 @@
 import { memo } from "react";
 import type { ReactNode } from "react";
 
-import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import { LongText } from "../blocks/LongText";
+import type { Entry, Purpose } from "../live/compaction";
 import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer, sayTokens } from "./answers";
@@ -18,7 +18,8 @@ import { Block, Cut, Result, withLines } from "./TextOfRun";
 import { Time } from "./Time";
 
 interface Props {
-  event: Event;
+  /** A mark is no entry. It stands across the timeline. */
+  event: Entry;
   /** The name of its agent, when the run has several. */
   agent?: string | undefined;
   /** The result of a tool call, when it is there. */
@@ -35,7 +36,24 @@ interface Props {
   known?: Known | undefined;
   /** What the agent handed to the one above it at its end. */
   handed?: string | null;
+  /** What a request is for when it belongs to a compaction, and the same for its answer. */
+  purpose?: Purpose | undefined;
+  /** The text of this answer is a summary that stands in a mark. */
+  inMark?: boolean;
 }
+
+/** What an agent does with a request of a compaction. */
+const COMPACTS: Record<Purpose, string> = {
+  points: "First the agent marks in its memory what later work needs.",
+  summary: "The agent writes the summary with which it goes on.",
+  shorter_summary: "The summary was too long. The agent writes a shorter one.",
+};
+
+const ASKED_BY = {
+  limit: "",
+  person: " A person had asked for it.",
+  too_large: " The provider had refused a request as too large.",
+};
 
 const THREAD_BRANCH = {
   moved: "points to it now.",
@@ -89,6 +107,8 @@ function describe({
   isResult = false,
   known,
   handed = null,
+  purpose,
+  inMark = false,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started": {
@@ -131,16 +151,28 @@ function describe({
       };
     case "model_requested":
       return {
-        title: `Request ${String(event.data.request)} to the model`,
-        body: last && <OnItsWay agentId={event.agent_id} />,
+        title:
+          purpose === undefined
+            ? `Request ${String(event.data.request)} to the model`
+            : `Request ${String(event.data.request)} to the model, to compact the history`,
+        body: (
+          <>
+            {purpose !== undefined && <p>{COMPACTS[purpose]}</p>}
+            {last && <OnItsWay agentId={event.agent_id} />}
+          </>
+        ),
       };
     case "model_responded":
       return {
-        title: "The model answered",
+        title:
+          purpose === undefined || purpose === "points"
+            ? "The model answered"
+            : "The model wrote the summary",
         body: (
           <>
             {isResult && <p>This is the result of the agent. It stands below.</p>}
-            {!isResult && event.data.text.text !== "" && (
+            {inMark && <p>It stands in the mark below.</p>}
+            {!isResult && !inMark && event.data.text.text !== "" && (
               <>
                 <Formatted text={showHidden(event.data.text.text)} />
                 {event.data.text.cut && <Cut />}
@@ -275,20 +307,34 @@ function describe({
         title: "A message of a person came too late",
         body: <Block text={event.data.text} />,
       };
-    case "agent_compacted":
-      return {
-        title: "The history of the agent was compacted",
-        body: <Block text={event.data.summary} />,
-      };
     case "compaction_failed":
       return {
         title: "The history of the agent could not be compacted",
-        body: <Block text={event.data.reason} />,
+        body: (
+          <>
+            <Block text={event.data.reason} />
+            <p>
+              The agent goes on with its whole history.{ASKED_BY[event.data.asked_by]}
+              {event.data.next_at !== null &&
+                ` It is tried again at ${event.data.next_at.toLocaleString()} tokens.`}
+            </p>
+          </>
+        ),
       };
     case "compaction_not_done":
       return {
         title: "The agent ended before its history was compacted",
-        body: event.data.keep !== null && <p>{showHidden(event.data.keep)}</p>,
+        body: (
+          <>
+            <p>
+              A person had asked for it
+              {event.data.keep !== null && " and had said what to keep"}.
+            </p>
+            {event.data.keep !== null && (
+              <p className="quoted">{showHidden(event.data.keep)}</p>
+            )}
+          </>
+        ),
       };
     case "agent_reminded":
       return {

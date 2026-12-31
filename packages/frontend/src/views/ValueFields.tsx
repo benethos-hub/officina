@@ -1,4 +1,4 @@
-import type { ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults } from "../api/types";
 import type { Mode } from "../api/types";
 import { Check, Input, Select } from "../blocks/Form";
 import { MAX_PART_OF_TASK } from "../live/projects";
@@ -28,7 +28,7 @@ export interface ValuesTyped {
   lasting_branches: boolean;
 }
 
-export function typedOf(values: ValuesOfNewProject): ValuesTyped {
+export function typedOf(values: ProjectDefaults): ValuesTyped {
   return {
     results: values.results,
     questions: values.questions,
@@ -44,7 +44,7 @@ export function typedOf(values: ValuesOfNewProject): ValuesTyped {
 }
 
 /** The values as the server takes them. The form does not change the skills. */
-export function valuesOf(typed: ValuesTyped, before: ValuesOfNewProject): ValuesOfNewProject {
+export function valuesOf(typed: ValuesTyped, before: ProjectDefaults): ProjectDefaults {
   const model = typed.coordinator_model.trim();
   return {
     results: typed.results,

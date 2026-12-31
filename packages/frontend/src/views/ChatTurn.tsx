@@ -69,7 +69,7 @@ export function Folded({ run }: { run: RunOfThread }) {
       title="The agent knows what stands above from a summary"
       about={<Time value={run.opened_at} />}
     >
-      <p className="quoted">{run.conversation}</p>
+      <Formatted text={run.conversation ?? ""} />
       <p className="meta">
         <Link href={runAddress(run.id)}>The run that wrote it</Link>
       </p>
