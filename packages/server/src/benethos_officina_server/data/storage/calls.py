@@ -90,6 +90,15 @@ class CallTable:
         )
         return bool(found)
 
+    async def asked(self, agent_id: UUID) -> int:
+        """Return how many questions an agent sent to the level above."""
+        found = await self._connection.scalar(
+            select(func.count()).where(
+                calls.c.agent_id == agent_id, calls.c.question.is_not(None)
+            )
+        )
+        return found or 0
+
     async def answered(self, agent_id: UUID) -> list[StoredCall]:
         """Return the questions of an agent that the level above answered."""
         rows = await self._connection.execute(

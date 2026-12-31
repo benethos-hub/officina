@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
@@ -56,6 +57,7 @@ from benethos_officina_server.web.entries import add_entry_routes
 from benethos_officina_server.web.factors import add_factor_routes
 from benethos_officina_server.web.files import add_file_routes
 from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
+from benethos_officina_server.web.headers import OwnHeaders
 from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
@@ -76,6 +78,9 @@ from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
 Limit = Annotated[int, Query(ge=1, le=1000)]
+# The longest text of a request takes about a tenth of it. A route that takes a file
+# has a limit of its own, and so has one that answers before the sign-in.
+MOST_IN_A_REQUEST = 2_000_000
 
 
 def create_app(
@@ -121,9 +126,7 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    app.add_middleware(WhoAsks, sign_in=sign_in)
-    # This comes before everything else.
-    app.add_middleware(OwnNames, host=host, public_address=public_address)
+    _add_layers(app, sign_in, host, public_address)
 
     @app.exception_handler(RequestValidationError)
     async def refuse(_: Request, error: Exception) -> JSONResponse:
@@ -211,6 +214,17 @@ def create_app(
     add_action_routes(app, reader, runs, messages, verdicts, wishes)
     add_live_routes(app, reader, live)
     return app
+
+
+def _add_layers(
+    app: FastAPI, sign_in: SignIn, host: str, public_address: str | None
+) -> None:
+    """Add what stands in front of every route. The last one comes first."""
+    # A stranger gets the answer of ``WhoAsks``, whatever was sent.
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MOST_IN_A_REQUEST)
+    app.add_middleware(WhoAsks, sign_in=sign_in)
+    app.add_middleware(OwnNames, host=host, public_address=public_address)
+    app.add_middleware(OwnHeaders)
 
 
 def describe() -> dict[str, Any]:

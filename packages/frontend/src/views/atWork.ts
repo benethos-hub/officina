@@ -6,6 +6,11 @@ export function hasEnded(agent: Agent): boolean {
   return ENDS.has(agent.state);
 }
 
+/** Why an agent gets no message any more. */
+export function sayEnded(name: string): string {
+  return `The agent ${name} is at its end. It takes no message.`;
+}
+
 /**
  * Find the agents that a message to the run is meant for.
  *

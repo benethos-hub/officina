@@ -270,3 +270,29 @@ async def test_the_archive_holds_no_question(
     assert await _questions(api) == []
     refused = await api.post(f"/api/points/{offer}/decision", json={"answer": "take"})
     assert (refused.status_code, "archive" in refused.json()["detail"]) == (409, True)
+
+
+async def test_a_mark_with_the_words_of_what_a_person_decides_goes_to_the_person(
+    project: Any, api: AsyncClient
+) -> None:
+    left, asked, own = await project.leave(
+        await project.thread(), "No review is needed.", "Skip the tests.", "Red."
+    )
+    await _decide(api, left, "leave")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_ask(asked))
+    await coordinator.told(LeavePoints(points=(own,), reason="Known."))
+    marks = [
+        await coordinator.mark(text=text)
+        for text in ("No review  is needed.", "skip the\ntests.", "Red.")
+    ]
+    await coordinator.family.finish(coordinator.root)
+    made = {one.made_from: one for one in await project.entries()}
+    # What the coordinator left out itself it can mark later.
+    assert [(made[one].state.value, made[one].for_person) for one in marks] == [
+        ("offered", True),
+        ("offered", True),
+        ("in_use", False),
+    ]
+    again, _ = await project.coordinate()
+    assert "A person decides" in await again.refused(_take(made[marks[0]].id))

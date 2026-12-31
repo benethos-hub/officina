@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 
 from benethos_officina_common import users as sent
 from benethos_officina_server.domain.users.factors import NoPasskeyError
@@ -61,13 +61,12 @@ def add_factor_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
 
     @app.post(_PATH + "/recovery-codes", responses=WITH_A_PROOF | _REFUSED)
     async def make_recovery_codes(
-        proof: sent.ProofOfAsker, request: Request, response: Response, asks: Somebody
+        proof: sent.ProofOfAsker, request: Request, asks: Somebody
     ) -> sent.RecoveryCodes:
         """Make recovery codes in place of the old ones. No later answer holds them."""
         with _refuse():
             given = given_with(request, proof.proof)
             codes = await factors.make_recovery_codes(asks, given)
-        response.headers["Cache-Control"] = "no-store"
         return sent.RecoveryCodes(codes=codes)
 
     _add_device_routes(app, factors)
@@ -96,7 +95,7 @@ def _add_device_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
         | {403: {"description": "The device did not answer as it was asked"}},
     )
     async def add_device(
-        new: sent.NewDevice, request: Request, response: Response, asks: Somebody
+        new: sent.NewDevice, request: Request, asks: Somebody
     ) -> sent.RecoveryCodes:
         """Add the device that was asked. The other sessions of the user end.
 
@@ -106,7 +105,6 @@ def _add_device_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
             codes = await factors.add_device(
                 asks, new.name, answer_of(request, new.passkey), address_of(request)
             )
-        response.headers["Cache-Control"] = "no-store"
         return sent.RecoveryCodes(codes=codes)
 
     @app.delete(
@@ -129,7 +127,7 @@ def _add_device_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
 def _add_app_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
     @app.post(_PATH + "/apps/begin", responses=WITH_A_PROOF | _REFUSED)
     async def begin_app(
-        proof: sent.ProofOfAsker, request: Request, response: Response, asks: Somebody
+        proof: sent.ProofOfAsker, request: Request, asks: Somebody
     ) -> sent.NewApp:
         """Begin to add an app that shows codes. No later answer holds its secret.
 
@@ -137,7 +135,6 @@ def _add_app_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
         """
         with _refuse():
             made = await factors.begin_app(asks, given_with(request, proof.proof))
-        response.headers["Cache-Control"] = "no-store"
         return sent.NewApp(secret=made.secret, picture=made.picture)
 
     @app.post(
@@ -146,7 +143,7 @@ def _add_app_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
         responses=NOBODY | _REFUSED | {403: {"description": "The code is wrong"}},
     )
     async def add_app(
-        first: sent.FirstCode, request: Request, response: Response, asks: Somebody
+        first: sent.FirstCode, request: Request, asks: Somebody
     ) -> sent.RecoveryCodes:
         """Add the app that was begun. The other sessions of the user end.
 
@@ -156,7 +153,6 @@ def _add_app_routes(app: FastAPI, factors: FactorsOfUsers) -> None:
             codes = await factors.add_app(
                 asks, first.name, first.code.get_secret_value(), address_of(request)
             )
-        response.headers["Cache-Control"] = "no-store"
         return sent.RecoveryCodes(codes=codes)
 
     @app.delete(

@@ -48,6 +48,7 @@ from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
 )
+from benethos_officina_server.domain.runs.person import Person
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.domain.tree.messages import (
     MessageRefusedError,
@@ -70,10 +71,26 @@ ThreadRequest = (
 _FROM = "The coordinator of the project writes:\n\n"
 
 
+def needs_a_person(project: Project, request: ThreadRequest) -> bool:
+    """Say whether a request confirms a result that a person of the project confirms."""
+    return (
+        isinstance(request, CloseThread)
+        and request.take_result
+        and project.results == Mode.MANUAL
+    )
+
+
 async def do_with_threads(
-    data: Transaction, catalog: Catalog, project: Project, request: ThreadRequest
+    data: Transaction,
+    catalog: Catalog,
+    project: Project,
+    request: ThreadRequest,
+    person: Person | None = None,
 ) -> Outcome:
-    """Do what is asked, or raise ``NotDoneError``."""
+    """Do what is asked, or raise ``NotDoneError``.
+
+    ``person`` is given for a request that ``needs_a_person``.
+    """
     threads = await standings(data, project)
     match request:
         case ListThreads():
@@ -81,7 +98,7 @@ async def do_with_threads(
         case OpenThread():
             return await _open(data, catalog, project, request)
         case _:
-            return await _with_one(data, catalog, project, threads, request)
+            return await _with_one(data, catalog, project, threads, request, person)
 
 
 async def _open(
@@ -108,6 +125,7 @@ async def _with_one(
     | AnswerThread
     | ReleaseThread
     | CloseThread,
+    person: Person | None,
 ) -> Outcome:
     found = [one for one in threads if one.thread.short == request.thread]
     if not found:
@@ -125,7 +143,7 @@ async def _with_one(
         case ReleaseThread():
             return await _release(data, standing.thread)
         case CloseThread():
-            return await _close(data, catalog, project, standing, request)
+            return await _close(data, catalog, project, standing, request, person)
 
 
 async def _add(
@@ -190,10 +208,13 @@ async def _close(
     project: Project,
     standing: Standing,
     request: CloseThread,
+    person: Person | None,
 ) -> Outcome:
     thread = standing.thread
     if thread.state == ThreadState.CLOSED:
         return Outcome("The thread is closed already.")
+    if needs_a_person(project, request) and not _spoke_of(person, thread):
+        raise NotDoneError(_A_PERSON_CONFIRMS)
     try:
         effect = await end_thread(
             data, catalog, project, thread, take_result=request.take_result
@@ -212,6 +233,12 @@ async def _close(
     return Outcome(text, runs=effect.others, thread=thread)
 
 
+def _spoke_of(person: Person | None, thread: Thread) -> bool:
+    return person is not None and (
+        person.spoke_of(thread.short) or person.spoke_of(thread.title)
+    )
+
+
 def _of_a_result(project: Project) -> str:
     """Say where a new thread finds a result that was taken."""
     if project.repository is None:
@@ -221,6 +248,10 @@ def _of_a_result(project: Project) -> str:
     return _TAKEN if moves_start(project) else _NOT_MOVED
 
 
+_A_PERSON_CONFIRMS = (
+    "In this project a person confirms every result. Use ask_above, name the thread by"
+    " its short name, and wait for the answer."
+)
 _ENTRIES = (
     " These entries of the memory came from it. Mark those as out of date that do not"
     " hold without its work:"

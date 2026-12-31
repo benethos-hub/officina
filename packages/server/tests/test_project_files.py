@@ -200,6 +200,8 @@ async def test_what_the_api_does_not_take(api: AsyncClient, project: Project) ->
     too_large = await api.post(f"{url}/b.bin", content=bytes(MAX_FILE + 1))
     assert too_large.status_code == 413
     assert too_large.json()["detail"] == "A file has at most 20 megabytes."
+    much_too_large = await api.post(f"{url}/b.bin", content=bytes(2 * MAX_FILE))
+    assert much_too_large.text == too_large.text
     other = {"Origin": "https://other.example"}
     for method in ("POST", "DELETE"):
         refused = await api.request(method, f"{url}/a.bin", headers=other)

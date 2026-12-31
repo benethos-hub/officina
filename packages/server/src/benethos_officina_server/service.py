@@ -155,7 +155,7 @@ async def _serve(
         results = Results(database, live, tasks, catalog)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
-        messages = Messages(database, live, tasks)
+        messages = Messages(database, live, tasks, settings.questions_per_agent)
         verdicts = Verdicts(database, live, tasks)
         credentials = Credentials(database, live, seal)
         files = Files(database, live)

@@ -20,6 +20,8 @@ interface Props {
   under: boolean;
   /** A person can say what to keep. */
   takesWords?: boolean;
+  /** Called when a person begins to ask. No other agent takes the place of this one then. */
+  stay: () => void;
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * that waits stands here until the mark is there. It can be taken back until the agent
  * begins with it.
  */
-export function AskToCompact({ agent, name, under, takesWords = true }: Props) {
+export function AskToCompact({ agent, name, under, takesWords = true, stay }: Props) {
   const { first, isOther } = usePersons();
   const [asking, setAsking] = useState(false);
   const { sending, failed, send } = useSending();
@@ -71,6 +73,7 @@ export function AskToCompact({ agent, name, under, takesWords = true }: Props) {
           aria-label={`Compact the history of ${name} now`}
           onClick={() => {
             setAsking(true);
+            stay();
           }}
         >
           Compact now

@@ -37,6 +37,9 @@ class Person:
     # Those of them that belong to this run: what the person wrote in it, the questions
     # that were answered in it, and the answer that its task replies to.
     of_this_run: tuple[str, ...] = ()
+    # What the person wrote in this run, and the questions that were answered in it.
+    # What the coordinator said without a question is not among them.
+    said: tuple[str, ...] = ()
 
     def saw(self, address: str) -> bool:
         """Say whether an address stands in one of the texts, and not a part of one."""
@@ -60,11 +63,14 @@ class Person:
         White space, capital letters, a full stop at the end and the marks of Markdown
         at the start of a line make no difference.
         """
-        wanted = _words(words).rstrip(".")
-        if not wanted:
-            return False
-        whole = re.compile(rf"(?<!\w){re.escape(wanted)}(?!\w)")
-        return any(whole.search(_words(text)) for text in self.of_this_run)
+        return _stand_in(words, self.of_this_run, beside=r"\w")
+
+    def spoke_of(self, name: str) -> bool:
+        """Say whether the person wrote of a thing in this run or was asked about it.
+
+        ``name`` is its name or its title. It is no part of a longer name.
+        """
+        return _stand_in(name, self.said, beside=r"\w-")
 
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
@@ -74,6 +80,8 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     took_part = run.entered_by == Author.PERSON or bool(wrote or answered)
     now: list[str | None] = [*wrote]
     now += [text for call in answered for text in (call.question, call.result)]
+    by_person = run.entered_by == Author.PERSON
+    said = [*now, run.task if by_person else None]
     texts: list[str | None] = []
     if run.thread_id is not None and run.place is not None:
         line = await data.runs.of_thread(run.thread_id)
@@ -85,20 +93,34 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
         ]
         newest = await data.conversations.newest_answered(run.thread_id, run.place)
         texts.append(None if newest is None else newest.answer)
-        if run.entered_by == Author.PERSON:
+        if by_person:
             # The task can be a yes to what the coordinator asked at the end.
             now += [run.task, None if newest is None else newest.answer]
-    return Person(took_part, _given(texts + now), _given(now))
+    return Person(took_part, _given(texts + now), _given(now), _given(said))
 
 
 def _given(texts: list[str | None]) -> tuple[str, ...]:
     return tuple(text for text in texts if text)
 
 
+def _stand_in(words: str, texts: tuple[str, ...], *, beside: str) -> bool:
+    """Say whether words stand in a text, with none of ``beside`` right next to them."""
+    wanted = _words(words).rstrip(".")
+    if not wanted:
+        return False
+    whole = re.compile(rf"(?<![{beside}]){re.escape(wanted)}(?![{beside}])")
+    return any(whole.search(_words(text)) for text in texts)
+
+
 # A quotation, a heading and an entry of a list.
 _MARKS = re.compile(
     r"^[ \t]*(?:>[ \t]*)*(?:(?:#{1,6}|[-*+]|\d+[.)])[ \t]+)?", re.MULTILINE
 )
+
+
+def is_mark(text: str) -> bool:
+    """Say whether a text is empty or nothing but such a mark."""
+    return _MARKS.fullmatch(text) is not None
 
 
 def _words(text: str) -> str:
@@ -109,6 +131,9 @@ def _words(text: str) -> str:
 _BETWEEN = re.compile(r"[\s<>\"'`|\u00ab\u00bb\u2013\u2014\u2018-\u201f\u2026]+")
 _BEFORE = "([{*"
 _BEHIND = ".,;:!?)]}*"
+# How many marks are taken off the end of an address. Each one costs as much as the
+# address is long.
+_MOST_BEHIND = 20
 
 
 def _addresses_in(text: str) -> set[str]:
@@ -126,12 +151,15 @@ def _addresses_in(text: str) -> set[str]:
 
 
 def _without_what_follows(word: str) -> set[str]:
-    """Return a word, and the word without each mark at its end.
+    """Return a word, and the word without each of the last marks at its end.
 
-    A sentence can end behind an address, and an address can end with such a mark.
+    A sentence can end behind an address, and an address can end with such a mark. With
+    more marks than ``_MOST_BEHIND`` it is not found.
     """
     found = {_plain(word)}
-    while word and word[-1] in _BEHIND:
+    for _ in range(_MOST_BEHIND):
+        if not word or word[-1] not in _BEHIND:
+            break
         word = word[:-1]
         found.add(_plain(word))
     return found

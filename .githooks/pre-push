@@ -1,0 +1,38 @@
+#!/bin/sh
+# Refuse a push that takes along what a commit may not hold. It reads
+# each commit that the other side does not have yet: the names of its
+# files, its lines and its message. A commit can come from a clone without
+# the hooks, and git asks none of them for a rebase or for a branch that
+# is moved forward alone.
+#
+# Deliberate bypass:      git push --no-verify
+
+set -eu
+. "$(dirname "$0")/checks.sh"
+
+# git gives the name of the remote, and a line for each ref: its name and
+# its commit here, then both there. A commit of zeros is none.
+while read -r _ here _ there; do
+    case "$here" in *[!0]*) ;; *) continue ;; esac
+    set -- "$1" "$here" --not --remotes="$1"
+    if git cat-file -e "$there^{commit}" 2>/dev/null; then
+        set -- "$@" "$there"
+    fi
+    remote=$1
+    shift
+    if [ -n "$(git rev-list --max-count=1 "$@")" ]; then
+        # A merge is read against its first side, with what solved a conflict.
+        names=$(git -c core.quotePath=false -c log.showRoot=true log --format= \
+            --name-only --diff-filter=ACMRT --diff-merges=first-parent "$@" --)
+        messages=$(git log --format=%B "$@" --)
+        lines=$(added_by -c log.showRoot=true log --format= --patch \
+            --diff-merges=first-parent "$@")
+
+        check_names "$names"
+        check_lines "$messages" "lines of a message"
+        check_lines "$lines" "lines of a commit"
+    fi
+    set -- "$remote"
+done
+
+stop_when_refused "nothing was pushed"

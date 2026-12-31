@@ -49,7 +49,10 @@ FETCH = (
     "--no-recurse-submodules",
 )
 # Every object is looked at before it is taken in.
-TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
+_TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
+# What a file with packed commits begins with. Git takes a file with another beginning
+# for something else than commits.
+_BUNDLES = (b"# v2 git bundle\n", b"# v3 git bundle\n")
 
 _log = logging.getLogger(__name__)
 
@@ -78,7 +81,7 @@ class Repository(Protocol):
         ...
 
     def take(self, packed: Path, *references: str) -> None:
-        """Take commits from a packed file of this machine."""
+        """Take commits from a packed file of this machine, or raise ``GitError``."""
         ...
 
 
@@ -168,8 +171,20 @@ class OnMachine:
             variables[f"GIT_CONFIG_VALUE_{number}"] = value
         return variables
 
-    def take(self, packed: Path, *references: str) -> None:
-        self.git(*TAKE, str(packed), *references)
+    def take(
+        self, packed: Path, *references: str, settings: Sequence[str] = ()
+    ) -> None:
+        """Do as the protocol says. ``settings`` count for this call alone."""
+        # The file can come from a sandbox.
+        try:
+            with packed.open("rb") as file:
+                begins = file.read(len(_BUNDLES[0]))
+        except OSError:
+            raise GitError("fetch") from None
+        if begins not in _BUNDLES:
+            _log.warning("A file from a copy holds no packed commits.")
+            raise GitError("fetch")
+        self.git(*settings, *_TAKE, str(packed), *references)
 
 
 class Objects:
@@ -229,7 +244,7 @@ class InContainer:
         inside = f"{self._box.keeps_at}/{uuid4().hex}.bundle"
         try:
             self._run("dd", f"of={inside}", "status=none", source=packed)
-            self.git(*TAKE, inside, *references)
+            self.git(*_TAKE, inside, *references)
         finally:
             self._run("rm", "-f", inside)
 

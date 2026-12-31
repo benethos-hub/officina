@@ -7,6 +7,7 @@ does not exist too, so the answer does not tell which ones there are.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ from benethos_officina_server.web.origin import (
     names_own_page,
     over_tls,
 )
+
+_log = logging.getLogger(__name__)
 
 # The paths of the sign-in itself.
 OPEN = frozenset(
@@ -51,6 +54,9 @@ FOLLOWS = "Officina-Follows"
 # The code of a live connection without a session. A browser is told it only when the
 # connection was accepted before.
 SESSION_ENDED = 4401
+# So many looks in a row can fail before a live connection counts as ended. Nobody can
+# say by then whether its session still holds.
+_MOST_FAILED_LOOKS = 5
 
 
 @dataclass(frozen=True)
@@ -189,13 +195,23 @@ class WhoAsks:
             await send({"type": "websocket.close", "code": SESSION_ENDED})
 
     async def _until_it_ends(self, connection: HTTPConnection) -> None:
-        value, entrance = _token_in(connection), self._sign_in.entrance
-        while (
-            await self._with_session(connection, used=False)
-            if value is None
-            else await entrance.tokens.user_of(value)
-        ) is not None:
+        failed = 0
+        while failed < _MOST_FAILED_LOOKS:
+            try:
+                if not await self._still_counts(connection):
+                    return
+                failed = 0
+            except Exception as error:
+                failed += 1
+                what = type(error).__name__
+                _log.warning("A look at a session failed: %s", what)
             await asyncio.sleep(self._sign_in.looks_every)
+
+    async def _still_counts(self, connection: HTTPConnection) -> bool:
+        value = _token_in(connection)
+        if value is None:
+            return await self._with_session(connection, used=False) is not None
+        return await self._sign_in.entrance.tokens.user_of(value) is not None
 
 
 def address_of(connection: HTTPConnection) -> str:

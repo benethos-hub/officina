@@ -127,7 +127,7 @@ class Server:
             instructions="Judge.",
         )
         catalog = Catalog(types, checks=[check])
-        self._messages = Messages(database, live, self._tasks)
+        self._messages = Messages(database, live, self._tasks, 10)
         self._verdicts = Verdicts(database, live, self._tasks)
         self._events = Events(database, live, self._tasks, catalog, SummarySizes())
         self._turns = Turns(

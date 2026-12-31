@@ -49,6 +49,9 @@ class WaitingFiles:
             by_id=by,
         )
         async with self._database.transaction() as data:
+            if by is not None:
+                # Files of one user that come at once are counted one after the other.
+                await data.users.lock_one(by)
             await data.given_files.remove_older(_WAITS_FOR)
             size = await data.given_files.size_waiting(by)
             if size + file.size > MOST_IN_ONE_PLACE:

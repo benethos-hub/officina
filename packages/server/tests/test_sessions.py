@@ -139,6 +139,30 @@ async def test_a_name_that_cannot_be_stored_is_refused(api: AsyncClient) -> None
     assert "a wrong password" not in refused.text
 
 
+@pytest.mark.parametrize(
+    "path", ["/api/session", "/api/session/second-factor", "/api/chats"]
+)
+async def test_a_large_request_is_not_read_to_its_end(
+    api: AsyncClient, one_time: str, path: str
+) -> None:
+    sent = 0
+
+    async def many_spaces() -> AsyncIterator[bytes]:
+        nonlocal sent
+        for _ in range(100):
+            sent += 1
+            yield b" " * 100_000
+
+    if path == "/api/chats":
+        refused = await api.post(path, content=many_spaces(), headers=OWN)
+        assert (refused.status_code, sent) == (401, 0)
+        await _sign_in(api, one_time)
+        await _choose(api)
+    refused = await api.post(path, content=many_spaces(), headers=OWN)
+    assert refused.status_code == 413
+    assert sent <= 21
+
+
 async def test_who_guesses_has_to_wait(api: AsyncClient, one_time: str) -> None:
     for _ in range(10):
         assert (await _sign_in(api, "a wrong password")).status_code == 403
@@ -391,6 +415,44 @@ async def test_a_live_connection_ends_with_its_session(
     assert closed.value.rcvd is not None
     assert closed.value.rcvd.code == 4401
     assert await _code(address, cookie) == 4401
+
+
+@pytest.mark.parametrize("failures", [1, 100])
+async def test_a_failed_look_at_the_session_is_repeated(
+    failures: int,
+    ada: AsyncClient,
+    address: str,
+    entrance: Entrance,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cookie = {"Cookie": f"{COOKIE}={ada.cookies[COOKIE]}"}
+    find, looks = entrance.sessions.find, 0
+
+    async def fails(secret: str, *, used: bool) -> Any:
+        nonlocal looks
+        looks += 1
+        # The first look lets the connection in.
+        if 1 < looks <= 1 + failures:
+            raise ConnectionError("the database is away")
+        return await find(secret, used=used)
+
+    monkeypatch.setattr(entrance.sessions, "find", fails)
+    async with connect(address, additional_headers=cookie) as connection:
+        if failures == 1:
+            with pytest.raises(TimeoutError):
+                async with asyncio.timeout(0.5):
+                    await connection.recv()
+            monkeypatch.setattr(entrance.sessions, "find", find)
+            await ada.delete("/api/session", headers=OWN)
+        with pytest.raises(ConnectionClosed) as closed:
+            async with asyncio.timeout(5):
+                await connection.recv()
+    assert closed.value.rcvd is not None
+    assert closed.value.rcvd.code == 4401
+    failed = [one for one in caplog.messages if "look at a session failed" in one]
+    assert len(failed) == min(failures, 5)
+    assert not any("database is away" in one for one in caplog.messages)
 
 
 async def test_a_live_connection_needs_a_session_and_the_own_page(

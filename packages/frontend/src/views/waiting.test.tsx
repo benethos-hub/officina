@@ -99,6 +99,19 @@ test("the filters narrow what waits by its kind and its project", async () => {
   expect(page().queryByRole("group", { name: "Project" })).toBeNull();
 });
 
+test("a long command says how many lines it has", async () => {
+  const of = (lines: number) => {
+    const command = { step: 3, call_id: "call", command: "make\n".repeat(lines), reason: "" };
+    return aQuestion(`a${String(lines)}`, { question: null, command });
+  };
+  await open(of(20), of(41));
+  const [short, long] = entries();
+  expect(short?.textContent).not.toMatch(/lines/);
+  expect(long?.querySelector("pre")?.previousSibling?.textContent).toBe(
+    "The command has 41 lines.",
+  );
+});
+
 test("each entry leads to its run", async () => {
   await open(COMMAND, aQuestion("b"));
   const ways = entries().map((entry) =>

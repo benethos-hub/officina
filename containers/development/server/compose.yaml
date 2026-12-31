@@ -5,7 +5,7 @@ name: officina-development-server
 
 services:
   database:
-    image: postgres:19.0-trixie
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     environment:
       POSTGRES_USER: officina
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
@@ -24,7 +24,7 @@ services:
       retries: 60
 
   nats:
-    image: nats:2.15.4-alpine
+    image: nats:2.15.4-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     command: ["--config", "/etc/nats/nats.conf"]
     ports:
       - "127.0.0.1:44223:4222"

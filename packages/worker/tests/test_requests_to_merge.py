@@ -371,10 +371,17 @@ def test_commands_of_such_a_run_reach_nothing(
         "git config push.pushOption x",
         "git -c http.proxy=x fetch",
         "git --config-env=a=B log",
+        "env git push",
+        "GIT_TRACE=1 timeout 5 git push",
+        "git\tpush",
+        "/usr/bin/git push",
+        "`git push`",
     ):
         verdict = by_rules(rules, command)
         refused = verdict is not None and verdict.decision == "refuse"
         assert refused is (ends is not None), command
+    # A long one does not hold up the rules.
+    by_rules(rules, "git " + "-C " * 2_600)
     for command in (f"git log origin/main..{COMMIT}", "git show HEAD", "git diff -c"):
         verdict = by_rules(rules, command)
         assert verdict is not None

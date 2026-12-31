@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from contextlib import suppress
 from pathlib import Path
 from typing import Protocol
@@ -99,26 +100,47 @@ class SkillsAtServer:
         self._contents = contents
         # An agent reads a long file in pieces, one call after another.
         self._last: tuple[tuple[str, str], bytes] | None = None
+        # The files of each skill that this turn put into the workplace or compared.
+        self._files: dict[str, dict[str, bytes]] = {}
 
     async def load(self, call_id: str, name: str, parts: Parts | None) -> LoadedSkill:
-        self._refuse_unknown(name)
-        answer = await self._server.load_skill(
-            LoadSkill(agent_id=self._agent_id, turn=self._turn, name=name)
-        )
-        if isinstance(answer, NotAllowed):
-            raise ToolFailed(answer.reason)
+        answer = await self._ask_for(name)
         missing = None
         try:
             missing = await self._missing(answer)
             self._refuse_without(missing)
             if parts is not None:
-                await self._put_into(parts, name, answer)
+                self._files[name] = await self._files_of(name, answer)
+                await self._put_into(parts, name)
         except (ToolFailed, ContainerError, PartGoneError) as error:
             await self._report(call_id, name, missing, loaded=False)
             raise ToolFailed(f"The skill {name} is not loaded. {error}") from None
         await self._report(call_id, name, missing, loaded=True)
         folder = None if parts is None else f"../{SKILLS}/{name}"
         return LoadedSkill(answer, folder, missing)
+
+    async def restore(self, parts: Parts) -> None:
+        try:
+            for name in await asyncio.to_thread(_names_in, parts, self._names):
+                if name not in self._files:
+                    # An earlier turn loaded it.
+                    answer = await self._ask_for(name)
+                    self._files[name] = await self._files_of(name, answer)
+                await self._put_into(parts, name)
+        except (ToolFailed, PartGoneError) as error:
+            raise ToolFailed(
+                f"The command names the folder ../{SKILLS} and did not run, since a"
+                f" skill there could not be compared with what was loaded. {error}"
+            ) from None
+
+    async def _ask_for(self, name: str) -> SkillLoaded:
+        self._refuse_unknown(name)
+        answer = await self._server.load_skill(
+            LoadSkill(agent_id=self._agent_id, turn=self._turn, name=name)
+        )
+        if isinstance(answer, NotAllowed):
+            raise ToolFailed(answer.reason)
+        return answer
 
     async def read(self, name: str, path: str) -> bytes:
         self._refuse_unknown(name)
@@ -166,11 +188,13 @@ class SkillsAtServer:
         )
         await self._reporter.add(SkillLoadEnded, data)
 
-    async def _put_into(self, parts: Parts, name: str, skill: SkillLoaded) -> None:
-        """Put the files of a skill into a workplace, in place of an earlier load."""
-        files = {one.path: await self._whole(name, one.path) for one in skill.files}
+    async def _files_of(self, name: str, skill: SkillLoaded) -> dict[str, bytes]:
+        return {one.path: await self._whole(name, one.path) for one in skill.files}
+
+    async def _put_into(self, parts: Parts, name: str) -> None:
+        """Put the files of a skill into a workplace, in place of what lies there."""
         try:
-            await asyncio.to_thread(_put, parts, name, files)
+            await asyncio.to_thread(_put, parts, name, self._files[name])
         except OSError:
             raise ToolFailed(
                 f"Its files could not be written into the folder ../{SKILLS}/{name}."
@@ -195,6 +219,12 @@ class SkillsAtServer:
         # The server says the same. A name can also be none that it would take.
         if name not in self._names:
             raise ToolFailed(f"There is no skill {name} that you can use.")
+
+
+def _names_in(parts: Parts, names: Iterable[str]) -> list[str]:
+    """Return which of the skills have something in their place in the workplace."""
+    root = root_of(parts.skills)
+    return [name for name in sorted(names) if os.path.lexists(root / name)]
 
 
 def _put(parts: Parts, name: str, files: Mapping[str, bytes]) -> None:

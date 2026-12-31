@@ -19,10 +19,15 @@ from benethos_officina_worker.turns.reporting import Reporter, checked
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
-# What Git is refused in a run that opens a request to merge. An option can stand in
-# front of the word.
-_GIT = r"(.*[;&|(\n] *)?git( +-[^ ]+( +[^ -][^ ]*)?)*"
-_NO_PUSH = (rf"{_GIT} +(push|config)\b.*", rf"{_GIT} +(-c|--config-env)\b.*")
+# What Git is refused in a run that opens a request to merge. Another word or a path can
+# stand in front of it, and an option in front of its verb.
+_BEFORE = (
+    r"(.*[;&|(\n`{][ \t]*)?"
+    r"((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*"
+    r"([^\s;&|(`{]*/|\\)?"
+)
+_GIT = rf"{_BEFORE}git(\s+-\S+(\s+[^\s-]\S*)?)*\s+"
+_NO_PUSH = (rf"{_GIT}(push|config)\b.*", rf"{_GIT}(-c|--config-env)\b.*")
 
 
 class CommandsOfAgent:
@@ -48,6 +53,8 @@ class CommandsOfAgent:
         self._check = check
         self._reporter = reporter
         self._remote = remote
+        # The calls whose command no judge and no person saw.
+        self._by_rule: set[str] = set()
 
     async def check(self, call_id: str, command: str) -> Verdict:
         """Return the verdict on a command and report it."""
@@ -55,18 +62,31 @@ class CommandsOfAgent:
         scripts = Scripts(self._copies.parts_of(self._workplace), strike)
         verdict = await self._check.verdict_on(command, scripts)
         await self._reporter.add(CommandChecked, checked(call_id, verdict))
+        if verdict.stage == "rules":
+            self._by_rule.add(call_id)
+        else:
+            self._by_rule.discard(call_id)
         return verdict
 
     async def run(self, call_id: str, command: str) -> Ended:
+        """Run a command.
+
+        One that a fixed rule allowed gets no network and no credential. The rule knows
+        its words alone, and a test run executes what the agent wrote.
+        """
+        seen = call_id not in self._by_rule
         try:
             if self._remote is not None:
-                await self._remote.put_in()
+                await (self._remote.put_in() if seen else self._remote.keep_out())
             ended = await self._copies.command(
-                self._workplace, command, network=self._network, within=self.within
+                self._workplace,
+                command,
+                network=self._network and seen,
+                within=self.within,
             )
         except (ContainerError, CopyError) as error:
             raise ToolFailed(f"The command did not run. {error}") from None
-        if self._remote is not None:
+        if self._remote is not None and seen:
             await self._remote.report_pushes(call_id)
         return ended
 

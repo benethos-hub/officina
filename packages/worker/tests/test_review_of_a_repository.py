@@ -80,6 +80,8 @@ PLAYS: dict[str, list[list[Call]]] = {
             _run_command("git rev-parse --short HEAD"),
             _run_command("python -m unittest"),
             _run_command(WAYS_OUT),
+            # A rule knows no such form. The judge allows it, and it gets the network.
+            _run_command(f"env {WAYS_OUT}"),
             # A build can leave such a folder.
             _run_command("mkdir parking.egg-info && touch parking.egg-info/PKG-INFO"),
         ],
@@ -181,11 +183,12 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     # The one that leads waited for both and went on once, with all that they left.
     kinds = [one["kind"] for one in await line.events(0)]
     assert [kinds.count(one) for one in ("agent_waits", "agent_went_on")] == [2, 2]
-    commit, tests, ways_out, built = team.said["lead"][1:5]
-    first, second, folder, *files = team.said["lead"][5:10]
+    commit, tests, no_way, ways_out, built = team.said["lead"][1:6]
+    first, second, folder, *files = team.said["lead"][6:11]
     assert _git(source, "rev-parse", "--short", "HEAD") in commit
     assert "FAILED" in tests
-    # It alone can add what the tests need.
+    # It alone can add what the tests need, and with a command that was judged.
+    assert no_way.endswith("\n0")
     assert int(ways_out.splitlines()[-1]) > 0
     assert "exit code 0" in built
     assert "Done, says security." in first

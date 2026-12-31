@@ -10,13 +10,22 @@ import re
 from typing import Final
 
 # What stands behind a name. It has a digit and a letter, which a word seldom has both
-# of. One that begins with a slash is a path, and one with a bracket is code.
+# of. One that begins with a slash is a path, and one with a bracket is code. An
+# address is told by the forms for it alone.
 _VALUE: Final = (
-    r"(?=[^\s\"'`]*[0-9])(?=[^\s\"'`]*[A-Za-z])"
+    r"(?!(?i:https?)://)(?=[^\s\"'`]*[0-9])(?=[^\s\"'`]*[A-Za-z])"
     r"[^\s\"'`/$<({\[][^\s\"'`<>(){}\[\]]{7,}+(?![(\[{<])"
 )
 _PASSWORD: Final = (
     r"token|secret|password|passwd|passphrase|passwort|kennwort|pwd|api[_-]?key"
+)
+# A key that names a row, a place in a cache or an order opens nothing.
+_KEY: Final = r"(?<!primary)(?<!foreign)(?<!cache)(?<!sort)(?<!idempotency)_key"
+# The name of a setting that goes on behind the word, such as with a number. The name of
+# a file is none.
+_SETTING: Final = (
+    r"(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|_KEY|_PASS)[A-Z0-9_]{0,40}(?<!_FILE)"
+    r"\s{0,3}=\s{0,3}[\"'`]?"
 )
 # What says that a value follows. In Markdown it can stand between stars or in a table.
 _FOLLOWS: Final = r"[\"'`*]{0,3}\s*(?:[:=|]|\b(?:is|ist|lautet)\b)[\s\"'`*]*"
@@ -27,9 +36,10 @@ _WHOSE: Final = r"(?:\s{1,3}[^\s|]{0,40}[^\s|.,;:!?]){1,8}?"
 # What the providers hand out is known by its prefix.
 _FORMS: Final[tuple[tuple[str, str], ...]] = (
     ("a key of a model provider", r"\bsk-[A-Za-z0-9_-]{16,}"),
-    ("a token of GitLab", r"\bglpat-[A-Za-z0-9_-]{16,}"),
+    ("a token of GitLab", r"\bgl(?:pat|rt|dt|ptt|cbt)-[A-Za-z0-9_-]{16,}"),
     ("a token of GitHub", r"\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,})"),
     ("a token of PyPI", r"\bpypi-AgE[A-Za-z0-9_-]{16,}"),
+    ("a token of a registry", r"\b(?:hf_|npm_|dckr_pat_)[A-Za-z0-9_-]{20,}"),
     ("a token of Officina", r"\bofct_[A-Za-z0-9_-]{16,}"),
     ("a key of AWS", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
     (
@@ -38,7 +48,12 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
         r"|\bGOCSPX-[A-Za-z0-9_-]{16,}|\bya29\.[A-Za-z0-9_-]{20,}"
         r"|\b1//0[A-Za-z0-9_-]{30,}",
     ),
-    ("a secret of Microsoft", r"[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"),
+    (
+        "a secret of Microsoft",
+        r"[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
+        r"|\bAccountKey=[A-Za-z0-9+/=]{40,}",
+    ),
+    ("a key of SendGrid", r"\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),
     ("a token of Slack", r"\b(xox[aboprs]|xapp-\d)-[A-Za-z0-9-]{10,}"),
     (
         "a key of Stripe",
@@ -63,7 +78,8 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
         r"(?=[^\s/:@]*[0-9])(?=[^\s/:@]*[A-Za-z])[^\s/:@]{16,}@",
     ),
     ("a user with a password", r"\bcurl\b.*\s-u\s*[\"']?[^\s:]+:[^\s\"']{4,}"),
-    ("a password or a key", rf"(?i:(?:{_PASSWORD}|_key|_pass){_FOLLOWS}){_VALUE}"),
+    ("a password or a key", rf"(?i:(?:{_PASSWORD}|{_KEY}|_pass){_FOLLOWS}){_VALUE}"),
+    ("a password or a key", _SETTING + _VALUE),
     (
         "a password or a key",
         rf"\b(?i:(?:{_PASSWORD})\b{_WHOSE}{_FOLLOWS}){_VALUE}",

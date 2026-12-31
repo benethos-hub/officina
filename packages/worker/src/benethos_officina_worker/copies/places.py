@@ -70,13 +70,27 @@ class Places:
             raise CopyError("The workplace is closed.")
         return folder
 
-    def started_for(self, owner: UUID) -> Containers | None:
-        """Return what runs commands, when a container was started for a workplace."""
+    def had_commands(self, owner: UUID) -> bool:
+        """Say whether the note of a workplace says that commands ran in it."""
         try:
-            started = read_note(self.of(owner)).container
+            return read_note(self.of(owner)).container
         except (OSError, ValueError):
-            return None  # The copy was let go.
-        return self.with_containers() if started else None
+            return False
+
+    def untouched(self, owner: UUID) -> bool:
+        """Say whether it is certain that no command ran in a workplace."""
+        if self.containers is not None:
+            return False
+        try:
+            return not read_note(self.of(owner)).container
+        except (OSError, ValueError):
+            return False
+
+    def started_for(self, owner: UUID) -> Containers | None:
+        """Return what runs commands, when a container can be there for a workplace."""
+        if self.containers is not None:
+            return self.containers
+        return self.with_containers() if self.had_commands(owner) else None
 
     def at_work(self, owner: UUID) -> Repository:
         """Return a copy in which a command can run at the same time.
@@ -88,14 +102,20 @@ class Places:
         try:
             contained = read_note(self.of(owner)).container
         except (OSError, ValueError):
-            contained = False
+            # Nobody knows whether commands ran in it. One that is gone says so first.
+            _ = Parts(self.of(owner)).working_copy
+            raise CopyError("The workplace is closed.") from None
         return self.repository(owner, self.of(owner), contained=contained)
 
     def repository(self, owner: UUID, folder: Path, *, contained: bool) -> Repository:
-        """Return the copy in a workplace. Raise ``PartGoneError`` without one."""
+        """Return the copy in a workplace. Raise ``PartGoneError`` without one.
+
+        ``contained`` says that commands ran in it. A worker that has a sandbox does
+        not depend on that. Its Git runs there in each case.
+        """
         parts = Parts(folder)
         copy = parts.working_copy
-        if not contained:
+        if not contained and self.containers is None:
             return OnMachine(copy)
         # Git takes work from a file that lies in one of them.
         parts.make()

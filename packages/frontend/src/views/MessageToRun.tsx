@@ -10,35 +10,54 @@ interface Props {
   agents: Agent[];
   /** The project of the run, or null in a chat. */
   projectId: string | null;
+  /** Called when something stands in the field, and when it is empty again. */
+  hold: (holds: boolean) => void;
 }
 
-export function MessageToRun({ agents, projectId }: Props) {
+export function MessageToRun({ agents, projectId, hold }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
+  // The agent for which something stands in the field.
+  const [held, setHeld] = useState<string | null>(null);
   const names = nameAgents(agents);
   const working = atWork(agents);
-  // The one that was picked can have ended since.
-  const agent = working.find((one) => one.id === picked) ?? working[0];
+  // What stands in the field stays with its agent. Without that, the one that was picked
+  // can have ended since.
+  const agent =
+    agents.find((one) => one.id === held) ??
+    working.find((one) => one.id === picked) ??
+    working[0];
   if (agent === undefined) return null;
+  const offered = working.includes(agent) ? working : [agent, ...working];
   return (
     <>
-      {working.length > 1 && (
+      {offered.length > 1 && (
         <select
           className="field small"
           aria-label="Agent"
           value={agent.id}
           onChange={(changed) => {
             setPicked(changed.target.value);
+            // What stands in the field goes along.
+            if (held !== null) setHeld(changed.target.value);
           }}
         >
-          {working.map((one) => (
+          {offered.map((one) => (
             <option key={one.id} value={one.id}>
               {names.get(one.id)}
             </option>
           ))}
         </select>
       )}
-      {/* What is written stays when another agent takes over. */}
-      <MessageField agent={agent} name={names.get(agent.id) ?? ""} projectId={projectId} />
+      <MessageField
+        agent={agent}
+        name={names.get(agent.id) ?? ""}
+        projectId={projectId}
+        others={working.length > 0}
+        hold={(holds) => {
+          setHeld(holds ? agent.id : null);
+          hold(holds);
+        }}
+      />
     </>
   );
 }

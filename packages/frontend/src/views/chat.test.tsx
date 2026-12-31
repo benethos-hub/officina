@@ -83,6 +83,19 @@ test("a chat shows each text with its answer, the newest at the end", async () =
   expect(second.getByRole("link", { name: "Run 2" }).getAttribute("href")).toBe("#/runs/c1-2");
 });
 
+test.each([
+  ["quotations", ">".repeat(6000) + " x"],
+  ["lists", "- ".repeat(2000) + "x"],
+])("an answer with too many %s in one another leaves the page", async (_, answer) => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  give([aText(1, { answer })]);
+  await open();
+  expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
+  expect(talk().getByText("text 1")).toBeTruthy();
+  expect(talk().getByText(answer).tagName).toBe("PRE");
+  said.mockRestore();
+});
+
 test("the next text goes to the chat and the field is empty again", async () => {
   give([aText(1)]);
   await open();

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuse the message of a commit that holds a credential, an address on a
+# domain not reserved for examples, a path of a machine or a character
+# nobody sees.
+
+set -eu
+. "$(dirname "$0")/checks.sh"
+
+# What an editor showed below the line of the scissors and the lines of
+# comments never become part of the message. Without an editor git keeps
+# each line and says so with this value.
+if [ "${GIT_EDITOR-}" = : ]; then
+    message=$(cat "$1")
+else
+    message=$(sed '/^. -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
+fi
+
+check_lines "$message" "lines of the message"
+stop_when_refused "nothing was committed"

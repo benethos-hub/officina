@@ -130,6 +130,28 @@ async def test_a_passage_stands_there_once(
     assert await instructions.change("Then test it.", "Then test it.") == same
 
 
+@pytest.mark.parametrize(
+    ("passage", "new"),
+    [("not", ""), ("push", "pull"), ("Do not push", "Push"), ("push to main.", "")],
+)
+async def test_a_part_of_a_sentence_does_not_change_alone(
+    instructions: Instructions, coordinator: Any, passage: str, new: str
+) -> None:
+    before = "Do not push to main.\n\nAnswer briefly."
+    await instructions.are(before)
+    await coordinator.begin(f"I do not see why. Say: {passage} {new}")
+    assert "the whole sentence or the whole line" in await instructions.change(
+        new, passage
+    )
+    assert await instructions.now() == before
+    # The person has to have read the sentence itself.
+    whole = "Do not push to main."
+    assert await instructions.change("", whole) == OLD_UNSEEN
+    await coordinator.asks(f"Shall this go: {whole}", "Yes.")
+    assert (await instructions.change("", whole)).startswith(CHANGED)
+    assert await instructions.now() == "Answer briefly."
+
+
 async def test_nothing_changes_without_a_person(
     instructions: Instructions, coordinator: Any, project: Any
 ) -> None:

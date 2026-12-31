@@ -85,6 +85,10 @@ async def test_a_pack_can_hold_no_file_or_very_many(count: int) -> None:
         ("src/",),
         ("C:outside",),
         ("src/line\nbreak",),
+        (".git/config",),
+        ("src/.GIT. /hooks/x",),
+        ("git~1/x",),
+        ("src/:stream/y",),
         ("bin", "bin/count"),
         ("bin/for/all/count", "bin"),
     ],
@@ -103,7 +107,9 @@ async def test_a_name_that_no_worker_writes_is_refused(other: bytes) -> None:
 
 
 async def test_a_name_with_dots_and_other_letters_is_fine() -> None:
-    tree = dict.fromkeys(("..a/b..c", ".github/x.yml", "f\u00fcr/a b", "ab:c"), b"")
+    tree = dict.fromkeys(
+        ("..a/b..c", ".github/x.yml", "git~10/x", "f\u00fcr/a b", "ab:c"), b""
+    )
     assert await Stored(_zipped(tree)).files() == tree
 
 

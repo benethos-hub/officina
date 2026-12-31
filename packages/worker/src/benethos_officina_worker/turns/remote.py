@@ -74,8 +74,9 @@ class SignIns:
 class RemoteOfAgent:
     """The remote of the project, for the commands of an agent in one turn.
 
-    The credential goes into the copy with the first command and comes out at the end
-    of the turn. A turn without a command leaves the copy as it is.
+    The credential goes into the copy with the first command that gets it. It comes out
+    before one that does not, and at the end of the turn. A turn without a command
+    leaves the copy as it is.
     """
 
     def __init__(
@@ -94,8 +95,10 @@ class RemoteOfAgent:
         self._sign_in: SignIn | None = None
         self._putting: asyncio.Task[Origin] | None = None
         self._origin: Origin | None = None
+        # Whether this turn made sure that no credential lies in the copy.
+        self._kept_out = False
         # The pushes that were there before the turn or are looked up already.
-        self._known: set[str] = set()
+        self._known: set[str] | None = None
 
     async def begin(self) -> None:
         """Ask for the credential, or raise ``CopyError`` when it is refused."""
@@ -152,6 +155,7 @@ class RemoteOfAgent:
         """Let the next command work with the remote, or raise ``CopyError``."""
         if self._origin is not None:
             return
+        self._kept_out = False
         self._putting = asyncio.create_task(asyncio.to_thread(self._put_in))
         try:
             # What is begun in a thread goes on when the turn is cancelled.
@@ -162,8 +166,31 @@ class RemoteOfAgent:
     def _put_in(self) -> Origin:
         origin = self._copies.origin_in(self._workplace, self._address, self._sign_in)
         origin.put_in()
-        self._known = {push.line for push in origin.pushes()}
+        if self._known is None:
+            self._known = {push.line for push in origin.pushes()}
         return origin
+
+    async def keep_out(self) -> None:
+        """Let the next command run without the credential, or raise ``CopyError``.
+
+        The copy knows the address of the remote all the same.
+        """
+        if self._kept_out:
+            return
+        await self._settled()
+        try:
+            await asyncio.to_thread(self._keep_out)
+        except (ContainerError, GitError):
+            raise CopyError(
+                "The credential for the remote could not be taken out of the copy."
+            ) from None
+        self._putting = self._origin = None
+        self._kept_out = True
+
+    def _keep_out(self) -> None:
+        # A worker that was lost in an earlier turn can have left it there.
+        self._take_out()
+        self._copies.origin_in(self._workplace, self._address, None).put_in()
 
     async def report_pushes(self, call_id: str) -> None:
         """Report the branches that the last command pushed.
@@ -171,7 +198,7 @@ class RemoteOfAgent:
         A command can write anything into the record of the copy. So a branch counts
         only when the remote has it at that commit.
         """
-        if self._origin is None:
+        if self._origin is None or self._known is None:
             return
         try:
             pushes = await asyncio.to_thread(self._origin.pushes)
@@ -202,8 +229,7 @@ class RemoteOfAgent:
         """Take the credential out of the copy, if it was put in."""
         if self._putting is None:
             return
-        with suppress(ContainerError, CopyError, GitError):
-            await self._putting
+        await self._settled()
         try:
             await asyncio.to_thread(self._take_out)
         except (ContainerError, CopyError):
@@ -212,6 +238,12 @@ class RemoteOfAgent:
                 " next turn or until the copy is closed.",
                 self._workplace.owner,
             )
+
+    async def _settled(self) -> None:
+        """Wait until what was begun is in the copy. It can have failed."""
+        if self._putting is not None:
+            with suppress(ContainerError, CopyError, GitError):
+                await self._putting
 
     def _take_out(self) -> None:
         self._copies.origin_in(self._workplace, self._address, None).take_out()

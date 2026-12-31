@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
 import { TextField } from "../blocks/TextField";
+import { hasEnded, sayEnded } from "./atWork";
 import { useFilesIn } from "./heldFiles";
 import { OnTheWay } from "./OnTheWay";
 import { useSending } from "./sending";
@@ -18,14 +19,31 @@ interface Props {
   projectId: string | null;
   /** The field of a page. Without it the field stands in the card of a run. */
   alone?: boolean;
+  /** Another agent of the run can take a message. */
+  others: boolean;
+  /**
+   * Called when something stands in the field, and when it is empty again. As long as
+   * something stands there, no other agent takes the place of this one by itself.
+   */
+  hold: (holds: boolean) => void;
 }
 
-/** The field to write to an agent that is not at its end. */
-export function MessageField({ agent, name, projectId, alone = false }: Props) {
+/** The field to write to an agent. A text that its agent cannot take any more stays there. */
+export function MessageField(props: Props) {
+  const { agent, name, projectId, alone = false, others, hold } = props;
   const [text, setText] = useState("");
   const { sending, failed, send } = useSending();
   const files = useFilesIn(projectId);
   const hint = `${whenItArrives(agent)}${files.about === undefined ? "" : ` ${files.about}`}`;
+  const barred = hasEnded(agent)
+    ? `${sayEnded(name)}${others ? " Pick another one to send your text there." : ""}`
+    : undefined;
+  const holds = text !== "" || files.field.held.length > 0;
+  const tell = useEffectEvent(hold);
+
+  useEffect(() => {
+    tell(holds);
+  }, [holds]);
 
   function write() {
     void send(async () => {
@@ -48,6 +66,7 @@ export function MessageField({ agent, name, projectId, alone = false }: Props) {
         sending={sending}
         most={MOST}
         hint={hint}
+        barred={barred}
         failed={failed}
         files={files.field}
       />
@@ -66,10 +85,11 @@ export function MessageField({ agent, name, projectId, alone = false }: Props) {
         button="Send"
         sending={sending}
         most={MOST}
+        barred={barred}
         failed={failed}
         files={files.field}
       />
-      <p className="hint">{hint}</p>
+      {barred === undefined && <p className="hint">{hint}</p>}
     </div>
   );
 }
