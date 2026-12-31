@@ -97,6 +97,26 @@ async def test_a_project_is_not_archived_while_a_result_is_on_its_way(
     assert (await yard.api.post(url)).status_code == 200
 
 
+@pytest.mark.parametrize("name", ["integrator", "checker"])
+async def test_nobody_brings_together_without_a_workplace_of_its_own(
+    name: str,
+    yard: Any,
+    bringing: Bringing,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow = catalog.workflow_of_server("bring-together")
+    assert workflow is not None and workflow.reviewer is not None
+    kind = catalog.type(workflow.lead if name == "integrator" else workflow.reviewer)
+    assert kind is not None
+    changed = kind.model_copy(update={"workplace": "parent"})
+    monkeypatch.setitem(catalog._types, kind.name, changed)
+    thread = await _beside(yard, bringing)
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("beside", "no_agent")
+    assert await yard.handed_out() == []
+
+
 async def test_an_agent_brings_a_result_together_with_the_start(
     yard: Any, bringing: Bringing, database: Database
 ) -> None:

@@ -69,14 +69,20 @@ class Crew:
 
 
 def crew_of(catalog: Catalog, project: Project) -> Crew | None:
-    """Return the two types, or ``None`` when the folder of the types has none."""
+    """Return the two types, or ``None`` when the folder of the types has none.
+
+    Both need a workplace of their own, since their run is under no other agent.
+    """
     workflow = catalog.workflow_of_server(JOINING_WORKFLOW)
     if workflow is None or workflow.reviewer is None:
         return None
     joins, checks = catalog.type(workflow.lead), catalog.type(workflow.reviewer)
     if joins is None or checks is None:
         return None
-    return Crew(catalog, workflow, fitted(joins, project), fitted(checks, project))
+    joins, checks = fitted(joins, project), fitted(checks, project)
+    if joins.workplace != "own" or checks.workplace != "own":
+        return None
+    return Crew(catalog, workflow, joins, checks)
 
 
 async def why_not(data: Transaction, run: Run) -> tuple[ResultReason, str] | None:
