@@ -31,3 +31,17 @@ export function NoPage() {
     </Page>
   );
 }
+
+/** Says that an error kept a page from being shown. */
+export function BrokenPage() {
+  return (
+    <Page>
+      <PageHead steps={WAY_BACK} title="This page could not be shown" />
+      <Sheet slim>
+        <p className="alone" role="alert">
+          An error kept this page from being shown. Load it again, or go to the overview.
+        </p>
+      </Sheet>
+    </Page>
+  );
+}

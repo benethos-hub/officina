@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { Guard } from "./blocks/Guard";
 import { WayPast } from "./blocks/Unseen";
 import { noteWayOn } from "./blocks/wayOn";
 import { ChangesProvider } from "./live/changes";
@@ -23,7 +24,7 @@ import { SkillsView } from "./views/SkillsView";
 import { SignInsView } from "./views/SignInsView";
 import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
-import { NoPage } from "./views/Unknown";
+import { BrokenPage, NoPage } from "./views/Unknown";
 import { UsersView } from "./views/UsersView";
 import { UserView } from "./views/UserView";
 import { WaitingList } from "./views/WaitingList";
@@ -62,7 +63,9 @@ export function App() {
         </WayPast>
         <SideBar page={page} />
         {/* The key begins each page anew, at its top. */}
-        <main key={keyOf(page, address)}>{show(page)}</main>
+        <main key={keyOf(page, address)}>
+          <Guard instead={<BrokenPage />}>{show(page)}</Guard>
+        </main>
       </div>
     </ChangesProvider>
   );

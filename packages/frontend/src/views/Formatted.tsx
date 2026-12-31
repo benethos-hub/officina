@@ -2,6 +2,7 @@ import Markdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Guard } from "../blocks/Guard";
 import { LinkOutside } from "../blocks/Link";
 import "./formatted.css";
 import { showHidden } from "./hidden";
@@ -16,22 +17,38 @@ interface Props {
 }
 
 /**
+ * A line that opens more than 50 lists and quotations, one inside of the other.
+ *
+ * The library calls itself once for each of them. Many of them keep it busy for long,
+ * and at some number it ends in an error.
+ */
+const TOO_DEEP = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))){51}/m;
+
+/**
  * A text of a model in Markdown.
  *
  * HTML in it is shown as text. The browser asks no address that the text names,
- * until a person follows a link.
+ * until a person follows a link. A text that the library cannot take stands there as
+ * it is.
  */
 export function Formatted({ text, ofFile = false }: Props) {
+  const asItIs = <pre>{text}</pre>;
   return (
     <div className={ofFile ? "formatted offile" : "formatted"}>
-      <Markdown
-        remarkPlugins={[remarkGfm]}
-        // Every address stays as it is. The two parts below decide on it.
-        urlTransform={(address) => address}
-        components={PARTS}
-      >
-        {text}
-      </Markdown>
+      {TOO_DEEP.test(text) ? (
+        asItIs
+      ) : (
+        <Guard key={text} instead={asItIs}>
+          <Markdown
+            remarkPlugins={[remarkGfm]}
+            // Every address stays as it is. The two parts below decide on it.
+            urlTransform={(address) => address}
+            components={PARTS}
+          >
+            {text}
+          </Markdown>
+        </Guard>
+      )}
     </div>
   );
 }

@@ -30,6 +30,31 @@ test("the lines of a paragraph stay in an answer and flow on in a file", () => {
   expect(classOf(true)).toBe("formatted offile");
 });
 
+test("lists and quotations in one another are formatted up to 50 levels", () => {
+  expect(shown(`${"- ".repeat(50)}x`).querySelectorAll("li")).toHaveLength(50);
+  expect(shown(`${"> ".repeat(50)}x`).querySelectorAll("blockquote")).toHaveLength(50);
+  // Each line is counted by itself, and a line across the page opens nothing.
+  const lines = `${"- one\n".repeat(60)}\n${"-".repeat(60)}`;
+  expect(shown(lines).querySelectorAll("li")).toHaveLength(60);
+});
+
+test("a text that goes deeper stands there as it is, and at once", () => {
+  const text = `Words\n\n${"- ".repeat(25_000)}x`;
+  const began = performance.now();
+  const page = shown(text);
+  expect(performance.now() - began).toBeLessThan(1000);
+  expect(page.querySelector(".formatted > pre")?.textContent).toBe(text);
+  expect(page.querySelector("li")).toBeNull();
+});
+
+test.each([">", "> ", "1. ", "2) ", "* ", "+ ", "> - 3. "])(
+  "the signs %j can be too many too",
+  (signs) => {
+    const text = `  ${signs.repeat(51)}x`;
+    expect(shown(text).querySelector("pre")?.textContent).toBe(text);
+  },
+);
+
 test("a link opens a page of its own that knows nothing of this one", () => {
   shown("[here](https://example.org/a) and https://example.org/b");
   const links = screen.getAllByRole("link");
