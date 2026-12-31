@@ -276,8 +276,10 @@ changes counts.
   name between two attempts, a second request can come of it.
 - The worker looks at the remote what is there. The server compares the commit with the
   confirmed one and the address with the remote of the project.
-- With `github` Git makes no request. The branch is pushed, and a person does the rest. The
-  server cannot see there whether the remote changed while the agent worked.
+- With `github` Git makes no request. The branch is pushed, and a person does the rest.
+- When a person gives the project another remote while the agent works, the request counts
+  as failed. That can also refuse a push that was right, when the address was changed back
+  or the agent began a new turn after the change. Asking once more loses nothing.
 - Several requests are made side by side.
 
 The field `request_to_merge` of the result holds the number and the address. Nobody looks

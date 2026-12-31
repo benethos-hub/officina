@@ -385,6 +385,16 @@ test("a card stands under a filter when one of its points fits", async () => {
   expect(page().getByText("No entry fits.")).toBeTruthy();
 });
 
+test("an address that names no thread says so and leads to the whole memory", async () => {
+  // The server refuses the entries of a thread that is none.
+  window.location.hash = entriesFrom("parking", "directory");
+  render(<App />);
+  await join();
+  const line = page().getByText(/^This address names no thread/);
+  expect(line.querySelector("a")?.getAttribute("href")).toBe("#/projects/parking/memory");
+  expect(page().queryByText(/The server is older than this page/)).toBeNull();
+});
+
 test("the address with a thread shows what came from that thread alone", async () => {
   const ofThread = (state: string) => `${POINTS}?state=${state}&thread_id=report`;
   const [asked, other] = [forPerson(9), forPerson(8)];

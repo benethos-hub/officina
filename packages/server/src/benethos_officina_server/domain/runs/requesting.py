@@ -123,7 +123,9 @@ async def after_request(
 ) -> Effect:
     """Store what became of a request to merge at the end of its run.
 
-    What the worker says is held against the project as it is now.
+    What the worker says is held against the project as it is now. It looked at the
+    remote that the project had when the turn began. An answer without an address does
+    not say which one that was. So none counts once the project got another one.
     """
     if thread.result is None or thread.result.state != ResultState.REQUESTING:
         return Effect()
@@ -133,8 +135,13 @@ async def after_request(
         why = ResultReason.NOT_FINISHED
     elif outcome.missing is not None:
         why = ResultReason(outcome.missing)
-    elif project is None or not _fits(project, run, outcome):
-        why = ResultReason.NO_REQUEST
+    elif (
+        project is None
+        or not _fits(project, run, outcome)
+        or await data.project_steps.changed_since(project.id, "remote", run.opened_at)
+    ):
+        at_github = project is not None and project.git_server == GitServer.GITHUB
+        why = ResultReason.NOT_PUSHED if at_github else ResultReason.NO_REQUEST
     elif outcome.number is None or outcome.address is None:
         await data.threads.end_result(thread.id, ResultState.PUSHED)
         return _changed(thread)
