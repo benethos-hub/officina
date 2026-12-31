@@ -741,6 +741,9 @@ person asks for it. The server keeps both in PostgreSQL.
     the archive.
   - The archive is packed while it is sent. The server holds one or two parts of a file at
     a time, and no header says how large the archive is.
+  - The days and the times of the files are in the zone of the machine of the server. In a
+    container that is the zone of `TZ`. The files of the repository keep the times of the
+    pack, and a time with `UTC` behind it is in UTC.
   - The server holds the list of the files in the archive as a whole. In a trial with
     100,000 files in the repository that took about 120 megabytes of memory.
   - A file that is removed during a download is still in the archive. When one is deleted

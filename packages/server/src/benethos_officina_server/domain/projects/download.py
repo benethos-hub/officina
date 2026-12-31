@@ -14,6 +14,7 @@ from benethos_officina_server.domain.projects.packs import (
     RepositoryPacks,
     StoredPack,
 )
+from benethos_officina_server.shared import times
 from benethos_officina_server.shared.archives import PartOfArchive
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
@@ -185,7 +186,7 @@ def _about_repository(project: Project, pack: StoredPack | None) -> list[str]:
         _REPOSITORY.format(
             name=project.repository,
             commit=pack.commit,
-            day=f"{pack.committed_at:%Y-%m-%d}",
+            day=f"{times.of_this_machine(pack.committed_at):%Y-%m-%d}",
             branch="" if pack.branch is None else f" on the branch `{pack.branch}`",
         )
     ]
@@ -210,7 +211,7 @@ def _moved(packed: ZipInfo) -> ZipInfo:
 
 def _entry(path: str, time: datetime, size: int = 0) -> ZipInfo:
     """Return the entry of a file, with the time at which it came."""
-    entry = ZipInfo(path, time.timetuple()[:6])
+    entry = ZipInfo(path, times.of_this_machine(time).timetuple()[:6])
     entry.compress_type, entry.external_attr = ZIP_DEFLATED, _RIGHTS
     entry.file_size = size
     return entry
