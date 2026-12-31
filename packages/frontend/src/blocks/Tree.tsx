@@ -55,8 +55,6 @@ export function TreeFolder({ name, children }: FolderProps) {
 }
 
 interface FileProps {
-  /** A small sign before the name. */
-  sign?: ReactNode;
   name: ReactNode;
   /** A few words behind the name, as its size. */
   about?: ReactNode;
@@ -67,10 +65,10 @@ interface FileProps {
 }
 
 /** A file of a tree. */
-export function TreeFile({ sign, name, about, tools, children }: FileProps) {
+export function TreeFile({ name, about, tools, children }: FileProps) {
   return (
     <li className="treefile">
-      {sign}
+      <Icon name="file" />
       <span className="treename">{name}</span>
       {about !== undefined && <small>{about}</small>}
       {tools !== undefined && <span className="treetools">{tools}</span>}

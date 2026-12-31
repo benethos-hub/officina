@@ -77,9 +77,12 @@ function tree() {
   return within(page().getByRole("list", { name: "Files of the repository" }));
 }
 
-/** The rows of a list of the tree, without those of the folders in it. */
+/** The names in a list of the tree, or the words of a note, without the folders in it. */
 function rows(list = page().getByRole("list", { name: "Files of the repository" })) {
-  return [...list.children].map((row) => row.firstElementChild?.textContent ?? row.textContent);
+  return [...list.children].map((row) => {
+    const name = row.querySelector(":scope > .treename, :scope > button > .treename");
+    return (name ?? row).textContent;
+  });
 }
 
 function state() {
@@ -143,8 +146,7 @@ test("the tab names the branch and the commit and shows the top of the pack", as
   expect(page().getByRole("status").querySelector("time")?.dateTime).toBe(
     "2026-01-02T03:05:05Z",
   );
-  expect(rows()).toEqual(["docs", "src", "MD", "PY"]);
-  expect(tree().getByText("README.md")).toBeTruthy();
+  expect(rows()).toEqual(["docs", "src", "README.md", "setup.py"]);
   expect(server.asked.filter((path) => path.startsWith(TOP))).toEqual([TOP]);
 });
 
@@ -232,7 +234,7 @@ test("the tree says what the server did not name, and that a folder is empty", a
   await press("many", tree());
   const inside = tree().getByRole("list", { name: "many" });
   expect(rows(inside)).toEqual([
-    "TXT",
+    "a.txt",
     `and ${(1200).toLocaleString()} more, which this page does not name`,
   ]);
 

@@ -17,7 +17,6 @@ import { Preview } from "./Preview";
 import { PreviewButton } from "./PreviewButton";
 import { Contents, Held } from "./RepositoryPack";
 import { useSending } from "./sending";
-import { SignOfFile } from "./SignOfFile";
 import { saySize } from "./size";
 import { Time } from "./Time";
 import "./files.css";
@@ -170,18 +169,13 @@ function FileOfPack({ file, path, address }: FileProps) {
   const name = showHidden(file.name);
   if (file.link) {
     return (
-      <TreeFile
-        sign={<SignOfFile file={shown} />}
-        name={name}
-        about="a link, which the pack does not hold"
-      />
+      <TreeFile name={name} about="a link, which the pack does not hold" />
     );
   }
   // A text is read up to a limit. A picture and a PDF are loaded whole.
   const fits = previewOf(file.kind, true) === "text" || file.size <= MAX_FILE;
   return (
     <TreeFile
-      sign={<SignOfFile file={shown} />}
       name={name}
       about={saySize(file.size)}
       tools={

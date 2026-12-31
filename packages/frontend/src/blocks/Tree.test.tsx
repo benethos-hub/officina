@@ -36,11 +36,10 @@ test("a folder is closed at first, and what is in it is made when it opens", () 
   expect(screen.getByText("app.py").closest("ul")?.hidden).toBe(false);
 });
 
-test("a file has its sign, a few words and its tools, and a note stands among them", () => {
+test("a file has a few words and its tools, and a note stands among them", () => {
   render(
     <Tree label="Files">
       <TreeFile
-        sign={<i>MD</i>}
         name="README.md"
         about="2 kB"
         tools={<button type="button">Preview</button>}
@@ -51,6 +50,6 @@ test("a file has its sign, a few words and its tools, and a note stands among th
     </Tree>,
   );
   const rows = within(screen.getByRole("list", { name: "Files" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["MDREADME.md2 kBPreview", "and 3 more"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["README.md2 kBPreview", "and 3 more"]);
   expect(within(rows[0] as HTMLElement).getByRole("button", { name: "Preview" })).toBeTruthy();
 });

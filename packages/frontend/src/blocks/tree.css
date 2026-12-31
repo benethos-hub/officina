@@ -63,19 +63,31 @@
   outline-offset: -2px;
 }
 
-.treefolder .icon {
+.treefolder .icon,
+.treefile > .icon {
   flex: none;
   color: var(--faint);
 }
 
-/* A file stands where the name of a folder stands, without an arrow before it. */
+/*
+ * A file stands where the name of a folder stands, without an arrow before it. Where the
+ * row is too narrow, its tools go below the name.
+ */
 .treefile {
+  flex-wrap: wrap;
+  row-gap: 2px;
   padding-left: 34px;
 }
 
 .treename {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* A name keeps some width, so that it does not break after each letter. */
+.treefile > .treename {
+  flex: 0 1 auto;
+  min-width: min(100%, 7em);
 }
 
 .treefile small,
@@ -97,6 +109,25 @@
 
 .treenote {
   padding-left: 34px;
+}
+
+/* In a narrow window each level stands a smaller step further in. */
+@media (width < 700px) {
+  .tree ul {
+    margin-left: 12px;
+  }
+
+  .treefolder,
+  .treefile,
+  .treenote {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .treefile,
+  .treenote {
+    padding-left: 28px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
