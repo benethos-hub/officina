@@ -2,6 +2,7 @@ import type { Directory } from "../api/directory";
 import type { Project } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import { useDirectory } from "../live/memory";
+import { DirectoryBySubject, StandOfWriting } from "./DirectoryBySubject";
 import { OnePoint } from "./FoundPoints";
 import { LinkToEntry } from "./LinkToPoint";
 import "./memory.css";
@@ -32,10 +33,15 @@ function Lines({ projectId }: { projectId: string }) {
       </p>
     );
   }
-  const { lines } = directory;
+  const { lines, by_subject: written, out_of_use: outOfUse } = directory;
+  const what = written === null ? sayWhat(directory) : saySince(directory);
   return (
     <>
-      <p className="hint">{sayWhat(directory)}</p>
+      <StandOfWriting directory={directory} />
+      {written !== null && (
+        <DirectoryBySubject projectId={projectId} written={written} outOfUse={outOfUse} />
+      )}
+      {what !== null && <p className="hint">{what}</p>}
       {lines.length > 0 && (
         <ul className="given" aria-label="Lines of the directory">
           {lines.map(({ id, kind, outcome, line }) => (
@@ -71,10 +77,21 @@ function sayWhat({ lines, size, most, left_out: left }: Directory): string {
     : "There is no entry for the directory.";
 }
 
+/** What the lines are below a directory by subject. Null when nothing came since then. */
+function saySince({ lines, left_out: left }: Directory): string | null {
+  if (lines.length > 0) {
+    return "These entries came or changed since then, the newest first. An agent gets their lines as well.";
+  }
+  if (left === 0) return null;
+  const came = left === 1 ? "1 entry" : `${left.toLocaleString()} entries`;
+  return `${came} came or changed since then. No line fits, so an agent is told the number alone.`;
+}
+
 /** What an agent gets in another way. */
-function sayRest({ left_out: left, whole }: Directory): string[] {
+function sayRest({ lines, left_out: left, whole, by_subject: written }: Directory): string[] {
   const rest = [];
-  if (left > 0) {
+  // Without a line the sentence above says how many came since then.
+  if (left > 0 && (written === null || lines.length > 0)) {
     const more = left === 1 ? "1 entry does not fit" : `${left.toLocaleString()} entries do not fit`;
     rest.push(`${more}. An agent is told how many there are and finds them by their words.`);
   }

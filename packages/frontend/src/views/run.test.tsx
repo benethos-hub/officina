@@ -101,6 +101,24 @@ function entry(title: string) {
   return page().getByText(title).closest<HTMLElement>(".event");
 }
 
+test("a run that writes the directory of a memory leads to that memory", async () => {
+  const run = aRun("one", {
+    purpose: "directory",
+    thread_id: "u",
+    place: 4,
+    thread: "Upkeep",
+    project_id: "p",
+    project: "parking",
+  });
+  server.gives.set("/api/runs/one", run);
+  await open();
+  // No list has its thread, so nothing leads there.
+  expect(page().getByRole("link", { name: "Memory" }).getAttribute("href")).toBe(
+    "#/projects/p/memory",
+  );
+  expect(page().queryByRole("link", { name: "Upkeep" })).toBeNull();
+});
+
 test("a run in line shows its task until the timeline holds it", async () => {
   const run = aRun("one", {
     state: "waiting",
