@@ -298,6 +298,31 @@ class MemoryArchive(BaseModel):
     with_originals: Clearing
 
 
+class LineOfEntry(BaseModel):
+    """An entry in the directory that comes with a task."""
+
+    id: int
+    kind: PointKind
+    # Only a finding has one.
+    outcome: FindingOutcome | None
+    # What it is for, or the first line of its text when nobody wrote that.
+    line: str
+
+
+class MemoryDirectory(BaseModel):
+    """What an agent that reads the memory of a project gets of its entries now."""
+
+    # In the order in which an agent gets them.
+    lines: list[LineOfEntry]
+    # How many characters they take, and how many they may take.
+    size: int
+    most: int
+    # How many entries in use did not fit. An agent is told their number.
+    left_out: int
+    # How many pinned entries come in full above the lines.
+    whole: int
+
+
 class ClearArchive(BaseModel):
     """What a person has removed. It cannot be undone."""
 

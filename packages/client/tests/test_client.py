@@ -345,6 +345,8 @@ async def _use_the_memory(client: Client, project_id: UUID) -> None:
     assert (entry.text, entry.pinned, entry.kind) == ("Three gates.", True, "fact")
     entry = await client.undo_decision(entry.id)
     assert entry.text == "Two gates."
+    directory = await client.memory_directory(project_id)
+    assert (directory.whole, directory.lines, directory.size) == (1, [], 0)
     with pytest.raises(RefusedError, match="not out of date"):
         await client.use_entry_again(entry.id, both_hold=True)
     assert (await client.block_point(entry.id)).state == PointState.BLOCKED

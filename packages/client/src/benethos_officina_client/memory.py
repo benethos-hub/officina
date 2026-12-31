@@ -12,6 +12,7 @@ from benethos_officina_common.points import (
     ClearArchive,
     EntryChange,
     MemoryArchive,
+    MemoryDirectory,
     NewEntry,
     NewNote,
     Point,
@@ -134,6 +135,11 @@ class MemoryRequests(Connection):
         body = body_of(PointReturn, reason=reason, both_hold=both_hold)
         answer = await self._ask("POST", f"/api/points/{number}/use-again", body)
         return Point.model_validate_json(answer)
+
+    async def memory_directory(self, project_id: UUID) -> MemoryDirectory:
+        """Return what an agent gets of the entries of a project right now."""
+        path = f"/api/projects/{project_id}/memory/directory"
+        return MemoryDirectory.model_validate_json(await self._ask("GET", path))
 
     async def memory_archive(self, project_id: UUID) -> MemoryArchive:
         """Say how full the archives of a project are, and what a clearing removes."""

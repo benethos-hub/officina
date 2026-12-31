@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from benethos_officina_common.messaging.memory import PointKind, TakeInPoint
 from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
@@ -170,6 +172,46 @@ async def test_the_directory_has_a_size_and_counts_the_others(
     assert [line.rsplit(" ", 1)[1] for line in told[1:3]] == ["Three.", "Two."]
     assert told[3] == "There are more, entries of the project: 1."
     assert "search_memory finds" in told[4]
+
+
+async def test_the_page_shows_the_directory_that_an_agent_gets(
+    project: Any, by_person: MemoryByPerson, projects: Projects, api: AsyncClient
+) -> None:
+    url = f"/api/projects/{project.project_id}/memory/directory"
+    empty = {"lines": [], "size": 0, "most": 2_000, "left_out": 0, "whole": 0}
+    assert (await api.get(url)).json() == empty
+    await _write(by_person, project, "Write tests.", pinned=True)
+    for text in ("One.", "Two."):
+        await _write(by_person, project, text)
+    broken = NewEntry(kind=PointKind.FINDING, text="The gate\nis broken.")
+    finding = await by_person.write(project.project_id, broken)
+    await projects.change(project.project_id, directory_size=70)
+    shown = (await api.get(url)).json()
+    assert shown["lines"][0] == {
+        "id": finding,
+        "kind": "finding",
+        "outcome": "open",
+        "line": "The gate",
+    }
+    assert (shown["whole"], shown["left_out"], shown["most"]) == (1, 1, 70)
+    told = await _told(await project.begin(await project.thread()))
+    lines = told[3 : 3 + len(shown["lines"])]
+    written = [
+        f"- {one['id']}, {one['kind']}{_in_brackets(one['outcome'])}: {one['line']}"
+        for one in shown["lines"]
+    ]
+    assert lines == written
+    assert shown["size"] == len("\n".join(lines)) + 1
+    assert told[3 + len(lines)] == "There are more, entries of the project: 1."
+
+
+def _in_brackets(outcome: str | None) -> str:
+    return "" if outcome is None else f" ({outcome})"
+
+
+async def test_no_project_has_no_directory(api: AsyncClient) -> None:
+    answer = await api.get(f"/api/projects/{uuid4()}/memory/directory")
+    assert answer.status_code == 404
 
 
 async def test_a_point_of_the_thread_shows_its_line_and_comes_once(
