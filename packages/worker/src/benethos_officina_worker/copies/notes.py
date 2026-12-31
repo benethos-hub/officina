@@ -19,7 +19,7 @@ class Note(BaseModel):
     # The commit with which the copy began.
     start: str | None
     # Whether a container was started for it. Its commands can leave something
-    # behind that Git runs, so Git runs in a container from then on.
+    # behind that Git runs, so a worker without a container leaves it alone then.
     container: bool = False
 
 

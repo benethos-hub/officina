@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import subprocess
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 
 from benethos_officina_common.messaging.turns import Workplace
+from benethos_officina_worker.copies import copies as making
 from benethos_officina_worker.copies.branches import branch_of
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
+from benethos_officina_worker.copies.notes import forget
+from benethos_officina_worker.copies.places import Places, container_of
+from benethos_officina_worker.shared.containers import Box, Containers, Ended
+from benethos_officina_worker.shared.parts import PartGoneError
 from benethos_officina_worker.tools.changes import write_text
 from benethos_officina_worker.tools.files import FileRefusedError
 from given_copies import copies_of
@@ -136,6 +143,92 @@ def test_two_workers_make_a_copy_at_the_same_time(
     opened = copies.open(RUN, copy, new=True).working_copy
     assert (opened / "new.txt").read_text() == "words"
     assert [entry for entry in folder.iterdir() if entry.is_dir()] == [opened.parent]
+
+
+class Noted(Containers):
+    """Notes what it is asked and runs nothing."""
+
+    def __init__(self) -> None:
+        super().__init__("no-image")
+        self.ran: list[str] = []
+        self.removed: list[str] = []
+
+    async def command(self, box: Box, command: str, within: float) -> Ended:
+        return Ended(0, "")
+
+    def run(self, box: Box, *arguments: str, **_: Any) -> str:
+        self.ran.append(arguments[0])
+        return ""
+
+    def remove(self, name: str) -> None:
+        self.removed.append(name)
+
+
+def _leaves_a_program(folder: Path, mark: Path) -> None:
+    """Do what a command can do: Git runs a program when it looks at a file."""
+    program = f"touch '{mark.as_posix()}'; cat"
+    _git(folder, "config", "filter.f.clean", program)
+    (folder / ".gitattributes").write_text("*.txt filter=f\n")
+    (folder / "new.txt").write_text("words")
+
+
+def test_git_never_runs_here_where_a_faster_worker_ran_commands(
+    trial_repository: Path,
+    folder: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    copy, mark, containers = _copy(), tmp_path / "ran-here", Noted()
+    faster = copies_of(trial_repository, folder, containers)
+    slower = copies_of(trial_repository, folder, containers)
+    clone = making.clone
+
+    def overtaken(*arguments: Any) -> str:
+        start = clone(*arguments)
+        monkeypatch.setattr(making, "clone", clone)
+        opened = faster.open(RUN, copy, new=True).working_copy
+        asyncio.run(faster.command(copy, "true", network=False, within=1))
+        _leaves_a_program(opened, mark)
+        return start
+
+    monkeypatch.setattr(making, "clone", overtaken)
+    slower.open(RUN, copy, new=True)
+    # A worker without a sandbox reads the same note and leaves the copy alone.
+    with pytest.raises(CopyError, match="cannot start a sandbox"):
+        Places(folder, None).at_work(copy.owner)
+    # The one that notes what it is asked gives no work back.
+    with pytest.raises(CopyError):
+        slower.store(RUN, copy)
+    assert containers.removed == [container_of(copy.owner)]
+    assert set(containers.ran) == {"rm", "git"}
+    assert not mark.exists()
+
+
+def test_git_never_runs_here_when_the_worker_has_a_sandbox(
+    trial_repository: Path, folder: Path, tmp_path: Path
+) -> None:
+    """It does not matter what is written down of the workplace."""
+    copy, mark, containers = _copy(), tmp_path / "ran-here", Noted()
+    copies = copies_of(trial_repository, folder, containers)
+    _leaves_a_program(copies.open(RUN, copy, new=True).working_copy, mark)
+    with pytest.raises(CopyError):
+        copies.store(RUN, copy)
+    assert set(containers.ran) == {"rm", "git"}
+    copies.let_go(copy)
+    copies.remove(copy)
+    assert containers.removed == [container_of(copy.owner)] * 2
+    assert not mark.exists()
+
+
+def test_a_workplace_without_a_note_is_closed(copies: Copies, folder: Path) -> None:
+    copy, places = _copy(), Places(folder, None)
+    opened = copies.open(RUN, copy, new=True)
+    places.at_work(copy.owner)
+    forget(opened.folder)
+    with pytest.raises(CopyError, match="is closed"):
+        places.at_work(copy.owner)
+    with pytest.raises(PartGoneError):
+        places.at_work(uuid4())
 
 
 def test_a_copy_that_is_lost_is_not_made_again(copies: Copies) -> None:

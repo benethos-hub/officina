@@ -319,7 +319,11 @@ class Copies:
                 start = self._clone(run_id, workplace, unfinished / WORKING_COPY)
                 write_hook(unfinished / WORKING_COPY, self._largest_file)
             note = Note(
-                has_copy=workplace.has_copy, origin=workplace.origin, start=start
+                has_copy=workplace.has_copy,
+                origin=workplace.origin,
+                start=start,
+                # A faster worker can have run commands in the workplace already.
+                container=self._places.had_commands(workplace.owner),
             )
             write_note(folder, note)
             unfinished.rename(folder)

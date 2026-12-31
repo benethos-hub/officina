@@ -70,7 +70,7 @@ class Closing:
             try:
                 note = read_note(self._places.of(workplace.owner))
                 start = note.start or ""
-                if note.container:
+                if note.container or self._places.containers is not None:
                     # What a command left running must not change the copy now.
                     containers = self._places.with_containers()
                     containers.remove(container_of(workplace.owner))
