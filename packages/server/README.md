@@ -1031,6 +1031,14 @@ the loopback address of its machine.
 - A server that moves behind HTTPS gets another name for its cookie. Everybody signs in
   once more then.
 
+### When a worker runs on another machine
+
+All workers share one user of NATS. So each of them can read what the server answers to
+the others, credentials for remotes included. This is a known limit. Each worker needs a
+user of its own there, and an inbox that no other one reads, before somebody runs a worker
+whom the others do not trust. That is not built. The connection to NATS has no encryption
+in the set-up for development either.
+
 ### The second factor
 
 A user can have up to ten apps that show codes, as RFC 6238 describes them, and up to ten

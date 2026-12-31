@@ -723,6 +723,14 @@ server, and the pages show them.
   seconds, the sign goes out without them and says that the list is not whole.
 - A worker that is stopped sends a last sign that it leaves.
 
+## All workers trust each other
+
+All workers sign in to NATS as one user, and the answers of the server go through NATS. So
+a worker can read what the server answers to another one, such as a task or the credential
+of a remote. This is a known limit. Run a worker only on a machine and for a person whom
+all the others can trust. A user of its own in NATS for each worker is needed before
+somebody else runs one. It is not built.
+
 ## A worker that is stopped
 
 - A worker that is told to stop in the middle of a turn gives the turn back, and another
