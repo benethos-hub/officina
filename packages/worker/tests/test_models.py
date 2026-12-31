@@ -302,7 +302,15 @@ async def test_a_server_of_ones_own_can_do_without_a_key(
         ({"way": "gateway", "name": "m", "cache": "1h"}, "protocol of Anthropic"),
         ({"way": "gateway", "name": "m", "model": "n"}, "protocol of Anthropic"),
         (
-            {"way": "direct", "name": "anthropic:m", "key": "k", "cache": "5m"},
+            {"way": "direct", "name": "openai:m", "key": "k", "cache": "5m"},
+            "Only the provider anthropic",
+        ),
+        (
+            {"way": "direct", "name": "anthropic:m", "key": "k", "model": "n"},
+            "Only the way gateway",
+        ),
+        (
+            {"way": "direct", "name": "m", "key": "k", "protocol": "anthropic"},
             "Only the way gateway",
         ),
     ],
@@ -324,13 +332,20 @@ def through_gateway(
 
 
 @pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize("directly", [False, True])
 @pytest.mark.parametrize(
     ("cache", "kept"), [({}, "5m"), ({"cache": "5m"}, "5m"), ({"cache": "1h"}, "1h")]
 )
 async def test_a_claude_model_keeps_the_prompt_in_the_cache(
-    cache: dict[str, str], kept: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+    cache: dict[str, str],
+    kept: str,
+    directly: bool,
+    provider: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    model = model_for("one", _settings(monkeypatch, **CLAUDE, **cache))
+    direct = {"way": "direct", "name": "anthropic:claude-haiku-5-5", "key": "k"}
+    entry = direct | {"address": provider.address} if directly else CLAUDE
+    model = model_for("one", _settings(monkeypatch, **entry, **cache))
     with override_allow_model_requests(True):
         await Agent(marked(model, MARKS), instructions="Be short.").run("Hello.")
     [(_, _, body)] = provider.requests

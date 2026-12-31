@@ -21,6 +21,7 @@ from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.turns import Briefing, TypeChoice
 from benethos_officina_worker.models import effort_for, protocol_of, settings_for
 from benethos_officina_worker.tools.attachments import joined, opened_below, opens
+from benethos_officina_worker.tools.ending import MAX_TRIES
 from benethos_officina_worker.tools.memory import mark_point, take_kinds
 from benethos_officina_worker.tools.requests_to_merge import how_to_ask
 from benethos_officina_worker.tools.skills import load_skill
@@ -61,6 +62,8 @@ def build_agent(
         instructions=_of_the_type(briefing),
         model_settings=_settings(briefing, model),
         toolsets=[Noted(Struck(tools))],
+        # A small model can get the arguments of a call wrong more than once.
+        retries={"tools": MAX_TRIES, "output": MAX_TRIES},
     )
     # A change of these between two turns is told behind the history, and the first text
     # stays in front. Else the thinking of the agent so far and the cache would be lost.

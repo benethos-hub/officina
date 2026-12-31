@@ -268,9 +268,12 @@ class Conversation:
 
         It goes on when a person wrote something meanwhile.
         """
-        if self._waiting or not self.has_answered:
-            return None
-        return self.responses[-1].text or None
+        return None if self._waiting else self.last_answer
+
+    @property
+    def last_answer(self) -> str | None:
+        """The text of the last answer, also when a message waits."""
+        return (self.responses[-1].text or None) if self.has_answered else None
 
     def _requests_at_the_end(self) -> list[ModelRequest]:
         requests: list[ModelRequest] = []
