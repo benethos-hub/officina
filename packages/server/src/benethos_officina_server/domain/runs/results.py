@@ -250,6 +250,7 @@ async def _check(
         run.commit,
         answer.start,
         answer.files,
+        more=answer.more,
         in_doubt=found is not None and found.in_doubt,
     )
 
