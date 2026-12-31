@@ -25,12 +25,17 @@ _WAITS_FOR: Final = timedelta(days=1)
 
 
 class WaitingFiles:
-    """The files that wait for a text, and what a page reads of one at a text."""
+    """The files that wait for a text, and what a page reads of one at a text.
+
+    ``by`` is the person who acts. Nothing is kept of it yet.
+    """
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def take(self, name: str, content: bytes) -> GivenFile:
+    async def take(
+        self, name: str, content: bytes, *, by: UUID | None = None
+    ) -> GivenFile:
         """Keep a file until a text names it. Raise ``FileRefusedError``."""
         file = GivenFile(
             id=uuid4(), name=name, size=len(content), saved_at=datetime.now(UTC)
@@ -46,7 +51,7 @@ class WaitingFiles:
             await data.given_files.add(file, content)
         return file
 
-    async def drop(self, file_id: UUID) -> None:
+    async def drop(self, file_id: UUID, *, by: UUID | None = None) -> None:
         """Remove a file that waits, or raise ``UnknownFileError``."""
         async with self._database.transaction() as data:
             if not await data.given_files.remove_waiting(file_id):

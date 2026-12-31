@@ -60,7 +60,10 @@ class UnknownChatError(Exception):
 
 
 class Chats:
-    """What a person does with the chats."""
+    """What a person does with the chats.
+
+    ``by`` is the person who acts. Nothing is kept of it yet.
+    """
 
     def __init__(
         self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
@@ -70,7 +73,9 @@ class Chats:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def begin(self, text: str, files: Sequence[UUID] = ()) -> Chat:
+    async def begin(
+        self, text: str, files: Sequence[UUID] = (), *, by: UUID | None = None
+    ) -> Chat:
         """Begin a chat with its first text, which gives it its title.
 
         ``files`` are the ids of those that go along. Raise ``TextFilesError``.
@@ -84,7 +89,14 @@ class Chats:
         await self._pass_on(run_id, begun)
         return chat
 
-    async def write(self, chat_id: UUID, text: str, files: Sequence[UUID] = ()) -> UUID:
+    async def write(
+        self,
+        chat_id: UUID,
+        text: str,
+        files: Sequence[UUID] = (),
+        *,
+        by: UUID | None = None,
+    ) -> UUID:
         """Enter the next text of a person as a run and return its id.
 
         It waits while another one is at work. Raise ``UnknownChatError``, or
@@ -132,7 +144,9 @@ class Chats:
             _known(await data.chats.one(chat_id), chat_id)
             return await runs_with_files(data, chat_id)
 
-    async def rename(self, chat_id: UUID, title: str) -> Chat:
+    async def rename(
+        self, chat_id: UUID, title: str, *, by: UUID | None = None
+    ) -> Chat:
         """Give a chat another title. Raise ``UnknownChatError``."""
         async with self._database.transaction() as data:
             _known(await data.chats.lock(chat_id), chat_id)
@@ -141,7 +155,9 @@ class Chats:
         self._tell(chat_id)
         return chat
 
-    async def move(self, chat_id: UUID, to: UUID | ProjectForChat) -> Thread:
+    async def move(
+        self, chat_id: UUID, to: UUID | ProjectForChat, *, by: UUID | None = None
+    ) -> Thread:
         """Take a chat into a project, where it is a thread from now on.
 
         There is no way back. Raise ``UnknownChatError``, and what ``hold_project`` and
