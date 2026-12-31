@@ -983,6 +983,7 @@ session or the token of the request. No request names one.
 |---|---|
 | a thread or a chat was opened | `opened_by_user` |
 | a thread was closed | `closed_by_user` |
+| a result was confirmed, or was to be brought in once more | `confirmed_by_user` of `result` |
 | a task or a text was written | `entered_by_user` of the run |
 | a run was stopped or taken out | `stopped_by_user` of the run |
 | an agent got a message, an answer or a verdict on a command | `by_user` of the event, and of a message that waits |

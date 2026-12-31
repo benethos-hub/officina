@@ -22,10 +22,12 @@ from benethos_officina_server.data.storage.tables import projects, threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 from benethos_officina_server.shared.results import StoredResult
 
-# The users who opened and closed a thread, for a query that reads its columns too.
+# The users who opened and closed a thread and who confirmed its result, for a query
+# that reads its columns too.
 USERS_OF_THREAD = (
     named(threads.c.opened_by_id, "opened_by_user"),
     named(threads.c.closed_by_id, "closed_by_user"),
+    named(threads.c.result_asked_by_id, "confirmed_by_user"),
 )
 _THREADS = select(threads, *USERS_OF_THREAD)
 
@@ -125,7 +127,7 @@ class ThreadTable:
     ) -> None:
         """Begin anew with the result of a thread. ``taken`` says if it is confirmed.
 
-        ``by`` is the user who asked to bring it in.
+        ``by`` is the user who confirmed it or asked once more to bring it in.
         """
         await self._change(
             thread_id,
@@ -201,6 +203,7 @@ def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
         commit=row.result_commit,
         start_branch=row.result_branch,
         asked_at=row.result_asked_at,
+        confirmed_by_user=user_in(row.confirmed_by_user),
         reason=None if row.result_reason is None else ResultReason(row.result_reason),
         said=row.result_said,
     )

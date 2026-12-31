@@ -313,3 +313,19 @@ async def test_an_event_names_the_user_whose_act_it_tells_of(
         ("tool_returned", None),
         ("message_not_taken", ada.user),
     ]
+
+
+async def test_a_thread_closed_without_confirming_names_nobody_for_the_result(
+    ada: Person, bo: Person
+) -> None:
+    project = await ada.post("/api/projects", {"name": "parking"})
+    ends = []
+    for take in (False, True):
+        path = f"/api/projects/{project['id']}/threads"
+        thread = await ada.post(path, {"title": "Count"})
+        body = {"take_result": take}
+        closed = await bo.post(f"/api/threads/{thread['id']}/close", body)
+        assert closed["closed_by_user"] == bo.user
+        ends.append(closed["result"]["confirmed_by_user"])
+    # It is kept as well where the project does not bring a result in.
+    assert ends == [None, bo.user]

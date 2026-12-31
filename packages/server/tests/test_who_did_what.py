@@ -308,6 +308,7 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     body = {"take_result": True}
     closed = await person.do(f"{path}close", body, thread_id=thread)
     assert closed["closed_by_user"] == person.user
+    assert closed["result"]["confirmed_by_user"] == person.user
     # The result stayed out, so the thread is open again.
     async with database.transaction() as data:
         await data.threads.ask_result(UUID(thread), ResultState.BESIDE)
@@ -315,11 +316,7 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     assert (await person.read(f"/api/threads/{thread}"))["closed_by_user"] is None
     asked = await person.do(f"{path}bring-in", thread_id=thread)
     assert asked["closed_by_user"] == person.user
-    async with database.transaction() as data:
-        rows = await data.threads._connection.exec_driver_sql(
-            "SELECT result_asked_by_id FROM threads WHERE id = %(id)s", {"id": thread}
-        )
-        assert [str(one) for (one,) in rows] == [person.user["id"]]
+    assert asked["result"]["confirmed_by_user"] == person.user
 
 
 async def _change_the_memory(yard: Yard, marking_of: Any) -> None:

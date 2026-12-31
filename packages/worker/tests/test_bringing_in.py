@@ -382,6 +382,8 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
             "start_branch": "main",
             "reason": None,
             "said": None,
+            # Nobody signed in.
+            "confirmed_by_user": None,
         }
         path = f"/api/projects/{closed.json()['project_id']}/threads"
         other = (await api.post(path, json={"title": "Other"})).json()["id"]

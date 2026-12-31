@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from benethos_officina_common.states import ResultReason, ResultState
+from benethos_officina_server.shared.users import Named
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -19,6 +20,8 @@ class StoredResult:
     # The branch that threads start from, once a worker looked it up.
     start_branch: str | None
     asked_at: datetime
+    # The user who confirmed it, or who asked once more to bring it in.
+    confirmed_by_user: Named | None = None
     # Why it stays beside that branch, and what the agent said about it.
     reason: ResultReason | None
     said: str | None

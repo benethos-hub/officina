@@ -27,6 +27,8 @@ def _result(
         "start_branch": branch,
         "reason": None,
         "said": None,
+        # Nobody signed in.
+        "confirmed_by_user": None,
     }
 
 

@@ -5374,6 +5374,7 @@ export interface components {
             reason?: components["schemas"]["ResultReason"] | null;
             /** Said */
             said?: string | null;
+            confirmed_by_user?: components["schemas"]["NamedUser"] | null;
         };
         /**
          * ResultReason
