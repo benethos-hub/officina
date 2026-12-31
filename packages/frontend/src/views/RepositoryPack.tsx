@@ -72,7 +72,7 @@ function sayState(pack: Pack | null): ReactNode {
         </>
       );
     case "ready":
-      return "The repository is in it, as the file repository.zip.";
+      return "The repository is in it, as the folder repository.";
     case "failed":
       return (
         <>

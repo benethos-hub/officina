@@ -2914,7 +2914,7 @@
       },
       "get": {
         "summary": "Read Pack",
-        "description": "Tell how it stands with the pack, or `null` when there is none.\n\nThe archive of the project holds it as `repository.zip` when it is ready.",
+        "description": "Tell how it stands with the pack, or `null` when there is none.\n\nThe archive of the project holds its files in the folder `repository` when it is\nready.",
         "operationId": "read_pack_api_projects__project_id__repository_pack_get",
         "parameters": [
           {
@@ -2966,7 +2966,7 @@
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
-        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. `repository.zip` holds the files of the repository\nwhen a pack of it is ready, and `project.md` says so. The memory is not in it.\n\nThe archive is packed while it is sent, so no header says how large it is.",
+        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The folder `repository` holds the files of the\nrepository when a pack of it is ready, and `project.md` says so. The memory is\nnot in the archive.\n\nThe archive is packed while it is sent, so no header says how large it is.",
         "operationId": "download_project_api_projects__project_id__download_get",
         "parameters": [
           {
@@ -14939,10 +14939,6 @@
           "users_exist": {
             "type": "boolean",
             "title": "Users Exist"
-          },
-          "required": {
-            "type": "boolean",
-            "title": "Required"
           }
         },
         "type": "object",
@@ -14950,8 +14946,7 @@
           "state",
           "ways",
           "user",
-          "users_exist",
-          "required"
+          "users_exist"
         ],
         "title": "Session",
         "description": "Who is signed in.\n\nWith ``second_factor_due`` the password was right, and the second step is missing.\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore the one or the other."

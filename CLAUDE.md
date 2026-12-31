@@ -632,6 +632,19 @@ Decided 2026-12-28, unless a section names another date.
 - The container in which the commands of an agent run is named the
   sandbox. The image, the folder, the setting and the label take
   that name.
+- The page Results of a project gets a second tab that shows the
+  repository in a small way: a tree of its files, and a file to
+  look at or to download. The tab stands there only for a project
+  that has a repository. The row of tabs stands there in every
+  project, with one tab where there is no repository. A minimal
+  form is built first.
+- The download of a whole project holds all data of the project
+  that there is. That includes its memory and the histories of its
+  threads and of its console. A credential of the project is not
+  in it. A download of one part stands on the page of that part:
+  the results and the repository.
+- For now what an agent reports is not checked for the forms of a
+  secret when the server stores it.
 
 ## Not decided
 

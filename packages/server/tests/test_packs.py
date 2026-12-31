@@ -7,14 +7,14 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any
 from uuid import UUID, uuid4
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select, update
 
 from benethos_officina_common.messages import Refused
-from benethos_officina_common.messaging.files import FILE_PART
+from benethos_officina_common.messaging.files import FILE_PART, parts_of
 from benethos_officina_common.messaging.packs import (
     BeginPack,
     LeftOut,
@@ -39,12 +39,39 @@ from benethos_officina_server.domain.projects.packs import (
 )
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.unpacking import UnsafePackError
 from benethos_officina_server.domain.runs.live import Live
 
 COMMIT = "c" * 40
 MADE = datetime(2026, 12, 30, 9, 30, tzinfo=UTC)
+RUNS, LINK, PLAIN = 0o100755, 0o120777, 0o100644
+# What a worker packs: each path with its mode and what it holds.
+TREE = {
+    "README.md": (PLAIN, b"# Parking\n" * 50),
+    "bin/count": (RUNS, b"#!/bin/sh\n"),
+    "bin/latest": (LINK, b"count"),
+    # It lies in more than one part.
+    "plan of the lot.bin": (PLAIN, bytes(range(250)) * 5_000),
+    "src/empty.py": (PLAIN, b""),
+    "src/f\u00fcr/main.py": (PLAIN, b"print()\n"),
+}
+
+
+def zipped(tree: dict[str, tuple[int, bytes]]) -> bytes:
+    """Pack some files as a worker does, but leave the large one as it is."""
+    target = BytesIO()
+    with ZipFile(target, "w") as made:
+        for path, (mode, content) in tree.items():
+            entry = ZipInfo(path, (2026, 12, 30, 9, 30, 0))
+            large = len(content) > FILE_PART
+            entry.compress_type = ZIP_STORED if large else ZIP_DEFLATED
+            entry.create_system, entry.external_attr = 3, mode << 16
+            made.writestr(entry, content)
+    return target.getvalue()
+
+
 # Two whole parts and a little more.
-ZIP = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
+ZIP = zipped(TREE)
 NOTED, NOT_WANTED = PackNoted(), PackNotWanted()
 
 
@@ -90,6 +117,35 @@ class Worker:
             assert await self.save(task.id, number, **fields) == NOTED
         return task.id
 
+    async def bring(self, content: bytes) -> Any:
+        """Bring a pack with this content, and return the answer to its last part."""
+        task = await self.task()
+        await self.begin(task.id)
+        for number in range(1, parts_of(len(content)) + 1):
+            part = content[(number - 1) * FILE_PART :][:FILE_PART]
+            answer = await self.save(task.id, number, size=len(content), content=part)
+        return answer
+
+    async def store_unseen(self, content: bytes) -> None:
+        """Store a pack as a server did that did not look into it."""
+        task = await self.task()
+        await self.begin(task.id)
+        async with self._database.transaction() as data:
+            for number in range(1, parts_of(len(content)) + 1):
+                part = SavePackPart(
+                    pack=task.id,
+                    attempt=1,
+                    commit=COMMIT,
+                    committed_at=MADE,
+                    branch="main",
+                    size=len(content),
+                    number=number,
+                    content=content[(number - 1) * FILE_PART :][:FILE_PART],
+                )
+                await data.packs.describe(part)
+                await data.packs.add_part(task.id, number, part.content)
+            await data.packs.finish(task.id)
+
     async def wait(self, **hours: float) -> None:
         """Let some times of every pack be so many hours older."""
         async with self._database.transaction() as data:
@@ -130,6 +186,22 @@ async def _ask(api: AsyncClient, url: str) -> dict[str, Any]:
     assert answer.status_code == 202, answer.text
     found: dict[str, Any] = answer.json()
     return found
+
+
+# The files of the pack as they stand in the archive of the project.
+IN_THE_ARCHIVE = {f"repository/{path}": one for path, one in TREE.items()}
+
+
+async def _download(api: AsyncClient, project: Project) -> dict[str, tuple[int, bytes]]:
+    """Return the mode and the content of each file in the archive of a project."""
+    answer = await api.get(f"/api/projects/{project.id}/download")
+    with ZipFile(BytesIO(answer.content)) as archive:
+        assert archive.testzip() is None
+        assert len(set(archive.namelist())) == len(archive.namelist())
+        return {
+            one.filename: (one.external_attr >> 16, archive.read(one))
+            for one in archive.infolist()
+        }
 
 
 async def _stands(api: AsyncClient, url: str) -> Any:
@@ -188,23 +260,60 @@ async def test_a_person_asks_and_a_worker_packs(
 async def test_the_archive_of_the_project_holds_the_pack(
     api: AsyncClient, url: str, project: Project, worker: Worker
 ) -> None:
-    async def download() -> dict[str, bytes]:
-        answer = await api.get(f"/api/projects/{project.id}/download")
-        with ZipFile(BytesIO(answer.content)) as archive:
-            assert archive.testzip() is None
-            return {name: archive.read(name) for name in archive.namelist()}
-
     await _ask(api, url)
-    before = await download()
+    before = await _download(api, project)
     assert list(before) == ["project.md"]
-    assert b"It is not in this archive." in before["project.md"]
+    assert b"It is not in this archive." in before["project.md"][1]
     await worker.pack()
-    found = await download()
-    assert found["repository.zip"] == ZIP
+    found = await _download(api, project)
+    about = found.pop("project.md")[1].decode()
+    assert found == IN_THE_ARCHIVE
     assert (
-        f"in `repository.zip`, without their history. They are those of the commit"
-        f" `{COMMIT}` of 2026-12-30 on the branch `main`."
-    ) in found["project.md"].decode()
+        f"in the folder `repository`, without their history. They are those of the"
+        f" commit `{COMMIT}` of 2026-12-30 on the branch `main`."
+    ) in about
+
+
+async def test_a_pack_from_before_the_server_looked_into_it_is_unpacked_too(
+    api: AsyncClient, url: str, project: Project, worker: Worker
+) -> None:
+    await _ask(api, url)
+    await worker.store_unseen(ZIP)
+    found = await _download(api, project)
+    del found["project.md"]
+    assert found == IN_THE_ARCHIVE
+
+
+async def test_no_name_of_such_a_pack_leaves_the_folder(
+    project: Project, files: Files, packs: RepositoryPacks, worker: Worker
+) -> None:
+    await packs.ask(project.id)
+    await worker.store_unseen(zipped({"../outside": (PLAIN, b"")}))
+    with pytest.raises(UnsafePackError):
+        async for _ in pack(project, [], files, packs, await packs.ready(project.id)):
+            pass
+
+
+@pytest.mark.parametrize(
+    "content", [b"no archive", zipped({"src/../../outside": (PLAIN, b"")})]
+)
+async def test_a_pack_that_cannot_be_unpacked_safely_fails(
+    content: bytes, api: AsyncClient, url: str, worker: Worker
+) -> None:
+    await _ask(api, url)
+    task = await worker.task()
+    assert await worker.bring(content) == NOT_WANTED
+    failed = await _stands(api, url)
+    assert (failed["state"], failed["reason"]) == (
+        "failed",
+        "The pack that a worker brought cannot be unpacked safely. The repository can"
+        " be packed again.",
+    )
+    assert await worker.parts() == 0
+    # The answer can get lost. Then the worker asks once more.
+    assert await worker.save(task.id, 1) == NOT_WANTED
+    await _ask(api, url)
+    assert await worker.bring(ZIP) == NOTED
 
 
 async def test_the_archive_says_what_is_missing_and_how_old_it_can_be(

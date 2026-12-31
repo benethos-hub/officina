@@ -42,7 +42,7 @@ function aSession(id: string, changes: Partial<OwnSession> = {}): OwnSession {
   return { id, browser: "Firefox/140.0 (Linux)", own: false, ...at, ...changes };
 }
 
-async function open(user: typeof KIM | null = KIM) {
+async function open(user: typeof KIM = KIM) {
   window.location.hash = "#/profile";
   render(
     <UserContext value={user}>
@@ -72,12 +72,6 @@ test("the profile shows the name, and the menu of the account leads there", asyn
   fireEvent.click(screen.getByTitle("Account"));
   const link = screen.getByRole("link", { name: "Your profile" });
   expect(link.getAttribute("href")).toBe("#/profile");
-});
-
-test("a server that asks nobody to sign in has no profile", async () => {
-  await open(null);
-  expect(screen.getByText(/^Nobody signs in at this server yet/)).toBeDefined();
-  expect(server.asked.some((path) => path.startsWith("/api/me"))).toBe(false);
 });
 
 test("a person changes the text for the own agents", async () => {

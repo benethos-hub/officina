@@ -709,7 +709,23 @@ documentation calls each of them a filter, not a security boundary.
   tree and hand out single files of it, without asking a worker.
   It shows the commit that was packed, and the button that packs
   anew brings it up to date. Another branch or a tag needs a worker
-  that packs it. Not ordered.
+  that packs it. **State:** the first form was ordered on
+  2026-12-31, as a small one. The tab stands there only for a
+  project that has a repository. The row of tabs stands in every
+  project. The server answers one level of a folder at a time. A
+  pack is removed a day after it was made, and the tab has no
+  files then until a person packs anew. Other branches and tags
+  are not ordered.
+- **Idea, 2026-12-31.** The download in the settings of a project
+  stands for the whole project. A download of one part stands on
+  the page of that part: all results as one archive on the page
+  with the results, and the repository as one archive on the tab
+  that shows it. **State:** decided on 2026-12-31. Both downloads
+  of a part are in work in a small form. The whole download gets
+  the memory and the histories of the threads and of the console.
+  **Open:** the form of a history in the archive, and how large
+  such an archive gets. A credential of a project stays out. That
+  was decided on the same day.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its

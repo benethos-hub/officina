@@ -9,7 +9,7 @@ import { Entrance } from "./Entrance";
 
 const ROBIN = { id: "u1", name: "Robin", administrator: true };
 const KIM = { id: "u2", name: "Kim", administrator: false };
-const IN = { state: "signed_in", user: ROBIN, users_exist: true, required: true };
+const IN = { state: "signed_in", user: ROBIN, users_exist: true };
 const DUE = { ...IN, state: "password_due" };
 const NOBODY = { ...IN, state: "nobody", user: null };
 const SESSION = "/api/session";
@@ -206,18 +206,21 @@ test("a server that does not answer is asked again", async () => {
   expect(screen.getByRole("heading").textContent).toBe("Sign in");
 });
 
-test.each([
-  ["of an earlier version", undefined],
-  ["whose sign-in is not in use yet", { ...NOBODY, required: false, users_exist: false }],
-])("a server %s shows its pages at once", async (_, session) => {
-  if (session !== undefined) server.gives.set(SESSION, session);
+test("a server that says nothing of the session shows no page", async () => {
+  // The fake server knows no path yet, so it answers as for one that nobody has.
   await open();
-  await join();
-  expect(screen.getByRole("navigation", { name: "Pages" })).toBeDefined();
-  expect(screen.getByTitle("Account").textContent).toContain("Nobody is signed in");
-  fireEvent.click(screen.getByTitle("Account"));
-  const menu = within(screen.getByRole("group", { name: "Account" }));
-  expect(menu.getByRole<HTMLButtonElement>("button", { name: /Sign out/ }).disabled).toBe(true);
+  expect(screen.getByRole("heading").textContent).toBe("The server cannot be reached");
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(server.asked).toEqual([SESSION]);
+});
+
+test("a page that stands outside the entrance has no user", async () => {
+  const { useUser } = await vi.importActual<typeof import("../live/session")>("../live/session");
+  function Reads() {
+    return useUser().name;
+  }
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  expect(() => render(<Reads />)).toThrow("A page stands below the entrance");
 });
 
 test("the end of a session hides the page, and the same user goes on where they were", async () => {

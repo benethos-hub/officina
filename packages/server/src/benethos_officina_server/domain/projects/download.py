@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Collection
 from typing import IO, Final, cast
-from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from benethos_officina_common.messaging.files import parts_of
 from benethos_officina_common.states import FilePlace
@@ -26,8 +26,9 @@ _NO_REPOSITORY: Final = (
     "The project has the repository `{name}`. It is not in this archive."
 )
 _REPOSITORY: Final = (
-    "The project has the repository `{name}`. Its files are in `repository.zip`,"
-    " without their history. They are those of the commit `{commit}` of {day}{branch}."
+    "The project has the repository `{name}`. Its files are in the folder"
+    " `repository`, without their history. They are those of the commit"
+    " `{commit}` of {day}{branch}."
 )
 _FETCHED: Final = (
     "That is the state when an agent fetched from the remote last. It can be older than"
@@ -91,21 +92,35 @@ async def pack(
     ) as archive:
         archive.writestr(_entry("project.md", project), described(project, repository))
         yield written.take()
-        for file in chosen:
-            entry = _entry(f"{file.belongs_to}/{file.name}", file)
+        async for entry, content in _entries(chosen, files, packs, repository):
             with archive.open(entry, "w") as packed:
-                for number in range(1, parts_of(file.size) + 1):
-                    part = await files.part(file, number)
+                async for part in content:
                     # That takes some milliseconds. Whoever ends the download never
                     # finds a thread that still writes.
                     packed.write(part)
                     yield written.take()
-        if packs is not None and repository is not None:
-            with archive.open(_entry_of(repository), "w") as packed:
-                async for part in packs.content(repository):
-                    packed.write(part)
-                    yield written.take()
     yield written.take()
+
+
+async def _entries(
+    chosen: Collection[StoredFile],
+    files: Files,
+    packs: RepositoryPacks | None,
+    repository: StoredPack | None,
+) -> AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]:
+    """Return the entries of the archive, each with what it holds."""
+    for file in chosen:
+        entry = _entry(f"{file.belongs_to}/{file.name}", file)
+        yield entry, _content(file, files)
+    if packs is not None and repository is not None:
+        pack = await packs.unpacked(repository)
+        for packed in pack.files:
+            yield _moved(packed), pack.content(packed)
+
+
+async def _content(file: StoredFile, files: Files) -> AsyncIterator[bytes]:
+    for number in range(1, parts_of(file.size) + 1):
+        yield await files.part(file, number)
 
 
 def described(project: Project, repository: StoredPack | None = None) -> str:
@@ -148,14 +163,12 @@ def _about_repository(project: Project, pack: StoredPack | None) -> list[str]:
     return parts
 
 
-def _entry_of(pack: StoredPack) -> ZipInfo:
-    """Return the entry of a repository. It is packed already."""
-    time = pack.committed_at or pack.asked_at
-    # The format knows no earlier year.
-    day = max(time.timetuple()[:6], (1980, 1, 1, 0, 0, 0))
-    entry = ZipInfo("repository.zip", day)
-    entry.compress_type, entry.external_attr = ZIP_STORED, _RIGHTS
-    entry.file_size = pack.size or 0
+def _moved(packed: ZipInfo) -> ZipInfo:
+    """Return the entry of a file of the repository, in the folder for it."""
+    entry = ZipInfo(f"repository/{packed.filename}", packed.date_time)
+    entry.compress_type, entry.file_size = ZIP_DEFLATED, packed.file_size
+    # They say whether it is a link and whether it can be run, in the numbers of Unix.
+    entry.create_system, entry.external_attr = 3, packed.external_attr
     return entry
 
 

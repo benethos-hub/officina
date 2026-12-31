@@ -16,7 +16,7 @@ export interface Persons {
 
 /** The one form in which every page names the person who did something. */
 export function usePersons(): Persons {
-  const own = useUser()?.id;
+  const own = useUser().id;
   function named(user: Doer, you: string, removed: string, unknown: string): string {
     if (user == null) return unknown;
     if (user.id === own) return you;

@@ -1023,7 +1023,8 @@ export interface paths {
          * Read Pack
          * @description Tell how it stands with the pack, or `null` when there is none.
          *
-         *     The archive of the project holds it as `repository.zip` when it is ready.
+         *     The archive of the project holds its files in the folder `repository` when it is
+         *     ready.
          */
         get: operations["read_pack_api_projects__project_id__repository_pack_get"];
         put?: never;
@@ -1054,8 +1055,9 @@ export interface paths {
          *
          *     It holds the newest version of each file, in the folders `attachments` and
          *     `results`. `project.md` holds the description, the links, the names of the
-         *     folders and the instructions. `repository.zip` holds the files of the repository
-         *     when a pack of it is ready, and `project.md` says so. The memory is not in it.
+         *     folders and the instructions. The folder `repository` holds the files of the
+         *     repository when a pack of it is ready, and `project.md` says so. The memory is
+         *     not in the archive.
          *
          *     The archive is packed while it is sent, so no header says how large it is.
          */
@@ -5627,8 +5629,6 @@ export interface components {
             user: components["schemas"]["SignedInUser"] | null;
             /** Users Exist */
             users_exist: boolean;
-            /** Required */
-            required: boolean;
         };
         /**
          * SettingsForAll

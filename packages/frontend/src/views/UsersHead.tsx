@@ -32,18 +32,13 @@ export function UsersHead({ open, count, children }: Props) {
 
 /** Shows a page to an administrator alone. The server refuses its requests to others. */
 export function ForAdministrators({ children }: { children: ReactNode }) {
-  const user = useUser();
-  if (user?.administrator === true) return children;
+  if (useUser().administrator) return children;
   return (
     <Page>
       <PageHead steps={[{ label: "Overview", address: OVERVIEW }]} title="Users" />
       <Sheet slim>
         <Section title="Users" bare>
-          <None>
-            {user === null
-              ? "Nobody signs in at this server yet, so nobody can manage the users here."
-              : "Only an administrator manages the users."}
-          </None>
+          <None>Only an administrator manages the users.</None>
         </Section>
       </Sheet>
     </Page>
