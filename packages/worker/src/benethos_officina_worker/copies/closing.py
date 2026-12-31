@@ -22,7 +22,7 @@ from benethos_officina_worker.copies.branches import (
     stored_commit,
 )
 from benethos_officina_worker.copies.errors import CopyError
-from benethos_officina_worker.copies.folders import remove_folder
+from benethos_officina_worker.copies.folders import remove_folder, remove_locks
 from benethos_officina_worker.copies.from_below import not_held
 from benethos_officina_worker.copies.git import GitError, Repository
 from benethos_officina_worker.copies.notes import forget, read_note
@@ -79,6 +79,7 @@ class Closing:
                     containers.remove(container_of(workplace.owner))
                     # A worker can be lost before it takes the credential out.
                     take_out(containers, box_of(workplace.owner, folder))
+                remove_locks(Parts(folder).working_copy)
                 work = self._places.repository(
                     workplace.owner, folder, contained=note.container
                 )

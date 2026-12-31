@@ -73,7 +73,24 @@ FOR_PROJECTS: dict[str, Any] = {
     "POST /api/points/{number}/undo": WHY,
     "POST /api/points/{number}/use-again": WHY,
 }
-NAMES = ("{chat_id}", "{run_id}", "{agent_id}", "{file_id}", "{number}")
+# A chat is stored as a thread. It is none for these requests, whoever asks.
+FOR_THREADS: dict[str, Any] = {
+    "GET /api/threads/{thread_id}": None,
+    "POST /api/threads/{thread_id}/close": {"take_result": True},
+    "POST /api/threads/{thread_id}/bring-in": None,
+    "POST /api/threads/{thread_id}/go-on": None,
+    "GET /api/threads/{thread_id}/runs": None,
+    "POST /api/threads/{thread_id}/runs": {"task": "Because."},
+    "GET /api/threads/{thread_id}/points": None,
+}
+NAMES = (
+    "{chat_id}",
+    "{thread_id}",
+    "{run_id}",
+    "{agent_id}",
+    "{file_id}",
+    "{number}",
+)
 # What the owner is told of a file that went along already.
 WENT_ALONG = "DELETE /api/files/{file_id}"
 
@@ -191,6 +208,7 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
     await family.wait("ask", "run")
     return {
         "chat_id": chat_id,
+        "thread_id": chat_id,
         "run_id": run["id"],
         "agent_id": family.root,
         "file_id": file_id,
@@ -216,14 +234,14 @@ def test_every_path_to_something_of_a_chat_is_tried(api: AsyncClient) -> None:
         if isinstance(route, APIRoute) and any(one in route.path for one in NAMES)
         for method in route.methods
     }
-    assert found == PATHS.keys() | FOR_PROJECTS.keys()
+    assert found == PATHS.keys() | FOR_PROJECTS.keys() | FOR_THREADS.keys()
 
 
 async def test_for_another_user_a_chat_does_not_exist(
     people: People, chat: dict[str, Any]
 ) -> None:
     before = await people.bo.read(f"/api/chats/{chat['chat_id']}")
-    for act, body in (PATHS | FOR_PROJECTS).items():
+    for act, body in (PATHS | FOR_PROJECTS | FOR_THREADS).items():
         for other in (people.ada, people.cy):
             told = _told(await other.ask(act, body, **chat))
             assert told == _told(await other.ask(act, body, **_nowhere())), act

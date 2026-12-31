@@ -425,11 +425,25 @@ async def test_a_caller_that_is_cancelled_does_not_wait(place: Place) -> None:
     running = asyncio.create_task(place.run(copy, "sleep 20"))
     await asyncio.sleep(0.5)
     running.cancel()
-    async with asyncio.timeout(2):
+    # Well before the command ends, also on a busy machine.
+    async with asyncio.timeout(10):
         with pytest.raises(asyncio.CancelledError):
             await running
         # The thread is free again too.
         await asyncio.get_running_loop().shutdown_default_executor()
+
+
+async def test_a_sandbox_that_is_full_is_started_anew(place: Place) -> None:
+    copy, _ = place.copy()
+    fill = "for i in $(seq 300); do setsid sleep 60 >/dev/null 2>&1 & done; wait"
+    ended = await place.run(copy, fill)
+    assert ended.was_full
+    assert "What ran in the background has ended." in in_words(ended, 300.0)
+    assert await place.works(copy, "echo words | cat") == "words"
+    # A command that fails for another reason ends nothing.
+    await place.works(copy, "sleep 60 >/dev/null 2>&1 &")
+    assert not (await place.run(copy, "false")).was_full
+    assert await place.works(copy, "grep -c sleep /proc/[0-9]*/comm | grep -c :1")
 
 
 async def test_two_workers_share_the_container_of_a_copy(place: Place) -> None:

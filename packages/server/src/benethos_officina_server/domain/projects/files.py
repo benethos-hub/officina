@@ -298,8 +298,10 @@ class Files:
             before = await data.files.version(project.id, new.name, request.version - 1)
             if (refusal := await _why_no_text(data, before, request)) is not None:
                 return refusal
+            # A report that comes again replaces its row, whose bytes count already.
+            same = await data.files.version(project.id, new.name, request.version)
             try:
-                await _refuse_too_much(data, new)
+                await _refuse_too_much(data, new, 0 if same is None else same.size)
             except FileRefusedError as error:
                 return NotAllowed(reason=str(error))
             await data.files.put_in_list(new, request.version)
@@ -471,8 +473,10 @@ def _refuse_disk(project: Project) -> None:
         raise FileRefusedError(_ON_DISK)
 
 
-async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
-    if await data.files.size_of_all(new.project_id) + new.size > MOST_IN_ONE_PLACE:
+async def _refuse_too_much(data: Transaction, new: NewFile, replaced: int = 0) -> None:
+    """``replaced`` is the size of a row that the new file takes the place of."""
+    size = await data.files.size_of_all(new.project_id) - replaced + new.size
+    if size > MOST_IN_ONE_PLACE:
         raise FileRefusedError(
             f"The files of the project would have more than"
             f" {MOST_IN_ONE_PLACE // 1_000_000} megabytes with this one. Removed files"

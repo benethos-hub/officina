@@ -16,8 +16,10 @@ from benethos_officina_server.domain.projects.download import (
     pack_results,
 )
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.web.answers import event_sent
 from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
 from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_routes
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
@@ -34,6 +36,7 @@ def add_download_routes(
     files: Files,
     packs: RepositoryPacks,
     memory: MemoryWrittenOut,
+    histories: Histories,
 ) -> None:
     """Add the requests that pack a project, and those for its repository."""
     add_pack_routes(app, projects, packs)
@@ -51,6 +54,9 @@ def add_download_routes(
         folders and the instructions. The folder `repository` holds the files of the
         repository when a pack of it is ready, and `project.md` says so. The folder
         `memory` holds each point of the memory with everything that was done with it.
+        The folders `threads`, `console` and `upkeep` hold what happened there. Each run
+        has its steps in words and a file with every event. What has the form of a
+        password, a token or a key is struck in these.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
@@ -58,8 +64,11 @@ def add_download_routes(
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
             repository = await packs.ready(project_id)
-            points = await memory.of_project(project_id)
-        archive = pack(project, chosen, files, packs, repository, points)
+            parts = (
+                await memory.of_project(project_id),
+                await histories.of_project(project_id, event_sent),
+            )
+        archive = pack(project, chosen, files, packs, repository, parts)
         return _sent(project.name, archive)
 
     @app.get(

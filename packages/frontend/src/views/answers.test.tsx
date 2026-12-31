@@ -56,7 +56,6 @@ async function openThread(run: RunOfThread, kind: "work" | "console" = "work") {
   server.gives.set("/api/threads/cars/runs", [run]);
   server.gives.set("/api/projects/parking/threads", [thread]);
   server.gives.set("/api/projects/parking/notes", []);
-  server.gives.set("/api/runs?project=parking", []);
   server.gives.set("/api/waiting?project=parking", []);
   await open("#/threads/cars");
 }

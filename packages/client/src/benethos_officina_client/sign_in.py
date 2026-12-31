@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from benethos_officina_client.connection import Connection, body_of
+from benethos_officina_client.connection import Connection, body_of, read
 from benethos_officina_common.users import (
     MadeToken,
     NewToken,
@@ -25,13 +25,13 @@ class SignInRequests(Connection):
 
     async def session(self) -> Session:
         """Return who is signed in, also when nobody is."""
-        return Session.model_validate_json(await self._ask("GET", "/api/session"))
+        return read(Session, await self._ask("GET", "/api/session"))
 
     async def sign_in(self, name: str, password: str) -> Session:
         """Sign in. A second factor, or a new password, can be due next."""
         body = body_of(SignInWithPassword, name=name, password=password)
         answer = await self._ask("POST", "/api/session", body)
-        return Session.model_validate_json(answer)
+        return read(Session, answer)
 
     async def sign_out(self) -> None:
         await self._ask("DELETE", "/api/session")
@@ -44,21 +44,21 @@ class SignInRequests(Connection):
         given = {} if proof is None else {"proof": proof}
         body = body_of(PasswordChange, new_password=new, **given)
         answer = await self._ask("PUT", "/api/me/password", body)
-        return Session.model_validate_json(answer)
+        return read(Session, answer)
 
     async def own_user(self) -> OwnUser:
         """Return the own user. A program with a token learns here whose it is."""
-        return OwnUser.model_validate_json(await self._ask("GET", "/api/me"))
+        return read(OwnUser, await self._ask("GET", "/api/me"))
 
     async def write_own_text(self, text: str) -> OwnUser:
         """Change what the own agents are to be told."""
         body = body_of(OwnUserChange, text=text)
-        return OwnUser.model_validate_json(await self._ask("PATCH", "/api/me", body))
+        return read(OwnUser, await self._ask("PATCH", "/api/me", body))
 
     async def own_sessions(self) -> OwnSessionList:
         """Return where the own user is signed in."""
         answer = await self._ask("GET", "/api/me/sessions")
-        return OwnSessionList.model_validate_json(answer)
+        return read(OwnSessionList, answer)
 
     async def end_own_session(self, session_id: UUID) -> None:
         await self._ask("DELETE", f"/api/me/sessions/{session_id}")
@@ -76,17 +76,17 @@ class SignInRequests(Connection):
         """
         query = {"most": most} if after is None else {"most": most, "after": after}
         answer = await self._ask("GET", "/api/me/sign-ins", **query)
-        return SignInPage.model_validate_json(answer)
+        return read(SignInPage, answer)
 
     async def tokens(self) -> TokenList:
         """Return the tokens of the own user, also those that ended."""
-        return TokenList.model_validate_json(await self._ask("GET", "/api/me/tokens"))
+        return read(TokenList, await self._ask("GET", "/api/me/tokens"))
 
     async def make_token(self, name: str, days: int, proof: Proof) -> MadeToken:
         """Make a token for a program. No later answer holds its value."""
         body = body_of(NewToken, name=name, days=days, proof=proof)
         answer = await self._ask("POST", "/api/me/tokens", body)
-        return MadeToken.model_validate_json(answer)
+        return read(MadeToken, answer)
 
     async def remove_token(self, token_id: UUID) -> None:
         """End a token at once."""

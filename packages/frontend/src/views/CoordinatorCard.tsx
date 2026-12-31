@@ -14,11 +14,7 @@ const WHO: Record<Mode, string> = {
 };
 const MODES = (["manual", "auto", "ai"] as const).map((one) => [one, WHO[one]] as const);
 /** Of a point for the memory the coordinator can ask a person in any case. */
-const MODES_OF_MEMORY = MODES.filter(([mode]) => mode !== "ai");
-
-function ofMemory(mode: MemoryMode): MemoryMode {
-  return mode === "manual" ? "manual" : "auto";
-}
+const MODES_OF_MEMORY = (["manual", "auto"] as const).map((one) => [one, WHO[one]] as const);
 
 /** How the project works with its coordinator, with a way to change it. */
 export function CoordinatorCard({ project }: { project: Project }) {
@@ -51,7 +47,7 @@ export function CoordinatorCard({ project }: { project: Project }) {
           <Fact name="Results">confirmed by {WHO[project.results]}</Fact>
           <Fact name="Questions">answered by {WHO[project.questions]}</Fact>
           {project.memory !== undefined && (
-            <Fact name="Points">taken into the memory by {WHO[ofMemory(project.memory)]}</Fact>
+            <Fact name="Points">taken into the memory by {WHO[project.memory]}</Fact>
           )}
           <Fact name="Coordinator">
             {project.coordinator ?? "the usual type"}, with{" "}
@@ -84,7 +80,7 @@ export function CoordinatorCard({ project }: { project: Project }) {
 
 function Fields({ project, done }: { project: Project; done: () => void }) {
   // A server of an earlier version has no memory.
-  const [memory, setMemory] = useState(project.memory && ofMemory(project.memory));
+  const [memory, setMemory] = useState(project.memory);
   const [fields, setFields] = useState({
     results: project.results,
     questions: project.questions,

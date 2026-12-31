@@ -166,7 +166,7 @@ def test_the_list_above_holds_each_form_that_the_memory_knows() -> None:
     """A form for a sentence is left out. It would refuse what a document explains."""
     missing = [
         name
-        for name, form in _FORMS
+        for name, _, form in _FORMS
         if _WHOSE not in form and not any(re.search(form, line) for line in SECRETS)
     ]
     assert missing == []

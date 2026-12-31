@@ -100,7 +100,7 @@ def commands_for(
     remote: RemoteOfAgent | None = None,
 ) -> CommandsOfAgent | None:
     """Return what runs the commands of an agent, or ``None`` when nothing can."""
-    if briefing.check is None or workplace is None or not copies.take_commands:
+    if briefing.check is None or workplace is None or not copies.runs_commands:
         return None
     rules, kind = briefing.check, briefing.type
     if briefing.ends == "request_to_merge":

@@ -205,11 +205,6 @@ class Copies:
         """What the commands in the copies run in. Without it none runs."""
         return self._places.containers
 
-    @property
-    def take_commands(self) -> bool:
-        """Say whether commands can run in the copies."""
-        return self.containers is not None
-
     async def command(
         self, workplace: Workplace, command: str, *, network: bool, within: float
     ) -> Ended:
@@ -341,11 +336,14 @@ class Copies:
             unfinished.rename(folder)
         except CommitGoneError as error:
             raise CopyError(str(error)) from None
-        except GitError:
-            raise CopyError(
-                "No working copy could be made. The project needs a Git repository"
-                " with a commit."
-            ) from None
+        except GitError as error:
+            reason = "The project needs a Git repository with a commit."
+            if error.is_about("fsck error"):
+                reason = (
+                    "Git refused a part of the history of the project. The log of the"
+                    " worker names it."
+                )
+            raise CopyError(f"No working copy could be made. {reason}") from None
         except OSError:
             # Another worker can have been faster with the same workplace.
             if not folder.is_dir():

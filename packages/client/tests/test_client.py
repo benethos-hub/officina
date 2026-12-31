@@ -33,7 +33,7 @@ from benethos_officina_common.messaging.files import FileGroup, FileSide
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.tree import AskVerdict, Question, SendMessage
-from benethos_officina_common.messaging.turns import BeginTurn, Task
+from benethos_officina_common.messaging.turns import AnyTask, BeginTurn, Task
 from benethos_officina_common.points import (
     ClearArchive,
     EntryChange,
@@ -43,6 +43,7 @@ from benethos_officina_common.points import (
 from benethos_officina_common.projects import NewProject, ProjectChange
 from benethos_officina_common.states import (
     AgentState,
+    Author,
     ChatAge,
     FileOrder,
     PackState,
@@ -50,6 +51,7 @@ from benethos_officina_common.states import (
     ProjectFilter,
     ResultState,
     RunState,
+    ThreadFilter,
     ThreadState,
 )
 from benethos_officina_common.stored_events import AgentStarted
@@ -70,6 +72,7 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -100,7 +103,7 @@ class Server:
 
     def __init__(self, database: Database) -> None:
         self.asked: list[tuple[str, str]] = []
-        self._published: list[Task] = []
+        self._published: list[AnyTask] = []
         reader = StoredRuns(database)
         live = Live(reader)
         self._tasks = Tasks(database, self)
@@ -165,6 +168,7 @@ class Server:
                 ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 MemoryWrittenOut(database),
+                Histories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live, self._tasks, catalog),
                 SkillLists(database, catalog),
@@ -174,7 +178,7 @@ class Server:
             )
         )
 
-    async def publish(self, task: Task) -> None:
+    async def publish(self, task: AnyTask) -> None:
         self._published.append(task)
 
     async def answer(self, request: httpx.Request) -> httpx.Response:
@@ -184,7 +188,8 @@ class Server:
     async def ask_a_person(self, run_id: UUID) -> UUID:
         """Begin the first turn of a run and let its agent ask."""
         await self._tasks.publish()
-        task = next(one for one in self._published if one.run_id == run_id)
+        tasks = [one for one in self._published if isinstance(one, Task)]
+        task = next(one for one in tasks if one.run_id == run_id)
         await self._turns.begin(BeginTurn(id=uuid4(), task=task))
         started = AgentStartedData(
             agent="dispatcher", model="default", task=cut_text("a task"), record=None
@@ -291,7 +296,7 @@ async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     assert await client.load_file(project_id, "fees.csv", 1) == b"1;2"
     packed = b"".join([one async for one in client.download_project(project_id)])
     with ZipFile(BytesIO(packed)) as archive:
-        assert archive.namelist() == ["project.md", "attachments/fees.csv"]
+        assert archive.namelist()[:2] == ["project.md", "attachments/fees.csv"]
     packed = b"".join([one async for one in client.download_results(project_id)])
     with ZipFile(BytesIO(packed)) as archive:
         assert archive.namelist() == []
@@ -403,10 +408,14 @@ async def _use_lists(client: Client, thread: Thread) -> None:
     hits = await client.search("COUNT", most=1)
     assert [one.id for one in hits.threads.hits] == [thread.id]
     assert (hits.projects.hits, hits.threads.more) == ([], False)
-    page = await client.page_of_threads(project_id, state="working", title="count")
+    page = await client.page_of_threads(
+        project_id, state=ThreadFilter.WORKING, title="count"
+    )
     assert [(one.id, one.runs) for one in page.threads] == [(thread.id, 2)]
     assert (page.by_state.open, page.older) == (1, False)
-    page = await client.page_of_threads(project_id, opened_by="person", after=thread.id)
+    page = await client.page_of_threads(
+        project_id, opened_by=Author.PERSON, after=thread.id
+    )
     assert page.threads == []
 
 
@@ -491,8 +500,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     begun = await client.enter_run(thread.id, "Count.")
     waits = await client.enter_run(thread.id, "Count again.", type="reader")
     assert [begun.state, waits.state] == [RunState.OPENED, RunState.WAITING]
-    first, second = await client.runs_of_thread(thread.id)
-    assert (first.id, first.answer, second.id) == (begun.id, None, waits.id)
+    done, next_one = await client.runs_of_thread(thread.id)
+    assert (done.id, done.answer, next_one.id) == (begun.id, None, waits.id)
     assert await client.runs(project.id) == [waits, begun]
     await _use_lists(client, thread)
     assert (begun.thread, begun.project) == ("Count cars", "parking")
@@ -763,7 +772,7 @@ async def test_the_reason_of_the_server_is_passed_on(client: Client) -> None:
         await client.answer_agent(agent.id, "The first.")
     assert refused.value.status == 409
     # The server names the wrong field of a query in a form of its own.
-    with pytest.raises(RefusedError, match="the status 422") as refused:
+    with pytest.raises(RefusedError, match=r"^The field query\.limit is not valid: "):
         await client.events(run.id, limit=0)
 
 

@@ -108,6 +108,7 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -857,6 +858,7 @@ async def api(
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         MemoryWrittenOut(database),
+        Histories(database),
         PointQuestions(database),
         MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),

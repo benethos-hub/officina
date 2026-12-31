@@ -81,7 +81,9 @@ test("a project whose files lie on a disk of the workers has no archive", async 
 test("a project without a repository says nothing about one", async () => {
   giveProject();
   await open();
-  expect(card().getByText(/and the memory with the notes of the coordinator\.$/)).toBeTruthy();
+  const told = card().getByText(/and the memory with the notes of the coordinator\./);
+  expect(told.textContent).toMatch(/happened in the threads and in the console too\./);
+  expect(told.textContent).toMatch(/of a password or a key is struck there\.$/);
   expect(card().queryByRole("status")).toBeNull();
   expect(server.asked).not.toContain(PACK);
 });
@@ -96,9 +98,7 @@ test("nothing is packed for files on a disk of the workers", async () => {
 test("a server that packs no repository gets no button for it", async () => {
   giveProject({ repository: "parking" });
   await open();
-  expect(
-    card().getByText(/the notes of the coordinator\. The repository is not in it\.$/),
-  ).toBeTruthy();
+  expect(card().getByText(/is struck there\. The repository is not in it\.$/)).toBeTruthy();
   expect(card().queryByRole("button")).toBeNull();
   expect(canDownload()).toBe(true);
 });

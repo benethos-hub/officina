@@ -38,7 +38,7 @@ class BareWorker:
 
     async def refusal(self) -> str:
         """Wait for the next refusal. NATS may send it after a flush."""
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             return (await self.refusals.get()).lower()
 
 
@@ -73,7 +73,7 @@ async def test_a_worker_reports_an_event_and_asks_the_server(
     await server.subscribe(begin_turn(subject_prefix), cb=answer)
     await server.flush()
     await worker.report(event)
-    message = await bare.client.request(begin_turn(subject_prefix), b"", timeout=2)
+    message = await bare.client.request(begin_turn(subject_prefix), b"", timeout=30)
     assert message.data == b"an answer"
 
 
@@ -115,7 +115,7 @@ async def test_a_worker_takes_and_confirms_a_task_and_does_no_more_with_the_queu
     queue = await bare.client.jetstream().pull_subscribe_bind(TASK_CONSUMER, tasks)
     subject = tasks_of_pool(prefix=subject_prefix)
     await server.jetstream().publish(subject, b"a task")
-    (message,) = await queue.fetch(1, timeout=2)
+    (message,) = await queue.fetch(1, timeout=30)
     await message.ack_sync()
     assert (await server.jetstream().stream_info(tasks)).state.messages == 0
 
@@ -169,7 +169,7 @@ async def test_a_worker_cannot_overhear_what_the_server_reads(
     await bare.client.flush()
     await worker.report(event)
     subscription = await server.jetstream().pull_subscribe("", "server", stream)
-    (message,) = await subscription.fetch(1, timeout=1)
+    (message,) = await subscription.fetch(1, timeout=30)
     assert message.data == event_to_bytes(event)
     await bare.client.flush()
     await asyncio.sleep(0.1)

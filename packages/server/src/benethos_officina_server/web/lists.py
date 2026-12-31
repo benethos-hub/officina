@@ -18,7 +18,7 @@ from benethos_officina_common.lists import (
     ThreadsInPage,
 )
 from benethos_officina_common.states import ProjectFilter, ThreadFilter
-from benethos_officina_common.texts import Name
+from benethos_officina_common.texts import MAX_NUMBER, Name
 from benethos_officina_server.domain.projects.listing import (
     Lists,
     WantedProjects,
@@ -91,7 +91,9 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
 
     @app.get("/api/projects/{project_id}/changes", responses=UNKNOWN_PROJECT)
     async def page_project_changes(
-        project_id: UUID, after: int | None = None, most: StepsInPage = 20
+        project_id: UUID,
+        after: Annotated[int | None, Query(ge=1, le=MAX_NUMBER)] = None,
+        most: StepsInPage = 20,
     ) -> ProjectStepPage:
         """List what persons did with a project itself, the newest first.
 

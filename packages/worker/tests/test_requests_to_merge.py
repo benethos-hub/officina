@@ -359,7 +359,7 @@ def test_commands_of_such_a_run_reach_nothing(
     briefing = Briefing.model_construct(
         ends=ends, check=catalog.check_of(kind), type=kind, task="Do it."
     )
-    anything: Any = SimpleNamespace(take_commands=True)
+    anything: Any = SimpleNamespace(runs_commands=True)
     commands.commands_for(briefing, anything, anything, anything, anything, anything)
     assert given["network"] is (ends is None)
     assert (given["remote"] is None) is (ends is not None)

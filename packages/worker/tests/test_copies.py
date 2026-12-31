@@ -102,6 +102,47 @@ def test_a_copy_is_made_from_the_copy_above(
     assert not (trial_repository / "above.txt").exists()
 
 
+def _with_history(repository: Path, entry: bytes) -> str:
+    """Put a commit whose tree holds this entry before a sound one, on ``main``."""
+
+    def git(*arguments: str, given: bytes = b"") -> str:
+        command = ["git", "-C", str(repository), "-c", "user.name=Trial"]
+        command += ["-c", "user.email=trial@example.org", *arguments]
+        done = subprocess.run(command, input=given, capture_output=True, check=True)
+        return done.stdout.decode().strip()
+
+    sound = git("rev-parse", "HEAD^{tree}")
+    tree = entry + b"\0" + bytes.fromhex(sound)
+    odd = git("hash-object", "-t", "tree", "-w", "--literally", "--stdin", given=tree)
+    old = git("commit-tree", odd, "-m", "Old", "-p", "HEAD")
+    new = git("commit-tree", sound, "-m", "New", "-p", old)
+    git("update-ref", "refs/heads/main", new)
+    return new
+
+
+def test_a_small_fault_in_an_old_history_keeps_no_copy_from_the_agents_below(
+    copies: Copies, trial_repository: Path
+) -> None:
+    new = _with_history(trial_repository, b"040000 dir")
+    above = _copy()
+    copies.open(RUN, above, new=True)
+    below = _copy(origin=above.owner)
+    folder = copies.open(RUN, below, new=True).working_copy
+    assert _git(folder, "rev-parse", "HEAD") == new
+    (folder / "new.txt").write_text("words")
+    assert copies.store(RUN, below) is not None
+
+
+def test_a_history_that_leads_to_the_folder_of_git_gives_no_copy(
+    copies: Copies, trial_repository: Path
+) -> None:
+    _with_history(trial_repository, b"40000 .git")
+    above = _copy()
+    copies.open(RUN, above, new=True)
+    with pytest.raises(CopyError, match="refused a part of the history"):
+        copies.open(RUN, _copy(origin=above.owner), new=True)
+
+
 def test_a_copy_begins_with_the_work_of_another_agent(
     copies: Copies, trial_repository: Path
 ) -> None:
@@ -126,6 +167,30 @@ def test_a_copy_that_is_there_is_opened_as_it_is(copies: Copies) -> None:
     for new in (True, False):
         assert copies.open(RUN, copy, new=new).working_copy == folder
     assert (folder / "new.txt").read_text() == "words"
+
+
+def test_a_copy_that_was_made_after_it_was_closed_is_removed_by_the_next_task(
+    copies: Copies,
+    trial_repository: Path,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stop closes a workplace while another worker still makes it."""
+    copy, other = _copy(), copies_of(trial_repository, folder)
+    clone = making.Copies._clone
+
+    def slow(self: Copies, *arguments: Any) -> str:
+        begin = clone(self, *arguments)
+        assert other.store(RUN, copy) is None
+        other.remove(copy)
+        return begin
+
+    monkeypatch.setattr(making.Copies, "_clone", slow)
+    copies.open(RUN, copy, new=True)
+    assert list(folder.iterdir())
+    assert other.store(RUN, copy) is None
+    other.remove(copy)
+    assert list(folder.iterdir()) == []
 
 
 def test_two_workers_make_a_copy_at_the_same_time(
@@ -356,6 +421,30 @@ def test_the_work_comes_back_as_a_branch(
 
     copies.remove(copy)
     assert list(folder.iterdir()) == []
+
+
+@pytest.mark.parametrize("lock", ["index.lock", "HEAD.lock"])
+def test_the_work_is_stored_when_a_killed_git_left_a_lock(
+    lock: str, copies: Copies, trial_repository: Path
+) -> None:
+    copy = _copy()
+    folder = copies.open(RUN, copy, new=True).working_copy
+    (folder / "new.txt").write_text("words")
+    (folder / "uv.lock").write_text("a file of the project")
+    (folder / ".git" / lock).touch()
+    work = copies.store(RUN, copy)
+    assert work is not None
+    names = _git(trial_repository, "ls-tree", "--name-only", work.branch)
+    assert {"new.txt", "uv.lock"} <= set(names.splitlines())
+
+
+def test_the_work_is_stored_when_the_copy_asks_for_a_signature(copies: Copies) -> None:
+    copy = _copy()
+    folder = copies.open(RUN, copy, new=True).working_copy
+    (folder / "new.txt").write_text("words")
+    _git(folder, "config", "commit.gpgsign", "true")
+    _git(folder, "config", "gpg.program", "false")
+    assert copies.store(RUN, copy) is not None
 
 
 def test_to_store_and_to_remove_a_copy_twice_does_no_harm(copies: Copies) -> None:
