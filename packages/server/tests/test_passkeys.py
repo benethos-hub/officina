@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import secrets
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Any
 from uuid import uuid4
@@ -22,10 +23,21 @@ from fido2.webauthn import (
     AuthenticatorData,
 )
 from httpx import ASGITransport, AsyncClient, Response
+from starlette.requests import Request
 
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.domain.users.passkeys import Asked, takes_passkeys
+from benethos_officina_server.domain.users.passkeys import (
+    Asked,
+    PasskeyRefusedError,
+    ask_to_make,
+    ask_to_sign,
+    read_new,
+    read_signed,
+    takes_passkeys,
+)
 from benethos_officina_server.domain.users.questions import Questions
+from benethos_officina_server.shared.users import Device
+from benethos_officina_server.web.asking import answer_of
 from benethos_officina_server.web.who_asks import SignIn
 
 PASSWORD = "a password of my own"
@@ -383,6 +395,46 @@ async def test_a_passkey_belongs_to_one_address(
     assert begun["ways"] == ["recovery_code"]
     asked = await browser.post("/api/session/second-factor/passkey")
     assert asked.status_code == 409
+
+
+def _sent_from(origin: str) -> Request:
+    headers = [(b"host", b"agents.example.org"), (b"origin", origin.encode())]
+    return Request({"type": "http", "scheme": "https", "path": "/", "headers": headers})
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "https://agents.example.org:8443",
+        "https://x.agents.example.org",
+        "http://agents.example.org",
+    ],
+)
+def test_a_passkey_answers_for_the_page_of_the_server_alone(other: str) -> None:
+    """The check holds by itself, also for a request that names the other page."""
+    key, own = Key(), "https://agents.example.org"
+    key.place, key.origin = "agents.example.org", other
+    asked = ask_to_make(key.place, uuid4(), "Ada", [])
+    with pytest.raises(PasskeyRefusedError):
+        read_new(asked, answer_of(_sent_from(other), key.make(asked.options)))
+    key.origin = own
+    made = read_new(asked, answer_of(_sent_from(own), key.make(asked.options)))
+    device = Device(
+        id=uuid4(),
+        name="a key",
+        place=key.place,
+        credential_id=made.credential_id,
+        credential=made.credential,
+        counter=made.counter,
+        added_at=datetime.now(UTC),
+        used_at=None,
+    )
+    asked = ask_to_sign(key.place, [device])
+    read_signed(asked, [device], answer_of(_sent_from(own), key.sign(asked.options)))
+    key.origin = other
+    with pytest.raises(PasskeyRefusedError):
+        signed = answer_of(_sent_from(other), key.sign(asked.options))
+        read_signed(asked, [device], signed)
 
 
 async def test_no_device_is_asked_at_an_address_in_numbers(

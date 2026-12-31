@@ -36,7 +36,7 @@ from benethos_officina_server.web.asking import (
     refuse_what_does_not_hold,
     second_in,
 )
-from benethos_officina_server.web.origin import refuse_other_sites
+from benethos_officina_server.web.origin import over_tls, refuse_other_sites
 from benethos_officina_server.web.who_asks import SignIn, address_of
 
 
@@ -49,7 +49,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
     async def read_session(request: Request, asks: Anybody) -> Session:
         """Say who is signed in. It answers when nobody is, too."""
         found: SignedIn | FirstStep | None = asks
-        secret = request.cookies.get(sign_in.cookie)
+        secret = sign_in.secret_in(request)
         if found is None and secret:
             found = await sessions.waiting(secret, place_of(request))
         exist = found is not None or await sessions.users_exist()
@@ -62,9 +62,9 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         """Sign out. It is no error when nobody is signed in."""
         await _end(sign_in, request)
         response.delete_cookie(
-            sign_in.cookie,
-            path="/api",
-            secure=_over_tls(request),
+            sign_in.cookie_for(request),
+            path=_path(request),
+            secure=over_tls(request),
             httponly=True,
             samesite="strict",
         )
@@ -144,7 +144,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         The sign-in ends after five minutes or five wrong tries. With 429 another way
         can still be open, since codes of an app alone make the user wait.
         """
-        secret = request.cookies.get(sign_in.cookie, "")
+        secret = sign_in.secret_in(request) or ""
         try:
             with refuse_what_does_not_hold():
                 new = await sessions.take_second_step(
@@ -174,7 +174,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         The answer counts once and within five minutes. A new question takes the place
         of the one before.
         """
-        secret = request.cookies.get(sign_in.cookie, "")
+        secret = sign_in.secret_in(request) or ""
         try:
             return await sessions.ask_device(secret, place_of(request))
         except StepOverError:
@@ -190,23 +190,23 @@ def _hand_over(
     new: NewSession | FirstStep,
 ) -> None:
     response.set_cookie(
-        sign_in.cookie,
+        sign_in.cookie_for(request),
         new.secret,
-        path="/api",
-        secure=_over_tls(request),
+        path=_path(request),
+        secure=over_tls(request),
         httponly=True,
         samesite="strict",
     )
 
 
-def _over_tls(request: Request) -> bool:
-    """Say whether the browser may send the cookie over HTTPS alone."""
-    return request.url.scheme == "https"
+def _path(request: Request) -> str:
+    """Return the paths that the cookie is for. Its name over HTTPS asks for all."""
+    return "/" if over_tls(request) else "/api"
 
 
 async def _end(sign_in: SignIn, request: Request) -> None:
     """End the session that the browser came with."""
-    secret = request.cookies.get(sign_in.cookie)
+    secret = sign_in.secret_in(request)
     if secret:
         await sign_in.entrance.sessions.end(secret)
 

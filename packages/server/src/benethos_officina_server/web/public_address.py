@@ -44,4 +44,4 @@ class OwnNames:
 
 def _without_port(asked: str) -> str:
     name, colon, port = asked.rpartition(":")
-    return name if colon and port.isdigit() else asked
+    return name if colon and port.isascii() and port.isdigit() else asked

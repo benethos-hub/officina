@@ -11,15 +11,24 @@ from fastapi import HTTPException, Request
 from starlette.requests import HTTPConnection
 
 
+def over_tls(connection: HTTPConnection) -> bool:
+    """Say whether the browser asks over HTTPS."""
+    return connection.url.scheme in ("https", "wss")
+
+
+def own_origin(connection: HTTPConnection) -> str:
+    """Return the origin of a page of this server at the address that is asked."""
+    scheme = "https" if over_tls(connection) else "http"
+    return f"{scheme}://{connection.headers.get('host')}"
+
+
 def is_own_page(connection: HTTPConnection) -> bool:
     """Say whether the page that asks came from the address it asks.
 
     A client that is no browser names no origin.
     """
     origin = connection.headers.get("origin")
-    scheme = {"ws": "http", "wss": "https"}.get(connection.url.scheme)
-    own = f"{scheme or connection.url.scheme}://{connection.headers.get('host')}"
-    return origin is None or origin == own
+    return origin is None or origin == own_origin(connection)
 
 
 def names_own_page(connection: HTTPConnection) -> bool:

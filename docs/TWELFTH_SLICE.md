@@ -260,7 +260,9 @@ that works.
 - A session is a random value of 32 bytes in a cookie. The database
   holds its hash alone.
 - A script cannot read the cookie, and the page of another site
-  cannot send it. With HTTPS it travels encrypted only.
+  cannot send it. With HTTPS it travels encrypted only, and its name
+  begins with `__Host-`. So the server of a neighbouring name cannot
+  set one.
 - A session ends eight hours after its last use, and after 24 hours
   in any case. Both are settings. A page that only follows what
   happens does not count as a use.

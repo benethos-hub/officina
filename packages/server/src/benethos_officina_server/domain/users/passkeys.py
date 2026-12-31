@@ -56,9 +56,10 @@ class PasskeyRefusedError(Exception):
 
 @dataclass(frozen=True)
 class Answer:
-    """What a device answered, and the page that sent it."""
+    """What a device answered, and the page that it has to answer for."""
 
-    # The name of the server in the address, and the origin that the browser named.
+    # The name of the server in the address, and the origin of its page. The library
+    # alone would take a page at another port, or at a name below this one.
     place: str
     origin: str
     given: Mapping[str, Any] = field(repr=False)
