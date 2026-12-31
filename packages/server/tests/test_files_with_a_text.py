@@ -118,7 +118,7 @@ async def test_an_empty_and_a_large_file_keep_their_content(sender: Sender) -> N
 
 
 async def test_the_files_of_a_chat_belong_to_it(
-    sender: Sender, chats: Chats, work: Any
+    sender: Sender, chats: Chats, work: Any, signed_in: Any
 ) -> None:
     first, second = await sender.send("fees.csv"), await sender.send("fees.csv", b"3")
     chat = await sender.begin("Compare them.", first, second)
@@ -139,7 +139,9 @@ async def test_the_files_of_a_chat_belong_to_it(
     )
     await family.finish(family.root, "Same.")
     third = await sender.send("fees.csv")
-    await chats.write(UUID(chat["id"]), "And this?", [UUID(third)])
+    await chats.write(
+        UUID(chat["id"]), "And this?", [UUID(third)], by=signed_in.user_id
+    )
     newest = (await chats.runs(UUID(chat["id"])))[-1]
     assert [one.name for one in newest.attachments] == ["fees-3.csv"]
     talk = (await _briefing(await work(newest.id))).talk
@@ -356,12 +358,13 @@ async def test_the_place_for_files_has_an_end(
     project: Project,
     database: Database,
     monkeypatch: pytest.MonkeyPatch,
+    signed_in: Any,
 ) -> None:
     monkeypatch.setattr(given_files, "MOST_IN_ONE_PLACE", 5)
     monkeypatch.setattr(module, "MOST_IN_ONE_PLACE", 7)
     files = await sender.send("a.csv"), await sender.send("b.csv")
     with pytest.raises(FileRefusedError, match="Too many files wait"):
-        await WaitingFiles(database).take("c.csv", b"1;2")
+        await WaitingFiles(database).take("c.csv", b"1;2", by=signed_in.user_id)
     refused = await sender.api.post("/api/files/c.csv", content=b"1;2")
     assert refused.status_code == 409
     body = {"text": "Look.", "attachments": files}

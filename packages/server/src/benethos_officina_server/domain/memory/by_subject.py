@@ -37,6 +37,17 @@ from benethos_officina_server.shared.records import Agent, Project, Run
 _LINES: Final = 70_000
 # How many faults of a directory one answer names.
 _FAULTS: Final = 15
+# How many entries without a subject one answer names, and the words that tell of them.
+_WITHOUT: Final = 20
+_HOW_TO_REACH: Final = (
+    "Name them in a subject, or give them a subject with words of their own. Words find"
+    " an entry that holds at least half of them, so a further word in a subject can"
+    " lose entries that it finds now."
+)
+_NO_SUBJECT: Final = "to no subject:"
+# After so many refusals nothing is refused for such entries alone. An agent may try
+# five times, and the worker counts tries that never come here.
+_REFUSALS: Final = 3
 
 
 async def given_from_memory(data: Transaction, run: Run, agent: Agent) -> str | None:
@@ -94,13 +105,14 @@ async def write_directory(
         subject = _subject(one, entries)
         subjects.append(subject)
         faults += _faults(number, one, subject, entries)
+    # A subject with a fault reaches something else once it is mended.
+    left = "" if faults else await _without_subject(data, project, subjects, entries)
     text = "\n".join(one.written for one in subjects)
-    if len(text) > project.directory_size:
-        faults.append(
-            f"The directory has {len(text)} characters and may have"
-            f" {project.directory_size}. The name of each subject, its sentence and its"
-            " numbers or words all count."
-        )
+    too_long = len(text) > project.directory_size
+    if left and (too_long or await _may_refuse_for_it(data, agent)):
+        faults.append(f"{left} {_HOW_TO_REACH}")
+    if too_long:
+        faults.append(_too_long(len(text), project.directory_size, subjects))
     if faults:
         more = len(faults) - _FAULTS
         shown = faults[-_FAULTS:] if more > 0 else faults
@@ -109,10 +121,57 @@ async def write_directory(
         last = [f"There are {more} more faults, {where}."] if more > 0 else []
         raise PointRefusedError("\n".join([*shown, *last]))
     await data.directories.write(project.id, run.id, text, subjects)
-    return (
+    written = (
         f"The directory is written. It has {len(subjects)} subjects and"
         f" {len(text)} of {project.directory_size} characters."
     )
+    return f"{written} {left}".rstrip()
+
+
+async def _may_refuse_for_it(data: Transaction, agent: Agent) -> bool:
+    """Say whether subjects are refused only because they leave entries out.
+
+    That happens once in a run, and not when the agent has few tries left. A directory
+    that leaves some out is better than none.
+    """
+    before = await data.answered.refusals(agent.id)
+    return len(before) < _REFUSALS and not any(_NO_SUBJECT in one for one in before)
+
+
+def _too_long(size: int, most: int, subjects: Sequence[SubjectOfMemory]) -> str:
+    sizes = (f"{n}: {len(one.written)}" for n, one in enumerate(subjects, start=1))
+    return (
+        f"The directory has {size} characters and may have {most}. That is"
+        f" {size - most} too many. The name of each subject, its sentence and its"
+        f" numbers or words all count. The subjects have: {', '.join(sizes)}."
+    )
+
+
+async def _without_subject(
+    data: Transaction,
+    project: Project,
+    subjects: Sequence[SubjectOfMemory],
+    entries: Sequence[Point],
+) -> str:
+    """Name the entries that no subject reaches, or return an empty text.
+
+    An entry that came or changed since the agent began does not count, since it knows
+    no line of it. Such lines stand below the directory.
+    """
+    others = (await directory_of(data, project, entries)).others
+    told_to = await data.directories.asked_to(project.id)
+    reached = await data.directories.changed(project.id, told_to)
+    for one in subjects:
+        found = found_in(entries, words_in(one.words)) if one.words else ()
+        reached |= {*one.entries, *(point.id for point in found)}
+    given = (one.point.id for one in listed(others, _LINES))
+    left = [str(number) for number in given if number not in reached]
+    if not left:
+        return ""
+    more = len(left) - _WITHOUT
+    named = ", ".join(left[:_WITHOUT]) + (f" and {more} more" if more > 0 else "")
+    belong = "One entry belongs" if len(left) == 1 else f"{len(left)} entries belong"
+    return f"{belong} {_NO_SUBJECT} {named}."
 
 
 def _subject(given: Subject, entries: Sequence[Point]) -> SubjectOfMemory:

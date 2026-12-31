@@ -1001,7 +1001,9 @@ documentation calls each of them a filter, not a security boundary.
   archive holds the pack for a day. For a project with a remote it is
   the state that was fetched last. It was tried by hand against a
   real server with a real worker on 2026-12-31, with repositories
-  made by hand and without a model.
+  made by hand and without a model. A second trial on that day used
+  the work of a real agent: an engineer wrote two files, the result
+  was brought in, and the archive held exactly these two files.
 - **Decided 2026-12-30.** An agent sees the pages of a PDF as
   pictures, so that a scan can be read. **Built.** It asks for one
   page with each call. An agent sees a photo in the format HEIC.

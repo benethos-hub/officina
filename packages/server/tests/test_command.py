@@ -11,6 +11,7 @@ import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -57,10 +58,20 @@ def variables(
     return variables
 
 
+def _headers(variables: dict[str, str], let_in: Any) -> dict[str, str]:
+    """Let a user in at the server that is started."""
+    user = let_in(variables["DATABASE_URL"], int(variables["PORT"]))
+    headers: dict[str, str] = user.headers
+    return headers
+
+
 @asynccontextmanager
-async def _api(port: str) -> AsyncIterator[httpx.AsyncClient]:
+async def _api(
+    port: str, headers: dict[str, str] | None = None
+) -> AsyncIterator[httpx.AsyncClient]:
     """Wait until the server answers."""
-    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as api:
+    address = f"http://127.0.0.1:{port}"
+    async with httpx.AsyncClient(base_url=address, headers=headers) as api:
         # It takes longer while all the checks run.
         async with asyncio.timeout(60):
             while True:
@@ -84,11 +95,12 @@ async def test_a_started_server_stores_the_events_of_a_run(
     worker: WorkerConnection,
     working: Callable[..., Awaitable[UUID]],
     make_event: Callable[..., Event],
+    let_in: Any,
 ) -> None:
     stop = asyncio.Event()
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
-        async with _api(variables["PORT"]) as api:
+        async with _api(variables["PORT"], _headers(variables, let_in)) as api:
             assert (await api.get("/api/runs")).json() == []
             run_id = await working()
             await worker.report(make_event(run_id, 1, "agent_started"))
@@ -147,11 +159,12 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     database: Database,
     nats_client: Client,
     subject_prefix: str,
+    let_in: Any,
 ) -> None:
     stop = asyncio.Event()
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
-        async with _api(variables["PORT"]) as api:
+        async with _api(variables["PORT"], _headers(variables, let_in)) as api:
             answer = await api.post("/api/chats", json={"text": "a text"})
             workers = await nats_client.jetstream().pull_subscribe_bind(
                 TASK_CONSUMER, tasks_stream(subject_prefix)

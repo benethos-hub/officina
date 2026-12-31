@@ -215,6 +215,11 @@ of the user interface and the command line.
   the variable `OFFICINA_CONTAINER_TESTS`. It names the image that
   the folder `containers/commands` describes. They need a container
   runtime on the machine that runs them.
+- The tests ask the server as a user who is signed in. With the
+  variable `OFFICINA_TESTS_NOBODY_SIGNED_IN` set to `true` or `1`
+  the same tests ask without a user. While the sign-in is not
+  required, the tests of the server run in both ways before a
+  commit.
 - The folder `trial-repository` holds a script that makes one of two
   small repositories. Tests and runs of agents that change files use
   them.

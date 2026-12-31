@@ -24,6 +24,7 @@ from benethos_officina_server.domain.users.proofs import Given, ProofRefusedErro
 from benethos_officina_server.domain.users.users import Users
 from benethos_officina_server.web.who_asks import OPEN, SignIn, address_of
 
+pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 NEW = "a password of my own"
 COOKIE = "officina_session"

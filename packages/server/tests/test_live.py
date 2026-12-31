@@ -57,6 +57,7 @@ class System:
     def __init__(self, reader: StoredRuns, live: Live, events: Events) -> None:
         self.live = live
         self.address = ""
+        self.headers: dict[str, str] = {}
         self._reader = reader
         self._events = events
 
@@ -67,7 +68,13 @@ class System:
         return stored[-1].position
 
     def watch(self, run_id: UUID, after: int = 0) -> connect:
-        return connect(f"{self.address}/api/live/runs/{run_id}?after={after}")
+        return self.connect(f"/api/live/runs/{run_id}?after={after}")
+
+    def connect(self, path: str, origin: Any = None) -> connect:
+        """Open a live connection as the page of the user does."""
+        return connect(
+            self.address + path, origin=origin, additional_headers=self.headers
+        )
 
 
 @pytest.fixture
@@ -92,6 +99,7 @@ async def system(
     catalog: Catalog,
     system_of_api: Any,
     sign_in: SignIn,
+    signed_in: Any,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
@@ -128,6 +136,8 @@ async def system(
             await asyncio.sleep(0.01)
     port = server.servers[0].sockets[0].getsockname()[1]
     system.address = f"ws://127.0.0.1:{port}"
+    # A live connection names its origin in a way of its own.
+    system.headers = {k: v for k, v in signed_in.headers.items() if k == "Cookie"}
     yield system
     server.should_exit = True
     await serving
@@ -271,7 +281,7 @@ async def test_a_closed_connection_does_not_disturb_the_others(
 async def test_the_list_learns_about_new_runs_and_states(
     system: System, working: Working, make_event: Callable[..., Event]
 ) -> None:
-    async with connect(f"{system.address}/api/live/changes") as connection:
+    async with system.connect("/api/live/changes") as connection:
         run_id = await working()
         # The run began in a new thread of a new project.
         project, thread, change = await _receive(connection, 3)
@@ -382,7 +392,7 @@ async def test_the_lists_hear_how_far_an_answer_is(
         run_id=run_id, agent_id=agent_id, turn=1, phase="thinks", seconds=2, tokens=9
     )
     system.live.show(sign)
-    async with connect(f"{system.address}/api/live/changes") as connection:
+    async with system.connect("/api/live/changes") as connection:
         message = {
             "kind": "request_at_work",
             "run_id": str(run_id),
@@ -435,9 +445,9 @@ async def test_the_page_of_another_site_is_refused(
     run_id = await working()
     own = system.address.replace("ws:", "http:")
     for path in ("/api/live/changes", f"/api/live/runs/{run_id}"):
-        async with connect(system.address + path, origin=own):
+        async with system.connect(path, own):
             pass
         with pytest.raises(InvalidStatus) as refused:
-            async with connect(system.address + path, origin="https://other.example"):
+            async with system.connect(path, "https://other.example"):
                 pass
         assert refused.value.response.status_code == 403

@@ -11290,7 +11290,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The agent is at its end, or a file cannot go along */
+            /** @description The agent is at its end or answers in a chat, or a file cannot go along */
             409: {
                 headers: {
                     [name: string]: unknown;

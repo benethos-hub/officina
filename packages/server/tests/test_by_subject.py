@@ -159,7 +159,8 @@ async def test_the_writer_of_the_next_one_gets_the_one_before(
     assert "Bicycles are free." in told
     before = "the directory before:\n- Fees: How a fee is rounded. Entries"
     assert f"{before} {numbers[0]}, " in told
-    await run.told(_directory(_subject(words="fees")))
+    free = _subject("Free", says="For all.", words="bicycles")
+    await run.told(_directory(_subject(says="All.", words="fees gates"), free))
     await run.family.finish(run.root)
     assert len(await upkeep.runs()) == 2
     assert "since then" not in await memory_by_subject.told()
@@ -175,7 +176,7 @@ async def test_a_failed_run_leaves_the_one_before_and_is_named(
     shown = await memory_by_subject.shown()
     assert (shown["by_subject"], shown["failed_run_id"]) == (None, str(failed.id))
     assert (shown["being_written"], len(shown["lines"])) == (False, 2)
-    await upkeep.write(FEES)
+    numbers += await upkeep.write(FEES)
     await memory_by_subject.write(_subject(entries=numbers))
     await upkeep.write(FEES)
     await upkeep.stop()
@@ -214,7 +215,7 @@ async def test_a_directory_that_does_not_hold_is_refused(
     assert why in refused
     assert "hunter22x" not in refused
     # It can try again.
-    await run.told(_directory(_subject(words="fees")))
+    await run.told(_directory(_subject(words="fees gates")))
 
 
 async def test_an_answer_names_every_fault(memory_by_subject: Sorted) -> None:
@@ -236,6 +237,49 @@ async def test_an_answer_names_every_fault(memory_by_subject: Sorted) -> None:
     lines = (await run.refused(_directory(*subjects * 13))).splitlines()
     assert lines[-2].startswith("The directory has")
     assert lines[-1] == "There are 38 more faults, in the subjects before these."
+
+
+async def test_an_entry_without_a_subject_is_named_once(
+    memory_by_subject: Sorted,
+) -> None:
+    upkeep = memory_by_subject.upkeep
+    fees, gates, _ = await upkeep.write(FEES, GATES, FEES)
+    run, _ = await memory_by_subject.begin()
+    # The agent did not get the line of this one.
+    await upkeep.write("Bicycles park for free.")
+    too_long = _subject(says="a" * 150, entries=(fees,))
+    refused = (await run.refused(_directory(too_long))).splitlines()
+    assert refused[0].startswith(
+        f"2 entries belong to no subject: {fees + 2}, {gates}."
+    )
+    assert "169 characters and may have 130. That is 39 too many." in refused[1]
+    assert refused[1].endswith("The subjects have: 1: 169.")
+    # Beside another fault they are named again. Alone they are no reason twice.
+    again = (await run.refused(_directory(too_long))).splitlines()
+    assert again == refused
+    told = await run.told(_directory(_subject(entries=(fees,))))
+    assert told.endswith(f" 2 entries belong to no subject: {fees + 2}, {gates}.")
+
+
+async def test_with_few_tries_left_an_entry_without_a_subject_is_no_fault(
+    memory_by_subject: Sorted,
+) -> None:
+    fees, gates, _ = await memory_by_subject.upkeep.write(FEES, GATES, FEES)
+    run, _ = await memory_by_subject.begin()
+    for _ in range(3):
+        assert "no subject:" not in await run.refused(_directory(_subject()))
+    told = await run.told(_directory(_subject(words="fees")))
+    assert told.endswith(f" One entry belongs to no subject: {gates}.")
+
+
+async def test_only_some_of_many_entries_without_a_subject_are_named(
+    memory_by_subject: Sorted,
+) -> None:
+    await memory_by_subject.upkeep.write(FEES, *[GATES] * 25)
+    run, _ = await memory_by_subject.begin()
+    refused = await run.refused(_directory(_subject(words="fees")))
+    assert refused.startswith("25 entries belong to no subject: ")
+    assert "and 5 more. Name them" in refused
 
 
 async def test_no_other_agent_writes_a_directory(memory_by_subject: Sorted) -> None:
@@ -260,7 +304,7 @@ async def test_the_open_pages_hear_of_the_begin_the_text_and_the_end(
     await upkeep.write(FEES, GATES, FEES)
     run, _ = await memory_by_subject.begin()
     heard.clear()
-    await run.told(_directory(_subject(words="fees")))
+    await run.told(_directory(_subject(words="fees gates")))
     assert heard == [change]
     heard.clear()
     await run.family.finish(run.root)
@@ -272,7 +316,7 @@ async def test_a_size_of_0_leaves_the_directory_out(
 ) -> None:
     upkeep = memory_by_subject.upkeep
     await upkeep.write(FEES, GATES, FEES)
-    await memory_by_subject.write(_subject(words="fees"))
+    await memory_by_subject.write(_subject(words="fees gates"))
     await projects.change(upkeep.project.project_id, directory_size=0)
     await upkeep.write(FEES)
     assert len(await upkeep.runs()) == 1

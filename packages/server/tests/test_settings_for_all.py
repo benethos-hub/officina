@@ -36,7 +36,7 @@ FIRST: dict[str, Any] = {
         "lasting_branches": False,
     },
 }
-# Nobody changed the settings, or nobody signed in.
+# Nobody changed the settings.
 NOBODY = {"by_user": None, "changed_at": None}
 
 
@@ -54,7 +54,10 @@ def catalog(catalog: Catalog) -> Catalog:
     return Catalog([root, helper])
 
 
-async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
+async def test_the_settings_are_kept_as_a_whole(
+    api: AsyncClient, signed_in: Any
+) -> None:
+    by_user = NOBODY | {"by_user": signed_in.user}
     assert (await api.get(URL)).json() == FIRST | NOBODY
     values = {"results": "manual", "skills": ["letter"], "coordinator_model": "strong"}
     settings = {
@@ -64,7 +67,7 @@ async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
     }
     kept = await api.put(URL, json=settings)
     assert kept.status_code == 200, kept.text
-    assert _without_time(kept.json()) == settings | NOBODY | {
+    assert _without_time(kept.json()) == settings | by_user | {
         "writing_rules": "Be brief.",
         "answer_language": "German",
     }
@@ -72,7 +75,7 @@ async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
     # What is left out goes back.
     left = {"new_project": {"threads_at_work": 5}}
     kept = await api.put(URL, json=left)
-    assert _without_time(kept.json()) == FIRST | NOBODY | {
+    assert _without_time(kept.json()) == FIRST | by_user | {
         "new_project": FIRST["new_project"] | left["new_project"]
     }
 

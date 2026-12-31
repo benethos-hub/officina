@@ -119,7 +119,10 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
         dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
-            409: {"description": "The agent is at its end, or a file cannot go along"},
+            409: {
+                "description": "The agent is at its end or answers in a chat, or a file"
+                " cannot go along"
+            },
         },
     )
     async def write_to_agent(agent_id: UUID, message: NewMessage, by: By) -> None:
@@ -129,10 +132,8 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
                 await messages.write(agent_id, message.text, message.attachments, by=by)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
-        except MessageRefusedError:
-            raise HTTPException(
-                409, "The agent is at its end and takes no message."
-            ) from None
+        except MessageRefusedError as refused:
+            raise HTTPException(409, str(refused)) from None
 
     @app.post(
         "/api/agents/{agent_id}/verdict",

@@ -12,10 +12,12 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `messaging/beginnings` | what an agent begins with anew when its history was compacted |
 | `messaging/giving_back` | how a worker that is stopped ends its turn |
 | `messaging/tree` | what an agent asks of the others in its tree, and what comes back |
+| `messaging/chats` | what an agent that answers in a chat gets of the talk before |
 | `messaging/console` | what the coordinator of a project gets, what it asks of the server, and what comes back |
 | `messaging/memory` | the points that agents keep, and what a worker asks of the memory |
 | `messaging/credentials` | the request of a worker for the credential of a remote |
 | `messaging/files` | the requests of a worker for the files of a project |
+| `messaging/packs` | the requests of a worker that packs the repository of a project |
 | `messaging/links` | the links that a project names for its agents |
 | `messaging/skills` | the skills that an agent can load, and the requests for them |
 | `messaging/outcomes` | how an agent says that it brought a result in or checked one |
@@ -29,6 +31,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `api` | what the HTTP API of the server takes and sends |
 | `lists` | what that API answers for a list with filters |
 | `points` | what that API answers on the memory |
+| `projects` | what that API takes and sends about a project |
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
 | `skills` | what that API says about the skills |

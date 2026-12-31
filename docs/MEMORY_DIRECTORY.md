@@ -226,6 +226,28 @@ pass each. The numbers are a sign and no proof.
 - A project that was archived while the run worked. The run ended
   as stopped, and the directory before it stayed.
 
+The trial with 240 entries led to two checks of the server. An
+answer that is too long names the length of each subject and the
+entries that no subject reaches. A directory that leaves entries out
+is refused once in a run, with their number and at most twenty of
+them. When such a directory is written all the same, the answer of
+the run says how many entries it leaves out. The same 240 entries
+were tried again with these checks, two runs for each size:
+
+| Size | Tries | Cost in dollars | Entries left out |
+|---|---|---|---|
+| 2,000 characters | 3 | 0.007 | 0 |
+| 2,000 characters | 6 | 0.017 | 18 |
+| 4,000 characters | 2 | 0.007 | 0 |
+| 4,000 characters | 2 | 0.014 | 0 |
+
+The checks make a gap visible and do not close it. In the second
+run the writer dropped a subject to get below the size. With 4,000
+characters no answer was refused for the size. Two runs each are few.
+The run with six tries shows a limit: the tries of the tool are
+counted anew after a compaction. The requests of a turn are counted
+on, so such a run still ends.
+
 ## 9. Choices of this design
 
 1. The line is a field of its own and not the reason that a point has
@@ -250,8 +272,9 @@ pass each. The numbers are a sign and no proof.
 ## 10. Open points
 
 1. An entry that no subject reaches is found by a search alone. The
-   trial of part 4 found 12 such entries of 240. The server does not
-   refuse a directory for it.
+   server refuses a directory once for it and takes it at the next
+   try. Whether a project with many entries should begin with a
+   larger size is open. The trial of part 4 points that way.
 2. Whether a person should be able to ask for a new directory by
    subject on the page. This design has no such button.
 3. Whether the points of a thread need a directory by subject too.
