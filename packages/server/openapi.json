@@ -715,7 +715,7 @@
     "/api/users/{user_id}": {
       "patch": {
         "summary": "Change User",
-        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens. The own user takes another name alone.",
+        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens, and what works or waits in the chats of the user is\nstopped. The own user takes another name alone.",
         "operationId": "change_user_api_users__user_id__patch",
         "parameters": [
           {

@@ -15,7 +15,7 @@ from uuid import UUID
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind, Stopped
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.factors import Factors
 from benethos_officina_server.domain.users.names import checked_name, name_key
@@ -155,21 +155,27 @@ class Accounts:
     ) -> Account:
         """Switch another user off or on.
 
-        Off ends the sessions and the tokens. It needs no proof, since it closes a way
-        in. On brings none of them back.
+        Off ends the sessions and the tokens, and stops what works or waits in the chats
+        of the user. It needs no proof, since it closes a way in. On brings none of them
+        back.
         """
         _refuse_the_own(by, user_id)
+        stopped: Stopped = []
         stored = None if off else await self._proofs.check(by, given)
         async with self._managing(by) as data:
             if stored is not None:
                 await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
             if user.active == off:
+                if off:
+                    stopped = await self._chats.stop(data, user_id, by.id)
                 await data.users.switch(user_id, active=not off)
                 await end_all(data, user_id)
                 kind = Happened.SWITCHED_OFF if off else Happened.SWITCHED_ON
                 await note(data, kind, given.address, user_id, by=by.id)
-            return await self._changed(data, user_id)
+            account = await self._changed(data, user_id)
+        await self._chats.tell(stopped)
+        return account
 
     async def give_one_time_password(
         self, by: User, given: Given, user_id: UUID

@@ -317,7 +317,8 @@ export interface paths {
          * @description Change one thing of a user.
          *
          *     Every change but switching off needs `proof`. A user who is switched off loses
-         *     the sessions and the tokens. The own user takes another name alone.
+         *     the sessions and the tokens, and what works or waits in the chats of the user is
+         *     stopped. The own user takes another name alone.
          */
         patch: operations["change_user_api_users__user_id__patch"];
         trace?: never;

@@ -124,13 +124,14 @@ class UserTable:
         return None if row is None else User(**row._mapping)
 
     async def hold(self, user_id: UUID) -> bool:
-        """Keep a user from being removed until the end. Say whether there is one.
+        """Keep a user from being removed or switched off until the end.
 
-        Others can hold the user at the same time, and change what is no key.
+        Say whether there is one who is switched on. Others can hold the user at the
+        same time, and change what is no key.
         """
         found = await self._connection.scalar(
             select(users.c.id)
-            .where(users.c.id == user_id)
+            .where(users.c.id == user_id, users.c.active)
             .with_for_update(read=True, key_share=True)
         )
         return found is not None
