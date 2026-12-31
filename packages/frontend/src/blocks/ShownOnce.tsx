@@ -26,8 +26,8 @@ export function ShownOnce({ what, children }: Props) {
   }
 
   return (
-    <div ref={part} className="shownonce" role="group" aria-label={what} tabIndex={-1}>
-      <div className="value">
+    <div className="shownonce">
+      <div ref={part} className="value" role="group" aria-label={what} tabIndex={-1}>
         <code>{children}</code>
         <Button small icon="copy" aria-label={`Copy ${what}`} onClick={() => void copy()}>
           Copy
