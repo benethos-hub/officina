@@ -16,6 +16,7 @@ import {
   OVERVIEW,
   CHATS,
   chatAddress,
+  memoryAddress,
   projectAddress,
   runAddress,
   threadAddress,
@@ -255,6 +256,9 @@ function stepsTo(run: Run, inConsole: boolean): Step[] {
   // The console is in no list of threads. It is the first page of its project.
   const above = inConsole
     ? [{ label: "Console", address: ofProject }]
+    : run.purpose === "directory"
+      ? // Its thread is in no list either, and the memory shows what came of it.
+        [{ label: "Memory", address: memoryAddress(run.project_id) }]
     : [
         { label: "Threads", address: threadsAddress(run.project_id) },
         { label: run.thread ?? "", address: threadAddress(run.thread_id) },

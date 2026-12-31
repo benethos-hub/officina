@@ -111,6 +111,89 @@ test("the page says what does not stand in the directory", async () => {
   expect(part().getByText("1 pinned entry goes along whole, so it has no line here.")).toBeTruthy();
 });
 
+const BY_SUBJECT: NonNullable<Directory["by_subject"]> = {
+  text: "- Fees: How a fee is worked out. 3, 5",
+  subjects: [
+    { name: "Fees", says: "How a fee is worked out.", entries: [3, 5], words: null, found: null },
+    { name: "Tests", says: "How to run them.", entries: [], words: "test night", found: 12 },
+  ],
+  written_at: "2026-01-02T03:04:05Z",
+  run_id: "upkeep-4",
+  model: "haiku",
+  input_tokens: 5_200,
+  output_tokens: 640,
+};
+
+test("the page shows the subjects when the lines do not fit", async () => {
+  give({ by_subject: BY_SUBJECT });
+  await open();
+  await unfold();
+  expect(part().getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "Fees How a fee is worked out. (entry 3, entry 5)",
+    "Tests How to run them. (12 entries, found by “test night”)",
+  ]);
+  const facts = [...document.querySelectorAll("[aria-label='The directory'] dd")];
+  expect(facts[0]?.textContent).toMatch(/ by the model haiku, see its run$/);
+  expect(facts[1]?.textContent).toBe(
+    `${(5_200).toLocaleString()} tokens in, ${(640).toLocaleString()} out`,
+  );
+  expect(part().getByRole("link", { name: "see its run" }).getAttribute("href")).toBe(
+    "#/runs/upkeep-4",
+  );
+  // Nothing came since then, and nothing is on its way.
+  expect(part().queryByText(/since then|No longer in use|There is no entry/)).toBeNull();
+  expect(part().queryByRole("status")).toBeNull();
+});
+
+test("the page says what came and what went since the subjects were written", async () => {
+  give({
+    by_subject: BY_SUBJECT,
+    lines: [{ id: 9, kind: "fact", outcome: null, line: "A new one." }],
+    left_out: 2,
+    out_of_use: [5],
+  });
+  await open();
+  await unfold();
+  const lines = part().getByRole("list", { name: "Lines of the directory" });
+  expect(lines.textContent).toBe("Fact A new one. (entry 9)");
+  expect(part().getByText(/^These entries came or changed since then/)).toBeTruthy();
+  expect(part().getByText(/^2 entries do not fit\./)).toBeTruthy();
+  expect(part().getByText(/^No longer in use:/).textContent).toContain("entry 5.");
+
+  give({ by_subject: BY_SUBJECT, left_out: 1 });
+  await tell({ what: "memory", project_id: "parking" });
+  expect(part().getByText(/^1 entry came or changed since then\. No line fits/)).toBeTruthy();
+  expect(part().queryByText(/not fit\./)).toBeNull();
+});
+
+test("the page says that a directory is written, and that it failed", async () => {
+  give({ left_out: 40, being_written: true });
+  await open();
+  await unfold();
+  expect(part().getByRole("status").textContent).toMatch(/^The lines do not fit\. An agent is/);
+  give({ by_subject: BY_SUBJECT, being_written: true });
+  await tell({ what: "memory", project_id: "parking" });
+  expect(part().getByRole("status").textContent).toMatch(/^An agent is writing a new directory/);
+  give({ by_subject: BY_SUBJECT, failed_run_id: "upkeep-5" });
+  await tell({ what: "memory", project_id: "parking" });
+  expect(part().getByRole("status").textContent).toMatch(/failed or was stopped\./);
+  expect(part().getByRole("link", { name: "See the run" }).getAttribute("href")).toBe(
+    "#/runs/upkeep-5",
+  );
+});
+
+test("a run for the directory is not named while no agent needs it", async () => {
+  const lines = [{ id: 9, kind: "fact", outcome: null, line: "One." }] as const;
+  give({ lines: [...lines], being_written: true });
+  await open();
+  await unfold();
+  expect(part().queryByRole("status")).toBeNull();
+  give({ most: 0, left_out: 3, failed_run_id: "upkeep-5" });
+  await tell({ what: "project", project_id: "parking" });
+  expect(part().getByText(/^No line fits into 0 characters/)).toBeTruthy();
+  expect(part().queryByRole("status")).toBeNull();
+});
+
 test("a server that does not show the directory is named as older", async () => {
   await open();
   await unfold();
