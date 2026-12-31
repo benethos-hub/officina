@@ -763,7 +763,7 @@ async def test_the_reason_of_the_server_is_passed_on(client: Client) -> None:
         await client.answer_agent(agent.id, "The first.")
     assert refused.value.status == 409
     # The server names the wrong field of a query in a form of its own.
-    with pytest.raises(RefusedError, match="the status 422") as refused:
+    with pytest.raises(RefusedError, match=r"^The field query\.limit is not valid: "):
         await client.events(run.id, limit=0)
 
 

@@ -56,3 +56,30 @@ async def test_an_answer_that_is_broken_is_said_to_be() -> None:
     async with Client(transport=httpx.MockTransport(give)) as client:
         with pytest.raises(AnswerError, match="is broken"):
             await client.runs()
+
+
+@pytest.mark.parametrize(
+    ("said", "reason"),
+    [
+        ({"detail": "There is no such run."}, "There is no such run."),
+        (
+            {
+                "detail": [
+                    {"type": "missing", "loc": ["body", "links", 0], "msg": "Missing"},
+                    {"type": "less", "loc": ["query", "most"], "msg": "Too many"},
+                ]
+            },
+            "The field body.links.0 is not valid: Missing. "
+            "The field query.most is not valid: Too many.",
+        ),
+        ({"detail": []}, "The server answered with the status 422."),
+        ({"detail": {"loc": 1}}, "The server answered with the status 422."),
+        (["no detail"], "The server answered with the status 422."),
+    ],
+    ids=str,
+)
+async def test_the_reason_of_the_server_is_passed_on(said: object, reason: str) -> None:
+    async with _client(httpx.Response(422, json=said)) as client:
+        with pytest.raises(RefusedError) as error:
+            await client.runs()
+    assert (str(error.value), error.value.status) == (reason, 422)
