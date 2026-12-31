@@ -230,7 +230,7 @@ test("a long message to the coordinator shows its first lines and opens in place
 });
 
 test("a notice says what its text is", async () => {
-  const notices = (["finished", "asks", "stayed_out"] as const).map((reason) =>
+  const notices = (["finished", "asks", "stayed_out", "not_requested"] as const).map((reason) =>
     aNotice({ reason, text: `text of ${reason}` }),
   );
   give([aRunOf("talk", 1, { state: "finished", entered_by: "server", notices })]);
@@ -246,6 +246,8 @@ test("a notice says what its text is", async () => {
     ["finished", "Result"],
     ["asks", "Question"],
     ["not brought in", "Why"],
+    // A request can be there already, so the word does not say that there is none.
+    ["request", "Why"],
   ]);
 });
 
