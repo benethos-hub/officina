@@ -81,8 +81,8 @@ _FOR_A_CHAT: Final[frozenset[Tool]] = frozenset(
 def chat_partner(catalog: Catalog) -> AgentType:
     """Return the type of the agent that answers in a chat.
 
-    It works alone and has neither a workplace nor a memory, whatever its type says.
-    Raise ``UnknownTypeError`` when there is no such type.
+    It works alone and has no workplace, no skills and no memory, whatever its type
+    says. Raise ``UnknownTypeError`` when there is no such type.
     """
     kind = catalog.type(CHAT_TYPE)
     if kind is None:
@@ -95,6 +95,7 @@ def chat_partner(catalog: Catalog) -> AgentType:
             "network": False,
             "remote": False,
             "checks": None,
+            "skills": (),
             "memory": "none",
         }
     )

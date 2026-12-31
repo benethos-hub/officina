@@ -57,7 +57,7 @@ async def fold_long_chat(
     leaving = how_many_leave([size_of(one) for one in carried], most)
     if not leaving:
         return ()
-    kind = chat_partner(catalog).model_copy(update={"tools": (), "skills": ()})
+    kind = chat_partner(catalog).model_copy(update={"tools": ()})
     new = NewRun(
         id=uuid4(),
         task=_TASK,
