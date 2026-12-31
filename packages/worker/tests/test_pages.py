@@ -9,13 +9,19 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from typing import Any
+from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
 from pydantic_ai import _ssrf
 
 from benethos_officina_worker.shared.caller import CALLER
-from benethos_officina_worker.web.pages import PageError, fetch, without_mark
+from benethos_officina_worker.web.pages import (
+    PageError,
+    checked,
+    fetch,
+    without_mark,
+)
 from benethos_officina_worker.web.text import lines_of_page, lines_of_text
 
 PAGE = "https://pages.example/one"
@@ -101,6 +107,19 @@ async def test_an_address_that_leads_elsewhere_is_refused(
 ) -> None:
     with pytest.raises(PageError):
         await fetch(address)
+    assert web.asked == []
+
+
+@pytest.mark.parametrize("dot", [".", "\u3002", "\uff0e", "\uff61"])
+async def test_a_host_with_a_dot_at_its_end_is_refused(
+    dot: str, web: Web, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    look = AsyncMock()
+    monkeypatch.setattr(_ssrf, "resolve_hostname", look)
+    for ask in (fetch, checked):
+        with pytest.raises(PageError, match="ends with a dot"):
+            await ask(f"https://pages.example{dot}/a")
+    look.assert_not_called()
     assert web.asked == []
 
 
@@ -217,6 +236,14 @@ async def test_what_cannot_be_read_says_why(
         await fetch(PAGE)
 
 
+@pytest.mark.parametrize("name", ["punycode", "PunyCode", "idna"])
+async def test_a_slow_set_of_letters_is_not_used(name: str, web: Web) -> None:
+    headers = {"content-type": f"text/html; charset={name}"}
+    content = "<p>Gr\u00fcn".encode()
+    web.answer = lambda _: httpx2.Response(200, content=content, headers=headers)
+    assert (await fetch(PAGE)).lines == ["Gr\u00fcn"]
+
+
 async def test_a_server_that_fails_gives_one_sentence(web: Web) -> None:
     def fail(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("private words")
@@ -266,6 +293,11 @@ def test_a_page_keeps_its_text_and_its_lines() -> None:
 def test_a_long_line_is_parted() -> None:
     lines = lines_of_text("a" * 4_500 + "\n\n  b\x00 ")
     assert [len(line) for line in lines] == [2_000, 2_000, 500, 4]
+
+
+def test_a_title_that_is_not_closed_is_parted_too() -> None:
+    lines = lines_of_page("<title>" + "word " * 2_000)
+    assert [len(line) for line in lines] == [2_000, 2_000, 2_000, 2_000, 1_999]
 
 
 def test_a_mark_in_a_page_names_no_other_page() -> None:

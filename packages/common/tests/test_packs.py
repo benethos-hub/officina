@@ -15,7 +15,7 @@ from benethos_officina_common.messaging.packs import LeftOut, SavePackPart
 
 
 def _part(**fields: Any) -> SavePackPart:
-    given = {
+    given: dict[str, Any] = {
         "pack": uuid4(),
         "attempt": 1,
         "commit": "a" * 40,

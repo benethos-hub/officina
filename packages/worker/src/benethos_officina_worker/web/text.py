@@ -24,8 +24,8 @@ def lines_of_page(html: str) -> list[str]:
     parser.feed(html)
     parser.close()
     title = _SPACE.sub(" ", "".join(parser.title)).strip()
-    lines = [title] if title else []
-    return lines + lines_of_text("".join(parser.text))
+    # A title that is not closed holds the whole page, so it is parted too.
+    return lines_of_text(title) + lines_of_text("".join(parser.text))
 
 
 def lines_of_text(text: str) -> list[str]:

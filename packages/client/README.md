@@ -152,7 +152,9 @@ chat = await client.begin_chat("What does this plan show?", [plan.id])
 `benethos_officina_common.messaging.files`.
 
 A method that fails raises `RefusedError`, with the reason that the server gave,
-or `ServerAwayError`. Both are a `ServerError`.
+`ServerAwayError`, or `AnswerError` when the answer cannot be read. All three are a
+`ServerError`. An `AnswerError` does not say what the answer was, since that can hold a
+secret.
 
 The answers are the models of the package `benethos_officina_common`, most of them in the
 modules `api`, `lists`, `points`, `projects`, `system` and `users`. The client does not
