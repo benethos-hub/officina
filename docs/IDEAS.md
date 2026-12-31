@@ -1343,6 +1343,14 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   such a program takes a task and reports its steps, how its commands
   pass the check, what it sees of the memory, how its use counts towards
   the costs, and what the terms of its provider allow.
+- **Idea, 2026-12-31.** One worker works on several agents at the
+  same time. Today a worker does one turn at a time, so agents that
+  work side by side need a worker each. Most of a turn is waiting
+  for a model or for a command, so one process could hold several.
+  This is noted alone and not planned. **Open:** at which level it
+  is counted, the turn, the agent or the task, how many a worker
+  takes and who sets that, how the memory and the sandboxes of one
+  machine limit it, and what a lost worker takes down with it.
 
 ## 12. Models and the gateway
 
