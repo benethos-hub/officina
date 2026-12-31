@@ -465,9 +465,9 @@ slice builds both parts without the harness.
   that runs the same long script ten times has it read ten times.
   A kept verdict holds for the same command alone, and as long as
   the files that the judge read are the same.
-- **Idea, 2026-12-31.** The container for commands is a sandbox,
-  and that would be the better name for it. Three thoughts go
-  with it. None is decided.
+- **Idea, 2026-12-31.** The container for the commands of an agent
+  is a sandbox. It got that name on the same day, and the name is
+  decided. Three thoughts go with it. None of them is decided.
   - The image stays small, and the sandbox loads what it needs
     by itself: a browser, the tools of a language, a library of
     the system.

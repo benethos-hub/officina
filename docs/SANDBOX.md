@@ -1,7 +1,7 @@
 # The sandbox
 
 Written on 2026-12-31. Section 1 holds what is decided. Section 3 is the
-first step and is ordered. Everything from section 4 on is a proposal.
+first step and is built. Everything from section 4 on is a proposal.
 
 ## 1. Decided
 
@@ -39,9 +39,9 @@ This section says what the code does. Nothing in it is new.
 
 ## 3. First step: the names
 
-Only names change. Nothing behaves in another way after this step.
+Only names changed. Nothing behaves in another way since this step.
 
-| Today | After |
+| Before | Since this step |
 |---|---|
 | image `benethos-officina-commands` | `benethos-officina-sandbox` |
 | folder `containers/commands` | `containers/sandbox` |

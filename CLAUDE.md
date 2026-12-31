@@ -49,7 +49,7 @@ files of its own beside its repository. An agent works in a workplace
 of its own, with a place for work in between, also in a project
 without a repository. A project names folders and links that its
 agents read. An agent can search the web with a provisional tool. The
-image for commands has libraries for documents, tables and charts.
+image of the sandbox has libraries for documents, tables and charts.
 Two runs of the whole against a real model were made on 2026-12-30.
 
 A confirmed result of a thread comes into the branch that new threads
@@ -137,7 +137,7 @@ against a real model were made on 2026-12-31.
 [docs/SANDBOX.md](docs/SANDBOX.md) says what the sandbox of an agent
 is today and proposes how it could last, belong to a project and be
 kept by one place. Its first step gives the sandbox its name in the
-code and is ordered.
+code and is built.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -220,9 +220,9 @@ of the user interface and the command line.
 - The tests that need a Git server are skipped without the variable
   `OFFICINA_GIT_SERVER_TESTS`. It names a file that the set-up in
   the folder `containers/test-git-server` writes.
-- The tests that run a command in a container are skipped without
-  the variable `OFFICINA_CONTAINER_TESTS`. It names the image that
-  the folder `containers/commands` describes. They need a container
+- The tests that run a command in the sandbox are skipped without
+  the variable `OFFICINA_SANDBOX_TESTS`. It names the image that
+  the folder `containers/sandbox` describes. They need a container
   runtime on the machine that runs them.
 - The tests ask the server as a user who is signed in. A test with
   the mark `nobody_signed_in` begins without one.
@@ -396,9 +396,9 @@ Decided 2026-12-28, unless a section names another date.
   the tools that change something.
 - The third slice is tried on a small repository of its own that
   is made from scratch.
-- For now the image for commands does not get the tools of many
+- For now the image of the sandbox does not get the tools of many
   languages.
-- The image for commands gets libraries that make documents,
+- The image of the sandbox gets libraries that make documents,
   tables and charts.
 - An agent can search the web. A provisional tool for it is built
   first. How the search works in the end is open.
@@ -645,6 +645,13 @@ Decided 2026-12-28, unless a section names another date.
   the results and the repository.
 - For now what an agent reports is not checked for the forms of a
   secret when the server stores it.
+- When the project stands at a sound state, five things follow: a
+  review of what is built so far, a rework of the web interface, a
+  rework of the database schema, a rework of the folder `config`
+  with the agent types, the workflows and the checks, and the
+  documents are brought up to date. During that time no large
+  change is made in the source code, least of all during the
+  review.
 
 ## Not decided
 
