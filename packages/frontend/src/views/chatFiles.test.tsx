@@ -170,6 +170,17 @@ test("a file that the server refuses holds the text until it is taken away", asy
   expect(server.sent[1]?.body).toEqual({ text: "Look at it." });
 });
 
+test("a file that is too large stays here, and its card says the size once", async () => {
+  give([]);
+  await open();
+  const film = new File(["x"], "film.zip");
+  Object.defineProperty(film, "size", { value: 22_000_000 });
+  await pick(film);
+  expect(held().getByText("22 MB. A file has at most 20 MB.")).toBeTruthy();
+  expect(server.sent).toHaveLength(0);
+  expect(page().getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
+});
+
 test("a file without an ending and an eleventh file do not go to the server", async () => {
   give([]);
   for (let number = 1; number <= 10; number += 1) {
