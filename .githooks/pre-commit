@@ -9,13 +9,13 @@
 # Checks the staged content, not the working tree.
 
 set -eu
-. "$(dirname "$0")/checks.sh"
+. "${0%/*}/checks.sh"
 
 # Every name as it is: git would quote one with a letter beyond ASCII.
 staged=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT)
 [ -n "$staged" ] || exit 0
 
-lines=$(added_by diff --cached)
+added_by diff --cached
 
 check_names "$staged"
 check_lines "$lines" "staged lines"
