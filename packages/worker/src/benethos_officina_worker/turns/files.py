@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Collection
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from typing import Protocol
 from uuid import UUID, uuid4
@@ -21,6 +21,7 @@ from benethos_officina_common.messaging.files import (
     Outdated,
     PartKept,
     PartRead,
+    ProjectFile,
     ReadPart,
     ReportFile,
     SavePart,
@@ -36,7 +37,7 @@ from benethos_officina_worker.files.disk import (
     FilesOnDisk,
     NewerOnDiskError,
 )
-from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.attachments import READS_FOLDERS, READS_LINKS
 from benethos_officina_worker.tools.surroundings import (
     FileContent,
@@ -97,7 +98,7 @@ class FilesAtServer:
         self.turn = turn
         self._tools = frozenset(tools)
         # An agent reads a long file in pieces, one call after another.
-        self._last: FileContent | None = None
+        self._last: tuple[ProjectFile, FileContent] | None = None
 
     async def listed(self) -> Listed:
         answer = await self.server.list_files(
@@ -115,12 +116,16 @@ class FilesAtServer:
     async def newest(self, name: str) -> FileInList | None:
         if not is_file_name(name):
             return None
+        return next(iter((await self.about(name)).files), None)
+
+    async def about(self, name: str) -> Listed:
+        """Return what the server says of one name."""
         answer = await self.server.list_files(
             ListFiles(agent_id=self.agent_id, turn=self.turn, name=name)
         )
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
-        return next(iter(in_list(answer).files), None)
+        return in_list(answer)
 
     async def read(self, name: str, version: int | None) -> FileContent:
         if not is_file_name(name):
@@ -128,14 +133,16 @@ class FilesAtServer:
         first = await self._part(name, version, 1)
         # A newer one can be saved meanwhile. The parts belong to one version.
         version = first.file.version
-        last = self._last
-        if last is not None and (last.name, last.version) == (name, version):
-            return last
+        # A file that was removed and given anew has the same name and number again.
+        # So all that the server says of it has to be the same.
+        if self._last is not None and self._last[0] == first.file:
+            return self._last[1]
         parts = [first.content]
         for number in range(2, parts_of(first.file.size) + 1):
             parts.append((await self._part(name, version, number)).content)
-        self._last = FileContent(name, version, b"".join(parts))
-        return self._last
+        read = FileContent(name, version, b"".join(parts))
+        self._last = first.file, read
+        return read
 
     async def save(self, new: NewVersion) -> int:
         file_id = uuid4()
@@ -201,9 +208,8 @@ class FilesAtDisk:
         found = [one for one in every if one.name == name]
         if not found:
             return None
-        saved = await self._listed.newest(name)
-        known = Listed(() if saved is None else (saved,))
-        return on_disk(found, known).files[0]
+        listed = on_disk(found, await self._listed.about(name))
+        return next(iter(listed.files), None)
 
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:
@@ -217,6 +223,10 @@ class FilesAtDisk:
                 " attachment there, by hand. Suggest it in your answer."
             )
         async with self._opened() as files:
+            if new.made_from == 0:
+                # The agent sees no file of the name. The disk can still have one.
+                left = await self._left_of_removed(files, new.name)
+                new = replace(new, made_from=left)
             return await save_on_disk(
                 files,
                 self._listed.server,
@@ -224,6 +234,15 @@ class FilesAtDisk:
                 self._listed.turn,
                 new,
             )
+
+    async def _left_of_removed(self, files: FilesOnDisk, name: str) -> int:
+        """Return the version of a removed result that the disk has, or 0."""
+        every = await asyncio.to_thread(files.newest)
+        left = next((one.version for one in every if one.name == name), 0)
+        if not left:
+            return 0
+        removed = dict((await self._listed.about(name)).removed)
+        return left if left <= removed.get(name, 0) else 0
 
     @asynccontextmanager
     async def _opened(self) -> AsyncIterator[FilesOnDisk]:
@@ -256,6 +275,7 @@ def in_list(answer: FilesListed) -> Listed:
         answer.results_left_out,
         tuple(one.name for one in answer.links),
         answer.folders,
+        tuple((one.name, one.version) for one in answer.removed),
     )
 
 
@@ -263,12 +283,21 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
     """Return what lies on a disk, with what the server knows of it.
 
     The server lists what agents saved there. A file of which it knows no version is
-    from a person. So is a version that it does not know.
+    from a person. So is a version that it does not know. When the server left results
+    out of its list, a file that it does not name can be either. Such a file is counted
+    and not listed. What is left of a result that a person removed is no file of the
+    project.
     """
     names = {one.name for one in listed.files}
     known = {(one.name, one.version): one for one in listed.files}
-    files = []
+    removed = dict(listed.removed)
+    files, unsure = [], 0
     for one in found:
+        if one.name not in names and one.version <= removed.get(one.name, 0):
+            continue
+        if listed.results_left_out and one.name not in names:
+            unsure += 1
+            continue
         saved = known.get((one.name, one.version))
         files.append(
             FileInList(
@@ -282,8 +311,12 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
                 None if saved is None else saved.copy_of,
             )
         )
+    results = min(listed.results_left_out, unsure)
     return replace(
-        listed, files=tuple(files), attachments_left_out=0, results_left_out=0
+        listed,
+        files=tuple(files),
+        attachments_left_out=unsure - results,
+        results_left_out=results,
     )
 
 
@@ -292,10 +325,10 @@ async def save_on_disk(
 ) -> int:
     """Save a file, report it to the server and return its version.
 
-    What the server does not take is removed again. Raise ``DiskError`` then, or
-    ``TurnOverError``.
+    What the server does not take is removed again, also when the report did not
+    reach it. Raise ``DiskError`` for its refusal.
     """
-    version = await asyncio.to_thread(files.save, new.name, new.content, new.made_from)
+    version = await _write_to_disk(files, new)
     report = ReportFile(
         agent_id=agent_id,
         turn=turn,
@@ -307,10 +340,31 @@ async def save_on_disk(
     )
     try:
         answer = await server.report_file(report)
-    except TurnOverError:
-        await asyncio.to_thread(files.remove, new.name, version)
+    except BaseException:
+        # The call is made again. A file that stayed would count as saved by then,
+        # and the server would never list it.
+        await _take_back(files, new.name, version)
         raise
     if isinstance(answer, NotAllowed):
         await asyncio.to_thread(files.remove, new.name, version)
         raise DiskError(answer.reason)
     return version
+
+
+async def _write_to_disk(files: FilesOnDisk, new: NewVersion) -> int:
+    saving = asyncio.ensure_future(
+        asyncio.to_thread(files.save, new.name, new.content, new.made_from)
+    )
+    try:
+        return await asyncio.shield(saving)
+    except asyncio.CancelledError:
+        # The thread goes on, and nobody would report what it saves.
+        with suppress(DiskError):
+            await _take_back(files, new.name, await saving)
+        raise
+
+
+async def _take_back(files: FilesOnDisk, name: str, version: int) -> None:
+    """Remove a version that was just saved. What kept it from the server counts."""
+    with suppress(DiskError):
+        await asyncio.to_thread(files.remove, name, version)

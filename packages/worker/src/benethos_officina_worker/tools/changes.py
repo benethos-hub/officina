@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pydantic_ai.exceptions import ToolFailed
 
+from benethos_officina_common.messaging.files import MAX_FILE
 from benethos_officina_worker.shared.below import open_to_read, root_of, write
 from benethos_officina_worker.shared.parts import TEMP, Place, is_of_git
 from benethos_officina_worker.tools.files import (
@@ -95,7 +96,14 @@ def write_text(directory: Path, path: str, text: str) -> str:
 
 def change_text(directory: Path, path: str, passage: str, new: str) -> str:
     """Replace the one place where a passage stands and say so."""
-    text = replace_passage(content_of(directory, path), path, passage, new)
+    content = content_of(directory, path, MAX_FILE + 1)
+    # The worker holds the whole file, and no limit of a container guards it.
+    if len(content) > MAX_FILE:
+        raise FileRefusedError(
+            f"{path} has more than {MAX_FILE // 1_000_000} megabytes. Change it with"
+            " a command."
+        )
+    text = replace_passage(content, path, passage, new)
     _write(directory, path, text)
     return f"{path} was changed."
 

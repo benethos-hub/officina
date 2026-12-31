@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import secrets
+import tracemalloc
 from base64 import b64encode, encodebytes, urlsafe_b64encode
+from typing import Any
 from urllib.parse import quote
 
 import pytest
 from pydantic import SecretStr
+from pydantic_ai import RunContext
+from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.toolsets import FunctionToolset
+from pydantic_ai.usage import RunUsage
 
 from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_worker.shared.signing_in import SignIn
+from benethos_officina_worker.tools.striking import Struck
+from benethos_officina_worker.tools.surroundings import Surroundings
 
 ADDRESS = "https://git.example.org/one/parking.git"
 # Made anew for each run of the tests. It holds signs that an address writes otherwise.
@@ -40,6 +49,7 @@ def _spaced(data: bytes) -> str:
     ],
 )
 def test_every_usual_form_is_struck(form: str) -> None:
+    assert SIGN_IN.holds(f"before {form} after".encode())
     before, after = SIGN_IN.strike(f"before {form} after").split("[credential]")
     assert before.startswith("before ")
     assert after.endswith(" after")
@@ -70,8 +80,45 @@ def test_a_piece_at_the_end_of_a_cut_text_is_struck(cut: int) -> None:
         assert SIGN_IN.strike(f"{form[-cut:]} b") == "[credential] b"
 
 
+def test_a_file_that_is_no_text_is_looked_at() -> None:
+    noise = bytes(range(256)) * 8_000
+    assert not SIGN_IN.holds(noise)
+    assert SIGN_IN.holds(noise + SECRET.encode() + noise)
+    assert not SIGN_IN.holds(b"")
+
+
+def test_a_large_file_takes_little_memory() -> None:
+    content = secrets.token_bytes(2_000_000)
+    tracemalloc.start()
+    try:
+        assert not SIGN_IN.holds(content)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 10_000_000
+
+
 def test_another_text_stays_as_it_is() -> None:
     text = f"  {ADDRESS}\n\tone:other {secrets.token_hex(40)}\n"
     assert SIGN_IN.strike(text) == text
     assert SIGN_IN.strike("") == ""
     assert SIGN_IN.strike(f"{SECRET} and {SECRET}") == "[credential] and [credential]"
+
+
+async def test_the_error_of_a_tool_is_struck() -> None:
+    def fails() -> str:
+        raise ToolFailed("It says token.")
+
+    no_tree: Any = None
+    around = Surroundings(
+        None, no_tree, strike=lambda text: text.replace("token", "***")
+    )
+    context = RunContext(deps=around, model=TestModel(), usage=RunUsage())
+    struck = Struck(FunctionToolset([fails]))
+    tools = await struck.get_tools(context)
+    with pytest.raises(ToolFailed) as failed:
+        await struck.call_tool("fails", {}, context, tools["fails"])
+    assert failed.value.message == "It says ***."
+    # The first error would show the credential in a trace.
+    assert failed.value.__cause__ is None
+    assert failed.value.__suppress_context__

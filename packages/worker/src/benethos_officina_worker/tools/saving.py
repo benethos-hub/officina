@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Final
@@ -177,9 +178,9 @@ def _saved(name: str, version: int) -> str:
 
 async def _save(context: Context, new: NewVersion) -> int:
     """Save the next version of a file and return its number, or raise as the files."""
-    strike = context.deps.strike
-    # One character for each byte, so that a file of any kind can be looked at.
-    if strike is not None and strike(seen := new.content.decode("latin-1")) != seen:
+    holds = context.deps.holds
+    # A large file takes a few seconds. The worker does other things meanwhile.
+    if holds is not None and await asyncio.to_thread(holds, new.content):
         raise ToolFailed(
             "The file holds the credential for the remote. It is not saved."
         )
