@@ -140,10 +140,11 @@ can set it, replace it and remove it. No request returns it, so the page only sa
 whether there is one.
 
 The card of the download hands the project out as one archive, with every version of its
-files, its settings, its memory and the histories of its threads and of its console. The
-repository comes along after a person had it packed. A worker does that, so the card says
-how far it is. It names the branch and the commit that the pack holds, what was left out and
-until when it is there.
+files, its settings, its memory and the histories of its threads and of its console. When the
+files lie on a disk of the workers, the archive has a list of them alone, and the card says
+so. The repository comes along after a person had it packed. A worker does that, so the card
+says how far it is. It names the branch and the commit that the pack holds, what was left out
+and until when it is there.
 A pack does not follow its branch. So the card says in words that it holds the branch as it
 was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all

@@ -189,12 +189,12 @@ async def test_an_archived_project_can_be_downloaded(
 
 
 async def test_what_cannot_be_downloaded(api: AsyncClient, projects: Projects) -> None:
-    on_disk = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
     for path in ("download", "results/download"):
         assert (await api.get(f"/api/projects/{uuid4()}/{path}")).status_code == 404
-        refused = await api.get(f"/api/projects/{on_disk.id}/{path}")
-        assert refused.status_code == 409
-        assert "on a disk of the workers" in refused.json()["detail"]
+    on_disk = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
+    refused = await api.get(f"/api/projects/{on_disk.id}/results/download")
+    assert refused.status_code == 409
+    assert "on a disk of the workers" in refused.json()["detail"]
 
 
 async def test_a_file_that_is_removed_meanwhile_is_still_packed(

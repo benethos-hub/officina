@@ -800,10 +800,13 @@ person asks for it. The server keeps both in PostgreSQL.
   - A file that is removed during a download is still in the archive. When one is deleted
     for good, the download breaks off. The archive then lacks its end with the list of its
     files.
-  - An archived project can be downloaded too. The answer is 409 when the files lie on a
-    disk.
+  - When the files of a project lie on a disk, the archive comes without them. `files.md`
+    lists what agents saved there, and `project.md` says that the files are missing and
+    where they are.
+  - An archived project can be downloaded too.
 - `GET /api/projects/{id}/results/download` hands out the results alone as a ZIP archive, in
   the folder `results`. It is packed while it is sent as well. Without results it is empty.
+  The answer is 409 when the files lie on a disk.
 - `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
   project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
   `ready` or `failed` with a `reason`. Without a pack the answer is `null`.

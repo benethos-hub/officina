@@ -12,10 +12,7 @@ from benethos_officina_common.forms_of_secrets import strike_secrets
 from benethos_officina_common.messaging.files import FileSide, parts_of
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.projects.files import FileRefusedError, Files
-from benethos_officina_server.domain.projects.files_in_archive import (
-    FILES_ON_DISK,
-    Placed,
-)
+from benethos_officina_server.domain.projects.files_in_archive import Placed
 from benethos_officina_server.domain.projects.packs import (
     RepositoryPacks,
     StoredPack,
@@ -29,6 +26,10 @@ from benethos_officina_server.shared.records import Project
 _Entries = AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]
 # What a person may do with an unpacked file: read and write it.
 _RIGHTS: Final = 0o644 << 16
+_ON_DISK: Final = (
+    "The files of this project lie on a disk of the workers. The server cannot put them"
+    " into an archive."
+)
 _NO_REPOSITORY: Final = (
     "The project has the repository `{name}`. It is not in this archive."
 )
@@ -78,7 +79,7 @@ async def files_to_pack(project: Project, files: Files) -> list[StoredFile]:
     Raise ``FileRefusedError`` when they lie on a disk, and ``UnknownProjectError``.
     """
     if project.files_at == FilePlace.DISK:
-        raise FileRefusedError(FILES_ON_DISK)
+        raise FileRefusedError(_ON_DISK)
     return await files.of_project(project.id)
 
 

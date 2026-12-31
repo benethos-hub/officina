@@ -27,8 +27,10 @@ from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_route
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
 
 _ARCHIVE: dict[int | str, dict[str, Any]] = UNKNOWN_PROJECT | {
-    200: {"content": BYTES_OF_ZIP},
-    409: {"description": "The files lie on a disk of the workers"},
+    200: {"content": BYTES_OF_ZIP}
+}
+_ON_DISK: dict[int | str, dict[str, Any]] = {
+    409: {"description": "The files lie on a disk of the workers"}
 }
 
 
@@ -55,15 +57,19 @@ def add_download_routes(
         It holds the newest version of each file, in the folders `attachments` and
         `results`, and the earlier ones in `older-versions`. A file that was removed is
         in `removed` as long as it can be brought back. `files.md` lists every version.
+        Files on a disk of the workers are listed there and are not in the archive.
+
         `project.md` holds the description, the links, the names of the folders and the
         instructions. `project.json` holds every setting, and no credential.
-        `changes.md` tells what persons did with the project itself. The
-        folder `repository` holds the files of the repository when a pack of it is
-        ready, and `project.md` says so. The folder `memory` holds each point of the
-        memory with everything that was done with it. The folders `threads`, `console`
-        and `upkeep` hold what happened there. Each run has its steps in words and a
-        file with every event. What has the form of a password, a token or a key is
-        struck in the histories and in what is said about the project.
+        `changes.md` tells what persons did with the project itself. The folder
+        `repository` holds the files of the repository when a pack of it is ready, and
+        `project.md` says so. The folder `memory` holds each point of the memory with
+        everything that was done with it.
+
+        The folders `threads`, `console` and `upkeep` hold what happened there. Each run
+        has its steps in words and a file with every event. What has the form of a
+        password, a token or a key is struck in the histories and in what is said about
+        the project.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
@@ -83,7 +89,7 @@ def add_download_routes(
     @app.get(
         "/api/projects/{project_id}/results/download",
         response_class=StreamingResponse,
-        responses=_ARCHIVE,
+        responses=_ARCHIVE | _ON_DISK,
     )
     async def download_results(project_id: UUID) -> StreamingResponse:
         """Hand out the results of a project as a ZIP archive.

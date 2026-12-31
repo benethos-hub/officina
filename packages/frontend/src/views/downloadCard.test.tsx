@@ -71,11 +71,15 @@ test("a project is taken along as one archive", async () => {
   expect(link.hasAttribute("download")).toBe(true);
 });
 
-test("a project whose files lie on a disk of the workers has no archive", async () => {
+test("the archive comes without the files that lie on a disk of the workers", async () => {
   giveProject({ files_at: "disk" });
   await open();
-  expect(card().getByText(/so it makes no archive\.$/)).toBeTruthy();
-  expect(card().queryByRole("link")).toBeNull();
+  const told = card().getByText(/^You get a ZIP archive without the files of the project\./);
+  expect(told.textContent).toMatch(/They lie on a disk of the workers, and the server does/);
+  expect(told.textContent).toMatch(/The archive lists what agents saved there\./);
+  expect(told.textContent).not.toMatch(/every version of the attachments/);
+  expect(told.textContent).toMatch(/and what happened in the threads and in the console\./);
+  expect(canDownload()).toBe(true);
 });
 
 test("a project without a repository says nothing about one", async () => {

@@ -11,7 +11,6 @@ from typing import Final
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, FilePlace
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.projects.files import FileRefusedError
 from benethos_officina_server.domain.projects.removed_files import (
     DAYS_KEPT,
     RemovedFile,
@@ -29,15 +28,21 @@ from benethos_officina_server.shared.records import Project
 # Files, each with its path in the archive.
 type Placed = Mapping[str, StoredFile]
 
-FILES_ON_DISK: Final = (
-    "The files of this project lie on a disk of the workers. The server cannot put them"
-    " into an archive."
-)
 _ABOUT: Final = (
     "The folders `attachments` and `results` hold the newest version of each file, and"
     " `older-versions` holds the earlier ones. The folder `removed` holds files that"
     " somebody removed and that can still be brought back. `files.md` lists every"
     " version, with who saved it and with its place in this archive."
+)
+_ABOUT_ON_DISK: Final = (
+    "The files of this project are not in this archive. They lie on a disk of the"
+    " workers, and the server does not have them. The name of their folder there ends"
+    " with `{id}`. `files.md` lists what agents saved, with who did it. What a person"
+    " put into that folder is not in the list, since the server does not see it."
+)
+_NOT_HERE: Final = (
+    "They lie on a disk of the workers and are not in this archive. This is the list of"
+    " those that agents saved."
 )
 _SIDES: Final = {FileSide.ATTACHMENTS: "Attachments", FileSide.RESULTS: "Results"}
 _REMOVED: Final = "Removed files"
@@ -71,10 +76,8 @@ class EveryFile:
     async def of_project(self, project: Project) -> FilesOfArchive:
         """Return every version of each file, also of those that were removed.
 
-        Raise ``FileRefusedError`` when they lie on a disk.
+        The server does not have those on a disk. They are listed and not placed.
         """
-        if project.files_at == FilePlace.DISK:
-            raise FileRefusedError(FILES_ON_DISK)
         kept_for = timedelta(days=DAYS_KEPT)
         async with self._database.transaction() as data:
             kept = await data.files.every_version(project.id)
@@ -83,12 +86,19 @@ class EveryFile:
                 for one in await data.removed_files.of_project(project.id, kept_for)
             ]
         every = [*_kept(kept), *_removed(removed)]
+        if project.files_at == FilePlace.DISK:
+            about, placed = _ABOUT_ON_DISK.format(id=project.id), {}
+        else:
+            about = _ABOUT
+            placed = {
+                path: one for file in every for path, one in file.versions.items()
+            }
 
         async def told() -> AsyncIterator[TextFile]:
-            yield TextFile("files.md", project.created_at, _listed(project.name, every))
+            text = _listed(project, every, placed)
+            yield TextFile("files.md", project.created_at, text)
 
-        placed = {path: file for one in every for path, file in one.versions.items()}
-        return FilesOfArchive(placed, PartOfArchive("Files", _ABOUT, told()))
+        return FilesOfArchive(placed, PartOfArchive("Files", about, told()))
 
 
 def _kept(every: Sequence[StoredFile]) -> Iterator[_File]:
@@ -117,20 +127,26 @@ def _below(folder: str, versions: Sequence[StoredFile]) -> Placed:
     }
 
 
-def _listed(project: str, every: Sequence[_File]) -> str:
-    parts = [f"# The files of {project}"]
+def _listed(project: Project, every: Sequence[_File], placed: Placed) -> str:
+    on_disk = project.files_at == FilePlace.DISK
+    parts = [f"# The files of {project.name}"]
+    if on_disk:
+        parts.append(_NOT_HERE)
     for heading in (*_SIDES.values(), _REMOVED):
-        some = [_lines(one) for one in every if one.heading == heading]
+        some = [_lines(one, placed) for one in every if one.heading == heading]
         if some:
             parts += [f"## {heading}", "\n".join(some)]
     if not every:
-        parts.append("It has none.")
+        parts.append("No agent saved one." if on_disk else "It has none.")
     return "\n\n".join(parts) + "\n"
 
 
-def _lines(file: _File) -> str:
-    versions = [f"  - {_version(one)}: `{path}`" for path, one in file.versions.items()]
-    return "\n".join([f"- `{file.name}`{file.about}", *versions])
+def _lines(file: _File, placed: Placed) -> str:
+    lines = [f"- `{file.name}`{file.about}"]
+    for path, one in file.versions.items():
+        place = f": `{path}`" if path in placed else ""
+        lines.append(f"  - {_version(one)}{place}")
+    return "\n".join(lines)
 
 
 def _version(file: StoredFile) -> str:
