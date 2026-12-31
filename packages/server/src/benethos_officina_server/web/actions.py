@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.api import (
     Answer,
@@ -16,8 +16,6 @@ from benethos_officina_common.api import (
     Verdict,
 )
 from benethos_officina_common.messaging.tree import Answer as AnswerToAgent
-from benethos_officina_server.domain.copies import NoWorkplaceAboveError
-from benethos_officina_server.domain.runs.first_agents import UnknownTypeError
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.domain.runs.runs import NotWaitingError, Runs
 from benethos_officina_server.domain.tree.messages import (
@@ -29,8 +27,7 @@ from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Ve
 from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
-from benethos_officina_server.web.refusals import refuse_files
+from benethos_officina_server.web.refusals import refuse_waiting_files
 
 
 def add_action_routes(
@@ -44,9 +41,7 @@ def add_action_routes(
     """Add the requests that change something."""
 
     @app.post(
-        "/api/runs/{run_id}/stop",
-        dependencies=[Depends(refuse_other_sites)],
-        responses={404: {"description": "Unknown run"}},
+        "/api/runs/{run_id}/stop", responses={404: {"description": "Unknown run"}}
     )
     async def stop_run(run_id: UUID, by: By) -> Run:
         """Stop a run. One that has ended stays as it is."""
@@ -58,7 +53,6 @@ def add_action_routes(
 
     @app.post(
         "/api/runs/{run_id}/take-out",
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown run"},
             409: {"description": "The run does not wait"},
@@ -78,24 +72,10 @@ def add_action_routes(
     _add_routes_to_histories(app, wishes)
 
 
-@contextmanager
-def refuse_unknown_type() -> Iterator[None]:
-    """Refuse a run whose first agent cannot have the type that was named."""
-    try:
-        yield
-    except UnknownTypeError:
-        raise HTTPException(422, "There is no such agent type.") from None
-    except NoWorkplaceAboveError:
-        raise HTTPException(
-            422, "An agent of this type works in the workplace of its parent."
-        ) from None
-
-
 def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) -> None:
     @app.post(
         "/api/agents/{agent_id}/answer",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No question waits, or a file cannot go along"},
@@ -104,7 +84,7 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     async def answer_agent(agent_id: UUID, answer: Answer, by: By) -> None:
         to_agent = AnswerToAgent(to=agent_id, text=answer.answer)
         try:
-            with refuse_files():
+            with refuse_waiting_files():
                 await messages.send_as_person(to_agent, answer.attachments, by=by)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
@@ -116,7 +96,6 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     @app.post(
         "/api/agents/{agent_id}/messages",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {
@@ -127,7 +106,7 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     async def write_to_agent(agent_id: UUID, message: NewMessage, by: By) -> None:
         """Give an agent a message. It takes it before its next request."""
         try:
-            with refuse_files():
+            with refuse_waiting_files():
                 await messages.write(agent_id, message.text, message.attachments, by=by)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
@@ -137,7 +116,6 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     @app.post(
         "/api/agents/{agent_id}/verdict",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No such command waits for a person"},
@@ -165,7 +143,6 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
     @app.post(
         "/api/agents/{agent_id}/compaction",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "There is nothing to compact"},
@@ -182,7 +159,6 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
     @app.delete(
         "/api/agents/{agent_id}/compaction",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No wish waits, or the agent has begun with it"},

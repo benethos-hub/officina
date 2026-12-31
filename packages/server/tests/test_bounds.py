@@ -21,6 +21,8 @@ TOO_LARGE = MAX_NUMBER + 1
         # The bounds are those that a browser holds and that a time can be moved in.
         ("/api/sign-ins", {"after": TOO_LARGE}),
         ("/api/sign-ins", {"after": 0}),
+        ("/api/projects/{project}/points", {"after": TOO_LARGE}),
+        (f"/api/points/{TOO_LARGE}", {}),
         ("/api/chats", {"day_began": "9999-12-31T23:59:59Z"}),
     ],
 )

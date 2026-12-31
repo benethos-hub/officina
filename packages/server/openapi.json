@@ -4927,7 +4927,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -4995,7 +4995,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 0,
               "default": 0,
               "title": "After"
@@ -5073,7 +5073,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 0,
               "default": 0,
               "title": "After"
@@ -5153,7 +5153,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 9223372036854775807,
+                  "maximum": 9007199254740991,
                   "minimum": 1
                 },
                 {
@@ -5390,7 +5390,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -5433,7 +5433,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -5543,7 +5543,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -5601,7 +5601,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -5659,7 +5659,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }
@@ -5717,7 +5717,7 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 9223372036854775807,
+              "maximum": 9007199254740991,
               "minimum": 1,
               "title": "Number"
             }

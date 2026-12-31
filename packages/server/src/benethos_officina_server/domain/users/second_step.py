@@ -6,13 +6,13 @@ session. A restart forgets them, and the person begins again.
 
 from __future__ import annotations
 
-import hashlib
 import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
+from benethos_officina_server.domain.users.secrets_kept import hash_of_secret
 from benethos_officina_server.shared.users import User
 
 _WITHIN = 5 * 60.0
@@ -55,12 +55,12 @@ class SecondSteps:
         for old in own[: max(0, len(own) - _MOST_OF_A_USER + 1)]:
             del self._waiting[old]
         secret = secrets.token_urlsafe(_SECRET_SIZE)
-        self._waiting[_hash(secret)] = Waiting(user, stored, now + _WITHIN)
+        self._waiting[hash_of_secret(secret)] = Waiting(user, stored, now + _WITHIN)
         return secret
 
     def find(self, secret: str) -> Waiting | None:
         """Return a sign-in that waits and has a try left."""
-        found = self._waiting.get(_hash(secret))
+        found = self._waiting.get(hash_of_secret(secret))
         if found is None or found.until <= self._clock() or found.tries >= _MOST_TRIES:
             return None
         return found
@@ -81,8 +81,4 @@ class SecondSteps:
         waiting.tries -= 1
 
     def end(self, secret: str) -> None:
-        self._waiting.pop(_hash(secret), None)
-
-
-def _hash(secret: str) -> bytes:
-    return hashlib.sha256(secret.encode()).digest()
+        self._waiting.pop(hash_of_secret(secret), None)

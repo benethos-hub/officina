@@ -27,8 +27,7 @@ from benethos_officina_server.domain.runs.joining import (
     enter_joining,
     why_not,
 )
-from benethos_officina_server.domain.runs.line import ENDS, Effect
-from benethos_officina_server.domain.runs.live import Change
+from benethos_officina_server.domain.runs.line import ENDS, Effect, thread_changed
 from benethos_officina_server.domain.runs.notices import tell_of_result
 from benethos_officina_server.domain.runs.requesting import (
     WHY_NO_REQUEST,
@@ -105,7 +104,7 @@ async def _settle_with_remote(
     effect = Effect()
     for thread in waiting:
         await data.threads.end_result(thread.id, ResultState.NOT_ASKED)
-        effect = effect.with_other(_changed(thread))
+        effect = effect.with_other(thread_changed(thread))
     return effect
 
 
@@ -136,7 +135,7 @@ async def _hand_out_next(
         found = await next_of(data, line)
         if found is None:
             await data.threads.end_result(thread.id, ResultState.NOTHING)
-            effect = effect.with_other(_changed(thread))
+            effect = effect.with_other(thread_changed(thread))
         elif joins and found.run.purpose is None:
             # The agent said that it was done and left no commit.
             missing = ResultReason.WORK_MISSING
@@ -168,11 +167,6 @@ def _is(thread: Thread, state: ResultState) -> bool:
     return thread.result is not None and thread.result.state == state
 
 
-def _changed(thread: Thread) -> Effect:
-    change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
-    return Effect(changes=(change,))
-
-
 async def take_in(
     data: Transaction, catalog: Catalog, thread: Thread, run: Run, answer: BroughtIn
 ) -> Effect:
@@ -193,7 +187,7 @@ async def take_in(
             await data.threads.end_result(thread.id, ResultState(state), answer.branch)
             effect = Effect()
     rest = await hand_out(data, catalog, thread.project_id)
-    return effect.with_other(_changed(thread)).with_other(rest)
+    return effect.with_other(thread_changed(thread)).with_other(rest)
 
 
 async def _join(
@@ -266,7 +260,7 @@ async def after_run_for_result(data: Transaction, catalog: Catalog, run: Run) ->
         return await after_request(data, catalog, thread, run)
     if not _is(thread, ResultState.JOINING):
         return Effect()
-    effect = _changed(thread)
+    effect = thread_changed(thread)
     if found := await why_not(data, run):
         line = await data.runs.of_thread(thread.id)
         reason, said = found
@@ -294,4 +288,4 @@ async def _stay_out(
     await data.threads.reopen(thread.id)
     why = f"{_WHY_OUT[reason]}\n{said}".strip()
     begun = await tell_of_result(data, catalog, thread, line[-1], why)
-    return Effect(others=begun).with_other(_changed(thread))
+    return Effect(others=begun).with_other(thread_changed(thread))

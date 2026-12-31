@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from benethos_officina_common.api import FileTaken
@@ -25,9 +25,7 @@ from benethos_officina_server.web.files import (
     body_of,
     handed_out,
 )
-from benethos_officina_server.web.origin import refuse_other_sites
 
-_CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown file"}}
 
 
@@ -38,7 +36,6 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
         "/api/files/{name}",
         max_body_size=COUNTED_BY_BODY_OF,
         status_code=201,
-        dependencies=_CHANGES,
         responses={
             409: {"description": "Too many files wait"},
             413: {"description": "The file is too large"},
@@ -52,12 +49,7 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
             file = await waiting.take(name, content, by=by)
         return FileTaken(id=file.id, name=name, kind=kind_of(name), size=file.size)
 
-    @app.delete(
-        "/api/files/{file_id}",
-        status_code=204,
-        dependencies=_CHANGES,
-        responses=_UNKNOWN,
-    )
+    @app.delete("/api/files/{file_id}", status_code=204, responses=_UNKNOWN)
     async def drop_file(file_id: UUID, by: By) -> None:
         """Remove a file that waits for its text. One that went along stays."""
         with _said_to_a_person():

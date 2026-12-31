@@ -40,8 +40,11 @@ from benethos_officina_server.domain.catalog import REQUEST_WORKFLOW, Catalog
 from benethos_officina_server.domain.copies import fitted, lasting_name
 from benethos_officina_server.domain.runs.first_agents import add_run, first_agent
 from benethos_officina_server.domain.runs.joining import MAX_SAID
-from benethos_officina_server.domain.runs.line import Effect, begin_waiting
-from benethos_officina_server.domain.runs.live import Change
+from benethos_officina_server.domain.runs.line import (
+    Effect,
+    begin_waiting,
+    thread_changed,
+)
 from benethos_officina_server.domain.runs.notices import last_words, tell_of_result
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
@@ -105,7 +108,7 @@ async def hand_out_requests(
         work = work_of(line)
         if work is None or work.commit is None:
             await data.threads.end_result(thread.id, ResultState.NOTHING)
-            effect = effect.with_other(_changed(thread))
+            effect = effect.with_other(thread_changed(thread))
             continue
         await data.threads.set_result_commit(thread.id, work.commit)
         why = await _why_not_begun(data, project, git_server, thread, line)
@@ -116,7 +119,7 @@ async def hand_out_requests(
             await data.threads.end_result(thread.id, ResultState.REQUESTING)
             request = _request_for(project, git_server, thread, line, work.commit)
             effect = effect.with_other(await _enter(data, crew, thread, line, request))
-        effect = effect.with_other(_changed(thread))
+        effect = effect.with_other(thread_changed(thread))
     return effect
 
 
@@ -193,11 +196,11 @@ async def after_request(
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
         await data.threads.end_result(thread.id, state, request_to_merge=made)
-        return _changed(thread)
+        return thread_changed(thread)
     said = shortened(await last_words(data, run.id), MAX_SAID)
     before = made if why == ResultReason.MADE_BEFORE else None
     effect = await _fail(data, catalog, thread, run, why, said, before)
-    return effect.with_other(_changed(thread))
+    return effect.with_other(thread_changed(thread))
 
 
 def _named_in(outcome: Outcome | None) -> MadeRequest | None:
@@ -390,8 +393,3 @@ async def _enter(
     await data.runs.set_start(run_id, None, request.commit, None)
     begun = await begin_waiting(data, thread.project_id, before_others=thread.id)
     return Effect(others=begun if run_id in begun else (*begun, run_id))
-
-
-def _changed(thread: Thread) -> Effect:
-    change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
-    return Effect(changes=(change,))

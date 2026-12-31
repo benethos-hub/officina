@@ -125,8 +125,7 @@ async def _whole(data: Transaction, pinned: Collection[Point], size: int) -> lis
     The server checks their limit when an entry is pinned. What it writes with an entry
     can be longer later. So the limit is held here once more.
     """
-    ids = {one.found_by for one in pinned if one.found_by is not None}
-    origins = await data.points.origins(ids)
+    origins = await data.points.origins_of(pinned)
     lines = []
     for one in pinned:
         origin = origin_in(origins, one)

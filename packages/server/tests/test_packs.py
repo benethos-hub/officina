@@ -622,7 +622,7 @@ async def test_a_pack_waits_until_the_queue_takes_it(
 
     queue, stop = Queue(), asyncio.Event()
     packs = RepositoryPacks(database, live, queue)
-    await packs.ask(project.id)
+    await packs.ask(project.id, by=uuid4())
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
         group.create_task(packs.run(stop, interval=0.01))
         while queue.asked < 2:

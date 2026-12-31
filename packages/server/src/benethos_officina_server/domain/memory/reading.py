@@ -140,8 +140,7 @@ async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
     if point.is_note:
         changes = await data.points.changes_of(point.id)
         return whole_note(Note(point, tuple(changes)))
-    found_by = [] if point.found_by is None else [point.found_by]
-    origins = await data.points.origins(found_by)
+    origins = await data.points.origins_of([point])
     is_offer = point.state == PointState.OFFERED
     corrected = await entries_corrected(data, point) if is_offer else []
     text = whole_point(point, reach, origin_in(origins, point), corrected)
@@ -150,9 +149,21 @@ async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
 
 async def _origins(data: Transaction, points: Sequence[Point]) -> dict[UUID, Origin]:
     """Return where the entries of a project come from."""
-    of_project = [one for one in points if one.level == PointLevel.PROJECT]
-    ids = {one.found_by for one in of_project if one.found_by is not None}
-    return await data.points.origins(ids)
+    return await data.points.origins_of(
+        [one for one in points if one.level == PointLevel.PROJECT]
+    )
+
+
+async def found_in_thread(
+    data: Transaction, points: Sequence[Point], thread_id: UUID
+) -> list[Point]:
+    """Return the points that an agent of a thread found."""
+    origins = await data.points.origins_of(points)
+    return [
+        one
+        for one in points
+        if one.found_by in origins and origins[one.found_by].thread_id == thread_id
+    ]
 
 
 def is_open_offer(point: Point) -> bool:

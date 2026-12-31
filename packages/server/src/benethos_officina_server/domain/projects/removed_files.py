@@ -90,7 +90,7 @@ class RemovedFiles:
         removal: UUID,
         name: str | None = None,
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> StoredFile:
         """Bring a file back with all its versions, and return the newest one.
 
@@ -123,9 +123,7 @@ class RemovedFiles:
         self._live.put(Change("project", project_id=project_id))
         return back
 
-    async def delete(
-        self, project_id: UUID, removal: UUID, *, by: UUID | None = None
-    ) -> None:
+    async def delete(self, project_id: UUID, removal: UUID, *, by: UUID) -> None:
         """Delete a removed file for good, or raise as ``bring_back``.
 
         ``by`` is the user who does it.

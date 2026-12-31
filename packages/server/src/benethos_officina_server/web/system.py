@@ -22,7 +22,6 @@ from benethos_officina_server.web.asking import (
     By,
     refuse_other_users,
 )
-from benethos_officina_server.web.origin import refuse_other_sites
 
 
 def add_system_routes(app: FastAPI, known: system.System) -> None:
@@ -74,7 +73,7 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
 
     @app.put(
         "/api/settings",
-        dependencies=[Depends(refuse_other_sites), Depends(refuse_other_users)],
+        dependencies=[Depends(refuse_other_users)],
         responses=NOT_AN_ADMINISTRATOR,
     )
     async def set_settings(settings: SettingsForAll, by: By) -> KeptSettings:

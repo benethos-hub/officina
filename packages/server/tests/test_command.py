@@ -65,10 +65,14 @@ def variables(
 
 
 @pytest.fixture
-def headers(variables: dict[str, str], let_in: Any) -> dict[str, str]:
+def signed_in(variables: dict[str, str], database: Database, let_in: Any) -> Any:
     """Let a user in at the server that is started."""
-    asks = let_in(variables["DATABASE_URL"], int(variables["PORT"]))
-    headers: dict[str, str] = asks.headers
+    return let_in(variables["DATABASE_URL"], int(variables["PORT"]))
+
+
+@pytest.fixture
+def headers(signed_in: Any) -> dict[str, str]:
+    headers: dict[str, str] = signed_in.headers
     return headers
 
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
 import secrets
 from dataclasses import dataclass
@@ -24,6 +23,7 @@ from benethos_officina_server.domain.users.proofs import (
 )
 from benethos_officina_server.domain.users.record import note, note_refused
 from benethos_officina_server.domain.users.second_step import SecondSteps, StepOverError
+from benethos_officina_server.domain.users.secrets_kept import hash_of_secret
 from benethos_officina_server.domain.users.signed_in import (
     FirstStep,
     NewSession,
@@ -223,7 +223,7 @@ class Sessions:
             await data.sessions.end(old.id)
         secret = secrets.token_urlsafe(_SECRET_SIZE)
         session = Session(uuid4(), user.id, browser[:_LONGEST_BROWSER], now, now)
-        await data.sessions.add(session, _hash(secret))
+        await data.sessions.add(session, hash_of_secret(secret))
         return NewSession(secret, SignedIn(session.id, user, password_due))
 
     async def find(self, secret: str, *, used: bool) -> SignedIn | None:
@@ -233,7 +233,7 @@ class Sessions:
         """
         now = datetime.now(UTC)
         async with self._database.transaction() as data:
-            session = await data.sessions.with_secret(_hash(secret))
+            session = await data.sessions.with_secret(hash_of_secret(secret))
             if session is None or self._has_ended(session, now):
                 return None
             user = await data.users.one(session.user_id)
@@ -260,7 +260,7 @@ class Sessions:
         """Sign out. A session that does not count any more is no error."""
         self._steps.end(secret)
         async with self._database.transaction() as data:
-            session = await data.sessions.with_secret(_hash(secret))
+            session = await data.sessions.with_secret(hash_of_secret(secret))
             if session is not None:
                 await data.sessions.end(session.id)
 
@@ -340,8 +340,3 @@ async def _who_may_come_in(data: Transaction, key: str, stored: str) -> User:
     ):
         raise SignInRefusedError
     return user
-
-
-def _hash(secret: str) -> bytes:
-    # The secret is random and long. It needs no slow hash.
-    return hashlib.sha256(secret.encode()).digest()

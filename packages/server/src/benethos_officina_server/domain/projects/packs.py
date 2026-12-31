@@ -96,7 +96,7 @@ class RepositoryPacks:
         self._queue = queue
         self._new = asyncio.Event()
 
-    async def ask(self, project_id: UUID, *, by: UUID | None = None) -> StoredPack:
+    async def ask(self, project_id: UUID, *, by: UUID) -> StoredPack:
         """Ask for a pack, and return the one that waits or is made already.
 
         It takes the place of one that ended. Raise ``UnknownProjectError``, or
@@ -357,7 +357,7 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
                 " agent that works with the repository does so."
             )
         case "too_large":
-            return _too_large(told.size)
+            return _too_large(None)
         case "broken":
             return "The repository could not be packed. The log of the worker says why."
 

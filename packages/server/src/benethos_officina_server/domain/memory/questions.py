@@ -55,8 +55,7 @@ class PointQuestions:
         """Return all questions or those of a project, the oldest first."""
         async with self._database.transaction() as data:
             points = await data.points.for_person(project_id)
-            ids = {one.found_by for one in points if one.found_by is not None}
-            origins = await data.points.origins(ids)
+            origins = await data.points.origins_of(points)
             together: dict[tuple[object, ...], list[Point]] = {}
             for one in points:
                 origin = None if one.found_by is None else origins.get(one.found_by)

@@ -166,7 +166,7 @@ async def test_a_reader_waits_for_no_writer(project: Any, database: Database) ->
         await writer.points.lock(below)
         # Without the limit a lock of the reader would never end.
         async with asyncio.timeout(10):
-            story = await PointStories(database).one(new)
+            story = await PointStories(database).one(new, by=uuid4())
             questions = await PointQuestions(database).every()
     assert (story.story.point.id, len(questions)) == (new, 1)
 

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, cast
+from typing import cast
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.projects import (
     NewProject,
@@ -25,14 +25,13 @@ from benethos_officina_server.domain.projects.projects import (
     RemoteRefusedError,
     UnknownProjectError,
 )
-from benethos_officina_server.web.actions import refuse_unknown_type
 from benethos_officina_server.web.answers import project_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
-
-UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
-    404: {"description": "Unknown project"}
-}
+from benethos_officina_server.web.refusals import (
+    UNKNOWN_PROJECT,
+    refuse_unknown_type,
+    unknown_project,
+)
 
 
 def add_project_routes(app: FastAPI, projects: Projects) -> None:
@@ -46,7 +45,6 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     @app.post(
         "/api/projects",
         status_code=201,
-        dependencies=[Depends(refuse_other_sites)],
         responses={409: {"description": "The name is taken"}},
     )
     async def enter_project(new: NewProject, by: By) -> Project:
@@ -65,7 +63,6 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
 
     @app.patch(
         "/api/projects/{project_id}",
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT
         | {409: {"description": "It has files already, or more entries are pinned"}},
     )
@@ -96,7 +93,6 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
 
     @app.post(
         "/api/projects/{project_id}/archive",
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT | {409: {"description": "Something is still open"}},
     )
     async def archive_project(project_id: UUID, by: By) -> Project:
@@ -113,7 +109,6 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
 
     @app.post(
         "/api/projects/{project_id}/take-back",
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT | {409: {"description": "The name is taken"}},
     )
     async def take_project_back(
@@ -138,7 +133,3 @@ def _refuse_remote() -> Iterator[None]:
         yield
     except RemoteRefusedError as error:
         raise HTTPException(422, str(error)) from None
-
-
-def unknown_project() -> HTTPException:
-    return HTTPException(404, "There is no project with this id.")

@@ -54,6 +54,12 @@ class Effect:
         )
 
 
+def thread_changed(thread: Thread) -> Effect:
+    """Return the effect of a thread that a list shows in another way now."""
+    change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
+    return Effect(changes=(change,))
+
+
 async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID, ...]:
     """Let the line go on after a run, or hold it.
 

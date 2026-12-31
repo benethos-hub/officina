@@ -17,6 +17,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.points.pins import characters_over
 from benethos_officina_server.shared.memory import NewChange, Point
+from benethos_officina_server.shared.records import Agent
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -49,6 +50,16 @@ class Decision:
             reason=self.reason,
             before=before or {},
         )
+
+
+def by_coordinator(agent: Agent, reason: str = "") -> Decision:
+    """Return what the coordinator of a project decides in a run of its console."""
+    return Decision(
+        by=PointAuthor.COORDINATOR,
+        agent_id=agent.id,
+        run_id=agent.run_id,
+        reason=reason,
+    )
 
 
 def first_outcome(kind: PointKind) -> FindingOutcome | None:

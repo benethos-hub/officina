@@ -30,6 +30,7 @@ from benethos_officina_server.shared.records import (
     ThreadCounts,
     WantedThreads,
 )
+from benethos_officina_server.shared.run_states import AT_WORK
 
 
 class ThreadListTable:
@@ -113,9 +114,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
             runs.c.thread_id,
             func.count().label("runs"),
             func.count().filter(runs.c.state == RunState.WAITING).label("in_line"),
-            func.count()
-            .filter(runs.c.state.in_((RunState.OPENED, RunState.RUNNING)))
-            .label("at_work"),
+            func.count().filter(runs.c.state.in_(AT_WORK)).label("at_work"),
         )
         .group_by(runs.c.thread_id)
         .subquery()

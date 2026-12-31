@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from benethos_officina_common.messaging.files import kind_of
@@ -39,8 +39,7 @@ from benethos_officina_server.domain.projects.repository_files import (
 )
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import BYTES, handed_out
-from benethos_officina_server.web.origin import refuse_other_sites
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_project
 
 # Linux takes no longer path, counted in bytes.
 _LONGEST_PATH = 4096
@@ -57,7 +56,6 @@ def add_pack_routes(app: FastAPI, projects: Projects, packs: RepositoryPacks) ->
     @app.post(
         "/api/projects/{project_id}/repository-pack",
         status_code=202,
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT
         | {409: {"description": "There is no repository that can be packed"}},
     )

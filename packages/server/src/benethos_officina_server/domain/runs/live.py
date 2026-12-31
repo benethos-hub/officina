@@ -137,7 +137,7 @@ class Live:
                 await news.wait()
 
     @contextmanager
-    def changes(self, by: UUID | None = None) -> Iterator[Changes]:
+    def changes(self, *, by: UUID) -> Iterator[Changes]:
         """Collect what changes from now on in the lists that a user sees."""
         changes = Changes(self._reader, by)
         for sign, private_to in self._shown():
@@ -170,7 +170,7 @@ class Changes:
     change for this listener.
     """
 
-    def __init__(self, reader: Reader, by: UUID | None = None) -> None:
+    def __init__(self, reader: Reader, by: UUID) -> None:
         self._reader = reader
         self._by = by
         self._changes: dict[Change, None] = {}

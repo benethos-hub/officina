@@ -7,6 +7,7 @@ run also says what became of a finding that an earlier run left to the thread.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.memory import (
@@ -34,7 +35,7 @@ from benethos_officina_server.domain.memory.reach import reach_of
 from benethos_officina_server.domain.points.decisions import Decision, set_fields
 from benethos_officina_server.domain.points.handing_on import goes_up, withdraw
 from benethos_officina_server.domain.runs.states import is_at_end
-from benethos_officina_server.shared.memory import NewPoint, Point
+from benethos_officina_server.shared.memory import Point
 from benethos_officina_server.shared.records import Agent
 
 
@@ -192,43 +193,39 @@ async def _add(
     refuse_long_text(point.kind, text)
     line = point.line if asked.line is None else asked.line
     refuse_secrets([text, line, asked.reason])
-    replaced = set[int]()
+    replaced = dict[int, Point]()
     if asked.replaces is not None:
-        replaced.add((await own_point(data, agent.id, asked.replaces)).id)
+        replaced[asked.replaces] = await own_point(data, agent.id, asked.replaces)
     corrected = None
     if point.corrects is not None:
         corrected = await data.points.lock(point.corrects)
     gets_there = corrected is not None and corrected.agent_id == agent.id
     if corrected is not None and gets_there and corrected.state == PointState.IN_USE:
-        replaced.add(corrected.id)
+        replaced[corrected.id] = corrected
     number = await data.points.add(
-        NewPoint(
-            level=PointLevel.AGENT,
-            project_id=point.project_id,
+        point.raised(
+            PointLevel.AGENT,
+            point.project_id,
             thread_id=point.thread_id,
             agent_id=agent.id,
             turn=agent.turn,
-            kind=point.kind,
             text=text,
             line=line,
-            reason=point.reason,
-            evidence=point.evidence,
-            outcome=point.outcome,
-            outcome_reason=point.outcome_reason,
-            found_by=point.found_by,
-            made_from=point.id,
             # What it corrects at a level further up it still corrects there.
             corrects=None if gets_there else point.corrects,
         )
     )
-    decision = uuid4()
+    decision = Decision(
+        by=PointAuthor.AGENT,
+        agent_id=agent.id,
+        run_id=agent.run_id,
+        reason=asked.reason,
+    )
     for one in (point.id, number):
-        taken = change_by(agent, one, PointChange.TAKEN_IN, asked.reason, {}, decision)
-        await data.points.note(taken)
-    for old in sorted(replaced):
-        before = {"state": PointState.IN_USE, "replaced_by": None}
-        gone = change_by(agent, old, PointChange.REPLACED, "", before, decision)
-        await data.points.change(
-            gone, {"state": PointState.OUT_OF_DATE, "replaced_by": number}
-        )
+        await data.points.note(decision.step(one, PointChange.TAKEN_IN))
+    # The reason is that of the new entry. The old one gets none.
+    without = replace(decision, reason="")
+    new = {"state": PointState.OUT_OF_DATE, "replaced_by": number}
+    for _, old in sorted(replaced.items()):
+        await set_fields(data, without, old, PointChange.REPLACED, **new)
     return number

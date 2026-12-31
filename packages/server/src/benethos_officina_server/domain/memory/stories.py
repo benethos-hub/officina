@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
 from uuid import UUID
 
+from benethos_officina_common.points import DoneAbove, WorkMissing
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.memory.by_subject import (
@@ -28,12 +28,11 @@ from benethos_officina_server.domain.points.places import entries_that_go
 from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import is_at_end
-from benethos_officina_server.shared.memory import Change, Origin, Point, WorkMissing
+from benethos_officina_server.shared.memory import Change, Origin, Point
 from benethos_officina_server.shared.records import Agent
 
 __all__ = [
     "Change",
-    "DoneAbove",
     "Origin",
     "PointStories",
     "Story",
@@ -42,8 +41,6 @@ __all__ = [
     "UnknownRunError",
     "WantedPoints",
 ]
-
-DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
 
 
 class UnknownPointError(Exception):
@@ -100,7 +97,7 @@ class PointStories:
         *,
         after: int = 0,
         most: int | None = None,
-        by: UUID | None = None,
+        by: UUID,
     ) -> list[Story]:
         """Return the points of all agents of a run in the order in which they came.
 
@@ -168,7 +165,7 @@ class PointStories:
             stories=tuple(stories), chosen=chosen, pinned_characters=pinned
         )
 
-    async def one(self, number: int, *, by: UUID | None = None) -> WholeStory:
+    async def one(self, number: int, *, by: UUID) -> WholeStory:
         """Return a point with its originals. Raise ``UnknownPointError``.
 
         One of a chat that ``by`` does not see is unknown.

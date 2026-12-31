@@ -31,9 +31,7 @@ class ConsoleByPerson:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def fold(
-        self, project_id: UUID, keep: str | None, *, by: UUID | None = None
-    ) -> UUID:
+    async def fold(self, project_id: UUID, keep: str | None, *, by: UUID) -> UUID:
         """Have the conversation of a console summed up. Return the run that does it.
 
         ``by`` is the user who asks. Raise
