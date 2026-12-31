@@ -37,3 +37,19 @@ class StoredFile(NewFile):
     place: int | None
     # Whether that is the console of the project.
     by_coordinator: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemovedFile:
+    """A file that was removed with all its versions and is kept for some time."""
+
+    # That of the removal. A file that is removed again gets another one.
+    id: UUID
+    name: str
+    belongs_to: FileSide
+    # In bytes, of its newest version.
+    size: int
+    versions: int
+    removed_at: datetime
+    # Whether a file of the project has its name by now.
+    name_taken: bool

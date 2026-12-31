@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 
 from benethos_officina_client.chats import ChatRequests
 from benethos_officina_client.connection import body_of, sent
+from benethos_officina_client.files import FileRequests
 from benethos_officina_client.memory import MemoryRequests
 from benethos_officina_client.sign_in import SignInRequests
 from benethos_officina_common.api import (
@@ -30,31 +31,27 @@ from benethos_officina_common.api import (
     WaitingForPerson,
 )
 from benethos_officina_common.lists import (
-    FilePage,
     Found,
     HeldLine,
     Opener,
     ProjectList,
     ThreadPage,
 )
-from benethos_officina_common.messaging.files import FileGroup, FileSide
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.projects import (
     NewCredential,
     NewProject,
     Project,
     ProjectChange,
-    ProjectFile,
     ProjectFolder,
     ProjectReturn,
 )
 from benethos_officina_common.skills import SkillList
-from benethos_officina_common.states import FileOrder, ProjectFilter, ThreadFilter
+from benethos_officina_common.states import ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
 from benethos_officina_common.system import Configuration, ServerState, SettingsForAll
 
 _PROJECTS = TypeAdapter(list[Project])
-_FILES = TypeAdapter(list[ProjectFile])
 _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
 _RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
@@ -64,7 +61,7 @@ _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
 
-class Client(ChatRequests, MemoryRequests, SignInRequests):
+class Client(ChatRequests, FileRequests, MemoryRequests, SignInRequests):
     """Asks the server. It has a method for each request of the API.
 
     Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.
@@ -169,93 +166,6 @@ class Client(ChatRequests, MemoryRequests, SignInRequests):
     async def remove_credential(self, project_id: UUID) -> Project:
         path = f"/api/projects/{project_id}/credential"
         return Project.model_validate_json(await self._ask("DELETE", path))
-
-    async def files(self, project_id: UUID) -> list[ProjectFile]:
-        """Return the newest version of each file, in the order of their names."""
-        path = f"/api/projects/{project_id}/files"
-        return _FILES.validate_json(await self._ask("GET", path))
-
-    async def attachments(
-        self,
-        project_id: UUID,
-        *,
-        text: str = "",
-        group: FileGroup | None = None,
-        order: FileOrder = FileOrder.NEWEST,
-        skip: int = 0,
-        most: int = 20,
-    ) -> FilePage:
-        """Return attachments of a project, each one in its newest version.
-
-        Each word of ``text`` stands in the name. ``skip`` files are passed over.
-        """
-        path = f"/api/projects/{project_id}/attachments"
-        return await self._page_of_files(path, text, group, order, skip, most)
-
-    async def results(
-        self,
-        project_id: UUID,
-        *,
-        text: str = "",
-        group: FileGroup | None = None,
-        order: FileOrder = FileOrder.NEWEST,
-        skip: int = 0,
-        most: int = 20,
-    ) -> FilePage:
-        """Return results of a project, each one in its newest version.
-
-        Each word of ``text`` stands in the name, or in the title of the thread that
-        saved this version. ``skip`` files are passed over.
-        """
-        path = f"/api/projects/{project_id}/results"
-        return await self._page_of_files(path, text, group, order, skip, most)
-
-    async def _page_of_files(
-        self,
-        path: str,
-        text: str,
-        group: FileGroup | None,
-        order: FileOrder,
-        skip: int,
-        most: int,
-    ) -> FilePage:
-        query: dict[str, str | int] = {"text": text, "order": order.value}
-        query |= {"skip": skip, "most": most}
-        query |= {} if group is None else {"group": group.value}
-        return FilePage.model_validate_json(await self._ask("GET", path, None, **query))
-
-    async def save_file(
-        self,
-        project_id: UUID,
-        name: str,
-        content: bytes,
-        side: FileSide = FileSide.ATTACHMENTS,
-    ) -> ProjectFile:
-        """Save a file. A name that exists gets a new version.
-
-        A new name is an attachment. A result of an agent gets a new version when
-        ``side`` says so.
-        """
-        path = _file(project_id, name)
-        kind = "application/octet-stream"
-        return ProjectFile.model_validate_json(
-            await self._send("POST", path, content, kind, {"belongs_to": side})
-        )
-
-    async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
-        """Return the versions of a file, the newest first."""
-        return _FILES.validate_json(await self._ask("GET", _file(project_id, name)))
-
-    async def load_file(
-        self, project_id: UUID, name: str, version: int | None = None
-    ) -> bytes:
-        """Return the content of a file, of the newest version unless one is named."""
-        query = {} if version is None else {"version": version}
-        return await self._ask("GET", f"{_file(project_id, name)}/content", **query)
-
-    async def remove_file(self, project_id: UUID, name: str) -> None:
-        """Remove a file with all its versions."""
-        await self._ask("DELETE", _file(project_id, name))
 
     def download_project(self, project_id: UUID) -> AsyncIterator[bytes]:
         """Return a project as a ZIP archive, in pieces.
@@ -490,10 +400,6 @@ class Client(ChatRequests, MemoryRequests, SignInRequests):
             Verdict, step=command.step, call_id=command.call_id, verdict=verdict
         )
         await self._ask("POST", f"/api/agents/{agent_id}/verdict", body)
-
-
-def _file(project_id: UUID, name: str) -> str:
-    return f"/api/projects/{project_id}/files/{quote(name, safe='')}"
 
 
 def _link(project_id: UUID, name: str) -> str:

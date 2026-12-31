@@ -409,7 +409,22 @@ files = Table(
         nullable=False,
         server_default=func.now(),
     ),
-    UniqueConstraint("project_id", "name", "version", name="files_version"),
+    # When the file was removed, and one id for all versions that went together. They
+    # are missing on a file that is there.
+    Column("removed_at", DateTime(timezone=True)),
+    Column("removal", Uuid),
+    CheckConstraint(
+        "(removed_at IS NULL) = (removal IS NULL)", name="files_removed_together"
+    ),
+    # A name that was removed is free for another file.
+    Index(
+        "files_version",
+        "project_id",
+        "name",
+        "version",
+        unique=True,
+        postgresql_where=text("removed_at IS NULL"),
+    ),
 )
 
 file_parts = Table(

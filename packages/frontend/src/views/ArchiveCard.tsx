@@ -61,7 +61,7 @@ function TakeBack({ project, since }: { project: Project; since: string }) {
     <Card title="Archive">
       <p>
         The project is in the archive since <Time value={since} />. It takes no task. Its
-        settings, its instructions and its skills can still be changed.
+        settings, its instructions, its attachments and its skills can still be changed.
       </p>
       <Form label="Take the project back" send={takeBack} alwaysThere>
         {failed !== null && (

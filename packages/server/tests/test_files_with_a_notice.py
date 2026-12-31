@@ -214,3 +214,21 @@ async def test_a_file_that_was_removed_is_gone_from_the_notice(
     project = (await threads.one(yard.console)).project_id
     await api.delete(f"/api/projects/{project}/files/report.md")
     assert await yard.told() == [[("finished", [("fees.csv", 1)])]]
+
+
+async def test_a_file_that_was_removed_is_gone_from_the_record_of_the_thread(
+    yard: Yard, api: AsyncClient, threads: Threads, database: Database
+) -> None:
+    thread_id = await yard.thread("Cars")
+    family = await yard.begin(thread_id, "report.md", "fees.csv")
+    await family.finish(family.root)
+
+    async def named() -> tuple[str, ...]:
+        async with database.transaction() as data:
+            [run] = await data.runs.earlier(thread_id, 2)
+        return tuple(run.files)
+
+    assert await named() == ("fees.csv", "report.md")
+    project = (await threads.one(yard.console)).project_id
+    await api.delete(f"/api/projects/{project}/files/report.md")
+    assert await named() == ("fees.csv",)

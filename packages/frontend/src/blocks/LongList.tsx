@@ -111,7 +111,7 @@ function useWayOn(shown: number, upwards: boolean) {
     // Meanwhile a person can have gone to another field.
     const at = document.activeElement;
     if (at !== document.body && !(way.current?.contains(at) ?? false)) return;
-    next.querySelector<HTMLElement>("a, button, summary")?.focus({ preventScroll: true });
+    firstToUse(next)?.focus({ preventScroll: true });
   }, [shown, upwards]);
   return {
     way,
@@ -123,6 +123,12 @@ function useWayOn(shown: number, upwards: boolean) {
       if (row) awaited.current = { row, top: row.getBoundingClientRect().top };
     },
   };
+}
+
+/** What a person can use in a row first. A tile is a link as a whole. */
+function firstToUse(row: Element): HTMLElement | null {
+  const within = "a, button, summary";
+  return row.matches(within) ? (row as HTMLElement) : row.querySelector<HTMLElement>(within);
 }
 
 /** Scroll until a row stands where it did, whatever came in above it. */

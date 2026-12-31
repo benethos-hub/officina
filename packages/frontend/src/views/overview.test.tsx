@@ -9,7 +9,6 @@ import {
   aProjectInList,
   aProjectList,
   aQuestion,
-  aRun,
   join,
   settle,
   tell,
@@ -47,8 +46,6 @@ test("the overview is the first page and is empty at first", async () => {
   expect(part("Waiting for you").getByText("Nothing waits for you.")).toBeTruthy();
   expect(part("Projects").getByText("There is no project yet.")).toBeTruthy();
   expect(part("Projects").queryByRole("group", { name: "State" })).toBeNull();
-  // Nobody started a run without a project.
-  expect(screen.queryByRole("region", { name: "Runs without a project" })).toBeNull();
 });
 
 test("what waits is answered on the overview, and a link leads to the rest", async () => {
@@ -148,27 +145,39 @@ test("the server narrows the projects by their state and by a text", async () =>
   expect(shown()).toEqual(["needs"]);
 });
 
+test("many projects come in parts, and another filter begins anew", async () => {
+  const many = (count: number) =>
+    aProjectList(
+      Array.from({ length: count }, (_, at) => aProjectInList(`p-${String(at + 1)}`)),
+    );
+  server.gives.set(LIST, many(45));
+  server.gives.set(`${LIST}?state=at_rest`, many(30));
+  await open();
+  const projects = part("Projects");
+  const shown = () => names(projects, "heading").slice(1);
+  const rest = () =>
+    projects.queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  expect(shown()).toHaveLength(20);
+  expect(rest()).toBe("20 of 45Show more");
+  projects.getByRole("button", { name: "Show more" }).focus();
+  fireEvent.click(projects.getByRole("button", { name: "Show more" }));
+  expect(shown()).toHaveLength(40);
+  // Whoever asked with the keys goes on at the first new tile.
+  expect(document.activeElement?.querySelector("h3")?.textContent).toBe("p-21");
+  fireEvent.click(projects.getByRole("button", { name: "Show more" }));
+  expect(shown()).toHaveLength(45);
+  expect(rest()).toBeUndefined();
+  fireEvent.click(projects.getByRole("button", { name: /^At rest/ }));
+  await settle();
+  expect(rest()).toBe("20 of 30Show more");
+});
+
 test("the list of projects stays current with what goes on", async () => {
   await open();
   expect(part("Projects").getByText("There is no project yet.")).toBeTruthy();
   server.gives.set(LIST, aProjectList([aProjectInList("parking")]));
   await tell({ what: "run", project_id: "parking" });
   expect(names(part("Projects"), "heading")).toEqual(["Projects", "parking"]);
-});
-
-test("the newest runs without a project stand on the overview", async () => {
-  const runs = ["a", "b", "c", "d"].map((id) => aRun(id, { state: "finished" }));
-  server.gives.set("/api/runs?alone=true", runs);
-  await open();
-  const alone = part("Runs without a project");
-  const rows = within(alone.getByRole("list")).getAllByRole("link");
-  expect(rows.map((row) => row.getAttribute("href"))).toEqual([
-    "#/runs/a",
-    "#/runs/b",
-    "#/runs/c",
-  ]);
-  expect(rows[0]?.textContent).toContain("task afinished");
-  expect(alone.getByRole("link", { name: "All runs" }).getAttribute("href")).toBe("#/runs");
 });
 
 test("the address of a new project opens the form, and the button closes it", async () => {

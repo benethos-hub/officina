@@ -201,12 +201,14 @@ async def test_a_person_asks_for_an_attachment_to_go(
     assert await attachments.save(made_from=2) == FileSaved(version=3)
     assert await attachments.remove("rules.md") == NOT_NAMED
     assert await attachments.remove() == (
-        "The attachment hours.md is removed. Its 3 versions are gone."
+        "The attachment hours.md is removed. It had 3 versions. A person can bring it"
+        " back for 30 days."
     )
     assert await attachments.remove() == "The project has no file hours.md."
     await coordinator.asks("May `rules.md` go too?", "Yes.")
     assert await attachments.remove("rules.md") == (
-        "The attachment rules.md is removed. It had one version."
+        "The attachment rules.md is removed. It had one version. A person can bring it"
+        " back for 30 days."
     )
     assert await attachments.left() == {"old.md": ("attachments", 1, False)}
 

@@ -30,7 +30,7 @@ IMPORTS: dict[str, set[str]] = {
     "projects": {"descriptions", "messaging", "states", "texts"},
     "skills": set(),
     "system": {"descriptions", "messaging", "projects", "states", "texts"},
-    "lists": {"api", "projects", "states"},
+    "lists": {"api", "messaging", "projects", "states"},
     "points": {"messaging", "states"},
     "stored_events": {"messaging"},
     "users": set(),

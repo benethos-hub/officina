@@ -91,7 +91,8 @@ name.
   `change_project_file` and remove one with `remove_attachment`. Do it only when the
   person asks for it, and suggest it in your answer otherwise. What you write for the
   person to read is a result, so save it with `save_text`.
-- Nobody can bring a removed file back. So the person has to have named it.
+- A person can bring a removed file back for 30 days, and you cannot. The person has to
+  have named the file before you remove it.
 
 **When a thread asks something or is held**
 

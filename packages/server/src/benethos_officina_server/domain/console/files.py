@@ -10,6 +10,7 @@ from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
+from benethos_officina_server.domain.projects.removed_files import DAYS_KEPT
 from benethos_officina_server.domain.runs.person import (
     NOBODY_ASKED,
     NOT_NAMED,
@@ -35,7 +36,7 @@ async def remove_file(
 ) -> Outcome:
     """Remove a file with all its versions, or raise ``NotDoneError``.
 
-    That cannot be taken back. So it is not enough that a person took part. The person
+    Only a person brings it back. So it is not enough that one took part. The person
     has to have named the file. The project is locked, together with the run.
     """
     name = request.name
@@ -52,8 +53,9 @@ async def remove_file(
     text += (
         " It had one version."
         if len(versions) == 1
-        else f" Its {len(versions)} versions are gone."
+        else f" It had {len(versions)} versions."
     )
+    text += f" A person can bring it back for {DAYS_KEPT} days."
     if (path := versions[0].copy_of) is not None:
         text += f" The file {path} in the repository stays as it is."
     return Outcome(text, project_id=project.id)

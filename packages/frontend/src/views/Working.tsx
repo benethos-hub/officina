@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Run } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { Picks } from "../blocks/Filters";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
@@ -24,7 +25,8 @@ function nameOf(run: Run): string {
 /**
  * The runs that work now or begin next, in all projects.
  *
- * The filters work on what the page has loaded, which is all of them.
+ * The filters work on what the page has loaded, which is all of them. The page shows
+ * them in parts.
  */
 export function Working() {
   const loaded = useRunsAtWork();
@@ -32,9 +34,11 @@ export function Working() {
   const asking = new Set(useAsked().map((one) => one.run_id));
   const [state, setState] = useState<State>("all");
   const asks = runs.filter((run) => asking.has(run.id));
-  const shown = runs.filter(
+  const fitting = runs.filter(
     (run) => state === "all" || (state === "asks") === asking.has(run.id),
   );
+  const soFar = useSoFar({ filter: state, all: loaded === null ? null : fitting.length });
+  const shown = fitting.slice(0, soFar.most);
   return (
     <Page>
       <PageHead
@@ -63,28 +67,30 @@ export function Working() {
             <None>No run of this kind is at work.</None>
           )}
           {shown.length > 0 && (
-            <Rows label="Runs at work">
-              {shown.map((run) => (
-                <Row
-                  key={run.id}
-                  href={runAddress(run.id)}
-                  title={nameOf(run)}
-                  about={run.project ?? "Without a project"}
-                  state={
-                    asking.has(run.id) ? (
-                      <Chip look="wait">asks</Chip>
-                    ) : (
-                      <RunChip state={run.state} />
-                    )
-                  }
-                  when={
-                    <>
-                      since <Time value={run.opened_at} />
-                    </>
-                  }
-                />
-              ))}
-            </Rows>
+            <LongList soFar={soFar} shown={shown.length} of={fitting.length}>
+              <Rows label="Runs at work">
+                {shown.map((run) => (
+                  <Row
+                    key={run.id}
+                    href={runAddress(run.id)}
+                    title={nameOf(run)}
+                    about={run.project ?? (run.thread_id === null ? "Without a project" : "A chat")}
+                    state={
+                      asking.has(run.id) ? (
+                        <Chip look="wait">asks</Chip>
+                      ) : (
+                        <RunChip state={run.state} />
+                      )
+                    }
+                    when={
+                      <>
+                        since <Time value={run.opened_at} />
+                      </>
+                    }
+                  />
+                ))}
+              </Rows>
+            </LongList>
           )}
         </Section>
       </Sheet>

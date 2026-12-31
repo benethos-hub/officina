@@ -62,6 +62,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
@@ -136,6 +137,7 @@ class Server:
                 Projects(database, live, self._tasks, catalog),
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
+                RemovedFiles(database, live),
                 FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
                 Chats(database, live, self._tasks, catalog),
@@ -246,7 +248,8 @@ async def client(server: Server) -> AsyncIterator[Client]:
         yield client
 
 
-async def _use_files(client: Client, project_id: UUID) -> None:
+async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
+    """Use each request for files. Return which part of a path stands for which id."""
     with pytest.raises(RefusedError, match="no such file"):
         await client.save_file(project_id, "fees.csv", b"1", FileSide.RESULTS)
     file = await client.save_file(project_id, "fees.csv", b"1;2")
@@ -268,6 +271,18 @@ async def _use_files(client: Client, project_id: UUID) -> None:
         assert archive.namelist() == ["project.md", "attachments/fees.csv"]
     await client.remove_file(project_id, "fees.csv")
     assert await client.files(project_id) == []
+
+    [first] = (await client.removed_files(project_id, text="fees")).files
+    assert (first.name, first.versions, first.name_taken) == ("fees.csv", 2, False)
+    assert (await client.removed_files(project_id, FileSide.RESULTS)).total == 0
+    back = await client.bring_file_back(project_id, first.id, "old.csv")
+    assert (back.name, back.version) == ("old.csv", 2)
+    await client.remove_file(project_id, "old.csv")
+    [second] = (await client.removed_files(project_id)).files
+    await client.delete_file_for_good(project_id, second.id)
+    with pytest.raises(RefusedError, match="no such file"):
+        await client.bring_file_back(project_id, second.id)
+    return {str(one.id): "{removed_id}" for one in (first, second)}
 
 
 async def _look_at_the_server(client: Client) -> None:
@@ -399,7 +414,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert secret not in str(refused.value)
     assert not (await client.remove_credential(project.id)).has_credential
 
-    await _use_files(client, project.id)
+    removed = await _use_files(client, project.id)
     await _use_folders_and_links(client, project.id)
     await _use_notes(client, project.id)
     with pytest.raises(RefusedError, match="no run that is not summed up"):
@@ -435,9 +450,10 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert await client.projects() == []
     assert [one.id for one in await client.projects(archived=True)] == [project.id]
     assert (await client.take_project_back(project.id, "lots")).name == "lots"
-    return {
+    return removed | {
         str(project.id): "{project_id}",
         "/files/fees.csv": "/files/{name}",
+        "/files/old.csv": "/files/{name}",
         "/folders/plans": "/folders/{name}",
         "/links/docs": "/links/{name}",
         "/links/papers": "/links/{name}",

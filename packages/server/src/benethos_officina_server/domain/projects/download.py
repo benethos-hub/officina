@@ -57,8 +57,8 @@ async def pack(
 ) -> AsyncIterator[bytes]:
     """Return the archive in pieces. No more than a part of a file is held at a time.
 
-    Raise ``UnknownFileError`` when a file is removed meanwhile. The archive
-    then lacks its end with the list of its files.
+    A file that is removed meanwhile is still packed. Raise ``UnknownFileError`` when
+    one is deleted for good. The archive then lacks its end with the list of its files.
     """
     written = _Written()
     # It only writes, one piece after the other.

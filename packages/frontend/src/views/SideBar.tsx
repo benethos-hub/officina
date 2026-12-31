@@ -26,7 +26,6 @@ import {
   NEW_CHAT,
   OF_CONTEXT,
   OVERVIEW,
-  RUNS,
   WAITING,
   WORKING,
   chatAddress,
@@ -156,17 +155,6 @@ export function SideBar({ page }: { page: Page }) {
               />
             </>
           )}
-        </BarSection>
-        <BarSection title="Without a project">
-          <BarEntry
-            icon="run"
-            href={RUNS}
-            label="Runs"
-            title="Runs without a project"
-            current={page.name === "runs" || (page.name === "run" && open === null)}
-            count={atWork.filter((run) => run.project_id === null).length}
-            look="run"
-          />
         </BarSection>
         <ChatsInBar page={page} />
       </BarNav>
