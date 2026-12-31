@@ -120,6 +120,19 @@ files = [
     "packages/server/src",
     "packages/client/src",
     "packages/worker/src",
+    "packages/common/tests",
+    "packages/client/tests",
+    "tests",
+]
+# The packages have tests with the same file names. Each file is named by its path
+# from here. A source, and what several tests of the repository use, is named by its
+# path below one of these folders.
+explicit_package_bases = true
+mypy_path = [
+    "packages/common/src",
+    "packages/server/src",
+    "packages/client/src",
+    "packages/worker/src",
     "tests",
 ]
 strict = true

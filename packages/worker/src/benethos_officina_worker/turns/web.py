@@ -80,7 +80,10 @@ class WebOfAgent:
         return result
 
     async def read(self, address: str) -> Page:
-        address = without_mark(address)
+        try:
+            address = without_mark(address)
+        except ValueError:
+            raise ToolFailed("The address is not valid.") from None
         link = await self._link(address)
         key = ("", address) if link is None else (link.name, link.address)
         if key in self._pages:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from inspect import getmembers, isfunction, signature
 from uuid import UUID
 
 import pytest
@@ -29,31 +30,52 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
     assert all_events("t1") == "t1.events.>"
 
 
-@pytest.mark.parametrize(
-    ("build", "end"),
-    [
-        (subjects.all_tasks, "tasks.>"),
-        (subjects.begin_turn, "server.turns.begin"),
-        (subjects.give_turn_back, "server.turns.give_back"),
-        (subjects.copy_closed, "server.copies.closed"),
-        (subjects.brought_in, "server.results.brought_in"),
-        (subjects.begin_pack, "server.packs.begin"),
-        (subjects.save_pack, "server.packs.save"),
-        (subjects.pack_failed, "server.packs.failed"),
-        (subjects.add_step, "server.steps.add"),
-        (subjects.read_steps, "server.steps.read"),
-        (subjects.begin_anew, "server.steps.begin_anew"),
-        (subjects.find_page, "server.pages.find"),
-        (subjects.spawn_agent, "server.agents.spawn"),
-        (subjects.send_message, "server.agents.message"),
-        (subjects.ask_memory, "server.memory.ask"),
-        (subjects.ask_verdict, "server.verdicts.ask"),
-        (subjects.save_file, "server.files.save"),
-        (subjects.report_file, "server.files.report"),
-        (subjects.list_files, "server.files.list"),
-        (subjects.read_file, "server.files.read"),
-    ],
-)
+# The functions that take the prefix alone, and what follows it in their subject.
+ENDS: dict[Callable[..., str], str] = {
+    subjects.all_events: "events.>",
+    subjects.all_tasks: "tasks.>",
+    subjects.begin_turn: "server.turns.begin",
+    subjects.give_turn_back: "server.turns.give_back",
+    subjects.copy_closed: "server.copies.closed",
+    subjects.brought_in: "server.results.brought_in",
+    subjects.begin_pack: "server.packs.begin",
+    subjects.save_pack: "server.packs.save",
+    subjects.pack_failed: "server.packs.failed",
+    subjects.start_found: "server.runs.start_found",
+    subjects.add_step: "server.steps.add",
+    subjects.read_steps: "server.steps.read",
+    subjects.begin_anew: "server.steps.begin_anew",
+    subjects.find_page: "server.pages.find",
+    subjects.spawn_agent: "server.agents.spawn",
+    subjects.send_message: "server.agents.message",
+    subjects.ask_verdict: "server.verdicts.ask",
+    subjects.ask_console: "server.console.ask",
+    subjects.ask_memory: "server.memory.ask",
+    subjects.ask_credential: "server.credentials.ask",
+    subjects.save_file: "server.files.save",
+    subjects.report_file: "server.files.report",
+    subjects.list_files: "server.files.list",
+    subjects.load_skill: "server.skills.load",
+    subjects.read_skill: "server.skills.read",
+    subjects.read_file: "server.files.read",
+    subjects.show_sign: "server.signs.show",
+    subjects.show_worker: "server.signs.worker",
+}
+
+
+def test_each_subject_is_in_the_table_and_differs_from_the_others() -> None:
+    """Two that are the same would send a request to the wrong answer."""
+    found = {
+        build
+        for _, build in getmembers(subjects, isfunction)
+        if list(signature(build).parameters) == ["prefix"]
+    }
+    # The name of the stream is no subject.
+    assert found == set(ENDS) | {subjects.tasks_stream}
+    assert len({build() for build in found}) == len(found)
+
+
+@pytest.mark.parametrize(("build", "end"), ENDS.items())
 def test_the_subjects_of_a_turn(build: Callable[..., str], end: str) -> None:
     assert build() == f"officina.{end}"
     assert build("t1") == f"t1.{end}"
