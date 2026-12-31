@@ -1,0 +1,171 @@
+"""Every path of the API is decided on: a token reaches it, or it does not.
+
+A new path fails this test until it stands in one of the two lists. What makes a way
+in, or tells of one, belongs in the second list, and so does what changes all projects
+at once. ``web/who_asks.py`` has to name such a path too.
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.routing import APIRoute, APIWebSocketRoute
+from httpx import AsyncClient
+from starlette.routing import Route
+
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.web.who_asks import SignIn
+
+OWN = {"Origin": "http://127.0.0.1"}
+PASSWORD = "a password of my own"
+
+REACHED = """
+POST /api/agents/{agent_id}/answer
+DELETE /api/agents/{agent_id}/compaction
+POST /api/agents/{agent_id}/compaction
+POST /api/agents/{agent_id}/messages
+POST /api/agents/{agent_id}/verdict
+GET /api/chats
+POST /api/chats
+GET /api/chats/{chat_id}
+PATCH /api/chats/{chat_id}
+POST /api/chats/{chat_id}/move
+POST /api/chats/{chat_id}/runs
+GET /api/config
+GET /api/me
+GET /api/openapi.json
+GET /api/overview/projects
+GET /api/points/{number}
+PATCH /api/points/{number}
+POST /api/points/{number}/block
+POST /api/points/{number}/decision
+POST /api/points/{number}/take-back
+POST /api/points/{number}/undo
+POST /api/points/{number}/use-again
+GET /api/projects
+POST /api/projects
+GET /api/projects/{project_id}
+PATCH /api/projects/{project_id}
+POST /api/projects/{project_id}/archive
+GET /api/projects/{project_id}/attachments
+POST /api/projects/{project_id}/console/fold
+DELETE /api/projects/{project_id}/credential
+PUT /api/projects/{project_id}/credential
+GET /api/projects/{project_id}/download
+GET /api/projects/{project_id}/files
+DELETE /api/projects/{project_id}/files/{name}
+GET /api/projects/{project_id}/files/{name}
+POST /api/projects/{project_id}/files/{name}
+GET /api/projects/{project_id}/files/{name}/content
+POST /api/projects/{project_id}/folders
+DELETE /api/projects/{project_id}/folders/{name}
+POST /api/projects/{project_id}/links
+DELETE /api/projects/{project_id}/links/{name}
+PUT /api/projects/{project_id}/links/{name}
+GET /api/projects/{project_id}/memory/archive
+POST /api/projects/{project_id}/memory/archive/clearing
+GET /api/projects/{project_id}/notes
+POST /api/projects/{project_id}/notes
+GET /api/projects/{project_id}/points
+POST /api/projects/{project_id}/points
+GET /api/projects/{project_id}/removed-files
+DELETE /api/projects/{project_id}/removed-files/{removed_id}
+POST /api/projects/{project_id}/removed-files/{removed_id}/bring-back
+GET /api/projects/{project_id}/results
+POST /api/projects/{project_id}/take-back
+GET /api/projects/{project_id}/threads
+POST /api/projects/{project_id}/threads
+GET /api/projects/{project_id}/threads/page
+GET /api/runs
+POST /api/runs
+GET /api/runs/{run_id}
+GET /api/runs/{run_id}/agents
+GET /api/runs/{run_id}/events
+GET /api/runs/{run_id}/points
+POST /api/runs/{run_id}/stop
+POST /api/runs/{run_id}/take-out
+GET /api/search
+DELETE /api/session
+GET /api/session
+POST /api/session
+POST /api/session/second-factor
+POST /api/session/second-factor/passkey
+GET /api/settings
+GET /api/skills
+GET /api/state
+GET /api/threads/{thread_id}
+POST /api/threads/{thread_id}/bring-in
+POST /api/threads/{thread_id}/close
+POST /api/threads/{thread_id}/go-on
+GET /api/threads/{thread_id}/points
+GET /api/threads/{thread_id}/runs
+POST /api/threads/{thread_id}/runs
+GET /api/waiting
+GET /api/waiting/lines
+GET /api/waiting/points
+"""
+
+CLOSED = """
+PUT /api/settings
+PATCH /api/me
+PUT /api/me/password
+GET /api/me/second-factor
+POST /api/me/second-factor/apps
+POST /api/me/second-factor/apps/begin
+DELETE /api/me/second-factor/apps/{app_id}
+POST /api/me/second-factor/devices
+POST /api/me/second-factor/devices/begin
+DELETE /api/me/second-factor/devices/{device_id}
+POST /api/me/second-factor/passkey
+POST /api/me/second-factor/recovery-codes
+DELETE /api/me/sessions
+GET /api/me/sessions
+DELETE /api/me/sessions/{session_id}
+GET /api/me/sign-ins
+GET /api/me/tokens
+POST /api/me/tokens
+DELETE /api/me/tokens/{token_id}
+GET /api/sign-ins
+GET /api/users
+POST /api/users
+DELETE /api/users/{user_id}
+PATCH /api/users/{user_id}
+POST /api/users/{user_id}/password
+DELETE /api/users/{user_id}/second-factor
+DELETE /api/users/{user_id}/sessions
+DELETE /api/users/{user_id}/tokens
+"""
+
+
+@pytest.fixture
+def sign_in(entrance: Entrance) -> SignIn:
+    return SignIn(entrance, "officina_session", required=True)
+
+
+async def _token(api: AsyncClient, entrance: Entrance) -> str:
+    made = await entrance.users.create_administrator("Ada")
+    body = {"name": "Ada", "password": made.password}
+    await api.post("/api/session", json=body, headers=OWN)
+    await api.put("/api/me/password", json={"new_password": PASSWORD}, headers=OWN)
+    new = {"name": "a trial", "days": 1, "proof": {"password": PASSWORD}}
+    answer = await api.post("/api/me/tokens", json=new, headers=OWN)
+    api.cookies.clear()
+    return str(answer.json()["value"])
+
+
+async def test_every_path_is_decided_on(api: AsyncClient, entrance: Entrance) -> None:
+    program = {"Authorization": f"Bearer {await _token(api, entrance)}"}
+    reached, closed = set(), set()
+    app = api._transport.app  # type: ignore[attr-defined]
+    for route in app.routes:
+        # A live connection tells what happens in the projects. A token reaches it.
+        if isinstance(route, APIWebSocketRoute):
+            continue
+        assert isinstance(route, APIRoute | Route)
+        path = route.path.replace("{", "").replace("}", "")
+        for method in (route.methods or set()) - {"HEAD"}:
+            answer = await api.request(method, path, headers=program)
+            refused = "A token does not reach this." in answer.text
+            assert answer.status_code == 403 or not refused
+            (closed if refused else reached).add(f"{method} {route.path}")
+    assert reached == set(REACHED.strip().splitlines())
+    assert closed == set(CLOSED.strip().splitlines())

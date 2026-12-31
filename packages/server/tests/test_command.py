@@ -100,6 +100,48 @@ async def test_a_started_server_stores_the_events_of_a_run(
         stop.set()
 
 
+async def test_nobody_chooses_the_address_that_the_brakes_count(
+    variables: dict[str, str], nats_client: Client
+) -> None:
+    """A proxy says for whom it asks. No setting names one, so none is believed."""
+    stop = asyncio.Event()
+    body = {"name": "Ada", "password": "a wrong password"}
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            found = []
+            for number in range(11):
+                # Another name each time, so that no name has to wait.
+                sent = body | {"name": f"Ada {number}"}
+                said = {"X-Forwarded-For": f"192.0.2.{number}"}
+                answer = await api.post("/api/session", json=sent, headers=said)
+                found.append(answer.status_code)
+        stop.set()
+    assert found == [403] * 10 + [429]
+
+
+async def test_a_proxy_that_is_named_says_for_whom_it_asks(
+    variables: dict[str, str], nats_client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(PREFIX + "PROXIES", "127.0.0.1")
+    stop = asyncio.Event()
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+
+            async def try_from(number: int, address: str) -> int:
+                sent = {"name": f"Ada {number}", "password": "a wrong password"}
+                # What stood there before the proxy added its part can be made up.
+                said = {"X-Forwarded-For": f"203.0.113.{number}, {address}"}
+                answer = await api.post("/api/session", json=sent, headers=said)
+                return answer.status_code
+
+            found = [await try_from(number, "192.0.2.1") for number in range(11)]
+            other = await try_from(20, "192.0.2.2")
+        stop.set()
+    assert (found, other) == ([403] * 10 + [429], 403)
+
+
 async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     variables: dict[str, str],
     database: Database,
@@ -176,6 +218,10 @@ def test_the_password_of_a_user_goes_alone_to_the_standard_output(
         assert "Ada" in said.err
         passwords.append(password)
     assert passwords[0] != passwords[1]
+    # Taking the second factor away prints none.
+    assert main(["users", "reset-second-factor", "ada"]) == 0
+    said = capsys.readouterr()
+    assert (said.out, said.err) == ("", "Ada has no second factor any more.\n")
 
 
 @pytest.mark.parametrize(
@@ -184,6 +230,7 @@ def test_the_password_of_a_user_goes_alone_to_the_standard_output(
         ("create-admin", "ada", "There is a user with this name already."),
         ("create-admin", " ", "A user needs a name."),
         ("set-password", "Bob", "There is no user with this name."),
+        ("reset-second-factor", "Bob", "There is no user with this name."),
     ],
 )
 def test_a_user_that_is_refused_gives_one_plain_sentence(

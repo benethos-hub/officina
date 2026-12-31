@@ -16,6 +16,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
+from benethos_officina_server.domain.users import tokens as module
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
@@ -152,6 +153,23 @@ async def test_a_token_that_does_not_count_is_refused(
     assert (await ada.delete(path, headers=OWN)).status_code == 204
     assert (await program.get("/api/runs")).status_code == 401
     assert (await ada.delete(path, headers=OWN)).status_code == 404
+
+
+async def test_a_user_has_a_most_of_tokens(
+    ada: AsyncClient, tables: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "_MOST_OF_A_USER", 2)
+    assert [(await _make(ada)).status_code for _ in range(2)] == [201, 201]
+    refused = await _make(ada)
+    assert refused.status_code == 409
+    assert "at most 2 tokens" in refused.json()["detail"]
+    # One that ended does not count, and is listed for a while.
+    _change(tables, "UPDATE tokens SET ends_at = now() - interval '29 days'")
+    assert (await _make(ada)).status_code == 201
+    assert len((await ada.get("/api/me/tokens")).json()["tokens"]) == 3
+    _change(tables, "UPDATE tokens SET ends_at = ends_at - interval '2 days'")
+    assert (await _make(ada)).status_code == 201
+    assert len((await ada.get("/api/me/tokens")).json()["tokens"]) == 2
 
 
 async def test_nobody_removes_the_token_of_another_user(

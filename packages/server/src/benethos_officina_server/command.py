@@ -35,11 +35,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     commands.add_parser("serve", help="start the server")
     users = commands.add_parser(
-        "users", help="make a user or give one a new password"
+        "users", help="make a user, or let one in again"
     ).add_subparsers(dest="act", required=True)
     for act, meaning in (
         ("create-admin", "make an administrator and print a one-time password"),
         ("set-password", "print a new one-time password for a user"),
+        ("reset-second-factor", "take every second factor of a user away"),
     ):
         users.add_parser(act, help=meaning).add_argument("name", metavar="NAME")
     given = parser.parse_args(arguments)
@@ -49,7 +50,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if given.command == "migrate":
             upgrade(settings.database_url.get_secret_value())
         elif given.command == "users":
-            _run(_give_password(settings, given.act, given.name))
+            _run(_about_a_user(settings, given.act, given.name))
         else:
             _serve(settings)
     except ValidationError as error:
@@ -73,8 +74,11 @@ def _serve(settings: Settings) -> None:
     _run(serve(settings))
 
 
-async def _give_password(settings: Settings, act: str, name: str) -> None:
-    """Print a one-time password. Nothing else goes to the standard output."""
+async def _about_a_user(settings: Settings, act: str, name: str) -> None:
+    """Make a user or let one in again.
+
+    A one-time password is all that goes to the standard output.
+    """
     database = Database(settings.database_url.get_secret_value())
     try:
         await database.look_for_users()
@@ -82,6 +86,10 @@ async def _give_password(settings: Settings, act: str, name: str) -> None:
         if act == "create-admin":
             made = await users.create_administrator(name)
             done = f"The administrator {made.name} is made."
+        elif act == "reset-second-factor":
+            gone = await users.reset_second_factor(name)
+            print(f"{gone} has no second factor any more.", file=sys.stderr)
+            return
         else:
             made = await users.give_one_time_password(name)
             done = f"{made.name} has a new password."

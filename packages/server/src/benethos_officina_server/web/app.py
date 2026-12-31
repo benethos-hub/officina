@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
@@ -50,19 +49,23 @@ from benethos_officina_server.web.console import add_console_routes
 from benethos_officina_server.web.credentials import add_credential_routes
 from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
+from benethos_officina_server.web.factors import add_factor_routes
 from benethos_officina_server.web.files import add_file_routes
 from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
 from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
+from benethos_officina_server.web.own_user import add_own_user_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
+from benethos_officina_server.web.public_address import OwnNames
 from benethos_officina_server.web.removed_files import add_removed_file_routes
 from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
 from benethos_officina_server.web.tokens import add_token_routes
+from benethos_officina_server.web.users import add_user_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -95,8 +98,13 @@ def create_app(
     sign_in: SignIn,
     *,
     host: str = "127.0.0.1",
+    public_address: str | None = None,
 ) -> FastAPI:
-    """Build the application. ``host`` is the name it is reached under."""
+    """Build the application.
+
+    ``host`` is the address it listens on, and ``public_address`` the one of its page
+    when a proxy stands in front of it.
+    """
     app = FastAPI(
         title="Officina server",
         version="0",
@@ -106,11 +114,8 @@ def create_app(
         redoc_url=None,
     )
     app.add_middleware(WhoAsks, sign_in=sign_in)
-    # A page of another site can point its own name at this machine. So the server
-    # answers under its own names only. This comes before everything else.
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
-    )
+    # This comes before everything else.
+    app.add_middleware(OwnNames, host=host, public_address=public_address)
 
     @app.exception_handler(RequestValidationError)
     async def refuse(_: Request, error: Exception) -> JSONResponse:
@@ -171,6 +176,9 @@ def create_app(
 
     add_session_routes(app, sign_in)
     add_token_routes(app, sign_in.entrance.tokens)
+    add_user_routes(app, sign_in.entrance)
+    add_own_user_routes(app, sign_in.entrance)
+    add_factor_routes(app, sign_in.entrance.factors)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
@@ -218,5 +226,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
-        SignIn(Entrance(cast(Any, None), SessionLimits()), "", required=True),
+        SignIn(Entrance(cast(Any, None), SessionLimits(), None), "", required=True),
     ).openapi()

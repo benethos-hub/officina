@@ -22,8 +22,6 @@ interface Props {
 
 type Open = "device" | "app" | "codes" | null;
 
-const PASSKEY = "A passkey lies on a device that asks for a PIN, a finger or a face. ";
-
 /** The devices and apps that a person shows at the sign-in, and the recovery codes. */
 export function OwnSecondFactor({ stand, changed }: Props) {
   const { data } = useSecondFactor(stand);
@@ -31,8 +29,7 @@ export function OwnSecondFactor({ stand, changed }: Props) {
   const [codes, setCodes] = useState<string[] | null>(null);
   // A server of an earlier version has none.
   if (data === null) return null;
-  const { devices = [], apps, possible } = data;
-  const takesPasskeys = possible && data.devices !== undefined;
+  const { devices, apps, possible } = data;
   const close = () => {
     setOpen(null);
   };
@@ -51,7 +48,7 @@ export function OwnSecondFactor({ stand, changed }: Props) {
         isFree &&
         possible && (
           <>
-            {takesPasskeys && place === HERE && devices.length < MAX_FACTORS && (
+            {place === HERE && devices.length < MAX_FACTORS && (
               <Opener open={setOpen} part="device">
                 Add a passkey
               </Opener>
@@ -67,10 +64,10 @@ export function OwnSecondFactor({ stand, changed }: Props) {
     >
       <p className="hint">
         {possible
-          ? `With one, a password alone lets nobody in. ${takesPasskeys ? PASSKEY : ""}An app shows codes. Adding or removing one ends your other sessions.`
+          ? "With one, a password alone lets nobody in. A passkey lies on a device that asks for a PIN, a finger or a face. An app shows codes. Adding or removing one ends your other sessions."
           : "This server has no key for credentials, so it cannot store a second factor. Whoever runs the server can give it one."}
       </p>
-      {takesPasskeys && place !== HERE && <WherePasskeysWork place={place} />}
+      {possible && place !== HERE && <WherePasskeysWork place={place} />}
       {open === "device" && <NewDevice added={added} cancel={close} />}
       {open === "app" && <NewApp added={added} cancel={close} />}
       {codes !== null && (
