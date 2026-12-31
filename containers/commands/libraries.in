@@ -7,3 +7,5 @@ matplotlib
 pillow
 # With what opens an encrypted PDF. Such a file does not always ask for a password.
 pypdf[crypto]
+# Draws the pages of a PDF.
+pypdfium2

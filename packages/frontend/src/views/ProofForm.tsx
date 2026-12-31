@@ -59,7 +59,7 @@ export function ProofForm(props: Props) {
       {children}
       {asksFirst === undefined && own}
       <SecondPart part={second} refused={refused} />
-      {failed !== null && <p role="alert">{failed}</p>}
+      {failed !== null && !second.switched && <p role="alert">{failed}</p>}
       <NextTry wait={wait} />
       <Buttons>
         <Button look={risk ? "risk" : "main"} type="submit" disabled={busy}>

@@ -18,6 +18,11 @@ async function copy() {
   await act(() => Promise.resolve());
 }
 
+test("a value that is shown once takes the focus, so that nobody misses it", () => {
+  show();
+  expect(document.activeElement).toBe(screen.getByRole("group", { name: "the password" }));
+});
+
 test("a value that is shown once is copied, and the block says so", async () => {
   const writeText = vi.fn(() => Promise.resolve());
   show({ writeText });

@@ -100,7 +100,7 @@ def _written(document: Any) -> bytes:
 def test_a_pdf_comes_page_by_page() -> None:
     content = _written(_pdf_of("Fees for Müller\nStraße 5, 3 € an hour", "", "The end"))
     answer, lines = _text_of(content)
-    assert answer == Document("pdf", 3, cut=False)
+    assert answer == Document("pdf", 3, cut=False, without_text=(2,))
     assert lines == [
         "[Page 1 of 3]",
         "Fees for Müller",
@@ -115,7 +115,7 @@ def test_a_pdf_comes_page_by_page() -> None:
 
 
 def test_a_pdf_without_a_text_is_a_scan() -> None:
-    assert prepared(_written(_pdf_of("", ""))) == (Refused("scan"), b"")
+    assert prepared(_written(_pdf_of("", ""))) == (Refused("scan", 2), b"")
 
 
 @pytest.mark.parametrize("algorithm", ["RC4-128", "AES-128", "AES-256"])
@@ -587,11 +587,13 @@ def test_a_library_that_the_image_lacks_is_the_reason(
 def test_the_answer_is_one_line_in_front_of_what_follows(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def loud(content: bytes) -> Any:
+    def loud(content: bytes, page: int | None) -> Any:
         print("a library says something")
+        assert page == 3
         return Document("pdf", 2, cut=False), content.upper()
 
     monkeypatch.setattr(main, "prepared", loud)
+    monkeypatch.setattr(sys, "argv", ["-c", "9", "3"])
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(BytesIO(b"one\ntwo")))
     written = io.TextIOWrapper(BytesIO())
     monkeypatch.setattr(sys, "stdout", written)
@@ -605,6 +607,7 @@ def test_the_answer_is_one_line_in_front_of_what_follows(
         "kind": "pdf",
         "parts": 2,
         "cut": False,
+        "without_text": [],
     }
     assert rest == b"ONE\nTWO"
     assert "a library says something" in capsys.readouterr().err

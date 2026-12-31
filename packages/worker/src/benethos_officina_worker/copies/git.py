@@ -49,7 +49,7 @@ FETCH = (
     "--no-recurse-submodules",
 )
 # Every object is looked at before it is taken in.
-_TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
+TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
 
 _log = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ class OnMachine:
         return variables
 
     def take(self, packed: Path, *references: str) -> None:
-        self.git(*_TAKE, str(packed), *references)
+        self.git(*TAKE, str(packed), *references)
 
 
 class Objects:
@@ -213,7 +213,7 @@ class InContainer:
         inside = f"{self._box.keeps_at}/{uuid4().hex}.bundle"
         try:
             self._run("dd", f"of={inside}", "status=none", source=packed)
-            self.git(*_TAKE, inside, *references)
+            self.git(*TAKE, inside, *references)
         finally:
             self._run("rm", "-f", inside)
 

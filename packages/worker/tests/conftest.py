@@ -86,8 +86,10 @@ class OpenedHere(Containers):
 
     def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
         self.opened += 1
-        # The program stands in front of the file. Its length is the last argument.
-        answer, data = prepared(content[int(arguments[-1]) :])
+        # The program stands in front of the file. Its length comes behind the program,
+        # and then the page that is asked for.
+        length, *page = map(int, arguments[arguments.index("-c") + 2 :])
+        answer, data = prepared(content[length:], *page)
         return 0, json.dumps(asdict(answer)).encode() + b"\n" + data
 
 
