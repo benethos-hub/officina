@@ -49,12 +49,11 @@ class SourcesOfAgent:
             return copy
         try:
             found = await checked(address, inside=link.inside)
-            ip = f"[{found.ip}]" if ":" in found.ip else found.ip
             return await asyncio.to_thread(
                 self._sources.fetch,
                 self._project_id,
                 address,
-                f"{found.host}:{found.port}:{ip}",
+                f"{found.host}:{found.port}:{','.join(found.ips)}",
             )
         except (PageError, SourceError) as error:
             raise FolderError(

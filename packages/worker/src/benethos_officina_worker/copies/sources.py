@@ -77,8 +77,8 @@ class Sources:
     def fetch(self, project_id: UUID, address: str, resolved: str) -> Path:
         """Fetch the files of an address and return the folder that holds them.
 
-        ``resolved`` says where its host was found, as ``host:port:address``. Git asks
-        no other one. Raise ``SourceError``.
+        ``resolved`` says where its host was found, as ``host:port:addresses``, with
+        commas between the addresses. Git asks no other one. Raise ``SourceError``.
         """
         if self._folder is None or self._containers is None:
             raise SourceError("This worker cannot fetch source code.")

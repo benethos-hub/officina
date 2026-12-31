@@ -42,8 +42,9 @@ class Checked:
 
     host: str
     port: int
-    # The address that was checked. A name can lead somewhere else a moment later.
-    ip: str
+    # All addresses of the host, each of them checked. A name can lead somewhere else a
+    # moment later. A container often reaches only some of them.
+    ips: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -121,19 +122,27 @@ async def checked(address: str, *, inside: bool = False) -> Checked:
     """
     _host(address)
     try:
-        resolve = import_module("pydantic_ai._ssrf").validate_and_resolve_url
+        guard = import_module("pydantic_ai._ssrf")
+        check, find = guard.validate_and_resolve_url, guard.resolve_hostname
     except (ImportError, AttributeError):
         raise PageError("This worker has no safe way to look at it.") from None
     try:
         async with asyncio.timeout(_WITHIN):
-            found = await resolve(address, inside)
+            found = await check(address, inside)
+            ips = tuple([_bracketed(ip) for ip in await find(found.hostname)])
+            for ip in ips:
+                await check(f"http://{ip}/", inside)
     except TimeoutError:
         raise PageError(f"Its host did not come within {_WITHIN} seconds.") from None
     except ValueError as error:
         raise PageError(f"{str(error).split('. ')[0][:300]}.") from None
     except OSError as error:
         raise PageError(f"It failed: {type(error).__name__}.") from None
-    return Checked(found.hostname, found.port, found.resolved_ip)
+    return Checked(found.hostname, found.port, ips)
+
+
+def _bracketed(ip: str) -> str:
+    return f"[{ip}]" if ":" in ip else ip
 
 
 def _guarded_download() -> Callable[..., Awaitable[httpx2.Response]]:

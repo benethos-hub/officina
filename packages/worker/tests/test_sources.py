@@ -164,6 +164,33 @@ async def test_an_agent_names_a_link(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("second", "said"),
+    [("2606:4700::1", None), ("10.0.0.7", "private/internal"), ("::1", "private")],
+)
+async def test_each_address_of_a_host_is_looked_at(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, second: str, said: str | None
+) -> None:
+    # The host leads to the other address only the second time.
+    answers = [["93.184.215.14"], ["93.184.215.14", second]]
+
+    async def find(name: str) -> list[str]:
+        return answers.pop(0)
+
+    monkeypatch.setattr("pydantic_ai._ssrf.resolve_hostname", find)
+    fetches = Fetches(_packed(("a.py", b"one")))
+    link = ProjectLink(name="parking", address="https://git.example/parking")
+    mine = _of_agent(_sources(tmp_path, fetches), link)
+    if said is None:
+        assert await mine.of("parking") is not None
+        where = f"git.example:443:93.184.215.14,[{second}]"
+        assert [asked[1] for asked in fetches.asked] == [where]
+    else:
+        with pytest.raises(FolderError, match=said):
+            await mine.of("parking")
+        assert not fetches.asked
+
+
+@pytest.mark.parametrize(
     ("address", "inside", "said"),
     [
         ("http://127.0.0.1/parking", False, "private/internal"),
