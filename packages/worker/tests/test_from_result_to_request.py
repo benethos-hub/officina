@@ -73,6 +73,9 @@ class Engineer:
             ("run_command", {"command": command}),
             ("end_request_to_merge", {"answer": "It is there.", "pushed": True}),
         ]
+        if number == len(calls):
+            # The worker did not find the request. This shows what the push said.
+            raise AssertionError(" ".join(_text(one) for one in messages[-5:]))
         return ModelResponse([ToolCallPart(*calls[number])])
 
 

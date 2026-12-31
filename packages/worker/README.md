@@ -231,6 +231,7 @@ server and no further credential.
 - The worker makes the address of the page from the address of the remote and the number.
 - When the server knows no branch to merge into, it is the one that the remote names
   itself.
+- The agent is not reminded of the file with the text that it leaves behind.
 - The title is the one of the thread. The signs `( ) ; | &` and the backtick in it are
   replaced, since a check of commands could take what follows them for a command.
 - The agent writes the text from the commits of the request. The title and this text leave

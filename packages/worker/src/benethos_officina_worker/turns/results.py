@@ -57,7 +57,13 @@ _ROOM_FOR_REQUESTS: Final = 5
 
 
 def can_be_reminded(briefing: Briefing, known: Known) -> bool:
-    """Say whether an agent is still told something. That happens once."""
+    """Say whether an agent is still told something. That happens once.
+
+    An agent that opens a request to merge leaves no work. The text of the request that
+    it wrote into the part for work in between is at the remote then.
+    """
+    if briefing.ends == "request_to_merge":
+        return False
     has_room = known.answers + _ROOM_FOR_REQUESTS <= briefing.max_requests
     return has_room and not known.reminded
 
