@@ -85,6 +85,18 @@ def test_a_base_image_is_pinned_and_root_runs_nothing(file: Path) -> None:
     assert users[-1] not in {"root", "0"}
 
 
+@pytest.mark.parametrize(
+    "file",
+    sorted(CONTAINERS.rglob("setup.sh")),
+    ids=lambda path: path.relative_to(ROOT).as_posix(),
+)
+def test_a_setup_stops_when_it_makes_no_secret(file: Path) -> None:
+    text = file.read_text(encoding="utf-8")
+    assert re.search(r"^set -eu$", text, re.MULTILINE)
+    # The state of the command inside is lost there.
+    assert not re.search(r"^\s*(echo|printf)\b.*\$\(\s*openssl", text, re.MULTILINE)
+
+
 def test_both_nats_servers_give_the_same_rights() -> None:
     def rights(folder: str) -> str:
         text = (CONTAINERS / folder / "nats.conf").read_text(encoding="utf-8")
