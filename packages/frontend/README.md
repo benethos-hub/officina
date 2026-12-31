@@ -622,6 +622,9 @@ goes on by itself. A button lets it go on now. The page then waits for the serve
 the agent stands. When the pause was over before, the page says so, and not as an error.
 The timeline says when a pause began, with the error, and when it ended. When a person ended
 the newest pause, its end names that person. The server does not say who ended an older one.
+A thread, the console and a chat show the same text and button at a run at work, below the name
+of the agent. The text says nothing of agents or providers, since a person in a chat need not
+know them.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the

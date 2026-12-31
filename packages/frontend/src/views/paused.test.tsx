@@ -3,9 +3,19 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Agent, Event, NamedUser } from "../api/types";
+import type { Agent, Chat, Event, NamedUser } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aPausedAgent, aRun, anAgent, join, settle } from "../live/fakeServer";
+import {
+  FakeServer,
+  aPausedAgent,
+  aProject,
+  aRun,
+  aRunOf,
+  aThread,
+  anAgent,
+  join,
+  settle,
+} from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
 let server: FakeServer;
@@ -23,10 +33,14 @@ afterEach(() => {
 
 /** Open the page of the run with what the server sends about it. */
 async function open(...sent: (Event | Agent)[]) {
-  window.location.hash = "#/runs/one";
+  await openAt("#/runs/one");
+  follow(...sent);
+}
+
+async function openAt(address: string) {
+  window.location.hash = address;
   render(<App />);
   await join();
-  follow(...sent);
 }
 
 function follow(...sent: (Event | Agent)[]) {
@@ -218,4 +232,57 @@ test("the newest end of a pause names the person who ended it", async () => {
   // The server ends a pause without a name.
   follow(paused(8), wentOn(9), anAgent("a", null));
   expect(ends()).toEqual([over, over, over, lost, over]);
+});
+
+/** The same run in a thread, in the console of its project and in a chat. */
+function giveEverywhere() {
+  const run = aRunOf("line", 1, { id: "one", state: "running" });
+  const work = aThread("line", { kind: "work" });
+  const talk = aThread("talk", { kind: "console" });
+  const chat: Chat = {
+    id: "line",
+    title: "How many cars are there?",
+    opened_at: "2026-01-02T03:04:05Z",
+    opened_by_user: null,
+    runs: [run],
+  };
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  server.gives.set("/api/projects/parking/threads", [work, talk]);
+  server.gives.set("/api/threads/line", work);
+  server.gives.set("/api/threads/line/runs", [run]);
+  server.gives.set("/api/threads/talk", talk);
+  server.gives.set("/api/threads/talk/runs", [run]);
+  server.gives.set("/api/chats/line", chat);
+}
+
+test.each([
+  ["a thread", "#/threads/line"],
+  ["the console", "#/projects/parking"],
+  ["a chat", "#/chats/line"],
+])("a pause has the same text and button in %s", async (_, address) => {
+  giveEverywhere();
+  await openAt(address);
+  const line = (name: string) => page().queryByRole("note", { name: `Progress of ${name}` });
+  const pauses = () => page().queryAllByRole("status").map((one) => one.textContent);
+  follow(anAgent("a", null));
+  expect(pauses()).toEqual([]);
+  expect(line("1 reader")).toBeNull();
+
+  // Its name stands above, also when nothing else is known of it.
+  follow(aPausedAgent("a", null));
+  expect(line("1 reader")?.textContent).toBe("1 reader");
+  expect(pauses()).toEqual([`${PAUSE}Go on now`]);
+  fireEvent.click(page().getByRole("button", { name: "Let 1 reader go on now" }));
+  await settle();
+  expect(server.sent).toEqual([{ method: "POST", path: GO_ON, body: undefined }]);
+  expect(pauses()).toEqual([`${PAUSE}Go on now`]);
+  follow(anAgent("a", null, { state: "working" }));
+  expect(pauses()).toEqual([]);
+  expect(line("1 reader")).toBeNull();
+
+  // Of several at work the one alone that is paused.
+  follow(anAgent("a", null, { state: "waiting" }), aPausedAgent("b", "a"), anAgent("c", "a"));
+  expect(pauses()).toEqual([`${PAUSE}Go on now`]);
+  expect(line("2 reader")?.nextElementSibling?.textContent).toBe(`${PAUSE}Go on now`);
+  expect(line("3 reader")).toBeNull();
 });
