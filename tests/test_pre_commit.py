@@ -374,3 +374,55 @@ def test_a_hook_is_kept_as_a_program(hook: str) -> None:
     if kept.returncode != 0:
         pytest.skip("the tests do not lie in a repository")
     assert kept.stdout.startswith("100755 ")
+
+
+@pytest.fixture
+def other_side(yard: Yard) -> Yard:
+    """The yard with a remote that has its first commit."""
+    yard.git("init", "--quiet", "--bare", "remote.git")
+    yard.git("remote", "add", "origin", "./remote.git")
+    yard.stage("notes.txt", "one\n")
+    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("push", "--quiet", "origin", "main")
+    return yard
+
+
+def test_a_push_reads_each_commit_that_goes_out(other_side: Yard) -> None:
+    """The secret is gone at the tip, and the commit before would still go out."""
+    address = "ann@" + "mail.de"
+    other_side.stage("notes.txt", f"ghp_{MIXED}\n")
+    other_side.stage("secrets/one", "nothing\n")
+    message = f"Go on\n\nAsk {address}."
+    other_side.git("commit", "--quiet", "--no-verify", "--message", message)
+    other_side.git("rm", "--quiet", "notes.txt", "secrets/one")
+    other_side.git("commit", "--quiet", "--message", "Remove it")
+    pushed = other_side.ask("push", "origin", "main")
+    assert pushed.returncode != 0
+    assert "lines of a commit look like a credential" in pushed.stderr
+    assert "lines of a message name an address" in pushed.stderr
+    assert {"secrets/one", address} <= _listed(pushed.stderr)
+    assert other_side.git("log", "--format=%s", "origin/main") == "Begin\n"
+
+
+def test_a_push_reads_no_commit_that_is_there_already(other_side: Yard) -> None:
+    other_side.stage("notes.txt", f"ghp_{MIXED}\n")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Go on")
+    other_side.git("push", "--quiet", "--no-verify", "origin", "main")
+    other_side.git("switch", "--quiet", "--create", "other")
+    other_side.stage("other.txt", "two\n")
+    other_side.git("commit", "--quiet", "--message", "Add another")
+    other_side.git("push", "--quiet", "origin", "other")
+    other_side.git("push", "--quiet", "origin", "--delete", "other")
+
+
+def test_a_push_reads_what_solved_a_conflict(other_side: Yard) -> None:
+    other_side.git("switch", "--quiet", "--create", "other")
+    other_side.stage("notes.txt", "two\n")
+    other_side.git("commit", "--quiet", "--message", "Say two")
+    other_side.git("switch", "--quiet", "main")
+    other_side.stage("notes.txt", "three\n")
+    other_side.git("commit", "--quiet", "--message", "Say three")
+    assert other_side.ask("merge", "other").returncode != 0
+    other_side.stage("notes.txt", f"ghp_{MIXED}\n")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Merge the other")
+    assert "look like a credential" in other_side.ask("push", "origin", "main").stderr

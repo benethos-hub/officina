@@ -218,7 +218,8 @@ finds -aoE "$place" "/home""/ann"
 finds -aoE "$drive" "D:""/work"
 (LC_ALL=C && export LC_ALL && finds -aoE "$unseen" "$(printf '\342\200\213')") || exit 1
 
-# check_lines <lines> <what they are, for the notes>
+# check_lines <lines> <what they are, for the notes>. It sets added,
+# keyless, hits and found.
 check_lines() {
     added=$(printf '%s\n' "$1" | grep -av 'pragma: allowlist secret' || true)
     keyless=$(printf '%s\n' "$added" | sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g")

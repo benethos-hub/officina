@@ -15,8 +15,8 @@ set -eu
 staged=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT)
 [ -n "$staged" ] || exit 0
 
-added=$(added_by diff --cached)
+lines=$(added_by diff --cached)
 
 check_names "$staged"
-check_lines "$added" "staged lines"
+check_lines "$lines" "staged lines"
 stop_when_refused "nothing was committed"
