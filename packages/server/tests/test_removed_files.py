@@ -171,6 +171,11 @@ async def test_a_text_keeps_the_name_it_knows_under_a_new_one(
     # The first name counts.
     await bring_back_as("fees-old.csv", "fees-first.csv")
     assert await known() == ("fees-first.csv", "fees.csv")
+    # Under the first name it has no former one. Under a new one it has it again.
+    await bring_back_as("fees-first.csv", "fees.csv")
+    assert await known() == ("fees.csv", None)
+    await bring_back_as("fees.csv", "fees-last.csv")
+    assert await known() == ("fees-last.csv", "fees.csv")
 
 
 async def test_a_name_in_other_capital_letters_needs_another(pages: Pages) -> None:
