@@ -668,6 +668,9 @@ Decided 2026-12-28, unless a section names another date.
 - The licence of Officina is the MIT License. It names the author
   as the holder of the copyright. Every Python package carries the
   text and names the licence in its description.
+- The repository lies on GitHub since 2026-12-31, and is no longer
+  local alone. A push happens on the word of the user alone. CI and
+  a release to PyPI are not set up by that.
 
 ## Not decided
 
