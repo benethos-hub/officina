@@ -32,13 +32,22 @@ libraries below apart from `matplotlib`. A photo in the format HEIC needs
 `heif-thumbnailer` as well. Without a library or that program the kind of file that needs
 it is not read.
 
-A container of a worker carries the label `officina=sandbox`. A sandbox goes with the
-workplace that it was started for. This lists what is left when a worker was
-lost for good:
+A container of a worker carries the label `officina=sandbox`, and so does the network of
+a sandbox. A sandbox goes with the workplace that it was started for. This lists what is
+left when a worker was lost for good:
 
 ```
 docker ps --all --filter label=officina=sandbox
+docker network ls --filter label=officina=sandbox
 ```
+
+A worker that starts removes the networks that nothing uses and that are older than an
+hour.
+
+Each sandbox with a network has one of its own with 16 addresses. The name of its bridge
+on the machine begins with `offs-`. A Docker before 29.0 gives each network a large range
+in place of that. It has about 31 of them for everything on the machine, and the setting
+`default-address-pools` of its daemon makes room for more.
 
 A new build takes the place of the image with that name. A worker that runs takes it for
 its next container, without a restart.

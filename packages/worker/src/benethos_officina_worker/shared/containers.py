@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import IO, cast
 from uuid import uuid4
 
+from benethos_officina_worker.shared.networks import make_network, remove_network
 from benethos_officina_worker.shared.runtime import (
     LEEWAY,
     MOST_READ,
@@ -60,6 +61,8 @@ _OWN_WITHIN = 600.0
 _MOST_SAID = 50_000_000
 _MOST_PACKED = 2_000_000_000
 _ATTEMPTS = 50
+# After it was seen so often in a row, nobody is about to start a container any more.
+_NEVER_STARTED = 20
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,9 @@ class Ended:
     too_long: bool = False
     # Whether it wrote so much that the rest was not read.
     too_much: bool = False
+    # Whether the sandbox took no command any more and was removed. The next command
+    # starts a new one.
+    was_full: bool = False
 
 
 # A pipe ends with the code of its last part that failed. Otherwise tests that fail
@@ -187,15 +193,15 @@ class Containers:
         ``ContainerError`` when it does not end or writes more than ``most_bytes``.
         """
         name = f"officina-{uuid4().hex}"
-        made = docker("network", "create", name)
-        if made.returncode:
-            raise failed("No network could be made", made)
+        make_network(name)
         words = ("run", "--name", name, *_alone(self._image, within, name), *arguments)
         try:
             return run_program(words, target, most_bytes, within)
         finally:
-            docker("rm", "--force", name)
-            docker("network", "rm", name)
+            try:
+                docker("rm", "--force", name)
+            finally:
+                remove_network(name)
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -221,7 +227,21 @@ class Containers:
             within + LEEWAY,
         )
         too_long = not too_much and time.monotonic() - begin >= within and code != 0
-        return Ended(code, output, too_long, too_much)
+        was_full = code != 0 and self._remove_when_full(box)
+        return Ended(code, output, too_long, too_much, was_full)
+
+    def _remove_when_full(self, box: Box) -> bool:
+        """Remove a container that takes no command any more. Say whether it was one.
+
+        What a command left running can hold every process or the whole memory. Nobody
+        inside can end it then.
+        """
+        # A pipe needs a few processes, as most commands do.
+        words = (box.full_name, *limited(_ASK_WITHIN), *_SHELL, "true | true")
+        if docker("exec", *words).returncode == 0:
+            return False
+        docker("rm", "--force", box.full_name)
+        return True
 
     def run(
         self,
@@ -265,11 +285,16 @@ class Containers:
 
         Several workers can want the same one at the same time.
         """
+        created = 0
         for _ in range(_ATTEMPTS):
             state = state_of(box.full_name)
             if state == "running":
                 return
-            if state in {"exited", "dead"}:
+            created = created + 1 if state == "created" else 0
+            if created == _NEVER_STARTED:
+                # Whoever made it was lost before it was started.
+                docker("rm", "--force", box.full_name)
+            elif state in {"exited", "dead"}:
                 docker("rm", box.full_name)
             elif state is None and self._started(box):
                 return
@@ -279,10 +304,7 @@ class Containers:
     def _started(self, box: Box) -> bool:
         """Start a container. Return ``False`` when another worker was faster."""
         if box.network:
-            # A network of its own, so that it reaches no other container.
-            made = docker("network", "create", box.full_name)
-            if made.returncode and "already exists" not in made.stderr:
-                raise failed("No network could be made", made)
+            make_network(box.full_name)
         done = docker(
             *("run", "--detach", "--rm", "--init", "--pull", "never"),
             *("--name", box.full_name, "--label", "officina=sandbox"),
@@ -310,7 +332,7 @@ class Containers:
             else:
                 raise ContainerError("A container could not be removed.")
             if network:
-                docker("network", "rm", full_name)
+                remove_network(full_name)
 
 
 def _inside() -> tuple[str, ...]:

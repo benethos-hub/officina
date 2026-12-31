@@ -193,7 +193,10 @@ IN_THE_ARCHIVE = {f"repository/{path}": one for path, one in TREE.items()}
 
 
 async def _download(api: AsyncClient, project: Project) -> dict[str, tuple[int, bytes]]:
-    """Return the mode and the content of each file in the archive of a project."""
+    """Return the mode and the content of what an archive has of the repository.
+
+    That is its folder, and the description of the project, which tells of it.
+    """
     answer = await api.get(f"/api/projects/{project.id}/download")
     with ZipFile(BytesIO(answer.content)) as archive:
         assert archive.testzip() is None
@@ -201,6 +204,7 @@ async def _download(api: AsyncClient, project: Project) -> dict[str, tuple[int, 
         return {
             one.filename: (one.external_attr >> 16, archive.read(one))
             for one in archive.infolist()
+            if one.filename.startswith(("repository/", "project.md"))
         }
 
 

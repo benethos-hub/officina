@@ -23,7 +23,7 @@ from benethos_officina_server.domain.points.lines import (
     what_for,
 )
 from benethos_officina_server.shared import times
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile
+from benethos_officina_server.shared.archives import PartOfArchive, TextFile, quoted
 from benethos_officina_server.shared.memory import (
     Change,
     Origin,
@@ -34,6 +34,8 @@ from benethos_officina_server.shared.memory import (
 # So many points are held at a time.
 _AT_ONCE: Final = 500
 _LONGEST_WORDS: Final = 50
+# A quote stands below its step.
+_BELOW: Final = "  "
 _OTHER_SIGNS: Final = re.compile(r"[^a-z0-9]+")
 # The fields of a point that somebody wrote. The state before a step is told by the step
 # before it.
@@ -68,6 +70,7 @@ class MemoryWrittenOut:
             numbers = await data.points.numbers_in(project_id)
             directory = await data.directories.written(project_id)
         return PartOfArchive(
+            "Memory",
             _about(len(numbers), directory is not None),
             self._files(project_id, numbers, directory),
         )
@@ -210,10 +213,10 @@ def _step(step: Change, origins: Mapping[UUID, Origin]) -> str:
     said = [f"- {step.time:%Y-%m-%d %H:%M} UTC, {_who(step, origins)}: "]
     said.append(_in_words(step.what))
     if step.reason:
-        said.append(f"\n\n  Reason:\n\n{_quoted(step.reason)}")
+        said.append(f"\n\n  Reason:\n\n{quoted(step.reason, _BELOW)}")
     for name in _WORDS:
         if name in step.before:
-            earlier = _quoted(_as_text(step.before[name]))
+            earlier = quoted(_as_text(step.before[name]), _BELOW)
             said.append(f"\n\n  Before that, {_in_words(name)}:\n\n{earlier}")
     return "".join(said)
 
@@ -235,11 +238,6 @@ def _as_text(value: Any) -> str:
     if isinstance(value, tuple):
         return "\n".join(map(piece_of, value))
     return str(value)
-
-
-def _quoted(text: str) -> str:
-    """Set a text apart, so that nothing in it reads like a part of the file."""
-    return "\n".join(f"  > {line}".rstrip() for line in text.splitlines())
 
 
 def _in_words(name: str) -> str:

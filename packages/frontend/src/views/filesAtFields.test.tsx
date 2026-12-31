@@ -63,7 +63,6 @@ function giveThread() {
 
 function giveConsole(files: FileOfText[] = []) {
   const talk = aThread("talk", { kind: "console", title: "Console" });
-  server.gives.set("/api/runs?project=parking", []);
   server.gives.set("/api/waiting?project=parking", []);
   server.gives.set("/api/waiting/lines?project=parking", []);
   server.gives.set("/api/projects/parking/notes", []);

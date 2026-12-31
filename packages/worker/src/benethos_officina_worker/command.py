@@ -18,6 +18,7 @@ from pydantic_settings import SettingsError
 
 from benethos_officina_worker.connection.opening import connect
 from benethos_officina_worker.copies.copies import Copies
+from benethos_officina_worker.copies.folders import sweep
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.models import (
@@ -29,6 +30,7 @@ from benethos_officina_worker.models import (
 from benethos_officina_worker.shared.containers import ContainerError, Containers
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.shared.marks import Marks
+from benethos_officina_worker.shared.networks import remove_old_networks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
 
@@ -136,6 +138,7 @@ def containers_for(settings: Settings) -> Containers | None:
     except ContainerError as error:
         _log.warning("The worker runs no commands. %s", error)
         return None
+    remove_old_networks()
     _log.info("Commands run in sandboxes from the image %s.", settings.sandbox_image)
     return containers
 
@@ -168,6 +171,11 @@ async def _work(
     def marked_model(name: str, marks: Marks) -> Model:
         return marked(model(name), marks)
 
+    if copies is not None:
+        try:
+            await asyncio.to_thread(sweep, copies)
+        except OSError as error:
+            _log.warning("Old folders stay. %s", type(error).__name__)
     async with connect(
         settings.nats_address,
         settings.nats_user,

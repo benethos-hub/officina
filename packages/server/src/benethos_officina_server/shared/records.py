@@ -433,6 +433,18 @@ class WaitingMessage:
     by_user: Named | None
 
 
+@dataclass(frozen=True)
+class MessageOfRun:
+    """What a person wrote to an agent of a run, and the user."""
+
+    run_id: UUID
+    text: str
+    time: datetime
+    # Missing while it waits. Then the agent took it, or came to its end before.
+    outcome: Literal["taken", "returned"] | None
+    by_user: Named | None
+
+
 TaskKind = Literal["turn", "close_copy", "bring_in", "remove_reading_copy"]
 
 

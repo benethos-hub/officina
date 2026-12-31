@@ -240,12 +240,15 @@ class TaskTable:
     async def to_close(self, run_id: UUID) -> dict[UUID, bool]:
         """Return the agents of a run whose copy a task closes.
 
-        The value says whether that task has ended.
+        The value says whether every such task of the agent has ended.
         """
         rows = await self._connection.execute(
             _TASKS.where(agents.c.run_id == run_id, tasks.c.kind == "close_copy")
         )
-        return {row.agent_id: row.ended for row in rows}
+        found: dict[UUID, bool] = {}
+        for row in rows:
+            found[row.agent_id] = row.ended and found.get(row.agent_id, True)
+        return found
 
     async def unended(self, project_id: UUID, kind: TaskKind) -> list[StoredTask]:
         """Return the tasks of one kind in a project that have not ended."""

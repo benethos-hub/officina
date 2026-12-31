@@ -81,18 +81,19 @@ def pack(
     files: Files,
     packs: RepositoryPacks | None = None,
     repository: StoredPack | None = None,
-    memory: PartOfArchive | None = None,
+    parts: Collection[PartOfArchive] = (),
 ) -> AsyncIterator[bytes]:
     """Return the whole project as an archive, in pieces.
 
-    No more than a part of a file is held at a time. ``repository`` is what ``packs``
-    has of the repository.
+    No more than a part of a file or a piece of a text is held at a time.
+    ``repository`` is what ``packs`` has of the repository, and ``parts`` go along as
+    texts.
 
     A file that is removed meanwhile is still packed. Raise ``UnknownFileError`` when
     one is deleted for good, and ``PackGoneError`` when a new pack is asked for
     meanwhile. The archive then lacks its end with the list of its files.
     """
-    return _archived(_of_project(project, chosen, files, packs, repository, memory))
+    return _archived(_of_project(project, chosen, files, packs, repository, parts))
 
 
 def pack_results(chosen: Collection[StoredFile], files: Files) -> AsyncIterator[bytes]:
@@ -123,15 +124,15 @@ async def _of_project(
     files: Files,
     packs: RepositoryPacks | None,
     repository: StoredPack | None,
-    memory: PartOfArchive | None,
+    parts: Collection[PartOfArchive],
 ) -> _Entries:
-    text = described(project, repository, memory)
-    yield _entry("project.md", project.created_at), _text(text)
+    text = described(project, repository, parts)
+    yield _entry("project.md", project.created_at), _in_bytes(text)
     async for entry in _of_files(chosen, files):
         yield entry
-    if memory is not None:
-        async for file in memory.files:
-            yield _entry(file.path, file.time), _text(file.text)
+    for part in parts:
+        async for file in part.files:
+            yield _entry(file.path, file.time), _in_bytes(file.text)
     if packs is not None and repository is not None:
         pack = await packs.unpacked(repository)
         for packed in pack.files:
@@ -144,8 +145,12 @@ async def _of_files(chosen: Collection[StoredFile], files: Files) -> _Entries:
         yield entry, _content(file, files)
 
 
-async def _text(text: str) -> AsyncIterator[bytes]:
-    yield text.encode()
+async def _in_bytes(text: str | AsyncIterator[str]) -> AsyncIterator[bytes]:
+    if isinstance(text, str):
+        yield text.encode()
+        return
+    async for piece in text:
+        yield piece.encode()
 
 
 async def _content(file: StoredFile, files: Files) -> AsyncIterator[bytes]:
@@ -156,27 +161,27 @@ async def _content(file: StoredFile, files: Files) -> AsyncIterator[bytes]:
 def described(
     project: Project,
     repository: StoredPack | None = None,
-    memory: PartOfArchive | None = None,
+    parts: Collection[PartOfArchive] = (),
 ) -> str:
     """Return what a person entered about a project, as Markdown.
 
-    ``repository`` is what the archive has of its repository, and ``memory`` what it has
-    of its memory.
+    ``repository`` is what the archive has of its repository, and ``parts`` are what
+    goes along as texts.
     """
-    parts = [f"# {project.name}", project.description]
+    said = [f"# {project.name}", project.description]
     if project.repository is not None:
-        parts += ["## Repository", *_about_repository(project, repository)]
-    if memory is not None:
-        parts += ["## Memory", memory.about]
+        said += ["## Repository", *_about_repository(project, repository)]
+    for part in parts:
+        said += [f"## {part.name}", part.about]
     if project.links:
         links = [f"- {one['name']}: {one['address']}" for one in project.links]
-        parts += ["## Links", "\n".join(links)]
+        said += ["## Links", "\n".join(links)]
     if project.folders:
         folders = [f"- {name}" for name in project.folders]
-        parts += ["## Folders at the workers", "\n".join(folders)]
+        said += ["## Folders at the workers", "\n".join(folders)]
     if project.instructions:
-        parts += ["## Instructions", project.instructions]
-    return "\n\n".join(part for part in parts if part) + "\n"
+        said += ["## Instructions", project.instructions]
+    return "\n\n".join(one for one in said if one) + "\n"
 
 
 def _about_repository(project: Project, pack: StoredPack | None) -> list[str]:

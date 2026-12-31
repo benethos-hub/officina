@@ -504,6 +504,26 @@ test("a project says whether a taken result moves the start of new threads", asy
   expect(card("Repository").getByText(/nothing moves with a remote/)).toBeTruthy();
 });
 
+test("a repository that the system makes takes no remote", async () => {
+  const made = { repository: "parking_1f2e", makes_repository: true };
+  giveProject(made);
+  await open();
+  await press("Change", card("Repository"));
+  expect(page().getByLabelText("Threads start at the branch")).toBeTruthy();
+  expect(page().queryByLabelText("Address of the remote")).toBeNull();
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).not.toHaveProperty("remote");
+  cleanup();
+
+  // One from before the server refused it can be removed.
+  giveProject({ ...made, remote: "https://git.example.org/one/parking.git" });
+  await open();
+  await press("Change", card("Repository"));
+  fill("Address of the remote", "");
+  await press("Keep the settings");
+  expect(server.sent[1]?.body).toHaveProperty("remote", null);
+});
+
 test("a repository that the system makes always moves its start", async () => {
   giveProject({ repository: "parking_1f2e", makes_repository: true, moves_start: true });
   await open();
