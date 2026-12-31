@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.messaging.turns import BeginTurn, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -74,6 +75,7 @@ async def system(
     files: Files,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
+    chats: Chats,
     results: Results,
     lists: Lists,
     runs: Runs,
@@ -96,6 +98,7 @@ async def system(
         files,
         folders_and_links,
         threads,
+        chats,
         results,
         lists,
         runs,

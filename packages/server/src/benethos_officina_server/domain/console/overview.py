@@ -14,7 +14,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.projects.record import write_record
+from benethos_officina_server.domain.projects.record import chat_before, write_record
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.domain.runs.results import WORDS
 from benethos_officina_server.domain.texts import shortened
@@ -169,7 +169,8 @@ async def whole_thread(data: Transaction, standing: Standing) -> str:
         if one.question is not None
     ]
     if earlier := await data.runs.earlier(thread.id, len(runs) + 1):
-        parts.append(write_record(thread.title, earlier))
+        chat = await chat_before(data, thread)
+        parts.append(write_record(thread.title, earlier, chat=chat))
         ended = [one for one in earlier if one.state in ENDS]
         if ended and ended[-1].answer is not None:
             answer = shortened(ended[-1].answer, _ANSWER)

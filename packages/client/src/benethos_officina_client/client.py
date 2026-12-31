@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
+from benethos_officina_client.chats import ChatRequests
 from benethos_officina_client.connection import body_of, sent
 from benethos_officina_client.memory import MemoryRequests
 from benethos_officina_client.sign_in import SignInRequests
@@ -63,7 +64,7 @@ _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
 
-class Client(MemoryRequests, SignInRequests):
+class Client(ChatRequests, MemoryRequests, SignInRequests):
     """Asks the server. It has a method for each request of the API.
 
     Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.
@@ -97,7 +98,7 @@ class Client(MemoryRequests, SignInRequests):
         )
 
     async def search(self, text: str, most: int = 10) -> Found:
-        """Search projects by name and description, and threads by title.
+        """Search projects by name and description, threads and chats by title.
 
         Each group of the answer holds at most so many hits.
         """

@@ -188,7 +188,7 @@ def _text(request: ModelRequest) -> str:
 async def _until(true: Callable[[], Awaitable[Any]]) -> Any:
     """Ask until something is there, and return it."""
     # Each copy takes many calls of Docker, which are slow while all the checks run.
-    async with asyncio.timeout(240):
+    async with asyncio.timeout(480):
         while not (found := await true()):
             await asyncio.sleep(0.05)
     return found

@@ -81,6 +81,7 @@ from benethos_officina_worker.turns.reporting import (
     written,
 )
 from benethos_officina_worker.turns.results import can_be_reminded, reminder
+from benethos_officina_worker.turns.talk import as_messages
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 
 BuildAgent = Callable[[Briefing], RunnableAgent]
@@ -123,6 +124,7 @@ async def work_turn(
                     around,
                     reporter,
                     begin_anew,
+                    as_messages(briefing.talk),
                 )
                 output = await _run(
                     agent,
@@ -270,7 +272,8 @@ async def _go_on(
     results = await _results_for(conversation, briefing.results, reporter)
     async with agent.iter(
         None if before else begins_with,
-        message_history=before or None,
+        # The talk of a chat is no step of this agent. It stands in front of them.
+        message_history=[*as_messages(briefing.talk), *before] or None,
         deferred_tool_results=results,
         deps=surroundings,
         usage_limits=UsageLimits(request_limit=briefing.max_requests),

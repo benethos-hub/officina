@@ -49,7 +49,7 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
 
     @app.get("/api/search")
     async def search(text: Annotated[Name, Query()], most: HitsInGroup = 10) -> Found:
-        """Search projects by name and description, and threads by title.
+        """Search projects by name and description, threads and chats by title.
 
         `most` is how many hits a group holds at most. An empty text finds nothing.
         """

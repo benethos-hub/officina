@@ -41,8 +41,8 @@ class Wishes:
             run = await data.runs.one(agent.run_id)
             if run is not None and run.folds_to is not None:
                 raise WishRefusedError(
-                    "The agent folds the conversation of the console. Its history is"
-                    " not compacted."
+                    "The agent folds the conversation so far. Its history is not"
+                    " compacted."
                 )
             if not await data.steps.has_worked(agent_id):
                 raise WishRefusedError(

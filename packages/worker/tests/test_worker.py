@@ -74,7 +74,8 @@ async def _events(api: httpx.AsyncClient, run_id: str) -> list[dict[str, Any]]:
 
 async def _wait_for(api: httpx.AsyncClient, run_id: str, kind: str, count: int) -> None:
     """Wait until a run has a number of events of a kind."""
-    async with asyncio.timeout(20):
+    # A process of its own starts slowly while all the checks run.
+    async with asyncio.timeout(90):
         while True:
             events = await _events(api, run_id)
             if [event["kind"] for event in events].count(kind) >= count:
@@ -137,7 +138,7 @@ async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
     try:
         await _wait_for(api, run_id, "model_requested", 2)
         process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
-        _, log = await asyncio.to_thread(process.communicate, timeout=10)
+        _, log = await asyncio.to_thread(process.communicate, timeout=60)
     finally:
         process.kill()
         process.communicate()

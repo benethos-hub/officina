@@ -1,7 +1,8 @@
 // Long lists. The server gives them in pages, and a page of the interface shows them as one.
 
-import type { ChatInList, ChatPage } from "../api/ahead";
 import type {
+  ChatInList,
+  ChatPage,
   FilePage,
   Point,
   PointPage,

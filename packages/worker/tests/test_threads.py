@@ -157,4 +157,6 @@ async def test_an_agent_of_a_project_without_a_repository_has_a_folder_for_work(
     files = {"read_file", "write_file", "change_file", "run_command"}
     assert files <= tools["You are the engineer"]
     # An agent without a folder of its own has no files there.
-    assert tools["You are the reader"] == {"ask_above", "spawn_agent", "answer_agent"}
+    tree = {"ask_above", "spawn_agent", "answer_agent"}
+    # Its run is not the first one, and it can read the ones before it.
+    assert tools["You are the reader"] == tree | {"read_run"}

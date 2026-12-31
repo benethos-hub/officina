@@ -1,6 +1,7 @@
 """The line of a thread: its runs work one after another.
 
-The threads of a project work side by side, as many as the project says.
+The threads of a project work side by side, as many as the project says. A chat belongs
+to no project, and only its own line counts for it.
 
 Whoever changes the line has locked the thread. The lock of a run holds that of
 its thread too, and the lock of a thread that of its project. So all that changes
@@ -59,6 +60,9 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID,
     # One that was taken out of the line never worked. It holds up nobody.
     if run.thread_id is None or run.state == RunState.WAITING:
         return ()
+    if run.project_id is None:
+        # Whoever writes into a chat wants an answer, whatever became of the last one.
+        return await begin_in_chat(data, run.thread_id)
     # Nothing is lost by a run that did not fold. The next ones get every summary.
     # The same holds for one that did not bring a result in. The thread is as it was.
     counts = run.folds_to is None and run.purpose is None
@@ -112,6 +116,17 @@ async def begin_waiting(
         await _begin(data, run.id)
         begun.append(run.id)
     return tuple(begun)
+
+
+async def begin_in_chat(data: Transaction, chat_id: UUID) -> tuple[UUID, ...]:
+    """Begin the first run that waits in a locked chat, when no other one works."""
+    unfinished = [
+        one for one in await data.runs.of_thread(chat_id) if one.state not in ENDS
+    ]
+    if not unfinished or any(one.state != RunState.WAITING for one in unfinished):
+        return ()
+    await _begin(data, unfinished[0].id)
+    return (unfinished[0].id,)
 
 
 def _first_of_each_line(unfinished: list[Run]) -> list[Run]:

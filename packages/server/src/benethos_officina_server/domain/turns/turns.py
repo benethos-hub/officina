@@ -35,6 +35,7 @@ from benethos_officina_common.states import AgentState
 from benethos_officina_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.talk import talk_before
 from benethos_officina_server.domain.console.briefing import console_briefing
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.copies import files_folder_of, source_of
@@ -259,7 +260,10 @@ class Turns:
             return await new_beginning(data, run, agent, self._summaries)
 
     async def find_page(self, request: FindPage) -> PageLookedUp | TurnOver:
-        """Say whether a search of any agent of the run returned a page."""
+        """Say whether a search of any agent of the run returned a page.
+
+        In a chat a search of any of its runs counts.
+        """
         async with self._database.transaction() as data:
             agent = await data.agents.lock(request.agent_id)
             if agent is None or request.turn != agent.turn or not agent.turn_open:
@@ -280,7 +284,10 @@ class Turns:
         skills = skills_for(self._catalog, agent, project)
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
-        today = day_in_words(datetime.now(UTC).astimezone()) if begins else None
+        talk = await talk_before(data, run, self._summaries.chat) if is_first else None
+        # In a chat it stands beside the task, and so in no step.
+        tells_day = begins or talk is not None
+        today = day_in_words(datetime.now(UTC).astimezone()) if tells_day else None
         marks = "mark_point" in agent.type.tools
         place = agent.workplace
         # Work that does not count never comes into the branch of the thread.
@@ -309,12 +316,13 @@ class Turns:
                 "confirm_within": self._confirm_within,
                 "max_requests": self._max_requests,
                 "spawns": self._catalog.choices(agent.type.spawns),
-                "skills": () if console and console.folds else in_a_list(skills),
+                "skills": () if run.folds_to is not None else in_a_list(skills),
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": await _results(data, agent),
                 "console": console,
+                "talk": talk,
                 "ends": run.purpose.value if is_first and run.purpose else None,
                 "messages": await _waiting(data, agent),
                 "wish": agent.wish,

@@ -652,7 +652,9 @@ the worker compacts it:
   the newest large results, and it is told which calls they belong to. When that fails
   too, the agent fails. Whether the refusal is recognised depends on the framework, and
   it was not tried with a provider.
-- A run that folds the talk of a console is not compacted.
+- A run that folds the talk of a console or of a chat is not compacted.
+- In a chat the talk before the text of the person stays in front as it is, also behind a
+  mark. What the agent did for its answer is compacted. The server folds the talk itself.
 - An agent that ends by a tool alone can write its summary in words. That was tried with
   Claude Haiku alone.
 
@@ -669,6 +671,17 @@ provider holds. The changed text is a part of the history, so it is told once.
   in front as it is now. The model then loses its thinking of the turns before.
 - A part that can change stands between marks with a name, such as `agent:project`. The
   framework writes them and one sentence that says what they mean.
+
+## The talk of a chat
+
+An agent of a chat gets what was said before with its briefing. The worker puts these texts
+in front of the messages of the agent, as what the person wrote and what the model answered.
+The summary of older
+texts comes first, when there is one, in a text that says what it is. They are no steps of
+this agent, so nothing of them is stored again. A text that got no
+answer is followed by a note that says so. The prompt is the text of the person and nothing
+else. The request of a later run then begins with the same messages, and the cache of a
+provider can hold.
 
 ## The code
 
@@ -747,6 +760,7 @@ The modules lie in nine folders.
 | `turns/presence` | says to the server that the worker is there and what it can do |
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
+| `turns/talk` | gives an agent the talk of its chat as messages |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |

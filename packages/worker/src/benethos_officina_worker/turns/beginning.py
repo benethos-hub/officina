@@ -34,6 +34,8 @@ def beginning_for(
     """Return how an agent begins anew. A run that folds a talk never does."""
     if briefing.console is not None and briefing.console.folds:
         return None
+    if briefing.talk is not None and briefing.talk.folds_to_size is not None:
+        return None
 
     async def ask() -> Beginning:
         new = await server.begin_anew(BeginAnew(agent_id=agent_id, turn=briefing.turn))

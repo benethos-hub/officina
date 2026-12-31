@@ -1,13 +1,15 @@
-"""Tell the coordinator an earlier run of its console, whole."""
+"""Tell an agent an earlier run of its console or of its thread, whole."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from benethos_officina_common.messaging.console import ReadRun
 from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFinished,
+    AgentStarted,
     Event,
     MessageNotTaken,
     MessageTaken,
@@ -30,17 +32,24 @@ _PAGE = 1_000
 _ENDS_A_RUN = {"end_run", "end_fold"}
 
 
-async def read_run(data: Transaction, reader: Run, request: ReadRun) -> Outcome:
+async def read_run(
+    data: Transaction, reader: Run, request: ReadRun, *, in_console: bool = True
+) -> Outcome:
     """Return a part of an earlier run, or raise ``NotDoneError``."""
     if reader.thread_id is None or reader.place is None:
-        raise NotDoneError("This run belongs to no console.")
+        raise NotDoneError("This run belongs to no thread.")
     if request.run >= reader.place:
         raise NotDoneError(
             f"Only a run before this one can be read. This is run {reader.place}."
         )
     line = await data.runs.of_thread(reader.thread_id)
     run = next(one for one in line if one.place == request.run)
-    text = write_run(run, await data.notices.of_run(run.id), await _events(data, run))
+    if in_console:
+        notices = await data.notices.of_run(run.id)
+        text = write_run(run, notices, await _events(data, run))
+    else:
+        root, *_ = await data.agents.of_run(run.id)
+        text = write_run_of_thread(run, root.id, await _events(data, run))
     parts = [text[start : start + PART] for start in range(0, len(text), PART)]
     if request.part > len(parts):
         raise NotDoneError(f"Run {request.run} has {len(parts)} parts.")
@@ -79,6 +88,35 @@ def _fold(run: Run) -> str:
         return told
     told = f"A person asked you to sum up the conversation. {told}"
     return told if run.keep is None else f"{told}\nIt had to keep:\n{run.keep}"
+
+
+def write_run_of_thread(run: Run, first: UUID, events: Sequence[Event]) -> str:
+    """Write what a run was asked, what its agents answered and who wrote to them.
+
+    ``first`` is its first agent. The calls of tools stay out. What they returned can
+    come from a page of the web, and the agent that reads this can change files.
+    """
+    if run.folds_to is not None:
+        summary = run.conversation or "It left none."
+        return f"Run {run.place} summed up the runs up to {run.folds_to}.\n\n{summary}"
+    parts = [f"Run {run.place}, {run.state}.", f"Its task:\n{run.task}"]
+    names: dict[UUID, str] = {}
+    for event in events:
+        match event:
+            case AgentStarted(data=start) if event.agent_id != first:
+                names[event.agent_id] = start.agent
+            case MessageTaken(data=message):
+                parts.append(f"A person wrote meanwhile:\n{_whole(message.text)}")
+            case AgentFinished(data=end) if event.agent_id == first:
+                parts.append(f"Its answer:\n{_whole(end.result)}")
+            case AgentFinished(data=end):
+                name = names.get(event.agent_id, "agent below")
+                parts.append(f"The {name} answered:\n{_whole(end.result)}")
+            case AgentFailed(data=end) if event.agent_id == first:
+                parts.append(f"It failed with {end.error}:\n{_whole(end.message)}")
+            case _:
+                pass
+    return "\n\n".join(parts)
 
 
 def _in_words(event: Event) -> str | None:

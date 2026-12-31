@@ -507,6 +507,7 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ("reader", "[helper, reader]"),
         ("helper", "[]"),
         ("lead", "[reader, engineer]"),
+        ("chat-partner", "[]"),
     ):
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"

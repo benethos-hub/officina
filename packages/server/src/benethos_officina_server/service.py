@@ -17,6 +17,7 @@ from benethos_officina_server.data.messaging.queue import TaskQueue
 from benethos_officina_server.data.messaging.stream import create_stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -131,6 +132,8 @@ async def _serve(
             run=settings.summary_of_run,
             runs=settings.summaries_of_runs,
             conversation=settings.summary_of_conversation,
+            texts_of_chat=settings.texts_of_chat,
+            chat=settings.summary_of_chat,
         )
         points = PointLimits(settings.points_per_turn, settings.point_kinds)
         turns = Turns(
@@ -161,6 +164,7 @@ async def _serve(
             files,
             FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
+            Chats(database, live, tasks, catalog),
             results,
             Lists(database),
             runs,

@@ -14,6 +14,7 @@ from benethos_officina_common.messaging.events import (
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.data.storage.runs import NumberTakenError
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.folding import fold_long_chat
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.folding import fold_when_long
 from benethos_officina_server.domain.runs.closing import close_copies
@@ -83,6 +84,9 @@ class Events:
             if isinstance(event, AgentFinished) and agent.parent_id is None:
                 sizes = self._summaries
                 begun = await fold_when_long(data, self._catalog, run, sizes)
+                begun += await fold_long_chat(
+                    data, self._catalog, run, sizes.texts_of_chat
+                )
                 effect = replace(effect, others=effect.others + begun)
         await pass_on(effect, run.id, self._tasks, self._live)
 

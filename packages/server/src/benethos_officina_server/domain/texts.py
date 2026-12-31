@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from benethos_officina_common.messaging.console import Done
 from benethos_officina_common.texts import MAX_TEXT
 
@@ -26,3 +28,20 @@ def without_middle(text: str, size: int) -> str:
     room = size - len(_GAP)
     begin = room // 2
     return text[:begin] + _GAP + text[begin - room :]
+
+
+def how_many_leave(sizes: Sequence[int], most: int) -> int:
+    """Return how many of the oldest texts leave when all together are too long.
+
+    The newest ones stay that fill half of the size, and the last one in any case. So
+    not every new text makes others leave.
+    """
+    if sum(sizes) <= most:
+        return 0
+    stays, left = 0, most // 2
+    for size in reversed(sizes):
+        left -= size
+        if stays and left < 0:
+            break
+        stays += 1
+    return len(sizes) - stays
