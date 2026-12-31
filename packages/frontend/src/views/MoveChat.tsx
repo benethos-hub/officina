@@ -28,7 +28,8 @@ interface Props {
 /**
  * The form that takes a chat into a project.
  *
- * It says what follows before a person presses the button, since there is no way back.
+ * It says what follows before a person presses the button, since there is no way back. Until
+ * then the chat is seen by its user alone.
  */
 export function MoveChat({ chat, cancel }: Props) {
   const all = useProjects();
@@ -177,7 +178,8 @@ function WhatFollows({ target, name, files }: FollowsProps) {
         </li>
       )}
       <li>
-        <b>There is no way back.</b>
+        From then on every user of this server sees the whole chat and its files,{" "}
+        <b>and there is no way back.</b>
       </li>
     </ul>
   );

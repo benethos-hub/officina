@@ -9,19 +9,22 @@ import type { Standing, User } from "../api/session";
 
 const WAIT_AFTER_FAILURE = 3_000;
 
-/** The user, or null at a server that asks nobody to sign in. */
+/** The user who is signed in. The entrance names them for every page below it. */
 export const UserContext = createContext<User | null>(null);
 
-export function useUser(): User | null {
-  return use(UserContext);
+/** The user who reads the page. No page stands without the entrance above it. */
+export function useUser(): User {
+  const user = use(UserContext);
+  if (user === null) throw new Error("A page stands below the entrance, which names the user.");
+  return user;
 }
 
 /** What a person has to do before they get on. */
-export type Asked = Exclude<Standing, { at: "in" | "open" }>;
+export type Asked = Exclude<Standing, { at: "in" }>;
 
 export interface Entry {
   /** Who came in, or null while nobody did. Whoever is in stays when the session ends. */
-  inside: { user: User | null } | null;
+  inside: User | null;
   asked: Asked | null;
   /** The server does not answer. It is asked again. */
   unreachable: boolean;
@@ -45,20 +48,19 @@ export function useEntry(): Entry {
   const [unreachable, setUnreachable] = useState(false);
   const [looks, setLooks] = useState(0);
   const isInside = inside !== null;
-  const userId = inside?.user?.id;
+  const userId = inside?.id;
 
   const goOn = useCallback(
     (standing: Standing) => {
-      if (standing.at !== "in" && standing.at !== "open") {
+      if (standing.at !== "in") {
         setAsked(standing);
         return;
       }
-      const user = standing.at === "in" ? standing.user : null;
-      if (isInside && user?.id !== userId) {
+      if (isInside && standing.user.id !== userId) {
         page.beginAnew();
         return;
       }
-      setInside({ user });
+      setInside(standing.user);
       setAsked(null);
       signedInAnew();
     },

@@ -90,7 +90,7 @@ test("the page shows the two texts and says whom each one reaches", async () => 
 test("the menu of the account leads to the page and marks it when it is open", async () => {
   give();
   await open();
-  fireEvent.click(screen.getByRole("button", { name: /Account/ }));
+  fireEvent.click(screen.getByTitle("Account"));
   const entry = screen.getByRole("link", { name: "Settings for all projects" });
   expect(entry.getAttribute("href")).toBe(ALL_SETTINGS);
   expect(entry.getAttribute("aria-current")).toBe("true");

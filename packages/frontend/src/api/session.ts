@@ -27,9 +27,7 @@ export type Standing =
    * Nobody is signed in. Without `users_exist` there is nobody who could. `ended` says that a
    * sign-in ended before its second step.
    */
-  | { at: "out"; users_exist: boolean; ended?: "second_step" }
-  /** The server asks nobody to sign in. */
-  | { at: "open" };
+  | { at: "out"; users_exist: boolean; ended?: "second_step" };
 
 const SESSION = "/api/session";
 const NO_SESSION = 401;
@@ -37,8 +35,6 @@ const NO_SESSION = 401;
 /** Ask how the browser stands. Throws when the server gives no answer to that. */
 export async function readSession(signal: AbortSignal): Promise<Standing> {
   const answer = await ask(SESSION, { signal });
-  // A server of an earlier version knows no users.
-  if (answer.status === 404) return { at: "open" };
   if (!answer.ok) throw new Error("The server did not say who is signed in.");
   return standingIn(answer);
 }
@@ -80,9 +76,8 @@ export async function signOut(): Promise<void> {
 }
 
 async function standingIn(answer: Response): Promise<Standing> {
-  const { state, user, users_exist, required, ways = [] } = (await answer.json()) as Session;
+  const { state, user, users_exist, ways = [] } = (await answer.json()) as Session;
   if (state === "signed_in" && user !== null) return { at: "in", user };
-  if (!required) return { at: "open" };
   if (state === "second_factor_due") return { at: "second_step", ways };
   if (state === "password_due" && user !== null) return { at: "first_password", user };
   return { at: "out", users_exist };

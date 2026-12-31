@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Card } from "../blocks/Card";
-import { None, Page, Section, Sheet } from "../blocks/Page";
+import { Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useMe } from "../live/me";
 import { useUser } from "../live/session";
@@ -23,13 +23,7 @@ export function ProfileView() {
         title="Your profile"
       />
       <Sheet slim>
-        {user === null ? (
-          <Section title="Your profile" bare>
-            <None>Nobody signs in at this server yet, so there is no profile.</None>
-          </Section>
-        ) : (
-          <Profile name={user.name} administrator={user.administrator} />
-        )}
+        <Profile name={user.name} administrator={user.administrator} />
       </Sheet>
     </Page>
   );

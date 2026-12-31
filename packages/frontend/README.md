@@ -72,13 +72,11 @@ A page names the user who did something: who opened a thread, wrote a task or a 
 answered, decided on a command, stopped a run, took the result of a thread, saved or
 removed a file, or changed the memory. `views/persons.ts` holds the one form for all of these places. The own user is
 "you", and a user who was removed is "a removed user". Where the server knows nobody, the
-page says "a person", as it does when nobody has to sign in. A text of another user stands
-on the other side of a talk.
+page says "a person". A text of another user stands on the other side of a talk.
 
-`src/api/session.ts` holds the requests of the sign-in and their form, since the description
-of the API does not have them yet. A server of an earlier version, or one whose sign-in is not
-in use yet, asks nobody to sign in. The pages open at once then, and the menu of the account
-says that nobody is signed in.
+`src/api/session.ts` holds the requests of the sign-in. Every page stands below the entrance,
+and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
+page without the entrance gets a user from `src/setupTests.ts`, unless it names one.
 
 A page that only follows what happens does not keep its session alive. When no person did
 something at the page for ten seconds, a request that reads carries the header
