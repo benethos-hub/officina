@@ -76,6 +76,10 @@ test("the profile shows the name, and the menu of the account leads there", asyn
 
 test("a person changes the text for the own agents", async () => {
   await open();
+  const card = screen.getByRole("region", { name: "For your agents" });
+  expect(card.querySelector(".hint")?.textContent).toBe(
+    "Every agent of a run that you start gets this text. A run that the coordinator starts has none. Where a project says something else, the project counts.",
+  );
   await press("Change the text for your agents");
   write("Text for your agents", "Answer in short sentences.\n");
   give({ me: { text: "Answer in short sentences." } });
