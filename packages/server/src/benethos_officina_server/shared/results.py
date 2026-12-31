@@ -9,6 +9,14 @@ from benethos_officina_common.states import ResultReason, ResultState
 from benethos_officina_server.shared.users import Named
 
 
+@dataclass(frozen=True)
+class MadeRequest:
+    """A request to merge at the Git server of a project."""
+
+    number: int
+    address: str
+
+
 @dataclass(frozen=True, kw_only=True)
 class StoredResult:
     """What became of the confirmed result of a thread."""
@@ -20,8 +28,10 @@ class StoredResult:
     # The branch that threads start from, once a worker looked it up.
     start_branch: str | None
     asked_at: datetime
-    # The user who confirmed it, or who asked once more to bring it in.
+    # The user who confirmed it, or who asked for it once more.
     confirmed_by_user: Named | None = None
-    # Why it stays beside that branch, and what the agent said about it.
+    # Why it stays beside that branch or has no request to merge, and what the agent
+    # said about it.
     reason: ResultReason | None
     said: str | None
+    request_to_merge: MadeRequest | None = None

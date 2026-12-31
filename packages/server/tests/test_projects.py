@@ -99,6 +99,8 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "makes_repository": True, "repository": "a"},
         {"name": "a", "makes_repository": True, "start_branch": "main"},
         {"name": "a", "makes_repository": True, "remote": "https://git.example/one"},
+        # Only a project with a remote names what runs there.
+        {"name": "a", "repository": "a", "git_server": "gitea"},
         # The name of a repository leads into no other folder.
         {"name": "a", "repository": ""},
         {"name": "a", "repository": ".."},
@@ -178,6 +180,36 @@ async def test_plain_http_is_for_the_hosts_that_the_server_names(
         assert answer.status_code == 422
         assert answer.json()["detail"].startswith("The address of a remote begins")
     assert (await api.get(url)).json()["remote"] == address
+
+
+async def test_the_product_at_the_remote_goes_with_its_address(
+    api: AsyncClient,
+) -> None:
+    """A wrong product takes a push and says nothing of it."""
+    first, other = "https://git.example/one", "https://git.example/other"
+    given = {"name": "parking", "repository": "parking", "remote": first}
+    entered = await api.post("/api/projects", json=given | {"git_server": "forgejo"})
+    assert entered.json()["git_server"] == "forgejo"
+    url = f"/api/projects/{entered.json()['id']}"
+
+    async def after(**fields: str | None) -> str | None:
+        answer = await api.patch(url, json=fields)
+        assert answer.status_code == 200
+        found: str | None = answer.json()["git_server"]
+        return found
+
+    # The same address again changes nothing.
+    assert await after(remote=first, description="Cars.") == "forgejo"
+    assert await after(remote=other) is None
+    assert await after(git_server="gitea") == "gitea"
+    assert await after(remote=first, git_server="github") == "github"
+    assert await after(remote=None) is None
+    for refused in ({"git_server": "gitea"}, {"git_server": "bitbucket"}):
+        assert (await api.patch(url, json=refused)).status_code == 422
+    page = (await api.get(f"{url}/changes")).json()
+    about = [sorted(one["about"]) for one in page["steps"]]
+    # The name stands there also when only the address was given.
+    assert about.count(["git_server", "remote"]) == 3
 
 
 async def test_name_and_repository_of_a_project_stay(api: AsyncClient) -> None:
