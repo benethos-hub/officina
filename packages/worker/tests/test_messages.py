@@ -37,19 +37,22 @@ from benethos_officina_common.messaging.turns import (
     PersonMessage,
     Step,
     StepStored,
+    Workplace,
 )
 from benethos_officina_worker.agent import build_agent
+from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
-from benethos_officina_worker.turns.workplace import PlaceOfAgent
-from given_copies import reading_of
+from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
+from given_copies import copies_of, reading_of
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
+RUN = uuid4()
 # What a model gets for a call that ended its run.
 ENDED = "Final result processed."
 CONSOLE = ConsoleBriefing(
@@ -108,6 +111,10 @@ class Server:
         # The briefing of a coordinator, which ends its run with a call.
         self.console: ConsoleBriefing | None = None
         self.summaries: list[str] = []
+        # The copies and the workplace of the agent. Without them it only reads.
+        self.place: tuple[Copies, WorkplaceOfAgent] | None = None
+        # The worker is lost before an event of this kind is reported.
+        self.lost_before: str | None = None
 
     async def ask_console(self, request: AskConsole) -> Done:
         assert isinstance(request.request, SummarizeRun)
@@ -127,6 +134,8 @@ class Server:
         return StepStored(messages=self.waiting)
 
     async def _report(self, event: Event) -> None:
+        if event.kind == self.lost_before:
+            raise ServerConnectionError("gone")
         self.events.append(event)
 
     def _answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -168,14 +177,16 @@ class Server:
         before = len(self.events)
         # It answers what a coordinator asks, and nothing else.
         server: Any = self
+        copies, workplace = self.place or (reading_of(folder), None)
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store, briefing.messages),
             PlaceOfAgent(
-                reading_of(folder),
-                uuid4(),
+                copies,
+                RUN,
                 Tree(server, uuid4(), number),
+                workplace,
             ),
             Reporter(uuid4(), uuid4(), number, before, self._report),
         )
@@ -271,6 +282,35 @@ async def test_a_lost_worker_loses_no_message_and_gives_none_twice(
     if console is not None:
         # The summary of the last answer counts, and it knows the message.
         assert server.summaries[-1] == server.result
+
+
+@pytest.mark.parametrize(
+    ("lost_after", "lost_before", "last"),
+    # The work is stored when its branch is reported. Before that the agent goes on.
+    [(4, None, "I got Go on"), (None, "branch_stored", "I got words")],
+)
+async def test_a_message_does_not_fail_an_agent_whose_work_is_stored(
+    lost_after: int | None,
+    lost_before: str | None,
+    last: str,
+    trial_repository: Path,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "copies").mkdir()
+    copies = copies_of(trial_repository, tmp_path / "copies")
+    workplace = Workplace(owner=uuid4(), origin=None)
+    made = copies.open(RUN, workplace, new=True).working_copy
+    (made / "a.txt").write_text("words")
+    server = Server()
+    server.place = copies, WorkplaceOfAgent(workplace, own=True, new=False)
+    server.lost_after, server.lost_before = lost_after, lost_before
+    with pytest.raises(ServerConnectionError):
+        await server.turn(tmp_path)
+    server.lost_after = server.lost_before = None
+    server.waiting = (_written("Go on"),)
+    events = await server.turn(tmp_path, 2)
+    assert [one.kind for one in events[-2:]] == ["branch_stored", "agent_finished"]
+    assert server.result.splitlines()[0] == last
 
 
 def _calls(kind: str, task: str) -> ModelResponse:
