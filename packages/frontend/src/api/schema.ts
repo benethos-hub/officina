@@ -1012,6 +1012,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/repository-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Pack
+         * @description Tell how it stands with the pack, or `null` when there is none.
+         *
+         *     The archive of the project holds it as `repository.zip` when it is ready.
+         */
+        get: operations["read_pack_api_projects__project_id__repository_pack_get"];
+        put?: never;
+        /**
+         * Ask For Pack
+         * @description Ask a worker to pack the repository of a project.
+         *
+         *     It holds the files at which a new thread would start, without their history. One
+         *     that waits or is made already stays. One that ended is replaced.
+         */
+        post: operations["ask_for_pack_api_projects__project_id__repository_pack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Project
+         * @description Hand out a project as a ZIP archive.
+         *
+         *     It holds the newest version of each file, in the folders `attachments` and
+         *     `results`. `project.md` holds the description, the links, the names of the
+         *     folders and the instructions. `repository.zip` holds the files of the repository
+         *     when a pack of it is ready, and `project.md` says so. The memory is not in it.
+         *
+         *     The archive is packed while it is sent, so no header says how large it is.
+         */
+        get: operations["download_project_api_projects__project_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{name}": {
         parameters: {
             query?: never;
@@ -1064,32 +1120,6 @@ export interface paths {
          * @description Hand a file out by its id, as a download. A picture says its kind.
          */
         get: operations["load_file_of_text_api_files__file_id__content_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download Project
-         * @description Hand out a project as a ZIP archive.
-         *
-         *     It holds the newest version of each file, in the folders `attachments` and
-         *     `results`. `project.md` holds the description, the links, the names of the
-         *     folders and the instructions. The repository and the memory are not in it.
-         *
-         *     The archive is packed while it is sent, so no header says how large it is.
-         */
-        get: operations["download_project_api_projects__project_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3470,6 +3500,19 @@ export interface components {
             opened_at: string;
         };
         /**
+         * LeftOut
+         * @description An entry of a repository that is not in the pack of it.
+         */
+        LeftOut: {
+            /** Path */
+            path: string;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "repository" | "link" | "unsafe_name";
+        };
+        /**
          * MadeToken
          * @description A token that was made just now.
          */
@@ -4232,6 +4275,12 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * PackState
+         * @description How it stands with the pack of a repository that a person asked for.
+         * @enum {string}
+         */
+        PackState: "waiting" | "packing" | "ready" | "failed";
         /**
          * PasswordChange
          * @description A new password for the own user.
@@ -5084,6 +5133,39 @@ export interface components {
             more: boolean;
             /** Total */
             total: number;
+        };
+        /**
+         * RepositoryPack
+         * @description The files of one commit of the repository of a project, packed for a person.
+         */
+        RepositoryPack: {
+            state: components["schemas"]["PackState"];
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Commit */
+            commit: string | null;
+            /** Committed At */
+            committed_at: string | null;
+            /** Branch */
+            branch: string | null;
+            /** Size */
+            size: number | null;
+            /** Left Out */
+            left_out: components["schemas"]["LeftOut"][];
+            /** More Left Out */
+            more_left_out: number;
+            /** Reason */
+            reason: string | null;
+            /** Gone At */
+            gone_at: string | null;
         };
         /**
          * ResultOfThread
@@ -8682,6 +8764,134 @@ export interface operations {
             };
         };
     };
+    read_pack_api_projects__project_id__repository_pack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryPack"] | null;
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_pack_api_projects__project_id__repository_pack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryPack"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no repository that can be packed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_project_api_projects__project_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The files lie on a disk of the workers */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_file_api_files__name__post: {
         parameters: {
             query?: never;
@@ -8789,51 +8999,6 @@ export interface operations {
             };
             /** @description Unknown file */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    download_project_api_projects__project_id__download_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/zip": string;
-                };
-            };
-            /** @description Unknown project */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The files lie on a disk of the workers */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

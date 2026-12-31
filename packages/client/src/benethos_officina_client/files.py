@@ -11,10 +11,11 @@ from benethos_officina_client.connection import Connection, body_of
 from benethos_officina_common.api import FileTaken
 from benethos_officina_common.lists import FilePage, RemovedFilePage
 from benethos_officina_common.messaging.files import FileGroup, FileSide
-from benethos_officina_common.projects import FileReturn, ProjectFile
+from benethos_officina_common.projects import FileReturn, ProjectFile, RepositoryPack
 from benethos_officina_common.states import FileOrder
 
 _FILES = TypeAdapter(list[ProjectFile])
+_PACK: TypeAdapter[RepositoryPack | None] = TypeAdapter(RepositoryPack | None)
 
 
 class FileRequests(Connection):
@@ -159,6 +160,16 @@ class FileRequests(Connection):
         """Delete a removed file. Nobody can bring it back then."""
         path = f"/api/projects/{project_id}/removed-files/{removed_id}"
         await self._ask("DELETE", path)
+
+    async def ask_for_repository_pack(self, project_id: UUID) -> RepositoryPack:
+        """Ask a worker to pack the repository. ``download_project`` has it then."""
+        path = f"/api/projects/{project_id}/repository-pack"
+        return RepositoryPack.model_validate_json(await self._ask("POST", path))
+
+    async def repository_pack(self, project_id: UUID) -> RepositoryPack | None:
+        """Tell how it stands with the pack, or return ``None`` without one."""
+        path = f"/api/projects/{project_id}/repository-pack"
+        return _PACK.validate_json(await self._ask("GET", path))
 
 
 def _file(project_id: UUID, name: str) -> str:

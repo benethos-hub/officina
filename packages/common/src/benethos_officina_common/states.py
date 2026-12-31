@@ -215,6 +215,16 @@ class PointAuthor(StrEnum):
     SERVER = "server"
 
 
+class PackState(StrEnum):
+    """How it stands with the pack of a repository that a person asked for."""
+
+    # No worker has taken it yet.
+    WAITING = "waiting"
+    PACKING = "packing"
+    READY = "ready"
+    FAILED = "failed"
+
+
 class PointChange(StrEnum):
     """What was done with a point."""
 
