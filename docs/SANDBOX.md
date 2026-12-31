@@ -61,12 +61,10 @@ What keeps its name:
 
 What follows from it:
 
-- The old names do not stay beside the new ones. A worker that is
-  given the old setting says so and names the new one.
-- A machine builds the image anew under the new name. Images with the
-  old name stay until someone removes them.
-- A container with the old label is not found by the new one. The
-  README says how to list both for as long as old ones can exist.
+- The old names do not stay beside the new ones. Nothing reads them
+  any more, and nothing warns of them.
+- A machine builds the image anew under the new name. Images and
+  containers with the old name are removed there.
 - The texts of the web interface and the description of the API follow.
 
 ## 4. Proposals for later steps
