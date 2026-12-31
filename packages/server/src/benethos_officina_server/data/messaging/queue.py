@@ -43,14 +43,17 @@ class TaskQueue:
         self._client = client
         self._prefix = prefix
 
-    async def open(self, confirm_within: float) -> None:
+    async def open(self, confirm_within: float) -> bool:
         """Create the stream and the consumer of the workers when missing.
+
+        Return whether the stream never held a task. What was handed over before is
+        lost then.
 
         A task that is not confirmed or reported as in progress for
         ``confirm_within`` seconds goes to another worker.
         """
         name = tasks_stream(self._prefix)
-        await create_when_missing(
+        there = await create_when_missing(
             self._client,
             StreamConfig(
                 name=name,
@@ -71,6 +74,8 @@ class TaskQueue:
                 ack_wait=confirm_within,
             ),
         )
+        # A server that ended right after it made the stream leaves it like this too.
+        return there is None or there.state.last_seq == 0
 
     async def publish(self, task: AnyTask) -> None:
         """Hand over a task and wait until it is stored.

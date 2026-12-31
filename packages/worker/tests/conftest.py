@@ -564,6 +564,7 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 async def whole_server(
+    request: pytest.FixtureRequest,
     config_folder: Path,
     without_tls: list[str],
     tmp_path_factory: pytest.TempPathFactory,
@@ -589,7 +590,8 @@ async def whole_server(
             "nats_password": password,
             "subject_prefix": subject_prefix,
             "stream_max_bytes": 1024 * 1024,
-            "task_confirm_within": 1,
+            # A test can ask for another time.
+            "task_confirm_within": getattr(request, "param", 1),
             "config_folder": config_folder,
             "credentials_key_file": key_file,
             "remotes_without_tls": without_tls,

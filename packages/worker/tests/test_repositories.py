@@ -80,9 +80,13 @@ def test_a_name_leads_out_of_the_folder_in_no_task(name: str) -> None:
         _source(name)
 
 
-@pytest.mark.parametrize(
-    "name", ["Parking", "parking_lot", "parking.lot", "2-cars", "a" * 100]
-)
+def test_a_name_of_a_hundred_characters_is_taken() -> None:
+    # The longest name makes no folder here. Its path gets too long on Windows below
+    # a deep folder of the tests.
+    assert _source("a" * 100).repository == "a" * 100
+
+
+@pytest.mark.parametrize("name", ["Parking", "parking_lot", "parking.lot", "2-cars"])
 def test_a_name_leads_directly_below_the_folder(name: str, tmp_path: Path) -> None:
     _make(tmp_path / name)
     found = Repositories(tmp_path).of(_source(name))

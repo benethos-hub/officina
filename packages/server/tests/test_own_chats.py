@@ -350,6 +350,25 @@ async def test_a_chat_that_moved_is_still_a_place_in_the_list(
     assert never.status_code == 404
 
 
+async def test_what_is_written_after_a_move_leaves_the_place_of_a_chat(
+    people: People, work: Work
+) -> None:
+    older = await people.bo.begin("Older")
+    moving = await people.bo.begin("Moving")
+    await people.bo.begin("Newest")
+    (run,) = (await people.bo.read(f"/api/chats/{moving}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.finish(family.root, "Done.")
+    move = {"new_project": {"name": "pumps"}}
+    act = "POST /api/chats/{chat_id}/move"
+    assert (await people.bo.ask(act, move, chat_id=moving)).is_success
+    act = "POST /api/threads/{thread_id}/runs"
+    text = {"task": "And the noise?"}
+    assert (await people.bo.ask(act, text, thread_id=moving)).is_success
+    page = await people.bo.read("/api/chats", after=moving)
+    assert [one["id"] for one in page["chats"]] == [older]
+
+
 async def test_a_chat_from_before_the_users_is_seen_by_nobody(
     people: People, chat: dict[str, Any], database: Database
 ) -> None:

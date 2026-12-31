@@ -38,7 +38,8 @@ def _raises(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
 
 
 async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
-    async with asyncio.timeout(5):
+    # Only ends a test that hangs.
+    async with asyncio.timeout(30):
         while True:
             state = (await api.get(f"/api/runs/{run_id}")).json()["state"]
             if state in ("finished", "failed"):

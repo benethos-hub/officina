@@ -84,8 +84,8 @@ class Settings(BaseSettings):
     subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
     # The folder with the files that describe the agent types.
     config_folder: Path = Path("config")
-    # The stream of the events drops the oldest ones past these limits.
-    stream_max_age_hours: Annotated[int, Field(ge=1)] = 7 * 24
+    # The stream keeps each event until the server has read it. At this size it takes no
+    # further one, and the workers wait.
     stream_max_bytes: Annotated[int, Field(ge=1024 * 1024)] = 1024 * 1024 * 1024
     # A worker that is silent about its task for this many seconds loses it.
     task_confirm_within: Annotated[float, Field(ge=1)] = 30.0
