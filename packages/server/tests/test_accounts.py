@@ -365,6 +365,26 @@ async def test_a_token_is_not_made_for_somebody_who_was_switched_off_meanwhile(
     assert by.name == "Ada"
 
 
+async def test_a_token_is_not_made_when_the_password_changed_meanwhile(
+    bo: AsyncClient, entrance: Entrance, database: Database
+) -> None:
+    async with database.transaction() as data:
+        _, user = await data.users.all()
+    checked = entrance.tokens._proofs.check
+
+    async def check_slowly(who: User, given: Given) -> str:
+        stored = await checked(who, given)
+        async with database.transaction() as data:
+            now = datetime.now(UTC)
+            await data.users.give_password(user.id, "another hash", None, now)
+        return stored
+
+    entrance.tokens._proofs.check = check_slowly  # type: ignore[method-assign]
+    new = {"name": "a trial", "days": 1, "proof": PROOF}
+    assert (await bo.post("/api/me/tokens", json=new)).status_code == 403
+    assert (await entrance.tokens.of_user(user.id)) == []
+
+
 async def test_nothing_opens_with_a_one_time_password(
     api: AsyncClient, entrance: Entrance
 ) -> None:
