@@ -409,7 +409,6 @@ class Worker:
                 None if commands is None else self._contents,
             ),
             self._reader,
-            has_files=not briefing.lacks_repository,
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

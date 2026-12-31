@@ -36,7 +36,7 @@ def folder(tmp_path: Path) -> Path:
 @pytest.fixture
 def copies(trial_repository: Path, folder: Path) -> Copies:
     """The copies of a run that works on the trial repository."""
-    repositories = Repositories(folder, trial_repository.parent)
+    repositories = Repositories(trial_repository.parent)
     return Copies(repositories, folder).made_from(
         Source(
             repository=trial_repository.name,
@@ -143,6 +143,6 @@ def test_a_worker_without_a_folder_for_copies_says_so(
         thread_branch=None,
         remote=None,
     )
-    repositories = Repositories(tmp_path, trial_repository.parent)
+    repositories = Repositories(trial_repository.parent)
     with pytest.raises(CopyError, match="no folder for workplaces"):
         Copies(repositories, None).made_from(source).for_reading(RUN)

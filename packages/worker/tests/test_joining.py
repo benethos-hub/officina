@@ -36,6 +36,7 @@ from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
 CONFIG = Path(__file__).resolve().parents[3] / "config"
 MERGE = "git merge --no-edit officina/start"
@@ -62,7 +63,7 @@ def _source(repository: Path, **fields: Any) -> Source:
 
 def _copy(repository: Path, folder: Path, source: Source) -> Path:
     folder.mkdir(exist_ok=True)
-    copies = Copies(Repositories(repository, repository.parent), folder)
+    copies = Copies(Repositories(repository.parent), folder)
     place = Workplace(owner=uuid4(), origin=None)
     return copies.made_from(source).open(uuid4(), place, new=True).working_copy
 
@@ -152,7 +153,7 @@ class Server:
             briefing,
             Conversation(list(self.steps), self._store),
             PlaceOfAgent(
-                Copies(Repositories(folder), None),
+                reading_of(folder),
                 uuid4(),
                 Tree(no_tree, uuid4(), number),
             ),

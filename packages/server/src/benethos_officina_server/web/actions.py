@@ -1,4 +1,4 @@
-"""What a person can do: start a run, stop it, answer and decide."""
+"""What a person can do with a run: stop it, answer and decide."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from benethos_officina_common.api import (
     Answer,
     NewCompaction,
     NewMessage,
-    NewRun,
     Run,
     Verdict,
 )
@@ -43,12 +42,6 @@ def add_action_routes(
     wishes: Wishes,
 ) -> None:
     """Add the requests that change something."""
-
-    @app.post("/api/runs", status_code=201, dependencies=[Depends(refuse_other_sites)])
-    async def start_run(new: NewRun, by: By) -> Run:
-        with refuse_unknown_type():
-            run_id = await runs.start(new.task, new.type, by=by)
-        return run_sent(await reader.run(run_id))
 
     @app.post(
         "/api/runs/{run_id}/stop",

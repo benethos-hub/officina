@@ -89,18 +89,22 @@ async def bo(api: AsyncClient, ada: Person) -> Person:
     return await Person(api, "Bo", OWN).enter(made["password"])
 
 
-async def test_a_token_counts_as_its_user(api: AsyncClient, bo: Person) -> None:
+async def test_a_token_counts_as_its_user(
+    api: AsyncClient, bo: Person, line: str
+) -> None:
     new = {"name": "a trial", "days": 1, "proof": PROOF}
     made = await bo.post("/api/me/tokens", new)
     program = Person(api, "a trial", {"Authorization": f"Bearer {made['value']}"})
-    run = await program.post("/api/runs", {"task": "a task"})
+    run = await program.post(line, {"task": "a task"})
     assert run["entered_by_user"] == bo.user
 
 
 @pytest.mark.parametrize("name", ["by", "by_id", "by_user", "entered_by_id"])
-async def test_no_request_takes_a_user(ada: Person, bo: Person, name: str) -> None:
+async def test_no_request_takes_a_user(
+    ada: Person, bo: Person, line: str, name: str
+) -> None:
     body = {"task": "a task", name: ada.user["id"]}
-    answer = await bo.browser.post("/api/runs", json=body)
+    answer = await bo.browser.post(line, json=body)
     assert answer.status_code == 422
     settings = {"writing_rules": "Be brief.", name: ada.user["id"]}
     answer = await ada.browser.put("/api/settings", json=settings)
@@ -219,8 +223,10 @@ async def test_a_file_without_a_sender_is_open_to_every_user(
     assert dropped.status_code == 204
 
 
-async def test_the_first_who_stops_a_run_counts(ada: Person, bo: Person) -> None:
-    run = await ada.post("/api/runs", {"task": "a task"})
+async def test_the_first_who_stops_a_run_counts(
+    ada: Person, bo: Person, line: str
+) -> None:
+    run = await ada.post(line, {"task": "a task"})
     stop = f"/api/runs/{run['id']}/stop"
     assert (await ada.post(stop))["stopped_by_user"] == ada.user
     assert (await bo.post(stop))["stopped_by_user"] == ada.user
@@ -285,12 +291,13 @@ Work = Callable[[UUID], Awaitable[Any]]
 async def test_an_event_names_the_user_whose_act_it_tells_of(
     ada: Person,
     bo: Person,
+    line: str,
     work: Work,
     turns: Turns,
     verdicts: Verdicts,
     events: Events,
 ) -> None:
-    run = await ada.post("/api/runs", {"task": "a task", "type": "engineer"})
+    run = await ada.post(line, {"task": "a task", "type": "engineer"})
     family = await work(UUID(run["id"]))
     at = f"/api/agents/{family.root}"
     turn = {"agent_id": family.root, "turn": family.turn_of(family.root)}

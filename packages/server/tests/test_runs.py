@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.reading import (
@@ -20,11 +22,13 @@ from benethos_officina_server.domain.runs.reading import (
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.shared.records import NewAgent, RunState
 
+BeginRun = Callable[..., Awaitable[UUID]]
+
 
 async def test_a_started_run_has_one_agent_that_is_ready(
-    runs: Runs, stored_runs: StoredRuns, catalog: Catalog
+    begin_run: BeginRun, stored_runs: StoredRuns, catalog: Catalog
 ) -> None:
-    run_id = await runs.start("Read a file.")
+    run_id = await begin_run("Read a file.")
     run = await stored_runs.run(run_id)
     assert (run.id, run.task, run.state) == (run_id, "Read a file.", RunState.OPENED)
     assert run.opened_at.tzinfo is not None
@@ -35,16 +39,18 @@ async def test_a_started_run_has_one_agent_that_is_ready(
     assert (agent.turn, agent.turn_open, agent.lost_turns) == (0, False, 0)
 
 
-async def test_the_newest_run_comes_first(runs: Runs, stored_runs: StoredRuns) -> None:
-    started = [await runs.start(f"task {number}") for number in range(3)]
+async def test_the_newest_run_comes_first(
+    begin_run: BeginRun, stored_runs: StoredRuns
+) -> None:
+    started = [await begin_run(f"task {number}") for number in range(3)]
     assert [run.id for run in await stored_runs.runs()] == started[::-1]
 
 
 async def test_the_agents_of_a_run_come_in_the_order_they_were_stored(
-    runs: Runs, stored_runs: StoredRuns, database: Database
+    begin_run: BeginRun, stored_runs: StoredRuns, database: Database
 ) -> None:
-    run_id = await runs.start("a task")
-    await runs.start("another task")
+    run_id = await begin_run("a task")
+    await begin_run("another task")
     (root,) = await stored_runs.agents(run_id)
     children = [
         NewAgent(
@@ -67,7 +73,12 @@ async def test_an_unknown_run_is_an_error(stored_runs: StoredRuns) -> None:
 
 
 async def test_the_list_of_runs_can_be_narrowed(
-    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs
+    api: AsyncClient,
+    projects: Projects,
+    threads: Threads,
+    chats: Chats,
+    runs: Runs,
+    begin_run: BeginRun,
 ) -> None:
     async def listed(**query: Any) -> list[str]:
         answer = await api.get("/api/runs", params=query)
@@ -80,10 +91,11 @@ async def test_the_list_of_runs_can_be_narrowed(
         for task in ("first", "second"):
             await threads.enter(thread.id, f"{task} of {name}")
         ids.append(str(project.id))
-    await runs.stop(await runs.start("ended"))
-    await runs.start("alone")
+    # No console hears of a chat.
+    await chats.begin("ended")
+    await runs.stop(UUID((await api.get("/api/runs")).json()[0]["id"]))
+    await begin_run("alone")
     assert await listed(project=ids[0]) == ["second of one", "first of one"]
-    assert await listed(alone=True) == ["alone", "ended"]
     # The second run of each thread waits in the line.
     assert await listed(at_work=True) == ["alone", "first of two", "first of one"]
     assert await listed(project=ids[1], at_work=True) == ["first of two"]

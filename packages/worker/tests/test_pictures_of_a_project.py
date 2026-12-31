@@ -85,7 +85,7 @@ class Project:
 
     def __init__(self, opened_here: Any, folder: Path) -> None:
         self.files: dict[str, bytes] = {"sign.png": _sign("red")}
-        self.copies = Copies(Repositories(Path()), folder)
+        self.copies = Copies(Repositories(), folder)
         self.workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
         temp = self.copies.open(RUN, self.workplace, new=True).temp
         self.chart = temp / "chart.png"
@@ -178,7 +178,6 @@ class Project:
                 WorkplaceOfAgent(self.workplace, own=True, new=False),
                 files=files,
                 reader=reader,
-                has_files=False,
             ),
             Reporter(uuid4(), agent_id, number, len(self.events), report),
         )

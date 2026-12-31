@@ -33,6 +33,7 @@ from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.closing import bring_result_in
+from given_copies import copies_of
 
 Git = Callable[..., str]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -265,7 +266,7 @@ def test_a_copy_whose_work_does_not_count_leaves_no_branch(
     trial_repository: Path, git: Git, tmp_path: Path
 ) -> None:
     (tmp_path / "copies").mkdir()
-    copies = Copies(Repositories(trial_repository), tmp_path / "copies")
+    copies = copies_of(trial_repository, tmp_path / "copies")
     place = Workplace(owner=uuid4(), origin=None, keeps_work=False)
     before = git("for-each-ref")
     run = uuid4()
@@ -281,7 +282,7 @@ def test_work_below_a_copy_that_does_not_count_goes_along(
     trial_repository: Path, git: Git, tmp_path: Path
 ) -> None:
     (tmp_path / "copies").mkdir()
-    copies = Copies(Repositories(trial_repository), tmp_path / "copies")
+    copies = copies_of(trial_repository, tmp_path / "copies")
     above = Workplace(owner=uuid4(), origin=None, keeps_work=False)
     below = Workplace(owner=uuid4(), origin=above.owner)
     run = uuid4()
@@ -319,7 +320,7 @@ def test_a_worker_gives_up_after_some_attempts(
 ) -> None:
     folder = tmp_path / "repositories"
     folder.mkdir()
-    copies = Copies(Repositories(tmp_path, folder), None)
+    copies = Copies(Repositories(folder), None)
     source = Source(
         repository="parking", branch=None, commit=work, thread_branch=None, remote=None
     )

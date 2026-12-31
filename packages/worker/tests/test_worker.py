@@ -7,7 +7,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,7 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.tasks import TakenTask
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 
 # Reads the file and then thinks for ever.
@@ -57,8 +58,10 @@ sys.exit(main(build_model=lambda name, settings: InOnePart(answer)))
 
 @pytest.fixture
 def folder(tmp_path: Path) -> Path:
-    (tmp_path / "notes.txt").write_text("three words here")
-    return tmp_path
+    repository = tmp_path / "repositories" / "notes"
+    repository.mkdir(parents=True)
+    (repository / "notes.txt").write_text("three words here")
+    return repository
 
 
 class Behind:
@@ -106,11 +109,6 @@ def _reads_and_answers(messages: list[ModelMessage], _: AgentInfo) -> ModelRespo
     return ModelResponse([ToolCallPart("read_file", {"path": "notes.txt"})])
 
 
-async def _start(api: httpx.AsyncClient) -> str:
-    answer = await api.post("/api/runs", json={"task": "Read notes.txt."})
-    return str(answer.json()["id"])
-
-
 async def _events(api: httpx.AsyncClient, run_id: str) -> list[dict[str, Any]]:
     answer = await api.get(f"/api/runs/{run_id}/events")
     return list(answer.json())
@@ -127,12 +125,22 @@ async def _wait_for(api: httpx.AsyncClient, run_id: str, kind: str, count: int) 
             await asyncio.sleep(0.02)
 
 
+def _work_on(folder: Path) -> tuple[str, ...]:
+    """Return the arguments of a worker that has the repository in ``folder``."""
+    apart = folder.parent.parent
+    (apart / "copies").mkdir(exist_ok=True)
+    return (
+        "work",
+        *("--repositories", str(folder.parent), "--copies", str(apart / "copies")),
+    )
+
+
 def _stuck_worker(folder: Path) -> subprocess.Popen[str]:
     windows = sys.platform == "win32"
     # A process group of its own, so a signal reaches this process only.
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0
     return subprocess.Popen(
-        [sys.executable, "-c", STUCK_WORKER, "work", "--workdir", str(folder)],
+        [sys.executable, "-c", STUCK_WORKER, *_work_on(folder)],
         stderr=subprocess.PIPE,
         text=True,
         env=os.environ,
@@ -141,9 +149,9 @@ def _stuck_worker(folder: Path) -> subprocess.Popen[str]:
 
 
 async def test_another_worker_goes_on_when_one_is_killed(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     process = _stuck_worker(folder)
     try:
         await _wait_for(api, run_id, "model_requested", 2)
@@ -174,9 +182,9 @@ async def test_another_worker_goes_on_when_one_is_killed(
 
 
 async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     process = _stuck_worker(folder)
     windows = sys.platform == "win32"
     try:
@@ -203,9 +211,9 @@ async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelRespons
 
 
 async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     for turn in (1, 2, 3):
         # The end of the block tells the worker to stop.
         async with run_worker(_thinks_for_ever, folder):
@@ -225,6 +233,7 @@ async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
     run_worker: RunWorker,
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
+    begin_on: BeginOn,
 ) -> None:
     """The task is done then and never comes again. A turn given back would wait on."""
     behind.holds = lambda event: event.kind == "agent_finished"
@@ -237,7 +246,7 @@ async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
         await asyncio.sleep(0.2)
 
     monkeypatch.setattr(TakenTask, "confirm", slowly)
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     async with asyncio.timeout(20), run_worker(_reads_and_answers, folder):
         await arrived.wait()
     assert (behind.held, behind.asked) == (1, [])
@@ -254,6 +263,7 @@ async def test_a_turn_is_given_back_once_its_events_are_read(
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    begin_on: BeginOn,
 ) -> None:
     """A server can be behind. The page of the run would lack what it drops."""
     behind.holds = lambda event: event.turn == 1
@@ -267,7 +277,7 @@ async def test_a_turn_is_given_back_once_its_events_are_read(
             await asyncio.sleep(600)
         return _reads_and_answers(messages, info)
 
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     async with asyncio.timeout(20), run_worker(thinks, folder):
         await begun.wait()
     # The newest event of the turn is the second request to the model.
@@ -292,10 +302,11 @@ async def test_a_worker_stops_soon_while_the_server_is_away(
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    begin_on: BeginOn,
 ) -> None:
     monkeypatch.setattr("benethos_officina_worker.turns.worker._GIVE_BACK_WITHIN", 0.2)
     api = whole_server.api
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     async with asyncio.timeout(10), run_worker(_thinks_for_ever, folder):
         await _wait_for(api, run_id, "model_requested", 1)
         await whole_server.stop()
@@ -316,6 +327,7 @@ async def test_a_run_goes_on_when_the_server_restarts(
     worker: WorkerConnection,
     run_worker: RunWorker,
     folder: Path,
+    begin_on: BeginOn,
 ) -> None:
     api = whole_server.api
     thinking, answer_now = asyncio.Event(), asyncio.Event()
@@ -326,7 +338,7 @@ async def test_a_run_goes_on_when_the_server_restarts(
             await answer_now.wait()
         return _reads_and_answers(messages, info)
 
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     async with run_worker(answer, folder):
         async with asyncio.timeout(10):
             await thinking.wait()
@@ -346,8 +358,9 @@ async def test_a_task_that_comes_three_times_without_an_end_fails_its_agent(
     worker: WorkerConnection,
     run_worker: RunWorker,
     folder: Path,
+    begin_on: BeginOn,
 ) -> None:
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     for turn in (1, 2, 3):
         taken = await worker.next_task(5)
         assert taken is not None
@@ -367,8 +380,9 @@ async def test_a_task_of_an_agent_at_its_end_is_dropped(
     worker: WorkerConnection,
     run_worker: RunWorker,
     folder: Path,
+    begin_on: BeginOn,
 ) -> None:
-    run_id = await _start(api)
+    run_id = await begin_on(folder, "Read notes.txt.")
     async with run_worker(_reads_and_answers, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
     # Its worker confirmed the task, so it does not come again.

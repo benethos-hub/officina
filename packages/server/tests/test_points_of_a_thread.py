@@ -204,13 +204,3 @@ async def test_a_later_run_says_what_became_of_a_finding(
     assert "Ugly names." in told
     assert "Slow." in told
     assert "The command fails." not in told
-
-
-async def test_a_run_without_a_thread_keeps_its_points(
-    family: Any, marking_of: Callable[[Any], Any], api: AsyncClient
-) -> None:
-    alone = marking_of(family)
-    number = await alone.mark()
-    await family.finish(family.root)
-    point = (await api.get(f"/api/points/{number}")).json()
-    assert (point["above"], point["taken_in_as"]) == (None, None)

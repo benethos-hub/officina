@@ -217,12 +217,12 @@ async def test_a_wrong_field_is_refused_without_its_content(
 async def test_a_request_with_a_session_has_to_name_its_origin(
     ada: AsyncClient,
 ) -> None:
-    task = {"task": "a task"}
+    body = {"text": "a text"}
     for headers in ({}, {"Origin": "https://other.example"}, {"Origin": "null"}):
         assert (
-            await ada.post("/api/runs", json=task, headers=headers)
+            await ada.post("/api/chats", json=body, headers=headers)
         ).status_code == 403
-    assert (await ada.post("/api/runs", json=task, headers=OWN)).status_code == 201
+    assert (await ada.post("/api/chats", json=body, headers=OWN)).status_code == 201
 
 
 @pytest.mark.parametrize(

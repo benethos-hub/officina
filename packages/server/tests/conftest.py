@@ -6,6 +6,7 @@ import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -136,6 +137,7 @@ from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.opening import connect as connect_worker
 
 MakeEvent = Callable[..., Event]
+BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
 
@@ -458,11 +460,32 @@ def events(
 
 
 @pytest.fixture
-def start(runs: Runs, tasks: Tasks, published: list[Task]) -> Start:
+def begin_run(projects: Projects, threads: Threads) -> BeginRun:
+    """Start a run in a project of its own with a repository. Return its id."""
+    numbers = count(1)
+
+    async def begin(task: str, kind: str | None = None) -> UUID:
+        name = f"alone-{next(numbers)}"
+        project = await projects.enter(name, name)
+        thread = await threads.open(project.id, "The only one", None)
+        return await threads.enter(thread.id, task, kind)
+
+    return begin
+
+
+@pytest.fixture
+async def line(projects: Projects, threads: Threads) -> str:
+    """The address at which runs are entered in the line of one thread."""
+    project = await projects.enter("line", "Line")
+    return f"/api/threads/{(await threads.open(project.id, 'Line', None)).id}/runs"
+
+
+@pytest.fixture
+def start(begin_run: BeginRun, tasks: Tasks, published: list[Task]) -> Start:
     """Start a run and return its first task."""
 
     async def start(task: str = "a task", kind: str | None = None) -> Task:
-        run_id = await runs.start(task, kind)
+        run_id = await begin_run(task, kind)
         await tasks.publish()
         assert published[-1].run_id == run_id
         return published[-1]

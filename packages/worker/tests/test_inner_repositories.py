@@ -72,7 +72,7 @@ class Copy:
             remote=None,
             largest_file=largest,
         )
-        repositories = Repositories(copies, source.parent)
+        repositories = Repositories(source.parent)
         self.copies = Copies(repositories, copies, source=made_from)
         self.workplace = Workplace(owner=uuid4(), origin=None)
         self.parts = self.copies.open(RUN, self.workplace, new=True)

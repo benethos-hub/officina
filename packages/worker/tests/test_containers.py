@@ -26,6 +26,7 @@ from benethos_officina_worker.shared.containers import (
 )
 from benethos_officina_worker.shared.parts import PartGoneError, Parts
 from benethos_officina_worker.tools.commands import in_words
+from given_copies import copies_of
 
 RUN = uuid4()
 
@@ -51,7 +52,7 @@ class Place:
         folder.mkdir()
         self.source, self.folder = source, folder
         self.containers = Containers(image)
-        self.copies = Copies(Repositories(source), folder, self.containers)
+        self.copies = copies_of(source, folder, self.containers)
         self.made: list[UUID] = []
 
     def copy(self, origin: Workplace | None = None) -> tuple[Workplace, Path]:
@@ -140,7 +141,7 @@ async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
 
 
 async def test_an_agent_reads_why_a_large_file_is_not_committed(place: Place) -> None:
-    repositories = Repositories(place.source, place.source.parent)
+    repositories = Repositories(place.source.parent)
     source = Source(
         repository=place.source.name,
         branch=None,
@@ -588,7 +589,7 @@ def test_a_worker_without_containers_leaves_such_a_copy_alone(place: Place) -> N
     copy, _ = place.copy()
     asyncio.run(place.works(copy, "echo words > new.txt"))
     with pytest.raises(CopyError):
-        Copies(Repositories(place.source), place.folder).store(RUN, copy)
+        copies_of(place.source, place.folder).store(RUN, copy)
 
 
 WRITE = """

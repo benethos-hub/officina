@@ -13,9 +13,9 @@ from benethos_officina_worker.copies.branches import branch_of
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.tools.changes import write_text
 from benethos_officina_worker.tools.files import FileRefusedError
+from given_copies import copies_of
 
 RUN = uuid4()
 
@@ -36,7 +36,7 @@ def folder(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def copies(trial_repository: Path, folder: Path) -> Copies:
-    return Copies(Repositories(trial_repository), folder)
+    return copies_of(trial_repository, folder)
 
 
 def _copy(origin: UUID | None = None) -> Workplace:
@@ -157,8 +157,8 @@ def test_a_folder_that_no_copy_can_be_made_from_is_refused(
     part = trial_repository / "part"
     part.mkdir()
     for source in (plain, empty, part):
-        with pytest.raises(CopyError, match="has to be a Git repository") as refusal:
-            Copies(Repositories(source), folder).open(RUN, _copy(), new=True)
+        with pytest.raises(CopyError, match="is no Git repository") as refusal:
+            copies_of(source, folder).open(RUN, _copy(), new=True)
         assert str(tmp_path) not in str(refusal.value)
     assert list(folder.iterdir()) == []
 
@@ -167,7 +167,7 @@ def test_a_worker_without_a_folder_for_copies_makes_none(
     trial_repository: Path,
 ) -> None:
     with pytest.raises(CopyError, match="no folder for workplaces"):
-        Copies(Repositories(trial_repository), None).open(RUN, _copy(), new=True)
+        copies_of(trial_repository).open(RUN, _copy(), new=True)
 
 
 def test_no_setting_and_no_secret_of_the_worker_reaches_git(
@@ -280,7 +280,7 @@ def test_work_that_cannot_be_stored_stays(
     copy = _copy()
     (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     remove_folder(trial_repository / ".git")
-    with pytest.raises(CopyError, match="could not be stored"):
+    with pytest.raises(CopyError, match="is no Git repository"):
         copies.store(RUN, copy)
     (kept,) = (entry for entry in folder.iterdir() if entry.is_dir())
     assert (kept / "working-copy" / "new.txt").read_text() == "words"
@@ -337,7 +337,7 @@ def test_a_copy_that_was_never_made_is_closed_without_a_word(
     trial_repository: Path, folder: Path
 ) -> None:
     for source in (trial_repository, folder / "gone"):
-        copies = Copies(Repositories(source), folder)
+        copies = copies_of(source, folder)
         for origin in (None, uuid4()):
             assert copies.store(RUN, _copy(origin)) is None
             copies.remove(_copy(origin))

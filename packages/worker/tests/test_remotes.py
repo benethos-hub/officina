@@ -176,7 +176,7 @@ def _source(address: str, branch: str | None, named: str | None = None) -> Sourc
 def test_a_run_goes_on_where_its_thread_ended(
     source: Path, git_remote: Any, ahead: str, sign_in: SignIn
 ) -> None:
-    repositories = Repositories(source, source.parent)
+    repositories = Repositories(source.parent)
     local = _git(source, "rev-parse", "main")
     _git(source, "branch", "officina/one", "main")
     state = RemoteState(branch="main", commit=ahead)
@@ -197,9 +197,7 @@ def test_an_empty_remote_has_nothing_to_start_from(
     source: Path, git_remote: Any, sign_in: SignIn
 ) -> None:
     with pytest.raises(CopyError, match="has no branch to start from"):
-        Repositories(source, source.parent).start_of(
-            _source(git_remote.address, None), sign_in
-        )
+        Repositories(source.parent).start_of(_source(git_remote.address, None), sign_in)
 
 
 class TestOfARun:

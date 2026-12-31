@@ -135,10 +135,10 @@ class Task(Message):
     id: UUID
     run_id: UUID
     agent_id: UUID
-    # Without one the run works on the directory that the worker was started on.
+    # Missing when the run has no repository.
     source: Source | None
-    # Where the agent works. Without one it only reads: the files at the start of
-    # the run when there is a source, and otherwise the directory of the worker.
+    # Where the agent works. Without one it only reads the files at the start of the
+    # run, when there is a source.
     workplace: Workplace | None
 
 

@@ -140,6 +140,14 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
   }
   if (result.state !== "not_asked") return WORDS[result.state];
   if (!left) return WORDS.nothing;
+  if (movesStart(project) && result.confirmed_by_user != null) {
+    // The project had a remote then, or moved nothing. Now it would.
+    return {
+      look: "idle",
+      short: "on its branch",
+      long: `The result was taken while this project brought none in. New threads do not start with it. ${KEPT}`,
+    };
+  }
   if (movesStart(project)) {
     return {
       look: "idle",
@@ -170,7 +178,7 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
   switch (result.state) {
     case "not_asked":
       return {
-        button: "Take the result",
+        button: result.confirmed_by_user == null ? "Take the result" : "Bring it in",
         follows: "The work comes into the start of the project.",
       };
     case "in_use":

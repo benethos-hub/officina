@@ -19,11 +19,11 @@ step of every agent as it happens. A person can stop a run, answer a
 question of an agent and allow or refuse a command there. Agents can run on
 several machines, and a run survives the loss of one.
 
-A task can stand alone or belong to a project. In a project, tasks that
-build on each other form a thread. Its runs work one after another, and
-each one knows what the ones before it did. Later threads can start with the
-confirmed result of an earlier one. A person can write to an agent while it
-works.
+A question can stand alone, in a chat. Work on files belongs to a project.
+In a project, tasks that build on each other form a thread. Its runs work
+one after another, and each one knows what the ones before it did. Later
+threads can start with the confirmed result of an earlier one. A person can
+write to an agent while it works.
 
 Every project has a console. There a person gives a goal instead of single
 tasks. An agent with a stronger model, the coordinator, splits the goal,
@@ -169,7 +169,7 @@ have been spent, and its README says how to change or reset that.
 Then start a worker, the process that runs the agents, in a third terminal:
 
 ```
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir docs
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work
 ```
 
 The second file holds the way to NATS and its password. It comes last, so
@@ -192,17 +192,20 @@ A program can use the API too. The package
 
 ### A worker for changes and commands
 
-The worker above only reads. For changes it needs a repository to work on and a
-folder for the workplaces. For commands it also needs Linux, Docker and an
-image. On Windows it runs in the Windows Subsystem for Linux, with Docker there.
-The two folders below then belong on the file system of Linux.
+The worker above only reads. For changes it needs a folder with the repositories
+of the projects and a folder for the workplaces. For commands it also needs
+Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
+Linux, with Docker there. The two folders below then belong on the file system
+of Linux.
 
-The first line builds the image. The second makes a small repository to try it
-on, with one function missing. The third makes the folder for the copies.
+The first line builds the image. The next two make the folder for the
+repositories, with a small repository in it to try it on. One function is
+missing there. The last line makes the folder for the copies.
 
 ```
 sh containers/commands/build.sh
-uv run python trial-repository/make.py ~/parking --name "Trial" --address trial@example.org
+mkdir ~/repositories
+uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
 mkdir ~/copies
 ```
 
@@ -210,13 +213,14 @@ The variable `OFFICINA_WORKER_COMMAND_IMAGE` in `.env` names the image. The file
 `.env.example` holds the name that the script gives it. Then start the worker:
 
 ```
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --copies ~/copies
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --repositories ~/repositories --copies ~/copies
 ```
 
-The log says at the start whether the worker runs commands. A task such as "Add
-the function receipt that the README describes" then ends as a branch whose name
-begins with `officina/`. In `~/parking` the command `git branch` lists it, and
-`git merge` takes it over. The [README of the
+The log says at the start whether the worker runs commands. Work on a repository
+happens in a project, which the next section describes. A task there such as
+"Add the function receipt that the README describes" ends as a branch whose name
+begins with `officina/`. In `~/repositories/parking` the command `git branch`
+lists it, and `git merge` takes it over. The [README of the
 worker](packages/worker/README.md) says what a command can reach.
 
 - An environment of uv belongs to one system. Where Windows and Linux share the
@@ -237,16 +241,8 @@ other, and each of them builds on what the one before it left. The worker gets o
 folder for the repositories of all projects. The name of a folder directly below it
 is the name that a project gives.
 
-The first two lines make that folder with a small repository in it. The third starts
-the worker, which needs the folder for the copies from above:
-
-```
-mkdir ~/repositories
-uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --repositories ~/repositories --copies ~/copies
-```
-
-`--workdir` still names the folder for runs without a project.
+The worker of the section above has that folder already, with the repository
+`parking` in it.
 
 1. Enter a project with the button "New project" on the overview, the first page of the
    web interface. Give it a name, and `parking` as its repository. With "Each thread
@@ -294,7 +290,7 @@ the server and for folders. A person can then attach the folder `handbook`:
 
 ```
 mkdir -p ~/folders/handbook
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --repositories ~/repositories --copies ~/copies --folders ~/folders
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --repositories ~/repositories --copies ~/copies --folders ~/folders
 ```
 
 With `stays.csv` among the attachments and the rules for a report in that folder, a
@@ -352,15 +348,17 @@ The [README of the folder config](config/README.md) names the tools of the coord
 
 ### What an agent can see
 
-An agent can read every file below the folder after `--workdir`. In a project it reads
-what is committed in the repository, at the commit where the run starts. It also reads
+In a project an agent reads what is committed in the repository, at the commit where
+the run starts. It also reads
 the files of the project, the folders and the links that the settings name, when its
 type has the tools for them. What it reads goes to the model and to the server.
 Do not name a folder or a repository that holds passwords or keys, and add no such file.
 The root of this repository is one, once `.env` and the folders named `secrets` are
 there.
 
-The server has no login. It listens on the loopback address only.
+Nobody has to sign in at the server for now. It listens on the loopback address
+only. The [README of the server](packages/server/README.md) says what it needs
+before another machine reaches it.
 
 ## What reaches other machines
 

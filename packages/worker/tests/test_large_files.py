@@ -46,7 +46,7 @@ def open_copy(trial_repository: Path, tmp_path: Path) -> Open:
     def open_copy(largest: int | None) -> tuple[Copies, Workplace, Path]:
         folder = tmp_path / "copies"
         folder.mkdir()
-        repositories = Repositories(tmp_path, trial_repository.parent)
+        repositories = Repositories(trial_repository.parent)
         source = Source(
             repository=trial_repository.name,
             branch=None,

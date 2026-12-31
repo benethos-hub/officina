@@ -262,10 +262,10 @@ async def test_a_moved_chat_takes_its_files_along(
     (run,) = await sender.runs(chat["id"])
     # The text knew both by the name that they had when the person sent them.
     assert _names(run["attachments"]) == [
+        ("a-3.csv", "a.csv"),
         ("a-2.csv", "a.csv"),
-        ("a-2-2.csv", "a.csv"),
     ]
-    assert await sender.names(project.id) == ["a-2-2.csv", "a-2.csv", "a.csv"]
+    assert await sender.names(project.id) == ["a-2.csv", "a-3.csv", "a.csv"]
     assert (await sender.content(files[1])).content == b"4"
 
 

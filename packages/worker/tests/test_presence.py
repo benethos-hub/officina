@@ -125,14 +125,14 @@ def test_a_long_list_says_that_it_is_not_whole(tmp_path: Path) -> None:
 
 def test_a_worker_says_what_it_was_started_with(tmp_path: Path) -> None:
     (tmp_path / "lot").mkdir()
-    bare = Copies(Repositories(tmp_path), None)
+    bare = Copies(Repositories(), None)
     sign = sign_of(["b", "a", " no id"], bare, None, searches=True, disk=None)
     assert (sign.models, sign.searches_web) == (("a", "b"), True)
     assert (sign.runs_commands, sign.reaches_disk) == (False, False)
     assert (sign.repositories, sign.folders) == (None, None)
     assert folders_at(bare, None)() == (None, None)
 
-    copies = Copies(Repositories(tmp_path, tmp_path), tmp_path)
+    copies = Copies(Repositories(tmp_path), tmp_path)
     sign = sign_of([], copies, tmp_path, searches=False, disk=None)
     assert (sign.repositories, sign.folders) == (UNKNOWN, UNKNOWN)
     # Without containers no command runs.
@@ -168,7 +168,7 @@ async def test_the_server_knows_the_worker_that_runs(
     def answer(*_: Any) -> ModelResponse:
         return ModelResponse([TextPart("Done.")])
 
-    async with run_worker(answer, tmp_path), asyncio.timeout(10):
+    async with run_worker(answer, tmp_path, bare=True), asyncio.timeout(10):
         while not (there := await workers()):
             await asyncio.sleep(0.05)
         assert (len(there), there[0]["can"]) == (1, [])

@@ -52,8 +52,8 @@ class PlaceOfAgent:
     the project, and ``remote`` is that remote for the commands of the agent. ``papers``
     is what a coordinator reads of the files. ``files`` and ``folders`` are those of the
     project, and ``skills`` are those that the agent may use. ``reader`` opens the
-    documents among the files. Without ``has_files`` the project has no repository, and
-    an agent without a workplace gets no working directory.
+    documents among the files. An agent without a workplace gets no working directory
+    when the run has no repository.
     """
 
     def __init__(
@@ -72,8 +72,6 @@ class PlaceOfAgent:
         folders: Folders | None = None,
         skills: Skills | None = None,
         reader: Reader | None = None,
-        *,
-        has_files: bool = True,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -89,7 +87,6 @@ class PlaceOfAgent:
         self._folders = folders
         self._skills = skills
         self._reader = reader
-        self._has_files = has_files
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -102,11 +99,7 @@ class PlaceOfAgent:
         one = self._workplace
         # A clone of a large repository takes a while.
         if one is None:
-            folder = None
-            if self._has_files:
-                # Without a repository this would be the folder for runs without a
-                # project.
-                folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
+            folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
             return Surroundings(
                 folder,
                 self._tree,

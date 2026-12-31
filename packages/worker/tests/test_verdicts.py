@@ -35,8 +35,6 @@ from benethos_officina_common.messaging.tree import (
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
-from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.containers import Ended
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
@@ -45,6 +43,7 @@ from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
 ENGINEER = AgentType(
     name="engineer",
@@ -64,7 +63,7 @@ class Place(PlaceOfAgent):
     within = 300.0
 
     def __init__(self, folder: Path, *, asks_person: bool = True) -> None:
-        copies = Copies(Repositories(folder), None)
+        copies = reading_of(folder)
         super().__init__(copies, uuid4(), Tree(self, uuid4(), 1))
         self._folder = folder
         self.asks_person = asks_person

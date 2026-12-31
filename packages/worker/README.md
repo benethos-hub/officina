@@ -16,14 +16,13 @@ updates, because a worker is to reach only what its settings name.
 
 ## The repository of a run
 
-A run without a project works on the folder that `--workdir` names. An agent
-without a working copy reads that folder as it is.
+A worker without options works on chats and on projects that have no repository.
 
 A project can name a repository. The option `--repositories` names a folder, and
 the folder of that name directly below it is the repository of the project:
 
 ```
-benethos-officina-worker work --workdir path/to/folder --repositories path/to/repositories --copies path/to/copies
+benethos-officina-worker work --repositories path/to/repositories --copies path/to/copies
 ```
 
 - A name holds letters, digits, dots, underscores and hyphens. It begins with a
@@ -113,7 +112,7 @@ A project says where its files lie: at the server or on a disk. For the second t
 `--files` names a folder, and every worker needs the same one:
 
 ```
-benethos-officina-worker work --workdir path/to/folder --files path/to/files
+benethos-officina-worker work --files path/to/files
 ```
 
 - The files of a project lie in one folder below it. Its name is that of the project with
@@ -130,8 +129,8 @@ benethos-officina-worker work --workdir path/to/folder --files path/to/files
   take them for one file.
 - The disk has to know hard links. With one the worker gives a file its number, so two
   workers that save at once never write over each other.
-- The folder does not lie in the one of `--workdir`, `--repositories` or `--copies`, and
-  none of them in it.
+- The folder does not lie in the one of `--repositories` or `--copies`, and none of them
+  in it.
 
 ## The folders of a project
 
@@ -139,7 +138,7 @@ A project can name folders that its agents read. The option `--folders` names th
 in which they lie, each under the name that the project gives:
 
 ```
-benethos-officina-worker work --workdir path/to/folder --folders path/to/folders
+benethos-officina-worker work --folders path/to/folders
 ```
 
 - The server knows the names alone and no path. The worker asks it for them each time an
@@ -152,8 +151,8 @@ benethos-officina-worker work --workdir path/to/folder --folders path/to/folders
 - Whoever names a folder in a project gives every agent of that project all that is in it.
   An agent can put what it read into an answer, a file, a commit or a question to the web.
 - A worker without the option, or without a folder of that name, says so to the agent.
-- The folder does not lie in the one of `--workdir`, `--repositories`, `--copies` or
-  `--files`, and none of them in it.
+- The folder does not lie in the one of `--repositories`, `--copies` or `--files`, and
+  none of them in it.
 - An agent without a workplace has no working directory in a project without a
   repository. It reads the folders of the project and nothing else.
 
@@ -225,7 +224,7 @@ it with a fixed set of parts:
 The option `--copies` names the folder in which the workplaces lie:
 
 ```
-benethos-officina-worker work --workdir path/to/repository --copies path/to/copies
+benethos-officina-worker work --copies path/to/copies
 ```
 
 - The tools for files take a place beside a path: `working-copy` or `temp`. The path

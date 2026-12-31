@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -12,10 +13,10 @@ from benethos_officina_common.messaging.turns import BeginTurn, Briefing, Task
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.turns import Turns
 
+BeginRun = Callable[..., Awaitable[UUID]]
 URL = "/api/settings"
 FIRST: dict[str, Any] = {
     "writing_rules": "",
@@ -108,7 +109,7 @@ async def test_the_texts_reach_an_agent_with_its_next_turn(
     api: AsyncClient,
     projects: Projects,
     threads: Threads,
-    runs: Runs,
+    begin_run: BeginRun,
     turns: Turns,
     tasks: Tasks,
     published: list[Task],
@@ -132,6 +133,6 @@ async def test_the_texts_reach_an_agent_with_its_next_turn(
     second = await begin(in_project)
     assert (second.writing_rules, second.answer_language) == ("Be brief.", "German")
     assert second.instructions == "Write English."
-    # The rules reach every agent, also one that talks to nobody and has no project.
-    alone = await begin(await runs.start("a", "helper"))
+    # The rules reach every agent, also one that talks to nobody.
+    alone = await begin(await begin_run("a", "helper"))
     assert (alone.writing_rules, alone.answer_language) == ("Be brief.", None)

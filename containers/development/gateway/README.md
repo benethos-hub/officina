@@ -55,11 +55,11 @@ PostgreSQL, NATS and the server must run, as the
 asks the gateway:
 
 ```
-uv run --env-file containers/development/gateway/secrets/worker.env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir docs
+uv run --env-file containers/development/gateway/secrets/worker.env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work
 ```
 
-A run then starts in the web interface, with a small task such as "Name the
-title of IDEAS.md." Each run costs money, and what the agent reads goes to the
+A chat then begins in the web interface, with a small question such as "What is a
+heat pump?" Each answer costs money, and what a person writes goes to the
 Claude API.
 
 `secrets/worker.env` sets the variable `OFFICINA_WORKER_MODELS`, which says
@@ -129,7 +129,7 @@ SQL
 ```
 
 - With `project` in place of `run` it shows what the agents of a project
-  cost. A run without a project has no such id.
+  cost. A chat has no such id.
 - The requests of the judge that checks the commands of an agent, and its
   searches of the web, count for that agent.
 - The newest requests are missing for some seconds.

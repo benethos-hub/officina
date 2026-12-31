@@ -39,15 +39,15 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
 )
 from benethos_officina_worker.agent import build_agent
-from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 # What a model gets for a call that ended its run.
@@ -173,7 +173,7 @@ class Server:
             briefing,
             Conversation(list(self.steps), self._store, briefing.messages),
             PlaceOfAgent(
-                Copies(Repositories(folder), None),
+                reading_of(folder),
                 uuid4(),
                 Tree(server, uuid4(), number),
             ),
@@ -288,7 +288,7 @@ async def _wait_for(api: httpx.AsyncClient, run: str, state: str) -> dict[str, A
 
 
 async def test_a_message_changes_what_an_agent_does_in_the_same_run(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
     (folder / "b.txt").write_text("other words")
     asked, go_on = asyncio.Event(), asyncio.Event()
@@ -303,8 +303,7 @@ async def test_a_message_changes_what_an_agent_does_in_the_same_run(
             return ModelResponse([ToolCallPart("read_file", {"path": "b.txt"})])
         return ModelResponse([TextPart(texts[-1])])
 
-    started = await api.post("/api/runs", json={"task": "Read.", "type": "reader"})
-    run = started.json()["id"]
+    run = await begin_on(folder, "Read.", "reader")
     async with run_worker(answer, folder):
         await asked.wait()
         (root,) = (await api.get(f"/api/runs/{run}/agents")).json()
@@ -322,7 +321,7 @@ async def test_a_message_changes_what_an_agent_does_in_the_same_run(
 
 
 async def test_an_agent_that_waits_gets_a_message_with_the_results(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
     go_on = asyncio.Event()
     last: list[list[str]] = []
@@ -337,7 +336,7 @@ async def test_an_agent_that_waits_gets_a_message_with_the_results(
         last.append(texts[1:])
         return ModelResponse([TextPart("all done")])
 
-    run = (await api.post("/api/runs", json={"task": "Hand it on."})).json()["id"]
+    run = await begin_on(folder, "Hand it on.")
     async with run_worker(answer, folder):
         root = await _wait_for(api, run, "waiting")
         for text in ("first", "second"):

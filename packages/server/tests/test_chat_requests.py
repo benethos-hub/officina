@@ -49,9 +49,8 @@ async def test_a_chat_is_begun_read_and_gone_on_with(api: AsyncClient) -> None:
     path = f"/api/chats/{chat['id']}"
     entered = await api.post(f"{path}/runs", json={"text": "And gas?"})
     assert (entered.status_code, entered.json()["state"]) == (201, "waiting")
-    # It is no run of a project, and no run that stands alone.
+    # It is no run of a project.
     assert entered.json()["project_id"] is None
-    assert (await api.get("/api/runs", params={"alone": True})).json() == []
     read = (await api.get(path)).json()
     assert [(one["place"], one["task"]) for one in read["runs"]] == [
         (1, "Heat pumps?\nIn short."),

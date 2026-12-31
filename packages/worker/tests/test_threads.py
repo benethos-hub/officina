@@ -21,13 +21,18 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 CommitFile = Callable[[Path, str, str], str]
 
 
 async def test_a_run_knows_what_the_runs_before_it_did(
-    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    begin_on: BeginOn,
 ) -> None:
     prompts: list[str] = []
     instructions: list[str] = []
@@ -49,8 +54,7 @@ async def test_a_run_knows_what_the_runs_before_it_did(
         await line.enter(task)
     async with run_worker(answer, tmp_path):
         assert await line.ended() == ["finished", "finished"]
-        started = await api.post("/api/runs", json={"task": "Alone, part"})
-        alone = started.json()["id"]
+        alone = await begin_on(tmp_path, "Alone, part")
         async with asyncio.timeout(20):
             while len(prompts) < 5:
                 await asyncio.sleep(0.02)

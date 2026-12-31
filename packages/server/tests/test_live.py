@@ -273,20 +273,26 @@ async def test_the_list_learns_about_new_runs_and_states(
 ) -> None:
     async with connect(f"{system.address}/api/live/changes") as connection:
         run_id = await working()
-        change = {
+        # The run began in a new thread of a new project.
+        project, thread, change = await _receive(connection, 3)
+        assert (project["what"], thread["what"]) == ("project", "thread")
+        assert change == {
             "what": "run",
             "run_id": str(run_id),
-            "thread_id": None,
-            "project_id": None,
+            "thread_id": thread["thread_id"],
+            "project_id": project["project_id"],
         }
-        assert await _receive(connection, 1) == [change]
         # The run was opened and began. Both can be one change.
-        await _is_silent(connection)
+        while not await _is_silent(connection):
+            pass
         await system.add(make_event(run_id, 1, "agent_started"))
         await system.add(make_event(run_id, 2))
         assert await _is_silent(connection)
         await system.add(make_event(run_id, 3, "agent_failed"))
-        assert await _receive(connection, 1) == [change]
+        failed, told = await _receive(connection, 2)
+        assert failed == change
+        # The console of the project gets a notice, which is a run there.
+        assert (told["what"], told["project_id"]) == ("run", project["project_id"])
         assert await _is_silent(connection)
 
 
@@ -296,11 +302,13 @@ async def _next(changes: Changes) -> Change:
     return change
 
 
-async def test_a_slow_listener_gets_a_change_once(runs: Runs, live: Live) -> None:
+async def test_a_slow_listener_gets_a_change_once(
+    begin_run: Callable[..., Awaitable[UUID]], live: Live
+) -> None:
+    first, second = await begin_run("first"), await begin_run("second")
     with live.changes() as changes:
-        first = await runs.start("first")
-        second = await runs.start("second")
-        await live.tell(first, run_changed=True)
+        for run_id in (first, second, first):
+            await live.tell(run_id, run_changed=True)
         assert [(await _next(changes)).run_id for _ in range(2)] == [first, second]
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
@@ -335,9 +343,12 @@ async def test_only_another_list_of_what_waits_is_a_change(
     live: Live, family: Any, messages: Messages
 ) -> None:
     async def next_one() -> str | None:
+        """Return the next change that is not about the notice to the console."""
         try:
             async with asyncio.timeout(0.2):
-                return (await _next(changes)).what
+                while (change := await _next(changes)).what == "run":
+                    assert change.run_id != family.run_id
+                return change.what
         except TimeoutError:
             return None
 

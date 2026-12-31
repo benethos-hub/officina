@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.files import (
     READ_ANSWER,
     REPORT_ANSWER,
     SAVE_ANSWER,
+    FilesListed,
     ListFiles,
     ReadPart,
     ReportFile,
@@ -131,7 +132,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     answer = answer_from_bytes(LOAD_SKILL_ANSWER, message.data)
     assert isinstance(answer, NotAllowed)
 
-    # The largest part of a file fits into a message. This run has no project.
+    # The largest part of a file fits into a message. The type names no such tool.
     asks = {"agent_id": task.agent_id, "turn": briefing.turn}
     named = {**asks, "name": "a.bin", "number": 1}
     part = SavePart(**named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART))
@@ -144,8 +145,12 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     ):
         message = await bare.request(subject(subject_prefix), to_bytes(asked))
         answer = answer_from_bytes(form, message.data)
+        if subject is subjects.list_files:
+            # Any agent of a project is told what there is.
+            assert isinstance(answer, FilesListed)
+            continue
         assert answer == NotAllowed(
-            reason="Only a project has files. This run belongs to none."
+            reason="The type of this agent names no tool for that."
         )
 
 

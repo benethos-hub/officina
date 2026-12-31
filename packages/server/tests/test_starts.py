@@ -28,6 +28,7 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.copies import source_of
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
@@ -179,11 +180,12 @@ async def test_a_run_starts_at_the_last_branch_that_a_run_left(
 
 
 async def test_a_run_without_a_repository_has_no_source(
-    projects: Projects, threads: Threads, runs: Runs, database: Database
+    projects: Projects, threads: Threads, chats: Chats, database: Database
 ) -> None:
     project = await projects.enter("reading")
     thread = await threads.open(project.id, "Read", None)
-    ids = [await threads.enter(thread.id, "a"), await runs.start("b")]
+    chat = await chats.begin("b")
+    ids = [await threads.enter(thread.id, "a"), (await chats.runs(chat.id))[0].id]
     async with database.transaction() as data:
         assert [await source_of(data, one) for one in ids] == [None, None]
 
@@ -248,8 +250,11 @@ async def test_who_plans_and_who_works_hear_that_there_is_no_repository(
         assert works.spawns
 
 
-async def test_an_agent_without_a_project_lacks_nothing(runs: Runs, work: Work) -> None:
-    family = await work(await runs.start("Read."))
+async def test_an_agent_without_a_project_lacks_nothing(
+    chats: Chats, work: Work
+) -> None:
+    (run,) = await chats.runs((await chats.begin("Read.")).id)
+    family = await work(run.id)
     assert not (await family.begin(family.root)).lacks_repository
 
 

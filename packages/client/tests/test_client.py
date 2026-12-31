@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.twofactor.totp import TOTP
 from pydantic import SecretStr
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
-from benethos_officina_common.api import ProjectForChat, Thread
+from benethos_officina_common.api import ProjectForChat, Run, Thread
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.messaging.events import AgentStarted as Reported
@@ -405,7 +405,8 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
         age=ChatAge.TODAY, title="anim", day_began=chat.opened_at, most=1
     )
     assert ([one.id for one in page.chats], page.older) == ([chat.id], False)
-    assert (await client.chats(after=chat.id)).chats == []
+    # The one from before the page is older.
+    assert chat.id not in [one.id for one in (await client.chats(after=chat.id)).chats]
     hits = await client.search("animals")
     assert [one.id for one in hits.chats.hits] == [chat.id]
     for run in reversed(runs):
@@ -529,7 +530,7 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (await client.change_password(first)).state == "signed_in"
     own = Proof(password=SecretStr(first))
     # A request that changes something goes through with a session.
-    await client.start_run("a task")
+    ids[str((await client.begin_chat("a text")).id)] = "{chat_id}"
     made_token = await client.make_token("a trial", 30, own)
     async with Client(
         transport=httpx.MockTransport(server.answer), token=made_token.value
@@ -632,15 +633,22 @@ async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) 
     assert (await client.second_factor()).apps == []
 
 
+async def _begin_a_run(client: Client, type: str | None = None) -> Run:
+    """Begin a run in the only thread of a new project."""
+    project = await client.enter_project(NewProject(name="yard"))
+    thread = await client.open_thread(project.id, "The only one")
+    return await client.enter_run(thread.id, "a task", type=type)
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
     ids = await _use_a_project(client)
-    run = await client.start_run("a task")
+    run = await _begin_a_run(client)
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run
-    assert (run.thread, run.project_id, run.project) == (None, None, None)
-    assert await client.runs(alone=True, at_work=True) == [run]
+    assert (run.thread, run.project) == ("The only one", "yard")
+    assert await client.runs(run.project_id, at_work=True) == [run]
     assert len(await client.runs()) == 4
 
     agent_id = await server.ask_a_person(run.id)
@@ -690,6 +698,8 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
 
     ids |= await _use_the_chats(client) | {
         str(run.id): "{run_id}",
+        str(run.project_id): "{project_id}",
+        str(run.thread_id): "{thread_id}",
         str(agent_id): "{agent_id}",
     }
     for number in (1, 2, 7):
@@ -708,7 +718,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
 
 
 async def test_a_run_begins_with_the_type_that_is_named(client: Client) -> None:
-    run = await client.start_run("a task", type="reader")
+    run = await _begin_a_run(client, type="reader")
     (agent,) = await client.agents(run.id)
     assert agent.type == "reader"
 
@@ -717,10 +727,11 @@ async def test_the_reason_of_the_server_is_passed_on(client: Client) -> None:
     with pytest.raises(RefusedError, match="There is no run with this id.") as refused:
         await client.run(uuid4())
     assert refused.value.status == 404
+    run = await _begin_a_run(client)
+    assert run.thread_id is not None
     with pytest.raises(RefusedError, match="There is no such agent type.") as refused:
-        await client.start_run("a task", type="writer")
+        await client.enter_run(run.thread_id, "a task", type="writer")
     assert refused.value.status == 422
-    run = await client.start_run("a task")
     (agent,) = await client.agents(run.id)
     with pytest.raises(RefusedError, match="no question") as refused:
         await client.answer_agent(agent.id, "The first.")
@@ -732,7 +743,7 @@ async def test_the_reason_of_the_server_is_passed_on(client: Client) -> None:
 
 async def test_what_the_api_refuses_is_not_sent(client: Client, server: Server) -> None:
     with pytest.raises(RefusedError, match="The field task is not valid"):
-        await client.start_run(" ")
+        await client.enter_run(uuid4(), " ")
     with pytest.raises(RefusedError, match="The field answer is not valid"):
         await client.answer_agent(uuid4(), "")
     assert server.asked == []

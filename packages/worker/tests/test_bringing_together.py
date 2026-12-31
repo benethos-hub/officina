@@ -387,7 +387,6 @@ async def test_another_worker_goes_on_when_one_is_lost_while_it_merges(
     monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", yard.image)
     merge = "git merge --no-edit officina/start; echo began > ../temp/began; sleep 2"
     folders = (
-        *("--workdir", str(yard.alone)),
         *("--repositories", str(yard.repositories)),
         *("--copies", str(yard.copies)),
     )

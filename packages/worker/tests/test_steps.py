@@ -29,14 +29,13 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
 )
 from benethos_officina_worker.agent import build_agent
-from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None
@@ -118,7 +117,7 @@ class Server:
             messages=(),
         )
         before = len(self.events)
-        copies = Copies(Repositories(directory), None)
+        copies = reading_of(directory)
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,

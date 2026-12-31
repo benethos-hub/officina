@@ -34,14 +34,13 @@ from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
-from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Report, Reporter, checked
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None
@@ -123,7 +122,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         console=None,
         messages=(),
     )
-    copies = Copies(Repositories(directory), None)
+    copies = reading_of(directory)
     await work_turn(
         lambda briefing: build_agent(briefing, model),
         briefing,

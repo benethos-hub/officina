@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import UUID
 
 import psycopg
 import pytest
@@ -11,8 +13,8 @@ import pytest
 from benethos_officina_common.messaging.turns import CloseCopy, CopyClosed, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.runs.live import Live
-from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
 
@@ -39,13 +41,23 @@ class Queue:
                 await self._changed.wait()
 
 
+def _begins(chats: Chats) -> Callable[[str], Awaitable[UUID]]:
+    """Return what starts a run, which is the first of a new chat."""
+
+    async def begin(text: str) -> UUID:
+        (run,) = await chats.runs((await chats.begin(text)).id)
+        return run.id
+
+    return begin
+
+
 async def test_each_task_is_published_once(
     database: Database, live: Live, catalog: Catalog
 ) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    runs = Runs(database, live, tasks, catalog)
-    started = [await runs.start(f"task {number}") for number in range(3)]
+    begin = _begins(Chats(database, live, tasks, catalog))
+    started = [await begin(f"task {number}") for number in range(3)]
     await tasks.publish()
     await tasks.publish()
     assert [task.run_id for task in queue.kept] == started
@@ -56,13 +68,13 @@ async def test_a_new_task_is_published_without_waiting_for_the_interval(
 ) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    runs = Runs(database, live, tasks, catalog)
-    before = await runs.start("before the start")
+    begin = _begins(Chats(database, live, tasks, catalog))
+    before = await begin("before the start")
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
         group.create_task(tasks.run(stop, interval=60))
         await queue.wait_for(1)
-        after = await runs.start("after the start")
+        after = await begin("after the start")
         await queue.wait_for(2)
         stop.set()
         tasks.wake()
@@ -74,7 +86,7 @@ async def test_a_task_that_was_not_published_is_published_later(
 ) -> None:
     queue = Queue(refuse=2)
     tasks = Tasks(database, queue)
-    run_id = await Runs(database, live, tasks, catalog).start("a task")
+    run_id = await _begins(Chats(database, live, tasks, catalog))("a task")
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
         group.create_task(tasks.run(stop, interval=0.02))

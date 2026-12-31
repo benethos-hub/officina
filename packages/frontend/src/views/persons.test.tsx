@@ -224,6 +224,37 @@ test("the text of another user in a chat has the name", async () => {
   ]);
 });
 
+test("a closed thread says who took its result", async () => {
+  const see = async (confirmed_by_user: NamedUser | null, state: "brought_in" | "not_asked") => {
+    server.gives.set(
+      "/api/threads/cars",
+      aThread("cars", {
+        state: "closed",
+        result: { state, commit: null, start_branch: null, confirmed_by_user },
+      }),
+    );
+    cleanup();
+    await open("#/threads/cars");
+    return page().getByRole("region", { name: "Result of the thread" }).textContent;
+  };
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { repository: "parking", moves_start: true }),
+  );
+  const run = { state: "finished", branch: "officina/a", commit: "2222222bbbb" } as const;
+  server.gives.set("/api/threads/cars/runs", [aRunOf("cars", 1, run)]);
+  expect(await see(KIM, "brought_in")).toContain("Kim took the result.");
+  expect(await see(OWN, "brought_in")).toContain("You took the result.");
+  expect(await see(REMOVED, "brought_in")).toContain("A removed user took the result.");
+  expect(await see(null, "brought_in")).not.toContain("took the result.");
+  // It was taken while the project brought nothing in.
+  const beside = await see(KIM, "not_asked");
+  expect(beside).toContain("taken while this project brought none in");
+  expect(beside).not.toContain("Nobody took");
+  expect(page().getByRole("button", { name: "Bring it in" })).toBeTruthy();
+  expect(await see(null, "not_asked")).toContain("Nobody took the result.");
+});
+
 test("the list of the threads names who opened each", async () => {
   server.gives.set(
     "/api/projects/parking/threads/page?state=open",

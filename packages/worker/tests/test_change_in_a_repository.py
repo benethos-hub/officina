@@ -10,7 +10,7 @@ import asyncio
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -28,6 +28,7 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Call = tuple[str, dict[str, str]]
 
@@ -64,6 +65,8 @@ if __name__ == "__main__":
     command = sys.argv[-1]
     sys.exit(main(sys.argv[1:-1], build_model=lambda *_: InOnePart(answer)))
 """
+
+TASK = "Add the function receipt."
 
 
 def _run_command(command: str) -> Call:
@@ -144,8 +147,12 @@ def place(
     trial_repository: Path,
     tmp_path: Path,
 ) -> Place:
+    # The copies do not lie in the folder of the repositories.
+    repositories = tmp_path / "repositories"
+    repositories.mkdir()
+    repository = trial_repository.rename(repositories / trial_repository.name)
     copies = tmp_path / "copies"
-    return Place(trial_repository, copies, image_for_commands, containers)
+    return Place(repository, copies, image_for_commands, containers)
 
 
 def _container(agent: dict[str, Any]) -> str:
@@ -158,11 +165,6 @@ def _is_running(agent: dict[str, Any]) -> bool:
         ["docker", "ps", "--quiet", "--filter", name], capture_output=True, check=True
     )
     return done.stdout != b""
-
-
-async def _start(api: httpx.AsyncClient, kind: str | None = "engineer") -> str:
-    body = {"task": "Add the function receipt.", "type": kind}
-    return str((await api.post("/api/runs", json=body)).json()["id"])
 
 
 async def _agents(api: httpx.AsyncClient, run_id: str) -> list[dict[str, Any]]:
@@ -201,7 +203,11 @@ async def _closed(place: Place) -> None:
 
 
 async def test_a_task_becomes_a_branch_that_solves_it(
-    api: httpx.AsyncClient, run_worker: RunWorker, place: Place, tmp_path: Path
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    place: Place,
+    tmp_path: Path,
+    begin_on: BeginOn,
 ) -> None:
     change = {"path": "parking.py", "passage": LAST_LINE, "new": LAST_LINE + RECEIPT}
     task = {"task": "Add the function receipt.", "workflow": "change-in-a-repository"}
@@ -220,7 +226,7 @@ async def test_a_task_becomes_a_branch_that_solves_it(
         ],
     )
     before = place.git("rev-parse", "HEAD")
-    run_id = await _start(api, None)
+    run_id = await begin_on(place.repository, TASK)
     async with run_worker(team, place.repository, place.copies, place.containers):
         assert await _ended(api, run_id) == "finished"
         await _closed(place)
@@ -262,12 +268,16 @@ async def test_a_task_becomes_a_branch_that_solves_it(
 
 @pytest.mark.parametrize("verdict", ["allow", "refuse"])
 async def test_a_person_decides_on_a_command(
-    verdict: str, api: httpx.AsyncClient, run_worker: RunWorker, place: Place
+    verdict: str,
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    place: Place,
+    begin_on: BeginOn,
 ) -> None:
     team = Team(
         "make.sh", engineer=[[_run_command("echo words > made-by-make.sh.txt")]]
     )
-    run_id = await _start(api)
+    run_id = await begin_on(place.repository, TASK, "engineer")
     async with run_worker(team, place.repository, place.copies, place.containers):
 
         async def waits() -> Any:
@@ -323,11 +333,15 @@ async def test_another_worker_goes_on_when_one_is_killed_during_a_command(
     run_worker: RunWorker,
     place: Place,
     monkeypatch: pytest.MonkeyPatch,
+    begin_on: BeginOn,
 ) -> None:
     monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", place.image)
-    folders = ("--workdir", str(place.repository), "--copies", str(place.copies))
+    folders = (
+        *("--repositories", str(place.repository.parent)),
+        *("--copies", str(place.copies)),
+    )
     command = "echo began >> began.txt; sleep 2; echo ended >> ended.txt"
-    run_id = await _start(api)
+    run_id = await begin_on(place.repository, TASK, "engineer")
     process = subprocess.Popen(
         [sys.executable, "-c", WORKER, "work", *folders, command],
         stderr=subprocess.PIPE,
@@ -353,14 +367,18 @@ async def test_another_worker_goes_on_when_one_is_killed_during_a_command(
 
 @pytest.mark.parametrize("workers", [1, 2])
 async def test_a_run_is_stopped_during_a_command(
-    workers: int, api: httpx.AsyncClient, run_worker: RunWorker, place: Place
+    workers: int,
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    place: Place,
+    begin_on: BeginOn,
 ) -> None:
     # A free worker closes the copy at once. A single one ends the command first.
     seconds = 3 if workers == 1 else 200
     command = f"echo began > began.txt; sleep {seconds}; echo ended > ended.txt"
     team = Team(engineer=[[_run_command(command)], [_run_command("ls")]])
     folders = (place.repository, place.copies, place.containers)
-    run_id = await _start(api)
+    run_id = await begin_on(place.repository, TASK, "engineer")
     async with run_worker(team, *folders):
         agent = await _at_work(api, run_id)
         await api.post(f"/api/runs/{run_id}/stop")
