@@ -248,6 +248,7 @@ dependencies = [
     { name = "fido2" },
     { name = "nats-py" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
     { name = "segno" },
@@ -265,6 +266,7 @@ requires-dist = [
     { name = "fido2", specifier = ">=2.3.0" },
     { name = "nats-py", specifier = ">=2.17.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
+    { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "segno", specifier = ">=1.6.6" },
@@ -278,17 +280,25 @@ name = "benethos-officina-worker"
 version = "0.0.0"
 source = { editable = "packages/worker" }
 dependencies = [
+    { name = "anthropic" },
     { name = "benethos-officina-common" },
+    { name = "httpx2" },
     { name = "nats-py" },
+    { name = "pydantic" },
     { name = "pydantic-ai" },
+    { name = "pydantic-graph" },
     { name = "pydantic-settings" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "anthropic", specifier = ">=2.25.0" },
     { name = "benethos-officina-common", editable = "packages/common" },
+    { name = "httpx2", specifier = ">=2.18.4" },
     { name = "nats-py", specifier = ">=2.17.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-ai", specifier = ">=2.85.0" },
+    { name = "pydantic-graph", specifier = ">=2.85.0" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
 ]
 
