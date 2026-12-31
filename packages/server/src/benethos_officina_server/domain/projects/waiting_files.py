@@ -37,7 +37,10 @@ class WaitingFiles:
     async def take(
         self, name: str, content: bytes, *, by: UUID | None = None
     ) -> GivenFile:
-        """Keep a file until a text names it. Raise ``FileRefusedError``."""
+        """Keep a file until a text names it. Raise ``FileRefusedError``.
+
+        Each user has a room of their own, so nobody fills the one of another.
+        """
         file = GivenFile(
             id=uuid4(),
             name=name,
@@ -47,7 +50,7 @@ class WaitingFiles:
         )
         async with self._database.transaction() as data:
             await data.given_files.remove_older(_WAITS_FOR)
-            size = await data.given_files.size_in_chat(None)
+            size = await data.given_files.size_waiting(by)
             if size + file.size > MOST_IN_ONE_PLACE:
                 raise FileRefusedError(
                     "Too many files wait for a text. Those that no text names are"

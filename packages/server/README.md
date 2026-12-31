@@ -713,7 +713,8 @@ one request each, and the text names their ids in `attachments`.
 - When a chat moves into a project, its files become attachments of the project.
 - A project whose files lie on a disk takes none, since the server cannot write there. A
   chat with files does not move into such a project.
-- The files of a chat have at most 1000 megabytes together, and so do all files that wait.
+- The files of a chat have at most 1000 megabytes together, and so do the files of one user
+  that wait. Those that nobody is known to have sent share one such room.
   In a project the limit for its files holds.
 - A file that waits belongs to the user who sent it. For everybody else its id is one that
   nobody has. Only its content can be read by every user who knows the id.

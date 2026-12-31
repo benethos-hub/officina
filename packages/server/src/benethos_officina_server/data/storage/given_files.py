@@ -98,9 +98,19 @@ class GivenFileTable:
         )
         return set(rows)
 
-    async def size_in_chat(self, chat_id: UUID | None) -> int:
-        """Return the bytes of the files of a chat, or of all that wait."""
-        of = _WAITS if chat_id is None else files.c.chat_id == chat_id
+    async def size_in_chat(self, chat_id: UUID) -> int:
+        """Return the bytes of the files of a chat."""
+        return await self._size(files.c.chat_id == chat_id)
+
+    async def size_waiting(self, by: UUID | None) -> int:
+        """Return the bytes of the files of a user that wait.
+
+        Without one it is those that nobody is known to have sent.
+        """
+        # ``None`` becomes ``IS NULL``.
+        return await self._size(_WAITS & (files.c.by_id == by))
+
+    async def _size(self, of: ColumnElement[bool]) -> int:
         size = await self._connection.scalar(select(func.sum(files.c.size)).where(of))
         return int(size or 0)
 
