@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
+from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.console import AddLink, RemoveLink
 from benethos_officina_common.messaging.links import MAX_LINKS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.memory.forms_of_secrets import secret_in
 from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person
 from benethos_officina_server.shared.records import LinkFields, Project
 

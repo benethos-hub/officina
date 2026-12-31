@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
+from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.memory import (
     ChangePoint,
     FindingOutcome,
@@ -27,7 +28,6 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.memory.errors import PointRefusedError
-from benethos_officina_server.domain.memory.forms_of_secrets import secret_in
 from benethos_officina_server.domain.memory.reach import reach_of
 from benethos_officina_server.domain.points.decisions import Decision
 from benethos_officina_server.shared.memory import (

@@ -21,6 +21,7 @@ SOURCE = Path(benethos_officina_common.__file__).parent
 # package. A module of a folder may import its neighbours too.
 IMPORTS: dict[str, set[str]] = {
     "texts": set(),
+    "forms_of_secrets": set(),
     "states": set(),
     "messages": {"texts"},
     "descriptions": {"messages", "texts"},

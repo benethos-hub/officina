@@ -40,6 +40,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
 | `users` | what the HTTP API takes and sends for the sign-in and the tokens |
 | `texts` | texts and names of a bounded length |
+| `forms_of_secrets` | tells a text that has the form of a password, a token or a key |
 
 `messaging` holds what travels over NATS, and `descriptions` what a description
 file holds. A briefing carries the type of an agent, so `messaging` imports
