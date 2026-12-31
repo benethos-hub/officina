@@ -44,7 +44,7 @@ def _is_an_address(text: str) -> str:
         raise ValueError("write it like https://agents.example.org, without a path")
     scheme, name, port = parts.groups()
     if scheme == "http" and not is_own_machine(name):
-        raise ValueError("another machine reaches the server over https alone")
+        raise ValueError("only the page at a name of this machine goes without https")
     if port in (None, {"http": ":80", "https": ":443"}[scheme]):
         port = ""
     return f"{scheme}://{name}{port}"
@@ -52,7 +52,9 @@ def _is_an_address(text: str) -> str:
 
 def _are_networks(texts: tuple[str, ...]) -> tuple[str, ...]:
     for text in texts:
-        ipaddress.ip_network(text)  # Refuses a name. Nothing would match it.
+        # This refuses a name too. Nothing would match it.
+        if ipaddress.ip_network(text).prefixlen == 0:
+            raise ValueError("a network of all addresses names no proxy")
     return texts
 
 

@@ -19,7 +19,11 @@ from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.domain.users.tokens import TokenRefusedError
-from benethos_officina_server.web.origin import is_own_page, names_own_page
+from benethos_officina_server.web.origin import (
+    is_own_page,
+    names_own_page,
+    over_tls,
+)
 
 # The paths of the sign-in itself.
 OPEN = frozenset(
@@ -37,6 +41,9 @@ _WITH_A_TOKEN = frozenset({("GET", "/api/me")})
 _WITHOUT_A_TOKEN = frozenset({("PUT", "/api/settings")})
 # More than an IPv6 address with the name of its network takes.
 _LONGEST_ADDRESS = 64
+# A browser takes a cookie with this name from the server itself over HTTPS alone. The
+# server of a neighbouring name cannot set it.
+_SET_HERE_ALONE = "__Host-"
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # A page sends it with a request that no person caused. It is no use of the session.
@@ -52,12 +59,32 @@ class SignIn:
 
     entrance: Entrance
     # The name of the cookie. A browser does not keep the cookies of two ports apart,
-    # so the name has to.
+    # so the name has to. Over HTTPS it begins with ``_SET_HERE_ALONE``.
     cookie: str
     # Whether every path asks for a user. It goes away once all of them do.
     required: bool
     # How often a live connection looks whether its session still counts, in seconds.
     looks_every: float = 30.0
+
+    def cookie_for(self, connection: HTTPConnection) -> str:
+        """Return the name of the cookie at the address that is asked."""
+        return (
+            f"{_SET_HERE_ALONE}{self.cookie}" if over_tls(connection) else self.cookie
+        )
+
+    def secret_in(self, connection: HTTPConnection) -> str | None:
+        """Return the secret of the session that a browser came with.
+
+        The name has to be the same to the letter. The reader of the framework cuts
+        more than spaces off, and so would take a cookie that somebody else set.
+        """
+        wanted = self.cookie_for(connection)
+        for header in connection.headers.getlist("cookie"):
+            for one in header.split(";"):
+                name, _, value = one.strip(" \t").partition("=")
+                if name == wanted and value:
+                    return value
+        return None
 
 
 class WhoAsks:
@@ -100,7 +127,7 @@ class WhoAsks:
     async def _with_session(
         self, connection: HTTPConnection, *, used: bool
     ) -> SignedIn | None:
-        secret = connection.cookies.get(self._sign_in.cookie)
+        secret = self._sign_in.secret_in(connection)
         if not secret:
             return None
         return await self._sign_in.entrance.sessions.find(secret, used=used)
