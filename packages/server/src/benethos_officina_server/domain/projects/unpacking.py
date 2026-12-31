@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import os
-import re
 import stat
 import struct
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
@@ -12,6 +11,7 @@ from typing import Final, cast
 from zipfile import BadZipFile, ZipExtFile, ZipFile, ZipInfo
 
 from benethos_officina_common.messaging.files import FILE_PART
+from benethos_officina_common.texts import is_safe_path
 
 # Returns a part of a pack by its number. The first one is 1.
 LoadPart = Callable[[int], Awaitable[bytes]]
@@ -20,9 +20,6 @@ LoadPart = Callable[[int], Awaitable[bytes]]
 _PIECE: Final = 256_000
 # In front of each file stand its name and a field for more, with this limit together.
 _LONGEST_HEAD: Final = 30 + 2 * 65_535
-# A name with a control character, a backslash or a drive, or with a part that is empty
-# or of dots and spaces alone. Windows cuts those off the end of a name.
-_NOT_SAFE: Final = re.compile(r"[\x00-\x1f\x7f\\]|\A[A-Za-z]:|(?:\A|/)[. ]*(?:/|\Z)")
 # What the module for archives raises when it cannot read the list of the files.
 _UNREADABLE: Final = (BadZipFile, NotImplementedError, ValueError, struct.error)
 
@@ -147,7 +144,7 @@ def _check(names: Sequence[str]) -> None:
     known = set(names)
     if len(known) < len(names):
         raise UnsafePackError("a name stands there twice")
-    if any(_NOT_SAFE.search(name) for name in names):
+    if not all(is_safe_path(name) for name in names):
         raise UnsafePackError("a name leads somewhere else")
     if not known.isdisjoint(_folders_of(names)):
         raise UnsafePackError("a file lies below another one")

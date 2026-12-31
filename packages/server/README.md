@@ -200,8 +200,9 @@ project start from forward to it. That code merges nothing.
   request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
 - The setting `results` of a project says who confirms a result. With `manual` the
-  instructions of the coordinator tell it to ask a person first. The server does not hold it
-  to that, and takes a result from the coordinator there too.
+  coordinator asks a person first. The server takes a result from it only when the person
+  wrote of the thread in the same run or answered a question about it. The name or the
+  title of the thread has to stand there. Whether the person said yes is not checked.
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,
@@ -416,6 +417,8 @@ single one to a person.
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
+- What the coordinator marks itself goes into use at the end of its run. A person decides
+  on it when it has the words of a point that a person left out or still decides on.
 - `entries` holds the entries whose place a point takes when a person puts it to use. They
   are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
   waits for a person has it, and so has the answer for a single point.
@@ -476,6 +479,9 @@ lets an agent sort them by subject.
   this text in place of the lines. Below it stand the lines of the entries that came or
   changed since, up to `directory_size` characters once more, then the number of the
   others and the entries of the text that are no longer in use.
+- When a person blocks an entry that the writer was told of, the text counts no more,
+  since it can hold the words of the entry. The agents get the lines until the next text is
+  there, and its writer does not get the one before.
 - When the lines fit again, an agent gets the lines. With a `directory_size` of 0 there is
   no directory, and no run is entered. A smaller size does not shorten a text that is
   there. It holds from the next one on.
@@ -942,6 +948,12 @@ sends a token of a user.
 - One place in front of all paths looks who asks. Without a session every path but those
   of `/api/session` answers 401, and nothing else gives that status. What a user may not
   do gets 403. The server serves no page. The files of one would have to be open.
+- A request of the sign-in has at most 64 kilobytes, and every other one at most 2
+  megabytes. A larger one gets 413, and the server reads no more of it. A request that
+  sends a file has the limit of a file.
+- Every answer carries `Cache-Control: no-store`, so that a browser keeps none of them
+  after the sign-out. It also carries `X-Content-Type-Options`, `Referrer-Policy` and a
+  `Content-Security-Policy` that lets nothing in it run. A file has a policy of its own.
 - At most 60 passwords are checked or wait for it at the same time, from all addresses
   together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that
@@ -960,7 +972,7 @@ sends a token of a user.
 - A request that changes something and comes with a session has to name the server as its
   `Origin`.
 - A live connection closes with the code 4401 without a session, and within a minute after
-  its session ended.
+  its session ended. It also closes when five looks at the session failed in a row.
 - A token lets a program in for its user. The program sends it in the header
   `Authorization: Bearer`, over a live connection too, and names no origin.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
@@ -1018,6 +1030,14 @@ the loopback address of its machine.
   encryption either.
 - A server that moves behind HTTPS gets another name for its cookie. Everybody signs in
   once more then.
+
+### When a worker runs on another machine
+
+All workers share one user of NATS. So each of them can read what the server answers to
+the others, credentials for remotes included. This is a known limit. Each worker needs a
+user of its own there, and an inbox that no other one reads, before somebody runs a worker
+whom the others do not trust. That is not built. The connection to NATS has no encryption
+in the set-up for development either.
 
 ### The second factor
 

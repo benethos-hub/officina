@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request
 
 from benethos_officina_common import users as sent
 from benethos_officina_server.domain.users.accounts import (
@@ -51,7 +51,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.post(_PATH, status_code=201, responses=_NOT_ALLOWED | _TAKEN | TOO_MANY)
     async def make_user(
-        new: sent.NewUser, request: Request, response: Response, asks: Managing
+        new: sent.NewUser, request: Request, asks: Managing
     ) -> sent.MadeUser:
         """Make a user with a one-time password. No later answer holds it."""
         with _refuse():
@@ -61,7 +61,6 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
                 new.name,
                 administrator=new.administrator,
             )
-        response.headers["Cache-Control"] = "no-store"
         return sent.MadeUser(
             user=_sent(account), password=made.password, until=made.holds_until
         )
@@ -83,7 +82,6 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         user_id: UUID,
         proof: sent.ProofOfAsker,
         request: Request,
-        response: Response,
         asks: Managing,
     ) -> sent.OneTimePassword:
         """Give another user a one-time password. Their sessions and tokens end.
@@ -94,7 +92,6 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
             made = await accounts.give_one_time_password(
                 asks.user, given_with(request, proof.proof), user_id
             )
-        response.headers["Cache-Control"] = "no-store"
         return sent.OneTimePassword(password=made.password, until=made.holds_until)
 
     @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE | TOO_MANY)

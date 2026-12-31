@@ -12,7 +12,7 @@ from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.runs.live import Live
-from benethos_officina_server.domain.runs.person import Person
+from benethos_officina_server.domain.runs.person import Person, _without_what_follows
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.shared.records import LinkFields
 
@@ -225,6 +225,7 @@ async def test_the_overview_has_room_for_everything(
         "HTTPS://Docs.Example/a",
         "[the docs](https://docs.example/a)",
         "**https://docs.example/a**",
+        "(See **https://docs.example/a**).",
         "„https://docs.example/a“",
         "Take `docs.example/a/`!",
         "one\nhttps://docs.example/a\ntwo",
@@ -258,6 +259,12 @@ def test_an_address_is_found_as_people_write_it(text: str) -> None:
 )
 def test_a_part_of_an_address_is_not_enough(text: str) -> None:
     assert not Person(took_part=True, texts=(text,)).saw("https://docs.example/a")
+
+
+def test_an_address_with_very_many_marks_behind_it_is_not_looked_for() -> None:
+    assert len(_without_what_follows("a" + ")" * 15_999)) == 21
+    text = "docs.example/a" + ")" * 15_900
+    assert not Person(took_part=True, texts=(text,) * 20).saw("https://docs.example/a")
 
 
 def test_only_the_address_that_a_person_saw_counts() -> None:

@@ -52,9 +52,11 @@ def test_every_port_is_on_the_loopback_address(file: Path) -> None:
 
 
 @each_compose_file
-def test_every_image_carries_a_version(file: Path) -> None:
+def test_every_image_carries_a_version_and_a_digest(file: Path) -> None:
     for name, service in _services(file).items():
         assert VERSIONED.fullmatch(service["image"]), f"{name}: {service['image']}"
+        # A tag can lead to another image later.
+        assert "@sha256:" in service["image"], f"{name}: {service['image']}"
 
 
 @each_compose_file
@@ -85,6 +87,18 @@ def test_a_base_image_is_pinned_and_root_runs_nothing(file: Path) -> None:
     assert users[-1] not in {"root", "0"}
 
 
+@pytest.mark.parametrize(
+    "file",
+    sorted(CONTAINERS.rglob("setup.sh")),
+    ids=lambda path: path.relative_to(ROOT).as_posix(),
+)
+def test_a_setup_stops_when_it_makes_no_secret(file: Path) -> None:
+    text = file.read_text(encoding="utf-8")
+    assert re.search(r"^set -eu$", text, re.MULTILINE)
+    # The state of the command inside is lost there.
+    assert not re.search(r"^\s*(echo|printf)\b.*\$\(\s*openssl", text, re.MULTILINE)
+
+
 def test_both_nats_servers_give_the_same_rights() -> None:
     def rights(folder: str) -> str:
         text = (CONTAINERS / folder / "nats.conf").read_text(encoding="utf-8")
@@ -97,10 +111,9 @@ def test_both_nats_servers_give_the_same_rights() -> None:
     assert development == rights("test-nats-server")
 
 
-def test_the_git_server_is_pinned_and_asks_no_other_machine() -> None:
+def test_the_git_server_asks_no_other_machine() -> None:
     file = CONTAINERS / "test-git-server" / "compose.yaml"
     server = _services(file)["git-server"]
-    assert "@sha256:" in server["image"]
     environment = server["environment"]
     assert environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
     assert environment["FORGEJO__server__OFFLINE_MODE"] == "true"

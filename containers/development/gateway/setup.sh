@@ -18,7 +18,10 @@ if [ ! -e secrets/hetzner_api_key ]; then
 fi
 for name in master client; do
     if [ ! -s "secrets/${name}_key" ]; then
-        echo "sk-$(openssl rand -hex 24)" > "secrets/${name}_key"
+        # An assignment stops the script when openssl fails. Inside of a text it
+        # would not.
+        key=$(openssl rand -hex 24)
+        printf 'sk-%s\n' "$key" > "secrets/${name}_key"
     fi
 done
 for name in database admin; do

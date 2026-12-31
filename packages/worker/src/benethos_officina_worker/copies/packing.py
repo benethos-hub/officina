@@ -16,7 +16,7 @@ from typing import IO, Final
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from benethos_officina_common.messaging.packs import LeftOut, WhatIsLeftOut
-from benethos_officina_common.texts import cut_name
+from benethos_officina_common.texts import cut_name, is_safe_path
 from benethos_officina_worker.copies.git import GitError, Objects, OnMachine
 
 # How large the files may be together. The machine of a person unpacks them.
@@ -33,10 +33,7 @@ _FIRST_YEAR, _LAST_YEAR = 1980, 2107
 # What Git counts the seconds from, and the last day that has a date.
 _FIRST_TIME: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _LAST_TIME: Final = datetime(9999, 12, 31, tzinfo=UTC)
-_CONTROL: Final = re.compile(r"[\x00-\x1f\x7f\\]")
 _DRIVE: Final = re.compile(r"[A-Za-z]:")
-# The second one is the short name that Windows gives the same folder.
-_GIT: Final = frozenset({".git", "git~1"})
 
 
 class TooLargeError(Exception):
@@ -111,26 +108,13 @@ def _file_in(line: bytes) -> _File | LeftOut:
     written = path.decode(errors="replace")
     if mode == _REPOSITORY:
         return _left_out(written, "repository")
-    if written.encode() != path or not _is_safe(written):
+    if written.encode() != path or not is_safe_path(written):
         return _left_out(written, "unsafe_name")
     return _File(written, mode, name, int(size))
 
 
 def _left_out(path: str, what: WhatIsLeftOut) -> LeftOut:
     return LeftOut(path=cut_name(path), what=what)
-
-
-def _is_safe(path: str) -> bool:
-    """Say whether a file with this path lands below the folder that it is unpacked in.
-
-    A folder ``.git`` in it could name programs that Git runs there.
-    """
-    if _CONTROL.search(path) or _DRIVE.match(path):
-        return False
-    # Windows cuts these characters off the end of a name, and what begins with a colon
-    # names a part of the same folder.
-    parts = [part.lower().partition(":")[0].rstrip(". ") for part in path.split("/")]
-    return "" not in parts and not _GIT.intersection(parts)
 
 
 def _stays_inside(link: _File, objects: Objects) -> bool:
@@ -153,7 +137,7 @@ def _stays_inside(link: _File, objects: Objects) -> bool:
     place = posixpath.normpath(
         posixpath.join(posixpath.dirname(link.path), leads_to or "/")
     )
-    return place == "." or _is_safe(place)
+    return place == "." or is_safe_path(place)
 
 
 def _entry(file: _File, time: datetime) -> ZipInfo:

@@ -234,6 +234,35 @@ async def test_a_question_goes_to_the_parent_and_the_answer_back(
     assert _texts(await family.begin(family.root)) == {"answer": ("finished", "one")}
 
 
+async def test_an_agent_asks_the_one_above_it_only_so_often(
+    family: Any, messages: Messages
+) -> None:
+    child = await _child_that_asks(family)
+    for number in range(1, 4):
+        await family.begin(family.root)
+        call_id = f"answer {number}"
+        assert await family.answer(family.root, child, call_id=call_id) == Accepted()
+        await family.wait(call_id)
+        await family.begin(child)
+        again = await family.ask(child, call_id=f"ask {number}")
+        if number == 3:
+            break
+        assert again == Accepted()
+        await family.wait(f"ask {number}", agent_id=child)
+    assert isinstance(again, NotAllowed)
+    assert again.reason.startswith("You have asked often enough.")
+    # The same call that came before is no new question.
+    assert await family.ask(child, call_id="ask 2") == Accepted()
+    await family.finish(child, "one")
+
+    # A person can answer the first agent more often.
+    for number in range(4):
+        await family.begin(family.root)
+        assert await family.ask(family.root, call_id=f"why {number}") == Accepted()
+        await family.wait(f"why {number}")
+        await messages.send_as_person(Answer(to=family.root, text="So."))
+
+
 async def test_a_parent_hears_a_question_only_when_the_child_waits(
     family: Any,
 ) -> None:

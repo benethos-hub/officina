@@ -39,6 +39,10 @@ from benethos_officina_server.web.asking import (
 from benethos_officina_server.web.origin import over_tls, refuse_other_sites
 from benethos_officina_server.web.who_asks import SignIn, address_of
 
+# A sign-in takes a name and a password, or the answer of a passkey. Anybody can
+# send it.
+MOST_IN_A_SIGN_IN = 64_000
+
 
 def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
     """Add the requests of the sign-in."""
@@ -96,6 +100,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
 
     @app.post(
         "/api/session",
+        max_body_size=MOST_IN_A_SIGN_IN,
         dependencies=[Depends(refuse_other_sites)],
         responses=TOO_MANY
         | {403: {"description": "The name and the password do not hold together"}},
@@ -129,6 +134,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
 
     @app.post(
         "/api/session/second-factor",
+        max_body_size=MOST_IN_A_SIGN_IN,
         dependencies=[Depends(refuse_other_sites)],
         responses=TOO_MANY
         | {
@@ -162,6 +168,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
 
     @app.post(
         "/api/session/second-factor/passkey",
+        max_body_size=MOST_IN_A_SIGN_IN,
         dependencies=[Depends(refuse_other_sites)],
         responses={
             401: {"description": "No sign-in waits for a second factor any more"},

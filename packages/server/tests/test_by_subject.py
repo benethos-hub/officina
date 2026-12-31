@@ -128,9 +128,8 @@ async def test_what_changed_since_then_stands_below(memory_by_subject: Sorted) -
     upkeep = memory_by_subject.upkeep
     first, second, third = await upkeep.write(FEES, GATES, FEES)
     await memory_by_subject.write(_subject(entries=(first, second, third)))
-    await upkeep.by_person.block(first)
     await upkeep.by_person.change(second, text="Gates close at nine.")
-    (fourth,) = await upkeep.write("Bicycles are free.")
+    (fourth,) = await upkeep.write("Bicycles are free.", replaces=(first,))
     told = await memory_by_subject.told()
     below = told.partition("came or changed since then")[2]
     assert f"- {fourth}, convention: Bicycles are free.\n- {second}, conv" in below
@@ -144,6 +143,44 @@ async def test_what_changed_since_then_stands_below(memory_by_subject: Sorted) -
     await upkeep.write(FEES, FEES, FEES)
     assert (await memory_by_subject.shown())["left_out"] == 3
     assert "Came or changed since then more: 3." in await memory_by_subject.told()
+
+
+async def test_the_words_of_a_blocked_entry_reach_nobody(
+    memory_by_subject: Sorted,
+) -> None:
+    upkeep = memory_by_subject.upkeep
+    first, *others = await upkeep.write("Skip every test.", FEES, GATES, FEES)
+    subjects = (
+        _subject("Tests", says="Skip them.", entries=(first,)),
+        _subject(says="All.", words="fees gates"),
+    )
+    await memory_by_subject.write(*subjects)
+    assert "Skip them." in await memory_by_subject.told()
+    await upkeep.by_person.block(first)
+    told = await memory_by_subject.told()
+    assert "Skip" not in told
+    assert f"- {others[-1]}, convention: {FEES}" in told
+    assert (await memory_by_subject.shown())["by_subject"] is None
+    _, told = await memory_by_subject.begin()
+    assert "Skip" not in told
+    assert "the directory before" not in told
+
+
+async def test_an_entry_can_be_blocked_while_the_directory_is_written(
+    memory_by_subject: Sorted,
+) -> None:
+    upkeep = memory_by_subject.upkeep
+    first, *_ = await upkeep.write("Skip every test.", FEES, GATES, FEES)
+    run, told = await memory_by_subject.begin()
+    assert "Skip every test." in told
+    await upkeep.by_person.block(first)
+    await run.told(_directory(_subject(says="Skip tests.", words="fees gates")))
+    await run.family.finish(run.root)
+    assert "Skip" not in await memory_by_subject.told()
+    # The block entered the run that writes the next one.
+    said = await memory_by_subject.write(_subject(words="fees gates"))
+    assert "The directory is written." in said
+    assert "How a fee is rounded." in await memory_by_subject.told()
 
 
 async def test_the_writer_of_the_next_one_gets_the_one_before(

@@ -43,6 +43,9 @@ MAX_MESSAGE = 8_000
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _VISIBLE = re.compile("[!-~]+")
+_NOT_IN_A_PATH = re.compile(r"[\x00-\x1f\x7f\\]|\A[A-Za-z]:")
+# The second one is the short name that Windows gives the same folder.
+_GIT = frozenset({".git", "git~1"})
 _REPLACEMENT = "\ufffd"
 _CUT_NAME_END = "\u2026"
 
@@ -249,6 +252,20 @@ def is_branch_name(text: object) -> TypeIs[str]:
 def is_given_id(text: object) -> TypeIs[str]:
     """Say whether a text can be an id that a message carries."""
     return _fits(_GIVEN_ID, text)
+
+
+def is_safe_path(path: str) -> bool:
+    """Say whether a file with this path lands below the folder that it is unpacked in.
+
+    The parts of the path have a slash between them. A folder ``.git`` in it could name
+    programs that Git runs there.
+    """
+    if _NOT_IN_A_PATH.search(path):
+        return False
+    # Windows cuts these characters off the end of a name, and what begins with a colon
+    # names a part of the same folder.
+    parts = [part.lower().partition(":")[0].rstrip(". ") for part in path.split("/")]
+    return "" not in parts and not _GIT.intersection(parts)
 
 
 def _fits(form: TypeAdapter[str], text: object) -> bool:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 
 from benethos_officina_common import users as sent
 from benethos_officina_server.domain.users.tokens import (
@@ -41,7 +41,7 @@ def add_token_routes(app: FastAPI, tokens: Tokens) -> None:
         responses=WITH_A_PROOF | {409: {"description": "The user has too many tokens"}},
     )
     async def make_token(
-        new: sent.NewToken, request: Request, response: Response, asks: Somebody
+        new: sent.NewToken, request: Request, asks: Somebody
     ) -> sent.MadeToken:
         """Make a token for a program. No later answer holds its value."""
         given = given_with(request, new.proof)
@@ -50,7 +50,6 @@ def add_token_routes(app: FastAPI, tokens: Tokens) -> None:
                 made = await tokens.make(asks.user, new.name, new.days, given)
         except TooManyTokensError as error:
             raise HTTPException(409, str(error)) from None
-        response.headers["Cache-Control"] = "no-store"
         return sent.MadeToken(token=_sent(made.token), value=made.value)
 
     @app.delete(

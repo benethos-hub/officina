@@ -30,10 +30,13 @@ from benethos_officina_common.messaging.skills import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.skills import Skill, Skills, in_a_list, read_skills
+from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 
@@ -209,6 +212,31 @@ async def test_without_a_project_the_type_decides(
     family: Any, names: list[str]
 ) -> None:
     assert _names(await family.begin(family.root)) == names
+
+
+@pytest.fixture
+def talks_with_skills(catalog: Catalog) -> Catalog:
+    """The same types. The one of a chat allows every skill too."""
+    partner = catalog.type("chat-partner")
+    assert partner is not None
+    others = [one for one in catalog.types if one is not partner]
+    changed = partner.model_copy(update={"skills": "all"})
+    return Catalog([*others, changed], skills=catalog.skills)
+
+
+async def test_the_agent_of_a_chat_has_no_skills(
+    talks_with_skills: Catalog,
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    work: Work,
+    signed_in: Any,
+) -> None:
+    chats = Chats(database, live, tasks, talks_with_skills)
+    chat = await chats.begin("Hello", by=signed_in.user_id)
+    (run,) = await chats.runs(chat.id, by=signed_in.user_id)
+    family = await work(run.id)
+    assert _names(await family.begin(family.root)) == []
 
 
 async def test_a_project_narrows_what_a_type_allows(
