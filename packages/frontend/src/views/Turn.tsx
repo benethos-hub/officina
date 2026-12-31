@@ -1,4 +1,3 @@
-import type { ChatRun } from "../api/ahead";
 import type { Failure, RunOfThread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
@@ -21,7 +20,7 @@ import "./turn.css";
 
 interface Props {
   /** A run that was a text of a chat names the files that went with the text. */
-  run: ChatRun;
+  run: RunOfThread;
   /** One of its agents waits for a person. */
   asks: boolean;
   /** The branch of the thread. It stands beside the runs, not in each of them. */

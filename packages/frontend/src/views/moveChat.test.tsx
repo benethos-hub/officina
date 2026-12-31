@@ -1,8 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat, ChatRun } from "../api/ahead";
-import type { Thread } from "../api/types";
+import type { Chat, FileOfText, RunOfThread, Thread } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
@@ -34,9 +33,16 @@ afterEach(() => {
 });
 
 const PATH = "/api/chats/c1";
-const CHART = { id: "f1", name: "chart.png", version: 1, kind: "image/png", size: 2_000 };
+const CHART: FileOfText = {
+  id: "f1",
+  name: "chart.png",
+  version: 1,
+  kind: "image/png",
+  size: 2_000,
+  named_before: null,
+};
 
-function aText(place: number, changes: Partial<ChatRun> = {}): ChatRun {
+function aText(place: number, changes: Partial<RunOfThread> = {}): RunOfThread {
   return aRunOf("c1", place, {
     project_id: null,
     project: null,
@@ -46,7 +52,7 @@ function aText(place: number, changes: Partial<ChatRun> = {}): ChatRun {
   });
 }
 
-function give(runs: ChatRun[]) {
+function give(runs: RunOfThread[]) {
   const chat: Chat = { id: "c1", title: "Tables", opened_at: "2026-01-02T03:04:05Z", runs };
   server.gives.set(PATH, chat);
 }
@@ -186,7 +192,7 @@ test("a thread that began as a chat shows where the chat ended", async () => {
     aRunOf("c1", 2, {
       state: "finished",
       attachments: [{ ...CHART, name: "chart-2.png", named_before: "chart.png" }],
-    } as Partial<ChatRun>),
+    }),
     aRunOf("c1", 3, { state: "finished" }),
   ]);
   window.location.hash = threadAddress("c1");
