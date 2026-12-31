@@ -250,8 +250,8 @@ async def _fail(
 ) -> Effect:
     """Store why there is no request and tell the coordinator. The thread stays closed.
 
-    There is nothing to do in the thread. A person can ask for it once more.
-    ``made_before`` is the request that was there already. Then nobody has to ask.
+    There is nothing to do in the thread. ``made_before`` is the request that was there
+    already.
     """
     await data.threads.end_result(
         thread.id,
@@ -261,10 +261,9 @@ async def _fail(
         said or None,
         request_to_merge=made_before,
     )
-    if made_before is None:
-        next_step = _AGAIN
-    else:
-        next_step = f"Its address is {made_before.address}. The thread stays closed."
+    there = "" if made_before is None else f"Its address is {made_before.address}. "
+    project = await data.projects.one(thread.project_id)
+    next_step = f"{there}The thread stays closed.{_way_to_ask(project, reason)}"
     why = f"{WHY_NO_REQUEST[reason]} {next_step}\n{said}".strip()
     told = await tell_of_result(
         data, catalog, thread, run, why, NoticeReason.NOT_REQUESTED
@@ -272,7 +271,14 @@ async def _fail(
     return Effect(others=told)
 
 
-_AGAIN = "The thread stays closed. A person can ask for the request on its page."
+def _way_to_ask(project: Project | None, reason: ResultReason) -> str:
+    """Say that a person can ask for the request, where the project lets one do so."""
+    if reason == ResultReason.MADE_BEFORE:
+        # It is there. Asking makes no other one.
+        return ""
+    if project is None or server_for_requests(project) is None:
+        return " The project names no Git server any more."
+    return " A person can ask for the request on its page."
 
 
 @dataclass(frozen=True)
