@@ -172,6 +172,8 @@ test("the way to a run of a chat leads through its chat", async () => {
     ["Chats", "#/chats"],
     ["Fees of the car park", "#/chats/talk"],
   ]);
+  // The server knows a chat as no thread and would refuse the question.
+  expect(server.asked).not.toContain("/api/threads/talk");
 });
 
 test("what waits in a run stands above the field, and the head says that it asks", async () => {

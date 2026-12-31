@@ -63,8 +63,9 @@ export function RunView({ runId, point }: Props) {
   const { agents, unknown } = timeline;
   const run = useRun(runId);
   const points = usePointsOfRun(runId, timeline.events);
-  const inConsole = useKindOf(run?.thread_id ?? null) === "console";
   const projectId = run?.project_id ?? null;
+  // A chat is no thread for the server, so only a run of a project asks what its thread is.
+  const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
   const isWhole = points !== null && run !== null && !isAtWork([run]);
   // A long timeline draws anew what gets another one.
   const known = useMemo(
