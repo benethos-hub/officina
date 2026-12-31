@@ -118,7 +118,8 @@ async def person(api: AsyncClient, entrance: Entrance) -> Person:
 
 @pytest.fixture
 async def project(person: Person) -> str:
-    body = {"name": "parking", "makes_repository": True}
+    # One that the system makes would take no remote later.
+    body = {"name": "parking", "repository": "parking", "moves_start": True}
     entered = await person.do("POST /api/projects", body)
     assert await person.newest_change(entered["id"]) == ("entered", [])
     return str(entered["id"])

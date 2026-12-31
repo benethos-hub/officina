@@ -194,6 +194,21 @@ async def test_the_files_of_a_task_become_attachments(
     assert (await sender.content(file)).status_code == 404
 
 
+async def test_capital_letters_make_no_other_name(
+    sender: Sender, project: Project
+) -> None:
+    await sender.api.post(f"/api/projects/{project.id}/files/fees.csv", content=b"9")
+    thread = await sender.thread(project.id)
+    files = await sender.send("Fees.csv"), await sender.send("FEES.csv", b"4")
+    entered = await sender.enter(thread, *files)
+    assert entered.status_code == 201, entered.text
+    (run,) = await sender.runs(thread)
+    assert _names(run["attachments"]) == [
+        ("Fees-2.csv", "Fees.csv"),
+        ("FEES-3.csv", "FEES.csv"),
+    ]
+
+
 async def test_the_console_takes_files_too(
     sender: Sender, project: Project, work: Any
 ) -> None:

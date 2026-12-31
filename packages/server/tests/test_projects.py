@@ -166,6 +166,17 @@ async def test_a_remote_is_set_changed_and_removed(api: AsyncClient) -> None:
         assert after.json()["has_credential"] is False
 
 
+async def test_a_made_repository_gets_no_remote_later(api: AsyncClient) -> None:
+    entered = await _enter(api, name="fees", makes_repository=True)
+    url = f"{URL}/{entered['id']}"
+    refused = await api.patch(url, json={"remote": "https://git.example/one"})
+    assert refused.status_code == 422
+    assert refused.json()["detail"].endswith("has no remote.")
+    assert (await api.get(url)).json()["remote"] is None
+    # Saying that there is none stays possible.
+    assert (await api.patch(url, json={"remote": None})).status_code == 200
+
+
 async def test_plain_http_is_for_the_hosts_that_the_server_names(
     api: AsyncClient,
 ) -> None:

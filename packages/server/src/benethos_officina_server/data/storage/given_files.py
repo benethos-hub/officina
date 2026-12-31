@@ -160,6 +160,16 @@ class GivenFileTable:
             .values(named_before=name)
         )
 
+    async def name_before_of_removal(self, removal: UUID, name: str) -> None:
+        """Keep the name that the texts know the files of a removal by."""
+        gone = select(files.c.id).where(files.c.removal == removal)
+        await self._connection.execute(
+            update(files_of_texts)
+            .where(files_of_texts.c.file_id.in_(gone))
+            .where(files_of_texts.c.named_before.is_(None))
+            .values(named_before=name)
+        )
+
     async def remove_waiting(self, file_id: UUID) -> bool:
         """Remove a file that waits. Say whether there was one."""
         gone = await self._connection.execute(
