@@ -655,6 +655,10 @@ Decided 2026-12-28, unless a section names another date.
 - The rework of the database schema ends in one new first schema.
   It takes the place of the migrations so far. The project is not
   public yet, so the data from before need not be carried over.
+- A commit that a Claude model worked on ends with the line
+  `Co-Authored-By: Claude`, followed by the address of Anthropic
+  that takes no reply. The line names no model, since the sessions
+  work with different ones.
 
 ## Not decided
 
