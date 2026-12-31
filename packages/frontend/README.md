@@ -480,9 +480,7 @@ how many are missing. A new pack begins the tree anew.
 A file of the pack opens in the window that the other files use, and it has a download. Its
 address names the path and the commit. A file whose kind the server does not know is tried
 as a text, since most files of a repository are that. A picture and a PDF above 20 MB have
-the download alone. A link of the repository is named, and nothing opens it. The two forms of
-these requests stand in `src/api/repositoryPack.ts` by hand until the description of the API
-has them.
+the download alone. A link of the repository is named, and nothing opens it.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

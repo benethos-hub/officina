@@ -8,34 +8,13 @@ export type LeftOut = components["schemas"]["LeftOut"];
 /** What the server knows of the newest pack of a project. */
 export type RepositoryPack = components["schemas"]["RepositoryPack"];
 
+/** A file in a folder of the pack. The server hands out no link of the repository. */
+export type RepositoryFile = components["schemas"]["RepositoryFile"];
 /**
- * A file in a folder of the pack. The description of the API does not have this form and
- * the next one yet. They stand here as the server gives them.
+ * One level of a folder of the pack, and the commit that was packed. The path is empty for
+ * the top. `more` counts the entries that the server did not name.
  */
-export interface RepositoryFile {
-  /** The name without its folder. */
-  name: string;
-  kind: string;
-  /** In bytes. */
-  size: number;
-  /** A link of the repository. The server hands none out. */
-  link: boolean;
-}
-
-/** One level of a folder of the pack, and the commit that was packed. */
-export interface RepositoryFolder {
-  commit: string;
-  committed_at: string;
-  /** Null when no branch was checked out. */
-  branch: string | null;
-  /** The folder from the top, with `/` between its parts. Empty for the top. */
-  path: string;
-  /** The names of the folders in it. */
-  folders: string[];
-  files: RepositoryFile[];
-  /** How many entries the server did not name. */
-  more: number;
-}
+export type RepositoryFolder = components["schemas"]["RepositoryFolder"];
 
 export function packPath(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/repository-pack`;
