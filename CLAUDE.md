@@ -121,8 +121,11 @@ picture of a project and proposes where its parts end.
 work with Git and with a remote. Of it a first part is built: a
 project names a remote, the server keeps its credential, and an
 engineer fetches and pushes on the command line. One run of it
-against a real model was made on 2026-12-29. Both began as
-proposals.
+against a real model was made on 2026-12-29. A second part is
+built: when a project names the product of its Git server, a
+confirmed result goes there as a request to merge. An agent writes
+its text, and the worker pushes. Two runs of it against a real
+model were made on 2026-12-31. Both documents began as proposals.
 [docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
 directory of the memory that an agent gets with its task. It is
 built: an entry of the memory has a line that says what it is for,
@@ -248,9 +251,9 @@ of the user interface and the command line.
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
-  The modules beside them are `api`, `lists`, `points`, `projects`,
-  `results`, `skills`, `stored_events`, `states`, `system`,
-  `users`, `messages` and `texts`.
+  The modules beside them are `api`, `forms_of_secrets`, `lists`,
+  `points`, `projects`, `results`, `skills`, `stored_events`,
+  `states`, `system`, `users`, `messages` and `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package

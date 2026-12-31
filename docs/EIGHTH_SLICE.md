@@ -4,7 +4,10 @@ Written 2026-12-29. This file is the design of the eighth slice of
 Officina: agents that work with Git and with a remote. A first part
 of it was built on 2026-12-29: a project names a remote, the server
 keeps its credential, and an engineer fetches and pushes on the
-command line. The rest is a proposal. It follows the third slice in
+command line. A second part was built on 2026-12-31: a confirmed
+result goes to the Git server of a project as a request to merge. Two runs of it against a real model were made on
+2026-12-31.
+The rest is a proposal. It follows the third slice in
 [THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
@@ -123,8 +126,9 @@ What follows from that for the build, as a proposal:
 
 ## 4. What it leaves out
 
-- A request to merge, the pipeline of a remote, its tickets and its
-  alerts. They need the API of the remote.
+- The pipeline of a remote, its tickets and its alerts. They need
+  the API of the remote. A request to merge was left out at first.
+  It is built since 2026-12-31, with a push and without that API.
 - The agent that brings branches together.
 - An MCP server of a remote.
 - A Git server beside the server that holds the repositories of all
@@ -338,8 +342,41 @@ parts.
 ## 11. Known limits
 
 - One remote for a project, over HTTPS alone.
-- Nothing opens a request to merge. A person does that at the
-  remote.
+- A request to merge is opened with a push, and only when the
+  project names the product of its Git server. An agent writes the
+  text. The worker pushes. At GitHub the push makes the branch
+  alone, and a person opens the request.
+- The form for GitLab was read in its documentation and not tried.
+  Forgejo 15.0.15 and Gitea 29.0.0 were tried.
+- Git does not show who made a request or whether it is open. The
+  worker compares what is there before its push and after it. A
+  request that somebody else opens at the same commit in between
+  can count as its own.
+- A request that was there before is not claimed. When a worker is
+  lost after its push, the next try at Gitea ends that way. At
+  Forgejo it ends as requested.
+- A thread stays closed once its request was made. Work that goes
+  on needs a new thread, and that makes a second request.
+- A second push for the same thread was tried at both Git servers
+  by hand. No way of the system leads there today. The open
+  request moves to the new commit and keeps its earlier title and
+  text. When the new commit does not follow from the one before,
+  the Git server refuses the push.
+- The system does not learn that a request was merged, refused or
+  commented on. A new thread starts at the branch of the remote, so
+  it lacks the work until somebody merged it there. Conflicts are
+  solved there as well.
+- The title and the text of a request leave the system. They are
+  checked for the credential and for the forms of a secret, and
+  these forms are not complete. The name of the branch is made from
+  the title and is not checked.
+- The text can cite what the copy of the agent holds, also work of
+  other threads that nobody confirmed.
+- What the Git server answers goes in part into the result of the
+  thread and to the coordinator. The Git server is trusted with
+  that.
+- A token of Gitea 29.0.0 could not be limited to one repository in
+  the trial. A user of its own for the system limits it there.
 - The system does not learn that a branch was merged or removed at
   the remote. A thread whose branch is gone fails at its next run,
   as today.

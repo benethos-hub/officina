@@ -341,8 +341,10 @@ leads to it.
   do more than Git does by itself, or could not run the tests, a second agent checks that.
   Nobody is asked. When it does not work, the branch stays and the thread is open again,
   with the reason. The README of the server says more.
-- In a project with a remote nothing of this happens. A person brings the branches
-  together there.
+- In a project with a remote no branch moves here. When the project names the product
+  of its Git server, a confirmed result goes there as a request to merge. An agent
+  writes its text, and the worker pushes. At GitHub the worker pushes the branch alone.
+  Without that a person brings the branches together there.
 
 The [README of the folder config](config/README.md) names the tools of the coordinator.
 
