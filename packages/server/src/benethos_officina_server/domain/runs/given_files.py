@@ -227,5 +227,7 @@ def _free(name: str, taken: Collection[str]) -> str:
 
 
 def _numbered(stem: str, number: int, ending: str) -> str:
+    # One character of the stem stays. An ending that leaves no room for it is cut.
+    ending = ending[: MAX_FILE_NAME - len(f"-{number}.") - 1]
     behind = f"-{number}.{ending}"
     return stem[: MAX_FILE_NAME - len(behind)].rstrip(".") + behind

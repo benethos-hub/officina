@@ -23,7 +23,11 @@ from benethos_officina_common.messaging.files import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
 from benethos_officina_common.states import FilePlace
-from benethos_officina_common.texts import MAX_FILE_NAME, MAX_FILES_IN_WORDS
+from benethos_officina_common.texts import (
+    MAX_FILE_NAME,
+    MAX_FILES_IN_WORDS,
+    is_file_name,
+)
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects import waiting_files as module
@@ -400,6 +404,13 @@ async def test_the_place_for_files_has_an_end(
     thread = await sender.thread(project.id)
     assert (await sender.enter(thread, *files)).status_code == 409
     assert (await sender.enter(thread, files[0])).status_code == 201
+
+
+def test_a_name_with_a_very_long_ending_gets_a_number_all_the_same() -> None:
+    name = "a." + "x" * (MAX_FILE_NAME - 2)
+    found = given_files._free(name, {name})
+    assert is_file_name(found)
+    assert found.startswith("a-2.x")
 
 
 def test_the_names_of_the_files_fit_behind_the_longest_text() -> None:
