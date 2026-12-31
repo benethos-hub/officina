@@ -7,6 +7,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Fact, Facts } from "../blocks/Card";
 import { Fold } from "../blocks/Fold";
 import { Commit } from "./Commit";
+import { showHidden } from "./hidden";
 import { useSending } from "./sending";
 import { saySize } from "./size";
 import { Time } from "./Time";
@@ -135,7 +136,7 @@ function NotInIt({ entries, more }: { entries: LeftOut[]; more: number }) {
       <ul>
         {entries.map(({ path, what }) => (
           <li key={path}>
-            <code className="branch">{path}</code>, {WHAT[what]}
+            <code className="branch">{showHidden(path)}</code>, {WHAT[what]}
           </li>
         ))}
         {more > 0 && <li>and {more} more</li>}

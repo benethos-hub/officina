@@ -172,8 +172,9 @@ which run wrote it and up to which change of the entries it reaches.
   line. The table shows the line below the text.
 - The page of the memory shows what an agent gets as the directory
   right now. For a directory by subject it also shows when it was
-  written, by which model and what the run cost, and it says when a
-  new one is being written.
+  written, by which model and with how many tokens, and it says when
+  a new one is being written. The server knows no prices. What a run
+  costs is counted at the gateway.
 - The size of the directory stands with the other two sizes in the
   settings of the project.
 
@@ -195,7 +196,10 @@ which run wrote it and up to which change of the entries it reaches.
 
 Part 1 helps alone. A project whose lines fit never needs part 3.
 
-Part 1 is built. The parts 2 to 4 are not.
+Part 1 is built. Of part 2 the field for the line, the line in the
+table and the size in the settings are built. The page does not show
+the directory as an agent gets it yet. The parts 3 and 4 are not
+built.
 
 ## 9. Choices of this design
 

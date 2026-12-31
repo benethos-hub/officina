@@ -5,6 +5,7 @@ import { KindOf } from "./kinds";
 import "./memory.css";
 import { Origin } from "./Origin";
 import { RestsOn } from "./RestsOn";
+import { sayWhenNeeded } from "./WhenNeeded";
 
 interface Props {
   point: Point;
@@ -14,6 +15,7 @@ interface Props {
 
 /** A point in a card on which a person decides something. */
 export function PointInCard({ point, short }: Props) {
+  const needed = sayWhenNeeded(point.line);
   const why = (
     <>
       {point.reason !== "" && <p className="because">{showHidden(point.reason)}</p>}
@@ -34,6 +36,7 @@ export function PointInCard({ point, short }: Props) {
         <KindOf kind={point.kind} />
         {showHidden(point.text)}
       </p>
+      {needed !== undefined && <p className="hint">{needed}</p>}
       {short ? <Fold summary="Why, and what it rests on">{why}</Fold> : why}
     </div>
   );

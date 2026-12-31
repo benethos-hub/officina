@@ -55,6 +55,28 @@ benethos-officina-worker work --workdir path/to/folder --repositories path/to/re
   matters has to stand in the answer or is saved to the files of the project. Every agent
   is told so.
 
+### The repository in an archive
+
+A person can take a project along as an archive. The server then asks a worker for the
+files of the repository, and the worker hands it a zip in parts. No agent, no model and no
+container takes part.
+
+- The zip holds the commit at which a new thread would start now, without the history.
+  For a project with a remote that is what was fetched last. The worker gets no
+  credential for this, so it fetches nothing. When the project names no branch, it is the
+  one that the remote named itself at that time.
+- The files are the ones that Git stored. No hook and no filter of the repository runs,
+  and `export-ignore` has no effect.
+- Three kinds of entries stay out: a repository inside of this one, a link that leads out
+  of the repository, and a name that is not safe to unpack, such as one with `.git` in it.
+  The server hears of the first 50 of them, and how many more there are.
+- The task says how large the zip may be. The files together have at most 2 gigabytes. A
+  larger one is given up at once.
+- The zip lies in the temporary folder of the machine while it is made, and it is gone
+  afterwards, also after a failure.
+- After a failure the task goes back at once, so that another worker can take it. After
+  the third attempt the server hears why there is no zip.
+
 ## The files of a project
 
 An agent reads and saves the files of its project with tools. The README of the folder
@@ -770,6 +792,7 @@ The modules lie in nine folders.
 | `copies/from_below` | finds the branches in a copy that agents below its owner left there |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
+| `copies/packing` | packs the files of a commit into a zip |
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
 | `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
 | `copies/large_files` | leaves files above a limit out when the work is stored |
@@ -801,6 +824,7 @@ The modules lie in nine folders.
 | `turns/results` | reminds an agent of branches from below that it did not merge, of files that would not last and of points that it did not decide on |
 | `turns/sources` | finds the source code behind a link for an agent |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
+| `turns/packing` | packs a repository for a person and hands it to the server in parts |
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |
 | `web/text` | turns a page into plain text |

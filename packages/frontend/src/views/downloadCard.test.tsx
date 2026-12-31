@@ -155,7 +155,7 @@ test("a pack names each entry that it lacks, with the reason", async () => {
       left_out: [
         { path: "vendor/tables", what: "repository" },
         { path: "data/current", what: "link" },
-        { path: "notes/con.txt", what: "unsafe_name" },
+        { path: "notes/a\u202eb.txt", what: "unsafe_name" },
       ],
       more_left_out: 4,
     }),
@@ -165,7 +165,7 @@ test("a pack names each entry that it lacks, with the reason", async () => {
   expect(card().getAllByRole("listitem").map((one) => one.textContent)).toEqual([
     "vendor/tables, a repository inside this one",
     "data/current, a link that leads out of the repository",
-    "notes/con.txt, a name that is not safe to unpack",
+    "notes/a\\u{202e}b.txt, a name that is not safe to unpack",
     "and 4 more",
   ]);
 });

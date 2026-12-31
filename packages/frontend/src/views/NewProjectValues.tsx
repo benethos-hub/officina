@@ -76,6 +76,7 @@ function Shown({ values }: { values: ProjectDefaults }) {
       </Fact>
       <Fact name="Memory">
         {values.pinned_size.toLocaleString()} characters of pinned entries,{" "}
+        {values.directory_size.toLocaleString()} of the directory of the others,{" "}
         {values.thread_points_size.toLocaleString()} of the points of a thread, an archive
         of {saySize(values.archive_size)}
       </Fact>

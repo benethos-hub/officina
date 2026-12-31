@@ -121,6 +121,10 @@ class Copies:
             return None
         return self._repositories.start_of(source, sign_in)
 
+    def known_start(self, source: Source) -> tuple[Path, Start]:
+        """Return where a run would start, as ``Repositories.known_start`` does."""
+        return self._repositories.known_start(source)
+
     def started_at(self, commit: str) -> Copies:
         """Return the same copies for a run that starts at a commit."""
         if self._source is None:

@@ -42,7 +42,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -576,8 +576,10 @@ person asks for it. The server keeps both in PostgreSQL.
 - `GET /api/projects/{id}/download` hands out the project as a ZIP archive. It holds the
   newest version of each file, in the folders `attachments` and `results`. The file
   `project.md` in it holds the description, the links, the names of the folders at the
-  workers and the instructions. It names the repository, which is not in the archive, and
-  neither is the memory.
+  workers and the instructions. The memory is not in the archive.
+  - The repository is in it as `repository.zip` when a pack of it is ready. `project.md`
+    names the branch, the commit and its day then. Otherwise it says that the repository is
+    not in the archive.
   - The archive is packed while it is sent. The server holds one part of a file at a time,
     and no header says how large the archive is.
   - A file that is removed during a download is still in the archive. When one is deleted
@@ -585,6 +587,27 @@ person asks for it. The server keeps both in PostgreSQL.
     files.
   - An archived project can be downloaded too. The answer is 409 when the files lie on a
     disk.
+- `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
+  project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
+  `ready` or `failed` with a `reason`. Without a pack the answer is `null`.
+  - A pack holds the files at which a new thread would start, without their history. For a
+    project with a remote that is what an agent fetched last, which can be older than the
+    remote. No worker gets the credential of a project for a pack.
+  - `left_out` names what of the commit is not in it. That is a repository inside of this
+    one, a link that leads out of it, or a name that is not safe to unpack.
+  - The answer is 409 without a repository, when the files of the project lie on a disk, and
+    when the system makes the repository and no run has started yet.
+  - A project has one pack. A new one takes the place of one that ended. A download of the
+    one before breaks off then.
+  - A pack has at most 200 megabytes, and its files at most 2 gigabytes before they are
+    packed. It lies in the database in two tables of its own, and does not count among the
+    files of the project. It is deleted after 24 hours.
+  - A worker that is lost leaves its task to another one. After three attempts, or three
+    hours after it was asked for, a pack has failed. A pack of which nothing was heard for
+    30 minutes waits again.
+  - Every user sees every project today, and can start an agent that reads its repository.
+    So a pack opens nothing more. When there are rights for a single project, the pack and
+    the download have to ask for them in `domain/users/rights.py`.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
