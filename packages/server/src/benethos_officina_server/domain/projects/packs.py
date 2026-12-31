@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from contextlib import suppress
 from datetime import datetime, timedelta
 from typing import Final
@@ -146,6 +147,13 @@ class RepositoryPacks:
                 return await _part(data, pack.id, number)
 
         return await unpacking(pack.size or 0, load)
+
+    async def parts(self, pack: StoredPack) -> AsyncIterator[bytes]:
+        """Return a pack as it is stored. Raise ``PackGoneError``, also in between."""
+        for number in range(1, parts_of(pack.size or 0) + 1):
+            async with self._database.transaction() as data:
+                part = await _part(data, pack.id, number)
+            yield part
 
     async def begin(self, asked: BeginPack) -> PackNoted | PackNotWanted:
         """Let a worker pack, unless nobody waits for it any more."""

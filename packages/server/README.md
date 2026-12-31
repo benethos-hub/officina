@@ -735,6 +735,8 @@ person asks for it. The server keeps both in PostgreSQL.
     files.
   - An archived project can be downloaded too. The answer is 409 when the files lie on a
     disk.
+- `GET /api/projects/{id}/results/download` hands out the results alone as a ZIP archive, in
+  the folder `results`. It is packed while it is sent as well. Without results it is empty.
 - `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
   project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
   `ready` or `failed` with a `reason`. Without a pack the answer is `null`.
@@ -762,6 +764,8 @@ person asks for it. The server keeps both in PostgreSQL.
   file, in the same way as a file of the project. Only the parts of the pack in which the
   file lies are read. The commit is the one that the folder names. So an address stands for
   the same bytes at any time. The answer is 404 when another commit is packed by now.
+- `GET /api/projects/{id}/repository-pack/content?commit=<commit>` hands out the pack as a
+  ZIP archive, as the worker made it. The files lie at its top, without a folder around them.
   - A worker that is lost leaves its task to another one. After three attempts, or three
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.

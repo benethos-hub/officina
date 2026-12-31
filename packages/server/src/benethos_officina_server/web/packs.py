@@ -20,17 +20,22 @@ from benethos_officina_common.projects import (
 from benethos_officina_common.states import PackState
 from benethos_officina_common.texts import Commit
 from benethos_officina_server.domain.projects.packs import (
+    PackGoneError,
     PackRefusedError,
     RepositoryPacks,
     StoredPack,
     gone_at,
 )
-from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.domain.projects.projects import (
+    Projects,
+    UnknownProjectError,
+)
 from benethos_officina_server.domain.projects.repository_files import (
     Folder,
     UnknownPathError,
     file_of,
     folder_of,
+    whole,
 )
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import BYTES, handed_out
@@ -39,12 +44,14 @@ from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_proje
 
 # Linux takes no longer path, counted in bytes.
 _LONGEST_PATH = 4096
+ZIP = "application/zip"
+BYTES_OF_ZIP = {ZIP: {"schema": {"type": "string", "format": "binary"}}}
 _UNKNOWN_PATH: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project, or the pack has no such folder or file"}
 }
 
 
-def add_pack_routes(app: FastAPI, packs: RepositoryPacks) -> None:
+def add_pack_routes(app: FastAPI, projects: Projects, packs: RepositoryPacks) -> None:
     """Add the requests that ask for a pack, tell how it stands and look into it."""
 
     @app.post(
@@ -109,6 +116,28 @@ def add_pack_routes(app: FastAPI, packs: RepositoryPacks) -> None:
             file = await file_of(packs, project_id, path, commit)
         return handed_out(path.rpartition("/")[2], file.size, file.content)
 
+    @app.get(
+        "/api/projects/{project_id}/repository-pack/content",
+        response_class=StreamingResponse,
+        responses={
+            200: {"content": BYTES_OF_ZIP},
+            404: {"description": "Unknown project, or no pack of this commit is ready"},
+        },
+    )
+    async def load_pack(project_id: UUID, commit: Commit) -> StreamingResponse:
+        """Hand out the files of the repository as a ZIP archive.
+
+        `commit` is the one that the pack names. When another one is packed by now, the
+        answer is 404.
+        """
+        with _said_to_a_person():
+            project = await projects.one(project_id)
+            pack = await whole(packs, project_id, commit)
+        # A repository that the system made has the whole id of the project in its name.
+        made = project.makes_repository or project.repository is None
+        name = f"{project.name if made else project.repository}-{commit[:7]}.zip"
+        return handed_out(name, pack.size, pack.content, ZIP)
+
 
 @contextmanager
 def _said_to_a_person() -> Iterator[None]:
@@ -116,6 +145,8 @@ def _said_to_a_person() -> Iterator[None]:
         yield
     except UnknownProjectError:
         raise unknown_project() from None
+    except PackGoneError:
+        raise HTTPException(404, "No pack of this commit is ready.") from None
     except UnknownPathError:
         raise HTTPException(
             404, "The pack of the repository has no such folder or file."

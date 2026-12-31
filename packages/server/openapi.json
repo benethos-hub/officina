@@ -3092,11 +3092,114 @@
         }
       }
     },
+    "/api/projects/{project_id}/repository-pack/content": {
+      "get": {
+        "summary": "Load Pack",
+        "description": "Hand out the files of the repository as a ZIP archive.\n\n`commit` is the one that the pack names. When another one is packed by now, the\nanswer is 404.",
+        "operationId": "load_pack_api_projects__project_id__repository_pack_content_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+              "title": "Commit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project, or no pack of this commit is ready"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
         "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The folder `repository` holds the files of the\nrepository when a pack of it is ready, and `project.md` says so. The memory is\nnot in the archive.\n\nThe archive is packed while it is sent, so no header says how large it is.",
         "operationId": "download_project_api_projects__project_id__download_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The files lie on a disk of the workers"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/results/download": {
+      "get": {
+        "summary": "Download Results",
+        "description": "Hand out the results of a project as a ZIP archive.\n\nIt holds the newest version of each one in the folder `results`. Without results\nit is empty. It is packed while it is sent, so no header says how large it is.",
+        "operationId": "download_results_api_projects__project_id__results_download_get",
         "parameters": [
           {
             "name": "project_id",

@@ -179,9 +179,9 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
 
 
 def handed_out(
-    name: str, size: int, content: AsyncIterator[bytes]
+    name: str, size: int, content: AsyncIterator[bytes], kind: str | None = None
 ) -> StreamingResponse:
-    """Return a file as a download. A picture says its kind."""
+    """Return a file as a download. A picture says its kind, and what names one."""
     # A file of a repository can have a name that a header has to encode.
     encoded = quote(name, safe="")
     named = f'filename="{name}"' if encoded == name else f"filename*=UTF-8''{encoded}"
@@ -189,10 +189,11 @@ def handed_out(
         "Content-Disposition": f"attachment; {named}",
         "Content-Length": str(size),
     }
-    kind = kind_of(name)
+    if kind is None:
+        kind = kind_of(name) if kind_of(name) in _PICTURES else PLAIN_BYTES
     return StreamingResponse(
         content,
-        media_type=kind if kind in _PICTURES else PLAIN_BYTES,
+        media_type=kind,
         headers=AS_DOWNLOAD | told,
     )
 

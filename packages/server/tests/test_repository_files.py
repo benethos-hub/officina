@@ -23,6 +23,7 @@ from benethos_officina_server.domain.projects.packs import (
 )
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.repository_files import file_of
+from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.projects.unpacking import UnsafePackError
 
 COMMIT, OTHER = "c" * 40, "d" * 40
@@ -228,6 +229,44 @@ async def test_what_is_not_handed_out(
     await _packed(packs, project, _zipped({"README.md": b"new"}), OTHER)
     assert await asked(path="README.md", commit=COMMIT) == 404
     assert await asked(path="README.md", commit=OTHER) == 200
+
+
+async def test_a_person_loads_the_pack_as_it_is(
+    api: AsyncClient, url: str, packs: RepositoryPacks, projects: Projects
+) -> None:
+    answer = await api.get(f"{url}/content", params={"commit": COMMIT})
+    assert answer.status_code == 200, answer.text
+    assert answer.content == _zipped(TREE, {"latest": b"src/web"})
+    told = answer.headers
+    assert told["content-disposition"] == (
+        'attachment; filename="parking-lot-ccccccc.zip"'
+    )
+    assert told["content-type"] == "application/zip"
+    assert told["content-length"] == str(len(answer.content))
+    assert told["x-content-type-options"] == "nosniff"
+
+    bare = await projects.enter("bare")
+    empty = f"/api/projects/{bare.id}/repository-pack"
+    unknown = f"/api/projects/{uuid4()}/repository-pack"
+    for path, commit in ((url, OTHER), (empty, COMMIT), (unknown, COMMIT)):
+        asked = await api.get(f"{path}/content", params={"commit": commit})
+        assert asked.status_code == 404
+    assert (await api.get(f"{url}/content")).status_code == 422
+
+
+async def test_a_repository_of_the_system_is_named_after_its_project(
+    api: AsyncClient, projects: Projects, packs: RepositoryPacks, threads: Threads
+) -> None:
+    project = await projects.enter("cars", makes_repository=True)
+    thread = await threads.open(project.id, "Count", None)
+    run_id = await threads.enter(thread.id, "Count the cars.")
+    async with packs._database.transaction() as data:
+        await data.runs.set_start(run_id, "main", COMMIT, None)
+    await _packed(packs, project, _zipped({}))
+    path = f"/api/projects/{project.id}/repository-pack/content"
+    answer = await api.get(path, params={"commit": COMMIT})
+    named = answer.headers["content-disposition"]
+    assert named == 'attachment; filename="cars-ccccccc.zip"'
 
 
 async def test_a_file_breaks_off_when_its_pack_is_replaced(
