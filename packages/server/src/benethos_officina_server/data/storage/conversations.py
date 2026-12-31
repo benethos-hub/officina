@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import Author, RunState
 from benethos_officina_server.data.storage.tables import agents, events, runs
+from benethos_officina_server.shared.chats import UsedTool
 from benethos_officina_server.shared.records import Failure, Fold, RunOfConsole
 
 # The runs that began, each with the event that ended it, if there is one.
@@ -67,6 +68,41 @@ class ConversationTable:
         )
         row = rows.one_or_none()
         return None if row is None else _run(row)
+
+    async def used_tools(
+        self, console: UUID, after: int, before: int
+    ) -> dict[int, list[UsedTool]]:
+        """Return the calls that succeeded in the runs between two places, in order.
+
+        They stand by the place of their run.
+        """
+        data = events.c.data
+        rows = await self._connection.execute(
+            select(
+                runs.c.place,
+                events.c.agent_id,
+                events.c.kind,
+                data["call_id"].astext.label("call_id"),
+                data["tool"].astext.label("tool"),
+                data["arguments"]["text"].astext.label("arguments"),
+                data["succeeded"].as_boolean().label("succeeded"),
+            )
+            .join(events, events.c.run_id == runs.c.id)
+            .where(runs.c.thread_id == console)
+            .where(runs.c.place > after, runs.c.place < before)
+            .where(events.c.kind.in_(("tool_called", "tool_returned")))
+            .order_by(runs.c.place, events.c.position)
+        )
+        used: dict[int, list[UsedTool]] = {}
+        arguments: dict[tuple[UUID, str], str] = {}
+        for row in rows:
+            call = (row.agent_id, row.call_id)
+            if row.kind == "tool_called":
+                arguments[call] = row.arguments
+            elif row.succeeded:
+                one = UsedTool(row.tool, arguments.get(call, ""))
+                used.setdefault(row.place, []).append(one)
+        return used
 
     async def newest_fold(self, console: UUID, before: int) -> Fold | None:
         """Return what the newest run before a place wrote that folded."""

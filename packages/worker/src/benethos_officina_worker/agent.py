@@ -37,6 +37,7 @@ from benethos_officina_worker.tools.striking import Struck
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.tools.table import tools_for
 from benethos_officina_worker.tools.versions import Noted
+from benethos_officina_worker.turns.talk import below
 
 _log = logging.getLogger(__name__)
 
@@ -141,7 +142,9 @@ def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
     """
     if briefing.talk is not None:
         # The next run finds this text in the talk, and so the cache holds.
-        return briefing.task
+        return below(
+            briefing.talk.said[-1] if briefing.talk.said else None, briefing.task
+        )
     # What changes less from run to run stands in front, so that the cache of the
     # provider holds for longer.
     parts = [] if attachments is None else [attachments]

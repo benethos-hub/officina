@@ -57,3 +57,11 @@ class ChatHit:
 
     id: UUID
     title: str
+
+
+@dataclass(frozen=True)
+class UsedTool:
+    """A call of a tool that succeeded, with its arguments as the model wrote them."""
+
+    tool: str
+    arguments: str

@@ -353,6 +353,8 @@ class RunOfConsole:
     # The result of its agent, or why it failed. At most one of them is there.
     answer: str | None
     failure: Failure | None
+    # What its agent used for the answer, in words. Only a chat tells that.
+    used: str | None = None
 
 
 @dataclass(frozen=True)
