@@ -2,15 +2,14 @@
 
 import { post } from "../api/post";
 import type {
-  Change,
   NewCredential,
   NewProject,
   Project,
   ProjectChange,
   ProjectInList,
   ProjectList,
-  Run,
   Thread,
+  ThreadInPage,
   ThreadPage,
 } from "../api/types";
 import { useLoaded } from "./loaded";
@@ -122,12 +121,30 @@ export function useThreadCounts(projectId: string): ThreadPage["by_state"] | nul
   return useSomeThreads(projectId, {}, 1, { keep: true })?.by_state ?? null;
 }
 
-/** The runs of all threads of a project, the newest first. */
-export function useRunsOfProject(projectId: string): Run[] | null {
-  return useLoaded<Run[]>(
-    `/api/runs?project=${encodeURIComponent(projectId)}`,
-    (change: Change) => change.what === "run" && change.project_id === projectId,
-  ).data;
+/** The threads of a project that stand beside its console. */
+export interface ThreadsAtWork {
+  waiting: ThreadInPage[];
+  working: ThreadInPage[];
+  open: ThreadInPage[];
+  counts: ThreadPage["by_state"];
+}
+
+/**
+ * The threads that wait for a person, that work and that are open, at most so many of
+ * each and the newest first, or null before the first load. A thread can fit more than
+ * one of the three. The counts say how many threads of the project fit each state.
+ */
+export function useThreadsAtWork(projectId: string, most: number): ThreadsAtWork | null {
+  const waiting = useSomeThreads(projectId, { state: "waiting" }, most);
+  const working = useSomeThreads(projectId, { state: "working" }, most);
+  const open = useSomeThreads(projectId, { state: "open" }, most);
+  if (waiting === null || working === null || open === null) return null;
+  return {
+    waiting: waiting.threads,
+    working: working.threads,
+    open: open.threads,
+    counts: open.by_state,
+  };
 }
 
 export async function enterProject(project: NewProject): Promise<Project> {

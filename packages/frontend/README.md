@@ -598,8 +598,9 @@ A command on which a person decides is shown as a whole on every page. One with 
 20 lines says how many it has.
 
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
-person come first, then those that work. The line below them says how many more are open and
-leads to the page of the threads.
+person come first, then those that work. The page asks the server for ten threads of each
+group, and not for the runs of the project. The line below them says how many more are open
+and leads to the page of the threads.
 
 The page of a run shows the agent that works until a person picks one. Whoever begins to
 write to that agent, or to ask it for a compaction, has picked it too. So a text goes to
