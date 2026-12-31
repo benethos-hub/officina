@@ -8,7 +8,12 @@ from __future__ import annotations
 from uuid import UUID
 
 from benethos_officina_common.messaging.turns import BroughtIn, Noted
-from benethos_officina_common.states import ResultState, ThreadKind, ThreadState
+from benethos_officina_common.states import (
+    ProjectAct,
+    ResultState,
+    ThreadKind,
+    ThreadState,
+)
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.bringing_in import (
     moves_start,
@@ -99,6 +104,17 @@ def _refuse_not_taken(project: Project, thread: Thread) -> None:
         )
 
 
+def _taker(thread: Thread, by: UUID | None) -> UUID | None:
+    """Return the user who confirmed a result, once ``by`` asks for it again.
+
+    Asking confirms a result that nobody confirmed. The user of any other stays.
+    """
+    if thread.result is None or not thread.result.taken:
+        return by
+    user = thread.result.confirmed_by_user
+    return None if user is None else user.id
+
+
 class Results:
     """Takes in what a worker did with a result, and lets a person ask again."""
 
@@ -116,7 +132,8 @@ class Results:
         In a project that names its Git server a request to merge is made instead. The
         thread is closed, or open again since its result stayed out. It is closed then.
         A result that is on its way, brought in or requested stays as it is. ``by`` is
-        the user who asks. Raise ``ResultNotTakenError`` when a request to merge would
+        the user who asks. It becomes the one who confirmed the result only when nobody
+        did before. Raise ``ResultNotTakenError`` when a request to merge would
         come from a result that nobody confirmed. Raise also ``UnknownThreadError``,
         ``ConsoleError``, ``ThreadOpenError``, ``ThreadAtWorkError``,
         ``StartStaysError`` or ``ProjectArchivedError``.
@@ -139,7 +156,10 @@ class Results:
                 _refuse_not_taken(project, thread)
                 if thread.state == ThreadState.OPEN:
                     await data.threads.close(thread_id, by)
-                await data.threads.ask_result(thread_id, ResultState.WAITING, by=by)
+                taker = _taker(thread, by)
+                await data.threads.ask_result(thread_id, ResultState.WAITING, by=taker)
+                again = ProjectAct.RESULT_ASKED_AGAIN
+                await data.project_steps.add(project.id, again, by, thread.title)
                 effect = await hand_out(data, self._catalog, project.id)
             thread = known(await data.threads.one(thread_id), thread_id)
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)

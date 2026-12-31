@@ -134,13 +134,17 @@ async def _change_the_project(person: Person, project: str) -> None:
     path = "/api/projects/{project_id}"
     remote = {"remote": "https://git.example.org/parking.git", "description": "Cars."}
     assert await does(f"PATCH {path}", remote) == ("changed", ["description", "remote"])
+    product = {"git_server": "gitea"}
+    assert await does(f"PATCH {path}", product) == ("changed", ["git_server"])
     secret = {"secret": "made-up-one", "user": "git"}
     assert await does(f"PUT {path}/credential", secret) == ("credential_set", [])
     kept = await person.read(f"/api/projects/{project}")
     assert kept["credential_by_user"] == person.user
     assert await does(f"DELETE {path}/credential") == ("credential_removed", [])
     # Without a remote a confirmed result moves the branch, which a later act needs.
-    assert await does(f"PATCH {path}", {"remote": None}) == ("changed", ["remote"])
+    # The product goes with it.
+    gone = await does(f"PATCH {path}", {"remote": None})
+    assert gone == ("changed", ["remote", "git_server"])
     folder = {"name": "plans"}
     assert await does(f"POST {path}/folders", folder) == ("folder_added", ["plans"])
     gone = await does(f"DELETE {path}/folders/{{name}}", name="plans")
@@ -310,14 +314,52 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     closed = await person.do(f"{path}close", body, thread_id=thread)
     assert closed["closed_by_user"] == person.user
     assert closed["result"]["confirmed_by_user"] == person.user
-    # The result stayed out, so the thread is open again.
+    # The coordinator took the result, and it stayed out. So the thread is open again.
     async with database.transaction() as data:
         await data.threads.ask_result(UUID(thread), ResultState.BESIDE)
         await data.threads.reopen(UUID(thread))
     assert (await person.read(f"/api/threads/{thread}"))["closed_by_user"] is None
     asked = await person.do(f"{path}bring-in", thread_id=thread)
     assert asked["closed_by_user"] == person.user
-    assert asked["result"]["confirmed_by_user"] == person.user
+    assert asked["result"]["confirmed_by_user"] is None
+    again = ("result_asked_again", ["Count cars"])
+    assert await person.newest_change(yard.project) == again
+
+
+async def _ask_for_a_request(yard: Yard, database: Database) -> None:
+    """Take a result in a project that names its Git server, and ask once more."""
+    person, own = yard.person, yard.project
+    body = {
+        "name": "fees",
+        "repository": "fees",
+        "remote": "https://git.example.org/fees.git",
+        "git_server": "gitea",
+    }
+    yard.project = (await person.do("POST /api/projects", body))["id"]
+    thread = await yard.thread("Count fees")
+    run = await yard.enter(thread, "Count them.", "engineer")
+    family = await yard.begin(run)
+    async with database.transaction() as data:
+        await data.runs._connection.exec_driver_sql(
+            "UPDATE runs SET commit = %(commit)s WHERE id = %(run)s",
+            {"commit": "0a" * 20, "run": UUID(run)},
+        )
+    await yard.finish(family)
+    path = "POST /api/threads/{thread_id}/"
+    body = {"take_result": True}
+    result = (await person.do(f"{path}close", body, thread_id=thread))["result"]
+    assert result["state"] == "requesting"
+    assert result["confirmed_by_user"] == person.user
+    # Its agent ends without a request.
+    asks = await _next_run(person, thread)
+    assert asks is not None
+    await yard.finish(await yard.begin(asks))
+    result = (await person.do(f"{path}bring-in", thread_id=thread))["result"]
+    assert result["state"] == "requesting"
+    assert result["confirmed_by_user"] == person.user
+    again = ("result_asked_again", ["Count fees"])
+    assert await person.newest_change(yard.project) == again
+    yard.project = own
 
 
 async def _change_the_memory(yard: Yard, marking_of: Any) -> None:
@@ -470,6 +512,7 @@ async def test_every_act_says_who_did_it_and_no_agent_learns_of_it(
     thread = await _work_in_threads(yard, verdicts, turns)
     await _change_the_memory(yard, marking_of)
     await _close_threads(yard, database, thread)
+    await _ask_for_a_request(yard, database)
     await _pack_the_repository(person, yard.project, database)
     await _talk_in_a_chat(yard)
     await _talk_in_the_console(yard, console_requests)

@@ -36,8 +36,8 @@ class ResultOfThread(BaseModel):
     # no agent said something.
     reason: ResultReason | None = None
     said: str | None = None
-    # The user who confirmed it, or who asked for it once more. Missing too when
-    # the thread was closed without confirming it.
+    # The user who confirmed it. Asking for it once more changes that only where nobody
+    # had confirmed it. Missing when the coordinator did, and when nobody did.
     confirmed_by_user: NamedUser | None = None
     # There in the state "requested", and with the reason "made_before", where this
     # server did not make it. Nobody looks what became of it.

@@ -220,6 +220,8 @@ class ProjectAct(StrEnum):
     CHAT_TAKEN_IN = "chat_taken_in"
     # A person asked for the files of the repository. They leave the server with it.
     REPOSITORY_PACKED = "repository_packed"
+    # A person asked once more for what follows from the result of a thread.
+    RESULT_ASKED_AGAIN = "result_asked_again"
 
 
 class NoticeReason(StrEnum):

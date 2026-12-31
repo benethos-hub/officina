@@ -222,6 +222,9 @@ unless its result stayed out, and for a thread that was closed before the server
 | `pushed` | its branch was pushed there, and a person makes the request |
 | `not_requested` | neither of the two could be done |
 
+The field `confirmed_by_user` keeps who confirmed the result when somebody else asks for it
+once more. It is null when the coordinator confirmed it.
+
 The field `taken` of the result says whether somebody confirmed it. It is null for some
 threads that were closed before the server kept this.
 
@@ -1073,7 +1076,7 @@ session or the token of the request. No request names one.
 |---|---|
 | a thread or a chat was opened | `opened_by_user` |
 | a thread was closed | `closed_by_user` |
-| a result was confirmed, or was to be brought in once more | `confirmed_by_user` of `result` |
+| a result was confirmed | `confirmed_by_user` of `result` |
 | a task or a text was written | `entered_by_user` of the run |
 | a run was stopped or taken out | `stopped_by_user` of the run |
 | an agent got a message, an answer or a verdict on a command | `by_user` of the event, and of a message that waits |
@@ -1089,8 +1092,9 @@ session or the token of the request. No request names one.
 - The table `project_changes` holds what a person changed in the project itself: that it
   was entered, changed, archived or taken back, its folders, links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
-  chat that was taken in and a repository that was packed. It names the thing or the
-  fields, and never a value. A change that changes nothing leaves no row.
+  chat that was taken in, a repository that was packed and a result that somebody asked for
+  once more. It names the thing or the fields, and never a value. A change that changes
+  nothing leaves no row.
 - `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
   the number of the last one of a page.
 - What the coordinator changes stands in the events of its run.

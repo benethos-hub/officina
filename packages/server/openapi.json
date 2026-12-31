@@ -12704,7 +12704,8 @@
           "file_deleted",
           "archive_cleared",
           "chat_taken_in",
-          "repository_packed"
+          "repository_packed",
+          "result_asked_again"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."

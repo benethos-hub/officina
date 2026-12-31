@@ -363,3 +363,19 @@ async def test_a_thread_closed_without_confirming_names_nobody_for_the_result(
         ends.append(closed["result"]["confirmed_by_user"])
     # It is kept as well where the project does not bring a result in.
     assert ends == [None, bo.user]
+
+
+@pytest.mark.parametrize("take", [True, False])
+async def test_who_asks_again_does_not_become_who_confirmed(
+    take: bool, ada: Person, bo: Person
+) -> None:
+    fields = {"name": "parking", "makes_repository": True}
+    at = f"/api/projects/{(await ada.post('/api/projects', fields))['id']}"
+    thread = (await ada.post(f"{at}/threads", {"title": "Count"}))["id"]
+    await bo.post(f"/api/threads/{thread}/close", {"take_result": take})
+    asked = await ada.post(f"/api/threads/{thread}/bring-in")
+    # Where nobody confirmed the result, asking does.
+    assert asked["result"]["confirmed_by_user"] == (bo.user if take else ada.user)
+    (newest, *_) = (await bo.get(f"{at}/changes"))["steps"]
+    assert (newest["what"], newest["about"]) == ("result_asked_again", ["Count"])
+    assert newest["by_user"] == ada.user

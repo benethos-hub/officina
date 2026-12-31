@@ -28,7 +28,7 @@ class StoredResult:
     # The branch that threads start from, once a worker looked it up.
     start_branch: str | None
     asked_at: datetime
-    # The user who confirmed it, or who asked for it once more.
+    # The user who confirmed it. Missing when the coordinator did.
     confirmed_by_user: Named | None = None
     # Why it stays beside that branch or has no request to merge, and what the agent
     # said about it.

@@ -127,7 +127,7 @@ class ThreadTable:
     ) -> None:
         """Begin anew with the result of a thread. ``taken`` says if it is confirmed.
 
-        ``by`` is the user who confirmed it or asked for it once more.
+        ``by`` is the user who confirmed it.
         """
         await self._change(
             thread_id,
