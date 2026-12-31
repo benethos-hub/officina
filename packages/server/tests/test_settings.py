@@ -56,6 +56,7 @@ def test_the_public_address_is_kept_as_a_browser_names_it(
         # Passwords would travel in plain text.
         {"HOST": "0.0.0.0"},
         {"HOST": "192.0.2.7"},
+        {"HOST": "192.0.2.7", "PUBLIC_ADDRESS": ""},
         {"PUBLIC_ADDRESS": "http://agents.example.org"},
         {"PUBLIC_ADDRESS": "http://192.0.2.7:8400"},
         {"PUBLIC_ADDRESS": "http://localhost.example.org"},
@@ -67,7 +68,6 @@ def test_the_public_address_is_kept_as_a_browser_names_it(
             "SIGN_IN_REQUIRED": "false",
         },
         # None of these is an address of a page.
-        {"PUBLIC_ADDRESS": ""},
         {"PUBLIC_ADDRESS": "agents.example.org"},
         {"PUBLIC_ADDRESS": "https://agents.example.org/page"},
         {"PUBLIC_ADDRESS": "https://ada@agents.example.org"},
@@ -84,6 +84,13 @@ def test_a_server_that_lets_others_in_without_care_does_not_start(
     with pytest.raises(ValidationError) as refused:
         Settings()
     assert secret not in str(refused.value)
+
+
+def test_an_empty_public_address_is_none(
+    secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}PUBLIC_ADDRESS", "")
+    assert Settings().public_address is None
 
 
 def test_a_server_behind_a_proxy_starts(

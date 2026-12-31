@@ -25,6 +25,10 @@ def _in_parts(text: object) -> object:
     return text
 
 
+def _none_when_empty(text: object) -> object:
+    return None if text == "" else text
+
+
 def _is_token(prefix: str) -> str:
     all_events(prefix)  # Refuses a prefix that is no token of a subject.
     return prefix
@@ -123,7 +127,10 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400
     # What a person types to reach the page, when a proxy stands in front of it.
-    public_address: Annotated[str, AfterValidator(_is_an_address)] | None = None
+    public_address: Annotated[
+        Annotated[str, AfterValidator(_is_an_address)] | None,
+        BeforeValidator(_none_when_empty),
+    ] = None
     # The addresses or networks of that proxy, with a comma between two. The server
     # believes them alone for whom they ask.
     proxies: Annotated[
