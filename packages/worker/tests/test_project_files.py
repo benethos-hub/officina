@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -86,6 +86,7 @@ class Kept:
         # What the list says of every file.
         self.thread: str | None = None
         self.side = FileSide.RESULTS
+        self.saved_at = WHEN
         # Why the server takes no file, and whether one goes with the next save.
         self.refuses: str | None = None
         self.goes = False
@@ -447,7 +448,7 @@ async def test_what_does_not_fit_is_refused(
     (parts.working_copy / ".git" / "config").write_text("a")
     (parts.working_copy / "large.bin").write_bytes(b"a" * 101)
     (parts.working_copy / "key.txt").write_text("a word: hidden")
-    around = replace(context.deps, strike=lambda text: text.replace("hidden", "***"))
+    around = replace(context.deps, holds=lambda content: b"hidden" in content)
     with pytest.raises(ToolFailed, match=said):
         await call(Context(around))
     assert kept.files == {"b.md": [b"b"]}
@@ -861,6 +862,8 @@ class Server:
         self.version = 1
         self.copy_of: str | None = None
         self.side = FileSide.RESULTS
+        self.saved_at = WHEN
+        self.left_out = 2
 
     async def save_part(
         self, request: SavePart
@@ -888,7 +891,7 @@ class Server:
         if request.name is not None:
             is_there = request.name == "a.bin"
             return FilesListed(files=(self._file(),) if is_there else ())
-        return FilesListed(files=(self._file(),), results_left_out=2)
+        return FilesListed(files=(self._file(),), results_left_out=self.left_out)
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed:
         if self._refuses is not None:
@@ -903,7 +906,7 @@ class Server:
             version=self.version,
             size=size,
             belongs_to=self.side,
-            saved_at=WHEN,
+            saved_at=self.saved_at,
             thread="Count",
             by_coordinator=True,
             copy_of=self.copy_of,
@@ -927,6 +930,17 @@ async def test_a_file_travels_to_the_server_and_back_in_parts() -> None:
         (FileInList("a.bin", 2, len(LARGE), WHEN, "Count", by_coordinator=True),),
         results_left_out=2,
     )
+
+
+async def test_a_file_that_was_given_anew_is_fetched_again() -> None:
+    server = Server()
+    files = FilesAtServer(server, uuid4(), 1, ())
+    await files.save(NewVersion("a.bin", b"old text"))
+    assert (await files.read("a.bin", None)).content == b"old text"
+    # A person removed the file and gave one of the same name. It begins at 1 again.
+    server.parts = [b"new text"]
+    server.saved_at = WHEN + timedelta(minutes=1)
+    assert (await files.read("a.bin", None)).content == b"new text"
 
 
 async def test_the_server_hears_that_a_file_is_an_attachment() -> None:
@@ -1009,8 +1023,11 @@ async def test_the_disk_says_what_it_has_and_the_server_from_whom(
     tmp_path: Path,
 ) -> None:
     project_id = uuid4()
+    server = Server()
+    # The list of the server is whole, so what it does not name is from a person.
+    server.left_out = 0
     files = FilesAtDisk(
-        Disk(tmp_path), "parking", project_id, FilesAtServer(Server(), uuid4(), 1, ())
+        Disk(tmp_path), "parking", project_id, FilesAtServer(server, uuid4(), 1, ())
     )
     assert await files.save(NewVersion("a.bin", b"a")) == 1
     (tmp_path / "parking" / "paper.txt").write_text("words")

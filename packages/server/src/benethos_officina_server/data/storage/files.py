@@ -157,6 +157,26 @@ class FileTable:
         )
         return found is not None
 
+    async def removed_versions(
+        self, project_id: UUID, name: str | None, most: int
+    ) -> dict[str, int]:
+        """Return the newest removed version of names that are still kept.
+
+        With a name it is that one alone. The name removed last comes first.
+        """
+        found = (
+            select(files.c.name, func.max(files.c.version))
+            .where(files.c.project_id == project_id)
+            .where(files.c.removed_at.is_not(None), files.c.version.is_not(None))
+            .group_by(files.c.name)
+            .order_by(func.max(files.c.removed_at).desc())
+            .limit(most)
+        )
+        if name is not None:
+            found = found.where(files.c.name == name)
+        rows = await self._connection.execute(found)
+        return {one: version for one, version in rows}
+
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return every version of a file, the newest first."""
         return await self._all(

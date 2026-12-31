@@ -51,6 +51,7 @@ from benethos_officina_server.domain.projects.told_files import (
     listed,
     told,
     told_in_chat,
+    with_removed,
 )
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.domain.runs.live import Change, Live
@@ -323,12 +324,15 @@ class Files:
                 return project
             if request.name is not None:
                 file = await data.files.version(project.id, request.name, None)
-                return FilesListed(files=() if file is None else (told(file),))
+                if file is not None:
+                    return FilesListed(files=(told(file),))
+                none = FilesListed(files=())
+                return await with_removed(data, project, none, request.name)
             run_id = await data.agents.run_of(request.agent_id)
             run = None if run_id is None else await data.runs.one(run_id)
             leads = run is not None and await is_in_console(data, run)
             found = await data.files.newest(project.id) if request.with_files else []
-        answer = listed(found)
+            answer = await with_removed(data, project, listed(found))
         if leads:
             return answer
         links = tuple(ProjectLink(**one) for one in project.links)

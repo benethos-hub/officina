@@ -127,6 +127,7 @@ class PlaceOfAgent:
             in_repository=in_repository,
             not_merged=not_merged,
             strike=None if self._remote is None else self._remote.strike,
+            holds=None if self._remote is None else self._remote.holds,
             ask_to_merge=self._ask_to_merge,
         )
 
