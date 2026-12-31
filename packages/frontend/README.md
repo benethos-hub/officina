@@ -148,8 +148,9 @@ was when a worker packed it, with that time. The tab of the repository says the 
 For a project with a remote that is the state that was fetched last. The download works all
 the time and comes without the repository until the pack is ready.
 
-The card of the archive puts a project away. An archived project takes no task and
-is left out of the lists, unless the filter of the overview asks for the archive.
+The card of the archive puts a project away. An archived project takes no task, and nobody
+can take the result of a thread there. It is left out of the lists, unless the filter of the
+overview asks for the archive.
 The same card takes it back, under a new name when another project has its name by
 then.
 
@@ -209,7 +210,8 @@ in by hand, and the server does not see that. So these places say what the serve
 nothing about new threads.
 
 The card of the repository says whether a result that is taken moves the start of new
-threads. For a repository that the system makes this is fixed and no switch.
+threads. For a repository that the system makes this is fixed and no switch. The server takes
+no remote for such a repository, so the form has no field for one.
 
 A project with a remote can name what runs there. The card of the repository offers
 Forgejo, Gitea and GitHub, and it says what naming it does. GitLab is known to the server and
@@ -598,8 +600,9 @@ A command on which a person decides is shown as a whole on every page. One with 
 20 lines says how many it has.
 
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
-person come first, then those that work. The line below them says how many more are open and
-leads to the page of the threads.
+person come first, then those that work. The page asks the server for ten threads of each
+group, and not for the runs of the project. The line below them says how many more are open
+and leads to the page of the threads.
 
 The page of a run shows the agent that works until a person picks one. Whoever begins to
 write to that agent, or to ask it for a compaction, has picked it too. So a text goes to

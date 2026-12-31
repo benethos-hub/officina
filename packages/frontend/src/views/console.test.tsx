@@ -16,6 +16,7 @@ import type {
   ResultOfThread,
   RunOfThread,
   Thread,
+  ThreadInPage,
 } from "../api/types";
 import {
   FakeServer,
@@ -72,7 +73,7 @@ beforeEach(() => {
   Growth.all = [];
   vi.stubGlobal("ResizeObserver", Growth);
   server.gives.set("/api/projects/parking", aProject("parking"));
-  server.gives.set("/api/runs?project=parking", []);
+  giveAtWork({});
   server.gives.set("/api/waiting?project=parking", []);
   server.gives.set("/api/waiting/lines?project=parking", []);
   server.gives.set("/api/projects/parking/notes", []);
@@ -94,6 +95,24 @@ function give(
   server.gives.set("/api/projects/parking/threads", [...work, talk]);
   server.gives.set("/api/threads/talk", talk);
   server.gives.set(LINE, runs);
+}
+
+/** The threads that the filters of the server find, each list whole. */
+interface AtWork {
+  waiting?: ThreadInPage[];
+  working?: ThreadInPage[];
+  open?: ThreadInPage[];
+}
+
+function giveAtWork(found: AtWork, closed = 0) {
+  for (const state of ["waiting", "working", "open"] as const) {
+    const page = aThreadPage(found[state] ?? []);
+    const counts = { ...page.by_state, open: found.open?.length ?? 0, closed };
+    server.gives.set(
+      `/api/projects/parking/threads/page?state=${state}`,
+      { ...page, by_state: counts },
+    );
+  }
 }
 
 async function open(address = "#/consoles/parking") {
@@ -882,7 +901,8 @@ test("a thread of a person goes on with a person alone", () => {
 
 test("a thread that is held stands above the field of the console", async () => {
   give([aRunOf("talk", 1, { state: "finished", notices: OF_FAILURE })], {}, CARS);
-  server.gives.set("/api/runs?project=parking", [aRunOf("cars", 2, { state: "waiting" })]);
+  const cars = aThreadInPage("cars", { ...CARS, standing: "held", in_line: 1 });
+  giveAtWork({ waiting: [cars], open: [cars] });
   server.gives.set("/api/waiting/lines?project=parking", [HELD]);
   await open();
   const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
@@ -900,7 +920,9 @@ test("a thread that is held stands above the field of the console", async () => 
 test("a closed thread stands beside the talk while a task waits in its line", async () => {
   const waits = { ...CARS, state: "closed", held_by: "cars-1" } as const;
   give([], {}, waits, aThread("old", { state: "closed" }));
-  server.gives.set("/api/runs?project=parking", [aRunOf("cars", 2, { state: "waiting" })]);
+  giveAtWork({
+    waiting: [aThreadInPage("cars", { ...waits, standing: "held", in_line: 1 })],
+  });
   server.gives.set("/api/waiting/lines?project=parking", [HELD]);
   await open();
   const beside = within(page().getByRole("region", { name: "Threads at work" }));
@@ -926,10 +948,8 @@ test("the held line of the console itself stands on its page once", async () => 
 
 test("the threads that are open stand beside the talk", async () => {
   give([], {}, CARS, aThread("old", { state: "closed" }));
-  server.gives.set("/api/runs?project=parking", [
-    aRunOf("cars", 2, { state: "waiting" }),
-    aRunOf("cars", 1, { state: "running" }),
-  ]);
+  const cars = aThreadInPage("cars", { ...CARS, standing: "working", in_line: 1 });
+  giveAtWork({ working: [cars], open: [cars] }, 1);
   await open();
   const threads = within(page().getByRole("region", { name: "Threads at work" }));
   // The thread works, so it stands under that word.
@@ -946,23 +966,21 @@ test("the threads that are open stand beside the talk", async () => {
 });
 
 test("ten threads stand beside the talk at most, those first that need a person", async () => {
-  const others = Array.from({ length: 14 }, (_, at) => aThread(`open-${String(at + 1)}`));
-  const old = aThread("old", { state: "closed" });
-  const asks = aThread("asks");
-  const works = aThread("works");
-  server.gives.set("/api/runs?project=parking", [
-    aRunOf("works", 1, { state: "running" }),
-    aRunOf("asks", 1, { state: "running" }),
-  ]);
-  server.gives.set("/api/waiting?project=parking", [aQuestion("asks-1")]);
+  const asks = aThreadInPage("asks", { standing: "asks" });
+  const works = aThreadInPage("works", { standing: "working" });
+  const others = Array.from({ length: 14 }, (_, at) => aThreadInPage(`open-${String(at + 1)}`));
   const beside = () => page().getByRole("region", { name: "Threads at work" });
   const titles = () =>
     within(beside())
       .getAllByRole("link")
       .map((one) => one.firstChild?.textContent);
   const last = () => beside().querySelector(".hint")?.textContent;
-  // Both came first, so by their time they stand below all the others.
-  give([], {}, ...others, works, asks, old);
+  // An agent that asks is at work too. Both threads are older than all the others.
+  const give = (count: number, closed: number) => {
+    const open = [...others.slice(0, count), works, asks];
+    giveAtWork({ waiting: [asks], working: [works, asks], open }, closed);
+  };
+  give(14, 1);
   await open();
   expect(titles()).toEqual([
     "thread asks",
@@ -974,34 +992,67 @@ test("ten threads stand beside the talk at most, those first that need a person"
   const way = within(beside()).getByRole("link", { name: "6 more are open" });
   expect(way.getAttribute("href")).toBe("#/projects/parking/threads");
   cleanup();
-  give([], {}, ...others.slice(0, 9), works, asks);
+  give(9, 0);
   await open();
   expect(last()).toBe("1 more is open");
   cleanup();
   // Ten of them stand there whole.
-  give([], {}, ...others.slice(0, 8), works, asks);
+  give(8, 0);
   await open();
   expect(titles()).toHaveLength(11);
   expect(last()).toBe("All threads");
 });
 
+test("the threads beside the talk come in pages, and the runs of the project do not", async () => {
+  // Its last run can be older than any list of runs reaches.
+  giveAtWork({ open: [aThreadInPage("old", { standing: "failed" })] });
+  await open();
+  const threads = () => page().getByRole("region", { name: "Threads at work" });
+  expect(within(threads()).getAllByRole("link")[0]?.textContent).toBe("thread oldfailed");
+  const asked = (path: string) => server.asked.filter((one) => one.startsWith(path));
+  expect(asked("/api/projects/parking/threads/page?").sort()).toEqual(
+    expect.arrayContaining(
+      ["open", "waiting", "working"].map(
+        (state) => `/api/projects/parking/threads/page?state=${state}&most=10`,
+      ),
+    ),
+  );
+  expect(asked("/api/runs?project=")).toEqual([]);
+  // A run that begins changes how its thread stands.
+  const works = aThreadInPage("old", { standing: "working" });
+  giveAtWork({ working: [works], open: [works] });
+  await tell({ what: "run", project_id: "parking", thread_id: "old" });
+  expect(within(threads()).getAllByRole("link")[0]?.textContent).toBe("thread oldrunning");
+});
+
+test("the list beside the talk says when it loads and never counts below zero", async () => {
+  server.gives.delete("/api/projects/parking/threads/page?state=open");
+  await open();
+  const threads = page().getByRole("region", { name: "Threads at work" });
+  expect(threads.textContent).toBe("Threads at workThe threads are loading.");
+  cleanup();
+  // The three answers do not come at the same time.
+  giveAtWork({ working: [aThreadInPage("begun", { standing: "working" })] });
+  await open();
+  expect(page().getByRole("link", { name: "All threads" })).toBeTruthy();
+});
+
 test("a closed thread stands beside the talk while an agent brings its result in", async () => {
   giveMoving();
   const joining = { state: "joining", commit: null, start_branch: "main" } as const;
+  const closed = { state: "closed", result: joining } as const;
   give(
     [],
     {},
-    aThread("works", { state: "closed", result: joining }),
-    aThread("asks", { state: "closed", result: joining }),
-    aThread("queued", { state: "closed", result: joining }),
+    aThread("works", closed),
+    aThread("asks", closed),
+    // Another result is brought in before this one. No agent works in it yet.
+    aThread("queued", closed),
     aThread("old", { state: "closed", result: { ...joining, state: "brought_in" } }),
   );
-  server.gives.set("/api/runs?project=parking", [
-    aRunOf("works", 2, { state: "running", entered_by: "server" }),
-    aRunOf("asks", 2, { state: "running", entered_by: "server" }),
-    aRunOf("queued", 2, { state: "waiting", entered_by: "server" }),
-  ]);
-  server.gives.set("/api/waiting?project=parking", [aQuestion("asks-2")]);
+  const asks = aThreadInPage("asks", { ...closed, standing: "asks" });
+  const works = aThreadInPage("works", { ...closed, standing: "working" });
+  giveAtWork({ waiting: [asks], working: [works, asks] }, 4);
   await open();
   const threads = within(page().getByRole("region", { name: "Threads at work" }));
   const rows = (group: string) =>
@@ -1011,12 +1062,22 @@ test("a closed thread stands beside the talk while an agent brings its result in
   expect(rows("Waiting for you")).toEqual(["thread asksasks"]);
   expect(rows("Working")).toEqual([
     "thread worksbeing brought together",
-    "thread queued1 in linebeing brought together",
+    "thread queuedbeing brought together",
   ]);
   expect(threads.queryByRole("group", { name: "Open" })).toBeNull();
   // They are closed nevertheless.
   const all = threads.getByRole("link", { name: "All threads" });
   expect(all.parentElement?.textContent).toBe("All threads, 4 are closed");
+});
+
+test("a closed thread whose agent still works says so", async () => {
+  // Its result was given up while a run was at work.
+  const works = aThreadInPage("works", { state: "closed", standing: "working" });
+  giveAtWork({ working: [works] }, 1);
+  await open();
+  const threads = within(page().getByRole("region", { name: "Threads at work" }));
+  const working = within(threads.getByRole("group", { name: "Working" }));
+  expect(working.getByRole("link").textContent).toBe("thread worksrunning");
 });
 
 function giveMoving() {

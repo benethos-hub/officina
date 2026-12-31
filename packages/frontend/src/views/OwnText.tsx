@@ -68,7 +68,10 @@ export function OwnText({ text, changed }: { text: string; changed: () => void }
           </Buttons>
         </Form>
       )}
-      <p className="hint">The agents that work for you get this text with their task.</p>
+      <p className="hint">
+        Every agent of a run that you start gets this text. A run that the coordinator starts
+        has none. Where a project says something else, the project counts.
+      </p>
     </Card>
   );
 }
