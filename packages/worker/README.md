@@ -742,6 +742,9 @@ the worker compacts it:
 - A run that folds the talk of a console or of a chat is not compacted.
 - In a chat the talk before the text of the person stays in front as it is, also behind a
   mark. What the agent did for its answer is compacted. The server folds the talk itself.
+- The tool that ends a run refuses an answer a few times before the agent fails. That count
+  begins again after a mark and in each turn. The limit for the requests of a turn still
+  holds.
 - An agent that ends by a tool alone can write its summary in words. That was tried with
   Claude Haiku alone.
 
