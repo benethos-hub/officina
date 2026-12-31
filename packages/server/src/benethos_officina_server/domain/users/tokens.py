@@ -85,9 +85,15 @@ class Tokens:
         return NewToken(token, value)
 
     async def of_user(self, user_id: UUID) -> list[Token]:
-        """Return the tokens of a user, the newest first, also those that ended."""
+        """Return the tokens of a user, the newest first.
+
+        One that ended is among them for 30 days. It is removed when somebody makes a
+        token.
+        """
+        since = datetime.now(UTC) - _LISTED_AFTER_ITS_END
         async with self._database.transaction() as data:
-            return await data.tokens.of_user(user_id)
+            found = await data.tokens.of_user(user_id)
+        return [one for one in found if one.ends_at > since]
 
     async def remove(self, user_id: UUID, token_id: UUID, address: str) -> None:
         """End a token of a user, or raise ``UnknownTokenError``."""
