@@ -12,7 +12,7 @@ from benethos_officina_worker.copies.branches import commit_of, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.git import GitError, OnMachine
-from benethos_officina_worker.copies.remotes import fetch, place_of
+from benethos_officina_worker.copies.remotes import fetch, fetched_branch, place_of
 from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.shared.signing_in import SignIn
 
@@ -141,16 +141,10 @@ def _start_known(folder: Path, source: Source) -> Start | None:
     repository = OnMachine(folder)
     branch, place = source.branch or source.start_branch, "refs/heads/"
     if source.branch is None and source.remote is not None:
-        branch, place = source.remote.branch, place_of(source.remote.address)
-        names = repository.git("for-each-ref", "--format=%(refname)", place)
-        first, *more = names.splitlines() or [""]
-        if not first:
-            raise NeverFetchedError("Nothing was fetched yet from the remote.")
+        place = place_of(source.remote.address)
+        branch = fetched_branch(repository, source.remote)
         if branch is None:
-            # Only the remote itself knows which one of several it names.
-            if more:
-                return None
-            branch = first.removeprefix(place)
+            raise NeverFetchedError("Nothing was fetched yet from the remote.")
     if branch is None:
         branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
         if branch == "HEAD":

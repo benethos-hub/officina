@@ -24,7 +24,7 @@ from benethos_officina_common.messaging.packs import (
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote, Source
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.remotes import fetch, place_of
+from benethos_officina_worker.copies.remotes import fetch
 from benethos_officina_worker.copies.repositories import (
     NeverFetchedError,
     NoStartError,
@@ -110,24 +110,34 @@ def test_a_pack_holds_what_a_new_thread_would_start_from(
 
 
 def test_of_a_remote_it_is_what_was_fetched_last(
-    copies: Copies, folder: Path, commit_file: CommitFile
+    copies: Copies, folder: Path, git_remote: Any, commit_file: CommitFile
 ) -> None:
-    named = _source(remote=Remote(address=ADDRESS, branch="team"))
-    unnamed = _source(remote=Remote(address=ADDRESS, branch=None))
-    for source in (named, unnamed):
+    git_remote.take(folder, "main")
+    sign_in = SignIn(git_remote.address, git_remote.credential)
+    named, unnamed, gone = (
+        Remote(address=git_remote.address, branch=branch)
+        for branch in ("main", None, "gone")
+    )
+    for remote in (named, unnamed, gone):
         with pytest.raises(NeverFetchedError):
-            copies.known_start(source)
-    commit = commit_file(folder, "new.txt", "of the remote")
-    _git(folder, "update-ref", f"{place_of(ADDRESS)}team", commit)
-    for source in (named, unnamed):
-        assert copies.known_start(source)[1] == Start("team", commit)
-    # Nobody here knows which one of two the remote would name.
-    _git(folder, "update-ref", f"{place_of(ADDRESS)}main", commit)
-    assert copies.known_start(named)[1] == Start("team", commit)
-    gone = _source(remote=Remote(address=ADDRESS, branch="gone"))
-    for source in (unnamed, gone):
-        with pytest.raises(NoStartError):
-            copies.known_start(source)
+            copies.known_start(_source(remote=remote))
+    first = _git(folder, "rev-parse", "HEAD")
+    fetch(folder, named, sign_in)
+    # The remote was not asked yet which branch it names.
+    with pytest.raises(NeverFetchedError):
+        copies.known_start(_source(remote=unnamed))
+    # A second branch does not make it unclear, and a second fetch keeps the name.
+    _git(folder, "branch", "aside")
+    git_remote.take(folder, "aside")
+    for _ in range(2):
+        fetch(folder, unnamed, sign_in)
+    commit_file(folder, "new.txt", "not fetched")
+    git_remote.take(folder, "main")
+    for remote in (named, unnamed):
+        found = copies.known_start(_source(remote=remote))[1]
+        assert found == Start("main", first)
+    with pytest.raises(NoStartError):
+        copies.known_start(_source(remote=gone))
 
 
 async def test_a_pack_travels_in_parts(

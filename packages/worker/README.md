@@ -63,7 +63,8 @@ container takes part.
 
 - The zip holds the commit at which a new thread would start now, without the history.
   For a project with a remote that is what was fetched last. The worker gets no
-  credential for this, so it fetches nothing.
+  credential for this, so it fetches nothing. When the project names no branch, it is the
+  one that the remote named itself at that time.
 - The files are the ones that Git stored. No hook and no filter of the repository runs,
   and `export-ignore` has no effect.
 - Three kinds of entries stay out: a repository inside of this one, a link that leads out
