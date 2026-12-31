@@ -69,8 +69,8 @@ server closes a live connection. A picture and a download are plain addresses th
 missing, and a download can fail. The live connection brings the cover soon after.
 
 A page names the user who did something: who opened a thread, wrote a task or a message,
-answered, decided on a command, stopped a run, saved or removed a file, or changed the
-memory. `views/persons.ts` holds the one form for all of these places. The own user is
+answered, decided on a command, stopped a run, took the result of a thread, saved or
+removed a file, or changed the memory. `views/persons.ts` holds the one form for all of these places. The own user is
 "you", and a user who was removed is "a removed user". Where the server knows nobody, the
 page says "a person", as it does when nobody has to sign in. A text of another user stands
 on the other side of a talk.
