@@ -1004,6 +1004,8 @@ session or the token of the request. No request names one.
 - `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
   the number of the last one of a page.
 - What the coordinator changes stands in the events of its run.
+- An agent can give two calls of one run the same id. An event of the earlier one then
+  names the user who answered the later one, or decided on it. This is a known limit.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an
