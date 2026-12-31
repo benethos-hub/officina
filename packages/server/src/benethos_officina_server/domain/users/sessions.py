@@ -13,6 +13,7 @@ from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.brakes import Brakes, TooManyTriesError
 from benethos_officina_server.domain.users.factors import Factors, Second
 from benethos_officina_server.domain.users.names import name_key
+from benethos_officina_server.domain.users.passkeys import Options
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.proofs import (
     Given,
@@ -84,21 +85,23 @@ class Sessions:
             return await data.users.exist()
 
     async def begin(
-        self, name: str, password: str, address: str, browser: str
+        self, name: str, password: str, address: str, browser: str, place: str
     ) -> NewSession | FirstStep:
         """Sign a user in. One with a second factor has to show it next.
+
+        ``place`` is the name of the server in the address of the page.
 
         Raise ``SignInRefusedError`` or ``TooManyTriesError``. A name that nobody has
         takes as long as a wrong password and gets the same answer.
         """
         try:
-            return await self._let_in(name_key(name), password, address, browser)
+            return await self._let_in(name_key(name), password, address, browser, place)
         except SignInRefusedError:
             await note_refused(self._database, name_key(name), address)
             raise
 
     async def _let_in(
-        self, key: str, password: str, address: str, browser: str
+        self, key: str, password: str, address: str, browser: str, place: str
     ) -> NewSession | FirstStep:
         with self._brakes.trying(address, key) as this_try:
             async with self._database.transaction() as data:
@@ -112,14 +115,22 @@ class Sessions:
                 if not await self._factors.has(data, user.id):
                     return await self._come_in(data, user, address, browser)
         secret = self._steps.begin(user, stored)
-        return FirstStep(secret, user, await self._factors.ways(user.id))
+        return FirstStep(secret, user, await self._factors.ways(user.id, place))
 
-    async def waiting(self, secret: str) -> FirstStep | None:
+    async def waiting(self, secret: str, place: str) -> FirstStep | None:
         """Return the sign-in that waits for a second factor, if there is one."""
         found = self._steps.find(secret)
         if found is None:
             return None
-        return FirstStep(secret, found.user, await self._factors.ways(found.user.id))
+        ways = await self._factors.ways(found.user.id, place)
+        return FirstStep(secret, found.user, ways)
+
+    async def ask_device(self, secret: str, place: str) -> Options:
+        """Ask a device for the second step. Raise ``StepOverError`` too."""
+        found = self._steps.find(secret)
+        if found is None:
+            raise StepOverError
+        return await self._factors.ask_device(found.user.id, place, found.id)
 
     async def take_second_step(
         self, secret: str, second: Second, address: str, browser: str
@@ -132,7 +143,7 @@ class Sessions:
         waiting = self._steps.try_once(secret)
         user = waiting.user
         try:
-            right = await self._factors.takes(user.id, second, address)
+            right = await self._factors.takes(user.id, second, address, waiting.id)
         except TooManyTriesError:
             # That was no try. Another way can still be right.
             self._steps.give_back(secret, waiting)

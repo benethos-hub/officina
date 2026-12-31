@@ -98,7 +98,7 @@ async def test_an_app_is_added_with_its_first_code(
     ada: AsyncClient, tables: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    nothing = {"apps": [], "recovery_codes_left": 0, "possible": True}
+    nothing = {"devices": [], "apps": [], "recovery_codes_left": 0, "possible": True}
     assert (await ada.get(PATH)).json() == nothing
     proof = {"proof": {"password": PASSWORD}}
     begun = await ada.post(f"{PATH}/apps/begin", json=proof)
@@ -405,13 +405,13 @@ async def test_without_a_key_nobody_gets_around_a_second_factor(
     assert codes is not None
     # The server starts again without the file that holds the key.
     entrance = Entrance(database, SessionLimits(), None)
-    step = await entrance.sessions.begin("Ada", PASSWORD, "127.0.0.1", "")
-    waiting = await entrance.sessions.waiting(step.secret)
+    step = await entrance.sessions.begin("Ada", PASSWORD, "127.0.0.1", "", "")
+    waiting = await entrance.sessions.waiting(step.secret, "")
     assert waiting is not None
     assert waiting.ways == ()
     user = waiting.user
     assert not (await entrance.factors.read(user.id)).possible
     # The command lets the user in again.
     await entrance.users.reset_second_factor("Ada")
-    session = await entrance.sessions.begin("Ada", PASSWORD, "127.0.0.1", "")
+    session = await entrance.sessions.begin("Ada", PASSWORD, "127.0.0.1", "", "")
     assert await entrance.sessions.find(session.secret, used=False) is not None

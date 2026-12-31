@@ -506,11 +506,25 @@ async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) 
         "second_factor_due",
         ["code", "recovery_code"],
     )
+    with pytest.raises(RefusedError, match="no passkey"):
+        await client.ask_device_for_sign_in()
     done = await client.show_second_factor(recovery_code=codes[0])
     assert done.state == "signed_in"
     more = own.model_copy(update={"recovery_code": SecretStr(codes[1])})
     made = (await client.make_recovery_codes(more)).codes
     assert made is not None and len(made) == 10
+    with pytest.raises(RefusedError, match="no passkey"):
+        await client.ask_device_for_proof()
+    # The address of this server is in numbers, so no device makes a passkey for it.
+    with pytest.raises(RefusedError, match="needs a name"):
+        await client.begin_device(own)
+    with pytest.raises(RefusedError, match="Begin again"):
+        await client.add_device("a key", {})
+    device_id = uuid4()
+    ids[str(device_id)] = "{device_id}"
+    one = own.model_copy(update={"recovery_code": SecretStr(made[1])})
+    with pytest.raises(RefusedError, match="no second factor"):
+        await client.remove_device(device_id, one)
     last = own.model_copy(update={"recovery_code": SecretStr(made[0])})
     await client.remove_app(app.id, last)
     assert (await client.second_factor()).apps == []

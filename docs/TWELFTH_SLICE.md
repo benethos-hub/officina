@@ -227,7 +227,8 @@ that works.
 
 **Both:**
 
-- A user can have up to ten of each, with names of their own.
+- A user can have up to ten of each, with names of their own. Every
+  passkey is stored once in the whole server.
 - Adding or removing one ends the other sessions of the user.
 - With the first one come ten recovery codes of fifteen characters,
   shown once. Each counts once in place of a second factor. The page
@@ -385,7 +386,7 @@ before a machine from outside reaches the system:
 | `GET /api/session` | says who is signed in |
 | `POST /api/session` | the name and the password |
 | `POST /api/session/second-factor` | the second step: a code, a passkey or a recovery code |
-| `POST /api/session/challenge` | what a passkey answers to |
+| `POST /api/session/second-factor/passkey` | what a passkey answers to |
 | `DELETE /api/session` | signs out |
 | `GET /api/me`, `PATCH` | the own user with the text for the own agents |
 | `PUT /api/me/password` | a new password |

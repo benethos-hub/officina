@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -49,12 +51,26 @@ class SignInWithPassword(BaseModel):
 class Way(StrEnum):
     """A way to show the second factor."""
 
+    PASSKEY = "passkey"
     CODE = "code"
     RECOVERY_CODE = "recovery_code"
 
 
 # Spaces and dashes in it make no difference.
 GivenCode = Annotated[SecretStr, Field(min_length=1, max_length=40), _AsText]
+
+
+# What a browser gives of a device, in the form of WebAuthn.
+MAX_PASSKEY = 16_000
+
+
+def _not_too_long(given: dict[str, Any]) -> dict[str, Any]:
+    if len(json.dumps(given)) > MAX_PASSKEY:
+        raise ValueError("the answer of the device is too long")
+    return given
+
+
+GivenPasskey = Annotated[dict[str, Any], AfterValidator(_not_too_long)]
 
 
 class SecondFactor(BaseModel):
@@ -65,12 +81,19 @@ class SecondFactor(BaseModel):
     # What an app shows.
     code: GivenCode | None = None
     recovery_code: GivenCode | None = None
+    # What a device answered to the newest question.
+    passkey: GivenPasskey | None = None
 
     @model_validator(mode="after")
     def _one_at_most(self) -> Self:
-        if self.code is not None and self.recovery_code is not None:
+        if self.how_many() > 1:
             raise ValueError("a request holds one second factor")
         return self
+
+    def how_many(self) -> int:
+        """Return how many second factors this holds."""
+        given = (self.code, self.recovery_code, self.passkey)
+        return sum(one is not None for one in given)
 
 
 class SecondStep(SecondFactor):
@@ -78,7 +101,7 @@ class SecondStep(SecondFactor):
 
     @model_validator(mode="after")
     def _one(self) -> Self:
-        if self.code is None and self.recovery_code is None:
+        if self.how_many() == 0:
             raise ValueError("a second factor is missing")
         return self
 
@@ -223,6 +246,8 @@ class Factor(BaseModel):
 class OwnSecondFactor(BaseModel):
     """What the own user has as a second factor."""
 
+    # Each holds a passkey.
+    devices: list[Factor]
     # Each shows codes.
     apps: list[Factor]
     recovery_codes_left: int
@@ -246,6 +271,15 @@ class FirstCode(BaseModel):
 
     name: GivenName
     code: GivenCode
+
+
+class NewDevice(BaseModel):
+    """A device that is being added, with the passkey that it made."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    name: GivenName
+    passkey: GivenPasskey
 
 
 class RecoveryCodes(BaseModel):

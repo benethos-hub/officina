@@ -25,6 +25,7 @@ from benethos_officina_server.web.origin import is_own_page, names_own_page
 OPEN = frozenset(
     {(method, "/api/session") for method in ("GET", "POST", "DELETE")}
     | {("POST", "/api/session/second-factor")}
+    | {("POST", "/api/session/second-factor/passkey")}
 )
 # What works before a one-time password was changed.
 _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}

@@ -498,6 +498,33 @@
         }
       }
     },
+    "/api/session/second-factor/passkey": {
+      "post": {
+        "summary": "Ask Device",
+        "description": "Return what the browser asks a device for the second step.\n\nThe answer counts once and within five minutes. A new question takes the place\nof the one before.",
+        "operationId": "ask_device_api_session_second_factor_passkey_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ask Device Api Session Second Factor Passkey Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No sign-in waits for a second factor any more"
+          },
+          "409": {
+            "description": "The user has no passkey for this address"
+          }
+        }
+      }
+    },
     "/api/me/password": {
       "put": {
         "summary": "Change Password",
@@ -1374,6 +1401,241 @@
         }
       }
     },
+    "/api/me/second-factor/passkey": {
+      "post": {
+        "summary": "Ask Device For Proof",
+        "description": "Return what the browser asks a device whose answer goes into a `proof`.\n\nThe answer counts once and within five minutes. A new question takes the place\nof the one before.",
+        "operationId": "ask_device_for_proof_api_me_second_factor_passkey_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ask Device For Proof Api Me Second Factor Passkey Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/recovery-codes": {
+      "post": {
+        "summary": "Make Recovery Codes",
+        "description": "Make recovery codes in place of the old ones. No later answer holds them.",
+        "operationId": "make_recovery_codes_api_me_second_factor_recovery_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices/begin": {
+      "post": {
+        "summary": "Begin Device",
+        "description": "Return what the browser asks a device to make a passkey.\n\nBrowsers make one under a name with HTTPS or under `localhost`. The device is\nstored with its answer, within five minutes.",
+        "operationId": "begin_device_api_me_second_factor_devices_begin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Begin Device Api Me Second Factor Devices Begin Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices": {
+      "post": {
+        "summary": "Add Device",
+        "description": "Add the device that was asked. The other sessions of the user end.\n\nWith the first second factor come recovery codes. No later answer holds them.",
+        "operationId": "add_device_api_me_second_factor_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "403": {
+            "description": "The device did not answer as it was asked"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices/{device_id}": {
+      "delete": {
+        "summary": "Remove Device",
+        "description": "Remove a device. The other sessions of the user end.\n\nThe recovery codes go with the last second factor.",
+        "operationId": "remove_device_api_me_second_factor_devices__device_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "404": {
+            "description": "Unknown device"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/second-factor/apps/begin": {
       "post": {
         "summary": "Begin App",
@@ -1515,57 +1777,6 @@
           },
           "404": {
             "description": "Unknown app"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/me/second-factor/recovery-codes": {
-      "post": {
-        "summary": "Make Recovery Codes",
-        "description": "Make recovery codes in place of the old ones. No later answer holds them.",
-        "operationId": "make_recovery_codes_api_me_second_factor_recovery_codes_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProofOfAsker"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecoveryCodes"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Nobody is signed in"
-          },
-          "429": {
-            "description": "Too many wrong tries. `Retry-After` holds the seconds."
-          },
-          "403": {
-            "description": "The proof does not hold"
-          },
-          "409": {
-            "description": "It cannot be added. The answer says why."
           },
           "422": {
             "description": "Validation Error",
@@ -8379,6 +8590,29 @@
         "title": "NewCredential",
         "description": "What a person gives so that workers can sign in at the remote of a project."
       },
+      "NewDevice": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "passkey": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Passkey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "passkey"
+        ],
+        "title": "NewDevice",
+        "description": "A device that is being added, with the passkey that it made."
+      },
       "NewEntry": {
         "properties": {
           "kind": {
@@ -9185,6 +9419,13 @@
       },
       "OwnSecondFactor": {
         "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Devices"
+          },
           "apps": {
             "items": {
               "$ref": "#/components/schemas/Factor"
@@ -9203,6 +9444,7 @@
         },
         "type": "object",
         "required": [
+          "devices",
           "apps",
           "recovery_codes_left",
           "possible"
@@ -11295,6 +11537,18 @@
             ],
             "title": "Recovery Code"
           },
+          "passkey": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passkey"
+          },
           "password": {
             "type": "string",
             "maxLength": 256,
@@ -11949,6 +12203,18 @@
               }
             ],
             "title": "Recovery Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passkey"
           }
         },
         "additionalProperties": false,
@@ -13649,6 +13915,7 @@
       "Way": {
         "type": "string",
         "enum": [
+          "passkey",
           "code",
           "recovery_code"
         ],

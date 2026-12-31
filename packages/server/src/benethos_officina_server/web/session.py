@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 
 from benethos_officina_common.users import (
@@ -11,6 +13,7 @@ from benethos_officina_common.users import (
     SignedInUser,
     SignInWithPassword,
 )
+from benethos_officina_server.domain.users.factors import NoPasskeyError
 from benethos_officina_server.domain.users.second_step import StepOverError
 from benethos_officina_server.domain.users.sessions import (
     PasswordRefusedError,
@@ -23,11 +26,13 @@ from benethos_officina_server.domain.users.signed_in import (
     SignedIn,
 )
 from benethos_officina_server.web.asking import (
+    NO_PASSKEY,
     TOO_MANY,
     WITH_A_PROOF,
     Anybody,
     Somebody,
     given_with,
+    place_of,
     refuse_what_does_not_hold,
     second_in,
 )
@@ -46,7 +51,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         found: SignedIn | FirstStep | None = asks
         secret = request.cookies.get(sign_in.cookie)
         if found is None and secret:
-            found = await sessions.waiting(secret)
+            found = await sessions.waiting(secret, place_of(request))
         exist = found is not None or await sessions.users_exist()
         return _sent(found, users_exist=exist, required=sign_in.required)
 
@@ -105,7 +110,11 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         try:
             with refuse_what_does_not_hold():
                 new = await sessions.begin(
-                    given.name, password, address_of(request), _browser(request)
+                    given.name,
+                    password,
+                    address_of(request),
+                    _browser(request),
+                    place_of(request),
                 )
         except SignInRefusedError:
             raise HTTPException(403, "The name or the password is wrong.") from None
@@ -135,7 +144,10 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         try:
             with refuse_what_does_not_hold():
                 new = await sessions.take_second_step(
-                    secret, second_in(given), address_of(request), _browser(request)
+                    secret,
+                    second_in(request, given),
+                    address_of(request),
+                    _browser(request),
                 )
         except StepOverError:
             raise HTTPException(401, "The sign-in is over. Begin again.") from None
@@ -143,6 +155,28 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
             raise HTTPException(403, "The second factor is wrong.") from None
         _hand_over(sign_in, response, new)
         return _sent(new.signed_in, users_exist=True, required=sign_in.required)
+
+    @app.post(
+        "/api/session/second-factor/passkey",
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            401: {"description": "No sign-in waits for a second factor any more"},
+            409: {"description": "The user has no passkey for this address"},
+        },
+    )
+    async def ask_device(request: Request) -> dict[str, Any]:
+        """Return what the browser asks a device for the second step.
+
+        The answer counts once and within five minutes. A new question takes the place
+        of the one before.
+        """
+        secret = request.cookies.get(sign_in.cookie, "")
+        try:
+            return await sessions.ask_device(secret, place_of(request))
+        except StepOverError:
+            raise HTTPException(401, "The sign-in is over. Begin again.") from None
+        except NoPasskeyError:
+            raise HTTPException(409, NO_PASSKEY) from None
 
 
 def _hand_over(

@@ -56,6 +56,7 @@ def test_an_empty_database_gets_the_tables(
         "apps",
         "calls",
         "credentials",
+        "devices",
         "events",
         "file_parts",
         "files",

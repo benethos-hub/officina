@@ -561,7 +561,8 @@ away as soon as that is so for all.
 |---|---|
 | `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
-| `POST /api/session/second-factor` | takes the second step of a sign-in: `code` or `recovery_code` |
+| `POST /api/session/second-factor` | takes the second step of a sign-in: `code`, `recovery_code` or `passkey` |
+| `POST /api/session/second-factor/passkey` | returns what the browser asks a device for the second step |
 | `DELETE /api/session` | signs out |
 | `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
@@ -616,28 +617,41 @@ away as soon as that is so for all.
 
 ### The second factor
 
-A user can have up to ten apps that show codes, as RFC 6238 describes them.
+A user can have up to ten apps that show codes, as RFC 6238 describes them, and up to ten
+devices with a passkey, as WebAuthn describes it.
 
 | Request | What it does |
 |---|---|
-| `GET /api/me/second-factor` | reads the apps, how many recovery codes are left, and whether the server can keep a second factor |
+| `GET /api/me/second-factor` | reads the devices, the apps, how many recovery codes are left, and whether the server can keep a second factor |
 | `POST /api/me/second-factor/apps/begin` | makes a secret for an app and a picture of it. It needs `proof`. |
 | `POST /api/me/second-factor/apps` | stores the app under a `name` with its first `code`, within 15 minutes and in the same session |
 | `DELETE /api/me/second-factor/apps/{id}` | removes an app. It needs `proof`. |
+| `POST /api/me/second-factor/devices/begin` | returns what the browser asks a device to make a passkey. It needs `proof`. |
+| `POST /api/me/second-factor/devices` | stores the device under a `name` with the `passkey` it made, within five minutes and in the same session |
+| `DELETE /api/me/second-factor/devices/{id}` | removes a device. It needs `proof`. |
+| `POST /api/me/second-factor/passkey` | returns what the browser asks a device whose answer goes into a `proof` |
 | `POST /api/me/second-factor/recovery-codes` | makes new recovery codes. It needs `proof`. |
 
 - The key for credentials seals the secret of an app. Without `OFFICINA_SERVER_CREDENTIALS_KEY_FILE`
-  nobody can add an app. When the key is lost, a user with an app cannot sign in before
-  the command took the second factor away.
-- With the first app come ten recovery codes. Each stands in for the second factor once.
+  nobody can add an app or a device. When the key is lost, the codes no longer work and
+  the passkeys do. A user without a passkey cannot sign in then before the command took
+  the second factor away.
+- A passkey belongs to the name of the server in the address of the page. `ways` names it
+  only there. Browsers make one under a name with HTTPS and under `localhost`, and none
+  under an address in numbers such as `127.0.0.1`. The status is 409 there.
+- `passkey` holds what `toJSON()` of the browser gives for the answer of the device. The
+  device has to check its user. An answer counts once and within five minutes, and only
+  the newest question of a session has one. A counter that did not grow is refused.
+- With the first app or device come ten recovery codes. Each stands in for the second factor once.
   The database holds a hash of each that nobody can check without the key. They go with
-  the last app.
+  the last one.
 - A code counts once, and so do the one before and the one after the current one.
-- A `proof` of a user with a second factor holds the password and `code` or
-  `recovery_code`. A wrong password uses neither of them up.
+- A `proof` of a user with a second factor holds the password and `code`,
+  `recovery_code` or `passkey`. A wrong password uses none of them up.
 - Five wrong codes let the user wait for a minute, and each further five twice as long, up
-  to a day. A recovery code works meanwhile. A new password of the user ends the wait.
-- Adding or removing an app ends the other sessions of the user.
+  to a day. A passkey and a recovery code work meanwhile. A new password of the user ends
+  the wait.
+- Adding or removing an app or a device ends the other sessions of the user.
 - The answers that show a secret, a picture or recovery codes show them once.
 
 ### Managing the users

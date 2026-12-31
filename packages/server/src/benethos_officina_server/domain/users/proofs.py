@@ -6,6 +6,7 @@ So somebody who took over an open session cannot make a lasting way in from it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.brakes import Brakes
@@ -32,6 +33,8 @@ class Given:
     address: str
     password: str | None = field(default=None, repr=False)
     second: Second | None = None
+    # The session that the request came with. A passkey answers to it.
+    session_id: UUID | None = None
 
 
 class Proofs:
@@ -75,7 +78,9 @@ class Proofs:
         raise ProofRefusedError(with_a_factor=needs_a_factor)
 
     async def _takes_factor(self, user: User, given: Given) -> bool:
-        return await self._factors.takes(user.id, given.second, given.address)
+        return await self._factors.takes(
+            user.id, given.second, given.address, given.session_id
+        )
 
     async def still_holds(self, data: Transaction, user: User, stored: str) -> None:
         """Hold back other writers of a user whose proof was right a moment ago.

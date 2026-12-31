@@ -11,6 +11,7 @@ import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from uuid import UUID, uuid4
 
 from benethos_officina_server.shared.users import User
 
@@ -32,6 +33,8 @@ class Waiting:
     # The hash of that password. Another one by now ends the sign-in.
     stored: str = field(repr=False)
     until: float
+    # What a passkey answers to.
+    id: UUID = field(default_factory=uuid4)
     tries: int = 0
 
 

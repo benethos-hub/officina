@@ -12,6 +12,7 @@ from benethos_officina_common.users import Proof, SecondFactor
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.factors import Second
 from benethos_officina_server.domain.users.names import NameRefusedError
+from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.rights import Act, NotAllowedError, may
 from benethos_officina_server.domain.users.signed_in import SignedIn
@@ -24,6 +25,7 @@ TOO_MANY: dict[int | str, dict[str, Any]] = {
 WITH_A_PROOF: dict[int | str, dict[str, Any]] = (
     NOBODY | TOO_MANY | {403: {"description": "The proof does not hold"}}
 )
+NO_PASSKEY = "You have no passkey for this address."
 _NOT_ALLOWED = "Only an administrator does this."
 
 
@@ -62,10 +64,16 @@ def given_with(request: Request, proof: Proof | None) -> Given:
     if proof is None:
         return Given(address_of(request))
     password = proof.password.get_secret_value()
-    return Given(address_of(request), password, second_in(proof))
+    asks: SignedIn | None = request.state.signed_in
+    return Given(
+        address_of(request),
+        password,
+        second_in(request, proof),
+        None if asks is None else asks.session_id,
+    )
 
 
-def second_in(sent: SecondFactor) -> Second:
+def second_in(request: Request, sent: SecondFactor) -> Second:
     """Return the second factor that a request holds, if any."""
     code, recovery_code = sent.code, sent.recovery_code
     return Second(
@@ -73,7 +81,18 @@ def second_in(sent: SecondFactor) -> Second:
         recovery_code=(
             None if recovery_code is None else recovery_code.get_secret_value()
         ),
+        passkey=None if sent.passkey is None else answer_of(request, sent.passkey),
     )
+
+
+def answer_of(request: Request, passkey: dict[str, Any]) -> Answer:
+    """Return what a device answered, with the page that sent it."""
+    return Answer(place_of(request), request.headers.get("origin", ""), passkey)
+
+
+def place_of(request: Request) -> str:
+    """Return the name of this server in the address of the page."""
+    return request.url.hostname or ""
 
 
 @contextmanager

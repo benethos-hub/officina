@@ -50,6 +50,8 @@ The class `Client` has one method for each request of the API:
 | `show_second_factor` | takes the second step of a sign-in |
 | `second_factor` | reads what the own user has as a second factor |
 | `begin_app`, `add_app`, `remove_app` | add an app that shows codes, and remove one |
+| `begin_device`, `add_device`, `remove_device` | add a device with a passkey, and remove one |
+| `ask_device_for_sign_in`, `ask_device_for_proof` | read what a device has to sign for the second step, or for a `Proof` |
 | `make_recovery_codes` | makes recovery codes in place of the old ones |
 | `own_user`, `write_own_text` | read the own user, and change the text for the own agents |
 | `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
@@ -62,8 +64,8 @@ The class `Client` has one method for each request of the API:
 | `sign_ins` | reads the record of what happened to the users |
 
 Those about other users need the session of an administrator. What outlasts a session takes
-a `Proof` with the password, and with a `code` or a `recovery_code` for a user who has a
-second factor.
+a `Proof` with the password, and with a `code`, a `recovery_code` or a `passkey` for a user who
+has a second factor.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
 session then.

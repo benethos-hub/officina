@@ -1,4 +1,4 @@
-"""Check the second factor of a user: a code of an app, or a recovery code."""
+"""Check the second factor of a user: a passkey, a code of an app or a recovery code."""
 
 from __future__ import annotations
 
@@ -15,7 +15,16 @@ from benethos_officina_server.domain.users.codes import (
     read_recovery_code,
     step_of,
 )
+from benethos_officina_server.domain.users.passkeys import (
+    Answer,
+    Options,
+    PasskeyRefusedError,
+    ask_to_sign,
+    read_signed,
+)
+from benethos_officina_server.domain.users.questions import Questions
 from benethos_officina_server.domain.users.record import note
+from benethos_officina_server.shared.users import Device
 
 
 @dataclass(frozen=True)
@@ -24,39 +33,70 @@ class Second:
 
     code: str | None = field(default=None, repr=False)
     recovery_code: str | None = field(default=None, repr=False)
+    passkey: Answer | None = None
+
+
+class NoPasskeyError(Exception):
+    """The user has no passkey for this place."""
 
 
 class Factors:
-    """The second factors of all users. Without a seal none of them can be checked."""
+    """The second factors of all users. Without a seal only a passkey can be checked."""
 
     def __init__(self, database: Database, seal: Seal | None) -> None:
         self._database = database
         self._seal = seal
         self._brake = CodeBrake()
+        self._asked = Questions()
 
     async def has(self, data: Transaction, user_id: UUID) -> bool:
         """Say whether a user has a second factor, also when it cannot be checked."""
-        return bool(await data.factors.apps_of(user_id))
+        return bool(
+            await data.factors.apps_of(user_id)
+            or await data.factors.devices_of(user_id)
+        )
 
-    async def ways(self, user_id: UUID) -> tuple[Way, ...]:
-        """Return how a user can show the second factor."""
-        if self._seal is None:
-            return ()
+    async def ways(self, user_id: UUID, place: str) -> tuple[Way, ...]:
+        """Return how a user can show the second factor at a place."""
         found = []
         async with self._database.transaction() as data:
+            if _at(place, await data.factors.devices_of(user_id)):
+                found.append(Way.PASSKEY)
+            if self._seal is None:
+                return tuple(found)
             if await data.factors.apps_of(user_id):
                 found.append(Way.CODE)
             if await data.factors.codes_left(user_id):
                 found.append(Way.RECOVERY_CODE)
         return tuple(found)
 
-    async def takes(self, user_id: UUID, second: Second | None, address: str) -> bool:
+    async def ask_device(self, user_id: UUID, place: str, asks: UUID) -> Options:
+        """Return what a browser asks a device of the user, or ``NoPasskeyError``.
+
+        ``asks`` is the session or the sign-in that the answer has to come with.
+        """
+        async with self._database.transaction() as data:
+            devices = _at(place, await data.factors.devices_of(user_id))
+        if not devices:
+            raise NoPasskeyError
+        asked = ask_to_sign(place, devices)
+        self._asked.keep(asks, asked)
+        return asked.options
+
+    async def takes(
+        self, user_id: UUID, second: Second | None, address: str, asks: UUID | None
+    ) -> bool:
         """Say whether a second factor is right, and use it up.
 
-        Raise ``TooManyTriesError`` while codes of an app have to wait. A recovery code
-        does not wait, since nobody can guess one.
+        ``asks`` is the session or the sign-in that it comes with. Raise
+        ``TooManyTriesError`` while codes of an app have to wait. A passkey and a
+        recovery code do not wait, since nobody can guess one.
         """
-        if self._seal is None or second is None:
+        if second is None:
+            return False
+        if second.passkey is not None:
+            return await self._takes_passkey(user_id, second.passkey, asks)
+        if self._seal is None:
             return False
         if second.recovery_code is not None:
             return await self._takes_recovery_code(
@@ -67,6 +107,21 @@ class Factors:
         with self._brake.trying(user_id) as this_try:
             this_try.right = await self._takes_code(self._seal, user_id, second.code)
         return this_try.right
+
+    async def _takes_passkey(
+        self, user_id: UUID, answer: Answer, asks: UUID | None
+    ) -> bool:
+        asked = None if asks is None else self._asked.take(asks)
+        if asked is None:
+            return False
+        async with self._database.transaction() as data:
+            devices = _at(answer.place, await data.factors.devices_of(user_id))
+            try:
+                device, counter = read_signed(asked, devices, answer)
+            except PasskeyRefusedError:
+                return False
+            # A counter that did not grow shows a copy of the key.
+            return await data.factors.use_device(device.id, counter, datetime.now(UTC))
 
     async def _takes_code(self, seal: Seal, user_id: UUID, code: str) -> bool:
         now = datetime.now(UTC)
@@ -97,6 +152,10 @@ class Factors:
     def forget_wrong_codes(self, user_id: UUID) -> None:
         """Take codes of a user again. Whoever guessed them knew the old password."""
         self._brake.forget(user_id)
+
+
+def _at(place: str, devices: list[Device]) -> list[Device]:
+    return [one for one in devices if one.place == place]
 
 
 def purpose_of(app_id: UUID) -> str:

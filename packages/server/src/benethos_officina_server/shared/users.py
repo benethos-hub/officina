@@ -86,3 +86,19 @@ class CodeApp:
     last_step: int
     added_at: datetime
     used_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Device:
+    """A device of a user with a passkey. The server has its public key alone."""
+
+    id: UUID
+    name: str
+    # The name of the server in the address. The passkey works there alone.
+    place: str
+    credential_id: bytes
+    credential: bytes = field(repr=False)
+    # How often it signed, as it says itself. Some devices always say 0.
+    counter: int
+    added_at: datetime
+    used_at: datetime | None

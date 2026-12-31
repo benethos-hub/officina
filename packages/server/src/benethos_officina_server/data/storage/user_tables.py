@@ -90,6 +90,25 @@ apps = Table(
     Index("apps_user_id", "user_id"),
 )
 
+# The devices of the users that hold a passkey.
+devices = Table(
+    "devices",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column(
+        "user_id", Uuid, ForeignKey("users.id", name="devices_user"), nullable=False
+    ),
+    Column("name", Text, nullable=False),
+    Column("place", Text, nullable=False),
+    Column("credential_id", LargeBinary, nullable=False, unique=True),
+    # The public key, in the form of WebAuthn.
+    Column("credential", LargeBinary, nullable=False),
+    Column("counter", BigInteger, nullable=False),
+    Column("added_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    Index("devices_user_id", "user_id"),
+)
+
 # Each stands once in place of a second factor. One that was used is removed.
 recovery_codes = Table(
     "recovery_codes",
