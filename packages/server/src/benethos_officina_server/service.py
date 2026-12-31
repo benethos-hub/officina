@@ -128,14 +128,13 @@ async def _serve(
         settings.nats_password.get_secret_value(),
     ) as client:
         stream = await create_stream(
-            client,
-            prefix,
-            max_age=settings.stream_max_age_hours * 3600,
-            max_bytes=settings.stream_max_bytes,
+            client, prefix, max_bytes=settings.stream_max_bytes
         )
         queue = TaskQueue(client, prefix)
-        await queue.open(settings.task_confirm_within)
+        is_new = await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
+        if is_new:
+            await tasks.turns_are_lost()
         runs = Runs(database, live, tasks, catalog)
         summaries = SummarySizes(
             run=settings.summary_of_run,
@@ -171,7 +170,7 @@ async def _serve(
         waiting_files = WaitingFiles(database)
         events = Events(database, live, tasks, catalog, summaries)
         workers = Workers()
-        intake = Intake(client, prefix, events.take)
+        intake = Intake(client, prefix, events.take, events.give_up)
         app = create_app(
             reader,
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),

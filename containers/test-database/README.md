@@ -3,6 +3,11 @@
 A server of PostgreSQL that the tests use. It holds nothing that is worth
 keeping. It listens on port 45432 of the loopback address.
 
+The server does not wait until its data is on the disk, which makes the
+tests much faster. A crash of the machine can then damage the database,
+which is fine here because it holds nothing to keep, and wrong for any
+database that does.
+
 Docker with Compose and `openssl` are required. Set it up from the root of
 the repository:
 

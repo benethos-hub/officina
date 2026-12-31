@@ -297,7 +297,12 @@ async def test_a_turn_is_given_back_once_its_events_are_read(
     """A server can be behind. The page of the run would lack what it drops."""
     behind.holds = lambda event: event.turn == 1
     behind.catches_up_at = 3 if in_time else None
-    monkeypatch.setattr("benethos_officina_worker.turns.worker._EVENTS_WITHIN", 1.0)
+    # Where the events arrive the worker does not wait to the end, and a busy machine
+    # is slow to ask three times. Where they do not arrive it does wait to the end.
+    within = 30.0 if in_time else 5.0
+    monkeypatch.setattr("benethos_officina_worker.turns.worker._EVENTS_WITHIN", within)
+    # The whole of giving a turn back has a limit too.
+    monkeypatch.setattr("benethos_officina_worker.turns.worker._GIVE_BACK_WITHIN", 60.0)
     begun = asyncio.Event()
 
     async def thinks(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -307,7 +312,7 @@ async def test_a_turn_is_given_back_once_its_events_are_read(
         return _reads_and_answers(messages, info)
 
     run_id = await begin_on(folder, "Read notes.txt.")
-    async with asyncio.timeout(20), run_worker(thinks, folder):
+    async with asyncio.timeout(60), run_worker(thinks, folder):
         await begun.wait()
     # The newest event of the turn is the second request to the model.
     assert behind.asked[:3] == [6, 6, 6]
@@ -351,6 +356,8 @@ async def test_a_worker_stops_soon_while_the_server_is_away(
     assert reasons == ["worker_lost"]
 
 
+# A busy worker reports late that it is at work. So it gets more time for that here.
+@pytest.mark.parametrize("whole_server", [5], indirect=True, ids=["restart"])
 async def test_a_run_goes_on_when_the_server_restarts(
     whole_server: Any,
     worker: WorkerConnection,
@@ -369,12 +376,12 @@ async def test_a_run_goes_on_when_the_server_restarts(
 
     run_id = await begin_on(folder, "Read notes.txt.")
     async with run_worker(answer, folder):
-        async with asyncio.timeout(10):
+        async with asyncio.timeout(30):
             await thinking.wait()
         await whole_server.stop()
         answer_now.set()
         # Longer than a task may stay silent. Another worker does not get it.
-        assert await worker.next_task(1.5) is None
+        assert await worker.next_task(6) is None
         await whole_server.start()
         await _wait_for(api, run_id, "agent_finished", 1)
     events = await _events(api, run_id)

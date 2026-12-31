@@ -9,14 +9,22 @@ from uuid import UUID
 
 import psycopg
 import pytest
+from sqlalchemy.exc import OperationalError
 
-from benethos_officina_common.messaging.turns import CloseCopy, CopyClosed, Task
-from benethos_officina_server.data.storage.database import Database
+from benethos_officina_common.messaging.turns import (
+    CloseCopy,
+    CopyClosed,
+    Source,
+    Task,
+)
+from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.copies import source_for
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
+from benethos_officina_server.shared.records import StoredTask
 
 
 class Queue:
@@ -104,6 +112,69 @@ async def test_a_task_that_was_not_published_is_published_later(
     assert "private" not in caplog.text
 
 
+async def test_a_task_that_cannot_be_described_holds_up_no_other(
+    database: Database,
+    live: Live,
+    catalog: Catalog,
+    signed_in: Any,
+    tables: str,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    queue = Queue()
+    tasks = Tasks(database, queue)
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
+    bad, *good = [await begin(f"task {number}") for number in range(4)]
+    with monkeypatch.context() as patch:
+
+        async def fail_for_one(data: Transaction, stored: StoredTask) -> Source | None:
+            if stored.run_id == bad:
+                raise ValueError("private words")
+            return await source_for(data, stored)
+
+        patch.setattr("benethos_officina_server.domain.tasks.source_for", fail_for_one)
+        # The bad one alone fills a page.
+        patch.setattr("benethos_officina_server.domain.tasks._PAGE", 1)
+        async with asyncio.timeout(10):
+            await tasks.publish()
+    assert [task.run_id for task in queue.kept] == good
+    with psycopg.connect(tables) as connection:
+        waiting = connection.execute("SELECT id FROM tasks WHERE published_at IS NULL")
+        ((task_id,),) = waiting.fetchall()
+    (record,) = caplog.records
+    assert str(task_id) in record.getMessage()
+    assert "ValueError" in record.getMessage()
+    assert "private" not in caplog.text
+    await tasks.publish()
+    assert [task.run_id for task in queue.kept] == [*good, bad]
+
+
+async def test_a_database_that_is_away_ends_the_round(
+    database: Database,
+    live: Live,
+    catalog: Catalog,
+    signed_in: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    queue = Queue()
+    tasks = Tasks(database, queue)
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
+    for number in range(2):
+        await begin(f"task {number}")
+    asked = []
+
+    async def ask_nothing(data: Transaction, stored: StoredTask) -> Source | None:
+        asked.append(stored.id)
+        away = Database("postgresql://127.0.0.1:1/x")
+        await away.revision()
+        return None
+
+    monkeypatch.setattr("benethos_officina_server.domain.tasks.source_for", ask_nothing)
+    with pytest.raises(OperationalError):
+        await tasks.publish()
+    assert len(asked) == 1
+
+
 @pytest.mark.parametrize("family", ["engineer"], indirect=True)
 async def test_a_task_to_close_a_copy_comes_again_when_it_counts_as_lost(
     family: Any,
@@ -137,6 +208,25 @@ async def test_a_task_to_close_a_copy_comes_again_when_it_counts_as_lost(
     closed = CopyClosed(task=to_close[0].id, owner=child, branch=None, kept=None)
     await closing.closed(closed)
     assert await look_after(11) == 2
+
+
+async def test_a_queue_that_lost_everything_gets_the_turns_again(
+    database: Database, live: Live, catalog: Catalog, signed_in: Any, tables: str
+) -> None:
+    queue = Queue()
+    tasks = Tasks(database, queue)
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
+    ended, waits = [await begin(f"task {number}") for number in range(2)]
+    await tasks.publish()
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            "UPDATE tasks SET ended = true WHERE agent_id IN"
+            " (SELECT id FROM agents WHERE run_id = %s)",
+            [ended],
+        )
+    await tasks.turns_are_lost()
+    await tasks.publish()
+    assert [task.run_id for task in queue.kept] == [ended, waits, waits]
 
 
 @pytest.mark.parametrize("family", ["engineer"], indirect=True)

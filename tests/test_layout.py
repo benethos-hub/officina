@@ -9,6 +9,8 @@ below fail until they agree.
 from __future__ import annotations
 
 import ast
+import re
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -41,6 +43,13 @@ OTHER_PACKAGES = {"frontend"}
 STATE = "Development Status :: 2 - Pre-Alpha"
 
 MAX_LINES = 500
+
+# Libraries that are imported under another name than their own.
+IMPORTED_AS = {"nats": "nats-py", "yaml": "pyyaml"}
+# Imports that a package does not have to declare. FastAPI is built on Starlette.
+NOT_DECLARED = {"server": {"starlette"}}
+# This program of the worker runs in the sandbox, with the libraries of its image.
+IN_SANDBOX = "reading/program/"
 
 
 def _toml(path: Path) -> dict[str, Any]:
@@ -115,7 +124,7 @@ def _imported(source: str) -> set[str]:
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             names |= {alias.name for alias in node.names}
-        elif isinstance(node, ast.ImportFrom):
+        elif isinstance(node, ast.ImportFrom) and not node.level:
             names.add(node.module or "")
     return {name.split(".")[0] for name in names}
 
@@ -152,6 +161,20 @@ def test_a_package_depends_on_the_packages_that_it_may_import(folder: str) -> No
 
 def _imports_nats(module: Path) -> bool:
     return "nats" in _imported(module.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(("folder", "name"), sorted(PYTHON_PACKAGES.items()))
+def test_a_python_package_declares_what_it_imports(folder: str, name: str) -> None:
+    source = PACKAGES / folder / "src" / name
+    imported: set[str] = set()
+    for module in source.rglob("*.py"):
+        if not module.relative_to(source).as_posix().startswith(IN_SANDBOX):
+            imported |= _imported(module.read_text(encoding="utf-8"))
+    imported -= {name, *sys.stdlib_module_names}
+    used = {IMPORTED_AS.get(one, one.replace("_", "-")) for one in imported}
+    needs = _toml(PACKAGES / folder / "pyproject.toml")["project"]["dependencies"]
+    declared = {re.split(r"[^\w.-]", need)[0].lower() for need in needs}
+    assert used - declared - NOT_DECLARED.get(folder, set()) == set()
 
 
 def test_one_folder_of_the_worker_speaks_nats_and_none_of_the_client() -> None:
