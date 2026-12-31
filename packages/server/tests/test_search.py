@@ -84,7 +84,7 @@ async def test_what_the_search_does_not_find(
     # The console, the instructions, the task, no text and the signs of a pattern.
     for text in ("console", "English", "gate", "  ", "%", "_"):
         found = await _found(api, text)
-        assert found == {"projects": nothing, "threads": nothing}
+        assert found == {"projects": nothing, "threads": nothing, "chats": nothing}
     assert (await api.get("/api/search")).status_code == 422
     for wrong in ({"text": "a", "most": "51"}, {"text": "a" * 201}):
         assert (await api.get("/api/search", params=wrong)).status_code == 422

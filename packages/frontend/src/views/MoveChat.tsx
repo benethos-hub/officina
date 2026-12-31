@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import type { Chat, MoveOfChat } from "../api/ahead";
-import type { Project } from "../api/types";
+import type { Chat } from "../api/ahead";
+import type { MoveOfChat, Project } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Picks } from "../blocks/Filters";

@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     # the summary of the conversation. It has a limit of its own.
     summaries_of_runs: Annotated[int, Field(ge=200, le=20_000)] = 6_000
     summary_of_conversation: Annotated[int, Field(ge=200, le=10_000)] = 4_000
+    # The same for a chat. Past so many characters its oldest texts are folded into a
+    # summary, which has at most so many. More of them would not fit into one message.
+    texts_of_chat: Annotated[int, Field(ge=1_000, le=60_000)] = 60_000
+    summary_of_chat: Annotated[int, Field(ge=200, le=10_000)] = 4_000
     # The most points that an agent marks in one turn, and the kinds that it can take,
     # with a comma between two.
     points_per_turn: Annotated[int, Field(ge=1, le=1_000)] = 20

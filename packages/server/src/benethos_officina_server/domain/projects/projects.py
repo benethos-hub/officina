@@ -129,22 +129,11 @@ class Projects:
         ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
         names an unknown type for its coordinator, and ``RemoteRefusedError``.
         """
-        project_id = uuid4()
-        if makes_repository:
-            # No other project ever has this name.
-            repository = f"{name}_{project_id}"
-        new = NewProject(
-            id=project_id,
-            name=name,
-            repository=repository,
-            makes_repository=makes_repository,
-            **fields,
-        )
         async with self._database.transaction() as data:
-            if not await data.projects.add(new):
-                raise NameTakenError(name)
-            await data.threads.add(new_console(new.id))
-            project = self._usable(await data.projects.one(new.id), new.id)
+            project_id = await add_project(
+                data, name, repository, makes_repository=makes_repository, **fields
+            )
+            project = self._usable(await data.projects.one(project_id), project_id)
         self._live.put(Change("project", project_id=project.id))
         return project
 
@@ -250,6 +239,35 @@ class Projects:
                 "The address of a remote begins with https://. The server names no"
                 " other host that is reached without it."
             )
+
+
+async def add_project(
+    data: Transaction,
+    name: str,
+    repository: str | None = None,
+    *,
+    makes_repository: bool = False,
+    **fields: Unpack[NewProjectFields],
+) -> UUID:
+    """Store a project with its console and return its id. Nobody looks at the fields.
+
+    Raise ``NameTakenError`` when its name is not free.
+    """
+    project_id = uuid4()
+    if makes_repository:
+        # No other project ever has this name.
+        repository = f"{name}_{project_id}"
+    new = NewProject(
+        id=project_id,
+        name=name,
+        repository=repository,
+        makes_repository=makes_repository,
+        **fields,
+    )
+    if not await data.projects.add(new):
+        raise NameTakenError(name)
+    await data.threads.add(new_console(project_id))
+    return project_id
 
 
 async def _open_in(data: Transaction, project_id: UUID) -> str | None:

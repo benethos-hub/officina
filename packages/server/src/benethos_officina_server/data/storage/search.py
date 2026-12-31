@@ -1,4 +1,4 @@
-"""Search the names and descriptions of projects and the titles of threads."""
+"""Search the projects by name and description, the threads and chats by title."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.states import ThreadKind, ThreadState
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables import projects, threads
+from benethos_officina_server.shared.chats import ChatHit
 from benethos_officina_server.shared.records import Project, ThreadHit
 
 # What belongs to a project in the archive comes last.
@@ -53,3 +54,14 @@ class SearchTable:
             ThreadHit(**{**row._mapping, "state": ThreadState(row.state)})
             for row in rows
         ]
+
+    async def chats(self, text: str, most: int) -> list[ChatHit]:
+        """Return at most so many chats, the one opened last first."""
+        rows = await self._connection.execute(
+            select(threads.c.id, threads.c.title)
+            .where(threads.c.kind == ThreadKind.CHAT)
+            .where(threads.c.title.icontains(text, autoescape=True))
+            .order_by(threads.c.opened_at.desc(), threads.c.id)
+            .limit(most)
+        )
+        return [ChatHit(**row._mapping) for row in rows]

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
 from benethos_officina_common.stored_events import Event
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.stories import PointStories
@@ -39,6 +40,7 @@ from benethos_officina_server.web.answers import (
     run_sent,
     waiting_sent,
 )
+from benethos_officina_server.web.chats import add_chat_routes
 from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.credentials import add_credential_routes
 from benethos_officina_server.web.download import add_download_routes
@@ -73,6 +75,7 @@ def create_app(
     files: Files,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
+    chats: Chats,
     results: Results,
     lists: Lists,
     runs: Runs,
@@ -175,6 +178,7 @@ def create_app(
     add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
+    add_chat_routes(app, reader, chats)
     add_list_routes(app, lists)
     add_note_routes(app, points, memory)
     add_point_routes(app, points, threads, projects)
@@ -197,6 +201,7 @@ def describe() -> dict[str, Any]:
         cast(Files, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
+        cast(Chats, None),
         cast(Results, None),
         cast(Lists, None),
         cast(Runs, None),

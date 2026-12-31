@@ -22,6 +22,12 @@ REACHED = """
 POST /api/agents/{agent_id}/answer
 POST /api/agents/{agent_id}/messages
 POST /api/agents/{agent_id}/verdict
+GET /api/chats
+POST /api/chats
+GET /api/chats/{chat_id}
+PATCH /api/chats/{chat_id}
+POST /api/chats/{chat_id}/move
+POST /api/chats/{chat_id}/runs
 GET /api/config
 GET /api/me
 GET /api/openapi.json

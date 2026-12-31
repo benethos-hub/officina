@@ -36,7 +36,7 @@ def folder(tmp_path: Path) -> Path:
     types.mkdir()
     (types / "reader.md").write_text(READER, encoding="utf-8")
     (tmp_path / "workflows").mkdir()
-    for name in ("dispatcher", "coordinator"):
+    for name in ("dispatcher", "coordinator", "chat-partner"):
         _write(tmp_path, f"{name}.md", f"name: {name}", "description: x", "model: x")
     return tmp_path
 
@@ -145,6 +145,9 @@ def test_a_folder_without_the_first_type_is_refused(tmp_path: Path) -> None:
         read_catalog(tmp_path)
     _write(tmp_path, "one.md", "name: dispatcher", "description: x", "model: x")
     with pytest.raises(DescriptionError, match="no agent type coordinator"):
+        read_catalog(tmp_path)
+    _write(tmp_path, "two.md", "name: coordinator", "description: x", "model: x")
+    with pytest.raises(DescriptionError, match="no agent type chat-partner"):
         read_catalog(tmp_path)
 
 
@@ -407,12 +410,14 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "product-owner": "all",
         "memory-keeper": "all",
         "adviser": "none",
+        "chat-partner": "none",
     }
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
     # A part-reviewer leaves its findings in files for the agent above it.
-    assert marks == reach.keys() - {"adviser", "part-reviewer"}
+    # A chat belongs to no project, and so it has no memory.
+    assert marks == reach.keys() - {"adviser", "chat-partner", "part-reviewer"}
     # Whoever spawns one that marks points reads these and decides on them.
     for kind in types.values():
         assert kind is not None

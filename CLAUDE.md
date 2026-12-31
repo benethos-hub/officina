@@ -209,9 +209,9 @@ of the user interface and the command line.
   `intake` at the top, `domain` in the middle, `data` at the bottom.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
-  folders `storage` and `messaging`, `domain` the folders `console`,
-  `memory`, `points`, `projects`, `runs`, `tree`, `turns` and
-  `users`. The
+  folders `storage` and `messaging`, `domain` the folders `chats`,
+  `console`, `memory`, `points`, `projects`, `runs`, `tree`, `turns`
+  and `users`. The
   folder `shared` is no layer. Every layer may import it, and it
   imports none.
 - The worker package has the folders `tools`, `turns`, `connection`,

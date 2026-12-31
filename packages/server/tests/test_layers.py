@@ -31,13 +31,14 @@ CALLS = {
 # The modules beside the folders import none of them.
 FOLDERS: dict[str, dict[str, set[str]]] = {
     "domain": {
+        "chats": {"projects", "runs"},
         "console": {"memory", "projects", "runs", "tree"},
         "memory": {"points", "runs", "tree"},
         "points": set(),
         "projects": {"points", "runs"},
         "runs": {"points"},
         "tree": {"runs"},
-        "turns": {"console", "memory", "projects", "runs", "tree"},
+        "turns": {"chats", "console", "memory", "projects", "runs", "tree"},
         "users": set(),
     },
     "data": {"storage": set(), "messaging": set()},

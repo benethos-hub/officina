@@ -1,6 +1,6 @@
 // The small search over projects and threads.
 
-import type { FoundWithChats } from "../api/ahead";
+import type { Found } from "../api/types";
 import { useLoaded } from "./loaded";
 
 /**
@@ -10,7 +10,7 @@ import { useLoaded } from "./loaded";
  * projects and at the titles of threads and of chats. While another text loads, what was
  * found before stays.
  */
-export function useFound(text: string): FoundWithChats | null {
+export function useFound(text: string): Found | null {
   const asked = new URLSearchParams({ text });
-  return useLoaded<FoundWithChats>(`/api/search?${asked.toString()}`, () => false).data;
+  return useLoaded<Found>(`/api/search?${asked.toString()}`, () => false).data;
 }

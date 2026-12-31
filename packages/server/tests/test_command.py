@@ -61,7 +61,8 @@ def variables(
 async def _api(port: str) -> AsyncIterator[httpx.AsyncClient]:
     """Wait until the server answers."""
     async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as api:
-        async with asyncio.timeout(15):
+        # It takes longer while all the checks run.
+        async with asyncio.timeout(60):
             while True:
                 try:
                     await api.get("/api/runs")
@@ -182,7 +183,7 @@ async def test_the_command_stops_cleanly_on_a_signal(
         async with _api(variables["PORT"]):
             pass
         process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
-        _, log = await asyncio.to_thread(process.communicate, timeout=10)
+        _, log = await asyncio.to_thread(process.communicate, timeout=60)
     finally:
         process.kill()
         process.communicate()

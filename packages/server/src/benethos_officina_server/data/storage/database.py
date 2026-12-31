@@ -17,6 +17,7 @@ from benethos_officina_server.data.storage.agents import (
 )
 from benethos_officina_server.data.storage.archives import ArchiveTable
 from benethos_officina_server.data.storage.calls import CallTable
+from benethos_officina_server.data.storage.chats import ChatTable
 from benethos_officina_server.data.storage.console import (
     AnsweredTable,
     NoticeTable,
@@ -51,6 +52,7 @@ class Transaction:
         self.credentials = CredentialTable(connection)
         self.files = FileTable(connection)
         self.threads = ThreadTable(connection)
+        self.chats = ChatTable(connection)
         self.thread_lists = ThreadListTable(connection)
         self.search = SearchTable(connection)
         self.runs = RunTable(connection)

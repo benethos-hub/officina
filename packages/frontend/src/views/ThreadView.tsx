@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ThreadFromChat } from "../api/ahead";
 import type { RunOfThread, Thread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
@@ -76,7 +75,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   const [task, setTask] = useState("");
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
-  const fromChat = (thread as ThreadFromChat).from_chat;
+  const fromChat = thread.from_chat;
   const steps = [
     { label: "Overview", address: OVERVIEW },
     { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },

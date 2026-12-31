@@ -591,6 +591,17 @@ at its end.
   A message that comes later is not taken. An event of the agent says so.
 - Several messages keep their order. A worker that is lost loses none of them.
 
+## The talk of a chat
+
+An agent of a chat gets what was said before with its briefing. The worker puts these texts
+in front of the messages of the agent, as what the person wrote and what the model answered.
+The summary of older
+texts comes first, when there is one, in a text that says what it is. They are no steps of
+this agent, so nothing of them is stored again. A text that got no
+answer is followed by a note that says so. The prompt is the text of the person and nothing
+else. The request of a later run then begins with the same messages, and the cache of a
+provider can hold.
+
 ## The code
 
 The modules lie in nine folders.
@@ -667,6 +678,7 @@ The modules lie in nine folders.
 | `turns/presence` | says to the server that the worker is there and what it can do |
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
+| `turns/talk` | gives an agent the talk of its chat as messages |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |

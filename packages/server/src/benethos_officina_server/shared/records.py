@@ -149,6 +149,15 @@ class NewThread:
 
 
 @dataclass(frozen=True, kw_only=True)
+class FromChat:
+    """Where a thread stopped being a chat."""
+
+    # The place of the last run that belonged to the chat.
+    after_run: int
+    moved_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
 class Thread(NewThread):
     state: ThreadState
     # The run behind which the others wait until somebody lets the line go on, and
@@ -163,6 +172,8 @@ class Thread(NewThread):
     # goes on.
     result: StoredResult | None
     opened_at: datetime
+    # Missing for a thread that was opened in its project.
+    from_chat: FromChat | None = None
 
     @property
     def held(self) -> bool:
