@@ -55,7 +55,7 @@ const MORE = "More fit. A longer text narrows them.";
 function FoundFor({ text, pick }: { text: string; pick: () => void }) {
   const found = useFound(text);
   if (found === null) return null;
-  const { projects, threads, chats = { hits: [], more: false } } = found;
+  const { projects, threads, chats } = found;
   const all = projects.hits.length + threads.hits.length + chats.hits.length;
   return (
     <Hits>
