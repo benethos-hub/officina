@@ -107,6 +107,11 @@ class _SystemHead(BaseModel):
     description: str
 
 
+# The tools that a coordinator alone has. Every agent that leads a later run of a thread
+# gets `read_run`. A coordinator that folds has `write_note` and none of the others.
+_OF_A_COORDINATOR = CONSOLE_TOOLS - {"read_run"} | {"write_note"}
+
+
 class MemoryTexts(BaseModel):
     """What an agent is told about the memory. Each part goes to the types that it fits.
 
@@ -124,7 +129,7 @@ class MemoryTexts(BaseModel):
         """Return the text for a type, or ``None`` for one without a memory."""
         fitting = [("search_memory", self.reads)]
         # A coordinator marks and decides for the whole project. Its own file says how.
-        if not CONSOLE_TOOLS & set(kind.tools):
+        if not _OF_A_COORDINATOR & set(kind.tools):
             fitting += [("mark_point", self.marks), ("take_in_point", self.spawns)]
         parts = [
             text.strip()

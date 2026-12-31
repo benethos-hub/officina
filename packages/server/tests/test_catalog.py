@@ -8,12 +8,14 @@ import pytest
 
 from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
+    FOLDING_TOOLS,
     MEMORY_TOOLS,
     AgentType,
 )
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_server.domain.catalog import DescriptionError, read_catalog
+from benethos_officina_server.domain.runs.first_agents import reads_earlier_runs
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 READER = """\
@@ -510,3 +512,22 @@ def test_the_example_tells_each_type_only_of_tools_that_it_has() -> None:
         assert bool(text) == bool(MEMORY_TOOLS & set(kind.tools))
         named = {tool for tool in MEMORY_TOOLS if f"`{tool}`" in text}
         assert named <= set(kind.tools)
+
+
+def test_a_later_run_of_a_thread_is_told_the_same_of_the_memory() -> None:
+    catalog = read_catalog(SHIPPED)
+    for file in (SHIPPED / "agent-types").glob("*.md"):
+        kind = catalog.type(file.stem)
+        assert kind is not None
+        assert catalog.memory_text(reads_earlier_runs(kind)) == catalog.memory_text(
+            kind
+        )
+
+
+def test_a_coordinator_that_folds_is_told_no_rules_of_other_agents() -> None:
+    catalog = read_catalog(SHIPPED)
+    coordinator = catalog.type("coordinator")
+    assert coordinator is not None
+    tools = tuple(one for one in coordinator.tools if one in FOLDING_TOOLS)
+    folds = coordinator.model_copy(update={"tools": tools})
+    assert catalog.memory_text(folds) == catalog.memory_text(coordinator)
