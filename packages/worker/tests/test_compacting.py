@@ -37,12 +37,14 @@ from benethos_officina_common.messaging.console import Done
 from benethos_officina_common.messaging.events import (
     AgentCompacted,
     AgentCompactedData,
+    AgentFinished,
     CompactionFailed,
     Event,
     ModelRequested,
     ModelResponded,
 )
 from benethos_officina_common.messaging.memory import AskMemory
+from benethos_officina_common.messaging.outcomes import Checked
 from benethos_officina_common.messaging.turns import (
     Briefing,
     CompactionWish,
@@ -473,6 +475,30 @@ async def test_an_agent_that_ends_by_a_tool_can_write_a_summary(folder: Path) ->
     # The tools stay the same, so that the cache of the provider holds.
     tools = [[one.name for one in info.output_tools] for _, info in server.asked]
     assert tools == [["end_check"]] * 4
+
+
+async def test_a_text_is_no_end_for_an_agent_that_ends_by_a_tool(folder: Path) -> None:
+    server = Server(_said("I think it is fine."))
+    server.answers.append(_calls("end_check", verdict="no", reason="A test is gone."))
+    whole = server.turn
+
+    # The worker is lost right after the text was stored.
+    async def lost(step: Step, *_: Any) -> StepStored:
+        if len(server.steps) == 2:
+            raise ServerConnectionError("lost")
+        return await store(step, *_)
+
+    store = server._store
+    server._store = lost  # type: ignore[method-assign]
+    with pytest.raises(ServerConnectionError):
+        await whole(folder, ends="check")
+    assert [one.kind for one in server.events][-1] != "agent_finished"
+    server._store = store  # type: ignore[method-assign]
+    (*_, finished) = await whole(folder, ends="check", went_on="worker_lost", turn=2)
+    assert isinstance(finished, AgentFinished)
+    assert isinstance(finished.data.outcome, Checked)
+    assert finished.data.outcome.verdict == "no"
+    assert len(server.asked) == 2
 
 
 async def test_the_requests_of_a_compaction_do_not_use_up_those_of_a_turn(

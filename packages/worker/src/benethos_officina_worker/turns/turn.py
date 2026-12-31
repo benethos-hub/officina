@@ -64,7 +64,7 @@ from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOv
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
-from benethos_officina_worker.tools.ways_to_end import Output
+from benethos_officina_worker.tools.ways_to_end import Output, ends_with_text
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.compacting import Compacting
 from benethos_officina_worker.turns.conversation import (
@@ -113,7 +113,9 @@ async def work_turn(
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
         _refuse_cut(conversation)
-        output: Output | None = conversation.result
+        output: Output | None = None
+        if ends_with_text(briefing):
+            output = conversation.result
         if output is None:
             try:
                 around = await workplace.open()
