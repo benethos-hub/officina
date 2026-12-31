@@ -509,9 +509,10 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ("lead", "[reader, engineer]"),
         ("chat-partner", "[]"),
     ):
+        reads = ", read_project_file" if name == "chat-partner" else ""
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
-            f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
+            f"tools: [read_file{reads}]\nspawns: {spawns}\n---\nYou are the {name}."
         )
     (folder / "agent-types" / "coordinator.md").write_text(
         "---\nname: coordinator\ndescription: Leads a project.\nmodel: strong\n"
