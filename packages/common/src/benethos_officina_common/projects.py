@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.console import Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
 from benethos_officina_common.messaging.packs import WhatIsLeftOut
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import Instructions
 from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_common.texts import (
@@ -57,6 +58,9 @@ class Project(BaseModel):
     start_branch: str | None
     # The address of the repository at a Git server.
     remote: str | None
+    # The product that runs there. With it a confirmed result becomes a request to
+    # merge.
+    git_server: GitServer | None
     # Whether the server holds a credential for it. The API never shows one.
     has_credential: bool
     # Whether each of its threads gets a branch with a lasting name.
@@ -133,6 +137,7 @@ class NewProject(BaseModel):
     makes_repository: bool = False
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
+    git_server: GitServer | None = None
     lasting_branches: bool = False
     moves_start: bool = False
     coordinator: GivenId | None = None
@@ -176,6 +181,8 @@ class ProjectChange(BaseModel):
     instructions: Instructions = ""
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
+    # It goes with the remote, and with its address unless it is given again.
+    git_server: GitServer | None = None
     lasting_branches: bool = False
     moves_start: bool = False
     coordinator: GivenId | None = None

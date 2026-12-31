@@ -29,6 +29,7 @@ def _result(
         "said": None,
         # Nobody signed in.
         "confirmed_by_user": None,
+        "request_to_merge": None,
     }
 
 

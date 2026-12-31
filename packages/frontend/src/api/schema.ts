@@ -3483,6 +3483,14 @@ export interface components {
              */
             moved_at: string;
         };
+        /**
+         * GitServer
+         * @description Which product the remote of a project is. A person names it.
+         *
+         *     Each takes another push. A push for the wrong product can succeed and open nothing.
+         * @enum {string}
+         */
+        GitServer: "forgejo" | "gitea" | "gitlab" | "github";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3635,6 +3643,16 @@ export interface components {
             outcome: components["schemas"]["FindingOutcome"] | null;
             /** Line */
             line: string;
+        };
+        /**
+         * MadeRequest
+         * @description A request to merge that was made at the Git server of a project.
+         */
+        MadeRequest: {
+            /** Number */
+            number: number;
+            /** Address */
+            address: string;
         };
         /**
          * MadeToken
@@ -4102,6 +4120,7 @@ export interface components {
             start_branch?: string | null;
             /** Remote */
             remote?: string | null;
+            git_server?: components["schemas"]["GitServer"] | null;
             /**
              * Lasting Branches
              * @default false
@@ -4264,7 +4283,7 @@ export interface components {
          * @description Why the server tells the console about a thread.
          * @enum {string}
          */
-        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out";
+        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out" | "not_requested";
         /**
          * OneTimePassword
          * @description A password for another user, who has to choose one of their own with it.
@@ -4785,6 +4804,7 @@ export interface components {
             start_branch: string | null;
             /** Remote */
             remote: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
             /** Has Credential */
             has_credential: boolean;
             /** Lasting Branches */
@@ -4856,6 +4876,7 @@ export interface components {
             start_branch?: string | null;
             /** Remote */
             remote?: string | null;
+            git_server?: components["schemas"]["GitServer"] | null;
             /**
              * Lasting Branches
              * @default false
@@ -5082,6 +5103,7 @@ export interface components {
             start_branch: string | null;
             /** Remote */
             remote: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
             /** Has Credential */
             has_credential: boolean;
             /** Lasting Branches */
@@ -5383,21 +5405,23 @@ export interface components {
             /** Said */
             said?: string | null;
             confirmed_by_user?: components["schemas"]["NamedUser"] | null;
+            request_to_merge?: components["schemas"]["MadeRequest"] | null;
         };
         /**
          * ResultReason
-         * @description Why a result stays beside the branch that the threads start from.
+         * @description Why a result stays beside its branch, or why there is no request to merge.
          * @enum {string}
          */
-        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again";
+        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent";
         /**
          * ResultState
          * @description What became of the confirmed result of a thread.
          *
          *     The threads of a project start at a branch. A confirmed result is brought into it.
+         *     When the project names its Git server, a request to merge is made there instead.
          * @enum {string}
          */
-        ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed";
+        ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed" | "requesting" | "requested" | "pushed" | "not_requested";
         /** Run */
         Run: {
             /**
@@ -5509,7 +5533,7 @@ export interface components {
          * @description What a run is for that the server enters by itself.
          * @enum {string}
          */
-        RunPurpose: "joining" | "check" | "directory";
+        RunPurpose: "joining" | "check" | "directory" | "request_to_merge";
         /**
          * RunState
          * @enum {string}

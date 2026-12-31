@@ -78,6 +78,9 @@ const WHY: Record<Reason, string> = {
   unsure:
     "An agent brought both together. A second one checked it and could not say whether it is right.",
   moved_again: "Each time an agent had brought both together, more work had come in.",
+  no_request: "The Git server shows no request to merge for this result.",
+  not_pushed: "The branch at the Git server does not hold this result.",
+  remote_silent: "The Git server did not answer.",
 };
 
 const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {
@@ -110,6 +113,26 @@ const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {
     look: "bad",
     short: "not brought in",
     long: `A worker tried three times and could not bring the result in. ${KEPT}`,
+  },
+  requesting: {
+    look: "run",
+    short: "being pushed",
+    long: "An agent pushes the result to the Git server and makes a request to merge there.",
+  },
+  requested: {
+    look: "ok",
+    short: "request made",
+    long: "A request to merge was made at the Git server. What became of it stands there.",
+  },
+  pushed: {
+    look: "ok",
+    short: "pushed",
+    long: "The branch of the thread was pushed to the Git server. A person makes the request to merge there.",
+  },
+  not_requested: {
+    look: "wait",
+    short: "no request",
+    long: `No request to merge was made at the Git server. ${KEPT}`,
   },
 };
 

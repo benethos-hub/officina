@@ -9187,6 +9187,17 @@
         "title": "FromChat",
         "description": "Where a thread stopped being a chat."
       },
+      "GitServer": {
+        "type": "string",
+        "enum": [
+          "forgejo",
+          "gitea",
+          "gitlab",
+          "github"
+        ],
+        "title": "GitServer",
+        "description": "Which product the remote of a project is. A person names it.\n\nEach takes another push. A push for the wrong product can succeed and open nothing."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9483,6 +9494,25 @@
         ],
         "title": "LineOfEntry",
         "description": "An entry in the directory that comes with a task."
+      },
+      "MadeRequest": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "address"
+        ],
+        "title": "MadeRequest",
+        "description": "A request to merge that was made at the Git server of a project."
       },
       "MadeToken": {
         "properties": {
@@ -10547,6 +10577,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches",
@@ -10887,7 +10927,8 @@
           "failed",
           "stopped",
           "asks",
-          "stayed_out"
+          "stayed_out",
+          "not_requested"
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
@@ -12460,6 +12501,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "has_credential": {
             "type": "boolean",
             "title": "Has Credential"
@@ -12604,6 +12655,7 @@
           "makes_repository",
           "start_branch",
           "remote",
+          "git_server",
           "has_credential",
           "lasting_branches",
           "moves_start",
@@ -12693,6 +12745,16 @@
               }
             ],
             "title": "Remote"
+          },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "lasting_branches": {
             "type": "boolean",
@@ -13181,6 +13243,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "has_credential": {
             "type": "boolean",
             "title": "Has Credential"
@@ -13376,6 +13448,7 @@
           "makes_repository",
           "start_branch",
           "remote",
+          "git_server",
           "has_credential",
           "lasting_branches",
           "moves_start",
@@ -14051,6 +14124,16 @@
                 "type": "null"
               }
             ]
+          },
+          "request_to_merge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MadeRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14072,10 +14155,13 @@
           "work_missing",
           "refused",
           "unsure",
-          "moved_again"
+          "moved_again",
+          "no_request",
+          "not_pushed",
+          "remote_silent"
         ],
         "title": "ResultReason",
-        "description": "Why a result stays beside the branch that the threads start from."
+        "description": "Why a result stays beside its branch, or why there is no request to merge."
       },
       "ResultState": {
         "type": "string",
@@ -14087,10 +14173,14 @@
           "beside",
           "in_use",
           "nothing",
-          "failed"
+          "failed",
+          "requesting",
+          "requested",
+          "pushed",
+          "not_requested"
         ],
         "title": "ResultState",
-        "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it."
+        "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it.\nWhen the project names its Git server, a request to merge is made there instead."
       },
       "Run": {
         "properties": {
@@ -14601,7 +14691,8 @@
         "enum": [
           "joining",
           "check",
-          "directory"
+          "directory",
+          "request_to_merge"
         ],
         "title": "RunPurpose",
         "description": "What a run is for that the server enters by itself."

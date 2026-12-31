@@ -43,6 +43,8 @@ projects = Table(
     Column("start_branch", Text),
     # The address of the repository at a Git server.
     Column("remote", Text),
+    # The product that runs there.
+    Column("git_server", Text),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
     # Whether a confirmed result moves the branch that threads start from.
@@ -181,9 +183,12 @@ threads = Table(
     Column("result_asked_at", DateTime(timezone=True)),
     # The user who asked to bring it in.
     Column("result_asked_by_id", Uuid),
-    # Why it stayed beside that branch, and what the agent said about it.
+    # Why it stayed beside that branch or has no request to merge, and what the agent
+    # said about it.
     Column("result_reason", Text),
     Column("result_said", Text),
+    # The number and the address of its request to merge.
+    Column("result_request_to_merge", JSONB(none_as_null=True)),
     Column(
         "opened_at",
         DateTime(timezone=True),
