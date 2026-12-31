@@ -200,8 +200,9 @@ project start from forward to it. That code merges nothing.
   request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
 - The setting `results` of a project says who confirms a result. With `manual` the
-  instructions of the coordinator tell it to ask a person first. The server does not hold it
-  to that, and takes a result from the coordinator there too.
+  coordinator asks a person first. The server takes a result from it only when the person
+  wrote of the thread in the same run or answered a question about it. The name or the
+  title of the thread has to stand there. Whether the person said yes is not checked.
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,

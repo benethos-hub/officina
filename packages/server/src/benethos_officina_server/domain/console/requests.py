@@ -32,6 +32,7 @@ from benethos_officina_server.domain.console.outcome import NotDoneError, Outcom
 from benethos_officina_server.domain.console.threads import (
     ThreadRequest,
     do_with_threads,
+    needs_a_person,
 )
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.person import person_in
@@ -119,7 +120,12 @@ class Console:
     ) -> Outcome:
         """Do what is asked. ``NotDoneError`` means that nothing was changed."""
         if isinstance(call.request, ThreadRequest):
-            return await do_with_threads(data, self._catalog, project, call.request)
+            person = None
+            if needs_a_person(project, call.request):
+                person = await person_in(data, run, call.agent_id)
+            return await do_with_threads(
+                data, self._catalog, project, call.request, person
+            )
         if isinstance(call.request, _SUMMARIES):
             return await summarize(data, run, call.request, self._summaries)
         if isinstance(call.request, _FOR_A_PERSON):
