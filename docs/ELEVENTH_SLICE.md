@@ -2,7 +2,7 @@
 
 Written 2026-12-30. This file is the design of the eleventh slice of
 Officina: chats, attachments and the settings for all projects. It is
-a proposal. Nothing of it is built. It builds on the console in
+built. It builds on the console in
 [FIFTH_SLICE.md](FIFTH_SLICE.md) and on the files of a project in
 [SIXTH_SLICE.md](SIXTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
