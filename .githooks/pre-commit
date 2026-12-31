@@ -86,6 +86,11 @@ credential="$credential|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
 credential="$credential|Bearer [A-Za-z0-9._-]{16,}"
 credential="$credential|gh[pousr]_[A-Za-z0-9]{16,}"
 credential="$credential|github_pat_[A-Za-z0-9_]{20,}"
+# A token of a registry for models or packages, a key of a service that
+# sends mail and one of a storage in the cloud.
+credential="$credential|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36}"
+credential="$credential|SG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}"
+credential="$credential|AccountKey=[A-Za-z0-9+/=]{40,}"
 # A seed of NATS: S, the kind of its owner, then base32.
 credential="$credential|S[UAONC][A-Z2-7]{54,}"
 credential="$credential|BEGIN (RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
@@ -99,6 +104,14 @@ credential="$credential|[a-z][a-z0-9+.-]*://[^[:space:]/:@\"']*:[^[:space:]/@\"'
 credential="$credential|eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}"
 credential="$credential|Authorization: (Token|ApiKey) [A-Za-z0-9._-]{8,}"
 credential="$credential|curl .*-u [\"']?[^[:space:]:\$\"'<>]+:[^[:space:]\$\"'<>]{8,}"
+# The scheme of a header in any case, then a value with a digit, and an
+# address with a token in place of a user. with_digit and with_both ask
+# for the digit and for the letter, which a word seldom has both of. One
+# with a bracket or a $ is a template.
+header='(^|[^A-Za-z0-9_])(bearer|basic|token|apikey) [A-Za-z0-9._+/=-]{16,}'
+with_digit() { grep -aE ' [^ ]*[0-9]'; }
+address_with_token="[a-z][a-z0-9+.-]*://[^[:space:]/:@\"'{}\$<>]{16,}@"
+with_both() { grep -aE '://[^@]*[0-9]' | grep -aE '://[^@]*[A-Za-z]'; }
 # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
 # parts such as _ENV, then = or :, maybe a quote, then the value.
 # _KEYWORD is no such name. A value that starts with / is a path.
@@ -107,7 +120,7 @@ credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_[A-Z]+)*[[:space:]]*[:=][[
 # token, secret, password or _key, then = or :, then a quoted value, or a
 # bare one that ends the line or a word. A bare value with a dot or a
 # bracket is code, such as token = base64.b64encode(raw).
-named="(^|[^a-z0-9])[\"']?[a-z0-9_]*(token|secret|password|passwd|_key)[\"']?"
+named="(^|[^a-z0-9])[\"']?[a-z0-9_]*(token|secret|password|passwd|passwort|kennwort|_key)[\"']?"
 named="$named[[:space:]]*[:=][[:space:]]*"
 named="$named([\"'][A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}|[A-Za-z0-9+_-][A-Za-z0-9+/_-]{11,}([[:space:]]|\$))"
 # A shorter value, or one with other characters such as a password holds:
@@ -115,13 +128,14 @@ named="$named([\"'][A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}|[A-Za-z0-9+_-][A-Za-z0-9+
 # an index, a bare one behind an environment variable or an option of a
 # command, and one YAML ends a line with, maybe before a comment. mixed
 # holds each to a digit and a letter, which a word of the code seldom has
-# both of.
-value="[^[:space:]\"'\\{}\$<>]{8,}"
+# both of. A quoted value that begins with a $ is a reference, and one
+# that holds it further on is not.
+value="[^[:space:]\"'\\{}\$<>][^[:space:]\"'\\{}<>]{7,}"
 bare="[^][[:space:]\"'\\{}\$<>(),;\`]{8,}"
-names='(token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)'
+names='(token|secret|password|passwd|passphrase|passwort|kennwort|pwd|api-?key|[_-]key|_pass)'
 wide_named="$names[\"']?\\]?([[:space:]]*:[[:space:]]*[a-z][][a-z0-9_.| ]*)?"
 wide_named="$wide_named[[:space:]]*[:=][[:space:]]*[\"']$value[\"']"
-wide_named="$wide_named|--[a-z-]*(token|secret|password|passphrase|api-?key)[ =][\"']?$bare"
+wide_named="$wide_named|--[a-z-]*(token|secret|password|passphrase|passwort|kennwort|api-?key)[ =][\"']?$bare"
 wide_named="$wide_named|$names:[[:space:]]+$bare[[:space:]]*([[:space:]]#.*)?\$"
 wide_env='(TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)'
 wide_env="$wide_env([\"'][[:space:]]*,[[:space:]]*[\"']$value[\"']|=$bare([[:space:]]|\$))"
@@ -178,11 +192,13 @@ keyless=$(printf '%s\n' "$added" | sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g")
 hits=$(
     {
         printf '%s\n' "$keyless" | grep -aoE "$credential" || true
+        printf '%s\n' "$keyless" | grep -aoiE "$header" | with_digit || true
+        printf '%s\n' "$keyless" | grep -aoE "$address_with_token" | with_both || true
         printf '%s\n' "$keyless" | grep -aoiE "$named" || true
         printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed || true
         printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed || true
     } \
-        | sed 's/[[:space:]]*$//' \
+        | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
         | grep -avE "$reference" \
         | awk '!seen[$0]++' \
         || true

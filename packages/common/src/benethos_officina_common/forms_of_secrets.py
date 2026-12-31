@@ -30,6 +30,7 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
     ("a token of GitLab", r"\bglpat-[A-Za-z0-9_-]{16,}"),
     ("a token of GitHub", r"\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,})"),
     ("a token of PyPI", r"\bpypi-AgE[A-Za-z0-9_-]{16,}"),
+    ("a token of a registry", r"\b(hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36})"),
     ("a token of Officina", r"\bofct_[A-Za-z0-9_-]{16,}"),
     ("a key of AWS", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
     (
@@ -38,7 +39,12 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
         r"|\bGOCSPX-[A-Za-z0-9_-]{16,}|\bya29\.[A-Za-z0-9_-]{20,}"
         r"|\b1//0[A-Za-z0-9_-]{30,}",
     ),
-    ("a secret of Microsoft", r"[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"),
+    (
+        "a secret of Microsoft",
+        r"[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
+        r"|\bAccountKey=[A-Za-z0-9+/=]{40,}",
+    ),
+    ("a key of SendGrid", r"\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),
     ("a token of Slack", r"\b(xox[aboprs]|xapp-\d)-[A-Za-z0-9-]{10,}"),
     (
         "a key of Stripe",

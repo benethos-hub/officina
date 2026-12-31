@@ -7,12 +7,13 @@ repository there. Every secret here is made up and put together while the test r
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from benethos_officina_common.forms_of_secrets import secret_in
+from benethos_officina_common.forms_of_secrets import _FORMS, _WHOSE, secret_in
 
 HOOKS = Path(__file__).resolve().parent.parent / ".githooks"
 MIXED = "Ab1" * 14
@@ -82,6 +83,8 @@ SECRETS = {
     f"github_pat_{MIXED}": "github_pat_",
     f"pypi-AgE{MIXED}": "pypi-AgE",
     f"ofct_{MIXED}": "ofct_",
+    f"hf_{MIXED}": "hf_",
+    f"npm_{MIXED[:36]}": "npm_",
     f"AKIA{DIGITS[:16]}": "AKIA",
     f"AIza{MIXED[:35]}": "AIza",
     f"AQ.{MIXED}": "AQ.",
@@ -89,6 +92,8 @@ SECRETS = {
     f"ya29.{MIXED}": "ya29.",
     f"1//0{MIXED}": "1//0",
     f"abc1Q~{MIXED}": "abc1Q~",
+    f"AccountKey={MIXED}==": "AccountKey=",
+    f"SG.{MIXED[:22]}.{MIXED}": "SG.",
     f"xoxb-{MIXED}": "xoxb-",
     f"xapp-1-{MIXED}": "xapp-1-",
     f"sk_live_{MIXED}": "sk_live_",
@@ -99,12 +104,18 @@ SECRETS = {
     f"otpauth://totp/a?secret={BASE32}": "otpauth://",
     f"Authorization: Bearer {MIXED}": "Bearer ",
     f"Authorization: Basic {MIXED}": "Basic ",
+    f"authorization: token {MIXED[1:] * 2}": "token b1",
+    f"Authorization: bearer {MIXED}": "bearer ",
     f"https://user:{MIXED}@git.example/one": "https://user",
+    f"http://{MIXED}@git.example/one.git": "http://Ab1Ab",
     f"curl -u user:{MIXED} git.example": "curl -u user",
     f"API_KEY={MIXED}": "_KEY=",
     f'"client_secret": "{MIXED}"': '"client_secr',
     f"password: {VALUE}": "password: ",
+    f"Passwort: {VALUE}": "Passwort: ",
+    f"Kennwort={MIXED}": "Kennwort=",
     f"psql --password {VALUE}": "--password ",
+    f'"db_password": "{VALUE}$x"': "password",
 }
 
 
@@ -128,6 +139,16 @@ def test_the_memory_knows_the_same_forms(line: str) -> None:
     assert secret_in(line) is not None
 
 
+def test_the_list_above_holds_each_form_that_the_memory_knows() -> None:
+    """A form for a sentence is left out. It would refuse what a document explains."""
+    missing = [
+        name
+        for name, form in _FORMS
+        if _WHOSE not in form and not any(re.search(form, line) for line in SECRETS)
+    ]
+    assert missing == []
+
+
 def test_an_ordinary_text_passes(yard: Yard) -> None:
     lines = [
         "def key_of(name: str) -> IdempotencyKey:",
@@ -136,6 +157,11 @@ def test_an_ordinary_text_passes(yard: Yard) -> None:
         "OFFICINA_POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password",
         'idempotency_key = "send-2024-order-17"',
         "Co-Authored-By: Claude <noreply@anthropic.com>",
+        "The basic idea is the first-of-its-kind.",
+        "A token is stored with its hash.",
+        "https://$TOKEN_OF_SERVER_2@git.example/one.git",
+        "https://{user_of_the_remote_2}@git.example/one.git",
+        'password="$PASSWORD_OF_USER_2"',
         "Write to a@example.org or to b@mail.example.",
         "uses: actions/checkout@v7.0.1",
         "@pytest.mark.parametrize",
