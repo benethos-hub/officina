@@ -997,6 +997,7 @@ The modules lie in nine folders.
 | `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands and programs of the worker in containers |
+| `shared/networks` | makes and removes the networks of the sandboxes |
 | `shared/runtime` | makes the calls of Docker. The only module that starts it. |
 | `shared/contents` | looks whether the image of the sandbox holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |

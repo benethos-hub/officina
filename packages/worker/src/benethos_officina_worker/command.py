@@ -29,6 +29,7 @@ from benethos_officina_worker.models import (
 from benethos_officina_worker.shared.containers import ContainerError, Containers
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.shared.marks import Marks
+from benethos_officina_worker.shared.networks import remove_old_networks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
 
@@ -136,6 +137,7 @@ def containers_for(settings: Settings) -> Containers | None:
     except ContainerError as error:
         _log.warning("The worker runs no commands. %s", error)
         return None
+    remove_old_networks()
     _log.info("Commands run in sandboxes from the image %s.", settings.sandbox_image)
     return containers
 

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import IO, cast
 from uuid import uuid4
 
+from benethos_officina_worker.shared.networks import make_network, remove_network
 from benethos_officina_worker.shared.runtime import (
     LEEWAY,
     MOST_READ,
@@ -187,15 +188,15 @@ class Containers:
         ``ContainerError`` when it does not end or writes more than ``most_bytes``.
         """
         name = f"officina-{uuid4().hex}"
-        made = docker("network", "create", name)
-        if made.returncode:
-            raise failed("No network could be made", made)
+        make_network(name)
         words = ("run", "--name", name, *_alone(self._image, within, name), *arguments)
         try:
             return run_program(words, target, most_bytes, within)
         finally:
-            docker("rm", "--force", name)
-            docker("network", "rm", name)
+            try:
+                docker("rm", "--force", name)
+            finally:
+                remove_network(name)
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -279,10 +280,7 @@ class Containers:
     def _started(self, box: Box) -> bool:
         """Start a container. Return ``False`` when another worker was faster."""
         if box.network:
-            # A network of its own, so that it reaches no other container.
-            made = docker("network", "create", box.full_name)
-            if made.returncode and "already exists" not in made.stderr:
-                raise failed("No network could be made", made)
+            make_network(box.full_name)
         done = docker(
             *("run", "--detach", "--rm", "--init", "--pull", "never"),
             *("--name", box.full_name, "--label", "officina=sandbox"),
@@ -310,7 +308,7 @@ class Containers:
             else:
                 raise ContainerError("A container could not be removed.")
             if network:
-                docker("network", "rm", full_name)
+                remove_network(full_name)
 
 
 def _inside() -> tuple[str, ...]:
