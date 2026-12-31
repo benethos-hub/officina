@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Collection
+from datetime import datetime
 from typing import IO, Final, cast
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -13,6 +14,7 @@ from benethos_officina_server.domain.projects.packs import (
     RepositoryPacks,
     StoredPack,
 )
+from benethos_officina_server.shared.archives import PartOfArchive
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
 
@@ -78,6 +80,7 @@ def pack(
     files: Files,
     packs: RepositoryPacks | None = None,
     repository: StoredPack | None = None,
+    memory: PartOfArchive | None = None,
 ) -> AsyncIterator[bytes]:
     """Return the whole project as an archive, in pieces.
 
@@ -88,7 +91,7 @@ def pack(
     one is deleted for good, and ``PackGoneError`` when a new pack is asked for
     meanwhile. The archive then lacks its end with the list of its files.
     """
-    return _archived(_of_project(project, chosen, files, packs, repository))
+    return _archived(_of_project(project, chosen, files, packs, repository, memory))
 
 
 def pack_results(chosen: Collection[StoredFile], files: Files) -> AsyncIterator[bytes]:
@@ -119,10 +122,15 @@ async def _of_project(
     files: Files,
     packs: RepositoryPacks | None,
     repository: StoredPack | None,
+    memory: PartOfArchive | None,
 ) -> _Entries:
-    yield _entry("project.md", project), _text(described(project, repository))
+    text = described(project, repository, memory)
+    yield _entry("project.md", project.created_at), _text(text)
     async for entry in _of_files(chosen, files):
         yield entry
+    if memory is not None:
+        async for file in memory.files:
+            yield _entry(file.path, file.time), _text(file.text)
     if packs is not None and repository is not None:
         pack = await packs.unpacked(repository)
         for packed in pack.files:
@@ -131,7 +139,7 @@ async def _of_project(
 
 async def _of_files(chosen: Collection[StoredFile], files: Files) -> _Entries:
     for file in chosen:
-        entry = _entry(f"{file.belongs_to}/{file.name}", file)
+        entry = _entry(f"{file.belongs_to}/{file.name}", file.saved_at, file.size)
         yield entry, _content(file, files)
 
 
@@ -144,14 +152,21 @@ async def _content(file: StoredFile, files: Files) -> AsyncIterator[bytes]:
         yield await files.part(file, number)
 
 
-def described(project: Project, repository: StoredPack | None = None) -> str:
+def described(
+    project: Project,
+    repository: StoredPack | None = None,
+    memory: PartOfArchive | None = None,
+) -> str:
     """Return what a person entered about a project, as Markdown.
 
-    ``repository`` is what the archive has of its repository.
+    ``repository`` is what the archive has of its repository, and ``memory`` what it has
+    of its memory.
     """
     parts = [f"# {project.name}", project.description]
     if project.repository is not None:
         parts += ["## Repository", *_about_repository(project, repository)]
+    if memory is not None:
+        parts += ["## Memory", memory.about]
     if project.links:
         links = [f"- {one['name']}: {one['address']}" for one in project.links]
         parts += ["## Links", "\n".join(links)]
@@ -193,11 +208,9 @@ def _moved(packed: ZipInfo) -> ZipInfo:
     return entry
 
 
-def _entry(path: str, source: Project | StoredFile) -> ZipInfo:
-    """Return the entry of a file, with the time at which its source came."""
-    time = source.saved_at if isinstance(source, StoredFile) else source.created_at
+def _entry(path: str, time: datetime, size: int = 0) -> ZipInfo:
+    """Return the entry of a file, with the time at which it came."""
     entry = ZipInfo(path, time.timetuple()[:6])
     entry.compress_type, entry.external_attr = ZIP_DEFLATED, _RIGHTS
-    if isinstance(source, StoredFile):
-        entry.file_size = source.size
+    entry.file_size = size
     return entry

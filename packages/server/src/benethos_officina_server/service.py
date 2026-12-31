@@ -27,6 +27,7 @@ from benethos_officina_server.domain.memory.own import PointLimits
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import (
     Credentials,
     Seal,
@@ -183,6 +184,7 @@ async def _serve(
             Wishes(database, live),
             ConsoleByPerson(database, live, tasks, catalog),
             PointStories(database),
+            MemoryWrittenOut(database),
             PointQuestions(database),
             MemoryByPerson(database, live, tasks, catalog),
             SkillLists(database, catalog),

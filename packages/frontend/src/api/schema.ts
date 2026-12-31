@@ -1126,8 +1126,8 @@ export interface paths {
          *     It holds the newest version of each file, in the folders `attachments` and
          *     `results`. `project.md` holds the description, the links, the names of the
          *     folders and the instructions. The folder `repository` holds the files of the
-         *     repository when a pack of it is ready, and `project.md` says so. The memory is
-         *     not in the archive.
+         *     repository when a pack of it is ready, and `project.md` says so. The folder
+         *     `memory` holds each point of the memory with everything that was done with it.
          *
          *     The archive is packed while it is sent, so no header says how large it is.
          */

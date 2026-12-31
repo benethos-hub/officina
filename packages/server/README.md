@@ -721,7 +721,12 @@ person asks for it. The server keeps both in PostgreSQL.
 - `GET /api/projects/{id}/download` hands out the project as a ZIP archive. It holds the
   newest version of each file, in the folders `attachments` and `results`. The file
   `project.md` in it holds the description, the links, the names of the folders at the
-  workers and the instructions. The memory is not in the archive.
+  workers and the instructions.
+  - The memory is in the folder `memory`, with a Markdown file for each point. These are
+    the entries of the project and the points of its threads and of single agents, in every
+    state, and the notes of the coordinator. A file says at its top whose the point is and
+    whether it is in use. At its end stands what was done with it, with the earlier words.
+    `memory/directory.md` is the directory by subject. What a clearing removed is gone.
   - The files of the repository are in the folder `repository` when a pack of it is ready.
     A link stays a link, and a file that can be run stays one. `project.md` names the
     branch, the commit and its day then. Otherwise it says that the repository is not in

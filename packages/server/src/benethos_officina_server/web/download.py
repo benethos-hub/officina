@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
+from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.download import (
     files_to_pack,
     pack,
@@ -28,7 +29,11 @@ _ARCHIVE: dict[int | str, dict[str, Any]] = UNKNOWN_PROJECT | {
 
 
 def add_download_routes(
-    app: FastAPI, projects: Projects, files: Files, packs: RepositoryPacks
+    app: FastAPI,
+    projects: Projects,
+    files: Files,
+    packs: RepositoryPacks,
+    memory: MemoryWrittenOut,
 ) -> None:
     """Add the requests that pack a project, and those for its repository."""
     add_pack_routes(app, projects, packs)
@@ -44,8 +49,8 @@ def add_download_routes(
         It holds the newest version of each file, in the folders `attachments` and
         `results`. `project.md` holds the description, the links, the names of the
         folders and the instructions. The folder `repository` holds the files of the
-        repository when a pack of it is ready, and `project.md` says so. The memory is
-        not in the archive.
+        repository when a pack of it is ready, and `project.md` says so. The folder
+        `memory` holds each point of the memory with everything that was done with it.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
@@ -53,7 +58,9 @@ def add_download_routes(
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
             repository = await packs.ready(project_id)
-        return _sent(project.name, pack(project, chosen, files, packs, repository))
+            points = await memory.of_project(project_id)
+        archive = pack(project, chosen, files, packs, repository, points)
+        return _sent(project.name, archive)
 
     @app.get(
         "/api/projects/{project_id}/results/download",
