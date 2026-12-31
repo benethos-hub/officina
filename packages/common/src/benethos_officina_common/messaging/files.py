@@ -255,6 +255,14 @@ class ListFiles(Message):
     name: FileName | None = None
 
 
+class RemovedResult(Message):
+    """A result that a person removed and that is still kept."""
+
+    name: FileName
+    # The newest version that was removed.
+    version: Number
+
+
 class FilesListed(Message):
     """The newest version of each file, the one saved last first, on each side."""
 
@@ -263,6 +271,8 @@ class FilesListed(Message):
     # How many more there are of each side.
     attachments_left_out: Count = 0
     results_left_out: Count = 0
+    # For a project with its files on a disk alone. The disk still has them.
+    removed: tuple[RemovedResult, ...] = ()
     # The pages of the project that its agents read by name.
     links: ProjectLinks = ()
     # The folders that its agents read, by name. They lie below one that the worker was

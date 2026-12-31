@@ -1,4 +1,4 @@
-"""Refuse a text of a model that cannot be sent."""
+"""See that what a model writes and reads can be sent."""
 
 from __future__ import annotations
 
@@ -18,3 +18,14 @@ def refuse_unfit(name: str, text: str, size: int = MAX_TEXT) -> None:
 def seen_of(text: str) -> str:
     """Return a text without the signs that nobody sees."""
     return "".join(one for one in text if one.isprintable() or one in "\n\t").strip()
+
+
+def sendable(line: str) -> str:
+    """Return a line with a name of the disk in a form that a message can hold.
+
+    A name that is not UTF-8 comes with signs that stand for its bytes.
+    """
+    sent = line.encode(errors="replace").decode()
+    if sent == line:
+        return line
+    return f"{sent} [its name is not UTF-8, so no tool opens it by this name]"
