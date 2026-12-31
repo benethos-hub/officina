@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import uuid4
 
@@ -19,7 +20,10 @@ from benethos_officina_common.messaging.memory import (
     TakeInPoint,
 )
 from benethos_officina_common.states import PointState
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.memory.questions import PointQuestions
+from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.projects.projects import Projects
 
 ADDRESS = "/api/waiting/points"
@@ -118,6 +122,22 @@ async def test_the_coordinator_asks_and_a_person_takes_the_new_one(
     await coordinator.family.finish(coordinator.root)
     # It is told once.
     assert (await project.coordinate())[1] == ""
+
+
+async def test_a_reader_waits_for_no_writer(project: Any, database: Database) -> None:
+    (old,) = await project.leave(await project.thread(), "Two gates.")
+    (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(old))
+    await coordinator.told(_ask(new, old))
+    below = (await project.entry(new))[0].made_from
+    async with database.transaction() as writer:
+        await writer.points.lock(below)
+        # Without the limit a lock of the reader would never end.
+        async with asyncio.timeout(10):
+            story = await PointStories(database).one(new)
+            questions = await PointQuestions(database).every()
+    assert (story.story.point.id, len(questions)) == (new, 1)
 
 
 async def test_a_question_shows_the_entry_as_it_is_now(
