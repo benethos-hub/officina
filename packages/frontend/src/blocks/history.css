@@ -59,11 +59,14 @@
   white-space: normal;
 }
 
-/* What waits for a person stands above the field. */
+/*
+ * What waits for a person stands above the field. It gets close to half of the height, and
+ * more in a low window, so that a form shows its buttons. A piece of the history stays.
+ */
 .pinned {
   position: relative;
   flex: none;
-  max-height: 45%;
+  max-height: max(45%, min(100% - 120px, 440px));
   overflow: auto;
 }
 

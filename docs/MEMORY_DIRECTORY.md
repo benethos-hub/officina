@@ -2,8 +2,8 @@
 
 Written 2026-12-30. This file is the design of one step of Officina: an
 agent gets a short directory of the memory of its project with its
-task. Of it part 1 of
-[section 8](#8-the-parts-in-their-order) is built.
+task. Of it the parts 1 and 2 of
+[section 8](#8-the-parts-in-their-order) are built.
 [SEVENTH_SLICE.md](SEVENTH_SLICE.md)
 describes the memory, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -196,9 +196,8 @@ which run wrote it and up to which change of the entries it reaches.
 
 Part 1 helps alone. A project whose lines fit never needs part 3.
 
-Part 1 is built. Of part 2 the field for the line, the line in the
-table and the size in the settings are built. The page does not show
-the directory as an agent gets it yet. The parts 3 and 4 are not
+The parts 1 and 2 are built. The page shows nothing of a directory
+by subject yet, which comes with part 3. The parts 3 and 4 are not
 built.
 
 ## 9. Choices of this design

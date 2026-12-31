@@ -278,16 +278,17 @@ async def _why_refused(
     data: Transaction, pack: StoredPack, part: SavePackPart
 ) -> str | None:
     """Say what is wrong with a part, or return ``None``."""
-    if part.number > await data.packs.parts(pack.id) + 1:
+    parts = await data.packs.parts(pack.id)
+    if part.number > parts + 1:
         return "A part of the pack is missing before this one."
-    if part.number > 1 and (pack.commit, pack.size) != (part.commit, part.size):
+    if parts and (pack.commit, pack.size) != (part.commit, part.size):
         return "The parts are not of the same pack."
     return None
 
 
 async def _store(data: Transaction, part: SavePackPart) -> bool:
     """Store a part and say whether it was the last one."""
-    if part.number == 1:
+    if await data.packs.parts(part.pack) == 0:
         await data.packs.describe(part)
     await data.packs.add_part(part.pack, part.number, part.content)
     if part.number < parts_of(part.size):
@@ -301,8 +302,14 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
         return "The project is not there any more."
     name, branch = project.repository, project.start_branch
     match told.reason:
-        case "no_repository":
+        case "no_repository" if project.makes_repository:
             return f"The workers that were asked have no repository {name}."
+        case "no_repository":
+            # No run makes it, also not for a project with a remote.
+            return (
+                f"The workers that were asked have no repository {name}. A person puts"
+                " it into the folder of repositories of a worker, under this name."
+            )
         case "no_commit" if branch is not None:
             return f"The repository {name} has no branch {branch}."
         case "no_commit":
