@@ -177,7 +177,10 @@ async def _change_files(person: Person, project: str) -> None:
 async def _reach_an_agent(
     person: Person, family: Any, verdicts: Verdicts, turns: Turns
 ) -> Any:
-    """Write to an agent, answer it and judge its command. Return what it gets."""
+    """Write to an agent, answer it and judge its command. Return what it gets.
+
+    Who answered and who judged stands in the events. ``test_users_of_acts`` reads it.
+    """
     at = {"agent_id": family.root}
     path = "/api/agents/{agent_id}"
 
@@ -216,16 +219,6 @@ async def _reach_an_agent(
     judged = {"step": 2, "call_id": "b", "verdict": "allow"}
     await person.do(f"POST {path}/verdict", judged, **at)
     return told, await family.begin(family.root)
-
-
-async def _answered_by(database: Database, agent_id: UUID) -> set[UUID | None]:
-    """Return who answered the calls of an agent. An event tells it to the page."""
-    async with database.transaction() as data:
-        rows = await data.calls._connection.exec_driver_sql(
-            "SELECT answered_by_id FROM calls WHERE agent_id = %(agent)s",
-            {"agent": agent_id},
-        )
-        return {one for (one,) in rows}
 
 
 class Yard:
@@ -368,6 +361,23 @@ async def _change_the_memory(yard: Yard, marking_of: Any) -> None:
     )
 
 
+async def _pack_the_repository(
+    person: Person, project: str, database: Database
+) -> None:
+    # A worker made the repository with the first run.
+    async with database.transaction() as data:
+        await data.runs._connection.exec_driver_sql(
+            "UPDATE runs SET start_commit = %(commit)s", {"commit": "0a" * 20}
+        )
+    act = "POST /api/projects/{project_id}/repository-pack"
+    await person.do(act, project_id=project)
+    assert await person.newest_change(project) == ("repository_packed", [])
+    # A pack that waits already is not asked for anew.
+    await person.do(act, project_id=project)
+    page = await person.read(f"/api/projects/{project}/changes", most=2)
+    assert [one["what"] for one in page["steps"]].count("repository_packed") == 1
+
+
 async def _talk_in_a_chat(yard: Yard) -> None:
     person = yard.person
     chat = await person.do("POST /api/chats", {"text": "What is a ramp?"})
@@ -462,12 +472,9 @@ async def test_every_act_says_who_did_it_and_no_agent_learns_of_it(
     await _change_the_project(person, yard.project)
     await _change_files(person, yard.project)
     thread = await _work_in_threads(yard, verdicts, turns)
-    (first, *_) = await person.read(f"/api/threads/{thread}/runs")
-    (agent, *_) = await person.read(f"/api/runs/{first['id']}/agents")
-    answered = await _answered_by(database, UUID(agent["id"]))
-    assert answered == {UUID(person.user["id"])}
     await _change_the_memory(yard, marking_of)
     await _close_threads(yard, database, thread)
+    await _pack_the_repository(person, yard.project, database)
     await _talk_in_a_chat(yard)
     await _talk_in_the_console(yard, console_requests)
     await _do_what_belongs_to_no_project(person)

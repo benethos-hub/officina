@@ -29,6 +29,7 @@ from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -99,6 +100,7 @@ async def system(
         credentials,
         files,
         RemovedFiles(database, live),
+        RepositoryPacks(database, live, tasks._queue),
         WaitingFiles(database),
         folders_and_links,
         threads,

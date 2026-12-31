@@ -6,6 +6,7 @@ What is fetched lies beside the branches of the folder. No branch of a person mo
 from __future__ import annotations
 
 import time
+from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 
@@ -27,6 +28,30 @@ def place_of(address: str) -> str:
     Projects with other remotes can share the folder.
     """
     return f"refs/officina/remotes/{sha256(address.encode()).hexdigest()[:12]}/"
+
+
+def _named_by(address: str) -> str:
+    """Return the reference that keeps which branch a remote named last."""
+    # Beside the branches, since a fetch removes there what the remote does not have.
+    return f"refs/officina/named/{sha256(address.encode()).hexdigest()[:12]}"
+
+
+def fetched_branch(repository: OnMachine, remote: Remote) -> str | None:
+    """Return the branch that a run would start from, without a request to the remote.
+
+    ``None`` says that nothing was fetched yet, or that the remote was not asked yet
+    which branch it names.
+    """
+    place = place_of(remote.address)
+    if not repository.git("for-each-ref", "--count=1", "--format=%(refname)", place):
+        return None
+    if remote.branch is not None:
+        return remote.branch
+    try:
+        named = repository.git("symbolic-ref", "--quiet", _named_by(remote.address))
+    except GitError:
+        return None
+    return named.removeprefix(place)
 
 
 def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState | None:
@@ -51,6 +76,12 @@ def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState |
         time.sleep(_BETWEEN)
     if branch is None:
         return None
+    if remote.branch is None:
+        # Another worker can write the same at the same time.
+        with suppress(GitError):
+            repository.git(
+                "symbolic-ref", _named_by(remote.address), f"{place}{branch}"
+            )
     commit = commit_of(repository, f"{place}{branch}")
     return None if commit is None else RemoteState(branch=branch, commit=commit)
 

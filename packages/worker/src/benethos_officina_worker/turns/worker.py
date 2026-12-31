@@ -20,6 +20,7 @@ from benethos_officina_common.messaging.turns import (
     FindPage,
     GiveTurnBack,
     NothingToDo,
+    PackRepository,
     ReadSteps,
     RemoveReadingCopy,
     StartFound,
@@ -47,6 +48,7 @@ from benethos_officina_worker.turns.closing import bring_result_in, close_copy
 from benethos_officina_worker.turns.commands import commands_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.files import files_for
+from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
 from benethos_officina_worker.turns.remote import SignIns, remote_for
 from benethos_officina_worker.turns.reporting import Reporter
@@ -143,6 +145,9 @@ class Worker:
             return
         if isinstance(taken.task, BringIn):
             await self._bring_in(taken, taken.task)
+            return
+        if isinstance(taken.task, PackRepository):
+            await self._pack(taken, taken.task)
             return
         if isinstance(taken.task, RemoveReadingCopy):
             await self._remove_files(taken, taken.task.run_id)
@@ -243,6 +248,20 @@ class Worker:
         except Exception as error:
             name = type(error).__name__
             _log.error("The result of run %s waits: %s", task.run_id, name)
+
+    async def _pack(self, taken: TakenTask, task: PackRepository) -> None:
+        try:
+            async with _in_progress(taken, _SHORT_INTERVAL):
+                done = await pack_repository(
+                    self._copies, task, taken.attempt, self._connection.tell_of_pack
+                )
+            # A person waits for it, so another worker gets the task at once.
+            await (taken.confirm() if done else taken.give_back())
+        except ServerConnectionError as error:
+            # The task comes again, here or at another worker.
+            _log.warning("The pack of a repository waits. %s", error)
+        except Exception as error:
+            _log.error("The pack of a repository waits: %s", type(error).__name__)
 
     async def _remove_files(self, taken: TakenTask, run_id: UUID) -> None:
         """Remove what a run was given to read. It holds no work of an agent."""

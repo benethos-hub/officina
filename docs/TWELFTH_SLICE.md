@@ -345,8 +345,8 @@ planned here.
   program does with a token counts as done by its user.
 - What a person changes in a project itself has a list of its own:
   entered, changed, archived, the links and folders, the credential, a
-  removed file, a cleared archive. It names what was changed and holds
-  no value.
+  removed file, a cleared archive, a repository that was packed. It
+  names what was changed and holds no value.
 - Two acts leave no trace: another title for a chat, and letting a line
   of runs go on.
 - A file that waits for its text can be used and removed by the user

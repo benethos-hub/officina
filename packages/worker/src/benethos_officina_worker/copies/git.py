@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
 from uuid import uuid4
@@ -93,14 +95,11 @@ class OnMachine:
         self, *arguments: str, target: Path | None = None, or_ends_with: int = 0
     ) -> str:
         """Do as the protocol says. ``or_ends_with`` is a code that is no failure."""
-        environment = {
-            name: value for name in _PASSED_ON if (value := os.environ.get(name))
-        }
         try:
             done = subprocess.run(
                 ["git", *_ALWAYS, *arguments],
                 cwd=self._folder,
-                env=environment | _SETTINGS | self._signed_in(),
+                env=_environment() | self._signed_in(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=_TIME_LIMIT,
@@ -122,6 +121,28 @@ class OnMachine:
             raise GitError(arguments[0]) from None
         return done.stdout.decode(errors="replace").strip()
 
+    @contextmanager
+    def objects(self) -> Iterator[Objects]:
+        """Open the store of the repository, or raise ``GitError``."""
+        try:
+            running = subprocess.Popen(
+                ["git", *_ALWAYS, "cat-file", "--batch"],
+                cwd=self._folder,
+                # What is missing in the store is not fetched from anywhere.
+                env=_environment() | {"GIT_NO_LAZY_FETCH": "1"},
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError as error:
+            _log.warning("Git did not run: %s", type(error).__name__)
+            raise GitError("cat-file") from None
+        with running:
+            try:
+                yield Objects(running)
+            finally:
+                running.kill()
+
     def _signed_in(self) -> dict[str, str]:
         """Return the credential as variables. A list of processes shows no value."""
         settings = {} if self._sign_in is None else self._sign_in.settings
@@ -133,6 +154,44 @@ class OnMachine:
 
     def take(self, packed: Path, *references: str) -> None:
         self.git(*TAKE, str(packed), *references)
+
+
+class Objects:
+    """The files in the store of a repository, one after another."""
+
+    def __init__(self, running: subprocess.Popen[bytes]) -> None:
+        self._running = running
+
+    def read(self, name: str, chunk: int) -> Iterator[bytes]:
+        """Return what a file holds, in pieces, or raise ``GitError``.
+
+        The next file can be read when this one was read to its end.
+        """
+        given, said = self._running.stdin, self._running.stdout
+        if given is None or said is None:
+            raise GitError("cat-file")
+        try:
+            given.write(f"{name}\n".encode())
+            given.flush()
+            head = said.readline().split()
+            if len(head) != 3 or head[1] != b"blob":
+                raise GitError("cat-file")
+            # A line ends behind the file.
+            left = int(head[2])
+            while left:
+                piece = said.read(min(left, chunk))
+                if not piece:
+                    raise GitError("cat-file")
+                left -= len(piece)
+                yield piece
+            said.read(1)
+        except OSError:
+            raise GitError("cat-file") from None
+
+
+def _environment() -> dict[str, str]:
+    names = {name: value for name in _PASSED_ON if (value := os.environ.get(name))}
+    return names | _SETTINGS
 
 
 class InContainer:

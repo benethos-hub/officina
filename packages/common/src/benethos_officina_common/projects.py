@@ -12,8 +12,9 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
+from benethos_officina_common.messaging.packs import WhatIsLeftOut
 from benethos_officina_common.messaging.turns import Instructions
-from benethos_officina_common.states import FilePlace, ProjectAct
+from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_common.texts import (
     BoundedText,
     BranchName,
@@ -244,6 +245,39 @@ class ProjectFile(BaseModel):
     copy_of: str | None
     # The user who saved it, when a person did.
     by_user: NamedUser | None
+
+
+class LeftOut(BaseModel):
+    """An entry of a repository that is not in the pack of it."""
+
+    path: str
+    # A repository inside of this one, a link that leads out of it, or a name that is
+    # not safe to unpack.
+    what: WhatIsLeftOut
+
+
+class RepositoryPack(BaseModel):
+    """The files of one commit of the repository of a project, packed for a person."""
+
+    state: PackState
+    asked_at: datetime
+    # When the state changed, or a worker was heard last.
+    changed_at: datetime
+    # What is in it. With a remote it is what was fetched from there last. These are
+    # missing until it is ready.
+    commit: str | None
+    committed_at: datetime | None
+    # Missing too when no branch was checked out.
+    branch: str | None
+    # In bytes.
+    size: int | None
+    left_out: list[LeftOut]
+    # How many more there are.
+    more_left_out: int
+    # Why there is none, in words for a person.
+    reason: str | None
+    # When it is deleted. Missing until it is ready.
+    gone_at: datetime | None
 
 
 class NewCredential(BaseModel):

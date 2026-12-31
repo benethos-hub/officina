@@ -189,6 +189,8 @@ class ProjectAct(StrEnum):
     # Points went out of the archives of the memory.
     ARCHIVE_CLEARED = "archive_cleared"
     CHAT_TAKEN_IN = "chat_taken_in"
+    # A person asked for the files of the repository. They leave the server with it.
+    REPOSITORY_PACKED = "repository_packed"
 
 
 class NoticeReason(StrEnum):
@@ -236,6 +238,16 @@ class PointAuthor(StrEnum):
     PERSON = "person"
     # Fixed code, at the end of a run or when a thread comes to rest.
     SERVER = "server"
+
+
+class PackState(StrEnum):
+    """How it stands with the pack of a repository that a person asked for."""
+
+    # No worker has taken it yet.
+    WAITING = "waiting"
+    PACKING = "packing"
+    READY = "ready"
+    FAILED = "failed"
 
 
 class PointChange(StrEnum):

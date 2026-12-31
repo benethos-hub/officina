@@ -21,6 +21,7 @@ from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -81,6 +82,7 @@ def create_app(
     credentials: Credentials,
     files: Files,
     removed_files: RemovedFiles,
+    packs: RepositoryPacks,
     waiting_files: WaitingFiles,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
@@ -187,8 +189,8 @@ def create_app(
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
     add_removed_file_routes(app, removed_files)
+    add_download_routes(app, projects, files, packs)
     add_text_file_routes(app, waiting_files)
-    add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_console_routes(app, reader, console)
@@ -214,6 +216,7 @@ def describe() -> dict[str, Any]:
         cast(Credentials, None),
         cast(Files, None),
         cast(RemovedFiles, None),
+        cast(RepositoryPacks, None),
         cast(WaitingFiles, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
