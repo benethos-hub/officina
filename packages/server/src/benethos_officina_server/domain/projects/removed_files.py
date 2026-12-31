@@ -87,13 +87,18 @@ class RemovedFiles:
         )
 
     async def bring_back(
-        self, project_id: UUID, removal: UUID, name: str | None = None
+        self,
+        project_id: UUID,
+        removal: UUID,
+        name: str | None = None,
+        *,
+        by: UUID | None = None,
     ) -> StoredFile:
         """Bring a file back with all its versions, and return the newest one.
 
         It gets its old name when none is given. Raise ``UnknownProjectError``,
         ``UnknownFileError`` when it is gone, and ``FileRefusedError`` when the name is
-        taken.
+        taken. ``by`` is the user who does it. Nothing keeps it yet.
         """
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
@@ -112,8 +117,13 @@ class RemovedFiles:
         self._live.put(Change("project", project_id=project_id))
         return back
 
-    async def delete(self, project_id: UUID, removal: UUID) -> None:
-        """Delete a removed file for good, or raise as ``bring_back``."""
+    async def delete(
+        self, project_id: UUID, removal: UUID, *, by: UUID | None = None
+    ) -> None:
+        """Delete a removed file for good, or raise as ``bring_back``.
+
+        ``by`` is the user who does it. Nothing keeps it yet.
+        """
         async with self._database.transaction() as data:
             if await data.projects.lock(project_id) is None:
                 raise UnknownProjectError(str(project_id))

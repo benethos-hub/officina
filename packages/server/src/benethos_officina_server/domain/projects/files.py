@@ -194,11 +194,13 @@ class Files:
             raise UnknownFileError(file.name)
         return found
 
-    async def remove(self, project_id: UUID, name: str) -> None:
+    async def remove(
+        self, project_id: UUID, name: str, *, by: UUID | None = None
+    ) -> None:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
         ``RemovedFiles`` can bring it back for some time. One on a disk stays there and
-        leaves the list.
+        leaves the list. ``by`` is the user who does it. Nothing keeps it yet.
         """
         async with self._database.transaction() as data:
             await data.projects.lock(project_id)
