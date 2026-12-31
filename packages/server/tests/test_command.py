@@ -357,6 +357,7 @@ def test_a_missing_variable_is_named(
     ("command", "name", "value", "sentence"),
     [
         ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
+        ("serve", "HOST", "0.0.0.0", "has to name the address of the page"),
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
         ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
         ("serve", "CREDENTIALS_KEY_FILE", "no-such-file", "key file no-such-file"),
@@ -378,6 +379,7 @@ def test_a_wrong_variable_gives_one_plain_sentence(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    monkeypatch.delenv(f"{PREFIX}PUBLIC_ADDRESS", raising=False)
     monkeypatch.setenv(PREFIX + name, value)
     assert main([command]) != 0
     text = capsys.readouterr().err
