@@ -25,10 +25,13 @@ interface Props {
   compacts: boolean;
   /** A person can tell it what a summary has to keep. */
   takesWords?: boolean;
+  /** Called when a person begins to ask the agent for something. The card stays with it. */
+  stay: () => void;
 }
 
 /** What there is to know about one agent of a run. */
-export function AgentCard({ agent, name, marks, compacts, takesWords = true }: Props) {
+export function AgentCard(props: Props) {
+  const { agent, name, marks, compacts, takesWords = true, stay } = props;
   return (
     <section aria-label={`The agent ${name}`}>
       <h2>{name}</h2>
@@ -60,7 +63,13 @@ export function AgentCard({ agent, name, marks, compacts, takesWords = true }: P
           </Fact>
         )}
       </Facts>
-      <AskToCompact agent={agent} name={name} under={compacts} takesWords={takesWords} />
+      <AskToCompact
+        agent={agent}
+        name={name}
+        under={compacts}
+        takesWords={takesWords}
+        stay={stay}
+      />
     </section>
   );
 }

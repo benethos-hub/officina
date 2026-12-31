@@ -161,7 +161,7 @@ test("what waits for an agent names another user alone", () => {
     const agent = anAgent("a", null, {
       compaction_wish: { keep: null, time, begun: false, by_user },
     });
-    return shown(<AskToCompact agent={agent} name="a" under={false} />);
+    return shown(<AskToCompact agent={agent} name="a" under={false} stay={vi.fn()} />);
   };
   expect(wish(KIM)).toContain("Kim asked for a compaction");
   expect(wish(OWN)).toContain("You asked for a compaction");

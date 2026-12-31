@@ -25,7 +25,7 @@ import {
 } from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
-import { atWork, hasEnded } from "./atWork";
+import { atWork, hasEnded, sayEnded } from "./atWork";
 import { useProjectOfPage } from "./chosen";
 import { Commands } from "./Commands";
 import { CommandsOf } from "./CommandsOf";
@@ -75,6 +75,8 @@ export function RunView({ runId, point }: Props) {
   );
   useProjectOfPage(projectId, inConsole);
   const [chosen, setChosen] = useState<string | null>(null);
+  // Something stands in the field that nobody sent yet.
+  const [writes, setWrites] = useState(false);
   const root = agents.find((agent) => agent.parent_id === null);
   const withPoint = point === undefined ? undefined : known.points.get(point)?.agent?.id;
   // Until a person picks one it is the agent that works.
@@ -85,6 +87,11 @@ export function RunView({ runId, point }: Props) {
     setChosen(id);
     // The address names a point of another agent. It would lead nowhere a second time.
     if (point !== undefined && id !== withPoint) window.location.replace(runAddress(runId));
+  }
+
+  /** Whoever begins something for an agent has picked it. So no other one gets it. */
+  function stay() {
+    if (picked !== undefined) setChosen(picked.id);
   }
 
   if (unknown) return <Unknown what="run" />;
@@ -114,7 +121,18 @@ export function RunView({ runId, point }: Props) {
             pick={pick}
           />
           <Waiting timeline={timeline} picked={picked} projectId={projectId} />
-          <Field picked={picked} agents={agents} projectId={projectId} chat={chatOf(run)} leaves={leaves(run)} />
+          <Field
+            picked={picked}
+            agents={agents}
+            projectId={projectId}
+            chat={chatOf(run)}
+            leaves={leaves(run)}
+            writes={writes}
+            hold={(holds) => {
+              setWrites(holds);
+              if (holds) stay();
+            }}
+          />
         </Talk>
         {picked !== undefined && (
           <Sides>
@@ -137,6 +155,7 @@ export function RunView({ runId, point }: Props) {
                 marks={marksOf(timeline.events, picked.id)}
                 compacts={isCompacting(timeline.events, picked.id)}
                 takesWords={!leaves(run)}
+                stay={stay}
               />
               {point !== undefined && isWhole && !known.points.has(point) && (
                 <NoPoint key={point} number={point} />
@@ -230,15 +249,16 @@ interface FieldProps {
   chat: string | null;
   /** What its agent writes leaves the system. */
   leaves: boolean;
+  /** Something stands in the field. It stays there when the agent ends. */
+  writes: boolean;
+  hold: (holds: boolean) => void;
 }
 
 /** The field to write to the agent that is picked, or the reason why there is none. */
-function Field({ picked, agents, projectId, chat, leaves }: FieldProps) {
+function Field({ picked, agents, projectId, chat, leaves, writes, hold }: FieldProps) {
   if (picked === undefined) return null;
   const name = nameAgents(agents).get(picked.id) ?? "";
-  if (hasEnded(picked)) {
-    return <NoField>The agent {name} is at its end. It takes no message.</NoField>;
-  }
+  if (hasEnded(picked) && !writes) return <NoField>{sayEnded(name)}</NoField>;
   if (chat !== null) {
     // The server refuses a text beside the line of a chat. Its later runs would not know it.
     return (
@@ -255,7 +275,16 @@ function Field({ picked, agents, projectId, chat, leaves }: FieldProps) {
       </NoField>
     );
   }
-  return <MessageField agent={picked} name={name} projectId={projectId} alone />;
+  return (
+    <MessageField
+      agent={picked}
+      name={name}
+      projectId={projectId}
+      alone
+      others={!agents.every(hasEnded)}
+      hold={hold}
+    />
+  );
 }
 
 /** The agent of a request to merge writes a text that others read outside. */

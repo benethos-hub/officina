@@ -131,15 +131,19 @@ test("the console of a project with its files on a disk takes no file", async ()
 });
 
 /** A run of the project parking at work, as its page follows it. */
-async function openRun(agent: Agent) {
+async function openRun(...agents: Agent[]) {
   server.gives.set("/api/runs/one", aRun("one", { state: "running", project_id: "parking" }));
   await open("#/runs/one");
+  act(() => FakeSocket.to("/api/live/runs/one?after=0").onopen?.());
+  change(...agents);
+  await settle();
+}
+
+function change(...agents: Agent[]) {
   const socket = FakeSocket.to("/api/live/runs/one?after=0");
   act(() => {
-    socket.onopen?.();
-    socket.send({ kind: "agent_changed", agent });
+    for (const agent of agents) socket.send({ kind: "agent_changed", agent });
   });
-  await settle();
 }
 
 test("a message to an agent names the files that go with it", async () => {
@@ -153,6 +157,19 @@ test("a message to an agent names the files that go with it", async () => {
     body: { text: "Use this table.", attachments: ["f1"] },
   });
   expect(page().queryByRole("list", { name: "Files that go with the text" })).toBeNull();
+});
+
+test("a file at the field waits when its agent ends, and goes to no other one", async () => {
+  const waits = anAgent("a", null, { state: "waiting" });
+  await openRun(waits, anAgent("b", "a"));
+  await pick(FEES);
+  change(anAgent("b", "a", { state: "finished" }), anAgent("a", null));
+  expect(page().getByRole("textbox", { name: "Message to 2 reader" })).toBeTruthy();
+  expect(page().getByRole("list", { name: "Files that go with the text" })).toBeTruthy();
+  // Without the file the field is empty, and there is nothing left to send.
+  fireEvent.click(page().getByRole("button", { name: "Take fees.csv away" }));
+  await settle();
+  expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
 });
 
 test("an agent of a project with its files on a disk takes no file with a message", async () => {

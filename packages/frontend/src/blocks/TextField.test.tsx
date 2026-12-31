@@ -12,7 +12,12 @@ afterEach(() => {
   send.mockClear();
 });
 
-function Field(props: { sending?: boolean; failed?: string; inCard?: boolean }) {
+function Field(props: {
+  sending?: boolean;
+  failed?: string;
+  inCard?: boolean;
+  barred?: string;
+}) {
   const [text, setText] = useState("");
   return (
     <TextField
@@ -79,6 +84,18 @@ test("nothing is sent while a request is under way, and a refusal is said", () =
   expect(send).not.toHaveBeenCalled();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
   expect(screen.getByRole("alert").textContent).toBe("The thread is closed.");
+});
+
+test.each([false, true])("a text that is barred stays and says why (in a card: %s)", (inCard) => {
+  const { rerender } = render(<Field inCard={inCard} />);
+  write("Count the cars.");
+  rerender(<Field inCard={inCard} barred="Nobody takes it now." />);
+  expect(screen.getByRole("status").textContent).toBe("Nobody takes it now.");
+  expect(screen.queryByText(/Enter sends/)).toBeNull();
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
+  expect(send).not.toHaveBeenCalled();
+  expect(field().value).toBe("Count the cars.");
 });
 
 test("the field grows with its text", () => {

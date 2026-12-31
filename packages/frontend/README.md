@@ -598,6 +598,13 @@ Beside the talk of the console stand at most ten of the threads at work. Those t
 person come first, then those that work. The line below them says how many more are open and
 leads to the page of the threads.
 
+The page of a run shows the agent that works until a person picks one. Whoever begins to
+write to that agent, or to ask it for a compaction, has picked it too. So a text goes to
+the agent that the field named when it was begun, and to no other one by itself. When that
+agent ends, the text stays in the field and cannot be sent. A person can pick another agent
+for it. The field at a run of a thread and of the console does the same, and belongs to the
+agent at work again when it is empty.
+
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
 tools that agents use most stand there one by one: a command as a command, a path as a
