@@ -2,14 +2,26 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import re
 import shutil
 import stat
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
 
 from benethos_officina_worker.shared.below import files_below, remove
+
+_ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+# A workplace, or what a run reads, before it gets its name. Whoever makes one gives it
+# this name first.
+_HALF_MADE = re.compile(rf"{_ID}(?:\.reading)?\.[0-9a-f]{{32}}")
+# In seconds.
+_OLD = 24 * 60 * 60
+
+_log = logging.getLogger(__name__)
 
 
 def remove_folder(folder: Path) -> None:
@@ -24,6 +36,24 @@ def remove_folder(folder: Path) -> None:
         remove(path)
 
     shutil.rmtree(folder, onexc=again)
+
+
+def sweep(folder: Path) -> None:
+    """Remove what lost workers left half made in the folder for workplaces.
+
+    The workers of one machine share it, and another one can be at work in such a
+    folder. So only one that nobody changed for a day goes.
+    """
+    half_made = [one for one in folder.iterdir() if _HALF_MADE.fullmatch(one.name)]
+    half_made += folder.glob("sources/*/.*")
+    for one in half_made:
+        try:
+            state = one.lstat()
+            if stat.S_ISDIR(state.st_mode) and time.time() - state.st_mtime > _OLD:
+                remove_folder(one)
+        except OSError as error:
+            name = type(error).__name__
+            _log.warning("The folder %s is left over. %s", one.name, name)
 
 
 def remove_locks(copy: Path) -> None:

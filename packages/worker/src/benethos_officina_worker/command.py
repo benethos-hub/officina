@@ -18,6 +18,7 @@ from pydantic_settings import SettingsError
 
 from benethos_officina_worker.connection.opening import connect
 from benethos_officina_worker.copies.copies import Copies
+from benethos_officina_worker.copies.folders import sweep
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.models import (
@@ -170,6 +171,11 @@ async def _work(
     def marked_model(name: str, marks: Marks) -> Model:
         return marked(model(name), marks)
 
+    if copies is not None:
+        try:
+            await asyncio.to_thread(sweep, copies)
+        except OSError as error:
+            _log.warning("Old folders stay. %s", type(error).__name__)
     async with connect(
         settings.nats_address,
         settings.nats_user,

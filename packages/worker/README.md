@@ -339,6 +339,8 @@ benethos-officina-worker work --copies path/to/copies
 - The files of the repository itself are never changed.
 - All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
+- A worker that is killed while it makes a workplace leaves a folder that is half made. A
+  worker that starts removes those that nobody changed for a day.
 - Git runs without the settings of the person who started the worker. A
   repository that keeps files with Git LFS gives a copy with their placeholders.
 - When the agent that a copy was made for has finished, its work is a branch in
@@ -958,7 +960,7 @@ The modules lie in nine folders.
 | `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
-| `copies/folders` | removes a folder with everything in it, and the locks that a killed Git left |
+| `copies/folders` | removes a folder with everything in it, what is half made, and the locks that a killed Git left |
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `files/disk` | keeps the files of a project in a folder of the machine |
 | `reading/reader` | hands a file to the program below and reads its answer |
