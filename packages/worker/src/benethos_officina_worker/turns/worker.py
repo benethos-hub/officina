@@ -475,5 +475,5 @@ async def _in_progress(taken: TakenTask, interval: float) -> AsyncIterator[None]
         yield
     finally:
         reporting.cancel()
-        with suppress(asyncio.CancelledError):
-            await reporting
+        # What cancels this task itself meanwhile has to come through.
+        await asyncio.gather(reporting, return_exceptions=True)
