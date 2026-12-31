@@ -309,6 +309,29 @@ async def test_a_chat_in_a_project_is_seen_by_everyone(
         assert content.content == b"1;2"
 
 
+async def test_a_chat_that_moved_is_still_a_place_in_the_list(
+    people: People, work: Work
+) -> None:
+    older = await people.bo.begin("Older")
+    newer = await people.bo.begin("Newer")
+    (run,) = (await people.bo.read(f"/api/chats/{newer}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.finish(family.root, "Done.")
+    move = {"new_project": {"name": "pumps"}}
+    act = "POST /api/chats/{chat_id}/move"
+    assert (await people.bo.ask(act, move, chat_id=newer)).is_success
+    page = await people.bo.read("/api/chats", after=newer)
+    assert [one["id"] for one in page["chats"]] == [older]
+    other = await people.cy.browser.get("/api/chats", params={"after": newer})
+    assert other.status_code == 404
+    # A thread that never was a chat is no place.
+    (project,) = await people.bo.read("/api/projects")
+    threads = await people.bo.read(f"/api/projects/{project['id']}/threads")
+    (console,) = [one for one in threads if one["id"] != newer]
+    never = await people.bo.browser.get("/api/chats", params={"after": console["id"]})
+    assert never.status_code == 404
+
+
 async def test_a_chat_from_before_the_users_is_seen_by_nobody(
     people: People, chat: dict[str, Any], database: Database
 ) -> None:
