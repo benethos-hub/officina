@@ -63,7 +63,6 @@ export class FakeServer {
     ["/api/projects", []],
     ["/api/overview/projects", aProjectList([])],
     ["/api/runs?at_work=true", []],
-    ["/api/runs?alone=true", []],
     ["/api/waiting", []],
     ["/api/waiting/lines", []],
     ["/api/waiting/points", []],

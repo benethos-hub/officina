@@ -34,6 +34,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
@@ -152,6 +153,7 @@ async def _serve(
         verdicts = Verdicts(database, live, tasks)
         credentials = Credentials(database, live, seal)
         files = Files(database, live)
+        removed_files = RemovedFiles(database, live)
         events = Events(database, live, tasks, catalog, summaries)
         workers = Workers()
         intake = Intake(client, prefix, events.take)
@@ -160,6 +162,7 @@ async def _serve(
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),
             credentials,
             files,
+            removed_files,
             FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
             Chats(database, live, tasks, catalog),
@@ -208,6 +211,7 @@ async def _serve(
         async with asyncio.TaskGroup() as group:
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
+            group.create_task(removed_files.run(stop))
             group.create_task(stop_web())
             await answer_requests(
                 client,

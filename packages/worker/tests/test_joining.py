@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.messages import (
@@ -23,6 +23,7 @@ from benethos_officina_common.messaging.turns import (
     Remote,
     Source,
     Step,
+    StepStored,
     Workplace,
 )
 from benethos_officina_server.domain.catalog import read_catalog
@@ -106,9 +107,11 @@ class Server:
         self.seen.append(info)
         return self._answers[sum(isinstance(m, ModelResponse) for m in messages)]
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         self.steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     async def _report(self, event: Event) -> None:
         if self.loses_the_end and isinstance(event, AgentFinished):

@@ -23,7 +23,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.chats import Said, Talk
 from benethos_officina_common.messaging.events import AgentFinished, Event
-from benethos_officina_common.messaging.turns import Briefing, Step
+from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.agent import build_agent, first_prompt
 from benethos_officina_worker.copies.copies import Copies
@@ -119,10 +119,10 @@ class _Partner:
             return ModelResponse([call])
         return ModelResponse([TextPart("Second answer")])
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(self, step: Step, takes: Messages, meets: object) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)

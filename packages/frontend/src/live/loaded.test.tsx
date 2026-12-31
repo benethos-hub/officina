@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function load(path = "/api/runs?alone=true") {
+function load(path = "/api/runs?at_work=true") {
   return renderHook(
     () => useLoaded<unknown>(path, (change) => change.what === "run"),
     { wrapper: ChangesProvider },
@@ -30,7 +30,7 @@ test("a change that concerns it loads it again, and another one does not", async
   expect(result.current.data).toBeNull();
   await join();
   expect(result.current.data).toEqual([]);
-  server.gives.set("/api/runs?alone=true", [aRun("a")]);
+  server.gives.set("/api/runs?at_work=true", [aRun("a")]);
   await tell({ what: "project" });
   expect(result.current.data).toEqual([]);
   await tell({ what: "run" });
@@ -52,13 +52,13 @@ test("many changes during a load bring one more load", async () => {
 
 test("a page that learns of a change itself has it loaded again", async () => {
   const { result, rerender } = renderHook(
-    ({ stand }) => useLoaded<unknown>("/api/runs?alone=true", () => false, { stand }),
+    ({ stand }) => useLoaded<unknown>("/api/runs?at_work=true", () => false, { stand }),
     { wrapper: ChangesProvider, initialProps: { stand: 0 } },
   );
   rerender({ stand: 1 });
   await join();
   expect(server.asked).toHaveLength(1);
-  server.gives.set("/api/runs?alone=true", [aRun("a")]);
+  server.gives.set("/api/runs?at_work=true", [aRun("a")]);
   // Many of them during one load bring one more load.
   for (const stand of [2, 3, 4]) rerender({ stand });
   expect(result.current.data).toEqual([]);
@@ -70,7 +70,7 @@ test("a page that learns of a change itself has it loaded again", async () => {
 test("after a lost connection it is loaded again, and the old one stays till then", async () => {
   const { result } = load();
   await join();
-  server.gives.set("/api/runs?alone=true", [aRun("a")]);
+  server.gives.set("/api/runs?at_work=true", [aRun("a")]);
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   act(() => {
     FakeSocket.to("/api/live/changes").end(1006);
@@ -199,7 +199,7 @@ test("without a path it waits until the page has one", async () => {
   );
   await join();
   expect(server.asked).toHaveLength(0);
-  rerender({ path: "/api/runs?alone=true" });
+  rerender({ path: "/api/runs?at_work=true" });
   await settle();
   expect(result.current.data).toEqual([]);
 });

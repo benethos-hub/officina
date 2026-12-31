@@ -224,6 +224,7 @@ class RunTable:
         saved = (
             select(func.array_agg(distinct(files.c.name)))
             .where(files.c.run_id == runs.c.id, files.c.version.is_not(None))
+            .where(files.c.removed_at.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(

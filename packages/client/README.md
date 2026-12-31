@@ -15,6 +15,7 @@ The class `Client` has one method for each request of the API:
 | `change_project` | changes the description, the instructions or the settings of a project |
 | `add_folder`, `remove_folder` | name a folder at the workers that the agents of a project read, and take it away from them |
 | `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
+| `removed_files`, `bring_file_back`, `delete_file_for_good` | read which files of a project were removed, bring one back and delete one for good |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
 | `threads`, `thread` | read every thread of a project or one thread |

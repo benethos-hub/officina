@@ -31,7 +31,12 @@ from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.files import Files
-from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.projects import (
+    FilesStayError,
+    Project,
+    Projects,
+)
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.runs import Runs
@@ -209,6 +214,7 @@ async def test_the_files_of_a_project_have_a_limit_together(
     project: Project,
     files: Files,
     agent_id: UUID,
+    removed_files: RemovedFiles,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
@@ -221,10 +227,15 @@ async def test_the_files_of_a_project_have_a_limit_together(
     refused = await api.post(f"{url}/a.bin", content=b"a")
     assert refused.status_code == 409
     assert "more than 1 megabytes" in refused.json()["detail"]
+    assert "Removed files count" in refused.json()["detail"]
     answer = await files.save_part(_parts(agent_id, "b.txt", b"b")[0])
     assert isinstance(answer, NotAllowed)
     assert answer.reason == refused.json()["detail"]
+    # A removed file makes no room until it is deleted for good.
     await api.delete(f"{url}/a.bin")
+    assert (await api.post(f"{url}/a.bin", content=b"a")).status_code == 409
+    [gone] = (await removed_files.page(project.id)).files
+    await removed_files.delete(project.id, gone.id)
     assert (await api.post(f"{url}/a.bin", content=b"a")).status_code == 201
 
 
@@ -466,7 +477,11 @@ async def test_the_server_lists_what_agents_saved_on_a_disk(
 
 
 async def test_a_report_is_refused_where_it_does_not_belong(
-    files: Files, on_disk: Project, agent_id: UUID, projects: Projects
+    files: Files,
+    on_disk: Project,
+    agent_id: UUID,
+    projects: Projects,
+    removed_files: RemovedFiles,
 ) -> None:
     late = _report(agent_id, "a.txt", 1).model_copy(update={"turn": 2})
     assert isinstance(await files.report_file(late), TurnOver)
@@ -478,13 +493,18 @@ async def test_a_report_is_refused_where_it_does_not_belong(
     assert isinstance(answer, NotAllowed)
     assert "1000 megabytes" in answer.reason
     await files.remove(on_disk.id, "a.bin")
+    # It can still come back, and only in the place where it was.
+    with pytest.raises(FilesStayError):
+        await projects.change(on_disk.id, files_at=FilePlace.SERVER)
+    [gone] = (await removed_files.page(on_disk.id)).files
+    await removed_files.delete(on_disk.id, gone.id)
     await projects.change(on_disk.id, files_at=FilePlace.SERVER)
     answer = await files.report_file(_report(agent_id, "a.txt", 1))
     assert answer == NotAllowed(reason="The server keeps the files of this project.")
 
 
 async def test_the_place_changes_only_while_there_are_no_files(
-    api: AsyncClient, project: Project
+    api: AsyncClient, project: Project, removed_files: RemovedFiles
 ) -> None:
     url = f"/api/projects/{project.id}"
     assert (await api.get(url)).json()["files_at"] == "server"
@@ -494,6 +514,10 @@ async def test_the_place_changes_only_while_there_are_no_files(
     assert "has files already" in refused.json()["detail"]
     assert (await api.patch(url, json={"files_at": "server"})).status_code == 200
     await api.delete(f"{url}/files/a.txt")
+    refused = await api.patch(url, json={"files_at": "disk"})
+    assert "Removed ones count" in refused.json()["detail"]
+    [gone] = (await removed_files.page(project.id)).files
+    await removed_files.delete(project.id, gone.id)
     changed = await api.patch(url, json={"files_at": "disk"})
     assert changed.json()["files_at"] == "disk"
     assert (await api.patch(url, json={"files_at": "attic"})).status_code == 422

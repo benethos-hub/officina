@@ -2576,7 +2576,7 @@
       },
       "delete": {
         "summary": "Remove File",
-        "description": "Remove a file with all its versions.",
+        "description": "Remove a file with all its versions.\n\nIt can be brought back for 30 days.",
         "operationId": "remove_file_api_projects__project_id__files__name__delete",
         "parameters": [
           {
@@ -2683,6 +2683,221 @@
           },
           "409": {
             "description": "The files lie on a disk of the workers"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/removed-files": {
+      "get": {
+        "summary": "Page Removed Files",
+        "description": "List the removed files that can come back, the one removed last first.\n\n`belongs_to` leaves those of one side. `text` holds words, and each of them\nstands in the name. `skip` says how many files to pass over.",
+        "operationId": "page_removed_files_api_projects__project_id__removed_files_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "belongs_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FileSide"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Belongs To"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedFilePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/removed-files/{removed_id}/bring-back": {
+      "post": {
+        "summary": "Bring File Back",
+        "description": "Bring a removed file back with all its versions, and return the newest.\n\nA `name` in the body is its new one. Without it the file gets its old name.",
+        "operationId": "bring_file_back_api_projects__project_id__removed_files__removed_id__bring_back_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "removed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Removed Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FileReturn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Back"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectFile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project or file"
+          },
+          "409": {
+            "description": "The name is taken, or it cannot change on a disk"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/removed-files/{removed_id}": {
+      "delete": {
+        "summary": "Delete For Good",
+        "description": "Delete a removed file for good. Nobody can bring it back then.",
+        "operationId": "delete_for_good_api_projects__project_id__removed_files__removed_id__delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "removed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Removed Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown project or file"
           },
           "422": {
             "description": "Validation Error",
@@ -8162,6 +8377,27 @@
         "title": "FilePlace",
         "description": "Where the files of a project lie."
       },
+      "FileReturn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FileReturn",
+        "description": "What a person gives to bring a removed file back."
+      },
       "FileSide": {
         "type": "string",
         "enum": [
@@ -12382,6 +12618,89 @@
         ],
         "title": "RefusedSkill",
         "description": "A folder that holds no skill which can be used."
+      },
+      "RemovedFile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "belongs_to": {
+            "$ref": "#/components/schemas/FileSide"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Removed At"
+          },
+          "gone_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Gone At"
+          },
+          "name_taken": {
+            "type": "boolean",
+            "title": "Name Taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "belongs_to",
+          "size",
+          "versions",
+          "removed_at",
+          "gone_at",
+          "name_taken"
+        ],
+        "title": "RemovedFile",
+        "description": "A file that was removed with all its versions and can be brought back."
+      },
+      "RemovedFilePage": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RemovedFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "more",
+          "total"
+        ],
+        "title": "RemovedFilePage",
+        "description": "Some of the removed files of a project, the one that was removed last first."
       },
       "ResultOfThread": {
         "properties": {

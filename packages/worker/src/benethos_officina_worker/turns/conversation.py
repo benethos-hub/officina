@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
+from uuid import UUID
 
 from pydantic_ai.messages import (
     ModelMessage,
@@ -17,14 +18,25 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
-from benethos_officina_common.messaging.turns import MAX_STEP, PersonMessage, Step
+from benethos_officina_common.messaging.turns import (
+    MAX_STEP,
+    CompactionWish,
+    PersonMessage,
+    Step,
+    StepSort,
+    StepStored,
+)
+from benethos_officina_worker.turns.known import Known, was_reminded
+from benethos_officina_worker.turns.marks import Mark
 from benethos_officina_worker.turns.pictures import without_pictures
+from benethos_officina_worker.turns.size import next_size, size_of
 
 _log = logging.getLogger(__name__)
 
 type Messages = tuple[PersonMessage, ...]
-# Stores a step that holds these messages of persons. Returns those that wait.
-StoreStep = Callable[[Step, Messages], Awaitable[Messages]]
+# Stores a step that holds these messages of persons, or that begins to meet the wish
+# with this id. Returns what waits.
+StoreStep = Callable[[Step, Messages, UUID | None], Awaitable[StepStored]]
 
 
 class StepTooLargeError(Exception):
@@ -34,34 +46,98 @@ class StepTooLargeError(Exception):
 class Conversation:
     """Begins with the stored steps. A message that is added is stored first.
 
-    ``waiting`` is what persons wrote to the agent and no stored step holds.
+    The steps begin with the newest mark when there is one. A message of a compaction is
+    no part of the history. ``waiting`` is what persons wrote to the agent and no stored
+    step holds, and ``wish`` what a person asked for that was not met yet.
     """
 
     def __init__(
-        self, stored: list[Step], store: StoreStep, waiting: Messages = ()
+        self,
+        stored: list[Step],
+        store: StoreStep,
+        waiting: Messages = (),
+        wish: CompactionWish | None = None,
     ) -> None:
         self.messages: list[ModelMessage] = []
+        # The number of the step of each message, and of the last step of all.
+        self._numbers: list[int] = []
+        self._last_step = 0
+        # What was known at the mark, and the answers of compactions since then.
+        self._at_mark = Known()
+        self._beside: list[ModelResponse] = []
+        # Whether a compaction ended without a mark, and at which size one did.
+        self._is_tried = False
+        self._tried_at: int | None = None
         for step in stored:
-            self.messages += ModelMessagesTypeAdapter.validate_json(step.message)
+            self._take(step)
         self._store = store
         self._waiting = waiting
+        self.wish = wish
 
     async def add(self, message: ModelMessage, takes: Messages = ()) -> None:
-        data = ModelMessagesTypeAdapter.dump_json([without_pictures(message)])
-        if len(data) > MAX_STEP and isinstance(message, ModelResponse):
-            # The thinking helps with the next request, and it works without it.
-            _log.warning("An answer of %s bytes is stored without thinking.", len(data))
-            message = _without_thinking(message)
-            data = ModelMessagesTypeAdapter.dump_json([message])
-        if len(data) > MAX_STEP:
-            raise StepTooLargeError(
-                f"A message has {len(data)} bytes. The server stores {MAX_STEP}."
-            )
+        message, data = _to_store(message)
+        await self._add_step("message", data, takes)
+        self._goes_on()
+        self.messages.append(message)
+        self._numbers.append(self._last_step)
+
+    async def add_beside(self, message: ModelMessage, meets: UUID | None) -> None:
+        """Store a message of a compaction. The history stays as it is."""
+        message, data = _to_store(message)
+        await self._add_step("compaction", data, meets=meets)
+        self._is_tried = True
+        if isinstance(message, ModelResponse):
+            self._beside.append(message)
+
+    async def begin_anew(self, mark: Mark) -> None:
+        """Store a mark. The history begins with it from now on."""
+        data = mark.model_dump_json().encode()
+        _refuse_large(data)
+        await self._add_step("mark", data)
+        self._begin_with(mark)
+
+    async def _add_step(
+        self,
+        sort: StepSort,
+        data: bytes,
+        takes: Messages = (),
+        meets: UUID | None = None,
+    ) -> None:
         # The run of the library can join two messages to one. The steps are
         # counted here and not there.
-        step = Step(number=len(self.messages) + 1, message=data)
-        self._waiting = await self._store(step, takes)
-        self.messages.append(message)
+        step = Step(number=self._last_step + 1, sort=sort, message=data)
+        stored = await self._store(step, takes, meets)
+        self._waiting, self.wish = stored.messages, stored.wish
+        self._last_step = step.number
+
+    def _take(self, step: Step) -> None:
+        """Take a stored step into the history."""
+        self._last_step = step.number
+        if step.sort == "mark":
+            self._begin_with(Mark.model_validate_json(step.message))
+            return
+        messages = ModelMessagesTypeAdapter.validate_json(step.message)
+        if step.sort == "compaction":
+            self._beside += [one for one in messages if isinstance(one, ModelResponse)]
+            self._is_tried = True
+            return
+        self._goes_on()
+        self.messages += messages
+        self._numbers += [step.number] * len(messages)
+
+    def _begin_with(self, mark: Mark) -> None:
+        """Take a mark into the place of the history. It is the newest step."""
+        self.messages, self._numbers = [mark.message], [self._last_step]
+        self._at_mark, self._beside = mark.known, []
+        self._is_tried, self._tried_at = False, None
+
+    def _goes_on(self) -> None:
+        """Note that a compaction left no mark, now that the history goes on.
+
+        One whose worker was lost is not told from one that failed before then.
+        """
+        if self._is_tried:
+            self._is_tried, self._tried_at = False, size_of(self.messages)
 
     async def add_request(self, request: ModelRequest, takes: Messages = ()) -> None:
         """Store what a request holds beside the stored ones before it.
@@ -101,12 +177,48 @@ class Conversation:
 
     @property
     def responses(self) -> list[ModelResponse]:
+        """The answers since the newest mark."""
         return [one for one in self.messages if isinstance(one, ModelResponse)]
 
     @property
     def last_response(self) -> int:
         """The number of the step with the last answer of the model, or 0."""
-        return len(self.messages) - len(self._requests_at_the_end())
+        before = len(self.messages) - len(self._requests_at_the_end())
+        return self._numbers[before - 1] if before else 0
+
+    @property
+    def last_step(self) -> int:
+        """The number of the last stored step of any sort, or 0."""
+        return self._last_step
+
+    @property
+    def size(self) -> int:
+        """About how many tokens the next request has."""
+        return size_of(self.messages)
+
+    def next_size(self, limit: int, tried_at: int | None = None) -> int:
+        """Return the size at which the history is compacted next.
+
+        ``tried_at`` is the size at which that just failed.
+        """
+        begins_with = None
+        if self._at_mark.requests and self.responses:
+            begins_with = self.responses[0].usage.input_tokens
+        return next_size(limit, begins_with, tried_at or self._tried_at)
+
+    @property
+    def known(self) -> Known:
+        """What code finds in the whole history, also before the newest mark."""
+        return self._at_mark.after(self.messages, self._beside)
+
+    @property
+    def requests(self) -> int:
+        """How many requests to the model were answered, those of compactions too."""
+        return self._at_mark.requests + len(self.responses) + len(self._beside)
+
+    @property
+    def was_reminded(self) -> bool:
+        return self._at_mark.reminded or was_reminded(self.messages)
 
     @property
     def open_calls(self) -> list[ToolCallPart]:
@@ -145,6 +257,25 @@ class Conversation:
                 break
             requests.insert(0, message)
         return requests
+
+
+def _to_store(message: ModelMessage) -> tuple[ModelMessage, bytes]:
+    """Return a message as the history keeps it, and as a step does."""
+    data = ModelMessagesTypeAdapter.dump_json([without_pictures(message)])
+    if len(data) > MAX_STEP and isinstance(message, ModelResponse):
+        # The thinking helps with the next request, and it works without it.
+        _log.warning("An answer of %s bytes is stored without thinking.", len(data))
+        message = _without_thinking(message)
+        data = ModelMessagesTypeAdapter.dump_json([message])
+    _refuse_large(data)
+    return message, data
+
+
+def _refuse_large(data: bytes) -> None:
+    if len(data) > MAX_STEP:
+        raise StepTooLargeError(
+            f"A message has {len(data)} bytes. The server stores {MAX_STEP}."
+        )
 
 
 def _without_thinking(response: ModelResponse) -> ModelResponse:

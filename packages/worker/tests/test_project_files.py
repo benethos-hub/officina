@@ -10,7 +10,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import docx
 import openpyxl
@@ -42,7 +42,7 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.messaging.turns import Step
+from benethos_officina_common.messaging.turns import Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.program import texts
@@ -796,9 +796,11 @@ async def test_the_stored_steps_hold_what_an_agent_knows(kept: Kept) -> None:
     await agent.run("Go.", deps=around)
     steps: list[Step] = []
 
-    async def store(step: Step, takes: Messages) -> Messages:
+    async def store(
+        step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     conversation = Conversation([], store)
     for message in seen:

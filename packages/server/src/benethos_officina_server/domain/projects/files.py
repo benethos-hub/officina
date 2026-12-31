@@ -194,10 +194,13 @@ class Files:
             raise UnknownFileError(file.name)
         return found
 
-    async def remove(self, project_id: UUID, name: str) -> None:
+    async def remove(
+        self, project_id: UUID, name: str, *, by: UUID | None = None
+    ) -> None:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
-        One on a disk stays there and leaves the list.
+        ``RemovedFiles`` can bring it back for some time. One on a disk stays there and
+        leaves the list. ``by`` is the user who does it. Nothing keeps it yet.
         """
         async with self._database.transaction() as data:
             await data.projects.lock(project_id)
@@ -418,8 +421,9 @@ async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
     if await data.files.size_of_all(new.project_id) + new.size > _MOST_OF_PROJECT:
         raise FileRefusedError(
             f"The files of the project would have more than"
-            f" {_MOST_OF_PROJECT // 1_000_000} megabytes with this one. A person can"
-            " remove files."
+            f" {_MOST_OF_PROJECT // 1_000_000} megabytes with this one. Removed files"
+            " count as long as they are kept. A person makes room by deleting them for"
+            " good, in the list of the removed files."
         )
 
 

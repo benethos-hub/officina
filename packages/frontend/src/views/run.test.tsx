@@ -144,11 +144,23 @@ test("a run that ended before it began says that no agent read its task", async 
   expect(page().queryByText(words)).toBeNull();
 });
 
+test("the way to a run of a chat leads through its chat", async () => {
+  const run = aRun("one", { thread_id: "talk", thread: "Fees of the car park", place: 2 });
+  server.gives.set("/api/runs/one", run);
+  await open();
+  const path = within(page().getByRole("navigation", { name: "Path" }));
+  expect(path.getAllByRole("link").map((one) => [one.textContent, one.getAttribute("href")])).toEqual([
+    ["Overview", "#/overview"],
+    ["Chats", "#/chats"],
+    ["Fees of the car park", "#/chats/talk"],
+  ]);
+});
+
 test("what waits in a run stands above the field, and the head says that it asks", async () => {
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
   await open();
   const path = page().getByRole("navigation", { name: "Path" });
-  expect(path.textContent).toBe("Overview / Runs / Run");
+  expect(path.textContent).toBe("Overview / Run");
   expect(page().getByRole("banner").querySelector(".chip")?.textContent).toBe("running");
   follow(anAgent("a", null, { state: "waiting", question: "Which rate?" }));
   expect(page().getByRole("banner").querySelector(".chip")?.textContent).toBe("asks");

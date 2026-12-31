@@ -93,6 +93,11 @@ def read_steps(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.steps.read"
 
 
+def begin_anew(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject on which a worker asks what an agent begins with now."""
+    return f"{_token(prefix)}.server.steps.begin_anew"
+
+
 def find_page(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the question whether a run has found a page."""
     return f"{_token(prefix)}.server.pages.find"

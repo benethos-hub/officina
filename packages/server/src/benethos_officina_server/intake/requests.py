@@ -17,6 +17,7 @@ from benethos_officina_common.messages import (
     to_bytes,
 )
 from benethos_officina_common.messaging import subjects
+from benethos_officina_common.messaging.beginnings import BeginAnew
 from benethos_officina_common.messaging.console import AskConsole
 from benethos_officina_common.messaging.credentials import AskCredential
 from benethos_officina_common.messaging.files import (
@@ -85,6 +86,7 @@ async def answer_requests(
     )
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
+    await _answer_each(client, subjects.begin_anew(prefix), BeginAnew, turns.begin_anew)
     await _answer_each(client, subjects.find_page(prefix), FindPage, turns.find_page)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)
     await _answer_each(

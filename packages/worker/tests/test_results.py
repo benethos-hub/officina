@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -22,7 +23,35 @@ from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_common.messaging.console import ConsoleBriefing
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.shared.parts import Parts
-from benethos_officina_worker.turns.results import reminder
+from benethos_officina_worker.turns import results
+from benethos_officina_worker.turns.known import Known
+
+
+def reminder(
+    briefing: Briefing,
+    works_in: Path | Parts | None,
+    messages: list[ModelMessage],
+    points: str = "",
+    branches: Sequence[str] = (),
+) -> str | None:
+    """Return what the agent is told after these messages.
+
+    It is the same when a mark stands in any place between them.
+    """
+    texts = {
+        results.reminder(
+            briefing,
+            works_in,
+            Known().after(messages[:cut]).after(messages[cut:]),
+            points,
+            branches,
+        )
+        # No mark stands between a call and its result.
+        for cut in range(0, len(messages) + 1)
+        if cut == 0 or isinstance(messages[cut - 1], ModelRequest)
+    }
+    (text,) = texts
+    return text
 
 
 def _briefing(

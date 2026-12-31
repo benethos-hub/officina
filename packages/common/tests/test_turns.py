@@ -21,6 +21,12 @@ from benethos_officina_common.messages import (
     from_bytes,
     to_bytes,
 )
+from benethos_officina_common.messaging.beginnings import (
+    BEGIN_ANEW_ANSWER,
+    AnsweredQuestion,
+    BeginAnew,
+    NewBeginning,
+)
 from benethos_officina_common.messaging.console import (
     CONSOLE_ANSWER,
     MAX_NOTICES,
@@ -124,6 +130,14 @@ BRING_IN = BringIn(
 )
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
+BEGINNING = NewBeginning(
+    today="Monday, 2026-12-28 (UTC)",
+    from_memory="A point.",
+    console=None,
+    messages=(MESSAGE,),
+    answers=(AnsweredQuestion(call_id="one", question="Which?", answer="This."),),
+    left_out=2,
+)
 WISH = CompactionWish(id=uuid4(), keep="The prices.", time=datetime.now(UTC))
 READER = AgentType(
     name="reader",
@@ -258,6 +272,7 @@ REFUSED = Refused(reason="Not at the moment.")
             meets=WISH.id,
         ),
         ReadSteps(agent_id=uuid4(), after=0),
+        BeginAnew(agent_id=uuid4(), turn=1),
         FindPage(agent_id=uuid4(), turn=1, address="https://pages.example/one"),
         SPAWN,
         SendMessage(**CALL, message=Question(text="Why?", tried="All.")),
@@ -283,6 +298,8 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (ADD_STEP_ANSWER, TurnOver()),
         (ADD_STEP_ANSWER, REFUSED),
         (ADD_STEP_ANSWER, StepStored(messages=(MESSAGE,), wish=WISH)),
+        (BEGIN_ANEW_ANSWER, BEGINNING),
+        (BEGIN_ANEW_ANSWER, TurnOver()),
         (START_FOUND_ANSWER, StartKept(commit=COMMIT)),
         (START_FOUND_ANSWER, TurnOver()),
         (READ_STEPS_ANSWER, StepsPage(steps=(STEP,))),

@@ -3,18 +3,9 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator, Sequence
-from datetime import datetime
+from collections.abc import Collection, Iterator, Sequence
 from pathlib import Path
-from typing import Any, Final
-
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ModelResponse,
-    ToolReturnPart,
-    UserPromptPart,
-)
+from typing import Final
 
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.shared.below import files_below
@@ -25,8 +16,8 @@ from benethos_officina_worker.shared.parts import (
     Parts,
     part_in,
 )
+from benethos_officina_worker.turns.known import NOTE, Known
 
-_BEGIN: Final = "[A note of the system]"
 _BRANCHES: Final = "Your last commit does not hold these branches of agents below you:"
 _ABOUT_BRANCHES: Final = (
     "What only they hold is not part of your work. An agent that failed can have left"
@@ -65,17 +56,16 @@ _NO_RESULTS: Final = frozenset({"node_modules", "__pycache__", "venv"})
 _ROOM_FOR_REQUESTS: Final = 5
 
 
-def can_be_reminded(briefing: Briefing, messages: list[ModelMessage]) -> bool:
+def can_be_reminded(briefing: Briefing, known: Known) -> bool:
     """Say whether an agent is still told something. That happens once."""
-    answers = sum(isinstance(one, ModelResponse) for one in messages)
-    has_room = answers + _ROOM_FOR_REQUESTS <= briefing.max_requests
-    return has_room and not was_reminded(messages)
+    has_room = known.answers + _ROOM_FOR_REQUESTS <= briefing.max_requests
+    return has_room and not known.reminded
 
 
 def reminder(
     briefing: Briefing,
     works_in: Path | Parts | None,
-    messages: list[ModelMessage],
+    known: Known,
     points: str = "",
     branches: Sequence[str] = (),
 ) -> str | None:
@@ -85,12 +75,12 @@ def reminder(
     it, or from the threads of a project for its coordinator. ``branches`` names those
     from below that it did not merge.
     """
-    if not can_be_reminded(briefing, messages):
+    if not can_be_reminded(briefing, known):
         return None
     parts = []
     if branches:
         parts += [_BRANCHES, *_lines(branches), _ABOUT_BRANCHES]
-    if files := _files_not_saved(briefing, works_in, messages):
+    if files := _files_not_saved(briefing, works_in, known):
         parts += [_FILES, *files, _ABOUT_FILES]
     if points:
         decides = briefing.console is not None
@@ -103,11 +93,11 @@ def reminder(
     if not parts:
         return None
     first, *others = parts
-    return "\n".join([f"{_BEGIN} {first}", *others, _END])
+    return "\n".join([f"{NOTE} {first}", *others, _END])
 
 
 def _files_not_saved(
-    briefing: Briefing, works_in: Path | Parts | None, messages: list[ModelMessage]
+    briefing: Briefing, works_in: Path | Parts | None, known: Known
 ) -> list[str]:
     """Return a line for each file that would not last.
 
@@ -121,21 +111,20 @@ def _files_not_saved(
         return []
     if not isinstance(works_in, Parts):
         return []
-    saved, fetched, skills = _calls(messages, works_in)
+    saved = {_place_and_path(works_in, *one) for one in known.saved}
     found: list[str] = []
     if not saved:
         found += [
             f"{TEMP}: {path}"
             for path, _ in _files_below(works_in, TEMP)
-            if path not in fetched and not _is_in_one_of(skills, path)
+            if path not in known.fetched and not _is_in_one_of(known.skills, path)
         ]
     if briefing.largest_file is not None and works_in.first == WORKING_COPY:
-        begun = _begun(messages)
         found += [
             f"{WORKING_COPY}: {path}, too large for a commit"
             for path, state in _files_below(works_in, WORKING_COPY)
             if state.st_size > briefing.largest_file
-            and max(state.st_mtime, state.st_ctime) > begun
+            and max(state.st_mtime, state.st_ctime) > known.began
             and (WORKING_COPY, path) not in saved
         ]
     return _lines(found)
@@ -149,51 +138,14 @@ def _lines(names: Sequence[str]) -> list[str]:
     return lines
 
 
-def reminder_in(message: ModelMessage) -> str | None:
-    """Return the reminder that a request holds, or ``None``."""
-    if not isinstance(message, ModelRequest):
-        return None
-    for part in message.parts:
-        if isinstance(part, UserPromptPart) and str(part.content).startswith(_BEGIN):
-            return str(part.content)
-    return None
+def _place_and_path(works_in: Parts, place: str | None, path: str) -> tuple[str, str]:
+    """Return the part of the workplace that a saved file lies in, and its path."""
+    path = os.path.normpath(path).replace(os.sep, "/")
+    part = place or part_in(path) or works_in.first
+    return part, path.removeprefix(f"../{part}/")
 
 
-def was_reminded(messages: list[ModelMessage]) -> bool:
-    return any(reminder_in(one) is not None for one in messages)
-
-
-def _calls(
-    messages: list[ModelMessage], works_in: Parts
-) -> tuple[set[tuple[str, str]], set[str], set[str]]:
-    """Return what the agent saved, by part and path, what it fetched and its skills."""
-    succeeded = {
-        part.tool_call_id
-        for message in messages
-        if isinstance(message, ModelRequest)
-        for part in message.parts
-        if isinstance(part, ToolReturnPart) and part.outcome == "success"
-    }
-    saved, fetched, skills = set[tuple[str, str]](), set[str](), set[str]()
-    for message in messages:
-        if not isinstance(message, ModelResponse):
-            continue
-        for call in message.tool_calls:
-            if call.tool_call_id not in succeeded:
-                continue
-            given: dict[str, Any] = call.args_as_dict()
-            if call.tool_name == "save_result":
-                path = os.path.normpath(str(given["path"])).replace(os.sep, "/")
-                part = given.get("place") or part_in(path) or works_in.first
-                saved.add((part, path.removeprefix(f"../{part}/")))
-            elif call.tool_name == "fetch_project_file":
-                fetched.add(str(given["name"]))
-            elif call.tool_name == "load_skill":
-                skills.add(str(given["name"]))
-    return saved, fetched, skills
-
-
-def _is_in_one_of(folders: set[str], path: str) -> bool:
+def _is_in_one_of(folders: Collection[str], path: str) -> bool:
     first, below, _ = path.partition("/")
     return bool(below) and first in folders
 
@@ -210,14 +162,3 @@ def _files_below(works_in: Parts, place: str) -> Iterator[tuple[str, os.stat_res
 
 def _is_left_out(name: str) -> bool:
     return name.startswith(".") or name in _NO_RESULTS
-
-
-def _begun(messages: list[ModelMessage]) -> float:
-    """Return when the agent began. Its copy was made before that."""
-    for message in messages:
-        for part in message.parts:
-            if isinstance(part, UserPromptPart) and isinstance(
-                part.timestamp, datetime
-            ):
-                return part.timestamp.timestamp()
-    return 0.0

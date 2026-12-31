@@ -3,7 +3,7 @@
 
 export type Page =
   // `entering` is the overview with the form for a new project.
-  | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
+  | { name: "overview" | "entering" | "waiting" | "working" | "unknown" }
   // The users of the server, the record of their sign-ins and the own user.
   | { name: "users" | "sign-ins" | "profile" }
   | { name: "user"; id: string }
@@ -42,7 +42,6 @@ const LISTS = new Map<string, Page>([
   ["projects", { name: "overview" }],
   ["waiting", { name: "waiting" }],
   ["working", { name: "working" }],
-  ["runs", { name: "runs" }],
   ["users", { name: "users" }],
   ["sign-ins", { name: "sign-ins" }],
   ["profile", { name: "profile" }],
@@ -127,7 +126,6 @@ export const OVERVIEW = "#/overview";
 export const NEW_PROJECT = "#/overview/new";
 export const WAITING = "#/waiting";
 export const WORKING = "#/working";
-export const RUNS = "#/runs";
 export const USERS = "#/users";
 export const SIGN_INS = "#/sign-ins";
 export const PROFILE = "#/profile";

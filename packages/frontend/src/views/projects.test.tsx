@@ -83,6 +83,34 @@ test("a project is entered and its page opens", async () => {
   expect(window.location.hash).toBe("#/projects/parking");
 });
 
+test("the form says in words what the server would refuse of a repository", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  const enter = () => page().getByRole<HTMLButtonElement>("button", { name: "Enter the project" });
+  fill("Repository", "a folder");
+  expect(page().getByRole("alert").textContent).toMatch(/^"a folder" is no name of a repository\./);
+  expect(enter().disabled).toBe(true);
+  fill("Repository", "Parking");
+  expect(page().queryByRole("alert")).toBeNull();
+  fill("Threads start at the branch", "a branch");
+  expect(page().getByRole("alert").textContent).toMatch(/^"a branch" is no name of a branch\./);
+  fill("Threads start at the branch", " main ");
+  fill("Address of the remote", "git@example.org:one/parking.git");
+  expect(page().getByRole("alert").textContent).toBe(
+    "The address of a remote begins with http:// or https://.",
+  );
+  expect(enter().disabled).toBe(true);
+  // What is not sent is not held against the form.
+  fireEvent.click(page().getByLabelText("The system makes the repository"));
+  expect(page().queryByRole("alert")).toBeNull();
+  expect(enter().disabled).toBe(false);
+  fireEvent.click(page().getByLabelText("The system makes the repository"));
+  fill("Address of the remote", "https://git.example.org/one/parking.git");
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent[0]?.body).toMatchObject({ repository: "Parking", start_branch: "main" });
+});
+
 test("a project can ask for a repository that the system makes", async () => {
   await open("#/overview/new");
   fill("Name", "parking");
