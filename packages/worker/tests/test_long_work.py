@@ -100,7 +100,8 @@ async def test_an_agent_goes_on_over_two_marks_and_another_worker(
                 await asyncio.sleep(0.02)
 
     async with run_worker(model, tmp_path):
-        root = await until(lambda one: one["question"] is not None)
+        # The server has read every event of the turn then.
+        root = await until(lambda one: one["state"] == "waiting")
     # The worker that wrote the first mark is gone. Another one goes on from it.
     answered = await api.post(
         f"/api/agents/{root['id']}/answer", json={"answer": ANSWER}
