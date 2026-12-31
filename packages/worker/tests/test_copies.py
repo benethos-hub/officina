@@ -169,6 +169,30 @@ def test_a_copy_that_is_there_is_opened_as_it_is(copies: Copies) -> None:
     assert (folder / "new.txt").read_text() == "words"
 
 
+def test_a_copy_that_was_made_after_it_was_closed_is_removed_by_the_next_task(
+    copies: Copies,
+    trial_repository: Path,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stop closes a workplace while another worker still makes it."""
+    copy, other = _copy(), copies_of(trial_repository, folder)
+    clone = making.Copies._clone
+
+    def slow(self: Copies, *arguments: Any) -> str:
+        begin = clone(self, *arguments)
+        assert other.store(RUN, copy) is None
+        other.remove(copy)
+        return begin
+
+    monkeypatch.setattr(making.Copies, "_clone", slow)
+    copies.open(RUN, copy, new=True)
+    assert list(folder.iterdir())
+    assert other.store(RUN, copy) is None
+    other.remove(copy)
+    assert list(folder.iterdir()) == []
+
+
 def test_two_workers_make_a_copy_at_the_same_time(
     copies: Copies, folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

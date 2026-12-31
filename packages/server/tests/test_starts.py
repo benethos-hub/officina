@@ -18,6 +18,7 @@ from benethos_officina_common.messaging.turns import (
     Briefing,
     CloseCopy,
     CopyClosed,
+    NothingToDo,
     Remote,
     RemoteState,
     RemoveReadingCopy,
@@ -279,10 +280,15 @@ async def test_the_files_of_a_run_are_removed_once_it_has_ended(
     assert await removed() == [first]
     assert await removed() == []
     # A run that is stopped had them too, and one that never began had none.
-    await work(second)
+    family = await work(second)
     await runs.stop(second)
     await runs.take_out(third)
     assert await removed() == [second]
+    # A worker can have made them after that. The task of its turn comes again then.
+    to_remove.clear()
+    assert await family.begin(family.root) == NothingToDo()
+    await tasks.publish()
+    assert [one.run_id for one in to_remove] == [second]
     # Without a repository there were none.
     project = await projects.enter("reading")
     other = await threads.open(project.id, "Read", None)
