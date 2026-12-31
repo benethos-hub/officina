@@ -40,7 +40,7 @@ _BYTES = {_PLAIN_BYTES: {"schema": {"type": "string", "format": "binary"}}}
 _PICTURES = frozenset(
     {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}
 )
-_UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
+UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project or file"}
 }
 _ON_DISK: dict[int | str, dict[str, Any]] = {
@@ -128,7 +128,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         with said_to_a_person():
             return file_sent(await files.save(project_id, name, content, belongs_to))
 
-    @app.get("/api/projects/{project_id}/files/{name}", responses=_UNKNOWN_FILE)
+    @app.get("/api/projects/{project_id}/files/{name}", responses=UNKNOWN_FILE)
     async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:
         """List the versions of a file, the newest first."""
         with said_to_a_person():
@@ -137,7 +137,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get(
         "/api/projects/{project_id}/files/{name}/content",
         response_class=StreamingResponse,
-        responses=_UNKNOWN_FILE | _ON_DISK | {200: {"content": _BYTES}},
+        responses=UNKNOWN_FILE | _ON_DISK | {200: {"content": _BYTES}},
     )
     async def load_file(
         project_id: UUID, name: FileName, version: Version = None
@@ -172,10 +172,13 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         "/api/projects/{project_id}/files/{name}",
         status_code=204,
         dependencies=[Depends(refuse_other_sites)],
-        responses=_UNKNOWN_FILE,
+        responses=UNKNOWN_FILE,
     )
     async def remove_file(project_id: UUID, name: FileName) -> None:
-        """Remove a file with all its versions."""
+        """Remove a file with all its versions.
+
+        It can be brought back for 30 days.
+        """
         with said_to_a_person():
             await files.remove(project_id, name)
 

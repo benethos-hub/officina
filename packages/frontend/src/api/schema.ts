@@ -421,6 +421,8 @@ export interface paths {
         /**
          * Remove File
          * @description Remove a file with all its versions.
+         *
+         *     It can be brought back for 30 days.
          */
         delete: operations["remove_file_api_projects__project_id__files__name__delete"];
         options?: never;
@@ -446,6 +448,71 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/removed-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Removed Files
+         * @description List the removed files that can come back, the one removed last first.
+         *
+         *     `belongs_to` leaves those of one side. `text` holds words, and each of them
+         *     stands in the name. `skip` says how many files to pass over.
+         */
+        get: operations["page_removed_files_api_projects__project_id__removed_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/removed-files/{removed_id}/bring-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring File Back
+         * @description Bring a removed file back with all its versions, and return the newest.
+         *
+         *     A `name` in the body is its new one. Without it the file gets its old name.
+         */
+        post: operations["bring_file_back_api_projects__project_id__removed_files__removed_id__bring_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/removed-files/{removed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete For Good
+         * @description Delete a removed file for good. Nobody can bring it back then.
+         */
+        delete: operations["delete_for_good_api_projects__project_id__removed_files__removed_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2517,6 +2584,14 @@ export interface components {
          */
         FilePlace: "server" | "disk";
         /**
+         * FileReturn
+         * @description What a person gives to bring a removed file back.
+         */
+        FileReturn: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
          * FileSide
          * @description Where a file of a project belongs, with all its versions.
          * @enum {string}
@@ -4007,6 +4082,50 @@ export interface components {
             folder: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * RemovedFile
+         * @description A file that was removed with all its versions and can be brought back.
+         */
+        RemovedFile: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            belongs_to: components["schemas"]["FileSide"];
+            /** Size */
+            size: number;
+            /** Versions */
+            versions: number;
+            /**
+             * Removed At
+             * Format: date-time
+             */
+            removed_at: string;
+            /**
+             * Gone At
+             * Format: date-time
+             */
+            gone_at: string;
+            /** Name Taken */
+            name_taken: boolean;
+        };
+        /**
+         * RemovedFilePage
+         * @description Some of the removed files of a project, the one that was removed last first.
+         */
+        RemovedFilePage: {
+            /** Files */
+            files: components["schemas"]["RemovedFile"][];
+            /** More */
+            more: boolean;
+            /** Total */
+            total: number;
         };
         /**
          * ResultOfThread
@@ -6070,6 +6189,136 @@ export interface operations {
             };
             /** @description The files lie on a disk of the workers */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_removed_files_api_projects__project_id__removed_files_get: {
+        parameters: {
+            query?: {
+                belongs_to?: components["schemas"]["FileSide"] | null;
+                text?: string;
+                skip?: number;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedFilePage"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bring_file_back_api_projects__project_id__removed_files__removed_id__bring_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                removed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FileReturn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectFile"];
+                };
+            };
+            /** @description Unknown project or file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it cannot change on a disk */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_for_good_api_projects__project_id__removed_files__removed_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                removed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project or file */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

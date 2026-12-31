@@ -22,6 +22,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
@@ -53,6 +54,7 @@ from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
+from benethos_officina_server.web.removed_files import add_removed_file_routes
 from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
@@ -70,6 +72,7 @@ def create_app(
     projects: Projects,
     credentials: Credentials,
     files: Files,
+    removed_files: RemovedFiles,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
     chats: Chats,
@@ -167,6 +170,7 @@ def create_app(
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
+    add_removed_file_routes(app, removed_files)
     add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
@@ -191,6 +195,7 @@ def describe() -> dict[str, Any]:
         cast(Projects, None),
         cast(Credentials, None),
         cast(Files, None),
+        cast(RemovedFiles, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
         cast(Chats, None),

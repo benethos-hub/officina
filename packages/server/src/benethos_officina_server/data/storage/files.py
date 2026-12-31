@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import Select, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -24,7 +24,7 @@ from benethos_officina_server.shared.files import NewFile, StoredFile
 
 _FILES = (
     select(
-        files,
+        *(one for one in files.c if one.name not in ("removed_at", "removal")),
         runs.c.thread_id,
         runs.c.place,
         threads.c.title.label("thread"),
@@ -34,7 +34,8 @@ _FILES = (
     .outerjoin(runs, runs.c.id == files.c.run_id)
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
 )
-_IS_WHOLE = files.c.version.is_not(None)
+# Whether a file is one of its project: all its parts are there, and nobody removed it.
+_IS_THERE = files.c.version.is_not(None) & files.c.removed_at.is_(None)
 
 
 class FileTable:
@@ -77,7 +78,7 @@ class FileTable:
         last = (
             select(func.coalesce(func.max(same.c.version), 0))
             .where(same.c.project_id == files.c.project_id)
-            .where(same.c.name == files.c.name)
+            .where(same.c.name == files.c.name, same.c.removed_at.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(
@@ -94,23 +95,23 @@ class FileTable:
         await self._connection.execute(
             delete(files)
             .where(files.c.project_id == new.project_id, files.c.name == new.name)
-            .where(files.c.version == version)
+            .where(files.c.version == version, files.c.removed_at.is_(None))
         )
         await self._connection.execute(
             insert(files).values(asdict(new) | {"version": version})
         )
 
     async def any(self, project_id: UUID) -> bool:
-        """Say whether a project has a file."""
+        """Say whether a project has a file, also when it was removed and is kept."""
         found = await self._connection.scalar(
             select(files.c.id)
-            .where(files.c.project_id == project_id, _IS_WHOLE)
+            .where(files.c.project_id == project_id, files.c.version.is_not(None))
             .limit(1)
         )
         return found is not None
 
     async def one(self, file_id: UUID) -> StoredFile | None:
-        """Return a file by its id, also when parts of it are missing."""
+        """Return a file by its id, also when it was removed or parts are missing."""
         return await self._first(_FILES.where(files.c.id == file_id))
 
     async def version(
@@ -121,21 +122,21 @@ class FileTable:
         if version is not None:
             found = found.where(files.c.version == version)
         return await self._first(
-            found.where(_IS_WHOLE).order_by(files.c.version.desc()).limit(1)
+            found.where(_IS_THERE).order_by(files.c.version.desc()).limit(1)
         )
 
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return every version of a file, the newest first."""
         return await self._all(
             _FILES.where(files.c.project_id == project_id, files.c.name == name)
-            .where(_IS_WHOLE)
+            .where(_IS_THERE)
             .order_by(files.c.version.desc())
         )
 
     async def of_threads(self, *thread_ids: UUID) -> list[StoredFile]:
         """Return what the runs of threads saved, in the order in which they did."""
         return await self._all(
-            _FILES.where(runs.c.thread_id.in_(thread_ids), _IS_WHOLE).order_by(
+            _FILES.where(runs.c.thread_id.in_(thread_ids), _IS_THERE).order_by(
                 files.c.saved_at, files.c.name, files.c.version
             )
         )
@@ -143,7 +144,7 @@ class FileTable:
     async def newest(self, project_id: UUID) -> list[StoredFile]:
         """Return the newest version of each file, in the order of the names."""
         return await self._all(
-            _FILES.where(files.c.project_id == project_id, _IS_WHOLE)
+            _FILES.where(files.c.project_id == project_id, _IS_THERE)
             .ext(distinct_on(files.c.name))
             .order_by(files.c.name, files.c.version.desc())
         )
@@ -157,18 +158,22 @@ class FileTable:
         return found
 
     async def size_of_all(self, project_id: UUID) -> int:
-        """Return the bytes of every version, with the files whose parts follow."""
+        """Return the bytes of all that is stored.
+
+        Files whose parts follow count, and so do removed ones that are kept.
+        """
         size = await self._connection.scalar(
             select(func.sum(files.c.size)).where(files.c.project_id == project_id)
         )
         return int(size or 0)
 
     async def remove(self, project_id: UUID, name: str) -> bool:
-        """Remove a file with all its versions. Say whether there was one."""
+        """Mark a file with all its versions as removed. Say whether there was one."""
         gone = await self._connection.execute(
-            delete(files)
+            update(files)
             .where(files.c.project_id == project_id, files.c.name == name)
-            .where(_IS_WHOLE)
+            .where(_IS_THERE)
+            .values(removed_at=func.now(), removal=uuid4())
             .returning(files.c.id)
         )
         return bool(gone.all())

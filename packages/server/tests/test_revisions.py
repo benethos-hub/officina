@@ -574,3 +574,36 @@ def test_a_file_from_before_gets_its_side(
         ("new.md", "results"),
         ("report.md", "results"),
     ]
+
+
+def test_a_removed_file_is_gone_after_a_way_back(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    """The tables from before hold one file for each name and version."""
+    upgrade(empty_postgres_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links, memory, pinned_size, thread_points_size, archive_size,"
+                " skills) VALUES (gen_random_uuid(), 'cars', '', '', false, false,"
+                " false, true, 3, '[]', 'auto', 'auto', 'server', '[]', '[]',"
+                " 'auto', 4000, 2000, 1000, '\"all\"')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO files (id, project_id, name, belongs_to, size, version,"
+                " removed_at, removal) SELECT gen_random_uuid(), projects.id,"
+                " 'fees.csv', 'results', old.size, 1, old.gone,"
+                " CASE WHEN old.gone IS NOT NULL THEN gen_random_uuid() END"
+                " FROM projects, (VALUES (1, now()), (2, now()), (3, NULL))"
+                " AS old (size, gone)"
+            )
+        )
+    _downgrade(engine, "0058")
+    with engine.connect() as connection:
+        assert connection.scalars(text("SELECT size FROM files")).all() == [3]
+    upgrade(empty_postgres_url)

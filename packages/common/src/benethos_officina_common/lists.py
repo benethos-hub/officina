@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from benethos_officina_common.api import Thread
+from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.projects import Project, ProjectFile
 from benethos_officina_common.states import (
     Author,
@@ -168,6 +169,35 @@ class FilePage(BaseModel):
     total: int
     # They count under the text that was given, and not under the group.
     by_group: FilesByGroup
+
+
+class RemovedFile(BaseModel):
+    """A file that was removed with all its versions and can be brought back."""
+
+    # That of the removal. A file that is removed again gets another one.
+    id: UUID
+    name: str
+    # The media type that the ending of the name stands for. Nobody looked inside.
+    kind: str
+    belongs_to: FileSide
+    # In bytes, of its newest version.
+    size: int
+    versions: int
+    removed_at: datetime
+    # From then on nobody can bring it back.
+    gone_at: datetime
+    # Whether a file of the project has its name by now. It needs a new one then.
+    name_taken: bool
+
+
+class RemovedFilePage(BaseModel):
+    """Some of the removed files of a project, the one that was removed last first."""
+
+    files: list[RemovedFile]
+    # Whether others follow.
+    more: bool
+    # How many fit what was asked for.
+    total: int
 
 
 FilesInPage = Annotated[int, Field(ge=1, le=100)]

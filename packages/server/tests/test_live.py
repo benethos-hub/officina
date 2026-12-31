@@ -29,6 +29,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
@@ -92,6 +93,7 @@ async def system(
         projects,
         credentials,
         files,
+        RemovedFiles(database, live),
         folders_and_links,
         threads,
         chats,

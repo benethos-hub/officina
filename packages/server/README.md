@@ -42,7 +42,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, bring a removed one back, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -507,8 +507,19 @@ person asks for it. The server keeps both in PostgreSQL.
   The answer says in `more` whether others follow. `total` counts all files of the side.
   `by_group` counts those that hold the words, for every group.
 - A person removes a file. The coordinator of the project can do so when a person took part
-  in its run and the name of the file stood before that person. Nobody can bring the file
-  back.
+  in its run and the name of the file stood before that person.
+- A removed file is kept for 30 days with all its versions. No agent sees it, and its name
+  is free for another one.
+  - `GET /api/projects/{id}/removed-files` lists them in pages, the one removed last first.
+    `belongs_to` leaves those of one side. `text`, `skip` and `most` mean the same as above.
+    `total` counts those that fit. `name_taken` says that a file has the name by now, and
+    `gone_at` until when it can come back.
+  - `POST /api/projects/{id}/removed-files/{removed_id}/bring-back` brings one back with all
+    its versions, on the side where it was. The body can give it another `name`. The answer
+    is 409 when the name is taken. On a disk a file keeps its name.
+  - `DELETE /api/projects/{id}/removed-files/{removed_id}` deletes it for good.
+  - No tool of an agent does any of this.
+  - The server deletes what is older at its start and once an hour.
 - The coordinator saves an attachment, or gives one a new version, when a person took part
   in its run. The field `by_coordinator` of a version says that it did. The name of a
   result it cannot take for that.
@@ -527,7 +538,7 @@ person asks for it. The server keeps both in PostgreSQL.
   Such a file can become the next version. Anything else is refused, also when the copy was
   faster. A person can give a copy a new version.
 - A file has at most 20 megabytes. All versions of all files of a project have at most
-  1000 megabytes together.
+  1000 megabytes together. Removed files count until they are deleted.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser
   runs a script in it as a page of this server. A picture has its media type, so that a
   page can show it: PNG, JPEG, GIF, WebP and SVG. It is a download all the same.
@@ -538,8 +549,9 @@ person asks for it. The server keeps both in PostgreSQL.
   neither is the memory.
   - The archive is packed while it is sent. The server holds one part of a file at a time,
     and no header says how large the archive is.
-  - When a file is removed during a download, the download breaks off. The archive then
-    lacks its end with the list of its files.
+  - A file that is removed during a download is still in the archive. When one is deleted
+    for good, the download breaks off. The archive then lacks its end with the list of its
+    files.
   - An archived project can be downloaded too. The answer is 409 when the files lie on a
     disk.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads

@@ -293,8 +293,9 @@ async def _done_as_asked(
     assert folder_added.startswith("The folder plans is added.")
     assert (await yard.folders()) == ["plans"]
     if place == "server":
-        assert gone == "The result report.md is removed. Its 2 versions are gone."
-        said = "The attachment rules.md is removed. It had one version."
+        back = "A person can bring it back for 30 days."
+        assert gone == f"The result report.md is removed. It had 2 versions. {back}"
+        said = f"The attachment rules.md is removed. It had one version. {back}"
         assert given_away == said
         assert noted.endswith("as version 1.")
         assert changed.endswith("as version 2.")

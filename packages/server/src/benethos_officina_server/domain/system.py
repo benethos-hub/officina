@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
+from uuid import UUID
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.signs import Below, WorkerSign
@@ -82,10 +83,13 @@ class System:
         async with self._database.transaction() as data:
             return await data.settings_for_all.read()
 
-    async def keep_settings(self, settings: SettingsForAll) -> SettingsForAll:
+    async def keep_settings(
+        self, settings: SettingsForAll, *, by: UUID | None = None
+    ) -> SettingsForAll:
         """Store the settings in place of the ones before.
 
-        An agent gets a text with its next turn.
+        An agent gets a text with its next turn. ``by`` is the user who does it. Nothing
+        keeps it yet.
         """
         async with self._database.transaction() as data:
             await data.settings_for_all.keep(settings)
