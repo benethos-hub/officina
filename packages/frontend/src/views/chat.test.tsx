@@ -117,6 +117,15 @@ test("a text that the server refuses stays in the field", async () => {
   expect(field.value).toBe("And for a chart?");
 });
 
+test("a message that came too late goes below what stands in the field", async () => {
+  give([aText(1, { messages_not_taken: ["Free ones alone."] })]);
+  await open();
+  const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Your message" });
+  fireEvent.change(field, { target: { value: "And for a chart?" } });
+  fireEvent.click(talk().getByRole("button", { name: "Use it as the next task" }));
+  expect(field.value).toBe("And for a chart?\n\nFree ones alone.");
+});
+
 test("the page says that the next text waits while the agent answers", async () => {
   give([aText(1), aText(2, { state: "running", answer: null })]);
   server.gives.set("/api/runs/c1-2/agents", []);

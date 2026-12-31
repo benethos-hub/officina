@@ -219,12 +219,17 @@ test("a field at the run of a thread in which nothing stands goes away with the 
   expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
 });
 
-test("a text that stayed at an ended run can become the next task", async () => {
+test.each([
+  ["becomes the next task", "", TEXT],
+  ["goes below the next task that a person began", "Sort it too.", `Sort it too.\n\n${TEXT}`],
+])("a text that stayed at an ended run %s", async (_, begun, after) => {
   await openThread();
   write("2 builder");
+  const next = page().getByLabelText<HTMLTextAreaElement>("The next task");
+  fireEvent.change(next, { target: { value: begun } });
   await endThread();
   await press(asNextTask() as HTMLElement);
-  expect(page().getByLabelText<HTMLTextAreaElement>("The next task").value).toBe(TEXT);
+  expect(next.value).toBe(after);
   expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
   expect(server.sent).toEqual([]);
 });
