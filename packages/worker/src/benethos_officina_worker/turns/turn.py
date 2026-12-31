@@ -287,8 +287,11 @@ async def _go_on(
                 # What a call that would have ended the run returned stands in a
                 # request of its own when a person wrote something.
                 await _store_last_request(run.all_messages(), conversation)
+                # The agent was about to end, and now it hears of what is left. The
+                # answer that it gave can be its result, so it stays in view.
+                would_end = conversation.has_answered
                 node.request = await _next_request(node.request, conversation, reporter)
-                if await compacting.when_due():
+                if not would_end and await compacting.when_due():
                     return None
                 number = conversation.requests + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))

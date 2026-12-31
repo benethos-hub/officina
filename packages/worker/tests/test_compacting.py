@@ -477,6 +477,29 @@ async def test_an_agent_that_ends_by_a_tool_can_write_a_summary(folder: Path) ->
     assert tools == [["end_check"]] * 4
 
 
+async def test_nothing_is_compacted_between_an_answer_and_its_repetition(
+    folder: Path,
+) -> None:
+    tools = (*READER.tools, "take_in_point")
+    kind = READER.model_copy(update={"tools": tools})
+    server = Server(
+        _reads(10),
+        _said("THE ANSWER", 2 * LIMIT),
+        _said("THE ANSWER again", 2 * LIMIT),
+    )
+    events = await server.turn(folder, type=kind)
+    kinds = [one.kind for one in events]
+    assert "agent_reminded" in kinds
+    assert "agent_compacted" not in kinds
+    last = events[-1]
+    assert isinstance(last, AgentFinished)
+    assert last.data.result.text == "THE ANSWER again"
+    # The model saw both when it was asked for the last time.
+    said = str(server.asked[-1][0])
+    assert "THE ANSWER" in said
+    assert "Point 1 is marked." in said
+
+
 async def test_a_text_is_no_end_for_an_agent_that_ends_by_a_tool(folder: Path) -> None:
     server = Server(_said("I think it is fine."))
     server.answers.append(_calls("end_check", verdict="no", reason="A test is gone."))

@@ -819,7 +819,9 @@ the worker compacts it:
 
 - That happens before a request, when the history has the size that `compact_at` names.
   See [Models](#models). The size is that of the newest request and its answer. What
-  came since is estimated, a picture with 4,784 tokens.
+  came since is estimated, a picture with 4,784 tokens. An agent that was about to end and
+  hears of something that is left gets that with its whole history. The history is
+  compacted one request later.
 - After a mark the history has to grow by a quarter of that size before the next one, and
   after a failure by a tenth.
 - The requests go through the unchanged history, with the same instructions and tools, so
