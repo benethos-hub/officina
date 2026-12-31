@@ -1,8 +1,7 @@
 """Run commands in containers, each of which sees one folder.
 
-This is the only module that calls the container runtime, which is Docker.
-Another runtime can take its place here. What a command is made of is handed on as one
-argument. No shell of this machine reads it.
+What a command is made of is handed on as one argument. No shell of this machine reads
+it.
 """
 
 from __future__ import annotations
@@ -10,13 +9,10 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
-import logging
 import os
 import posixpath
-import subprocess
 import sys
 import tempfile
-import threading
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -24,42 +20,46 @@ from pathlib import Path
 from typing import IO, cast
 from uuid import uuid4
 
+from benethos_officina_worker.shared.runtime import (
+    LEEWAY,
+    MOST_READ,
+    Call,
+    ContainerError,
+    docker,
+    failed,
+    limited,
+    run_program,
+    state_of,
+)
+
+__all__ = ["INSIDE", "Box", "ContainerError", "Containers", "Ended"]
+
 # Where the folder lies inside of a container.
 INSIDE = "/workplace"
 _LIMITS = (
     *("--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m"),
     *("--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
     *("--memory", "1g", "--memory-swap", "1g", "--pids-limit", "256"),
+    # Docker refuses more processors than the machine has.
+    *("--cpus", str(min(os.cpu_count() or 1, 4))),
+    # The work of a copy crosses as one file, so this is the most that comes back.
+    *("--ulimit", "fsize=2000000000"),
+    # A program that crashes would leave a file in the copy otherwise.
+    *("--ulimit", "core=0"),
 )
 # Docker hands its settings for a proxy on to every container. They can hold a
 # password.
 _PROXIES = ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY")
-# What Docker needs of the environment of the worker. The rest holds its
-# credentials.
-_PASSED_ON = ("PATH", "HOME", "XDG_RUNTIME_DIR")
-
-# How long a call of the runtime may take that runs no command, in seconds.
-_CALL_WITHIN = 60.0
 # How long the image may take to say what it holds.
 _ASK_WITHIN = 30.0
 # How long a program may take for a file that is handed to it.
 _ASK_ABOUT_WITHIN = 120.0
 # How long a command may take that the worker itself runs.
 _OWN_WITHIN = 600.0
-# How much longer the runtime gets than the command.
-_LEEWAY = 15.0
-# The parts of an output that are kept, in bytes. A test says at its end what
-# came out, so the end is the longer one.
-_HEAD, _TAIL = 4_000, 10_000
-# After so many bytes the output is not read any further.
-_MOST_READ = 10_000_000
+# How much such a command may write, in bytes: to the worker, and into a file.
+_MOST_SAID = 50_000_000
+_MOST_PACKED = 2_000_000_000
 _ATTEMPTS = 50
-
-_log = logging.getLogger(__name__)
-
-
-class ContainerError(Exception):
-    """The container runtime did not do what it was asked. The text says why."""
 
 
 @dataclass(frozen=True)
@@ -133,14 +133,14 @@ class Containers:
     def look(self) -> None:
         """Raise ``ContainerError`` when no command can run on this machine."""
         _user()
-        if _docker("image", "inspect", "--format", "found", self._image).returncode:
+        if docker("image", "inspect", "--format", "found", self._image).returncode:
             raise ContainerError(f"There is no image {self._image} on this machine.")
 
     def image_id(self) -> str:
         """Return which image the name means now. A build gives the name to another."""
-        done = _docker("image", "inspect", "--format", "{{.Id}}", self._image)
+        done = docker("image", "inspect", "--format", "{{.Id}}", self._image)
         if done.returncode:
-            raise _failed(f"There is no image {self._image} on this machine", done)
+            raise failed(f"There is no image {self._image} on this machine", done)
         return done.stdout.strip()
 
     def ask(self, image_id: str, *arguments: str) -> str:
@@ -148,9 +148,9 @@ class Containers:
 
         That container sees no folder and no network, and it is gone afterwards.
         """
-        done = _docker("run", *_alone(image_id, _ASK_WITHIN), *arguments)
+        done = docker("run", *_alone(image_id, _ASK_WITHIN), *arguments)
         if done.returncode:
-            raise _failed("The image of the sandbox gave no answer", done)
+            raise failed("The image of the sandbox gave no answer", done)
         return done.stdout
 
     def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
@@ -161,16 +161,19 @@ class Containers:
         reaches nothing.
         """
         name = f"officina-{uuid4().hex}"
-        words = ("--name", name, *_alone(self._image, _ASK_ABOUT_WITHIN), *arguments)
+        alone = _alone(self._image, _ASK_ABOUT_WITHIN)
+        words = ("run", "--interactive", "--name", name, *alone, *arguments)
         written = io.BytesIO()
         with tempfile.TemporaryFile() as file:
             file.write(content)
             file.seek(0)
             try:
-                code = _run_alone(words, file, written, _MOST_READ, _ASK_ABOUT_WITHIN)
+                code = run_program(
+                    words, written, MOST_READ, _ASK_ABOUT_WITHIN, source=file
+                )
             except ContainerError:
                 # The container does not end with the call.
-                _docker("rm", "--force", name)
+                docker("rm", "--force", name)
                 raise
         return code, written.getvalue()
 
@@ -184,15 +187,15 @@ class Containers:
         ``ContainerError`` when it does not end or writes more than ``most_bytes``.
         """
         name = f"officina-{uuid4().hex}"
-        made = _docker("network", "create", name)
+        made = docker("network", "create", name)
         if made.returncode:
-            raise _failed("No network could be made", made)
-        words = ("--name", name, *_alone(self._image, within, name), *arguments)
+            raise failed("No network could be made", made)
+        words = ("run", "--name", name, *_alone(self._image, within, name), *arguments)
         try:
-            return _run_alone(words, None, target, most_bytes, within)
+            return run_program(words, target, most_bytes, within)
         finally:
-            _docker("rm", "--force", name)
-            _docker("network", "rm", name)
+            docker("rm", "--force", name)
+            docker("network", "rm", name)
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -200,22 +203,22 @@ class Containers:
         When the caller is cancelled it does not wait any longer. The command can
         then run on until its time is over.
         """
-        call = _Call()
+        call = Call()
         try:
             return await asyncio.to_thread(self._command, box, command, within, call)
         except asyncio.CancelledError:
             call.end()
             raise
 
-    def _command(self, box: Box, command: str, within: float, call: _Call) -> Ended:
+    def _command(self, box: Box, command: str, within: float, call: Call) -> Ended:
         self.start(box)
         begin = time.monotonic()
         code, output, too_much = call.read(
             [
                 *("exec", "--workdir", box.begins_at, *_set(box.variables)),
-                *(box.full_name, *_limited(within), *_SHELL, command),
+                *(box.full_name, *limited(within), *_SHELL, command),
             ],
-            within + _LEEWAY,
+            within + LEEWAY,
         )
         too_long = not too_much and time.monotonic() - begin >= within and code != 0
         return Ended(code, output, too_long, too_much)
@@ -232,35 +235,30 @@ class Containers:
         """Run a program of the worker and return its output.
 
         It reads the file ``source`` or the bytes ``given``. It writes to ``target``
-        when there is one. What it says about an error is not read, since a repository
-        can bring it to say anything.
+        when there is one. A program that an agent left running can write into the same
+        output, so the worker reads it up to a limit. Raise ``ContainerError`` above it.
         """
         self.start(box)
         settings = _set(variables or {})
         place = f"--workdir={box.begins_at}"
-        words = ["docker", "exec", "--interactive", place, *settings, box.full_name]
+        words = ("exec", "--interactive", place, *settings, box.full_name)
         with (
             (source or Path(os.devnull)).open("rb") as read,
             target.open("wb") if target else io.BytesIO() as written,
         ):
-            try:
-                done = subprocess.run(
-                    [*words, *_limited(_OWN_WITHIN), *arguments],
-                    env=_environment(),
-                    # A secret goes this way. A list of processes shows arguments.
-                    stdin=read if given is None else None,
-                    input=given,
-                    stdout=written if target else subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    timeout=_OWN_WITHIN + _LEEWAY,
-                    check=False,
-                )
-            except (OSError, subprocess.TimeoutExpired) as error:
-                name = type(error).__name__
-                raise ContainerError(f"Docker did not answer ({name}).") from None
-        if done.returncode:
-            raise ContainerError(f"{arguments[0]} ended with {done.returncode}.")
-        return (done.stdout or b"").decode(errors="replace").strip()
+            most = _MOST_PACKED if target else _MOST_SAID
+            code = run_program(
+                (*words, *limited(_OWN_WITHIN), *arguments),
+                written,
+                most,
+                _OWN_WITHIN,
+                source=read,
+                given=given,
+            )
+            said = b"" if target else cast(io.BytesIO, written).getvalue()
+        if code:
+            raise ContainerError(f"{arguments[0]} ended with {code}.")
+        return said.decode(errors="replace").strip()
 
     def start(self, box: Box) -> None:
         """Start the container of a box, unless it runs already.
@@ -268,11 +266,11 @@ class Containers:
         Several workers can want the same one at the same time.
         """
         for _ in range(_ATTEMPTS):
-            state = _state(box.full_name)
+            state = state_of(box.full_name)
             if state == "running":
                 return
             if state in {"exited", "dead"}:
-                _docker("rm", box.full_name)
+                docker("rm", box.full_name)
             elif state is None and self._started(box):
                 return
             time.sleep(0.1)
@@ -282,10 +280,10 @@ class Containers:
         """Start a container. Return ``False`` when another worker was faster."""
         if box.network:
             # A network of its own, so that it reaches no other container.
-            made = _docker("network", "create", box.full_name)
+            made = docker("network", "create", box.full_name)
             if made.returncode and "already exists" not in made.stderr:
-                raise _failed("No network could be made", made)
-        done = _docker(
+                raise failed("No network could be made", made)
+        done = docker(
             *("run", "--detach", "--rm", "--init", "--pull", "never"),
             *("--name", box.full_name, "--label", "officina=sandbox"),
             *("--network", box.full_name if box.network else "none"),
@@ -297,72 +295,22 @@ class Containers:
             return True
         if "already in use" in done.stderr:
             return False
-        _docker("rm", "--force", box.full_name)
-        raise _failed("No container could be started", done)
+        docker("rm", "--force", box.full_name)
+        raise failed("No container could be started", done)
 
     def remove(self, name: str) -> None:
         """Remove both containers of a name and the network, if they are there."""
         for network in (False, True):
             full_name = Box(name, Path(), network).full_name
             for _ in range(_ATTEMPTS):
-                if _state(full_name) is None:
+                if state_of(full_name) is None:
                     break
                 # What still runs in it ends with it.
-                _docker("rm", "--force", full_name)
+                docker("rm", "--force", full_name)
             else:
                 raise ContainerError("A container could not be removed.")
             if network:
-                _docker("network", "rm", full_name)
-
-
-class _Call:
-    """One call of the runtime whose output is read while it runs."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._ended = False
-        self._process: subprocess.Popen[bytes] | None = None
-
-    def end(self) -> None:
-        """End the call, also one that has not begun yet."""
-        with self._lock:
-            self._ended = True
-            if self._process is not None:
-                self._process.kill()
-
-    def read(self, arguments: list[str], within: float) -> tuple[int, str, bool]:
-        """Return the exit code, the output and whether a part was not read."""
-        with self._lock:
-            if self._ended:
-                raise ContainerError("The call was ended.")
-            try:
-                self._process = process = subprocess.Popen(
-                    ["docker", *arguments],
-                    env=_environment(),
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                )
-            except OSError:
-                raise ContainerError("The command docker does not run.") from None
-        timer = threading.Timer(within, self.end)
-        timer.start()
-        head, tail, count = b"", b"", 0
-        with process, cast(IO[bytes], process.stdout) as output:
-            while count <= _MOST_READ and (part := os.read(output.fileno(), 65536)):
-                count += len(part)
-                room = _HEAD - len(head)
-                head += part[:room]
-                tail = (tail + part[room:])[-_TAIL:]
-            if count > _MOST_READ:
-                self.end()
-        timer.cancel()
-        left_out = count - len(head) - len(tail)
-        note = f"\n[{left_out} bytes are left out here]\n" if left_out else ""
-        # A character can lie across the end of the first part.
-        parts = (head, note.encode(), tail)
-        text = b"".join(parts).decode(errors="replace")
-        return process.returncode, text, count > _MOST_READ
+                docker("network", "rm", full_name)
 
 
 def _inside() -> tuple[str, ...]:
@@ -381,99 +329,13 @@ def _alone(image: str, within: float, network: str = "none") -> tuple[str, ...]:
         # Docker would keep what the program writes in a file on this machine.
         *("--network", network, "--log-driver", "none"),
         *_inside(),
-        *("--entrypoint", "timeout", image, *_limited(within)[1:]),
+        *("--entrypoint", "timeout", image, *limited(within)[1:]),
     )
-
-
-def _run_alone(
-    words: tuple[str, ...],
-    source: IO[bytes] | None,
-    target: IO[bytes],
-    most_bytes: int,
-    within: float,
-) -> int:
-    """Run one program with ``docker run`` and return its exit code.
-
-    What it writes goes into ``target``. What it says about an error is not read, since
-    a file or another machine can bring it to say anything.
-    """
-    try:
-        process = subprocess.Popen(
-            ["docker", "run", *(("--interactive",) if source else ()), *words],
-            env=_environment(),
-            stdin=source or subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError:
-        raise ContainerError("The command docker does not run.") from None
-    timer = threading.Timer(within + _LEEWAY, process.kill)
-    timer.start()
-    left = most_bytes
-    with process, cast(IO[bytes], process.stdout) as output:
-        while left >= 0 and (part := output.read(min(1 << 20, left + 1))):
-            target.write(part)
-            left -= len(part)
-        if left < 0:
-            process.kill()
-    timer.cancel()
-    if left < 0 or process.returncode < 0:
-        raise ContainerError("The program wrote too much or did not come to an end.")
-    return process.returncode
 
 
 def _set(variables: Mapping[str, str]) -> list[str]:
     """Return the words that set variables inside of a container."""
     return [f"--env={name}={value}" for name, value in variables.items()]
-
-
-def _limited(within: float) -> tuple[str, ...]:
-    """Return the words that end a program inside of the container.
-
-    To end the call of the runtime does not end what runs inside.
-    """
-    return ("timeout", "--kill-after=2", str(within))
-
-
-def _docker(*arguments: str) -> subprocess.CompletedProcess[str]:
-    try:
-        return subprocess.run(
-            ["docker", *arguments],
-            env=_environment(),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=_CALL_WITHIN,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        name = type(error).__name__
-        raise ContainerError(f"Docker did not answer ({name}).") from None
-
-
-def _state(name: str) -> str | None:
-    """Return the state of a container, or ``None`` when there is none."""
-    done = _docker("container", "inspect", "--format", "{{.State.Status}}", name)
-    if done.returncode == 0:
-        return done.stdout.strip()
-    if "no such container" in done.stderr.lower():
-        return None
-    raise _failed("Docker did not answer", done)
-
-
-def _failed(what: str, done: subprocess.CompletedProcess[str]) -> ContainerError:
-    # The answer can name a folder of this machine, so it stays in the log.
-    _log.warning("%s: %s", what, done.stderr.strip())
-    return ContainerError(f"{what}.")
-
-
-def _environment() -> dict[str, str]:
-    return {
-        name: value
-        for name, value in os.environ.items()
-        if name in _PASSED_ON or name.startswith("DOCKER_")
-    }
 
 
 def _user() -> str:

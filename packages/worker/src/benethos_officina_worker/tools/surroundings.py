@@ -171,6 +171,10 @@ class Skills(Protocol):
         """Load a skill, and put its files into the workplace when there is one."""
         ...
 
+    async def restore(self, parts: Parts) -> None:
+        """Put each skill of the workplace there anew that is not as it was loaded."""
+        ...
+
     async def read(self, name: str, path: str) -> bytes:
         """Return the content of a file of a skill."""
         ...

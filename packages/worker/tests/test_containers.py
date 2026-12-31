@@ -346,6 +346,22 @@ async def test_a_container_with_a_network_reaches_no_other_one(place: Place) -> 
         assert (await place.run(second, ask, network=True)).code != 0
 
 
+async def test_a_command_cannot_take_all_of_the_machine(place: Place) -> None:
+    copy, folder = place.copy()
+    group = "/sys/fs/cgroup"
+    asked = f"cat {group}/memory.max {group}/memory.swap.max {group}/pids.max"
+    assert (await place.works(copy, asked)).split() == ["1073741824", "0", "256"]
+    share, period = (await place.works(copy, f"cat {group}/cpu.max")).split()
+    assert int(share) == min(os.cpu_count() or 1, 4) * int(period)
+    # ``ulimit`` counts a file in blocks of 512 bytes.
+    assert await place.works(copy, "ulimit -f; ulimit -c") == "3906250\n0"
+    ended = await place.run(copy, "truncate -s 2000000001 large.bin")
+    assert ended.code != 0
+    ended = await place.run(copy, "python -c 'import os; os.abort()'")
+    assert ended.code != 0
+    assert await place.works(copy, "git status --short -- '*core*'") == ""
+
+
 async def test_a_command_ends_at_its_time_limit(place: Place) -> None:
     copy, _ = place.copy()
     ended = await place.run(copy, "echo begun; sleep 60", within=1)

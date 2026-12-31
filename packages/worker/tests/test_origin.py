@@ -198,6 +198,29 @@ async def test_the_credential_is_in_the_workplace_for_the_turn_alone(
     await turn.remote.end()  # The copy is closed. Nothing is left to take out.
 
 
+async def test_a_command_without_the_credential_knows_the_remote_all_the_same(
+    turn: Turn, git_remote: Any
+) -> None:
+    folder = turn.copies.open(RUN, turn.copy, new=False).working_copy
+    look = "git remote -v; git config --get-regexp .; git fetch origin"
+    # Once as the first command of the turn and once behind one that had it.
+    for _ in range(2):
+        (folder / SETTING).write_text("left there by a worker that was lost")
+        await turn.remote.keep_out()
+        assert not (folder / SETTING).exists()
+        said = await turn.copies.command(turn.copy, look, network=True, within=60)
+        assert git_remote.address in said.output
+        assert "xtraheader" not in said.output
+        assert said.code != 0
+        assert (await turn.run("one", "git fetch origin")).startswith("0 ")
+    # A push that nothing reported is found later, also with the credential put in anew.
+    push = "git push origin HEAD:refs/heads/words"
+    await turn.copies.command(turn.copy, push, network=True, within=60)
+    await turn.remote.keep_out()
+    await turn.run("two", "true")
+    assert [branch for _, branch, _ in turn.server.pushed] == ["words"]
+
+
 async def test_no_list_of_processes_shows_the_credential(
     turn: Turn, git_remote: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -82,6 +82,18 @@ def test_a_builder_works_alone_and_an_integrator_in_the_copy_above(
         assert kind.model == "default"
 
 
+def test_whoever_checks_a_change_cannot_change_it(catalog: Catalog) -> None:
+    reviewers = [
+        one
+        for one in catalog.types
+        if one.name.endswith("reviewer") and "run_command" in one.tools
+    ]
+    assert {"change-reviewer", "integration-reviewer"} <= {
+        one.name for one in reviewers
+    }
+    assert {one.checks for one in reviewers} == {"review"}
+
+
 def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) -> None:
     # A task can name a file of the project. The one who searches the web knows none,
     # and an adviser sees its question alone.

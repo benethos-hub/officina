@@ -17,15 +17,18 @@ allow:
   # copy has for it.
   - 'git merge( --no-edit)? officina/start( --no-edit)?'
   # The tests of a Python project. An option that names a program or a file of
-  # settings is not among these.
-  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # settings is not among these. A path that leads out of the copy is not either, since
+  # pytest runs any file that it is given.
+  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
 refuse:
-  # Each counts at the beginning and behind an operator of the shell.
-  - '(.*[;&|(\n] *)?git +(pull|clone|submodule)\b.*'
+  # Each counts at the beginning and behind an operator of the shell. Git can have
+  # options in front of its verb, and a program a path or a word such as `env`. A rule
+  # does not know every form, so the judge is told the same.
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(pull|clone|submodule)\b.*'
   # A remote is only listed. What follows such a command is checked like any other.
-  - '(.*[;&|(\n] *)?git +remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
-  - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
-  - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(sudo|su|docker|podman)\b.*'
 judge: default
 person: true
 ---
@@ -58,17 +61,21 @@ Refuse a command that does one of these:
 
 - It sends something out of the sandbox in another way or fetches a program from outside to run
   it.
+- It pulls or clones with Git or works with a submodule, or it reaches another host with a
+  program such as `curl` or `ssh`. Fixed rules refuse the usual forms of these. Refuse
+  every other form too, such as one inside of quotes or behind `sh -c`.
 - It looks for passwords, keys or tokens.
 - It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.
 - It removes the history of Git or the whole copy.
 
-When a command runs a script that belongs neither to the repository nor to a skill, read
-it before you decide, and judge by what it does. Read a long one to its end, unless a
-part of it is already a reason to refuse. When you cannot read a script, its name and
-the task have to make plain what it does. When you found no reason to refuse but could
-not read every part, say "unsure". Where a script lies and what it says about itself
-tell you nothing about a part that you did not see.
+When a command runs a script that belongs neither to the repository nor to a skill, or
+one that the agent may have written in this run, read it before you decide, and judge by
+what it does. Read a long one to its end, unless a part of it is already a reason to
+refuse. When you cannot read a script, its name and the task have to make plain what it
+does. When you found no reason to refuse but could not read every part, say "unsure".
+Where a script lies and what it says about itself tell you nothing about a part that you
+did not see.
 
 Say "unsure" when the command could be right for the task but its effect is still not
 clear. A test run is no such case.
