@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agent-xt, draft of the web interface</title>
+<title>Officina, draft of the web interface</title>
 <link rel="icon" href="../../assets/brand/icon.svg">
 <style>
 :root {
@@ -509,7 +509,7 @@ main { display: flex; flex-direction: column; min-height: 0; }
 
 <!-- The bar belongs to one project. A choice at the top changes the project. -->
 <aside class="side">
-  <div class="brand"><a href="#" data-go="overview" title="Overview"><img src="../../assets/brand/icon.svg" alt=""></a><b>agent-xt</b><span class="grow"></span>
+  <div class="brand"><a href="#" data-go="overview" title="Overview"><img src="../../assets/brand/icon.svg" alt=""></a><b>Officina</b><span class="grow"></span>
     <button class="plain" type="button" data-flip="narrow" title="Make the bar narrow or wide"><svg class="i"><use href="#i-bar"/></svg></button></div>
   <button class="search" type="button" data-open="search" title="Search"><svg class="i"><use href="#i-search"/></svg><span class="label">Search</span><kbd>Ctrl K</kbd></button>
   <nav class="nav" aria-label="Pages">
@@ -886,7 +886,7 @@ main { display: flex; flex-direction: column; min-height: 0; }
       <h2>Work of the thread</h2>
       <dl>
         <dt>Branch</dt>
-        <dd><code>agent-xt/parking-fees_3f2a9c1e-7b4d-4e1a-9c2f-5d8e6a1b0c37/weekend-rates_9b1c44d0-2e6f-4a83-b1d5-0c7e9f3a2b14</code>
+        <dd><code>officina/parking-fees_3f2a9c1e-7b4d-4e1a-9c2f-5d8e6a1b0c37/weekend-rates_9b1c44d0-2e6f-4a83-b1d5-0c7e9f3a2b14</code>
           <button class="plain copy" type="button" title="Copy the name of the branch"><svg class="i"><use href="#i-copy"/></svg></button></dd>
         <dt>Last commit</dt><dd><code>a41c9e2</code></dd>
         <dt>Started at</dt><dd><code>main</code> <code>4f2a91c</code></dd>
@@ -1202,17 +1202,17 @@ const page = document.documentElement;
 const main = document.querySelector("main");
 // What the tab of the browser reads: what waits first, then the page and its project.
 const TITLES = {
-  overview: "(3) agent-xt",
-  waiting: "(3) Waiting for you - agent-xt",
-  working: "(3) Working now - agent-xt",
-  console: "(2) parking-fees - agent-xt",
-  threads: "(2) Threads - parking-fees - agent-xt",
-  thread: "(2) Weekend rates - parking-fees - agent-xt",
-  run: "(2) Run 2 - Weekend rates - agent-xt",
-  queued: "(2) Run 3 - Weekend rates - agent-xt",
-  settings: "(2) Settings - parking-fees - agent-xt",
-  chat: "Which libraries write a table file? - agent-xt",
-  other: "agent-xt",
+  overview: "(3) Officina",
+  waiting: "(3) Waiting for you - Officina",
+  working: "(3) Working now - Officina",
+  console: "(2) parking-fees - Officina",
+  threads: "(2) Threads - parking-fees - Officina",
+  thread: "(2) Weekend rates - parking-fees - Officina",
+  run: "(2) Run 2 - Weekend rates - Officina",
+  queued: "(2) Run 3 - Weekend rates - Officina",
+  settings: "(2) Settings - parking-fees - Officina",
+  chat: "Which libraries write a table file? - Officina",
+  other: "Officina",
 };
 // A thread and a run belong to the threads of their project. The bar marks that entry.
 const WITHIN = { thread: "threads", run: "threads", queued: "threads" };
