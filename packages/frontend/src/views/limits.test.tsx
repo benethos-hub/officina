@@ -84,15 +84,16 @@ function hintOf(name: string) {
 }
 
 test("a person sets how much of the memory goes along with a task", async () => {
-  give({}, { pinned_size: 4_000, thread_points_size: 2_000 });
+  give({}, { pinned_size: 4_000, directory_size: 3_000, thread_points_size: 2_000 });
   await open();
-  const [pinned, ofThread] = [4_000, 2_000].map((one) => one.toLocaleString());
+  const [pinned, directory, ofThread] = [4_000, 3_000, 2_000].map((one) => one.toLocaleString());
   expect(part().textContent).toContain(
-    `up to ${String(pinned)} characters of pinned entries, and up to ${String(ofThread)} of the`,
+    `up to ${String(pinned)} characters of pinned entries, up to ${String(directory)} of the directory of the others, and up to ${String(ofThread)} of the`,
   );
   await press("Change the limits");
   const field = (label: string) => limits().getByLabelText(label);
   fireEvent.change(field("Characters of the pinned entries"), { target: { value: "500" } });
+  fireEvent.change(field("Characters of the directory"), { target: { value: "1500" } });
   fireEvent.change(field("Characters of the points of a thread"), { target: { value: "0" } });
   const detail = "The pinned entries have 612 characters.";
   server.answers.set(PATH, { status: 409, body: { detail } });
@@ -102,10 +103,24 @@ test("a person sets how much of the memory goes along with a task", async () => 
   await press("Keep the limits");
   expect(server.sent.at(-1)?.body).toEqual({
     pinned_size: 500,
+    directory_size: 1_500,
     thread_points_size: 0,
     archive_size: 10_000_000,
   });
   expect(limits().queryByRole("form")).toBeNull();
+});
+
+test("a server that writes no directory has no size for it", async () => {
+  const older = aProject("parking");
+  delete older.directory_size;
+  give({});
+  server.gives.set(PATH, older);
+  await open();
+  expect(part().textContent).not.toContain("directory");
+  await press("Change the limits");
+  expect(limits().queryByLabelText("Characters of the directory")).toBeNull();
+  await press("Keep the limits");
+  expect(server.sent.at(-1)?.body).not.toHaveProperty("directory_size");
 });
 
 test("the page says how full the archive is, and that a full one stops nothing", async () => {
