@@ -390,6 +390,18 @@ test("the bar marks the page that is open, also after a reload", async () => {
   );
 });
 
+test("an address that leads nowhere says so under a heading, with a way back", async () => {
+  await open("#/nothing-here");
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("No such page");
+  expect(page().getByRole("alert").textContent).toBe("There is no page with this address.");
+  expect(document.title).toBe("No such page - Officina");
+  const way = within(page().getByRole("navigation", { name: "Path" }));
+  expect(way.getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("#/overview");
+  await go("#/threads/none");
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("No such thread");
+  expect(document.title).toBe("No such thread - Officina");
+});
+
 test("a lost connection is shown and the lists stay", async () => {
   server.gives.set("/api/runs?alone=true", [aRun("a", { state: "finished" })]);
   await open("#/runs");

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
-import { Page as PageOf, Sheet } from "./blocks/Page";
 import { WayPast } from "./blocks/Unseen";
 import { noteWayOn } from "./blocks/wayOn";
 import { ChangesProvider } from "./live/changes";
@@ -25,6 +24,7 @@ import { SkillsView } from "./views/SkillsView";
 import { SignInsView } from "./views/SignInsView";
 import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
+import { NoPage } from "./views/Unknown";
 import { UsersView } from "./views/UsersView";
 import { UserView } from "./views/UserView";
 import { WaitingList } from "./views/WaitingList";
@@ -169,18 +169,6 @@ function show(page: Page) {
     default:
       return <NoPage />;
   }
-}
-
-function NoPage() {
-  return (
-    <PageOf>
-      <Sheet slim>
-        <p className="alone" role="alert">
-          There is no page with this address.
-        </p>
-      </Sheet>
-    </PageOf>
-  );
 }
 
 /** A page whose address names its project. The bar then belongs to that project. */
