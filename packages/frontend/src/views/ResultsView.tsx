@@ -7,10 +7,12 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import { countOf, useFilePage } from "../live/files";
 import { useProject } from "../live/projects";
+import { useComesBack } from "../live/removedFiles";
 import { sayCopies } from "./copies";
 import { FileEntry } from "./FileEntry";
 import { ALL_FILES, FileFilters } from "./FileFilters";
 import { ProjectHead } from "./ProjectHead";
+import { RemovedFiles } from "./RemovedFiles";
 import { Unknown } from "./Unknown";
 
 /** What came out of a project: the files that its agents saved, with every version. */
@@ -32,6 +34,7 @@ function Results({ project }: { project: Project }) {
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
   const { data: page, unknown } = useFilePage(project.id, "results", filter, soFar.most);
+  const comesBack = useComesBack(project.id);
   const files = page?.files ?? [];
   // On a disk the server keeps the list alone. It takes no file and hands none out.
   const onDisk = project.files_at === "disk";
@@ -60,6 +63,7 @@ function Results({ project }: { project: Project }) {
                     projectId={project.id}
                     file={file}
                     onDisk={onDisk}
+                    comesBack={comesBack}
                   />
                 ))}
               </Rows>
@@ -67,6 +71,7 @@ function Results({ project }: { project: Project }) {
           ) : (
             <None>{sayNone(page?.total, unknown)}</None>
           )}
+          <RemovedFiles projectId={project.id} side="results" onDisk={onDisk} />
         </Section>
       </Sheet>
     </>

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import type { ProjectFile } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
 import {
   LargePages,
@@ -10,7 +9,7 @@ import {
   OpenExhibit,
 } from "../blocks/OpenExhibit";
 import { useBeginning } from "../live/beginning";
-import { contentAddress, lookAddress } from "../live/files";
+import type { FileAddresses, ShownFile } from "../live/files";
 import { useOwnAddress } from "../live/ownAddress";
 import { sayAbout } from "./aboutFile";
 import { previewOf } from "./fileKind";
@@ -22,19 +21,20 @@ import { TextOfFile } from "./TextOfFile";
 const OF_TEXT = 200_000;
 
 interface Props {
-  projectId: string;
   /** The version that is shown. */
-  file: ProjectFile;
+  file: ShownFile;
+  /** Where the server hands it out. */
+  at: FileAddresses;
   /** Say the version also when it is the first one. */
   everyVersion?: boolean;
   close: () => void;
 }
 
 /** A version of a file in a window above the page. */
-export function Preview({ projectId, file, everyVersion = false, close }: Props) {
+export function Preview({ file, at, everyVersion = false, close }: Props) {
   const { name, kind, size } = file;
   const shows = previewOf(kind);
-  const address = lookAddress(projectId, file);
+  const address = at.look;
   const { beginning, failed } = useBeginning(shows === "text" ? address : null, OF_TEXT);
   const isPart = beginning !== null && !beginning.whole;
   const instead = (
@@ -47,7 +47,7 @@ export function Preview({ projectId, file, everyVersion = false, close }: Props)
       name={name}
       about={sayAbout(file, { everyVersion })}
       sign={<SignOfFile file={file} />}
-      tools={<DownloadButton href={contentAddress(projectId, file)} what={name} />}
+      tools={<DownloadButton href={at.content} what={name} />}
       hint={
         isPart
           ? `This is the beginning, ${saySize(OF_TEXT)} of ${saySize(size)}. Download the file for the rest.`

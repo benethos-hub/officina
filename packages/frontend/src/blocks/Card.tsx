@@ -30,8 +30,14 @@ export function Written({ children }: { children: string }) {
 }
 
 /** Names and what they stand for, in two columns. */
-export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="facts">{children}</dl>;
+interface FactsProps {
+  /** For values that are sentences. In a narrow window each stands below its name. */
+  stacks?: boolean;
+  children: ReactNode;
+}
+
+export function Facts({ stacks = false, children }: FactsProps) {
+  return <dl className={stacks ? "facts stacks" : "facts"}>{children}</dl>;
 }
 
 interface FactProps {

@@ -1,8 +1,8 @@
 """Tell a page of this server from a page of another site.
 
 A browser lets the page of any site send a request or open a WebSocket to
-this machine. It names the site in ``Origin``. The server has no login, so
-it does not let such a page change or follow anything.
+this machine. It names the site in ``Origin``. The server does not let such a
+page change or follow anything.
 """
 
 from __future__ import annotations
@@ -20,6 +20,11 @@ def is_own_page(connection: HTTPConnection) -> bool:
     """
     origin = connection.headers.get("origin")
     return origin is None or urlsplit(origin).netloc == connection.headers.get("host")
+
+
+def names_own_page(connection: HTTPConnection) -> bool:
+    """Say whether the page that asks is one of this server and says so."""
+    return "origin" in connection.headers and is_own_page(connection)
 
 
 async def refuse_other_sites(request: Request) -> None:

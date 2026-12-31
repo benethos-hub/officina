@@ -127,6 +127,22 @@ function ofProject(projectId: string) {
   return (change: Change) => change.what === "project" && change.project_id === projectId;
 }
 
+/** What a page needs of a version of a file to show it. */
+export type ShownFile = Pick<ProjectFile, "name" | "kind" | "size" | "version">;
+
+/** Where the server hands a version of a file out. */
+export interface FileAddresses {
+  /** The address under which a page shows it. */
+  look: string;
+  /** The address of the download. */
+  content: string;
+}
+
+/** Both addresses of a version of a file of a project. */
+export function addressesOf(projectId: string, file: ProjectFile): FileAddresses {
+  return { look: lookAddress(projectId, file), content: contentAddress(projectId, file) };
+}
+
 /** The address that hands one version of a file out as a download. */
 export function contentAddress(projectId: string, file: ProjectFile): string {
   return `${pathOf(projectId, file.name)}/content?version=${String(file.version)}`;

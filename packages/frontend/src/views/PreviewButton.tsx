@@ -1,9 +1,9 @@
-import type { ProjectFile } from "../api/types";
 import { Button } from "../blocks/Button";
+import type { ShownFile } from "../live/files";
 import { previewOf } from "./fileKind";
 
 interface Props {
-  file: ProjectFile;
+  file: ShownFile;
   /** What a screen reader says that the button shows. Left out, it is the name. */
   what?: string;
   open: () => void;

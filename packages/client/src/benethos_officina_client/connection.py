@@ -33,11 +33,21 @@ class Connection:
         self,
         address: str = "http://127.0.0.1:8400",
         *,
+        token: str | None = None,
         timeout: float = 10.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
+        url = httpx.URL(address)
+        # With a session the server changes something only for a request that names it
+        # as its origin.
+        headers = {"Origin": f"{url.scheme}://{url.netloc.decode()}"}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
         self._http = httpx.AsyncClient(
-            base_url=address, timeout=timeout, transport=transport
+            base_url=url,
+            timeout=timeout,
+            transport=transport,
+            headers=headers,
         )
 
     async def __aenter__(self) -> Self:
@@ -96,7 +106,7 @@ def sent(form: BaseModel) -> bytes:
     return form.model_dump_json(exclude_unset=True).encode()
 
 
-def body_of(form: type[BaseModel], **fields: str | int | None) -> bytes:
+def body_of(form: type[BaseModel], **fields: object) -> bytes:
     """Build the body of a request. What the API refuses is not sent."""
     try:
         return sent(form.model_validate(fields))

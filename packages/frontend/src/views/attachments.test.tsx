@@ -614,3 +614,21 @@ test("a server that does not know the list yet is named", async () => {
   );
   expect(search()).toBeNull();
 });
+
+test("an attachment that the coordinator saved says so and leads to its run", async () => {
+  const fromPerson = aFile("fees.csv");
+  const fromCoordinator = aFile("rules.md", {
+    kind: "text/markdown",
+    belongs_to: "attachments",
+    by_coordinator: true,
+    run_id: "talk-3",
+    thread_id: "talk",
+    thread: "Console",
+  });
+  await open([fromPerson, fromCoordinator]);
+  const rules = within(page().getByText("rules.md").closest("li") as HTMLElement);
+  expect(rules.getByText(/by the coordinator in/)).toBeTruthy();
+  expect(rules.getByRole("link", { name: "a run" }).getAttribute("href")).toBe("#/runs/talk-3");
+  const fees = within(page().getByText("fees.csv").closest("li") as HTMLElement);
+  expect(fees.queryByText(/ by /)).toBeNull();
+});

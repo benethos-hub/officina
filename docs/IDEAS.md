@@ -187,8 +187,7 @@ worker, since that is the program that runs the agents.
   roles of a change, and [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md)
   those beside it: a writer of documents, a product owner and a keeper
   of the memory. The coordinator of a project does the work of a
-  project manager there. The tenth slice is built, the fourteenth is
-  being built.
+  project manager there. Both slices are built.
 
 ## 4. Workflows
 
@@ -289,8 +288,12 @@ restart are stored by the server.
   many advisers.
 - **Proposed 2026-12-30** in [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md).
   The architect and the engineer ask one adviser about a hard question,
-  and two about a choice that binds others. **Open:** whether they may,
-  since a larger model costs more.
+  and two about a choice that binds others.
+- **Decided 2026-12-30.** The architect and the engineer may ask the
+  adviser, which uses Claude Sonnet 5.6. No number of its own limits
+  how often. The limits of a run hold. **Built.**
+- **Idea, 2026-12-30.** A second adviser uses a model of another
+  family than the first. Not ordered.
 
 Several things collected elsewhere are one consultation each: a small
 model that asks a large one, a model that judges a tool call, a review
@@ -354,6 +357,14 @@ is what became of the ideas that stood here:
   search is by words so far.
 - **Idea.** Decisions and interfaces as records with fields of their own.
   A point has a kind, and its text is free.
+
+The directory of the memory:
+
+- **Decided 2026-12-30.** An agent gets a short directory of the
+  memory with its task, made of a line for each entry. When the lines
+  do not fit, a model writes a directory by subject.
+  [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. Nothing of
+  it is built.
 
 A run that tidies the memory:
 
@@ -968,11 +979,27 @@ documentation calls each of them a filter, not a security boundary.
   get a place in the web interface beside its memory, its attachments,
   its instructions and its skills. That agents can use MCP servers is
   decided. How a project or a type names one is open. Not ordered.
-- **Idea, 2026-12-30.** The coordinator also adds, changes and removes
-  the attachments of a project when a person asks for it. For links
-  that is decided. A file that is removed is gone with its versions.
-  **Proposed** for that: a removed file can be brought back for some
-  time. Not ordered.
+- **Decided 2026-12-30.** The coordinator also adds, changes and
+  removes the files and folders among the attachments of a project
+  when a person asks for it, as it does with the links. **Built.**
+- **Decided 2026-12-30.** A removed file of a project can be brought
+  back for 30 days. It is being built.
+- **Decided 2026-12-30.** The coordinator changes the instructions of
+  a project when a person asks for it. **Built.** The answer of its
+  tool holds the text as it was before.
+- **Idea, 2026-12-30.** The page of the instructions lists their
+  earlier versions. Not ordered.
+- **Decided 2026-12-30.** A person can download a project as an
+  archive. **Built** for its files. The repository of a project is
+  not in the archive yet.
+- **Decided 2026-12-30.** An agent sees the pages of a PDF as
+  pictures, so that a scan can be read. It is built after the
+  compacting. An agent sees a photo in the format HEIC. **Built.**
+- **Decided 2026-12-30.** An agent may fetch public source code from
+  an address that a project names as a link. It looks something up
+  there and copies no code. Not built yet.
+- **Idea, 2026-12-30.** A search over a repository that an agent
+  fetched in that way. Not ordered.
 - **Decided 2026-12-30.** The console shows a file that a thread saved
   as a card, with a preview and a download. **Built.**
   [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) has it in sections 1 and

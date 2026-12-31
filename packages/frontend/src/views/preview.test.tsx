@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ProjectFile } from "../api/types";
 import { Content, FakeServer, aFile, settle } from "../live/fakeServer";
+import { addressesOf } from "../live/files";
 import { givePdfViewer } from "./fakeViewer";
 import { Preview } from "./Preview";
 
@@ -25,7 +26,7 @@ const SAVED = "saved=2026-01-02T03%3A04%3A05Z";
 async function open(file: ProjectFile, content?: string, close = vi.fn()) {
   const address = `${FILES}/${file.name}/content?version=${String(file.version)}&${SAVED}`;
   if (content !== undefined) server.gives.set(address, new Content(content));
-  render(<Preview projectId="parking" file={file} close={close} />);
+  render(<Preview file={file} at={addressesOf("parking", file)} close={close} />);
   await settle();
   const dialog = screen.getByRole("dialog", { name: `Preview of ${file.name}` });
   return { address, dialog, inside: within(dialog) };
@@ -126,9 +127,11 @@ test("a PDF is loaded and given to the viewer of the browser", async () => {
 test("the window says that a file is on its way", () => {
   givePdfViewer(true);
   server.gives.set(`${FILES}/a.txt/content?version=1&${SAVED}`, new Content("a"));
-  render(<Preview projectId="parking" file={aFile("a.txt", { kind: "text/plain" })} close={vi.fn()} />);
+  const text = aFile("a.txt", { kind: "text/plain" });
+  render(<Preview file={text} at={addressesOf("parking", text)} close={vi.fn()} />);
   expect(screen.getByText("The file is loading.")).toBeTruthy();
   cleanup();
-  render(<Preview projectId="parking" file={aFile("a.pdf", { kind: "application/pdf" })} close={vi.fn()} />);
+  const pdf = aFile("a.pdf", { kind: "application/pdf" });
+  render(<Preview file={pdf} at={addressesOf("parking", pdf)} close={vi.fn()} />);
   expect(screen.getByText("The file is loading.")).toBeTruthy();
 });

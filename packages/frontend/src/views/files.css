@@ -77,3 +77,17 @@
 .filecards .fold {
   font-size: 13px;
 }
+
+/* What was removed and can still come back, below the list */
+.removed {
+  margin-top: 18px;
+  font-size: 13px;
+}
+
+.removed .folded {
+  margin: 8px 0 0;
+}
+
+.removed .folded > .field {
+  margin-bottom: 10px;
+}

@@ -1,0 +1,116 @@
+import { useState } from "react";
+
+import type { Settings, ValuesOfNewProject } from "../api/ahead";
+import { Button, Buttons } from "../blocks/Button";
+import { Card, Fact, Facts } from "../blocks/Card";
+import { Form } from "../blocks/Form";
+import { useSending } from "./sending";
+import { saySize } from "./size";
+import { ValueFields, WHO, typedOf, valuesOf } from "./ValueFields";
+
+interface Props {
+  values: ValuesOfNewProject;
+  keep: (change: Partial<Settings>) => Promise<void>;
+}
+
+/** The values with which the form of a new project begins, with a way to change them. */
+export function NewProjectValues({ values, keep }: Props) {
+  const [changing, setChanging] = useState(false);
+  return (
+    <Card
+      title="Coordinator, threads and memory"
+      tools={
+        !changing && (
+          <Button
+            small
+            onClick={() => {
+              setChanging(true);
+            }}
+          >
+            Change
+          </Button>
+        )
+      }
+    >
+      {changing ? (
+        <Fields
+          values={values}
+          keep={keep}
+          done={() => {
+            setChanging(false);
+          }}
+        />
+      ) : (
+        <Shown values={values} />
+      )}
+      <p className="hint">
+        The form for a new project begins with these values, and each can be changed there. A
+        project that exists keeps its own.
+      </p>
+    </Card>
+  );
+}
+
+function Shown({ values }: { values: ValuesOfNewProject }) {
+  const threads = values.threads_at_work;
+  return (
+    <Facts stacks>
+      <Fact name="Results">confirmed by {WHO[values.results]}</Fact>
+      <Fact name="Questions">answered by {WHO[values.questions]}</Fact>
+      <Fact name="Points">
+        taken into the memory by {WHO[values.memory === "manual" ? "manual" : "auto"]}
+      </Fact>
+      <Fact name="Coordinator">with {values.coordinator_model ?? "the model of its type"}</Fact>
+      <Fact name="Notices">
+        {values.notices
+          ? "the coordinator hears of each thread"
+          : "the coordinator hears of nothing"}
+      </Fact>
+      <Fact name="Side by side">
+        {threads === 1 ? "1 thread" : `up to ${String(threads)} threads`}
+      </Fact>
+      <Fact name="Branches">
+        {values.lasting_branches
+          ? "each thread gets one with a lasting name"
+          : "each run gets one of its own"}
+      </Fact>
+      <Fact name="Memory">
+        {values.pinned_size.toLocaleString("en")} characters of pinned entries,{" "}
+        {values.thread_points_size.toLocaleString("en")} of the points of a thread, an archive
+        of {saySize(values.archive_size)}
+      </Fact>
+      <Fact name="Skills">
+        {values.skills === "all"
+          ? "every skill that the server read"
+          : values.skills.length === 0
+            ? "none"
+            : values.skills.join(", ")}
+      </Fact>
+    </Facts>
+  );
+}
+
+function Fields({ values, keep, done }: Props & { done: () => void }) {
+  const [typed, setTyped] = useState(() => typedOf(values));
+  const { sending, failed, send } = useSending();
+
+  function save() {
+    void send(async () => {
+      await keep({ new_project: valuesOf(typed, values) });
+      done();
+    });
+  }
+
+  return (
+    <Form label="Change what a new project begins with" send={save}>
+      <ValueFields values={typed} change={setTyped} />
+      <Buttons>
+        <Button look="main" type="submit" disabled={sending}>
+          Keep the values
+        </Button>
+        <Button onClick={done}>Cancel</Button>
+      </Buttons>
+      {failed !== null && <p role="alert">{failed}</p>}
+    </Form>
+  );
+}

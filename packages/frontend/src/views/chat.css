@@ -1,0 +1,13 @@
+/* What follows from a choice, before the button */
+.follows {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.ask .fields .note {
+  margin: 4px 0;
+}

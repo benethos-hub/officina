@@ -66,6 +66,7 @@ test("the settings are a tab of the project, with a card for each matter", async
     "Coordinator and threads",
     "Repository",
     "Files",
+    "Download",
     "Archive",
   ]);
   expect(card("Project").getByText("Lots.")).toBeTruthy();
@@ -439,4 +440,19 @@ test("a server that knows no moving of the start gets no word and no switch for 
   expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
   await press("Keep the settings");
   expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
+});
+
+test("a project is taken along as one archive", async () => {
+  giveProject();
+  await open();
+  const link = card("Download").getByRole("link", { name: "Download the project" });
+  expect(link.getAttribute("href")).toBe(`${PATH}/download`);
+  expect(link.hasAttribute("download")).toBe(true);
+});
+
+test("a project whose files lie on a disk of the workers has no archive", async () => {
+  giveProject({ files_at: "disk" });
+  await open();
+  expect(card("Download").getByText(/so it makes no archive\.$/)).toBeTruthy();
+  expect(card("Download").queryByRole("link")).toBeNull();
 });
