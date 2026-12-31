@@ -173,6 +173,20 @@ async def test_a_text_keeps_the_name_it_knows_under_a_new_one(
     assert await known() == ("fees-first.csv", "fees.csv")
 
 
+async def test_a_name_in_other_capital_letters_needs_another(pages: Pages) -> None:
+    await pages.save("fees.csv", b"old")
+    await pages.remove("fees.csv")
+    # A removed name is free, also in other letters.
+    await pages.save("Fees.csv", b"new")
+    [gone] = (await pages.removed())["files"]
+    refused = await pages.bring_back(gone["id"])
+    assert refused.status_code == 409
+    assert "capital letters" in refused.json()["detail"]
+    assert (await pages.bring_back(gone["id"], "FEES.csv")).status_code == 409
+    assert (await pages.bring_back(gone["id"], "fees-old.csv")).status_code == 200
+    assert await pages.names() == ["Fees.csv", "fees-old.csv"]
+
+
 async def test_each_removal_of_a_name_stands_for_itself(pages: Pages) -> None:
     for content in (b"first", b"second!"):
         await pages.save("fees.csv", content)

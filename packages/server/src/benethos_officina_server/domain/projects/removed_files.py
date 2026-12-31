@@ -16,6 +16,7 @@ from benethos_officina_server.domain.projects.file_lists import hold
 from benethos_officina_server.domain.projects.files import (
     FileRefusedError,
     UnknownFileError,
+    why_other_case,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.repeating import repeat
@@ -107,6 +108,8 @@ class RemovedFiles:
                 raise FileRefusedError(_NAME_ON_DISK)
             if await data.files.version(project_id, name, None) is not None:
                 raise FileRefusedError(f"The project has a file {name} already.")
+            if reason := await why_other_case(data, project_id, name):
+                raise FileRefusedError(reason)
             if name != file.name:
                 # A text goes on naming the file as before. It is found by the
                 # removal, which bringing back takes away.

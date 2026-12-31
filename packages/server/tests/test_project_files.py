@@ -436,6 +436,29 @@ def test_the_largest_part_fits_into_a_message() -> None:
     assert from_bytes(SavePart, sent) == part
 
 
+async def test_a_name_in_other_capital_letters_is_refused(
+    api: AsyncClient, files: Files, project: Project, agent_id: UUID
+) -> None:
+    url = f"/api/projects/{project.id}/files"
+    assert (await api.post(f"{url}/Fees.csv", content=b"1")).status_code == 201
+    refused = await api.post(f"{url}/fees.csv", content=b"2")
+    assert refused.status_code == 409
+    assert refused.json()["detail"].startswith("The project has a file Fees.csv")
+    # The next version of the same name is not in the way of itself.
+    assert (await api.post(f"{url}/Fees.csv", content=b"3")).status_code == 201
+    answer = await files.save_part(_parts(agent_id, "FEES.csv", b"4")[0])
+    assert isinstance(answer, NotAllowed)
+    assert "capital letters" in answer.reason
+    # A person can save one of the other letters while the parts travel.
+    first, second, last = _parts(agent_id, "Report.csv", LARGE)
+    assert await files.save_part(first) == PartKept()
+    assert await files.save_part(second) == PartKept()
+    await files.save(project.id, "report.csv", b"5")
+    assert isinstance(await files.save_part(last), NotAllowed)
+    listed = (await api.get(url)).json()
+    assert sorted(one["name"] for one in listed) == ["Fees.csv", "report.csv"]
+
+
 @pytest.fixture
 async def on_disk(projects: Projects, project: Project) -> Project:
     return await projects.change(project.id, files_at=FilePlace.DISK)
@@ -479,6 +502,15 @@ async def test_the_server_lists_what_agents_saved_on_a_disk(
     # It leaves the list. The disk is the matter of a person.
     assert (await api.delete(f"{url}/fees.csv")).status_code == 204
     assert (await api.get(url)).json() == []
+
+
+async def test_a_disk_takes_no_name_in_other_capital_letters(
+    files: Files, on_disk: Project, agent_id: UUID
+) -> None:
+    await files.report_file(_report(agent_id, "Fees.csv", 1))
+    answer = await files.report_file(_report(agent_id, "fees.csv", 1))
+    assert isinstance(answer, NotAllowed)
+    assert "capital letters" in answer.reason
 
 
 async def test_a_report_is_refused_where_it_does_not_belong(

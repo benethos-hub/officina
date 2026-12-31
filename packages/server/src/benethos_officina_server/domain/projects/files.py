@@ -140,6 +140,8 @@ class Files:
                 raise UnknownProjectError(str(project_id))
             _refuse_disk(project)
             await _refuse_other_side(data, new, side)
+            if reason := await why_other_case(data, project_id, name):
+                raise FileRefusedError(reason)
             await _begin(data, new)
             for number in range(1, parts_of(new.size) + 1):
                 part = content[(number - 1) * FILE_PART : number * FILE_PART]
@@ -243,7 +245,7 @@ class Files:
             is_saved = file is not None and file.version is not None
             if not is_saved:
                 # Somebody can save one of this name between two parts.
-                refusal = await _why_not(data, newest, request)
+                refusal = await _why_not(data, newest, request, new)
                 if refusal is not None:
                     return refusal
             if file is None and request.number == 1:
@@ -285,6 +287,8 @@ class Files:
             if known is None and request.version > 1:
                 # A person put the versions before it into the folder.
                 return NotAllowed(reason=_OF_A_PERSON)
+            if reason := await why_other_case(data, project.id, new.name):
+                return NotAllowed(reason=reason)
             # The version right before it counts. When a person put that one there, the
             # list does not have it.
             before = await data.files.version(project.id, new.name, request.version - 1)
@@ -410,6 +414,17 @@ async def _begin(data: Transaction, new: NewFile) -> None:
     await data.files.begin(new)
 
 
+async def why_other_case(data: Transaction, project_id: UUID, name: str) -> str | None:
+    """Say why the capital letters of a new name are in the way, or return ``None``."""
+    other = await data.files.other_case(project_id, name)
+    if other is None:
+        return None
+    return (
+        f"The project has a file {other} already. Names that differ in capital letters"
+        " only are the same file on many machines."
+    )
+
+
 async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) -> None:
     """Refuse a file of a person for a side to which its name does not belong."""
     newest = await data.files.version(new.project_id, new.name, None)
@@ -420,9 +435,11 @@ async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) ->
 
 
 async def _why_not(
-    data: Transaction, newest: StoredFile | None, request: SavePart
+    data: Transaction, newest: StoredFile | None, request: SavePart, new: NewFile
 ) -> NotAllowed | Outdated | None:
     """Say why an agent cannot save a file, or return ``None``."""
+    if reason := await why_other_case(data, new.project_id, new.name):
+        return NotAllowed(reason=reason)
     if (reason := await why_not_there(data, newest, request)) is not None:
         return NotAllowed(reason=reason)
     if (refusal := await _why_no_text(data, newest, request)) is not None:

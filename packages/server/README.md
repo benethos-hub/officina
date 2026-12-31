@@ -669,6 +669,8 @@ person asks for it. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.
+- A new name that differs from one of the project in capital letters alone is refused.
+  Many machines take the two for one file.
 - The first version of a name decides on which side all of them are. The field
   `belongs_to` of a file says `attachments` or `results`, and each version holds it. A name
   that was removed is free for both.
@@ -825,7 +827,8 @@ one request each, and the text names their ids in `attachments`.
 - The text and its files are one step. When one of them cannot go along, the text is not
   entered, and the answer is 409 with the reason. So it is for an id that waits no more.
 - In a project the files become attachments. In a chat they belong to the chat alone.
-- A name that is taken gets a number in front of its ending, such as `fees-2.csv`. It never
+- A name that is taken gets a number in front of its ending, such as `fees-2.csv`. One that
+  differs in capital letters alone counts as taken. It never
   becomes a new version of what is there. `named_before` says which name the person gave.
 - `attachments` of a run names the files of its task, in the order of the text. The task
   itself stays as the person wrote it. For an agent the names stand behind the text, also
