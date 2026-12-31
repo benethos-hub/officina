@@ -120,6 +120,7 @@ async def work_turn(
                     around,
                     reporter,
                     begin_anew,
+                    as_messages(briefing.talk),
                 )
                 output = await _run(
                     agent,

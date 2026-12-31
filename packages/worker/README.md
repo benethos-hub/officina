@@ -626,7 +626,9 @@ the worker compacts it:
   the newest large results, and it is told which calls they belong to. When that fails
   too, the agent fails. Whether the refusal is recognised depends on the framework, and
   it was not tried with a provider.
-- A run that folds the talk of a console is not compacted.
+- A run that folds the talk of a console or of a chat is not compacted.
+- In a chat the talk before the text of the person stays in front as it is, also behind a
+  mark. What the agent did for its answer is compacted. The server folds the talk itself.
 - An agent that ends by a tool alone can write its summary in words. That was tried with
   Claude Haiku alone.
 

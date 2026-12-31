@@ -32,6 +32,7 @@ from benethos_officina_common.messaging.beginnings import (
     BeginAnew,
     NewBeginning,
 )
+from benethos_officina_common.messaging.chats import Said, Talk
 from benethos_officina_common.messaging.console import Done
 from benethos_officina_common.messaging.events import (
     AgentCompacted,
@@ -516,7 +517,29 @@ def test_the_size_counts_what_came_since_the_last_answer() -> None:
     assert pictures.MOST_FIELDS == MOST_FIELDS
 
 
+async def test_the_talk_of_a_chat_stays_in_front(folder: Path) -> None:
+    said = (Said(by="person", text="One"), Said(by="agent", text="First"))
+    talk = Talk(said=said)
+    server = Server(
+        _reads(LIMIT), _said("Kept."), _said("I read a.txt."), _said("Done.")
+    )
+    events = await server.turn(folder, talk=talk, task="Two")
+    assert events[-1].kind == "agent_finished"
+    first = [message.parts[-1].content for message in server.asked[0][0][:2]]
+    assert first == ["One", "First"]
+    for messages, _ in server.asked:
+        assert [one.parts[-1].content for one in messages[:2]] == first
+    # The summary stands behind the text of the person, and no step holds the talk.
+    begins = str(server.asked[-1][0][2].parts[0].content)
+    assert begins.startswith("Two")
+    assert "I read a.txt." in str(server.asked[-1][0][2])
+    assert not any(b"First" in step.message for step in server.steps)
+
+
 async def test_a_run_that_folds_begins_nothing_anew() -> None:
-    folds: Any = type("Folds", (), {"console": type("Console", (), {"folds": True})})
+    console: Any = type("Folds", (), {"console": type("Console", (), {"folds": True})})
+    talk = Talk(said=(Said(by="person", text="One"),), folds_to_size=4_000)
+    chat: Any = type("Folds", (), {"console": None, "talk": talk})
     nobody: Callable[..., Any] | Any = None
-    assert beginning_for(folds, nobody, uuid4(), nobody) is None
+    for folds in (console, chat):
+        assert beginning_for(folds, nobody, uuid4(), nobody) is None

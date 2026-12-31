@@ -55,7 +55,8 @@ class SummaryError(Exception):
 class Compacting:
     """Says when the history of an agent is compacted, and does it.
 
-    Without ``begin`` that never happens. ``tools`` are those of its type.
+    Without ``begin`` that never happens. ``tools`` are those of its type. ``in_front``
+    is the talk of a chat. The model gets it before the history, and it stays there.
     """
 
     def __init__(
@@ -66,8 +67,10 @@ class Compacting:
         around: Surroundings,
         reporter: Reporter,
         begin: AskBeginning | None,
+        in_front: Sequence[ModelMessage] = (),
     ) -> None:
         self._agent = agent
+        self._in_front = in_front
         self._tools = tools
         self._conversation = conversation
         self._around = around
@@ -147,7 +150,7 @@ class Compacting:
             conversation,
             self._around,
             self._reporter,
-            messages,
+            [*self._in_front, *messages],
             meets=None if wish is None else wish.id,
             window=self.window,
             compacts_at=self.next_size,
