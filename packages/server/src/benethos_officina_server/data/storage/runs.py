@@ -11,12 +11,15 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     Row,
+    Uuid,
     and_,
     distinct,
     func,
     insert,
+    literal,
     or_,
     select,
+    union,
     update,
 )
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -403,15 +406,18 @@ class EventTable:
 
         For a run of a chat these are the pages of all runs of the chat.
         """
-        chat = (
-            select(runs.c.thread_id)
-            .join(threads, threads.c.id == runs.c.thread_id)
-            .where(runs.c.id == run_id, threads.c.kind == ThreadKind.CHAT)
+        one, other = runs.alias(), runs.alias()
+        of_chat = (
+            select(other.c.id)
+            .join(one, one.c.thread_id == other.c.thread_id)
+            .join(threads, threads.c.id == one.c.thread_id)
+            .where(one.c.id == run_id, threads.c.kind == ThreadKind.CHAT)
         )
-        of_chat = select(runs.c.id).where(runs.c.thread_id.in_(chat))
+        # One list of runs. With an OR the database would read every event there is.
+        of_runs = union(select(literal(run_id, Uuid)), of_chat)
         searches = await self._connection.scalars(
             select(events.c.data["pages"]).where(
-                or_(events.c.run_id == run_id, events.c.run_id.in_(of_chat)),
+                events.c.run_id.in_(of_runs),
                 events.c.kind == "web_searched",
             )
         )

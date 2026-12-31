@@ -16,3 +16,15 @@ def with_driver(url: str) -> URL:
         return make_url(url).set(drivername="postgresql+psycopg")
     except (ArgumentError, ValueError):
         raise StorageError("The address of the database is not valid.") from None
+
+
+def options_of(url: URL) -> str:
+    """Return the options for PostgreSQL: those that an address names, and the zone.
+
+    What is given to the driver beside an address takes the place of what stands in it.
+    """
+    named = url.query.get("options", ())
+    # In another zone the first and the last times do not fit into the type of Python.
+    return " ".join(
+        (*((named,) if isinstance(named, str) else named), "-c timezone=UTC")
+    )

@@ -10,7 +10,11 @@ from typing import Final
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
 from nats.errors import NoRespondersError
-from nats.js.errors import APIError, NoStreamResponseError
+from nats.js.errors import (
+    APIError,
+    NoStreamResponseError,
+    ServiceUnavailableError,
+)
 from pydantic import BaseModel, TypeAdapter
 
 from benethos_officina_common.messages import (
@@ -311,6 +315,9 @@ class Requests:
                 )
             except NoStreamResponseError:
                 raise ServerAwayError("No stream stores the event.") from None
+            except ServiceUnavailableError:
+                # It is full until the server has read some of it.
+                raise ServerAwayError("The stream takes no event now.") from None
             except APIError:
                 raise ServerConnectionError("The stream refused the event.") from None
             except TimeoutError:

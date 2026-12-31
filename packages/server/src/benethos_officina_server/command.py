@@ -115,6 +115,10 @@ def _about_settings(error: ValidationError) -> str:
     prefix = Settings.model_config.get("env_prefix", "")
     sentences = []
     for problem in error.errors(include_input=False, include_url=False):
+        if not problem["loc"]:
+            # Two settings do not go together. The text is a sentence of the settings.
+            sentences.append(str(problem["ctx"]["error"]))
+            continue
         variable = f"{prefix}{problem['loc'][0]}".upper()
         reason = "is not set" if problem["type"] == "missing" else "is not valid"
         sentences.append(f"The variable {variable} {reason}.")

@@ -114,12 +114,24 @@ async def test_as_many_files_are_kept_as_an_agent_gets_pictures() -> None:
 
 
 async def test_a_file_that_is_kept_does_not_wait_for_another_one() -> None:
-    reader = Reader(Answering(0, DOCUMENT))
+    held = threading.Event()
+
+    class Holding(Answering):
+        def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
+            # The second file is open until the test lets it go. A thread that ends
+            # early would not give up the loop, and a busy machine could not be told
+            # from a file that waits.
+            if content.endswith(b"two"):
+                held.wait(30)
+            return super().ask_about(content, *arguments)
+
+    reader = Reader(Holding(0, DOCUMENT))
     await reader.prepared(b"one")
     other = asyncio.create_task(reader.prepared(b"two"))
     await asyncio.sleep(0)
     await reader.prepared(b"one")
     assert not other.done()
+    held.set()
     await other
 
 
