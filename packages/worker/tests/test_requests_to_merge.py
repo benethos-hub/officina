@@ -333,8 +333,10 @@ async def test_a_text_that_must_not_leave_is_written_anew(text: str, why: str) -
     assert ended.outcome.number == 7
 
 
-async def test_a_run_without_a_remote_ends_with_nothing() -> None:
+async def test_a_run_without_a_request_ends_with_nothing() -> None:
     ended = await end_request_to_merge(_context(None), "")
+    # The project can name another Git server by now, and not only none.
+    assert "names no Git server for this result" in ended.answer
     assert isinstance(ended.outcome, Requested)
     assert ended.outcome.missing == "no_request"
 

@@ -28,8 +28,8 @@ _NOTHING: Final = Requested(
     commit=None, number=None, address=None, missing="no_request"
 )
 _NO_PLACE: Final = (
-    "There is no request to open. The project names no Git server any more, or its"
-    " remote did not say into which branch to merge."
+    "There is no request to open. The project names no Git server for this result, or"
+    " its remote did not say into which branch to merge."
 )
 
 
