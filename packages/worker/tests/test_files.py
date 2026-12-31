@@ -10,6 +10,7 @@ import pytest
 
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.shared import below
+from benethos_officina_worker.tools import files
 from benethos_officina_worker.tools.files import (
     MAX_ENTRIES,
     FileRefusedError,
@@ -60,6 +61,18 @@ def test_a_large_file_is_read_in_calls_that_follow_each_other(directory: Path) -
         found += shown if goes_on else [*shown, last]
     assert calls == 2
     assert found == [f"{number}\t{line}" for number, line in enumerate(lines, 1)]
+
+
+def test_a_file_that_is_too_large_to_count_is_not_read(
+    directory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(files, "MOST_READ", 2_000_000)
+    (directory / "large.log").write_bytes(b"a\n" * 1_000_000)
+    assert read_text(directory, "large.log", 1, 1).startswith("1\ta\n")
+    with (directory / "large.log").open("a") as opened:
+        opened.write("a")
+    with pytest.raises(FileRefusedError, match="more than 2 megabytes"):
+        read_text(directory, "large.log", 1, 1)
 
 
 def test_a_range_of_lines_is_read(directory: Path) -> None:

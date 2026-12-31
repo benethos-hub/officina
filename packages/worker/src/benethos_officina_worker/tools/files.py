@@ -49,6 +49,9 @@ from benethos_officina_worker.tools.surroundings import Context, Surroundings
 MAX_ENTRIES = 500
 # A PDF begins with this many bytes that say what it is.
 _LENGTH_OF_PDF_MARK = 5
+# The lines of a text are counted to its end. A larger file would hold the turn for
+# hours.
+MOST_READ = 200_000_000
 # The room for the lines in one answer. The rest is for the notes at its end.
 _ROOM = MAX_TEXT - 200
 
@@ -223,6 +226,11 @@ def read_text(
             _to_read(directory, path, papers) as opened,
             TextIOWrapper(opened, encoding="utf-8") as text,
         ):
+            if os.fstat(opened.fileno()).st_size > MOST_READ:
+                raise FileRefusedError(
+                    f"{path} has more than {MOST_READ // 1_000_000} megabytes. Read a"
+                    " piece of it with a command."
+                )
             if is_pdf(text.buffer.read(_LENGTH_OF_PDF_MARK)):
                 raise NoTextError(path)
             text.seek(0)
