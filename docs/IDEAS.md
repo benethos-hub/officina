@@ -724,8 +724,8 @@ documentation calls each of them a filter, not a security boundary.
   of a part are in work in a small form. The whole download gets
   the memory and the histories of the threads and of the console.
   **Open:** the form of a history in the archive, and how large
-  such an archive gets. A credential of a project is no data of
-  this kind and stays out.
+  such an archive gets. A credential of a project stays out. That
+  was decided on the same day.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
