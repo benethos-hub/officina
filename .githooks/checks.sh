@@ -196,6 +196,28 @@ drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
 # "pragma: allowlist unseen".
 unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\251]|\357\273\277')
 
+# Say so and stop when a program or an expression does not work here, such
+# as a grep without -o. Each expression has to find its part of a line
+# that is made up, which is put together so that the hooks pass it.
+finds() {
+    if [ -z "$(printf '%s\n' "$3" | grep "$1" "$2" | "${4-cat}")" ]; then
+        printf '%s: the checks do not work here, nothing was read.\n' "$hook" >&2
+        exit 1
+    fi
+}
+made_up='Ab1Ab1Ab1Ab1Ab1Ab1'
+finds -aoE "$credential" "ghp_""$made_up"
+finds -aoiE "$header" "TOKEN ""$made_up" with_digit
+finds -aoE "$address_with_token" "https:/""/$made_up@git.example" with_both
+finds -aoiE "$named" "password: ""$made_up"
+finds -aoiE "$wide_named" "password: ""'$made_up'" mixed
+finds -aoE "$wide_env" "PASSWORD1=""$made_up" mixed
+finds -avE "$reference" "$made_up"
+finds -aoE "$address" "ann@""mail.example"
+finds -aoE "$place" "/home""/ann"
+finds -aoE "$drive" "D:""/work"
+(LC_ALL=C && export LC_ALL && finds -aoE "$unseen" "$(printf '\342\200\213')") || exit 1
+
 # check_lines <lines> <what they are, for the notes>
 check_lines() {
     added=$(printf '%s\n' "$1" | grep -av 'pragma: allowlist secret' || true)
@@ -273,13 +295,18 @@ check_lines() {
 # that are none. A NUL is dropped: Windows PowerShell writes UTF-16,
 # which is a NUL beside each letter.
 #
+# The diff lies in a file for a moment, since a pipe does not say that git
+# failed.
+#
 # added_by <a command of git that prints a diff, with its arguments>
 added_by() {
+    diff=$(mktemp) || exit 1
+    trap 'rm -f "$diff"' EXIT
     git "$@" --text --no-color --no-ext-diff --no-textconv -U0 -- . \
         ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.jpeg' \
         ':(exclude,icase)*.gif' ':(exclude,icase)*.webp' ':(exclude,icase)*.ico' \
-        ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' \
-        | tr -d '\000' \
+        ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' > "$diff" || exit 1
+    tr -d '\000' < "$diff" \
         | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}'
 }
 

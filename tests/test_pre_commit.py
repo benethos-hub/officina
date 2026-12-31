@@ -306,6 +306,28 @@ def test_a_commit_is_stopped(yard: Yard) -> None:
     assert yard.git("log", "--format=%s") == "Begin\n"
 
 
+@pytest.mark.parametrize(
+    ("tool", "text"),
+    [
+        ("grep", "exit 2"),
+        ("grep", "exit 1"),
+        ("git", 'case "$*" in *--text*) exit 3 ;; *) exec "$REAL_GIT" "$@" ;; esac'),
+    ],
+)
+def test_a_program_that_fails_stops_the_commit(
+    yard: Yard, tool: str, text: str
+) -> None:
+    """Nothing was read then, and the hook does not take that for a clean text."""
+    yard.stage("notes.txt", "one\n")
+    assert yard.refusal() == ""
+    yard.write(f"tools/{tool}", f"#!/bin/sh\n{text}\n")
+    (yard.folder / "tools" / tool).chmod(0o755)
+    way = 'export REAL_GIT="$(command -v git)"; PATH="$PWD/tools:$PATH"; export PATH'
+    hook = (HOOKS / "pre-commit").as_posix()
+    asked = yard.ask("-c", f"alias.asked=!{way}; sh '{hook}'", "asked")
+    assert asked.returncode == 1
+
+
 def test_a_merge_that_brings_a_secret_in_is_stopped(yard: Yard) -> None:
     yard.stage("notes.txt", "one\n")
     yard.git("commit", "--quiet", "--message", "Begin")
