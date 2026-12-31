@@ -1,6 +1,7 @@
 ---
 name: review
 description: Reviews a repository, or what changed in it since a commit, for security, bugs, the code and its structure. Every finding is read in the code before it counts. The result is a list of work packages that agents can build one after the other. It changes nothing in the repository. Use it when a task asks for a review, an audit, a security check or a hunt for bugs in more than one change.
+license: MIT
 ---
 
 # Review a repository
