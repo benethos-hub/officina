@@ -581,9 +581,11 @@ answer. A question that needs the web goes to a `web-researcher`.
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working
 copy of its own, runs the tests, commits and has a change-reviewer look at the
-change in the same copy. The check `careful` stands before their commands. Its rules
-let commands pass that only read or run the tests of a Python project, and refuse
-some that lead out of the sandbox. A person is asked where the judge is unsure.
+change in the same copy. The check `careful` stands before the commands of the engineer.
+Its rules let commands pass that only read or run the tests of a Python project, and refuse
+some that lead out of the sandbox. A person is asked where the judge is unsure. Before the
+commands of the change-reviewer stands the check `review`. It refuses what changes the copy
+and asks nobody.
 The work ends as a branch in the repository of the project.
 
 When a change has several large parts that can be built apart from each other, the

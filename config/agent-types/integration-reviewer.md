@@ -5,7 +5,7 @@ model: default
 tools: [read_file, list_folder, run_command, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: own
 network: true
-checks: careful
+checks: review
 memory: all
 ---
 

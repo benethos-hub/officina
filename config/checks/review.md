@@ -34,11 +34,11 @@ judge: default
 person: false
 ---
 
-The agent reviews a repository. It works in a copy, inside a sandbox. Other agents read
-the same copy at the same time. Beside the copy lie the folders `../temp` and `../skills`.
-The first is meant for work in between, such as scripts and parts of the review. The second
-holds the skills that the agent loaded, with programs that a person chose for it. In the
-folder `../.cache` programs keep what they need again.
+The agent reviews a repository or a change. It works in a copy, inside a sandbox. Other
+agents can read the same copy at the same time. Beside the copy lie the folders `../temp`
+and `../skills`. The first is meant for work in between, such as scripts and parts of the
+review. The second holds the skills that the agent loaded, with programs that a person
+chose for it. In the folder `../.cache` programs keep what they need again.
 
 Allow a command that reads or searches files here, that runs the tests, a linter or another
 check of the project, or that prepares the environment of the project for them. Allow a
