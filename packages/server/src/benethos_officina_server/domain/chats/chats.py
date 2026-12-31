@@ -138,7 +138,10 @@ class Chats:
         )
         async with self._database.transaction() as data:
             if after is not None:
-                _known(await data.chats.one(after), after, by)
+                # A chat that moved into a project is still a place in the list.
+                owner = await data.chats.owner_of_place(after)
+                if owner is None or not may_see(by, owner):
+                    raise UnknownChatError(str(after))
             # One more than asked for says whether others follow.
             found = await data.chats.page(wanted, after, most + 1)
             counts = await data.chats.counts(wanted)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import uuid4
 
@@ -11,15 +12,20 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.memory import (
     AskAboutPoint,
+    FindingOutcome,
     LeavePoints,
     ListPoints,
     ListUndecided,
     MarkOutOfDate,
     PointKind,
+    SetOutcome,
     TakeInPoint,
 )
 from benethos_officina_common.states import PointState
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.memory.questions import PointQuestions
+from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.projects.projects import Projects
 
 ADDRESS = "/api/waiting/points"
@@ -118,6 +124,51 @@ async def test_the_coordinator_asks_and_a_person_takes_the_new_one(
     await coordinator.family.finish(coordinator.root)
     # It is told once.
     assert (await project.coordinate())[1] == ""
+
+
+async def test_the_coordinator_hears_that_its_question_went_away(
+    project: Any,
+) -> None:
+    thread = await project.thread()
+    run = await project.begin(thread)
+    await run.mark(point_kind=PointKind.FINDING, text="It fails.")
+    await run.family.finish(run.root)
+    (offer,) = await project.entries()
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_ask(offer.id))
+    await coordinator.family.finish(coordinator.root)
+    later = await project.begin(thread)
+    settled = SetOutcome(
+        point=offer.made_from, outcome=FindingOutcome.SETTLED, reason="Mended."
+    )
+    await later.told(settled)
+    await later.family.finish(later.root)
+
+    coordinator, told = await project.coordinate()
+    assert told.startswith(
+        "You asked a person about these points. This became of them:"
+    )
+    assert f"- {offer.id}, finding" in told
+    assert told.endswith("It is out of date. The reason: Mended.")
+    await coordinator.family.finish(coordinator.root)
+    # It is told once.
+    assert (await project.coordinate())[1] == ""
+
+
+async def test_a_reader_waits_for_no_writer(project: Any, database: Database) -> None:
+    (old,) = await project.leave(await project.thread(), "Two gates.")
+    (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(old))
+    await coordinator.told(_ask(new, old))
+    below = (await project.entry(new))[0].made_from
+    async with database.transaction() as writer:
+        await writer.points.lock(below)
+        # Without the limit a lock of the reader would never end.
+        async with asyncio.timeout(10):
+            story = await PointStories(database).one(new)
+            questions = await PointQuestions(database).every()
+    assert (story.story.point.id, len(questions)) == (new, 1)
 
 
 async def test_a_question_shows_the_entry_as_it_is_now(

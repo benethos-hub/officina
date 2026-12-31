@@ -8,14 +8,17 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from pydantic import TypeAdapter
 
 from benethos_officina_common.messaging.outcomes import Checked, Joined
 from benethos_officina_common.messaging.turns import BringIn, BroughtIn, NothingToDo
+from benethos_officina_common.texts import TextWithFiles
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.copies import source_of
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.joining import check_task
 from benethos_officina_server.domain.runs.runs import Runs
 
 ONE, TWO, START = "0a" * 20, "0b" * 20, "0c" * 20
@@ -97,6 +100,26 @@ async def test_a_project_is_not_archived_while_a_result_is_on_its_way(
     assert (await yard.api.post(url)).status_code == 200
 
 
+@pytest.mark.parametrize("name", ["integrator", "checker"])
+async def test_nobody_brings_together_without_a_workplace_of_its_own(
+    name: str,
+    yard: Any,
+    bringing: Bringing,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow = catalog.workflow_of_server("bring-together")
+    assert workflow is not None and workflow.reviewer is not None
+    kind = catalog.type(workflow.lead if name == "integrator" else workflow.reviewer)
+    assert kind is not None
+    changed = kind.model_copy(update={"workplace": "parent"})
+    monkeypatch.setitem(catalog._types, kind.name, changed)
+    thread = await _beside(yard, bringing)
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("beside", "no_agent")
+    assert await yard.handed_out() == []
+
+
 async def test_an_agent_brings_a_result_together_with_the_start(
     yard: Any, bringing: Bringing, database: Database
 ) -> None:
@@ -166,6 +189,20 @@ async def test_a_second_agent_checks_what_the_first_one_did_on_its_own(
     assert (task.commit, task.joins) == (JOINED, None)
     await bringing.answer(task, "brought_in")
     assert (await yard.result(thread))["state"] == "brought_in"
+
+
+@pytest.mark.parametrize(
+    ("names", "more", "cut"),
+    [(3, False, False), (3, True, True), (100, False, True)],
+)
+def test_the_task_of_a_check_fits_into_a_briefing(
+    names: int, *, more: bool, cut: bool
+) -> None:
+    files = tuple(f"{number:03}{'x' * 197}" for number in range(names))
+    task = check_task(JOINED, ONE, START, files, more=more, in_doubt=True)
+    TypeAdapter(TextWithFiles).validate_python(task)
+    assert ("and more files. Compare with Git." in task) == cut
+    assert f"  - 000{'x' * 197}\n" in task
 
 
 @pytest.mark.parametrize(

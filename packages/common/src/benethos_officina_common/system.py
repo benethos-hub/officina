@@ -11,7 +11,7 @@ from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.turns import Instructions
 from benethos_officina_common.projects import ArchiveSize, PartOfTask, ThreadsAtWork
 from benethos_officina_common.states import Ability
@@ -30,7 +30,7 @@ class ProjectDefaults(BaseModel):
 
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
-    memory: Mode = Mode.AUTO
+    memory: MemoryMode = MemoryMode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
     directory_size: PartOfTask = 2_000

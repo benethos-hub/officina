@@ -113,6 +113,8 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "repository": ".one"},
         {"name": "a", "repository": "one..two"},
         {"name": "a", "repository": "a" * 101},
+        # A memory is decided by a person, or by the coordinator that asks one.
+        {"name": "a", "memory": "ai"},
     ],
     ids=repr,
 )
@@ -142,6 +144,7 @@ async def test_a_change_leaves_the_other_fields(api: AsyncClient) -> None:
         assert after.status_code == 200
         assert after.json() == before | change
         before = after.json()
+    assert (await api.patch(url, json={"memory": "ai"})).status_code == 422
     assert (await api.get(url)).json() == before
 
 
