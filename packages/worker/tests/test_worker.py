@@ -277,7 +277,7 @@ async def test_a_turn_is_given_back_once_its_events_are_read(
     # The newest event of the turn is the second request to the model.
     assert behind.asked[:3] == [6, 6, 6]
     assert (behind.asked[-1] is None) == (not in_time)
-    assert ("did not read every event" in caplog.text) == (not in_time)
+    assert ("Not every event reached" in caplog.text) == (not in_time)
     behind.gate.set()
     async with run_worker(_reads_and_answers, folder):
         await _wait_for(api, run_id, "agent_finished", 1)

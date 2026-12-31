@@ -210,7 +210,7 @@ class Worker:
                     while not await self._connection.give_turn_back(last):
                         await asyncio.sleep(_BETWEEN)
                     return
-            _log.warning("The server did not read every event in time.")
+            _log.warning("Not every event reached the server in time.")
         await self._connection.give_turn_back(over)
 
     async def _work(self, taken: TakenTask, begin: BeginTurn, turn: _Turn) -> None:
