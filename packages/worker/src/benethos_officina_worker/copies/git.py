@@ -34,6 +34,8 @@ _ALWAYS = (
     # No hook runs, and no program that watches the files.
     *("-c", "core.hooksPath=/dev/null"),
     *("-c", "core.fsmonitor=false"),
+    # Nothing here is signed. A command can have asked for it in the copy.
+    *("-c", "commit.gpgsign=false"),
     # Nothing goes on in the background after the call.
     *("-c", "gc.auto=0"),
     *("-c", "maintenance.auto=false"),

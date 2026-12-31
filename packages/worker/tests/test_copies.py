@@ -358,6 +358,15 @@ def test_the_work_comes_back_as_a_branch(
     assert list(folder.iterdir()) == []
 
 
+def test_the_work_is_stored_when_the_copy_asks_for_a_signature(copies: Copies) -> None:
+    copy = _copy()
+    folder = copies.open(RUN, copy, new=True).working_copy
+    (folder / "new.txt").write_text("words")
+    _git(folder, "config", "commit.gpgsign", "true")
+    _git(folder, "config", "gpg.program", "false")
+    assert copies.store(RUN, copy) is not None
+
+
 def test_to_store_and_to_remove_a_copy_twice_does_no_harm(copies: Copies) -> None:
     copy = _copy()
     (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
