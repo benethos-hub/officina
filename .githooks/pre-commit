@@ -24,18 +24,21 @@ staged=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACM
 # 1. Files that never belong in the repository, as .gitignore names
 #    them: a .env other than an example, anything in a folder secrets/
 #    or backups/ but .gitkeep, the local settings of the coding
-#    assistant, databases and key files anywhere.
+#    assistant, databases and key files anywhere. Then a key or a
+#    password in a file of its own. A name counts in any case, since
+#    Windows finds a folder Secrets/ under secrets/ as well.
 forbidden=$(
     printf '%s\n' "$staged" | while IFS= read -r file; do
-        case "$file" in
+        path=$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')
+        case "$path" in
             .gitkeep | */.gitkeep) ;;
             secrets/* | */secrets/*) printf '%s\n' "$file" ;;
             backups/* | */backups/*) printf '%s\n' "$file" ;;
             .claude/settings.local.json | */.claude/settings.local.json)
                 printf '%s\n' "$file" ;;
-            # The rest by its name alone, in any case.
+            # The rest by its name alone.
             *)
-                case "$(printf '%s' "${file##*/}" | tr '[:upper:]' '[:lower:]')" in
+                case "${path##*/}" in
                     *.env.example) ;;
                     *.env | .env.* | .envrc | .netrc | .pgpass)
                         printf '%s\n' "$file" ;;
@@ -46,6 +49,9 @@ forbidden=$(
                     *.pem | *.key | *.p12 | *.pfx | *.jks | *.keystore)
                         printf '%s\n' "$file" ;;
                     id_rsa | id_ed25519 | id_ecdsa | id_dsa) printf '%s\n' "$file" ;;
+                    # A name with a dot is that of a source or a text.
+                    *.*) ;;
+                    *_key | *_password) printf '%s\n' "$file" ;;
                 esac
                 ;;
         esac

@@ -48,10 +48,13 @@ class Yard:
         assert result.returncode == 0, result.stderr
         return result.stdout
 
-    def stage(self, name: str, text: str) -> None:
+    def write(self, name: str, text: str) -> None:
         path = self.folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
+
+    def stage(self, name: str, text: str) -> None:
+        self.write(name, text)
         self.git("add", "--force", "--", name)
 
     def refusal(self) -> str:
@@ -148,29 +151,65 @@ def test_a_line_with_the_mark_passes(yard: Yard) -> None:
     assert yard.refusal() == ""
 
 
-def test_the_name_of_a_file_is_refused(yard: Yard) -> None:
+def test_the_name_of_a_file_is_refused_and_ignored(yard: Yard) -> None:
+    """The hook and the file ``.gitignore`` name the same files."""
     names = {
         ".env",
+        ".env.local",
+        ".envrc",
+        ".netrc",
+        ".pgpass",
         "a b.env",
-        "schlüssel.pem",
         "x/secrets/y",
         "backups/monday",
         ".claude/settings.local.json",
+        "data.db",
+        "data.db-wal",
+        "data.db.1",
         "data.sqlite3",
+        "server.dump",
         "server-dump-1.sql",
         "client_secret_1.json",
+        "ann.token.json",
+        "deploy/id_rsa",
         "deploy/id_ed25519",
-        "Server.KEY",
+        "deploy/id_ecdsa",
+        "deploy/id_dsa",
+        "schlüssel.pem",
+        "one.key",
+        "one.p12",
+        "one.pfx",
+        "one.jks",
+        "one.keystore",
     }
     for name in names:
-        yard.stage(name, "nothing\n")
+        yard.write(name, "nothing\n")
+    yard.write(".gitignore", (HOOKS.parent / ".gitignore").read_text(encoding="utf-8"))
+    seen = yard.ask("ls-files", "-z", "--others", "--exclude-standard").stdout
+    assert seen == ".gitignore\0"
+    yard.git("add", "--force", ".")
     said = yard.refusal()
     assert "settings, keys or state" in said
     assert _listed(said) == names
 
 
+def test_a_name_is_refused_in_any_case(yard: Yard) -> None:
+    names = {
+        "Secrets/one",
+        "x/BACKUPS/monday",
+        ".Claude/Settings.local.json",
+        "Server.KEY",
+        "deploy/credentials_key",
+        "deploy/Postgres_Password",
+    }
+    for name in names:
+        yard.stage(name, "nothing\n")
+    assert _listed(yard.refusal()) == names
+
+
 def test_an_ordinary_name_passes(yard: Yard) -> None:
-    for name in (".env.example", "x/server.env.example", "secrets/.gitkeep", "a.sql"):
+    names = (".env.example", "x/server.env.example", "secrets/.gitkeep", "a.sql")
+    for name in (*names, "test_api_key.py", "make_password.sh", "secrets_of_a_list"):
         yard.stage(name, "nothing\n")
     assert yard.refusal() == ""
 
