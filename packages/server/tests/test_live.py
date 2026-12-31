@@ -352,26 +352,31 @@ async def test_projects_and_threads_are_told_with_their_ids(
 async def test_only_another_list_of_what_waits_is_a_change(
     live: Live, family: Any, messages: Messages
 ) -> None:
-    async def next_one() -> str | None:
+    async def next_one() -> str:
         """Return the next change that is not about the notice to the console."""
+        async with asyncio.timeout(10):
+            while (change := await _next(changes)).what == "run":
+                assert change.run_id != family.run_id
+        return change.what
+
+    async def nothing_comes() -> bool:
         try:
             async with asyncio.timeout(0.2):
-                while (change := await _next(changes)).what == "run":
-                    assert change.run_id != family.run_id
-                return change.what
+                await next_one()
         except TimeoutError:
-            return None
+            return True
+        return False
 
     with live.changes() as changes:
         await changes.begin()
         await family.ask(family.root)
         # The question waits once the turn has ended.
-        assert await next_one() is None
+        assert await nothing_comes()
         await family.wait("ask")
         assert await next_one() == "waiting"
         await messages.send_as_person(Answer(to=family.root, text="So."))
         assert await next_one() == "waiting"
-        assert await next_one() is None
+        assert await nothing_comes()
 
 
 async def test_an_agent_keeps_what_its_newest_request_sent(family: Any) -> None:
