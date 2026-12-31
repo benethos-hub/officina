@@ -16,7 +16,11 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from pydantic_ai.exceptions import ModelHTTPError, ModelServerError
+from pydantic_ai.exceptions import (
+    ModelHTTPError,
+    ModelRateLimitError,
+    ModelServerError,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -443,6 +447,38 @@ async def test_a_task_that_comes_three_times_without_an_end_fails_its_agent(
     assert (await api.get(f"/api/runs/{run_id}")).json()["state"] == "failed"
     (failed,) = await _events(api, run_id)
     assert failed["data"]["error"] == "WorkerLost"
+
+
+async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
+) -> None:
+    away = ModelHTTPError.for_category(
+        # So long no worker waits. The pause begins at once.
+        ModelRateLimitError,
+        status_code=429,
+        model_name="small",
+        retry_after=3600,
+    )
+    errors = [away]
+
+    def answers(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) > 1 and errors:
+            raise errors.pop()
+        return _reads_and_answers(messages, info)
+
+    run_id = await begin_on(folder, "Read notes.txt.")
+    async with run_worker(answers, folder):
+        await _wait_for(api, run_id, "agent_paused", 1)
+        assert (await api.get(f"/api/runs/{run_id}")).json()["state"] == "running"
+        (agent,) = (await api.get(f"/api/runs/{run_id}/agents")).json()
+        assert agent["state"] == "paused"
+        answer = await api.post(f"/api/agents/{agent['id']}/go-on")
+        assert answer.status_code == 204
+        await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
+    assert went_on["data"]["reason"] == "provider_away"
+    assert [one["kind"] for one in events].count("tool_called") == 1
 
 
 async def test_a_task_of_an_agent_at_its_end_is_dropped(

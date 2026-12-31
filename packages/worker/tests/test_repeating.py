@@ -116,6 +116,11 @@ async def test_the_last_error_is_raised_when_the_time_is_over() -> None:
     with pytest.raises(ModelOverloadedError):
         await _answer(once, within=0)
     assert once.asked == 1
+    # After a pause the server allows less than the worker does by itself.
+    shorter = Provider(errors[0])
+    with pytest.raises(ModelOverloadedError):
+        await _answer(shorter, within=60, at_most=0)
+    assert shorter.asked == 1
 
 
 async def test_the_waits_grow_and_the_provider_can_name_a_longer_one(
