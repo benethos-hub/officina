@@ -632,6 +632,10 @@ Decided 2026-12-28, unless a section names another date.
 - The container in which the commands of an agent run is named the
   sandbox. The image, the folder, the setting and the label take
   that name.
+- The page Results of a project gets a second tab that shows the
+  repository in a small way: a tree of its files, and a file to
+  look at or to download. The tab stands there only for a project
+  that has a repository. A minimal form is built first.
 
 ## Not decided
 

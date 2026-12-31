@@ -709,7 +709,10 @@ documentation calls each of them a filter, not a security boundary.
   tree and hand out single files of it, without asking a worker.
   It shows the commit that was packed, and the button that packs
   anew brings it up to date. Another branch or a tag needs a worker
-  that packs it. Not ordered.
+  that packs it. **State:** the first form was ordered on
+  2026-12-31, as a small one. The tab stands there only for a
+  project that has a repository. Other branches and tags are not
+  ordered.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
