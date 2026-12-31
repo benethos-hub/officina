@@ -228,7 +228,7 @@ test("what a user has open is ended, and the second factor needs the password", 
   ]);
 });
 
-test("a user is switched off after a question and on again at once", async () => {
+test("a user is switched off after a question, and on again with the own password", async () => {
   await open("#/users/u2");
   await press("Switch off");
   expect(server.sent).toEqual([]);
@@ -237,10 +237,14 @@ test("a user is switched off after a question and on again at once", async () =>
   // Nobody who is switched off gets a password.
   expect(screen.queryByRole("button", { name: "Give a new one-time password" })).toBeNull();
   await press("Switch on again");
+  expect(server.sent).toHaveLength(1);
+  give([anAccount("u2", "Kim")]);
+  await prove("Switch Kim on");
   expect(server.sent.map(({ body }) => body)).toEqual([
     { switched_off: true },
-    { switched_off: false },
+    { switched_off: false, proof: PROOF },
   ]);
+  expect(screen.getByRole("button", { name: "Switch off" })).toBeDefined();
 });
 
 test("a user is removed with the own password, and the page leads back to the list", async () => {
@@ -278,8 +282,8 @@ test("nobody ends, unmarks or resets the own user, but the own name can change",
   fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
     target: { value: "Robin B " },
   });
-  await press("Keep");
-  expect(server.sent.at(-1)?.body).toEqual({ name: "Robin B" });
+  await prove("Keep");
+  expect(server.sent.at(-1)?.body).toEqual({ name: "Robin B", proof: PROOF });
   expect(anew).toHaveBeenCalledOnce();
 });
 

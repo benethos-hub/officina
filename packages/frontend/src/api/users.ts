@@ -82,16 +82,21 @@ export async function giveOneTimePassword(id: string, proof: Proof): Promise<One
   return (await answer.json()) as OneTime;
 }
 
-export async function renameUser(id: string, name: string) {
-  await post(pathOf(id), { name }, "PATCH");
+export async function renameUser(id: string, name: string, proof: Proof) {
+  await post(pathOf(id), { name, proof }, "PATCH");
 }
 
 export async function markAdministrator(id: string, administrator: boolean, proof: Proof) {
   await post(pathOf(id), { administrator, proof }, "PATCH");
 }
 
-export async function switchOff(id: string, switched_off: boolean) {
-  await post(pathOf(id), { switched_off }, "PATCH");
+/** It needs no proof, so that a user can be shut out at once. */
+export async function switchOff(id: string) {
+  await post(pathOf(id), { switched_off: true }, "PATCH");
+}
+
+export async function switchOn(id: string, proof: Proof) {
+  await post(pathOf(id), { switched_off: false, proof }, "PATCH");
 }
 
 export async function takeSecondFactors(id: string, proof: Proof) {
