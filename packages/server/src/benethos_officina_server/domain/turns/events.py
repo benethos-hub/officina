@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from uuid import UUID
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.events import (
+    AgentFailed,
+    AgentFailedData,
     AgentFinished,
     AgentWaits,
     BranchStored,
     Event,
 )
-from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_common.texts import cut_text
+from benethos_officina_server.data.storage.database import (
+    Database,
+    Transaction,
+    is_of_database,
+)
 from benethos_officina_server.data.storage.runs import NumberTakenError
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.folding import fold_long_chat
@@ -48,6 +56,14 @@ class TurnOverError(EventRefusedError):
 
 class SeqTakenError(EventRefusedError):
     """Another event of the same agent has this number already."""
+
+
+def is_fault_of_event(error: Exception) -> bool:
+    """Say whether an event that was not stored can be the reason for it.
+
+    It is not when the database is away or has another trouble of its own.
+    """
+    return not is_of_database(error)
 
 
 class Events:
@@ -90,6 +106,47 @@ class Events:
                 effect = replace(effect, others=effect.others + begun)
         await pass_on(effect, run.id, self._tasks, self._live)
 
+    async def give_up(self, event: Event, error: str) -> None:
+        """Let an agent fail whose event cannot be stored.
+
+        ``error`` is the kind of the error. When the turn is over nothing happens.
+        """
+        async with self._database.transaction() as data:
+            run = await data.runs.lock(event.run_id)
+            agent = await data.agents.lock(event.agent_id)
+            if run is None or agent is None or agent.run_id != run.id:
+                return
+            if event.turn != agent.turn or not agent.turn_open:
+                return
+            why = (
+                "The server could not store an event of the agent, because of an error"
+                f" of its own: {error}. The log of the server says where it happened."
+            )
+            effect = await let_fail(
+                data, self._catalog, run, agent, "EventNotStored", why
+            )
+        await pass_on(effect, run.id, self._tasks, self._live)
+
+
+async def let_fail(
+    data: Transaction, catalog: Catalog, run: Run, agent: Agent, error: str, why: str
+) -> Effect:
+    """Let an agent fail in its open turn, by an event of the server itself.
+
+    The run and the agent are locked.
+    """
+    seq = await data.events.last_number(run.id, agent.id) + 1
+    failed = AgentFailed(
+        id=uuid4(),
+        run_id=run.id,
+        agent_id=agent.id,
+        turn=agent.turn,
+        seq=seq,
+        time=datetime.now(UTC),
+        data=AgentFailedData(error=error, message=cut_text(why)),
+    )
+    return await store_event(data, catalog, run, agent, failed)
+
 
 async def store_event(
     data: Transaction, catalog: Catalog, run: Run, agent: Agent, event: Event
@@ -106,11 +163,12 @@ async def store_event(
     if after != agent:
         await data.agents.change(after)
     task_added = False
+    stopped: tuple[UUID, ...] = ()
     if not after.turn_open:
         await data.tasks.end(agent.id)
         if is_at_end(after):
             await return_what_waits(data, after)
-            await stop_below(data, after)
+            stopped = await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
     left = isinstance(event, BranchStored) and await keep_branch(
@@ -125,4 +183,5 @@ async def store_event(
         run_changed=effect.run_changed or left,
         task_added=effect.task_added or task_added,
         others=effect.others + asked,
+        stopped=effect.stopped + stopped,
     )

@@ -58,6 +58,15 @@ def tasks_stream(prefix: str = DEFAULT_PREFIX) -> str:
     return "TASKS" if prefix == DEFAULT_PREFIX else f"TASKS_{_token(prefix)}"
 
 
+def agent_stopped(agent_id: UUID, prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject on which the worker of an agent hears that it was stopped.
+
+    The message is empty, since the subject says it all. No stream keeps it. A worker
+    that misses it learns of the stop with its next request.
+    """
+    return f"{_token(prefix)}.workers.stopped.{agent_id}"
+
+
 def begin_turn(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request to begin a turn."""
     return f"{_token(prefix)}.server.turns.begin"

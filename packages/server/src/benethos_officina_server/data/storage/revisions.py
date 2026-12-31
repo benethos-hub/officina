@@ -12,7 +12,11 @@ from alembic.util import CommandError
 from sqlalchemy import NullPool, create_engine
 from sqlalchemy.exc import OperationalError
 
-from benethos_officina_server.data.storage.address import StorageError, with_driver
+from benethos_officina_server.data.storage.address import (
+    StorageError,
+    options_of,
+    with_driver,
+)
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
 _OF_ANOTHER_VERSION = (
@@ -23,8 +27,12 @@ _OF_ANOTHER_VERSION = (
 def upgrade(database_url: str, revision: str = "head") -> None:
     """Run every revision up to one that the database does not have yet."""
     config = _config()
+    address = with_driver(database_url)
     engine = create_engine(
-        with_driver(database_url), poolclass=NullPool, hide_parameters=True
+        address,
+        poolclass=NullPool,
+        hide_parameters=True,
+        connect_args={"options": options_of(address)},
     )
     try:
         with engine.begin() as connection:

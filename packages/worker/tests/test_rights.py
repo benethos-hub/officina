@@ -178,7 +178,14 @@ async def test_a_worker_cannot_overhear_what_the_server_reads(
 
 @pytest.mark.parametrize(
     "subject",
-    ["{prefix}.commands.stop", "{prefix}", "_INBOX.a", "_INBOX_SERVER.a", "$JS.ACK.a"],
+    [
+        "{prefix}.commands.stop",
+        "{prefix}.workers.stopped.a",
+        "{prefix}",
+        "_INBOX.a",
+        "_INBOX_SERVER.a",
+        "$JS.ACK.a",
+    ],
 )
 async def test_a_worker_cannot_publish_elsewhere(
     subject: str, bare: BareWorker, subject_prefix: str

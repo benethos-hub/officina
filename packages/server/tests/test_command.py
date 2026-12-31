@@ -23,9 +23,13 @@ from benethos_officina_common.messages import from_bytes
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
 from benethos_officina_common.messaging.turns import Task
+from benethos_officina_common.users import Happened
+from benethos_officina_server import service
 from benethos_officina_server.command import main
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.domain.users import sessions
+from benethos_officina_server.domain.users.record import Record
 from benethos_officina_server.service import serve
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -176,6 +180,50 @@ async def test_a_proxy_that_is_named_says_for_whom_it_asks(
     assert (found, other) == ([403] * 10 + [429], 403)
 
 
+async def test_the_database_stays_open_until_a_refusal_is_in_the_record(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The entry is written after the answer. Here the end of the server is faster."""
+    stop, waited_for, written = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    note, finish, close = (
+        sessions.note_refused,
+        sessions.Sessions.finish_record,
+        Database.close,
+    )
+    written_at_the_close = []
+
+    async def late(database: Database, key: str, address: str) -> None:
+        await waited_for.wait()
+        await note(database, key, address)
+        written.set()
+
+    async def finishes(all_sessions: sessions.Sessions, within: float) -> None:
+        waited_for.set()
+        await finish(all_sessions, within)
+
+    async def closes(database: Database) -> None:
+        written_at_the_close.append(written.is_set())
+        await close(database)
+
+    monkeypatch.setattr(sessions, "note_refused", late)
+    monkeypatch.setattr(sessions.Sessions, "finish_record", finishes)
+    monkeypatch.setattr(Database, "close", closes)
+    # The machine of the tests can be slow.
+    monkeypatch.setattr(service, "_LAST_ENTRIES_SECONDS", 30)
+    async with asyncio.timeout(60), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            sent = {"name": "nobody", "password": "a wrong password"}
+            assert (await api.post("/api/session", json=sent)).status_code == 403
+        stop.set()
+    assert written_at_the_close == [True]
+    page = await Record(database).page(2)
+    assert [one.kind for one in page.entries] == [Happened.REFUSED]
+
+
 async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     variables: dict[str, str],
     database: Database,
@@ -194,6 +242,31 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
             (message,) = await workers.fetch(1, timeout=5)
         stop.set()
     assert str(from_bytes(Task, message.data).run_id) == answer.json()["runs"][0]["id"]
+
+
+async def test_a_task_that_nats_lost_is_handed_out_at_the_next_start(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,
+    subject_prefix: str,
+    headers: dict[str, str],
+) -> None:
+    jetstream, name = nats_client.jetstream(), tasks_stream(subject_prefix)
+    found = []
+    for turn in range(2):
+        stop = asyncio.Event()
+        async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+            tasks.create_task(serve(Settings(), stop))
+            async with _api(variables["PORT"], headers) as api:
+                if turn == 0:
+                    await api.post("/api/chats", json={"text": "a text"})
+                workers = await jetstream.pull_subscribe_bind(TASK_CONSUMER, name)
+                (message,) = await workers.fetch(1, timeout=5)
+                found.append(from_bytes(Task, message.data))
+                await workers.unsubscribe()
+            stop.set()
+        await jetstream.delete_stream(name)
+    assert found[0] == found[1]
 
 
 async def test_the_command_stops_cleanly_on_a_signal(
@@ -357,6 +430,7 @@ def test_a_missing_variable_is_named(
     ("command", "name", "value", "sentence"),
     [
         ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
+        ("serve", "HOST", "0.0.0.0", "has to name the address of the page"),
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
         ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
         ("serve", "CREDENTIALS_KEY_FILE", "no-such-file", "key file no-such-file"),
@@ -369,7 +443,15 @@ def test_a_missing_variable_is_named(
         ),
     ],
     # One value is made up anew in every process, so it cannot name its case.
-    ids=["port", "nats-password", "config-folder", "key-file", "address", "database"],
+    ids=[
+        "port",
+        "host",
+        "nats-password",
+        "config-folder",
+        "key-file",
+        "address",
+        "database",
+    ],
 )
 def test_a_wrong_variable_gives_one_plain_sentence(
     command: str,
@@ -380,6 +462,7 @@ def test_a_wrong_variable_gives_one_plain_sentence(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    monkeypatch.delenv(f"{PREFIX}PUBLIC_ADDRESS", raising=False)
     monkeypatch.setenv(PREFIX + name, value)
     assert main([command]) != 0
     text = capsys.readouterr().err

@@ -123,6 +123,20 @@ class Sessions:
                 "A refused sign-in is not in the record: %s", type(error).__name__
             )
 
+    async def finish_record(self, within: float) -> None:
+        """Wait for what is being added to the record, before the database is closed.
+
+        A database that does not answer holds the end of the server up for ``within``
+        seconds and no longer.
+        """
+        if not self._noting:
+            return
+        _, late = await asyncio.wait(set(self._noting), timeout=within)
+        for noting in late:
+            noting.cancel()
+        if late:
+            _log.warning("Refused sign-ins that are not in the record: %d", len(late))
+
     async def _let_in(
         self, key: str, password: str, address: str, browser: str, place: str
     ) -> NewSession | FirstStep:

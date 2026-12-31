@@ -71,6 +71,28 @@ async def test_a_stopped_run_gets_no_turn_and_no_step(
         assert await family.begin(agent_id) == NothingToDo()
 
 
+async def test_only_a_worker_that_has_an_agent_is_told_of_its_stop(
+    family: Any, runs: Runs, told_stopped: list[UUID]
+) -> None:
+    works, _, grandchild = await _grow(family)
+    await family.wait("ask", "b")
+    await family.begin(grandchild)
+    await runs.stop(family.run_id)
+    # The others wait. No worker has them.
+    assert sorted(told_stopped) == sorted([works, grandchild])
+    await runs.stop(family.run_id)
+    assert len(told_stopped) == 2
+
+
+async def test_a_worker_is_told_when_an_agent_above_has_ended(
+    family: Any, told_stopped: list[UUID]
+) -> None:
+    works, _, grandchild = await _grow(family)
+    await family.begin(grandchild)
+    await family.finish(works)
+    assert told_stopped == [grandchild]
+
+
 async def test_a_run_that_has_ended_stays_as_it_is(
     family: Any, runs: Runs, stored_runs: StoredRuns
 ) -> None:

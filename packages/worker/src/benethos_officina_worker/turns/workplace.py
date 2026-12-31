@@ -18,6 +18,7 @@ from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Start
 from benethos_officina_worker.reading.reader import Reader
+from benethos_officina_worker.shared.containers import ContainerError
 from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
@@ -47,6 +48,8 @@ class WorkplaceOfAgent:
     own: bool
     # Whether the agent did nothing yet.
     new: bool
+    # Whether the worker of its last turn was lost or stopped in the middle of it.
+    broken_off: bool = False
 
 
 class PlaceOfAgent:
@@ -114,6 +117,8 @@ class PlaceOfAgent:
         parts = await asyncio.to_thread(
             self._copies.open, self._run_id, one.workplace, new=one.own and one.new
         )
+        if one.own and one.broken_off:
+            await self._end_commands(one.workplace)
         if self._remote is not None:
             await self._remote.begin()
         in_repository = not_merged = None
@@ -143,6 +148,13 @@ class PlaceOfAgent:
             reader=self._reader,
             papers=self._papers,
         )
+
+    async def _end_commands(self, workplace: Workplace) -> None:
+        """End a command of the last turn, since the agent makes that call again."""
+        try:
+            await asyncio.to_thread(self._copies.end_commands, workplace)
+        except ContainerError as error:
+            _log.warning("A command of the last turn can still run. %s", error)
 
     async def was_closed(self) -> bool:
         """Say whether the work in a workplace of its own was being stored before."""

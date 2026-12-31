@@ -373,9 +373,8 @@ async def test_a_run_is_stopped_during_a_command(
     place: Place,
     begin_on: BeginOn,
 ) -> None:
-    # A free worker closes the copy at once. A single one ends the command first.
-    seconds = 3 if workers == 1 else 200
-    command = f"echo began > began.txt; sleep {seconds}; echo ended > ended.txt"
+    # A free worker closes the copy at once. A single one lets go of the command first.
+    command = "echo began > began.txt; sleep 200; echo ended > ended.txt"
     team = Team(engineer=[[_run_command(command)], [_run_command("ls")]])
     folders = (place.repository, place.copies, place.containers)
     run_id = await begin_on(place.repository, TASK, "engineer")
@@ -395,7 +394,7 @@ async def test_a_run_is_stopped_during_a_command(
     # What was there when it was stopped is kept.
     assert place.git("show", f"{data['branch']}:began.txt") == "began"
     ended = place.git("ls-tree", "--name-only", data["branch"], "ended.txt")
-    assert bool(ended) == (workers == 1)
+    assert ended == ""
     # The agent never got the result, and its model was asked once.
     assert await _events(api, run_id, "tool_returned") == []
     assert len(await _events(api, run_id, "model_requested")) == 1

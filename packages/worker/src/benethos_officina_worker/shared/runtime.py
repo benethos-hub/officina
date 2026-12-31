@@ -140,7 +140,9 @@ def limited(within: float) -> tuple[str, ...]:
     return ("timeout", "--kill-after=2", str(within))
 
 
-def docker(*arguments: str) -> subprocess.CompletedProcess[str]:
+def docker(
+    *arguments: str, within: float = _CALL_WITHIN
+) -> subprocess.CompletedProcess[str]:
     """Make one short call. Raise ``ContainerError`` when Docker does not answer."""
     try:
         return subprocess.run(
@@ -150,7 +152,7 @@ def docker(*arguments: str) -> subprocess.CompletedProcess[str]:
             capture_output=True,
             encoding="utf-8",
             errors="replace",
-            timeout=_CALL_WITHIN,
+            timeout=within,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:

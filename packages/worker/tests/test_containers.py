@@ -433,6 +433,32 @@ async def test_a_caller_that_is_cancelled_does_not_wait(place: Place) -> None:
         await asyncio.get_running_loop().shutdown_default_executor()
 
 
+@pytest.mark.parametrize("network", [False, True])
+async def test_a_command_ends_in_the_sandbox_when_its_caller_is_cancelled(
+    place: Place, network: bool
+) -> None:
+    copy, folder = place.copy()
+    write = "sh -c 'while true; do date +%N > {0}; sleep 0.05; done'"
+    behind = "setsid " + write.format("behind") + " >/dev/null 2>&1 &"
+    earlier = "setsid " + write.format("earlier") + " >/dev/null 2>&1 &"
+    await place.run(copy, earlier, network=network)
+    command = f"{behind} {write.format('front')}"
+    running = asyncio.create_task(place.run(copy, command, network=network))
+    async with asyncio.timeout(10):
+        while not all((folder / name).exists() for name in ("behind", "front")):
+            await asyncio.sleep(0.05)
+    running.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await running
+    names = ("behind", "front", "earlier")
+    before = [(folder / name).stat().st_mtime_ns for name in names]
+    await asyncio.sleep(0.5)
+    after = [(folder / name).stat().st_mtime_ns for name in names]
+    assert after[:2] == before[:2]
+    # What an earlier command left running is not part of it.
+    assert after[2] != before[2]
+
+
 async def test_a_sandbox_that_is_full_is_started_anew(place: Place) -> None:
     copy, _ = place.copy()
     fill = "for i in $(seq 300); do setsid sleep 60 >/dev/null 2>&1 & done; wait"

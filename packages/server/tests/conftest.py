@@ -206,8 +206,15 @@ def to_bring_in() -> list[BringIn]:
 
 
 @pytest.fixture
+def told_stopped() -> list[UUID]:
+    """The agents of whose stop a worker was told."""
+    return []
+
+
+@pytest.fixture
 def tasks(
     database: Database,
+    told_stopped: list[UUID],
     published: list[Task],
     to_close: list[CloseCopy],
     to_remove: list[RemoveReadingCopy],
@@ -224,6 +231,9 @@ def tasks(
                     to_remove.append(task)
                 case _:
                     published.append(task)
+
+        async def tell_stopped(self, agent_id: UUID) -> None:
+            told_stopped.append(agent_id)
 
     return Tasks(database, Queue())
 
@@ -541,9 +551,7 @@ async def nats_client(
 @pytest.fixture
 async def stream(nats_client: Client, subject_prefix: str) -> str:
     """The name of the stream of the test."""
-    return await create_stream(
-        nats_client, subject_prefix, max_age=600, max_bytes=1024 * 1024
-    )
+    return await create_stream(nats_client, subject_prefix, max_bytes=1024 * 1024)
 
 
 @pytest.fixture
