@@ -172,6 +172,21 @@ test("the way to a run of a chat leads through its chat", async () => {
     ["Chats", "#/chats"],
     ["Fees of the car park", "#/chats/talk"],
   ]);
+  // The server knows a chat as no thread and would refuse the question.
+  expect(server.asked).not.toContain("/api/threads/talk");
+});
+
+test("the agent of a chat takes no message on the page of its run", async () => {
+  const run = aRun("one", { thread_id: "talk", thread: "Fees of the car park", place: 2 });
+  server.gives.set("/api/runs/one", run);
+  await open();
+  follow(anAgent("a", null, { state: "working", turn: 1 }));
+  const line = page().getByText(/^The agent of a chat takes no message here/);
+  expect(line.textContent).toBe(
+    "The agent of a chat takes no message here. Write the next text into the chat.",
+  );
+  expect(line.querySelector("a")?.getAttribute("href")).toBe("#/chats/talk");
+  expect(page().queryByRole("textbox")).toBeNull();
 });
 
 test("what waits in a run stands above the field, and the head says that it asks", async () => {
