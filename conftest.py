@@ -43,20 +43,6 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
     return {"default": new_event_loop}
 
 
-def pytest_configure() -> None:
-    """End the tests at once when a variable holds what nobody can mean."""
-    _nobody_signs_in()
-
-
-def _nobody_signs_in() -> bool:
-    """Say whether the tests ask without a user."""
-    name = "OFFICINA_TESTS_NOBODY_SIGNED_IN"
-    value = os.environ.get(name, "")
-    if value not in ("", "1", "true"):
-        raise pytest.UsageError(f"{name} is true or 1, or it is not set.")
-    return bool(value)
-
-
 def _connection_file(variable: str) -> dict[str, str]:
     """Read the file a variable names, or skip the test when it is not set."""
     named = os.environ.get(variable)
@@ -306,13 +292,11 @@ def let_in() -> Callable[..., SignedIn]:
 
     It passes the sign-in by, since most tests are about something else. No password is
     hashed, so that they do not wait for it. A port belongs to a server that listens.
-    With the variable ``OFFICINA_TESTS_NOBODY_SIGNED_IN`` it lets nobody in. The same
-    tests then ask a server that lets everybody in.
+    With ``nobody`` it lets nobody in, for a test that signs in by itself.
     """
-    for_all = _nobody_signs_in()
 
     def let_in(url: str, port: int | None = None, *, nobody: bool = False) -> SignedIn:
-        if nobody or for_all:
+        if nobody:
             return SignedIn()
         secret, user, name = secrets.token_urlsafe(32), uuid4(), "Pat"
         with psycopg.connect(url) as connection:

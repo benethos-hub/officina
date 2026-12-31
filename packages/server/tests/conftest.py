@@ -783,8 +783,8 @@ def entrance(database: Database) -> Entrance:
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    """How the server of a test knows its users. It asks for none."""
-    return SignIn(entrance, "officina_session", required=False)
+    """How the server of a test knows its users."""
+    return SignIn(entrance, "officina_session")
 
 
 @pytest.fixture

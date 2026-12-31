@@ -96,9 +96,8 @@ A program takes a token of a user, as in `Client(address, token=value)`. It need
 session then. A user makes the token on their own page, or with `make_token`. It reaches
 what its user may do in the projects, and nothing about users, passwords and tokens.
 
-Once the server asks for a user, each of the examples below needs a token or a sign-in
-first. Without one every method but those of the sign-in raises `RefusedError` with the
-status 401.
+Each of the examples below needs a token or a sign-in first. Without one every method but
+those of the sign-in raises `RefusedError` with the status 401.
 
 The client keeps a session in its memory and sends it with each request. The server then
 changes something only for a request that names the server as its `Origin`. The client

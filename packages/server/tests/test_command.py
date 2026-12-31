@@ -58,10 +58,11 @@ def variables(
     return variables
 
 
-def _headers(variables: dict[str, str], let_in: Any) -> dict[str, str]:
+@pytest.fixture
+def headers(variables: dict[str, str], let_in: Any) -> dict[str, str]:
     """Let a user in at the server that is started."""
-    user = let_in(variables["DATABASE_URL"], int(variables["PORT"]))
-    headers: dict[str, str] = user.headers
+    asks = let_in(variables["DATABASE_URL"], int(variables["PORT"]))
+    headers: dict[str, str] = asks.headers
     return headers
 
 
@@ -95,12 +96,12 @@ async def test_a_started_server_stores_the_events_of_a_run(
     worker: WorkerConnection,
     working: Callable[..., Awaitable[UUID]],
     make_event: Callable[..., Event],
-    let_in: Any,
+    headers: dict[str, str],
 ) -> None:
     stop = asyncio.Event()
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
-        async with _api(variables["PORT"], _headers(variables, let_in)) as api:
+        async with _api(variables["PORT"], headers) as api:
             assert (await api.get("/api/runs")).json() == []
             run_id = await working()
             await worker.report(make_event(run_id, 1, "agent_started"))
@@ -109,6 +110,25 @@ async def test_a_started_server_stores_the_events_of_a_run(
             events = (await api.get(f"/api/runs/{run_id}/events")).json()
             kinds = [event["kind"] for event in events]
             assert kinds == ["agent_started", "agent_finished"]
+        stop.set()
+
+
+async def test_no_setting_lets_somebody_in_who_is_not_signed_in(
+    variables: dict[str, str], nats_client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A file of an older server can still hold it.
+    monkeypatch.setenv(f"{PREFIX}SIGN_IN_REQUIRED", "false")
+    stop = asyncio.Event()
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            for path in ("runs", "chats", "projects", "state", "unknown"):
+                assert (await api.get(f"/api/{path}")).status_code == 401
+            answer = await api.get("/api/session")
+            stands = (answer.status_code, answer.json()["state"])
+            assert stands == (200, "nobody")
+            # The page asks for it. Without a user it names the command for the first.
+            assert "users_exist" in answer.json()
         stop.set()
 
 
@@ -159,12 +179,12 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     database: Database,
     nats_client: Client,
     subject_prefix: str,
-    let_in: Any,
+    headers: dict[str, str],
 ) -> None:
     stop = asyncio.Event()
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
-        async with _api(variables["PORT"], _headers(variables, let_in)) as api:
+        async with _api(variables["PORT"], headers) as api:
             answer = await api.post("/api/chats", json={"text": "a text"})
             workers = await nats_client.jetstream().pull_subscribe_bind(
                 TASK_CONSUMER, tasks_stream(subject_prefix)

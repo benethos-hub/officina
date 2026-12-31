@@ -45,7 +45,6 @@ def test_the_defaults_stay_on_the_machine(secret: str) -> None:
 def test_the_public_address_is_kept_as_a_browser_names_it(
     secret: str, monkeypatch: pytest.MonkeyPatch, given: str, stored: str
 ) -> None:
-    monkeypatch.setenv(f"{PREFIX}SIGN_IN_REQUIRED", "true")
     monkeypatch.setenv(f"{PREFIX}PUBLIC_ADDRESS", given)
     assert Settings().public_address == stored
 
@@ -60,13 +59,6 @@ def test_the_public_address_is_kept_as_a_browser_names_it(
         {"PUBLIC_ADDRESS": "http://agents.example.org"},
         {"PUBLIC_ADDRESS": "http://192.0.2.7:8400"},
         {"PUBLIC_ADDRESS": "http://localhost.example.org"},
-        # Other machines come in, and nobody has to sign in.
-        {"PUBLIC_ADDRESS": "https://agents.example.org", "SIGN_IN_REQUIRED": "false"},
-        {
-            "HOST": "0.0.0.0",
-            "PUBLIC_ADDRESS": "http://localhost:8400",
-            "SIGN_IN_REQUIRED": "false",
-        },
         # None of these is an address of a page.
         {"PUBLIC_ADDRESS": "agents.example.org"},
         {"PUBLIC_ADDRESS": "https://agents.example.org/page"},
@@ -82,7 +74,7 @@ def test_the_public_address_is_kept_as_a_browser_names_it(
 def test_a_server_that_lets_others_in_without_care_does_not_start(
     secret: str, monkeypatch: pytest.MonkeyPatch, variables: dict[str, str]
 ) -> None:
-    for name, value in ({"SIGN_IN_REQUIRED": "true"} | variables).items():
+    for name, value in variables.items():
         monkeypatch.setenv(PREFIX + name, value)
     with pytest.raises(ValidationError) as refused:
         Settings()
@@ -100,7 +92,6 @@ def test_a_server_behind_a_proxy_starts(
     secret: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(f"{PREFIX}HOST", "0.0.0.0")
-    monkeypatch.setenv(f"{PREFIX}SIGN_IN_REQUIRED", "true")
     monkeypatch.setenv(f"{PREFIX}PUBLIC_ADDRESS", "https://agents.example.org")
     monkeypatch.setenv(f"{PREFIX}PROXIES", "192.0.2.7, 198.51.100.0/24")
     assert Settings().proxies == ("192.0.2.7", "198.51.100.0/24")

@@ -17,7 +17,7 @@ PASSWORD = "a password of my own"
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 async def _enter(api: AsyncClient, name: str, password: str, says: str) -> AsyncClient:

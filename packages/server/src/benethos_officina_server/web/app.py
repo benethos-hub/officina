@@ -235,5 +235,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
-        SignIn(Entrance(cast(Any, None), SessionLimits(), None), "", required=True),
+        SignIn(Entrance(cast(Any, None), SessionLimits(), None), ""),
     ).openapi()

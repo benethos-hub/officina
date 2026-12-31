@@ -45,15 +45,15 @@ def _somebody(found: Annotated[SignedIn | None, Depends(_anybody)]) -> SignedIn:
     return found
 
 
-def _user_id(found: Annotated[SignedIn | None, Depends(_anybody)]) -> UUID | None:
-    return None if found is None else found.user.id
+def _user_id(found: Annotated[SignedIn, Depends(_somebody)]) -> UUID:
+    return found.user.id
 
 
-# Who asks, or ``None``. Then the id of that user, for what keeps who did something.
-# Then who asks, or a refusal.
+# Who asks, or ``None`` at a path of the sign-in. Then who asks, or a refusal. Then the
+# id of that user, for what keeps who did something.
 Anybody = Annotated[SignedIn | None, Depends(_anybody)]
-By = Annotated[UUID | None, Depends(_user_id)]
 Somebody = Annotated[SignedIn, Depends(_somebody)]
+By = Annotated[UUID, Depends(_user_id)]
 
 
 def _who_may(act: Act) -> Callable[[SignedIn], SignedIn]:
@@ -70,13 +70,9 @@ Managing = Annotated[SignedIn, Depends(_who_may(Act.MANAGE_USERS))]
 ReadingAll = Annotated[SignedIn, Depends(_who_may(Act.READ_EVERY_SIGN_IN))]
 
 
-def refuse_other_users(found: Anybody) -> None:
-    """Refuse the settings for all projects to one who is no administrator.
-
-    Nobody is signed in on a server that asks for no sign-in. Everyone changes them
-    there.
-    """
-    if found is not None and not may(found.user, Act.CHANGE_SETTINGS_FOR_ALL):
+def refuse_other_users(found: Somebody) -> None:
+    """Refuse the settings for all projects to one who is no administrator."""
+    if not may(found.user, Act.CHANGE_SETTINGS_FOR_ALL):
         raise HTTPException(403, _NOT_ALLOWED)
 
 

@@ -166,11 +166,7 @@ class Server:
                 SkillLists(database, catalog),
                 System(database, catalog, Workers(), _NoQueue()),
                 live,
-                SignIn(
-                    entrance,
-                    "officina_session",
-                    required=False,
-                ),
+                SignIn(entrance, "officina_session"),
             )
         )
 
@@ -247,19 +243,23 @@ class _Transport(httpx.AsyncBaseTransport):
 
 
 @pytest.fixture
-async def server(empty_postgres_url: str) -> AsyncIterator[Server]:
+def signed_in(empty_postgres_url: str, let_in: Any) -> Any:
+    """Who asks."""
     upgrade(empty_postgres_url)
+    return let_in(empty_postgres_url)
+
+
+@pytest.fixture
+async def server(empty_postgres_url: str, signed_in: Any) -> AsyncIterator[Server]:
     database = Database(empty_postgres_url)
     yield Server(database)
     await database.close()
 
 
 @pytest.fixture
-async def client(
-    server: Server, empty_postgres_url: str, let_in: Any
-) -> AsyncIterator[Client]:
+async def client(server: Server, signed_in: Any) -> AsyncIterator[Client]:
     async with Client("http://127.0.0.1", transport=_Transport(server)) as client:
-        cookie = let_in(empty_postgres_url).headers.get("Cookie")
+        cookie = signed_in.headers.get("Cookie")
         if cookie is not None:
             name, _, secret = cookie.partition("=")
             client._http.cookies.set(name, secret)

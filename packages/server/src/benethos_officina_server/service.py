@@ -252,5 +252,4 @@ def _sign_in(settings: Settings, database: Database, seal: Seal | None) -> SignI
     return SignIn(
         Entrance(database, limits, seal),
         cookie=f"officina_session_{settings.port}",
-        required=settings.sign_in_required,
     )

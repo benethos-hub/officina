@@ -120,9 +120,6 @@ class Settings(BaseSettings):
     remotes_without_tls: Annotated[
         tuple[str, ...], NoDecode, BeforeValidator(_in_parts)
     ] = ()
-    # Whether every path of the API asks for a user. It is there while the sign-in is
-    # built and goes away with that.
-    sign_in_required: bool = False
     # A session ends so many hours after its last use, and so many after its begin.
     session_unused_hours: Annotated[int, Field(ge=1)] = 8
     session_hours: Annotated[int, Field(ge=1)] = 24
@@ -145,16 +142,9 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _keeps_passwords_off_the_network(self) -> Self:
         """The server speaks no TLS itself. So somebody has to say who does."""
-        alone = is_own_machine(self.host)
-        if not alone and self.public_address is None:
+        if not is_own_machine(self.host) and self.public_address is None:
             raise ValueError(
                 "OFFICINA_SERVER_HOST lets other machines in. Then"
                 " OFFICINA_SERVER_PUBLIC_ADDRESS has to name the address of the page."
-            )
-        public = (self.public_address or "").startswith("https:")
-        if (public or not alone) and not self.sign_in_required:
-            raise ValueError(
-                "Other machines can reach the server. Then"
-                " OFFICINA_SERVER_SIGN_IN_REQUIRED has to be true."
             )
         return self

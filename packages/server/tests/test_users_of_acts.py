@@ -40,7 +40,7 @@ PROOF = {"password": PASSWORD}
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 class Person:

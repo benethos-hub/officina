@@ -29,7 +29,7 @@ PATH = "/api/me/second-factor"
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 def _browser(api: AsyncClient) -> AsyncClient:

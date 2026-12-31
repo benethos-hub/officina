@@ -191,7 +191,8 @@ class Session(BaseModel):
     user: SignedInUser | None
     # Without any user a command at the server makes the first one.
     users_exist: bool
-    # Whether the other paths ask for a user. This goes away when all of them do.
+    # Always true, since every other path asks for a user. It goes away when the web
+    # interface no longer reads it.
     required: bool
 
 

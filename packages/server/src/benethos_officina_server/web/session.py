@@ -53,7 +53,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         if found is None and secret:
             found = await sessions.waiting(secret, place_of(request))
         exist = found is not None or await sessions.users_exist()
-        return _sent(found, users_exist=exist, required=sign_in.required)
+        return _sent(found, users_exist=exist)
 
     @app.delete(
         "/api/session", status_code=204, dependencies=[Depends(refuse_other_sites)]
@@ -87,7 +87,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         except PasswordRefusedError as error:
             raise HTTPException(422, str(error)) from None
         _hand_over(sign_in, request, response, new)
-        return _sent(new.signed_in, users_exist=True, required=sign_in.required)
+        return _sent(new.signed_in, users_exist=True)
 
 
 def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
@@ -125,7 +125,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         await _end(sign_in, request)
         _hand_over(sign_in, request, response, new)
         found = new if isinstance(new, FirstStep) else new.signed_in
-        return _sent(found, users_exist=True, required=sign_in.required)
+        return _sent(found, users_exist=True)
 
     @app.post(
         "/api/session/second-factor",
@@ -158,7 +158,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         except SecondRefusedError:
             raise HTTPException(403, "The second factor is wrong.") from None
         _hand_over(sign_in, request, response, new)
-        return _sent(new.signed_in, users_exist=True, required=sign_in.required)
+        return _sent(new.signed_in, users_exist=True)
 
     @app.post(
         "/api/session/second-factor/passkey",
@@ -215,16 +215,14 @@ def _browser(request: Request) -> str:
     return request.headers.get("user-agent", "")
 
 
-def _sent(
-    found: SignedIn | FirstStep | None, *, users_exist: bool, required: bool
-) -> Session:
+def _sent(found: SignedIn | FirstStep | None, *, users_exist: bool) -> Session:
     if found is None:
         return Session(
             state="nobody",
             ways=[],
             user=None,
             users_exist=users_exist,
-            required=required,
+            required=True,
         )
     user = found.user
     if isinstance(found, FirstStep):
@@ -236,5 +234,5 @@ def _sent(
         ways=ways,
         user=SignedInUser(id=user.id, name=user.name, administrator=user.administrator),
         users_exist=users_exist,
-        required=required,
+        required=True,
     )

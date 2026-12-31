@@ -880,13 +880,14 @@ on the machine of the server:
 
 ### The sign-in
 
-While the sign-in is built, the server lets everybody in as before. With
-`OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every path asks for a user. This variable goes
-away as soon as that is so for all.
+Every path asks for a user, except those that a person signs in with. That holds on the
+own machine too, and no setting takes it away. The command above makes the first user
+before the server is used. A script or a trial needs a user as well. It signs in, or it
+sends a token of a user.
 
 | Request | What it does |
 |---|---|
-| `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
+| `GET /api/session` | says who is signed in and whether there is any user. It always answers. Its field `required` is always true, and it goes away when the web interface no longer reads it. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
 | `POST /api/session/second-factor` | takes the second step of a sign-in: `code`, `recovery_code` or `passkey` |
 | `POST /api/session/second-factor/passkey` | returns what the browser asks a device for the second step |
@@ -961,9 +962,6 @@ the loopback address of its machine.
 - The public address has HTTPS, or names the own machine, such as
   `http://localhost:8400`. The server does not start on another address than the loopback
   one without it.
-- Others can reach the server when `OFFICINA_SERVER_HOST` is no loopback address, or when
-  the public address has HTTPS. Then it starts only with
-  `OFFICINA_SERVER_SIGN_IN_REQUIRED=true`. The error names the setting that is missing.
 - The server answers under the public address and under the names of the own machine.
   Every other name gets 400, the public one with another port included.
 - The proxy has to pass on the name that the browser asked for in `Host`, with its port

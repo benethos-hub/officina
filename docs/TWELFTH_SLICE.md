@@ -2,10 +2,9 @@
 
 Written 2026-12-30 and changed on the same day. This file is the design
 of the twelfth slice of Officina: users, the sign-in and the profile of
-a person. It is built. The setting that makes the sign-in required
-is off for now. [IDEAS.md](IDEAS.md)
-holds the ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is
-decided.
+a person. It is built. The sign-in is required, and no setting takes
+that away. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
+[CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
@@ -408,8 +407,6 @@ The server speaks no TLS of its own. A proxy in front of it does.
   starts only with a public address. That one has HTTPS or names the
   own machine, such as `http://localhost:8400`. So no password travels
   through a network in plain text.
-- When others can reach the server, it starts only with the sign-in
-  switched on. This rule goes away with the switch.
 - The server cannot see whether somebody goes around the proxy. The
   network has to keep everybody else away from its port.
 
