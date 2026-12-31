@@ -5,9 +5,9 @@ Officina: agents that work with Git and with a remote. A first part
 of it was built on 2026-12-29: a project names a remote, the server
 keeps its credential, and an engineer fetches and pushes on the
 command line. A second part was built on 2026-12-31: a confirmed
-result goes to the Git server of a project as a request to merge. Two runs of it against a real model were made on
-2026-12-31.
-The rest is a proposal. It follows the third slice in
+result goes to the Git server of a project as a request to merge.
+Two runs of it against a real model were made on that day. The rest
+is a proposal. It follows the third slice in
 [THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
