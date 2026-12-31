@@ -40,6 +40,10 @@ class StartStaysError(Exception):
     """Nothing follows from a confirmed result in the project."""
 
 
+class ResultNotTakenError(Exception):
+    """No request to merge comes from the result. The text says why to a person."""
+
+
 def _does_something(project: Project) -> bool:
     """Say whether something follows from a confirmed result in a project."""
     return moves_start(project) or server_for_requests(project) is not None
@@ -81,6 +85,20 @@ async def _refuse_at_work(data: Transaction, thread: Thread) -> None:
         raise ThreadAtWorkError(thread.short)
 
 
+def _refuse_not_taken(project: Project, thread: Thread) -> None:
+    """Refuse to make a request to merge for a result that nobody confirmed.
+
+    It leaves the system. In a project that brings results in, asking for one here
+    confirms it.
+    """
+    taken = thread.result is not None and thread.result.taken
+    if server_for_requests(project) is not None and not taken:
+        raise ResultNotTakenError(
+            "The thread was closed without taking its result, so no request to merge is"
+            " made for it. Its branch can be pushed by hand."
+        )
+
+
 class Results:
     """Takes in what a worker did with a result, and lets a person ask again."""
 
@@ -98,9 +116,10 @@ class Results:
         In a project that names its Git server a request to merge is made instead. The
         thread is closed, or open again since its result stayed out. It is closed then.
         A result that is on its way, brought in or requested stays as it is. ``by`` is
-        the user who asks. Raise
-        ``UnknownThreadError``, ``ConsoleError``, ``ThreadOpenError``,
-        ``ThreadAtWorkError``, ``StartStaysError`` or ``ProjectArchivedError``.
+        the user who asks. Raise ``ResultNotTakenError`` when a request to merge would
+        come from a result that nobody confirmed. Raise also ``UnknownThreadError``,
+        ``ConsoleError``, ``ThreadOpenError``, ``ThreadAtWorkError``,
+        ``StartStaysError`` or ``ProjectArchivedError``.
         """
         async with self._database.transaction() as data:
             thread = known(await data.threads.lock(thread_id), thread_id)
@@ -117,6 +136,7 @@ class Results:
                 if thread.state == ThreadState.OPEN and thread.result is None:
                     raise ThreadOpenError(thread.short)
                 await _refuse_at_work(data, thread)
+                _refuse_not_taken(project, thread)
                 if thread.state == ThreadState.OPEN:
                     await data.threads.close(thread_id, by)
                 await data.threads.ask_result(thread_id, ResultState.WAITING, by=by)

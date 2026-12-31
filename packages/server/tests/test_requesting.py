@@ -10,7 +10,8 @@ from uuid import UUID
 import pytest
 
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messaging.outcomes import Checked, Requested
+from benethos_officina_common.messaging.outcomes import Checked
+from benethos_officina_common.messaging.requests_to_merge import Missing, Requested
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import NothingToDo, RemoteState
 from benethos_officina_common.states import ResultReason
@@ -28,7 +29,12 @@ OTHER = "https://git.example/team/other.git"
 PAGE = "https://git.example/team/parking/pulls/7"
 MADE = Requested(commit=ONE, number=7, address=PAGE, missing=None)
 PUSHED = Requested(commit=ONE, number=None, address=None, missing=None)
+BEFORE = MADE.model_copy(update={"missing": "made_before"})
 YardOf = Callable[..., Awaitable[Any]]
+
+
+def _none(missing: Missing) -> Requested:
+    return Requested(commit=None, number=None, address=None, missing=missing)
 
 
 def _catalog(*names: str) -> Catalog:
@@ -106,8 +112,11 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     family = await yard.begin_last(thread)
     briefing = await _briefing(family)
     assert (briefing.type.name, briefing.ends) == ("engineer", "request_to_merge")
-    # It works alone.
-    assert (briefing.spawns, briefing.workflows) == ((), ())
+    # It works alone, reads the copy and nothing else.
+    assert (briefing.spawns, briefing.workflows, briefing.skills) == ((), (), ())
+    assert set(briefing.type.tools) == {"read_file", "list_folder", "run_command"}
+    assert (briefing.type.network, briefing.type.remote) == (False, True)
+    assert (briefing.memory, briefing.from_memory) == (None, None)
     assert briefing.workflow.name == "request-to-merge"
     asked = briefing.request_to_merge
     assert (asked.git_server, asked.commit, asked.title) == ("forgejo", ONE, title)
@@ -117,11 +126,13 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     assert asked.branch == f"officina/parking_{yard.project_id}/{short}_{thread}"
     for named in (
         ONE,
-        asked.branch,
-        "open a request to merge",
-        "origin names as its own",
+        "a request to merge it is made there",
+        "`end_request_to_merge` and the text of the request",
+        "the branch that the Git server names as its own",
     ):
         assert named in run["task"]
+    # Nothing there tells the agent to push.
+    assert "push" not in run["task"]
     (agent,) = await family.agents()
     assert not agent.workplace.keeps_work
     async with database.transaction() as data:
@@ -132,11 +143,12 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     await yard.end(family, None, MADE, "It is made.")
     assert await yard.result(thread) == {
         "state": "requested",
+        "taken": True,
         "commit": ONE,
         "start_branch": None,
         "reason": None,
         "said": None,
-        "confirmed_by_user": None,
+        "confirmed_by_user": yard.user,
         "request_to_merge": {"number": 7, "address": PAGE},
     }
     assert await yard.state(thread) == "closed"
@@ -150,7 +162,10 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
 async def test_a_push_to_github_makes_no_request(yard: Any) -> None:
     await _change(yard, git_server="github")
     thread = await _confirmed(yard)
-    assert "A person opens the request" in (await _runs(yard, thread))[-1]["task"]
+    assert (
+        "A person makes the request to merge."
+        in (await _runs(yard, thread))[-1]["task"]
+    )
     await yard.end(await yard.begin_last(thread), None, PUSHED, "It is pushed.")
     result = await yard.result(thread)
     assert (result["state"], result["request_to_merge"]) == ("pushed", None)
@@ -173,7 +188,73 @@ async def test_a_request_goes_to_the_branch_that_the_work_began_from(
     briefing = await _briefing(await yard.begin_last(thread))
     target = "team/next" if named else "trunk"
     assert briefing.request_to_merge.target == target
-    assert f"into the branch {target}." in (await _runs(yard, thread))[-1]["task"]
+    assert (
+        f"asks to merge it into the branch {target}."
+        in (await _runs(yard, thread))[-1]["task"]
+    )
+
+
+async def test_a_name_of_the_remote_that_a_command_could_run_is_refused(
+    yard: Any, database: Database
+) -> None:
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    first = UUID((await _runs(yard, thread))[0]["id"])
+    async with database.transaction() as data:
+        seen = RemoteState(branch="x;env>../temp/e;", commit=TWO)
+        await data.runs.set_start(first, None, TWO, seen)
+    await yard.close(thread)
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("not_requested", "target_refused")
+    # No agent sees the name.
+    assert len(await _runs(yard, thread)) == 1
+    assert "env" not in await _told(yard, database)
+    # A person names another one, and takes it away while the agent works.
+    await _change(yard, start_branch="main")
+    assert (await _again(yard, thread))["state"] == "requesting"
+    await _change(yard, start_branch=None)
+    briefing = await _briefing(await yard.begin_last(thread))
+    assert briefing.request_to_merge.target is None
+
+
+async def test_nobody_tells_the_agent_anything(yard: Any, database: Database) -> None:
+    """What it writes leaves the system."""
+    thread = await _confirmed(yard)
+    family = await yard.begin_last(thread)
+    await _briefing(family)
+    path = f"/api/agents/{family.root}"
+    refused = await yard.api.post(f"{path}/messages", json={"text": "Name me."})
+    assert (refused.status_code, refused.json()["detail"]) == (
+        409,
+        "The agent makes a request to merge. It takes no message.",
+    )
+    refused = await yard.api.post(f"{path}/compaction", json={"keep": "My name."})
+    assert refused.status_code == 409
+    assert "not told what to keep" in refused.json()["detail"]
+    asked = await family.ask(family.root)
+    assert isinstance(asked, NotAllowed)
+    assert "End it and say what is missing." in asked.reason
+
+
+@pytest.mark.parametrize("take", [False, None])
+async def test_a_result_that_nobody_took_makes_no_request(
+    take: bool | None, yard: Any, database: Database
+) -> None:
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    result = await yard.close(thread, take)
+    assert (result["state"], result["taken"]) == ("not_asked", False)
+    path = f"/api/threads/{thread}/bring-in"
+    refused = await yard.api.post(path)
+    assert (refused.status_code, refused.json()["detail"]) == (
+        409,
+        "The thread was closed without taking its result, so no request to merge is"
+        " made for it. Its branch can be pushed by hand.",
+    )
+    # The same holds where the server did not keep results yet.
+    async with database.transaction() as data:
+        await data.threads.forget_result(thread)
+    assert (await yard.api.post(path)).status_code == 409
 
 
 async def test_requests_do_not_wait_for_each_other(yard: Any) -> None:
@@ -203,15 +284,17 @@ async def test_a_request_waits_until_the_work_is_stored(yard: Any) -> None:
         (None, "not_finished"),
         # It ends with what is not asked of it.
         (Checked(verdict="yes"), "not_finished"),
-        (MADE.model_copy(update={"missing": "remote_silent"}), "remote_silent"),
-        (MADE.model_copy(update={"missing": "not_pushed"}), "not_pushed"),
-        (MADE.model_copy(update={"missing": "no_request"}), "no_request"),
+        (_none("remote_silent"), "remote_silent"),
+        (_none("not_pushed"), "not_pushed"),
+        (_none("no_request"), "no_request"),
+        (_none("target_refused"), "target_refused"),
         # The server believes none of these.
         (MADE.model_copy(update={"commit": TWO}), "no_request"),
         (MADE.model_copy(update={"number": 8}), "no_request"),
         (MADE.model_copy(update={"address": f"{PAGE}/files"}), "no_request"),
-        (MADE.model_copy(update={"address": None}), "no_request"),
         (PUSHED, "no_request"),
+        (BEFORE.model_copy(update={"commit": TWO}), "no_request"),
+        (BEFORE.model_copy(update={"address": f"{OTHER}/pulls/7"}), "no_request"),
     ],
 )
 async def test_a_result_without_a_request_can_be_asked_for_again(
@@ -238,6 +321,20 @@ async def test_a_result_without_a_request_can_be_asked_for_again(
     )
     await yard.end(await yard.begin_last(thread), None, MADE, "It is made.")
     assert (await yard.result(thread))["state"] == "requested"
+
+
+async def test_a_request_that_was_made_before_is_named_and_not_claimed(
+    yard: Any, database: Database
+) -> None:
+    thread = await _confirmed(yard)
+    await yard.end(await yard.begin_last(thread), None, BEFORE, "It was there.")
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("not_requested", "made_before")
+    assert result["request_to_merge"] == {"number": 7, "address": PAGE}
+    told = await _told(yard, database)
+    assert f"{WHY_NO_REQUEST[ResultReason.MADE_BEFORE]} Its address is {PAGE}." in told
+    # Asked once more, the answer takes the old one away.
+    assert (await _again(yard, thread))["request_to_merge"] is None
 
 
 async def test_a_run_that_is_stopped_makes_no_request(yard: Any, runs: Runs) -> None:
@@ -332,7 +429,7 @@ async def test_the_coordinator_hears_that_there_is_no_request(
     await yard.run(thread, ONE)
     await yard.close(thread, take)
     if take:
-        silent = MADE.model_copy(update={"missing": "remote_silent"})
+        silent = _none("remote_silent")
         await yard.end(await yard.begin_last(thread), None, silent, "No answer came.")
     path = f"/api/projects/{yard.project_id}/threads"
     console = next(

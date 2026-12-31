@@ -3647,7 +3647,7 @@ export interface components {
         };
         /**
          * MadeRequest
-         * @description A request to merge that was made at the Git server of a project.
+         * @description A request to merge at the Git server of a project.
          */
         MadeRequest: {
             /** Number */
@@ -5398,6 +5398,8 @@ export interface components {
          */
         ResultOfThread: {
             state: components["schemas"]["ResultState"];
+            /** Taken */
+            taken?: boolean | null;
             /** Commit */
             commit: string | null;
             /** Start Branch */
@@ -5413,7 +5415,7 @@ export interface components {
          * @description Why a result stays beside its branch, or why there is no request to merge.
          * @enum {string}
          */
-        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent";
+        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused";
         /**
          * ResultState
          * @description What became of the confirmed result of a thread.
@@ -11290,7 +11292,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The agent is at its end or answers in a chat, or a file cannot go along */
+            /** @description The agent takes no message, or a file cannot go along */
             409: {
                 headers: {
                     [name: string]: unknown;

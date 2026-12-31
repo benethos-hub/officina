@@ -219,8 +219,13 @@ unless its result stayed out, and for a thread that was closed before the server
 | `pushed` | its branch was pushed there, and a person makes the request |
 | `not_requested` | neither of the two could be done |
 
+The field `taken` of the result says whether somebody confirmed it. It is null for some
+threads that were closed before the server kept this.
+
 `POST /api/threads/{id}/bring-in` asks again for a closed thread. It takes an open one too
-whose result stayed out, and closes it.
+whose result stayed out, and closes it. In a project that brings results in, asking confirms
+a result that was not taken before. In a project that names its Git server the answer is 409
+then, since a request to merge leaves the system and has to be confirmed as such.
 
 ### When the branch holds other work
 
@@ -268,9 +273,14 @@ the line of the thread, with the purpose `request_to_merge`. The workflow
 `request-to-merge` names the type of its agent. The agent spawns nobody, and nothing that it
 changes counts.
 
-- It pushes the commit that was confirmed, and nothing else.
+- It reads the copy of the repository and writes the text of the request. The worker does the
+  push. The README of the worker package describes that.
+- It has no network, no memory, no skills and no tool for the files of the project, since its
+  text leaves the system. For the same reason nobody can write to it while it works, and it
+  asks nobody.
 - The request goes to the branch `start_branch` of the project. Without one it goes to the
-  branch that the remote named as its own when the work began.
+  branch that the remote named as its own when the work began. A name that no command is to
+  hold is refused.
 - The branch that is pushed has the lasting name of the thread, also in a project without
   lasting branches. That name holds the one of the project. When the project gets another
   name between two attempts, a second request can come of it.
@@ -285,10 +295,16 @@ changes counts.
 The field `request_to_merge` of the result holds the number and the address. Nobody looks
 what became of the request later.
 
+A run claims no request that it did not make. When the Git server had one at the confirmed
+commit before, the reason is `made_before`, and `request_to_merge` names that one. This can
+be the request of an earlier run that pushed and was lost before it could say so. With
+`gitea` every later attempt ends as `made_before` then. `forgejo` names the request in its
+answer to the second push, so that attempt ends as `requested`.
+
 When it does not work, the thread stays closed. The state is `not_requested`, `reason` says
 why, and `said` holds what the agent said. The coordinator gets a notice. `bring-in` tries it
-once more. It also makes the request for a thread that was closed before the project named
-its product.
+once more. It also makes the request for a thread whose result was taken before the project
+named its product.
 
 | Reason | Meaning |
 |---|---|
@@ -297,6 +313,8 @@ its product.
 | `no_request` | the Git server shows no request that holds the result |
 | `not_pushed` | the branch at the Git server is not at the commit of the result |
 | `remote_silent` | the Git server did not answer |
+| `made_before` | a request at the commit of the result was there already, and this run made none |
+| `target_refused` | the branch to merge into has a name that no command is to hold. When the server knows that name, no run begins. |
 
 ## What waits for a person
 

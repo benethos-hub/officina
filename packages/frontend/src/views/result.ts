@@ -81,6 +81,9 @@ const WHY: Record<Reason, string> = {
   no_request: "The Git server shows no request to merge for this result.",
   not_pushed: "The branch at the Git server does not hold this result.",
   remote_silent: "The Git server did not answer.",
+  made_before: "The Git server had a request to merge for this result already. No new one was made.",
+  target_refused:
+    "The branch to merge into has a name that is not used in a command. The settings of the project can name another one.",
 };
 
 const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {

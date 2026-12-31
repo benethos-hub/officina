@@ -19,6 +19,7 @@ from benethos_officina_common.api import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.results import (
+    ResultNotTakenError,
     Results,
     StartStaysError,
     ThreadOpenError,
@@ -183,5 +184,5 @@ def refuse_with_reason() -> Iterator[None]:
             "The project does not move the branch that its threads start from, and it"
             " names no Git server for a request to merge.",
         ) from None
-    except ConsoleError as error:
+    except (ConsoleError, ResultNotTakenError) as error:
         raise HTTPException(409, str(error)) from None

@@ -190,6 +190,7 @@ async def test_a_start_stays_when_the_first_agent_does_not_get_there(
     await yard.end(await yard.begin_last(thread), JOINED, outcome, "They clash.")
     assert await yard.result(thread) == {
         "state": "beside",
+        "taken": True,
         "commit": ONE,
         "start_branch": "main",
         "reason": reason,

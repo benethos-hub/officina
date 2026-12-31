@@ -133,12 +133,16 @@ class ResultReason(StrEnum):
     UNSURE = "unsure"
     # The branch moved again and again while the agents worked.
     MOVED_AGAIN = "moved_again"
-    # These three are for a request to merge. The Git server shows none for the result.
+    # These five are for a request to merge. The Git server shows none for the result.
     NO_REQUEST = "no_request"
     # The branch there is not at the commit of the result.
     NOT_PUSHED = "not_pushed"
     # The Git server did not answer.
     REMOTE_SILENT = "remote_silent"
+    # There was a request for the commit already, and the run made none.
+    MADE_BEFORE = "made_before"
+    # The branch to merge into has a name that no command is to hold.
+    TARGET_REFUSED = "target_refused"
 
 
 class RunPurpose(StrEnum):

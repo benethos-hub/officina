@@ -21,7 +21,7 @@ from benethos_officina_common.messaging.tree import (
     SendMessage,
 )
 from benethos_officina_common.messaging.turns import PersonMessage
-from benethos_officina_common.states import ThreadKind
+from benethos_officina_common.states import RunPurpose, ThreadKind
 from benethos_officina_common.texts import MAX_WITH_FILES
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.runs.given_files import (
@@ -120,7 +120,7 @@ class Messages:
         ``by`` is the user. No agent learns who it is.
 
         Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
-        is at its end or answers in a chat, and ``TextFilesError``.
+        is at its end, works alone or answers in a chat, and ``TextFilesError``.
         """
         async with self._database.transaction() as data:
             run_id = await data.agents.run_of(agent_id)
@@ -187,17 +187,31 @@ def _asked(question: Question) -> str:
     return f"{question.text}\n\nTried so far:\n{question.tried}"
 
 
+async def works_alone(data: Transaction, run_id: UUID) -> bool:
+    """Say whether nobody may tell the agent of a run anything while it works.
+
+    What it writes for a request to merge leaves the system. A text of a person or of
+    the coordinator could get into it.
+    """
+    run = await data.runs.one(run_id)
+    return run is not None and run.purpose == RunPurpose.REQUEST_TO_MERGE
+
+
 async def write_to(
     data: Transaction, agent_id: UUID, text: str, by: UUID | None = None
 ) -> None:
     """Store a text for an agent whose run is locked.
 
     ``by`` is the user, when a person wrote it. Raise ``MessageRefusedError`` when the
-    agent is at its end.
+    agent is at its end or works alone.
     """
     agent = await data.agents.lock(agent_id)
     if agent is None or is_at_end(agent):
         raise MessageRefusedError("The agent is at its end and takes no message.")
+    if await works_alone(data, agent.run_id):
+        raise MessageRefusedError(
+            "The agent makes a request to merge. It takes no message."
+        )
     message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
     await data.person_messages.add(agent_id, message, by)
 
@@ -221,6 +235,11 @@ async def deliver(
                 raise MessageRefusedError("A person has no level above.")
             if sender.question is not None:
                 raise MessageRefusedError("You have asked already. Ask one at a time.")
+            if await works_alone(data, sender.run_id):
+                raise MessageRefusedError(
+                    "Nobody answers a question in this run. End it and say what is"
+                    " missing."
+                )
             # The level above gets it when the agent waits.
             await data.agents.change(replace(sender, question=_asked(message)))
             return False

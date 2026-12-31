@@ -120,8 +120,7 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
         responses={
             404: {"description": "Unknown agent"},
             409: {
-                "description": "The agent is at its end or answers in a chat, or a file"
-                " cannot go along"
+                "description": "The agent takes no message, or a file cannot go along"
             },
         },
     )

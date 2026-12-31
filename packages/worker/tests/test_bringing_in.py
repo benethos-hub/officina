@@ -379,6 +379,7 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
         (run,) = await first.runs()
         assert found == {
             "state": "brought_in",
+            "taken": True,
             "commit": run["commit"],
             "start_branch": "main",
             "reason": None,
