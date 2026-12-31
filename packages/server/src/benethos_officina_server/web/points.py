@@ -25,7 +25,7 @@ from benethos_officina_common.points import (
     SubjectOfMemory,
 )
 from benethos_officina_common.states import PointState
-from benethos_officina_common.texts import Name
+from benethos_officina_common.texts import MAX_NUMBER, Name
 from benethos_officina_server.domain.memory import errors
 from benethos_officina_server.domain.memory.by_subject import DirectoryNow
 from benethos_officina_server.domain.memory.stories import (
@@ -48,8 +48,6 @@ from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.projects import unknown_project
 from benethos_officina_server.web.threads import refuse_with_reason
 
-# The largest number that the database can hold.
-MAX_NUMBER = 2**63 - 1
 PointId = Annotated[int, Path(ge=1, le=MAX_NUMBER)]
 
 
