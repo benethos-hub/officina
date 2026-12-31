@@ -96,6 +96,15 @@ came before, and the agent goes on from the summary. A person can
 ask for it. Runs of it against two real models were made on
 2026-12-31.
 
+The eleventh slice is designed in
+[docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) and built. A person
+talks with one agent in a chat, without a project. A chat can move
+into a project and goes on there as a thread. A person attaches
+files to a text. Settings for all projects hold writing rules, the
+language of answers and the values that a new project begins with.
+A run belongs to a chat or to a project, and none stands alone. One
+run of it against a real model was made on 2026-12-31.
+
 The twelfth slice is designed in
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) and built. The server
 has users. A person signs in with a password and can add a second
@@ -112,16 +121,14 @@ picture of a project and proposes where its parts end.
 work with Git and with a remote. Of it a first part is built: a
 project names a remote, the server keeps its credential, and an
 engineer fetches and pushes on the command line. One run of it
-against a real model was made on 2026-12-29.
-[docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
-attachments and the settings for all projects. All three began as
-proposals. The eleventh is being built.
+against a real model was made on 2026-12-29. Both began as
+proposals.
 [docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
 directory of the memory that an agent gets with its task. It is
 built: an entry of the memory has a line that says what it is for,
 and an agent gets the list of these lines with its task. When the
-lines do not fit, an agent sorts the entries by subject. That part
-was not tried with a real model yet.
+lines do not fit, an agent sorts the entries by subject. Runs of it
+against a real model were made on 2026-12-31.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -621,11 +628,12 @@ docs/SIXTH_SLICE.md and the sixth slice, for
 docs/SEVENTH_SLICE.md and the seventh slice, for
 docs/TENTH_SLICE.md and the tenth slice, for
 docs/NINTH_SLICE.md and the ninth slice, for
+docs/ELEVENTH_SLICE.md and the eleventh slice, for
 docs/TWELFTH_SLICE.md and the twelfth slice, for
 docs/THIRTEENTH_SLICE.md and the thirteenth slice, and for
 docs/FOURTEENTH_SLICE.md and the fourteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
-whole. docs/ELEVENTH_SLICE.md is a design that is being built.
+whole.
 docs/MEMORY_DIRECTORY.md is a design that is built. What
 they say beyond the decisions listed above is no decision for the
 project.

@@ -368,7 +368,8 @@ The directory of the memory:
   and the directory by subject, which an agent of a type of its own
   writes. The pages hold the line and the size of the directory,
   and the page of the memory shows the directory as an agent gets
-  it. The directory by subject was not tried with a real model yet.
+  it. The directory by subject was tried with a real model on
+  2026-12-31. The design holds the numbers.
 
 A run that tidies the memory:
 
@@ -1081,7 +1082,8 @@ documentation calls each of them a filter, not a security boundary.
   project comes before them. **Proposed.**
   [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) says how a chat works, how it
   becomes a thread of a project, how a file is attached to a text and
-  what the settings for all projects hold.
+  what the settings for all projects hold. **Built** on 2026-12-31.
+  No run stands without a chat or a project since then.
 - **Decided 2026-12-30.** Every agent gets a short text on the system
   itself, so that it can use the system better. It is a static text in
   a file of the folder `config`. The web interface does not show it.

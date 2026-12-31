@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, Talk
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.chats.used import used_in_words
 from benethos_officina_server.domain.runs.given_files import tasks_with_files
 from benethos_officina_server.shared.records import Run, RunOfConsole
 
@@ -26,7 +28,14 @@ async def talk_before(
     after = fold.folds_to if fold else 0
     before = run.place if run.folds_to is None else run.folds_to + 1
     earlier = await data.conversations.between(run.thread_id, after, before)
-    talk = in_a_talk(await tasks_with_files(data, run.thread_id, earlier))
+    used = await data.conversations.used_tools(run.thread_id, after, before)
+    names = [one.name for one in await data.given_files.of_thread(run.thread_id)]
+    talk = in_a_talk(
+        [
+            replace(one, used=used_in_words(used.get(one.place, ()), names))
+            for one in await tasks_with_files(data, run.thread_id, earlier)
+        ]
+    )
     return talk.model_copy(
         update={
             "summary": fold.conversation if fold else None,
@@ -45,7 +54,7 @@ def in_a_talk(runs: Sequence[RunOfConsole]) -> Talk:
     for run in reversed(runs):
         texts = [Said(by="person", text=run.task)]
         if run.answer:
-            texts.append(Said(by="agent", text=run.answer))
+            texts.append(Said(by="agent", text=run.answer, used=run.used))
         size += size_of(run)
         if size > MAX_TALK or len(said) + len(texts) > MAX_SAID:
             return Talk(said=tuple(said), begins_later=True)
@@ -55,4 +64,4 @@ def in_a_talk(runs: Sequence[RunOfConsole]) -> Talk:
 
 def size_of(run: RunOfConsole) -> int:
     """Return how many characters a run adds to a talk."""
-    return len(run.task) + len(run.answer or "")
+    return len(run.task) + len(run.answer or "") + len(run.used or "")

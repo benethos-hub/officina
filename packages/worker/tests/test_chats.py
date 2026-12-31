@@ -97,6 +97,21 @@ def test_a_text_without_an_answer_gets_a_note() -> None:
     assert as_messages(None) == []
 
 
+def test_a_note_below_an_answer_says_what_was_used_for_it() -> None:
+    said = [
+        Said(by="person", text="One"),
+        Said(by="agent", text="Answer", used="Tools used: search_web."),
+    ]
+    told = _texts(as_messages(Talk(said=tuple(said))))
+    assert told == [("person", "One"), ("agent", "Answer")]
+    begun = first_prompt(_briefing(talk=Talk(said=tuple(said))))
+    note = "[A note of the system on your answer above. Tools used: search_web.]"
+    assert begun == f"{note}\n\nTwo"
+    # The next run finds the same text, so the cache of the provider holds.
+    later = [*said, Said(by="person", text="Two"), Said(by="agent", text="Second")]
+    assert _texts(as_messages(Talk(said=tuple(later))))[2] == ("person", begun)
+
+
 class _Partner:
     """Answers for the model of a chat, and keeps what it was asked with."""
 

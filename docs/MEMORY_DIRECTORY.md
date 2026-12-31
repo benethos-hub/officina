@@ -204,8 +204,27 @@ entries it reaches.
 Part 1 helps alone. A project whose lines fit never needs part 3.
 
 The parts 1 to 3 are built. The page shows the directory by subject
-and the run that wrote it. Part 4 is not done: what a real model makes
-of the task is not tried.
+and the run that wrote it.
+
+Part 4 was done on 2026-12-31 with the cheapest Claude model, one
+pass each. The numbers are a sign and no proof.
+
+- 60 entries and a size of 2,000 characters, twice. The writer was
+  right at the first try once and at the second try once, when its
+  text was 40 characters too long. No entry was left out. A run
+  cost less than a cent.
+- 240 entries. The writer needed four of its five tries, and its
+  text was too long three times. 12 entries were reached by no
+  subject. One subject named an entry in its sentence that its
+  words do not find. The run cost about two cents.
+- Eight tasks that do not hint at a rule of the memory, with 60
+  entries of which 20 do not fit as lines. With the directory by
+  subject the agents kept the rule in eight of eight. With the
+  lines cut off it was six of eight. The costs were alike.
+- Nine plain questions on the same memory. Both ways were right in
+  nine of nine, since the agents searched.
+- A project that was archived while the run worked. The run ended
+  as stopped, and the directory before it stayed.
 
 ## 9. Choices of this design
 
@@ -230,8 +249,9 @@ of the task is not tried.
 
 ## 10. Open points
 
-1. What such a run costs is not measured. The trial of part 4 shows
-   it.
+1. An entry that no subject reaches is found by a search alone. The
+   trial of part 4 found 12 such entries of 240. The server does not
+   refuse a directory for it.
 2. Whether a person should be able to ask for a new directory by
    subject on the page. This design has no such button.
 3. Whether the points of a thread need a directory by subject too.

@@ -20,6 +20,9 @@ class Said(Message):
 
     by: Literal["person", "agent"]
     text: TextWithFiles
+    # What the agent used for an answer, as the server wrote it down. The calls of the
+    # tools themselves are not part of a talk.
+    used: Annotated[BoundedText, Field(min_length=1)] | None = None
 
 
 class Talk(Message):

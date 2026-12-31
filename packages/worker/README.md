@@ -762,12 +762,15 @@ provider holds. The changed text is a part of the history, so it is told once.
 
 An agent of a chat gets what was said before with its briefing. The worker puts these texts
 in front of the messages of the agent, as what the person wrote and what the model answered.
-The summary of older
-texts comes first, when there is one, in a text that says what it is. They are no steps of
-this agent, so nothing of them is stored again. A text that got no
-answer is followed by a note that says so. The prompt is the text of the person and nothing
-else. The request of a later run then begins with the same messages, and the cache of a
-provider can hold.
+The summary of older texts comes first, when there is one, in a text that says what it is.
+They are no steps of this agent, so nothing of them is stored again. A text that got no
+answer is followed by a note that says so.
+
+An answer for which the agent used tools is followed by a note too. It names the tools and
+the files that were read. The note stands in front of the next text of the person and not in
+the answer, since a model would write such a line itself then. The prompt is the text of the
+person, with this note, and nothing else. The request of a later run then begins with the
+same messages, and the cache of a provider can hold.
 
 The pictures that came with the newest text go along with it. Those of an earlier text do
 not. Its files are named there, and the agent opens them with `read_project_file`.
