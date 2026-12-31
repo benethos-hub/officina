@@ -676,9 +676,8 @@ The workflow `request-to-merge` is used in the same way, for a project that name
 product of its Git server. The server starts an agent of the type `lead` when a result is
 confirmed. The agent reads the commits and writes the text of the request to merge. The
 worker pushes and opens the request. The type needs `remote: true` and a workplace of its
-own. In this run it has less than its file says: the tools `run_command`, `read_file` and
-`list_folder` alone, no network and no credential. A folder without this workflow opens no
-request. No agent merges one.
+own. In this run it has less than its file says: the tool `run_command` alone, no network
+and no credential. A folder without this workflow opens no request. No agent merges one.
 
 The copy of an agent in a project without a remote names that branch `officina/start`. The
 check `careful` lets `git merge officina/start` pass without its judge, and no other merge.

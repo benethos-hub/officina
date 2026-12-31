@@ -114,7 +114,9 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     assert (briefing.type.name, briefing.ends) == ("engineer", "request_to_merge")
     # It works alone, reads the copy and nothing else.
     assert (briefing.spawns, briefing.workflows, briefing.skills) == ((), (), ())
-    assert set(briefing.type.tools) == {"read_file", "list_folder", "run_command"}
+    # Any other tool can open what the project has beside it. The worker tells an agent
+    # of the folders that its tools can open.
+    assert briefing.type.tools == ("run_command",)
     assert (briefing.type.network, briefing.type.remote) == (False, True)
     assert (briefing.memory, briefing.from_memory) == (None, None)
     assert briefing.workflow.name == "request-to-merge"

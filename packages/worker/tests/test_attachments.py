@@ -134,6 +134,8 @@ def test_an_agent_hears_of_what_others_open_for_it() -> None:
 
 def test_an_agent_hears_nothing_when_there_is_nothing_for_it() -> None:
     assert write_attachments(_briefing(), LISTED) is None
+    # A command sees no folder of the project.
+    assert write_attachments(_briefing("run_command"), LISTED) is None
     results = Listed((FILES[2],))
     assert write_attachments(_briefing(*ALL), results) is None
 

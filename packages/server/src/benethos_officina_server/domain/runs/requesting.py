@@ -82,8 +82,9 @@ _END = (
 _END_AT_GITHUB = "End with `end_request_to_merge` and an empty text."
 
 # What the agent can use of the tools that its type names. Its text leaves the system,
-# so it reads the copy of the repository and nothing else.
-_TOOLS: Final[frozenset[Tool]] = frozenset({"read_file", "list_folder", "run_command"})
+# so it runs commands in its copy of the repository. A command sees no folder and no
+# file of the project. The tools that read a file open those folders too.
+_TOOLS: Final[frozenset[Tool]] = frozenset({"run_command"})
 
 
 async def hand_out_requests(
@@ -288,7 +289,8 @@ def _crew_of(catalog: Catalog, project: Project) -> _Crew | None:
     """Return who makes the requests of a project, or ``None`` when nobody can.
 
     It works alone, whatever its type says. It has no network, no memory, no skills and
-    no tool for the files of the project. Nothing that it changes counts.
+    no tool for the files and the folders of the project. Nothing that it changes
+    counts.
     """
     workflow = catalog.workflow_of_server(REQUEST_WORKFLOW)
     kind = None if workflow is None else catalog.type(workflow.lead)
