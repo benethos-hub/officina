@@ -15,6 +15,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
+import psycopg
 import pytest
 from nats.aio.client import Client
 
@@ -24,6 +25,7 @@ from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_str
 from benethos_officina_common.messaging.turns import Task
 from benethos_officina_server.command import main
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.service import serve
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -280,22 +282,60 @@ def test_a_user_that_is_refused_gives_one_plain_sentence(
     assert capsys.readouterr() == ("", f"{sentence}\n")
 
 
-def test_a_database_without_users_is_named(
+USERS = ["users", "create-admin", "Ada"]
+
+
+def _refused(command: list[str], capsys: pytest.CaptureFixture[str]) -> str:
+    """Return the one sentence with which a command ends."""
+    capsys.readouterr()
+    assert main(command) == 1
+    said = capsys.readouterr()
+    assert (said.out, len(said.err.splitlines())) == ("", 1)
+    return said.err.strip()
+
+
+@pytest.mark.parametrize("command", [["serve"], USERS])
+def test_a_database_without_its_tables_is_named(
+    command: list[str],
     variables: dict[str, str],
     empty_postgres_url: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    # The tables come first. A server that forgot them ends here too and does not stay.
+    monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", uuid4().hex)
     for address, sentence in (
-        (empty_postgres_url, "The command migrate makes it."),
+        (
+            empty_postgres_url,
+            "The database has no tables. The command migrate makes them.",
+        ),
         ("postgresql://127.0.0.1:1/x", "The database cannot be reached."),
     ):
         monkeypatch.setenv(f"{PREFIX}DATABASE_URL", address)
-        assert main(["users", "create-admin", "Ada"]) == 1
-        said = capsys.readouterr()
-        assert said.out == ""
-        assert said.err.endswith(f"{sentence}\n")
-        assert len(said.err.splitlines()) == 1
+        assert _refused(command, capsys) == sentence
+
+
+def test_tables_of_another_version_are_named(
+    variables: dict[str, str],
+    empty_postgres_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}DATABASE_URL", empty_postgres_url)
+    monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", uuid4().hex)
+    upgrade(empty_postgres_url, "0060")
+    older = (
+        "The tables of the database are older than this server. The command migrate"
+        " brings them up to date."
+    )
+    for command in (["serve"], USERS):
+        assert _refused(command, capsys) == older
+    assert main(["migrate"]) == 0
+    with psycopg.connect(empty_postgres_url) as connection:
+        connection.execute("UPDATE alembic_version SET version_num = 'unknown'")
+    other = "The database belongs to another version of the server. Make a new one."
+    for command in (["serve"], USERS, ["migrate"]):
+        assert _refused(command, capsys) == other
 
 
 @pytest.mark.parametrize("command", ["serve", "migrate"])

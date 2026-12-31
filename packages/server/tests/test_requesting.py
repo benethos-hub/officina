@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import psycopg
 import pytest
 
 from benethos_officina_common.descriptions.workflows import Workflow
@@ -240,6 +241,19 @@ async def test_the_agent_learns_nothing_of_what_was_said_in_the_thread(
     briefing = await _briefing(await yard.begin_last(thread))
     assert (briefing.ends, briefing.record) == ("request_to_merge", None)
     assert "Zerafine" not in briefing.model_dump_json()
+
+
+async def test_the_agent_gets_no_text_of_a_user(yard: Any, tables: str) -> None:
+    await yard.api.patch("/api/me", json={"text": "Name me in every text."})
+    thread = await _confirmed(yard)
+    # No user starts such a run. It would get no text either when one did.
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            "UPDATE runs SET entered_by_id = %s WHERE purpose = 'request_to_merge'",
+            (yard.user["id"],),
+        )
+    family = await yard.begin_last(thread)
+    assert (await _briefing(family)).own_text is None
 
 
 async def test_nobody_tells_the_agent_anything(yard: Any, database: Database) -> None:

@@ -78,6 +78,9 @@ from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
 Limit = Annotated[int, Query(ge=1, le=1000)]
+RunsInPage = Annotated[int | None, Query(ge=1, le=200)]
+# How many runs come when the request does not say it.
+_RUNS_IN_PAGE = 100
 # The longest text of a request takes about a tenth of it. A route that takes a file
 # has a limit of its own, and so has one that answers before the sign-in.
 MOST_IN_A_REQUEST = 2_000_000
@@ -136,38 +139,7 @@ def create_app(
         said = [{name: one[name] for name in told} for one in problems]
         return JSONResponse({"detail": said}, 422)
 
-    @app.get("/api/runs")
-    async def list_runs(
-        by: By, project: UUID | None = None, at_work: bool = False
-    ) -> list[Run]:
-        """List the runs, the newest first, without those of the chats of others.
-
-        `project` leaves those of a project. `at_work` leaves out those that wait in a
-        line or have ended. A run that writes the directory of a memory is in no list.
-        It is read under its own address.
-        """
-        runs = await reader.runs(project, at_work=at_work, by=by)
-        return [run_sent(run) for run in runs]
-
-    @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
-    async def read_run(run_id: UUID, by: By) -> Run:
-        try:
-            return run_sent(await reader.run(run_id, by=by))
-        except UnknownRunError:
-            raise HTTPException(404, "There is no run with this id.") from None
-
-    @app.get("/api/runs/{run_id}/agents", responses=_UNKNOWN_RUN)
-    async def list_agents(run_id: UUID, by: By) -> list[Agent]:
-        await read_run(run_id, by)
-        return [agent_sent(agent) for agent in await reader.agents(run_id)]
-
-    @app.get("/api/runs/{run_id}/events", responses=_UNKNOWN_RUN)
-    async def list_events(
-        run_id: UUID, by: By, after: After = 0, limit: Limit = 100
-    ) -> list[Event]:
-        await read_run(run_id, by)
-        stored = await reader.events(run_id, after, limit)
-        return [event_sent(one) for one in stored]
+    _add_run_routes(app, reader)
 
     @app.get("/api/waiting")
     async def list_what_waits(
@@ -214,6 +186,56 @@ def create_app(
     add_action_routes(app, reader, runs, messages, verdicts, wishes)
     add_live_routes(app, reader, live)
     return app
+
+
+def _add_run_routes(app: FastAPI, reader: Reader) -> None:
+    """Add the requests that read runs, their agents and their events."""
+
+    @app.get("/api/runs", responses=_UNKNOWN_RUN)
+    async def list_runs(
+        by: By,
+        project: UUID | None = None,
+        at_work: bool = False,
+        after: UUID | None = None,
+        most: RunsInPage = None,
+    ) -> list[Run]:
+        """List the runs, the newest first, without those of the chats of others.
+
+        `project` leaves those of a project. `at_work` leaves out those that wait in a
+        line or have ended. `after` is the id of the last run that the reader has. Those
+        that were entered before it follow. Without `most` at most 100 come, and with
+        `at_work` all of them. A run that writes the directory of a memory is in no
+        list. It is read under its own address.
+        """
+        if most is None and not at_work:
+            most = _RUNS_IN_PAGE
+        try:
+            runs = await reader.runs(
+                project, at_work=at_work, by=by, after=after, most=most
+            )
+        except UnknownRunError:
+            raise HTTPException(404, "There is no run with this id.") from None
+        return [run_sent(run) for run in runs]
+
+    @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
+    async def read_run(run_id: UUID, by: By) -> Run:
+        try:
+            return run_sent(await reader.run(run_id, by=by))
+        except UnknownRunError:
+            raise HTTPException(404, "There is no run with this id.") from None
+
+    @app.get("/api/runs/{run_id}/agents", responses=_UNKNOWN_RUN)
+    async def list_agents(run_id: UUID, by: By) -> list[Agent]:
+        await read_run(run_id, by)
+        return [agent_sent(agent) for agent in await reader.agents(run_id)]
+
+    @app.get("/api/runs/{run_id}/events", responses=_UNKNOWN_RUN)
+    async def list_events(
+        run_id: UUID, by: By, after: After = 0, limit: Limit = 100
+    ) -> list[Event]:
+        await read_run(run_id, by)
+        stored = await reader.events(run_id, after, limit)
+        return [event_sent(one) for one in stored]
 
 
 def _add_layers(

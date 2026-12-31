@@ -35,7 +35,11 @@ class CredentialTable:
         )
         return found
 
-    async def remove(self, project_id: UUID) -> None:
-        await self._connection.execute(
-            delete(credentials).where(credentials.c.project_id == project_id)
+    async def remove(self, project_id: UUID) -> bool:
+        """Remove the credential of a project. Return ``False`` when it has none."""
+        removed = await self._connection.scalar(
+            delete(credentials)
+            .where(credentials.c.project_id == project_id)
+            .returning(credentials.c.project_id)
         )
+        return removed is not None

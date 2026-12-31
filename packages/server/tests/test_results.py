@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
+import psycopg
 import pytest
 
 from benethos_officina_common.messaging.turns import BringIn, BroughtIn
@@ -13,6 +14,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.tasks import Tasks
 
 ONE, TWO = "0a" * 20, "0b" * 20
 Work = Callable[[UUID], Awaitable[Any]]
@@ -112,6 +114,57 @@ async def test_the_results_of_a_project_come_one_after_the_other(
     stayed = _result(yard, "beside", ONE, "main") | {"reason": "no_agent"}
     assert await yard.result(first) == stayed
     assert await yard.state(first) == "closed"
+
+
+async def test_a_lost_task_holds_the_other_results_up_for_ten_minutes(
+    yard: Any, results: Results, tasks: Tasks, tables: str
+) -> None:
+    async def handed_out_after(minutes: int) -> list[BringIn]:
+        with psycopg.connect(tables) as connection:
+            connection.execute(
+                "UPDATE tasks SET published_at = now() - make_interval(mins => %s)",
+                [minutes],
+            )
+        await tasks.find_lost()
+        found: list[BringIn] = await yard.handed_out()
+        return found
+
+    first, second = await yard.thread("One"), await yard.thread("Two")
+    await yard.run(first, ONE)
+    await yard.run(second, TWO)
+    await yard.close(first)
+    await yard.close(second)
+    (lost,) = await yard.handed_out()
+    assert await handed_out_after(9) == []
+    assert await handed_out_after(11) == [lost]
+    # Both workers answer. The first answer counts, and the next result goes out once.
+    await results.brought_in(_brought(lost))
+    await results.brought_in(_brought(lost, "failed"))
+    assert (await yard.result(first))["state"] == "brought_in"
+    (task,) = await yard.handed_out()
+    assert task.commit == TWO
+    await results.brought_in(_brought(task))
+    assert await handed_out_after(11) == []
+
+
+async def test_a_task_that_has_nothing_to_bring_in_ends(
+    yard: Any, tasks: Tasks, tables: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    await yard.close(thread)
+    # Nothing known leads to this. The task would come round for good.
+    with psycopg.connect(tables) as connection:
+        connection.execute('UPDATE agents SET "commit" = NULL')
+        connection.execute('UPDATE runs SET "commit" = NULL')
+    assert await yard.handed_out() == []
+    with psycopg.connect(tables) as connection:
+        found = connection.execute(
+            "SELECT id, ended FROM tasks WHERE kind = 'bring_in'"
+        ).fetchall()
+    ((task_id, ended),) = found
+    assert ended
+    assert f"The task {task_id} has nothing to bring in." in caplog.text
 
 
 @pytest.mark.parametrize("state", ["beside", "in_use", "failed"])

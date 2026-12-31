@@ -16,8 +16,10 @@ export interface paths {
          * @description List the runs, the newest first, without those of the chats of others.
          *
          *     `project` leaves those of a project. `at_work` leaves out those that wait in a
-         *     line or have ended. A run that writes the directory of a memory is in no list.
-         *     It is read under its own address.
+         *     line or have ended. `after` is the id of the last run that the reader has. Those
+         *     that were entered before it follow. Without `most` at most 100 come, and with
+         *     `at_work` all of them. A run that writes the directory of a memory is in no
+         *     list. It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
@@ -1355,8 +1357,8 @@ export interface paths {
          * Close Thread
          * @description Close a thread. The runs that wait in it still have their turn.
          *
-         *     Its result can be taken when no run of it works or waits. The console of a
-         *     project stays open.
+         *     Its result can be taken when no run of it works or waits, and not in an archived
+         *     project. The console of a project stays open.
          */
         post: operations["close_thread_api_threads__thread_id__close_post"];
         delete?: never;
@@ -6566,6 +6568,8 @@ export interface operations {
             query?: {
                 project?: string | null;
                 at_work?: boolean;
+                after?: string | null;
+                most?: number | null;
             };
             header?: never;
             path?: never;
@@ -6581,6 +6585,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Run"][];
                 };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -9916,7 +9927,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The thread is the console, or its result not final */
+            /** @description The thread is the console, its result is not final, or it is to be taken in an archived project */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -35,8 +35,9 @@ MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the start of a run.
 MAX_NOTICES: Final = 12_000
 MAX_OVERVIEW: Final = 16_000
-# What threads offer to the memory of the project, and what a person decided on that.
-MAX_OFFERED: Final = 12_000
+# What threads offer to the memory of the project, what a person decided on that, and
+# the findings there that are over.
+MAX_OFFERED: Final = 15_000
 # What a coordinator writes into a thread. The server says in front of it who writes.
 MAX_THREAD_MESSAGE: Final = MAX_MESSAGE - 100
 

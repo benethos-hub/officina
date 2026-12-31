@@ -81,15 +81,20 @@ def add_thread_routes(
         "/api/threads/{thread_id}/close",
         dependencies=_CHANGES,
         responses=_UNKNOWN
-        | {409: {"description": "The thread is the console, or its result not final"}},
+        | {
+            409: {
+                "description": "The thread is the console, its result is not final,"
+                " or it is to be taken in an archived project"
+            }
+        },
     )
     async def close_thread(
         thread_id: UUID, by: By, end: ThreadEnd | None = None
     ) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 
-        Its result can be taken when no run of it works or waits. The console of a
-        project stays open.
+        Its result can be taken when no run of it works or waits, and not in an archived
+        project. The console of a project stays open.
         """
         take_result = end is not None and end.take_result
         with refuse_with_reason():

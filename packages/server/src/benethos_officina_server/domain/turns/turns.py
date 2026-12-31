@@ -31,7 +31,7 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
     Task,
 )
-from benethos_officina_common.states import AgentState
+from benethos_officina_common.states import AgentState, RunPurpose
 from benethos_officina_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
@@ -318,6 +318,7 @@ class Turns:
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "writing_rules": for_all.writing_rules or None,
+                "own_text": await _own_text(data, run),
                 "answer_language": language or None,
                 "record": await record_for(data, project, run) if is_first else None,
                 "thread_branch": source.thread_branch if source and counts else None,
@@ -345,6 +346,14 @@ class Turns:
                 "wish": agent.wish,
             }
         )
+
+
+async def _own_text(data: Transaction, run: Run) -> str | None:
+    """Return what the user who started a run wrote for the own agents."""
+    # What the agent of a request to merge writes leaves the system.
+    if run.entered_by_id is None or run.purpose == RunPurpose.REQUEST_TO_MERGE:
+        return None
+    return (await data.users.text_of(run.entered_by_id) or "").strip() or None
 
 
 def _with_wish(agent: Agent, request: AddStep) -> Agent:

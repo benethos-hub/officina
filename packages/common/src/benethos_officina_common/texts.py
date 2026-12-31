@@ -40,6 +40,8 @@ MAX_REMOTE_ADDRESS = 500
 MAX_NUMBER = 2**53 - 1
 # What a person or a coordinator writes to an agent that works.
 MAX_MESSAGE = 8_000
+# What a user writes for the own agents.
+MAX_OWN_TEXT = 10_000
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _VISIBLE = re.compile("[!-~]+")
@@ -98,6 +100,7 @@ def _as_relative_path(path: str) -> str:
 
 
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
+OwnText = Annotated[BoundedText, Field(max_length=MAX_OWN_TEXT)]
 # What the server says to an agent of the files that came with a text.
 MAX_FILES_IN_WORDS = 4_000
 # The task of an agent or a text of a person, with these words.

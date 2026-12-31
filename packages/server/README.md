@@ -12,6 +12,10 @@ The command `benethos-officina-server` has three parts. `migrate` brings the dat
 to the newest revision of the tables. `serve` starts the server. `users` makes the
 first user, and lets one back in who lost the password or the second factor.
 
+`serve` and `users` look at the tables first. They end with one sentence when the database
+cannot be reached, has no tables, or has tables that are older than the server or belong to
+another version of it. A database that goes away later does not end the server.
+
 The server has three layers. The top one has two folders, one for each side
 it faces.
 
@@ -149,14 +153,16 @@ so this copy is waited for as well.
 
 So that nobody waits for good, a worker gives up after three attempts. The work then stays
 in a folder that an event names. A task to close a copy that did not end within ten
-minutes is handed out once more, since the queue can have lost it.
+minutes is handed out once more, since the queue can have lost it. The same holds for a
+task to bring a result in, since the next result of the project waits for it.
 
 ## The archive
 
 `POST /api/projects/{id}/archive` puts a project into the archive.
 
 - Nothing is removed, and all of it can still be read. The project takes no thread, no
-  task and no message, and the same holds for its console.
+  task and no message, and the same holds for its console. A thread can be closed there,
+  but its result cannot be taken.
 - It is refused while a run works or waits in a line, or while something waits for a
   person. A result that a worker or an agent still brings into the start of new threads
   counts as open work too. The answer counts what is open. A run that writes the
@@ -433,6 +439,9 @@ single one to a person.
   `pinned_characters` of the list what all pinned ones take. A pin or a change beyond that
   is refused, and so is a smaller `pinned_size`. An entry that takes the place of a pinned
   one gets the pin when it fits.
+- A later run of a thread can settle or drop a finding that is an entry of the project
+  already. The entry stays as it is, since no agent of a thread changes one. Each run of
+  the coordinator is told of it until the entry is out of date.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
   the thread was `given_up`.
 - The pinned entries come with the task of every agent whose type reads the project, as
@@ -558,6 +567,10 @@ the one that was opened last first.
 
 `GET /api/projects/{id}/threads` lists all of them, the console included.
 
+`GET /api/runs` lists the runs in pages too, the newest first. `most` is from 1 to 200, and
+without it at most 100 come. `after` is the id of the last run that the reader has. With
+`at_work` all runs that work or begin next come when `most` is missing.
+
 ## The search
 
 `GET /api/search?text=...` finds projects by name and description, and threads and chats by
@@ -583,6 +596,10 @@ title. It does not look into tasks or into what agents wrote.
   The agent is told that this language comes before what the text of its type says about
   the language.
 - An agent gets a changed text with its next turn.
+- A user can write a text for the own agents, see [the sign-in](#the-sign-in). It stands
+  behind the writing rules and in front of the instructions of the project, which count
+  where the two differ. Every agent of a run gets it that this user started. A run that the
+  coordinator or the server started has none, and no name of a user goes to a worker.
 - `new_project` holds the values with which the form of a new project begins: `results`,
   `questions`, `memory`, `pinned_size`, `thread_points_size`, `directory_size`, `archive_size`, `skills`,
   `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what
@@ -941,7 +958,7 @@ sends a token of a user.
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
 | `DELETE /api/me/tokens/{id}` | ends a token at once |
 | `GET /api/me` | reads the own user. A token reaches it too. |
-| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters. No agent gets it so far. |
+| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters |
 | `GET /api/me/sessions` | lists where the own user is signed in |
 | `DELETE /api/me/sessions/{id}`, or without an id | ends one, or all but the one that asks |
 | `GET /api/me/sign-ins` | reads the own part of the record |

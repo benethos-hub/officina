@@ -52,6 +52,7 @@ from benethos_officina_common.texts import (
     LanguageName,
     LongText,
     Names,
+    OwnText,
     PageAddress,
     RemoteAddress,
     RepositoryName,
@@ -297,6 +298,9 @@ class Briefing(Message):
     instructions: Instructions | None
     # What holds for every agent of every project. The project counts where they differ.
     writing_rules: Instructions | None = None
+    # What the user who started the run wrote for the own agents. No name comes with it.
+    # The project counts where they differ.
+    own_text: OwnText | None = None
     # The language in which the agent answers a person. Missing when its type talks to
     # none.
     answer_language: LanguageName | None = None
