@@ -5,7 +5,7 @@ Officina. The design was confirmed for this slice on 2026-12-29.
 The slice is built. One run of it against a real model was made on
 2026-12-29. The second slice is described in
 [SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
-ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+ideas of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.

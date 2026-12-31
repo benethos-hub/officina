@@ -6,7 +6,7 @@ whole and no decision. [Section 2](#2-a-possible-order) says which
 parts are built.
 [FOURTH_SLICE.md](FOURTH_SLICE.md) is the design of the first step
 towards it. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+[DECISIONS.md](DECISIONS.md) what is decided.
 
 **Contents**
 

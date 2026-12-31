@@ -5,7 +5,7 @@ Officina: chats, attachments and the settings for all projects. It is
 built. It builds on the console in
 [FIFTH_SLICE.md](FIFTH_SLICE.md) and on the files of a project in
 [SIXTH_SLICE.md](SIXTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
-ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+ideas of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
@@ -32,7 +32,7 @@ open.
 
 ## 1. What is decided
 
-From [CLAUDE.md](../CLAUDE.md), decided on 2026-12-29:
+From [DECISIONS.md](DECISIONS.md), decided on 2026-12-29:
 
 - Chats take the place of runs without a project. For now only a chat
   can be taken into a project, not a thread with work.

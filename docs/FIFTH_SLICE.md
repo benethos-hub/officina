@@ -7,7 +7,7 @@ build differs from this text. It follows the fourth slice, which is
 described in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [PROJECT_LEVEL.md](PROJECT_LEVEL.md)
 draws the picture that both belong to. [IDEAS.md](IDEAS.md) holds the
-ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+ideas of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
