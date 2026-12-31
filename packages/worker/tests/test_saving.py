@@ -353,7 +353,8 @@ async def test_a_file_that_the_list_leaves_out_is_not_lost(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("benethos_officina_server.domain.projects.files._LISTED", 1)
+    told = "benethos_officina_server.domain.projects.told_files"
+    monkeypatch.setattr(f"{told}._LISTED", 1)
     for folder in ("copies", "files"):
         (tmp_path / folder).mkdir()
     line = await open_line(

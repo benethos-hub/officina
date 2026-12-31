@@ -115,6 +115,15 @@ content = await client.load_file(project.id, "fees.csv")
 It is an attachment then. A file that an agent saved is a result. It gets a new version
 from a person when `save_file` is told `FileSide.RESULTS`.
 
+A file goes along with a text when it is sent first and the text names its id:
+
+```python
+plan = await client.send_file("plan.png", Path("plan.png").read_bytes())
+chat = await client.begin_chat("What does this plan show?", [plan.id])
+```
+
+`write_into_chat`, `enter_run`, `write_to_agent` and `answer_agent` take such ids too.
+
 `NewProject` comes from the module `benethos_officina_common.projects`, and `FileSide` from
 `benethos_officina_common.messaging.files`.
 

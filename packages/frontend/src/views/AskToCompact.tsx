@@ -21,7 +21,8 @@ interface Props {
 
 /**
  * The way to ask an agent to compact its history, with a few words on what to keep. A wish
- * that waits stands here until the mark is there, and can be taken back.
+ * that waits stands here until the mark is there. It can be taken back until the agent
+ * begins with it.
  */
 export function AskToCompact({ agent, name, under }: Props) {
   const [asking, setAsking] = useState(false);
@@ -32,13 +33,15 @@ export function AskToCompact({ agent, name, under }: Props) {
   const waits = agent.state === "waiting";
 
   if (wish !== null) {
+    // The server takes no wish back that its agent has begun with.
+    const atIt = under || wish.begun;
     return (
       <div className="asked-for" role="status">
         <p className="hint">
-          You asked for a compaction, <Time value={wish.time} />. {sayWhen(under, waits)}
+          You asked for a compaction, <Time value={wish.time} />. {sayWhen(atIt, waits)}
         </p>
         {wish.keep !== null && <p className="quoted">{showHidden(wish.keep)}</p>}
-        {!under && (
+        {!atIt && (
           <Button
             small
             disabled={sending}
@@ -87,8 +90,8 @@ export function AskToCompact({ agent, name, under }: Props) {
   );
 }
 
-function sayWhen(under: boolean, waits: boolean): string {
-  if (under) return "The agent is at it.";
+function sayWhen(atIt: boolean, waits: boolean): string {
+  if (atIt) return "The agent is at it.";
   return waits
     ? "It happens when the agent goes on."
     : "It happens before the next request to the model.";

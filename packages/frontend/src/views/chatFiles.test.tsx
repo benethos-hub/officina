@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat, ChatRun } from "../api/ahead";
+import type { Chat, FileOfText, RunOfThread } from "../api/types";
 import { App } from "../App";
 import { FakeServer, aChatPage, aRunOf, join, settle } from "../live/fakeServer";
 import { NEW_CHAT, chatAddress } from "./address";
@@ -27,7 +27,7 @@ afterEach(() => {
 
 const PATH = "/api/chats/c1";
 
-function aText(place: number, changes: Partial<ChatRun> = {}): ChatRun {
+function aText(place: number, changes: Partial<RunOfThread> = {}): RunOfThread {
   return aRunOf("c1", place, {
     project_id: null,
     project: null,
@@ -38,7 +38,11 @@ function aText(place: number, changes: Partial<ChatRun> = {}): ChatRun {
   });
 }
 
-function give(runs: ChatRun[]) {
+function aFile(id: string, name: string, kind: string, size: number): FileOfText {
+  return { id, name, version: 1, kind, size, named_before: null };
+}
+
+function give(runs: RunOfThread[]) {
   const chat: Chat = { id: "c1", title: "Tables", opened_at: "2026-01-02T03:04:05Z", runs };
   server.gives.set(PATH, chat);
 }
@@ -195,8 +199,8 @@ test("a file that is taken away is removed at the server", async () => {
 });
 
 test("the talk shows the files of a text as cards", async () => {
-  const chart = { id: "f1", name: "chart.png", version: 1, kind: "image/png", size: 2_000 };
-  const sheet = { id: "f2", name: "fees.xlsx", version: 1, kind: "application/zip", size: 9_000 };
+  const chart = aFile("f1", "chart.png", "image/png", 2_000);
+  const sheet = aFile("f2", "fees.xlsx", "application/zip", 9_000);
   give([aText(1, { attachments: [chart, sheet] })]);
   await open();
   const cards = within(page().getByRole("group", { name: "Files that went with the text" }));

@@ -115,6 +115,11 @@ async def test_a_person_gives_an_offer_another_line(
     decide = f"/api/points/{offer}/decision"
     given = {"answer": "take", "line": "Read it."}
     assert (await api.post(decide, json=given)).json()["line"] == "Read it."
+    # The words of a decision are checked for a secret as well.
+    decide = f"/api/points/{other}/decision"
+    refused = await api.post(decide, json=given | {"line": SECRET})
+    assert refused.status_code == 409
+    assert SECRET not in refused.text
     wrong = given | {"answer": "leave"}
     refused = await api.post(f"/api/points/{other}/decision", json=wrong)
     assert refused.status_code == 422

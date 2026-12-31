@@ -1,4 +1,3 @@
-import type { RunWithKeep } from "../api/ahead";
 import type { Notice, Project, RunOfThread, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
@@ -94,7 +93,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
 }
 
 interface FoldingProps {
-  run: RunWithKeep;
+  run: RunOfThread;
   name: string;
   /** The last run that is folded. */
   to: number;
@@ -152,7 +151,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
 }
 
 /** Who asked for a fold, when it did not come by itself, and what it is to keep. */
-function AskedFor({ run }: { run: RunWithKeep }) {
+function AskedFor({ run }: { run: RunOfThread }) {
   if (run.entered_by !== "person") return null;
   const keep = run.keep ?? null;
   return (

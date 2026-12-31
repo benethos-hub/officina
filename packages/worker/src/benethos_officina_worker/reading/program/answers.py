@@ -13,6 +13,10 @@ type Reason = Literal[
     # A PDF without a text.
     "scan",
     "too_large",
+    # A PDF that has other pages than the one that is asked for.
+    "no_page",
+    # A page whose size is zero or beyond that of any paper.
+    "page_size",
     # The image lacks a library.
     "library",
 ]
@@ -21,9 +25,10 @@ type Reason = Literal[
 class RefusedError(Exception):
     """A file is not prepared."""
 
-    def __init__(self, reason: Reason) -> None:
+    def __init__(self, reason: Reason, pages: int | None = None) -> None:
         super().__init__(reason)
         self.reason: Reason = reason
+        self.pages = pages
 
 
 @dataclass(frozen=True)
@@ -36,6 +41,8 @@ class Picture:
     shown: tuple[int, int]
     # Whether it lay on its side or upside down, and the camera only marked that.
     turned: bool
+    # How many pages the PDF has, when the picture is one of them.
+    pages: int | None = None
     outcome: Literal["picture"] = "picture"
 
 
@@ -48,6 +55,8 @@ class Document:
     parts: int | None
     # Whether the document goes on after the text.
     cut: bool
+    # The pages of a PDF without a text, as far as the text goes.
+    without_text: tuple[int, ...] = ()
     outcome: Literal["document"] = "document"
 
 
@@ -56,6 +65,8 @@ class Refused:
     """Nothing follows."""
 
     reason: Reason
+    # How many pages a PDF has, when that helps to ask again.
+    pages: int | None = None
     outcome: Literal["refused"] = "refused"
 
 

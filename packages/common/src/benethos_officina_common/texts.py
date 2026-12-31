@@ -93,6 +93,13 @@ def _as_relative_path(path: str) -> str:
 
 
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
+# What the server says to an agent of the files that came with a text.
+MAX_FILES_IN_WORDS = 4_000
+# The task of an agent or a text of a person, with these words.
+MAX_WITH_FILES = MAX_TEXT + MAX_FILES_IN_WORDS
+TextWithFiles = Annotated[
+    str, Field(min_length=1, max_length=MAX_WITH_FILES), AfterValidator(_sendable)
+]
 LongText = Annotated[str, Field(max_length=MAX_LONG_TEXT), AfterValidator(_sendable)]
 
 

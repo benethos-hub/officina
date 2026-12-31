@@ -17,7 +17,12 @@ from pydantic import Field, TypeAdapter
 
 from benethos_officina_common.messages import Message, Refused, TurnOver
 from benethos_officina_common.messaging.events import Number
-from benethos_officina_common.texts import BoundedText, GivenId
+from benethos_officina_common.texts import (
+    MAX_WITH_FILES,
+    BoundedText,
+    GivenId,
+    LongText,
+)
 
 
 class TreeCall(Message):
@@ -110,7 +115,8 @@ class CallResult(Message):
     outcome: CallOutcome
     # The child that it comes from. An answer comes from above and names none.
     agent_id: UUID | None
-    text: BoundedText
+    # The files that came with an answer of a person stand behind it.
+    text: Annotated[LongText, Field(max_length=MAX_WITH_FILES)]
     # The points that a child hands up at its end, in words for the model.
     points: BoundedText | None = None
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { Chat, ChatRun } from "../api/ahead";
+import type { Chat, RunOfThread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { History, Pinned, Talk } from "../blocks/History";
 import { LongList, useSoFar } from "../blocks/LongList";
@@ -93,7 +93,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
 }
 
 interface TurnsProps {
-  runs: ChatRun[];
+  runs: RunOfThread[];
   /** Put a text into the field. */
   offer: (text: string) => void;
 }
@@ -106,7 +106,7 @@ function Turns({ runs, offer }: TurnsProps) {
   const texts = runs.filter((run) => run.folds_to == null);
   const soFar = useSoFar({ all: texts.length });
   const shown = texts.slice(-soFar.most);
-  const marks = new Map<number, ChatRun>();
+  const marks = new Map<number, RunOfThread>();
   for (const run of runs) {
     if (run.folds_to != null && run.state === "finished" && run.conversation != null) {
       marks.set(run.folds_to, run);
@@ -169,7 +169,7 @@ function ToAgent({ chat, text, setText }: ToAgentProps) {
 }
 
 /** Why the next text has to wait, or nothing when it does not. */
-function whatGoesOn(runs: ChatRun[]): string | undefined {
+function whatGoesOn(runs: RunOfThread[]): string | undefined {
   const atWork = runs.filter(
     ({ state }) => state === "opened" || state === "running" || state === "waiting",
   );

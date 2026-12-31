@@ -40,6 +40,25 @@ class StoredFile(NewFile):
 
 
 @dataclass(frozen=True, kw_only=True)
+class GivenFile:
+    """A file that a person sent for a text. It waits, or it went along with one."""
+
+    id: UUID
+    name: str
+    # In bytes.
+    size: int
+    saved_at: datetime
+    # Missing while it waits for its text.
+    version: int | None = None
+    # The run whose task the text is.
+    run_id: UUID | None = None
+    # The place of that run in its line.
+    run_place: int | None = None
+    # The name that the text knows it by, when it has another one now.
+    named_before: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
 class RemovedFile:
     """A file that was removed with all its versions and is kept for some time."""
 

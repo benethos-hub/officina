@@ -30,6 +30,7 @@ from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Ve
 from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
 from benethos_officina_server.web.origin import refuse_other_sites
+from benethos_officina_server.web.refusals import refuse_files
 
 
 def add_action_routes(
@@ -103,14 +104,14 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
         dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
-            409: {"description": "No question waits for a person"},
+            409: {"description": "No question waits, or a file cannot go along"},
         },
     )
     async def answer_agent(agent_id: UUID, answer: Answer) -> None:
+        to_agent = AnswerToAgent(to=agent_id, text=answer.answer)
         try:
-            await messages.send_as_person(
-                AnswerToAgent(to=agent_id, text=answer.answer)
-            )
+            with refuse_files():
+                await messages.send_as_person(to_agent, answer.attachments)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
         except MessageRefusedError:
@@ -124,13 +125,14 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
         dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
-            409: {"description": "The agent is at its end"},
+            409: {"description": "The agent is at its end, or a file cannot go along"},
         },
     )
     async def write_to_agent(agent_id: UUID, message: NewMessage) -> None:
         """Give an agent a message. It takes it before its next request."""
         try:
-            await messages.write(agent_id, message.text)
+            with refuse_files():
+                await messages.write(agent_id, message.text, message.attachments)
         except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
         except MessageRefusedError:

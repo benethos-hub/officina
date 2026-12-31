@@ -26,8 +26,9 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_common.messaging.turns import Remote, RemoteState, Source
-from benethos_officina_worker.copies.branches import clone
+from benethos_officina_worker.copies.branches import clone, unpack
 from benethos_officina_worker.copies.errors import CopyError
+from benethos_officina_worker.copies.git import OnMachine
 from benethos_officina_worker.copies.remotes import fetch, place_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
 from benethos_officina_worker.shared.signing_in import SignIn
@@ -109,8 +110,15 @@ def test_a_copy_gets_the_branches_of_the_remote(
     copy = tmp_path / "copy"
     assert clone(source, copy, "work", uuid4(), ahead, place_of(address)) == ahead
     assert _git(copy, "rev-parse", "origin/main") == ahead
-    # Nothing in the copy names a folder of this machine.
-    for file in (copy / ".git").rglob("*"):
+    # An agent below gets a copy of the copy, and it is told of the same branches.
+    below = tmp_path / "below"
+    _git(copy, "update-ref", "refs/remotes/origin/team/next", ahead)
+    assert unpack(OnMachine(copy), below, "part", uuid4()) == ahead
+    names = ("for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes")
+    assert _git(below, *names) == _git(copy, *names)
+    assert len(_git(below, *names).splitlines()) == 2
+    # Nothing in the copies names a folder of this machine.
+    for file in (*(copy / ".git").rglob("*"), *(below / ".git").rglob("*")):
         if file.is_file() and "objects" not in file.parts:
             assert tmp_path.name.encode() not in file.read_bytes()
 

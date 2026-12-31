@@ -29,7 +29,14 @@ from benethos_officina_server.domain.memory.offers import news_of_points
 from benethos_officina_server.domain.runs.notices import MAX_NOTICE
 from benethos_officina_server.domain.runs.past_notices import still_true
 from benethos_officina_server.domain.texts import shortened
-from benethos_officina_server.shared.records import Agent, Notice, Project, Run
+from benethos_officina_server.shared.notices import (
+    Notice,
+)
+from benethos_officina_server.shared.records import (
+    Agent,
+    Project,
+    Run,
+)
 
 
 async def console_briefing(

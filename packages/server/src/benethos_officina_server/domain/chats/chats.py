@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, time
 from uuid import UUID, uuid4
 
@@ -20,6 +21,12 @@ from benethos_officina_server.domain.runs.first_agents import (
     add_run,
     chat_partner,
     first_agent,
+)
+from benethos_officina_server.domain.runs.given_files import (
+    give_to_chat,
+    put_at_text,
+    runs_with_files,
+    with_files,
 )
 from benethos_officina_server.domain.runs.line import (
     Effect,
@@ -53,7 +60,10 @@ class UnknownChatError(Exception):
 
 
 class Chats:
-    """What a person does with the chats."""
+    """What a person does with the chats.
+
+    ``by`` is the person who acts. Nothing is kept of it yet.
+    """
 
     def __init__(
         self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
@@ -63,25 +73,38 @@ class Chats:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def begin(self, text: str) -> Chat:
-        """Begin a chat with its first text, which gives it its title."""
+    async def begin(
+        self, text: str, files: Sequence[UUID] = (), *, by: UUID | None = None
+    ) -> Chat:
+        """Begin a chat with its first text, which gives it its title.
+
+        ``files`` are the ids of those that go along. Raise ``TextFilesError``.
+        """
         chat_id = uuid4()
         async with self._database.transaction() as data:
             await data.chats.add(chat_id, _title_of(text))
             chat = _known(await data.chats.lock(chat_id), chat_id)
-            run_id, begun = await self._enter(data, chat, text)
+            run_id, begun = await self._enter(data, chat, text, files)
         self._tell(chat_id)
         await self._pass_on(run_id, begun)
         return chat
 
-    async def write(self, chat_id: UUID, text: str) -> UUID:
+    async def write(
+        self,
+        chat_id: UUID,
+        text: str,
+        files: Sequence[UUID] = (),
+        *,
+        by: UUID | None = None,
+    ) -> UUID:
         """Enter the next text of a person as a run and return its id.
 
-        It waits while another one is at work. Raise ``UnknownChatError``.
+        It waits while another one is at work. Raise ``UnknownChatError``, or
+        ``TextFilesError`` when one of the files cannot go along.
         """
         async with self._database.transaction() as data:
             chat = _known(await data.chats.lock(chat_id), chat_id)
-            run_id, begun = await self._enter(data, chat, text)
+            run_id, begun = await self._enter(data, chat, text, files)
         await self._pass_on(run_id, begun)
         return run_id
 
@@ -119,9 +142,11 @@ class Chats:
         """Return the runs of a chat with their answers, in the order of its line."""
         async with self._database.transaction() as data:
             _known(await data.chats.one(chat_id), chat_id)
-            return await data.runs.read_in_thread(chat_id)
+            return await runs_with_files(data, chat_id)
 
-    async def rename(self, chat_id: UUID, title: str) -> Chat:
+    async def rename(
+        self, chat_id: UUID, title: str, *, by: UUID | None = None
+    ) -> Chat:
         """Give a chat another title. Raise ``UnknownChatError``."""
         async with self._database.transaction() as data:
             _known(await data.chats.lock(chat_id), chat_id)
@@ -130,11 +155,13 @@ class Chats:
         self._tell(chat_id)
         return chat
 
-    async def move(self, chat_id: UUID, to: UUID | ProjectForChat) -> Thread:
+    async def move(
+        self, chat_id: UUID, to: UUID | ProjectForChat, *, by: UUID | None = None
+    ) -> Thread:
         """Take a chat into a project, where it is a thread from now on.
 
         There is no way back. Raise ``UnknownChatError``, and what ``hold_project`` and
-        ``move_chat`` raise.
+        ``move_chat`` raise. The files of the chat become attachments.
         """
         async with self._database.transaction() as data:
             project_id = await hold_project(data, to)
@@ -146,7 +173,7 @@ class Chats:
         return thread
 
     async def _enter(
-        self, data: Transaction, chat: Chat, text: str
+        self, data: Transaction, chat: Chat, text: str, files: Sequence[UUID]
     ) -> tuple[UUID, tuple[UUID, ...]]:
         """Enter a run at the end of the line. Return it and those that begin now."""
         new = NewRun(
@@ -156,8 +183,11 @@ class Chats:
             thread_id=chat.id,
             place=len(await data.runs.of_thread(chat.id)) + 1,
         )
-        root = first_agent(self._catalog, new.id, text, chat_partner(self._catalog))
+        given = await give_to_chat(data, chat.id, files)
+        told = with_files(text, given)
+        root = first_agent(self._catalog, new.id, told, chat_partner(self._catalog))
         await add_run(data, new, root)
+        await put_at_text(data, new.id, given)
         return new.id, await begin_in_chat(data, chat.id)
 
     async def _pass_on(self, run_id: UUID, begun: tuple[UUID, ...]) -> None:

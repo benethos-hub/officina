@@ -42,7 +42,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, bring a removed one back, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -499,7 +499,8 @@ then on, with the same id, the same title and all its runs. There is no way back
   has a name, and `makes_repository` asks for a repository that the system makes. The project
   and the move are one step, so none stays behind when the chat cannot go.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
-  archive and for a name that another project has.
+  archive, for a name that another project has and when the project cannot take the files of
+  the chat.
 - The thread gets a short form from the title that is free in the project. `from_chat` says
   after which run it left the chats, and when.
 - The agents of the next run get the instructions, the repository and the memory of the
@@ -610,6 +611,38 @@ person asks for it. The server keeps both in PostgreSQL.
 - The setting `skills` of a project says which skills its agents may use: `all`, or a
   list of names. It begins with `all`. An agent may use what its type and its project
   both allow.
+
+## Files that go along with a text
+
+A person sends files together with a text: the task of a run in a thread or in the console,
+a text of a chat, a message to an agent and the answer to a question. The files come first,
+one request each, and the text names their ids in `attachments`.
+
+| Request | What it does |
+|---|---|
+| `POST /api/files/{name}` | takes the body as a file that waits for its text, and returns its id |
+| `DELETE /api/files/{id}` | removes a file that still waits |
+| `GET /api/files/{id}/content` | hands a file out by its id, also after its text took it |
+
+- At most ten files go along with one text, each once. A file has at most 20 megabytes.
+- The text and its files are one step. When one of them cannot go along, the text is not
+  entered, and the answer is 409 with the reason. So it is for an id that waits no more.
+- In a project the files become attachments. In a chat they belong to the chat alone.
+- A name that is taken gets a number in front of its ending, such as `fees-2.csv`. It never
+  becomes a new version of what is there. `named_before` says which name the person gave.
+- `attachments` of a run names the files of its task, in the order of the text. The task
+  itself stays as the person wrote it. For an agent the names stand behind the text, also
+  when a later run reads it. A file that was removed is not named any more.
+- The agent of a chat reads the files of its chat with `read_project_file`, and no others.
+- Behind a message and an answer the names are part of the text, and the page shows them
+  there.
+- When a chat moves into a project, its files become attachments of the project.
+- A project whose files lie on a disk takes none, since the server cannot write there. A
+  chat with files does not move into such a project.
+- The files of a chat have at most 1000 megabytes together, and so do all files that wait.
+  In a project the limit for its files holds.
+- A file that no text took is deleted after a day. The server looks at its start, once an
+  hour and whenever a file comes.
 
 ## The folders and the links of a project
 

@@ -26,6 +26,13 @@ class Origin:
     checksum: str
     # The place in which the path begins, when the agent named one.
     place: str | None = None
+    # Of a PDF, when the picture shows one page of it.
+    page: int | None = None
+
+    @property
+    def name(self) -> str:
+        """What an agent is told that it sees."""
+        return self.file if self.page is None else f"Page {self.page} of {self.file}"
 
 
 @dataclass

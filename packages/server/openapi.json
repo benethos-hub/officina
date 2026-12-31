@@ -2912,6 +2912,147 @@
         }
       }
     },
+    "/api/files/{name}": {
+      "post": {
+        "summary": "Send File",
+        "description": "Keep the body as a file until a text names its id, for a day at most.",
+        "operationId": "send_file_api_files__name__post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileTaken"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Too many files wait"
+          },
+          "413": {
+            "description": "The file is too large"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/{file_id}": {
+      "delete": {
+        "summary": "Drop File",
+        "description": "Remove a file that waits for its text. One that went along stays.",
+        "operationId": "drop_file_api_files__file_id__delete",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown file"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/{file_id}/content": {
+      "get": {
+        "summary": "Load File Of Text",
+        "description": "Hand a file out by its id, as a download. A picture says its kind.",
+        "operationId": "load_file_of_text_api_files__file_id__content_get",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown file"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
@@ -3818,6 +3959,9 @@
               }
             }
           },
+          "409": {
+            "description": "A file cannot go along"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4023,6 +4167,9 @@
           },
           "404": {
             "description": "Unknown chat"
+          },
+          "409": {
+            "description": "A file cannot go along"
           },
           "422": {
             "description": "Validation Error",
@@ -5514,7 +5661,7 @@
             "description": "Unknown agent"
           },
           "409": {
-            "description": "No question waits for a person"
+            "description": "No question waits, or a file cannot go along"
           },
           "422": {
             "description": "Validation Error",
@@ -5564,7 +5711,7 @@
             "description": "Unknown agent"
           },
           "409": {
-            "description": "The agent is at its end"
+            "description": "The agent is at its end, or a file cannot go along"
           },
           "422": {
             "description": "Validation Error",
@@ -7092,6 +7239,16 @@
             "maxLength": 16000,
             "minLength": 1,
             "title": "Answer"
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachments",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -8484,6 +8641,53 @@
         "title": "FileGroup",
         "description": "What a file is for the person who looks for it."
       },
+      "FileOfText": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "named_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Named Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "kind",
+          "size",
+          "named_before"
+        ],
+        "title": "FileOfText",
+        "description": "A file that went along with a text. Its id names this version for good."
+      },
       "FileOrder": {
         "type": "string",
         "enum": [
@@ -8562,6 +8766,36 @@
         ],
         "title": "FileSide",
         "description": "Where a file of a project belongs, with all its versions."
+      },
+      "FileTaken": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "size"
+        ],
+        "title": "FileTaken",
+        "description": "A file that the server took and that waits for its text."
       },
       "FilesByGroup": {
         "properties": {
@@ -9739,6 +9973,16 @@
             "maxLength": 8000,
             "minLength": 1,
             "title": "Text"
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachments",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -10036,6 +10280,16 @@
             "type": "boolean",
             "title": "Let Line Go On",
             "default": false
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachments",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -13449,6 +13703,13 @@
             },
             "type": "array",
             "title": "Files"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/FileOfText"
+            },
+            "type": "array",
+            "title": "Attachments"
           }
         },
         "type": "object",
@@ -13478,7 +13739,8 @@
           "keep",
           "messages_not_taken",
           "notices",
-          "files"
+          "files",
+          "attachments"
         ],
         "title": "RunOfThread",
         "description": "A run with what a person reads of it in its thread."
@@ -14195,6 +14457,16 @@
             "maxLength": 16000,
             "minLength": 1,
             "title": "Text"
+          },
+          "attachments": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachments",
+            "default": []
           }
         },
         "additionalProperties": false,
