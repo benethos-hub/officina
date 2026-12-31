@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Collection
 from pathlib import Path
 from uuid import UUID
 
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_worker.copies.sources import SourceError, Sources
 from benethos_officina_worker.shared.folders import FolderError
+from benethos_officina_worker.turns.attachments import FindLinks
 from benethos_officina_worker.web.pages import PageError, checked
-
-FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
 
 
 class SourcesOfAgent:
