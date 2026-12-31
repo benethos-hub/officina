@@ -70,6 +70,7 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -165,6 +166,7 @@ class Server:
                 ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 MemoryWrittenOut(database),
+                Histories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live, self._tasks, catalog),
                 SkillLists(database, catalog),
@@ -291,7 +293,7 @@ async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     assert await client.load_file(project_id, "fees.csv", 1) == b"1;2"
     packed = b"".join([one async for one in client.download_project(project_id)])
     with ZipFile(BytesIO(packed)) as archive:
-        assert archive.namelist() == ["project.md", "attachments/fees.csv"]
+        assert archive.namelist()[:2] == ["project.md", "attachments/fees.csv"]
     packed = b"".join([one async for one in client.download_results(project_id)])
     with ZipFile(BytesIO(packed)) as archive:
         assert archive.namelist() == []

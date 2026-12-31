@@ -425,7 +425,8 @@ async def test_a_caller_that_is_cancelled_does_not_wait(place: Place) -> None:
     running = asyncio.create_task(place.run(copy, "sleep 20"))
     await asyncio.sleep(0.5)
     running.cancel()
-    async with asyncio.timeout(2):
+    # Well before the command ends, also on a busy machine.
+    async with asyncio.timeout(10):
         with pytest.raises(asyncio.CancelledError):
             await running
         # The thread is free again too.

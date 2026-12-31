@@ -1115,7 +1115,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"
@@ -1334,7 +1336,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"
@@ -2648,6 +2652,7 @@
               "anyOf": [
                 {
                   "type": "integer",
+                  "maximum": 9007199254740991,
                   "minimum": 1
                 },
                 {
@@ -3188,7 +3193,7 @@
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
-        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The folder `repository` holds the files of the\nrepository when a pack of it is ready, and `project.md` says so. The folder\n`memory` holds each point of the memory with everything that was done with it.\n\nThe archive is packed while it is sent, so no header says how large it is.",
+        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The folder `repository` holds the files of the\nrepository when a pack of it is ready, and `project.md` says so. The folder\n`memory` holds each point of the memory with everything that was done with it.\nThe folders `threads`, `console` and `upkeep` hold what happened there. Each run\nhas its steps in words and a file with every event. What has the form of a\npassword, a token or a key is struck in these.\n\nThe archive is packed while it is sent, so no header says how large it is.",
         "operationId": "download_project_api_projects__project_id__download_get",
         "parameters": [
           {
@@ -4759,7 +4764,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"

@@ -50,7 +50,7 @@ async def project_id(threads: Threads, console: UUID) -> UUID:
 
 async def _written(memory_files: MemoryWrittenOut, project_id: UUID) -> dict[str, str]:
     part = await memory_files.of_project(project_id)
-    return {file.path: file.text async for file in part.files}
+    return {file.path: str(file.text) async for file in part.files}
 
 
 async def test_the_whole_archive_holds_the_memory(
@@ -64,13 +64,14 @@ async def test_the_whole_archive_holds_the_memory(
             return {one: archive.read(one).decode() for one in archive.namelist()}
 
     empty = await download()
-    assert list(empty) == ["project.md"]
+    assert [one for one in empty if one.startswith("memory/")] == []
     assert "## Memory\n\nIts memory is empty." in empty["project.md"]
     number = await by_person.write(
         project_id, NewEntry(kind=PointKind.FACT, text="Two gates.")
     )
     found = await download()
-    assert list(found) == ["project.md", f"memory/project/{number}-two-gates.md"]
+    path = f"memory/project/{number}-two-gates.md"
+    assert [one for one in found if one.startswith("memory/")] == [path]
     assert "holds the one point of its memory" in found["project.md"]
     results = await api.get(f"/api/projects/{project_id}/results/download")
     with ZipFile(BytesIO(results.content)) as archive:
@@ -193,7 +194,7 @@ async def test_the_directory_by_subject_goes_along(
     assert "`memory/directory.md`" in part.about
     first = await anext(part.files)
     assert first.path == "memory/directory.md"
-    assert first.text.endswith(f"- Gates: How many. Entry {number}.\n")
+    assert str(first.text).endswith(f"- Gates: How many. Entry {number}.\n")
 
 
 async def test_the_memory_is_read_in_parts(

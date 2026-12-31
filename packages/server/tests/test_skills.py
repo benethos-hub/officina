@@ -32,6 +32,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
@@ -336,6 +337,24 @@ async def test_a_person_sees_the_skills_and_what_is_wrong(api: AsyncClient) -> N
     assert changed.json()["skills"] == []
     for wrong in (["Table"], ["table", "table"], "some", ["../table"]):
         assert (await api.patch(url, json={"skills": wrong})).status_code == 422
+
+
+async def test_a_type_that_gets_no_skills_is_named_nowhere(
+    database: Database, catalog: Catalog
+) -> None:
+    helper = catalog.type("helper")
+    assert helper is not None
+    allowed = {"skills": ("letter", "lost")}
+    types = [
+        one.model_copy(update=allowed) if one.name == "chat-partner" else one
+        for one in catalog.types
+    ]
+    writer = helper.model_copy(update={"name": "directory-writer"} | allowed)
+    changed = Catalog([*types, writer], skills=catalog.skills)
+    found = await SkillLists(database, changed).every()
+    named = {name for one in found.skills for name in one.types}
+    assert named == {"dispatcher", "reader"}
+    assert [(one.name, one.type) for one in found.missing] == [("lost", "reader")]
 
 
 async def test_a_person_sees_how_the_newest_load_went(

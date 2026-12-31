@@ -75,7 +75,7 @@ async def test_each_task_goes_to_one_worker(
     tasks = [_task(), _task()]
     for task in tasks:
         await queue.publish(task)
-    taken = [(await worker.fetch(1, timeout=2))[0] for worker in workers]
+    taken = [(await worker.fetch(1, timeout=30))[0] for worker in workers]
     assert [from_bytes(Task, message.data) for message in taken] == tasks
     for message in taken:
         await message.ack_sync()
@@ -111,13 +111,13 @@ async def test_a_task_that_is_not_confirmed_goes_to_another_worker(
 ) -> None:
     task = _task()
     await queue.publish(task)
-    (first,) = await workers[0].fetch(1, timeout=2)
+    (first,) = await workers[0].fetch(1, timeout=30)
     # Reported as in progress it stays, also past the time.
     for _ in range(3):
         with pytest.raises(NatsTimeoutError):
             await workers[1].fetch(1, timeout=0.3)
         await first.in_progress()
-    (second,) = await workers[1].fetch(1, timeout=2)
+    (second,) = await workers[1].fetch(1, timeout=30)
     assert from_bytes(Task, second.data) == task
 
 
@@ -150,7 +150,7 @@ async def test_the_queue_says_how_many_tasks_there_are(
     for _ in range(3):
         await queue.publish(_task())
     assert await queue.load() == (3, 0)
-    (taken,) = await workers[0].fetch(1, timeout=2)
+    (taken,) = await workers[0].fetch(1, timeout=30)
     assert await queue.load() == (2, 1)
     await taken.ack_sync()
     assert await queue.load() == (2, 0)

@@ -28,7 +28,8 @@ _FILES = select(
     files.c.saved_at,
     files_of_texts.c.run_id,
     runs.c.place.label("run_place"),
-    files_of_texts.c.named_before,
+    # A file that is back under that name has no other one to be known by.
+    func.nullif(files_of_texts.c.named_before, files.c.name).label("named_before"),
     files.c.by_id,
     # In a project it is private to nobody.
     case(

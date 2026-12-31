@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final
 from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.catalog import CHAT_TYPE, DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.skills import Skill
 from benethos_officina_server.shared.skill_loads import SkillLoad
 
@@ -19,6 +20,9 @@ __all__ = [
     "SkillLists",
     "SkillLoad",
 ]
+
+# The agents of these types get no skills, whatever their files say.
+_WITHOUT_SKILLS: Final = (CHAT_TYPE, DIRECTORY_TYPE)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -55,7 +59,8 @@ class SkillLists:
         self._catalog = catalog
 
     async def every(self) -> SkillList:
-        skills, types = self._catalog.skills, self._catalog.types
+        skills = self._catalog.skills
+        types = [one for one in self._catalog.types if one.name not in _WITHOUT_SKILLS]
         async with self._database.transaction() as data:
             projects = await data.projects.every(archived=False)
             loads = await data.skill_loads.newest([one.name for one in skills.every])

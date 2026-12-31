@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -52,6 +53,13 @@ _REFUSED: dict[int | str, dict[str, Any]] = {
 }
 
 
+# The server takes days off this time, and a time has its limits.
+DayBegan = Annotated[
+    AwareDatetime | None,
+    Query(ge=datetime(2000, 1, 1, tzinfo=UTC), le=datetime(9000, 1, 1, tzinfo=UTC)),
+]
+
+
 def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     """Add the requests that read chats and write into them."""
 
@@ -60,7 +68,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         by: By,
         age: ChatAge | None = None,
         title: Annotated[Name, Query()] = "",
-        day_began: AwareDatetime | None = None,
+        day_began: DayBegan = None,
         after: UUID | None = None,
         most: ChatsInPage = 20,
     ) -> ChatPage:

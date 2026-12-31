@@ -6,6 +6,7 @@ of it. A coordinator reaches no other project.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import (
@@ -48,7 +49,7 @@ from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
 )
-from benethos_officina_server.domain.runs.person import Person
+from benethos_officina_server.domain.runs.person import Person, same_words
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.domain.tree.messages import (
     MessageRefusedError,
@@ -143,7 +144,8 @@ async def _with_one(
         case ReleaseThread():
             return await _release(data, standing.thread)
         case CloseThread():
-            return await _close(data, catalog, project, standing, request, person)
+            spoken = _spoke_of(person, standing.thread, threads)
+            return await _close(data, catalog, project, standing, request, spoken)
 
 
 async def _add(
@@ -208,12 +210,13 @@ async def _close(
     project: Project,
     standing: Standing,
     request: CloseThread,
-    person: Person | None,
+    spoken: bool,
 ) -> Outcome:
+    """Close a thread. ``spoken`` says whether a person spoke of it in this run."""
     thread = standing.thread
     if thread.state == ThreadState.CLOSED:
         return Outcome("The thread is closed already.")
-    if needs_a_person(project, request) and not _spoke_of(person, thread):
+    if needs_a_person(project, request) and not spoken:
         raise NotDoneError(_A_PERSON_CONFIRMS)
     try:
         effect = await end_thread(
@@ -233,9 +236,18 @@ async def _close(
     return Outcome(text, runs=effect.others, thread=thread)
 
 
-def _spoke_of(person: Person | None, thread: Thread) -> bool:
-    return person is not None and (
-        person.spoke_of(thread.short) or person.spoke_of(thread.title)
+def _spoke_of(
+    person: Person | None, thread: Thread, threads: Sequence[Standing]
+) -> bool:
+    """Say whether a person named a thread. A shared title names none."""
+    if person is None:
+        return False
+    shared = any(
+        one.thread.id != thread.id and same_words(one.thread.title, thread.title)
+        for one in threads
+    )
+    return person.spoke_of(thread.short) or (
+        not shared and person.spoke_of(thread.title)
     )
 
 

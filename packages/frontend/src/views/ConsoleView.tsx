@@ -1,4 +1,4 @@
-import type { Project, Run, Thread } from "../api/types";
+import type { Project, Thread, ThreadInPage } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Link } from "../blocks/Link";
@@ -7,10 +7,11 @@ import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { TextField } from "../blocks/TextField";
 import {
   useProject,
-  useRunsOfProject,
   useThreads,
+  useThreadsAtWork,
   useThreadsOutside,
 } from "../live/projects";
+import type { ThreadsAtWork } from "../live/projects";
 import { canFold } from "../live/compaction";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { isAsked, isLine, isOnPoints, useWaitingIn } from "../live/waiting";
@@ -27,7 +28,7 @@ import { ProjectHead } from "./ProjectHead";
 import { movesStart } from "./result";
 import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
-import { ThreadChip } from "./ThreadChip";
+import { StandingChip } from "./ThreadChip";
 import { ResultChip } from "./ThreadResult";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -133,12 +134,7 @@ function Known({ project, console, threads }: KnownProps) {
         )}
       </Talk>
       <Beside label="Beside the console">
-        <ThreadsAside
-          project={project}
-          threads={threads}
-          asking={asking}
-          held={new Set(waiting.filter(isLine).map((one) => one.thread_id))}
-        />
+        <ThreadsAside project={project} threads={threads} />
         {movesStart(project) && <LeftOut project={project} />}
         <Notes project={project} />
       </Beside>
@@ -187,10 +183,6 @@ function ToCoordinator({ id, projectId, text, setText }: ToCoordinatorProps) {
 interface ThreadsAsideProps {
   project: Project;
   threads: Thread[];
-  /** The runs with an agent that waits for a person. */
-  asking: Set<string>;
-  /** The threads that hold runs up until somebody lets their line go on. */
-  held: Set<string>;
 }
 
 const GROUPS = ["Waiting for you", "Working", "Open"] as const;
@@ -199,51 +191,49 @@ const GROUPS = ["Waiting for you", "Working", "Open"] as const;
 const MOST_AT_WORK = 10;
 
 /** The threads in which work goes on, those first that need a person. */
-function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
-  const runs = useRunsOfProject(project.id) ?? [];
-  const listed = threads
-    // A thread can be closed while an agent still works on its result, or while a
-    // task waits in its line.
-    .filter(
-      (one) =>
-        one.state === "open" ||
-        one.result?.state === "joining" ||
-        one.result?.state === "requesting" ||
-        held.has(one.id),
-    )
-    .map((thread) => {
-      const own = runs.filter((run) => run.thread_id === thread.id);
-      const asks = own.some((run) => asking.has(run.id));
-      const waits = asks || held.has(thread.id);
-      return { thread, own, asks, waits, group: groupOf(thread, own, waits) };
-    });
-  const inOrder = GROUPS.flatMap((group) => listed.filter((one) => one.group === group));
-  const shown = inOrder.slice(0, MOST_AT_WORK);
-  const others = inOrder.slice(MOST_AT_WORK);
-  const more = others.filter(({ thread }) => thread.state === "open").length;
-  const closed = threads.filter((one) => one.state === "closed").length;
+function ThreadsAside({ project, threads }: ThreadsAsideProps) {
+  const atWork = useThreadsAtWork(project.id, MOST_AT_WORK);
   return (
     <section aria-label="Threads at work">
       <h2>Threads at work</h2>
-      {listed.length === 0 && <p className="none">None is open.</p>}
+      {atWork === null ? (
+        <p className="none">The threads are loading.</p>
+      ) : (
+        <AtWork project={project} threads={threads} atWork={atWork} />
+      )}
+    </section>
+  );
+}
+
+function AtWork({ project, threads, atWork }: ThreadsAsideProps & { atWork: ThreadsAtWork }) {
+  const shown = inGroups(atWork, threads).slice(0, MOST_AT_WORK);
+  const { open, closed } = atWork.counts;
+  // For a moment the counts can be older than the rows.
+  const more = Math.max(
+    0,
+    open - shown.filter(({ thread }) => thread.state === "open").length,
+  );
+  return (
+    <>
+      {shown.length === 0 && <p className="none">None is open.</p>}
       {GROUPS.map((group) => {
         const ofGroup = shown.filter((one) => one.group === group);
         if (ofGroup.length === 0) return null;
         return (
           <div key={group} role="group" aria-label={group}>
             <h3>{group}</h3>
-            {ofGroup.map(({ thread, own, asks, waits }) => (
+            {ofGroup.map(({ thread }) => (
               <BesideRow
                 key={thread.id}
                 href={threadAddress(thread.id)}
                 title={thread.title}
                 state={
                   <>
-                    <InLine runs={own} />
-                    {thread.state === "closed" && !waits ? (
+                    {thread.in_line > 0 && <Chip look="idle">{thread.in_line} in line</Chip>}
+                    {group === "Working" && isOnItsWay(thread) ? (
                       <ResultChip thread={thread} project={project} left />
                     ) : (
-                      <ThreadChip thread={thread} runs={own} asks={asks} />
+                      <StandingChip thread={thread} standing={thread.standing} />
                     )}
                   </>
                 }
@@ -259,8 +249,36 @@ function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
         </Link>
         {closed > 0 && `, ${String(closed)} ${areOrIs(closed)} closed`}
       </p>
-    </section>
+    </>
   );
+}
+
+interface InGroup {
+  group: (typeof GROUPS)[number];
+  thread: Thread & Pick<ThreadInPage, "standing" | "in_line">;
+}
+
+/** The threads in the order of the groups, each one in the first group that it fits. */
+function inGroups({ waiting, working, open }: ThreadsAtWork, threads: Thread[]): InGroup[] {
+  // The result of a closed thread can wait for its turn. Then no run of it works yet.
+  const onTheirWay = threads
+    .filter(isOnItsWay)
+    .map((thread) => ({ ...thread, standing: "closed" as const, in_line: 0 }));
+  const every: InGroup[] = [
+    ...waiting.map((thread) => ({ group: GROUPS[0], thread })),
+    ...[...working, ...onTheirWay].map((thread) => ({ group: GROUPS[1], thread })),
+    ...open.map((thread) => ({ group: GROUPS[2], thread })),
+  ];
+  const first = new Map<string, InGroup>();
+  for (const one of every) {
+    if (!first.has(one.thread.id)) first.set(one.thread.id, one);
+  }
+  return [...first.values()];
+}
+
+/** Whether an agent brings the result of a closed thread in, or does so next. */
+function isOnItsWay({ state, result }: Thread): boolean {
+  return state === "closed" && (result?.state === "joining" || result?.state === "requesting");
 }
 
 function areOrIs(count: number): string {
@@ -301,15 +319,4 @@ function LeftOut({ project }: { project: Project }) {
       </p>
     </section>
   );
-}
-
-function groupOf(thread: Thread, runs: Run[], waits: boolean): (typeof GROUPS)[number] {
-  if (waits) return "Waiting for you";
-  const works = runs.some((run) => run.state === "running" || run.state === "opened");
-  return works || thread.state === "closed" ? "Working" : "Open";
-}
-
-function InLine({ runs }: { runs: Run[] }) {
-  const inLine = runs.filter((run) => run.state === "waiting").length;
-  return inLine > 0 && <Chip look="idle">{inLine} in line</Chip>;
 }
