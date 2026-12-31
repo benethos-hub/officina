@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from io import BytesIO
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
@@ -17,6 +18,7 @@ from benethos_officina_server.domain.projects.files import Files, UnknownFileErr
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared.archives import PartOfArchive, TextFile
 from benethos_officina_server.shared.files import NewFile
 
 # Two whole parts and a little more. Each part looks different.
@@ -33,6 +35,11 @@ async def project(projects: Projects) -> Project:
         folders=("plans",),
         links=({"name": "docs", "address": "https://docs.example/", "inside": False},),
     )
+
+
+async def _no_files() -> AsyncIterator[TextFile]:
+    for none in ():
+        yield none
 
 
 async def _contents(api: AsyncClient, project_id: UUID) -> dict[str, bytes]:
@@ -76,7 +83,8 @@ async def test_the_archive_holds_the_newest_files_of_both_sides(
         assert archive.read("results/report.md") == b"report"
 
     found = await _contents(api, project.id)
-    assert found.pop("project.md").decode() == described(project)
+    nothing = PartOfArchive("Its memory is empty.", _no_files())
+    assert found.pop("project.md").decode() == described(project, memory=nothing)
     assert found == {
         "attachments/chart.png": b"\x89PNG",
         "attachments/empty.txt": b"",

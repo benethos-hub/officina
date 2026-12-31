@@ -66,6 +66,7 @@ from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
@@ -163,6 +164,7 @@ class Server:
                 Wishes(database, live),
                 ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
+                MemoryWrittenOut(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live, self._tasks, catalog),
                 SkillLists(database, catalog),
