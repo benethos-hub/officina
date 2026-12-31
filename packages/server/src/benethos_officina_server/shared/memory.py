@@ -18,6 +18,7 @@ from benethos_officina_common.states import (
     PointLevel,
     PointState,
 )
+from benethos_officina_server.shared.users import Named
 
 # The result of a thread is not brought in yet, or the thread was given up.
 WorkMissing = Literal["not_in", "given_up"]
@@ -129,6 +130,8 @@ class NewChange:
     decision: UUID
     what: PointChange
     by: PointAuthor
+    # The user, when a person did it.
+    by_id: UUID | None = None
     agent_id: UUID | None = None
     run_id: UUID | None = None
     reason: str = ""
@@ -140,3 +143,4 @@ class NewChange:
 class Change(NewChange):
     position: int
     time: datetime
+    by_user: Named | None = None

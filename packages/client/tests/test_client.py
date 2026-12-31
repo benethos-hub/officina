@@ -410,6 +410,18 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
     return ids | {str(one): "{run_id}" for one in stopped}
 
 
+async def _take_back(client: Client, project_id: UUID) -> None:
+    """Take an archived project back, and read who did what with it."""
+    assert (await client.take_project_back(project_id, "lots")).name == "lots"
+    page = await client.changes_of_project(project_id, most=2)
+    assert [(one.what, one.by_user) for one in page.steps] == [
+        ("taken_back", None),
+        ("archived", None),
+    ]
+    older = await client.changes_of_project(project_id, after=page.steps[1].number)
+    assert older.steps[0].number < page.steps[1].number
+
+
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
@@ -465,7 +477,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (await client.archive_project(project.id)).archived_at is not None
     assert await client.projects() == []
     assert [one.id for one in await client.projects(archived=True)] == [project.id]
-    assert (await client.take_project_back(project.id, "lots")).name == "lots"
+    await _take_back(client, project.id)
     return removed | {
         str(project.id): "{project_id}",
         "/files/fees.csv": "/files/{name}",

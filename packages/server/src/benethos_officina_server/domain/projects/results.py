@@ -54,21 +54,23 @@ async def end_thread(
     thread: Thread,
     *,
     take_result: bool,
+    by: UUID | None = None,
 ) -> Effect:
     """Close a thread and say what becomes of its result. The project is locked.
 
-    Raise ``ThreadAtWorkError`` when the result is to be taken and is not final.
+    ``by`` is the user, when a person closes it. Raise ``ThreadAtWorkError`` when the
+    result is to be taken and is not final.
     """
     if thread.state == ThreadState.CLOSED:
         return Effect()
     if take_result:
         await _refuse_at_work(data, thread)
-    await data.threads.close(thread.id)
+    await data.threads.close(thread.id, by)
     if not take_result or not moves_start(project):
         state = ResultState.NOT_ASKED
         await data.threads.ask_result(thread.id, state, taken=take_result)
         return Effect()
-    await data.threads.ask_result(thread.id, ResultState.WAITING)
+    await data.threads.ask_result(thread.id, ResultState.WAITING, by=by)
     return await hand_out(data, catalog, project.id)
 
 
@@ -89,11 +91,12 @@ class Results:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def ask_again(self, thread_id: UUID) -> Thread:
+    async def ask_again(self, thread_id: UUID, *, by: UUID | None = None) -> Thread:
         """Bring the result of a thread in, also when that failed before.
 
         The thread is closed, or open again since its result stayed out. It is closed
-        then. A result that is on its way or brought in stays as it is. Raise
+        then. A result that is on its way or brought in stays as it is. ``by`` is the
+        user who asks. Raise
         ``UnknownThreadError``, ``ConsoleError``, ``ThreadOpenError``,
         ``ThreadAtWorkError``, ``StartStaysError`` or ``ProjectArchivedError``.
         """
@@ -111,8 +114,9 @@ class Results:
                 if thread.state == ThreadState.OPEN and thread.result is None:
                     raise ThreadOpenError(thread.short)
                 await _refuse_at_work(data, thread)
-                await data.threads.close(thread_id)
-                await data.threads.ask_result(thread_id, ResultState.WAITING)
+                if thread.state == ThreadState.OPEN:
+                    await data.threads.close(thread_id, by)
+                await data.threads.ask_result(thread_id, ResultState.WAITING, by=by)
                 effect = await hand_out(data, self._catalog, project.id)
             thread = known(await data.threads.one(thread_id), thread_id)
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)

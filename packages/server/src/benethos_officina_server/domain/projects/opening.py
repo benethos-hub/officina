@@ -59,6 +59,8 @@ class NewTask:
 
     text: str
     by: Author = Author.PERSON
+    # The user, when a person gives it.
+    by_id: UUID | None = None
     # The type of the first agent, when it is not the one for that.
     kind: str | None = None
     # Whether a line that is held goes on with it.
@@ -73,11 +75,13 @@ async def open_thread(
     title: str,
     short: str | None = None,
     by: Author = Author.PERSON,
+    by_id: UUID | None = None,
 ) -> Thread:
     """Open a thread in a locked project.
 
-    Without a short form it gets one from its title. Raise ``ShortTakenError`` when
-    the short form is not free, and ``ProjectArchivedError``.
+    Without a short form it gets one from its title. ``by_id`` is the user, when a
+    person opens it. Raise ``ShortTakenError`` when the short form is not free, and
+    ``ProjectArchivedError``.
     """
     await refuse_archived(data, project_id)
     taken = await _taken_in(data, project_id)
@@ -89,6 +93,7 @@ async def open_thread(
         title=title,
         short=short or _short_form(title, taken),
         opened_by=by,
+        opened_by_id=by_id,
     )
     await data.threads.add(new)
     return known(await data.threads.one(new.id), new.id)
@@ -114,7 +119,7 @@ async def enter_run(
         kind = reads_earlier_runs(kind)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
-    given = await give_to_project(data, project, task.files)
+    given = await give_to_project(data, project, task.files, task.by_id)
     told = with_files(task.text, given)
     root = first_agent(catalog, run_id, told, kind, project)
     if thread.result is not None:
@@ -131,6 +136,7 @@ async def enter_run(
         task=task.text,
         state=RunState.WAITING,
         entered_by=task.by,
+        entered_by_id=task.by_id,
         thread_id=thread.id,
         place=place,
     )

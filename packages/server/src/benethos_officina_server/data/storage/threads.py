@@ -17,9 +17,17 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import projects, threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 from benethos_officina_server.shared.results import StoredResult
+
+# The users who opened and closed a thread, for a query that reads its columns too.
+USERS_OF_THREAD = (
+    named(threads.c.opened_by_id, "opened_by_user"),
+    named(threads.c.closed_by_id, "closed_by_user"),
+)
+_THREADS = select(threads, *USERS_OF_THREAD)
 
 
 class ThreadTable:
@@ -38,17 +46,17 @@ class ThreadTable:
     async def of_project(self, project_id: UUID) -> list[Thread]:
         """Return the threads of a project, the newest first."""
         rows = await self._connection.execute(
-            select(threads)
-            .where(threads.c.project_id == project_id)
-            .order_by(threads.c.opened_at.desc(), threads.c.id)
+            _THREADS.where(threads.c.project_id == project_id).order_by(
+                threads.c.opened_at.desc(), threads.c.id
+            )
         )
         return [thread_of(row) for row in rows]
 
     async def one(self, thread_id: UUID) -> Thread | None:
         rows = await self._connection.execute(
-            select(threads)
-            .where(threads.c.id == thread_id)
-            .where(threads.c.project_id.is_not(None))
+            _THREADS.where(threads.c.id == thread_id).where(
+                threads.c.project_id.is_not(None)
+            )
         )
         row = rows.one_or_none()
         return None if row is None else thread_of(row)
@@ -86,11 +94,11 @@ class ThreadTable:
             select(threads.c.id).where(threads.c.id == thread_id).with_for_update()
         )
 
-    async def close(self, thread_id: UUID) -> None:
-        await self._change(thread_id, state=ThreadState.CLOSED)
+    async def close(self, thread_id: UUID, by: UUID | None) -> None:
+        await self._change(thread_id, state=ThreadState.CLOSED, closed_by_id=by)
 
     async def reopen(self, thread_id: UUID) -> None:
-        await self._change(thread_id, state=ThreadState.OPEN)
+        await self._change(thread_id, state=ThreadState.OPEN, closed_by_id=None)
 
     async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
         """Hold the line behind a run."""
@@ -108,9 +116,17 @@ class ThreadTable:
         await self._change(thread_id, branch=branch)
 
     async def ask_result(
-        self, thread_id: UUID, state: ResultState, *, taken: bool = True
+        self,
+        thread_id: UUID,
+        state: ResultState,
+        *,
+        taken: bool = True,
+        by: UUID | None = None,
     ) -> None:
-        """Begin anew with the result of a thread. ``taken`` says if it is confirmed."""
+        """Begin anew with the result of a thread. ``taken`` says if it is confirmed.
+
+        ``by`` is the user who asked to bring it in.
+        """
         await self._change(
             thread_id,
             result_state=state,
@@ -120,6 +136,7 @@ class ThreadTable:
             result_reason=None,
             result_said=None,
             result_asked_at=func.clock_timestamp(),
+            result_asked_by_id=by,
         )
 
     async def forget_result(self, thread_id: UUID) -> None:
@@ -159,8 +176,10 @@ def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
         **{
             name: row._mapping[name]
             for name in threads.c.keys()
-            if not name.startswith(("result_", "from_chat_"))
+            if not name.startswith(("result_", "from_chat_", "closed_by_"))
         },
+        "opened_by_user": user_in(row.opened_by_user),
+        "closed_by_user": user_in(row.closed_by_user),
         "from_chat": None
         if row.from_chat_at is None
         else FromChat(after_run=row.from_chat_run, moved_at=row.from_chat_at),

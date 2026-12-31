@@ -10,6 +10,7 @@ from benethos_officina_common.points import ClearArchive, Clearing, MemoryArchiv
 from benethos_officina_server.domain.memory import clearing
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.entries import refuse_with_reason
 from benethos_officina_server.web.origin import refuse_other_sites
 
@@ -48,7 +49,7 @@ def add_clearing_routes(
         },
     )
     async def clear_memory_archive(
-        project_id: UUID, wanted: ClearArchive
+        project_id: UUID, wanted: ClearArchive, by: By
     ) -> MemoryArchive:
         """Remove points from the archives of a project. It cannot be undone.
 
@@ -56,7 +57,7 @@ def add_clearing_routes(
         any more, nothing is removed.
         """
         with refuse_with_reason():
-            await memory.clear(project_id, wanted.what, wanted.seen)
+            await memory.clear(project_id, wanted.what, wanted.seen, by=by)
         return await archive_of(project_id)
 
 

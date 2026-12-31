@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.files import (
     UnknownFileError,
 )
 from benethos_officina_server.domain.repeating import repeat
+from benethos_officina_server.domain.rights import may_use_waiting
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.shared.files import GivenFile
 
@@ -27,7 +28,7 @@ _WAITS_FOR: Final = timedelta(days=1)
 class WaitingFiles:
     """The files that wait for a text, and what a page reads of one at a text.
 
-    ``by`` is the person who acts. Nothing is kept of it yet.
+    ``by`` is the user who acts. Only the one who sent a file may use it.
     """
 
     def __init__(self, database: Database) -> None:
@@ -38,7 +39,11 @@ class WaitingFiles:
     ) -> GivenFile:
         """Keep a file until a text names it. Raise ``FileRefusedError``."""
         file = GivenFile(
-            id=uuid4(), name=name, size=len(content), saved_at=datetime.now(UTC)
+            id=uuid4(),
+            name=name,
+            size=len(content),
+            saved_at=datetime.now(UTC),
+            by_id=by,
         )
         async with self._database.transaction() as data:
             await data.given_files.remove_older(_WAITS_FOR)
@@ -54,6 +59,9 @@ class WaitingFiles:
     async def drop(self, file_id: UUID, *, by: UUID | None = None) -> None:
         """Remove a file that waits, or raise ``UnknownFileError``."""
         async with self._database.transaction() as data:
+            file = await data.given_files.lock_waiting(file_id)
+            if file is None or not may_use_waiting(by, file.by_id):
+                raise UnknownFileError(str(file_id))
             if not await data.given_files.remove_waiting(file_id):
                 raise UnknownFileError(str(file_id))
 

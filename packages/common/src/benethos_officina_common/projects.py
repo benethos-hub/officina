@@ -13,7 +13,7 @@ from benethos_officina_common.messaging.console import Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
 from benethos_officina_common.messaging.turns import Instructions
-from benethos_officina_common.states import FilePlace
+from benethos_officina_common.states import FilePlace, ProjectAct
 from benethos_officina_common.texts import (
     BoundedText,
     BranchName,
@@ -27,6 +27,7 @@ from benethos_officina_common.texts import (
     RemoteAddress,
     RepositoryName,
 )
+from benethos_officina_common.users import NamedUser
 
 # Each one needs a worker.
 ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
@@ -97,6 +98,23 @@ class Project(BaseModel):
     created_at: datetime
     # An archived project can be read and takes no task. Its name is free for another.
     archived_at: datetime | None
+    # Who set the credential for its remote.
+    credential_by_user: NamedUser | None
+
+
+class ProjectStep(BaseModel):
+    """One thing that a person did with a project itself."""
+
+    # It grows with every step.
+    number: int
+    time: datetime
+    what: ProjectAct
+    # The names of what it was done with, such as the fields that have another value
+    # now, a link or a file. A value never stands here.
+    about: list[str]
+    # The name is missing once the user is removed. The whole is missing when nobody was
+    # signed in.
+    by_user: NamedUser | None
 
 
 class NewProject(BaseModel):
@@ -220,6 +238,8 @@ class ProjectFile(BaseModel):
     # The path in the repository when an agent saved a file of its working copy. Neither
     # follows the other.
     copy_of: str | None
+    # The user who saved it, when a person did.
+    by_user: NamedUser | None
 
 
 class NewCredential(BaseModel):

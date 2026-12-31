@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Final
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
+    Row,
     Subquery,
     and_,
     func,
@@ -25,12 +26,16 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import runs, threads
 from benethos_officina_server.shared.chats import Chat, ListedChat, WantedChats
 
-_CHATS = select(threads.c.id, threads.c.title, threads.c.opened_at).where(
-    threads.c.kind == ThreadKind.CHAT
-)
+_CHATS = select(
+    threads.c.id,
+    threads.c.title,
+    threads.c.opened_at,
+    named(threads.c.opened_by_id, "opened_by_user"),
+).where(threads.c.kind == ThreadKind.CHAT)
 
 # Today is the last one of them.
 _WEEK: Final = timedelta(days=6)
@@ -42,7 +47,7 @@ class ChatTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, chat_id: UUID, title: str) -> None:
+    async def add(self, chat_id: UUID, title: str, by: UUID | None) -> None:
         await self._connection.execute(
             insert(threads).values(
                 id=chat_id,
@@ -51,6 +56,7 @@ class ChatTable:
                 short="chat",
                 kind=ThreadKind.CHAT,
                 opened_by=Author.PERSON,
+                opened_by_id=by,
                 state=ThreadState.OPEN,
                 notice_runs=0,
             )
@@ -58,8 +64,7 @@ class ChatTable:
 
     async def one(self, chat_id: UUID) -> Chat | None:
         rows = await self._connection.execute(_CHATS.where(threads.c.id == chat_id))
-        row = rows.one_or_none()
-        return None if row is None else Chat(**row._mapping)
+        return _chat(rows.one_or_none())
 
     async def of_run(self, run_id: UUID) -> Chat | None:
         """Return the chat that a run belongs to, if it is one."""
@@ -71,10 +76,9 @@ class ChatTable:
     async def lock(self, chat_id: UUID) -> Chat | None:
         """Return a chat and hold back other writers of its line until the end."""
         rows = await self._connection.execute(
-            _CHATS.where(threads.c.id == chat_id).with_for_update()
+            _CHATS.where(threads.c.id == chat_id).with_for_update(of=threads)
         )
-        row = rows.one_or_none()
-        return None if row is None else Chat(**row._mapping)
+        return _chat(rows.one_or_none())
 
     async def rename(self, chat_id: UUID, title: str) -> None:
         await self._connection.execute(
@@ -134,6 +138,12 @@ class ChatTable:
             )
         ).one()
         return {one or "every": count for one, count in zip(ages, row, strict=True)}
+
+
+def _chat(row: Row[*tuple[Any, ...]] | None) -> Chat | None:
+    if row is None:
+        return None
+    return Chat(**{**row._mapping, "opened_by_user": user_in(row.opened_by_user)})
 
 
 def _newest_text(chat_id: UUID | ColumnElement[UUID]) -> ColumnElement[object]:

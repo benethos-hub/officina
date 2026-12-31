@@ -1486,6 +1486,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Project Changes
+         * @description List what persons did with a project itself, the newest first.
+         *
+         *     What they did in its threads and in its memory stands there. `after` is the
+         *     number of the last one that the reader has. Those that are older follow.
+         */
+        get: operations["page_project_changes_api_projects__project_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/notes": {
         parameters: {
             query?: never;
@@ -1877,6 +1900,8 @@ export interface paths {
         /**
          * Set Settings
          * @description Set all of them at once. What is left out goes back to its first value.
+         *
+         *     Only an administrator does it.
          *
          *     An agent gets the texts with its next turn. No project changes. The form of a
          *     new one begins with the values of `new_project`, and the server gives them to
@@ -2759,6 +2784,7 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            opened_by_user: components["schemas"]["NamedUser"] | null;
             /** Runs */
             runs: components["schemas"]["RunOfThread"][];
         };
@@ -2903,6 +2929,7 @@ export interface components {
         CommandChecked: {
             /** Position */
             position: number;
+            by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Contract
              * @default 6
@@ -3078,6 +3105,7 @@ export interface components {
             time: string;
             /** Begun */
             begun: boolean;
+            by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * Configuration
@@ -3446,6 +3474,40 @@ export interface components {
             tests: "passed" | "failed" | "not_run" | "none";
         };
         /**
+         * KeptSettings
+         * @description The settings for all projects, with who changed them last.
+         */
+        KeptSettings: {
+            /**
+             * Writing Rules
+             * @default
+             */
+            writing_rules: string;
+            /**
+             * Answer Language
+             * @default
+             */
+            answer_language: string;
+            /**
+             * @default {
+             *       "results": "auto",
+             *       "questions": "auto",
+             *       "memory": "auto",
+             *       "pinned_size": 4000,
+             *       "thread_points_size": 2000,
+             *       "archive_size": 10000000,
+             *       "skills": "all",
+             *       "notices": true,
+             *       "threads_at_work": 3,
+             *       "lasting_branches": false
+             *     }
+             */
+            new_project: components["schemas"]["ProjectDefaults"];
+            by_user: components["schemas"]["NamedUser"] | null;
+            /** Changed At */
+            changed_at: string | null;
+        };
+        /**
          * LastRun
          * @description The run at the end of the line of a thread.
          */
@@ -3509,6 +3571,7 @@ export interface components {
         MessageNotTaken: {
             /** Position */
             position: number;
+            by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Contract
              * @default 6
@@ -3550,6 +3613,7 @@ export interface components {
         MessageTaken: {
             /** Position */
             position: number;
+            by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Contract
              * @default 6
@@ -4440,6 +4504,7 @@ export interface components {
             decision: string;
             what: components["schemas"]["PointChange"];
             by: components["schemas"]["PointAuthor"];
+            by_user: components["schemas"]["NamedUser"] | null;
             agent: components["schemas"]["AgentOfPoint"] | null;
             /** Run Id */
             run_id: string | null;
@@ -4609,7 +4674,14 @@ export interface components {
             created_at: string;
             /** Archived At */
             archived_at: string | null;
+            credential_by_user: components["schemas"]["NamedUser"] | null;
         };
+        /**
+         * ProjectAct
+         * @description What a person did with a project itself.
+         * @enum {string}
+         */
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -4771,6 +4843,7 @@ export interface components {
             by_coordinator: boolean;
             /** Copy Of */
             copy_of: string | null;
+            by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * ProjectFilter
@@ -4886,6 +4959,7 @@ export interface components {
             created_at: string;
             /** Archived At */
             archived_at: string | null;
+            credential_by_user: components["schemas"]["NamedUser"] | null;
             standing: components["schemas"]["ProjectFilter"];
             /** Questions Waiting */
             questions_waiting: number;
@@ -4939,6 +5013,35 @@ export interface components {
         ProjectReturn: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * ProjectStep
+         * @description One thing that a person did with a project itself.
+         */
+        ProjectStep: {
+            /** Number */
+            number: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            what: components["schemas"]["ProjectAct"];
+            /** About */
+            about: string[];
+            by_user: components["schemas"]["NamedUser"] | null;
+        };
+        /**
+         * ProjectStepPage
+         * @description Some of what persons did with a project itself, the newest first.
+         */
+        ProjectStepPage: {
+            /** Steps */
+            steps: components["schemas"]["ProjectStep"][];
+            /** Older */
+            older: boolean;
+            /** Total */
+            total: number;
         };
         /**
          * ProjectsByState
@@ -5028,6 +5131,8 @@ export interface components {
              * Format: date-time
              */
             removed_at: string;
+            removed_by: components["schemas"]["Author"] | null;
+            removed_by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Gone At
              * Format: date-time
@@ -5115,6 +5220,8 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            entered_by_user: components["schemas"]["NamedUser"] | null;
+            stopped_by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * RunOfThread
@@ -5158,6 +5265,8 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            entered_by_user: components["schemas"]["NamedUser"] | null;
+            stopped_by_user: components["schemas"]["NamedUser"] | null;
             /** Answer */
             answer: string | null;
             failure: components["schemas"]["Failure"] | null;
@@ -5527,6 +5636,8 @@ export interface components {
              */
             opened_at: string;
             from_chat?: components["schemas"]["FromChat"] | null;
+            opened_by_user: components["schemas"]["NamedUser"] | null;
+            closed_by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * ThreadBranchData
@@ -5622,6 +5733,8 @@ export interface components {
              */
             opened_at: string;
             from_chat?: components["schemas"]["FromChat"] | null;
+            opened_by_user: components["schemas"]["NamedUser"] | null;
+            closed_by_user: components["schemas"]["NamedUser"] | null;
             standing: components["schemas"]["ThreadStanding"];
             /** Runs */
             runs: number;
@@ -5776,6 +5889,7 @@ export interface components {
         ToolReturned: {
             /** Position */
             position: number;
+            by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Contract
              * @default 6
@@ -5963,6 +6077,7 @@ export interface components {
              * Format: date-time
              */
             time: string;
+            by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * Way
@@ -9795,6 +9910,47 @@ export interface operations {
             };
         };
     };
+    page_project_changes_api_projects__project_id__changes_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStepPage"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_notes_api_projects__project_id__notes_get: {
         parameters: {
             query?: never;
@@ -10584,7 +10740,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsForAll"];
+                    "application/json": components["schemas"]["KeptSettings"];
                 };
             };
         };
@@ -10608,8 +10764,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsForAll"];
+                    "application/json": components["schemas"]["KeptSettings"];
                 };
+            };
+            /** @description Only an administrator does this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -12,9 +12,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.proofs import Given
-from benethos_officina_server.domain.users.rights import NotAllowedError
 from benethos_officina_server.shared.users import User
 from benethos_officina_server.web.who_asks import SignIn
 

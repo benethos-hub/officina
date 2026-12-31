@@ -23,6 +23,7 @@ from benethos_officina_common.states import (
     PointLevel,
     PointState,
 )
+from benethos_officina_common.users import NamedUser
 
 # What the level above did with a point that was handed up to it. An agent takes it in,
 # leaves it or did not decide. A run hands the points of its first agent on to its
@@ -54,6 +55,8 @@ class PointStep(BaseModel):
     decision: UUID
     what: PointChange
     by: PointAuthor
+    # The user, when a person did it.
+    by_user: NamedUser | None
     agent: AgentOfPoint | None
     run_id: UUID | None
     reason: str

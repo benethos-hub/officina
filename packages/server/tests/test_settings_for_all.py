@@ -34,6 +34,13 @@ FIRST: dict[str, Any] = {
         "lasting_branches": False,
     },
 }
+# Nobody changed the settings, or nobody signed in.
+NOBODY = {"by_user": None, "changed_at": None}
+
+
+def _without_time(kept: dict[str, Any]) -> dict[str, Any]:
+    assert kept["changed_at"] is not None
+    return kept | {"changed_at": None}
 
 
 @pytest.fixture
@@ -46,7 +53,7 @@ def catalog(catalog: Catalog) -> Catalog:
 
 
 async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
-    assert (await api.get(URL)).json() == FIRST
+    assert (await api.get(URL)).json() == FIRST | NOBODY
     values = {"results": "manual", "skills": ["letter"], "coordinator_model": "strong"}
     settings = {
         "writing_rules": "  Be brief.\n",
@@ -55,7 +62,7 @@ async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
     }
     kept = await api.put(URL, json=settings)
     assert kept.status_code == 200, kept.text
-    assert kept.json() == settings | {
+    assert _without_time(kept.json()) == settings | NOBODY | {
         "writing_rules": "Be brief.",
         "answer_language": "German",
     }
@@ -63,7 +70,7 @@ async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
     # What is left out goes back.
     left = {"new_project": {"threads_at_work": 5}}
     kept = await api.put(URL, json=left)
-    assert kept.json() == FIRST | {
+    assert _without_time(kept.json()) == FIRST | NOBODY | {
         "new_project": FIRST["new_project"] | left["new_project"]
     }
 
@@ -87,7 +94,7 @@ async def test_a_project_gets_no_value_by_itself(api: AsyncClient) -> None:
 )
 async def test_what_the_settings_do_not_take(api: AsyncClient, wrong: Any) -> None:
     assert (await api.put(URL, json=wrong)).status_code == 422
-    assert (await api.get(URL)).json() == FIRST
+    assert (await api.get(URL)).json() == FIRST | NOBODY
 
 
 async def test_another_site_sets_nothing(api: AsyncClient) -> None:

@@ -17,9 +17,12 @@ class Act(Enum):
 
     MANAGE_USERS = auto()
     READ_EVERY_SIGN_IN = auto()
+    CHANGE_SETTINGS_FOR_ALL = auto()
 
 
-_FOR_ADMINISTRATORS = frozenset({Act.MANAGE_USERS, Act.READ_EVERY_SIGN_IN})
+_FOR_ADMINISTRATORS = frozenset(
+    {Act.MANAGE_USERS, Act.READ_EVERY_SIGN_IN, Act.CHANGE_SETTINGS_FOR_ALL}
+)
 
 
 class NotAllowedError(Exception):
@@ -32,3 +35,11 @@ def may(user: User, act: Act, project_id: UUID | None = None) -> bool:
     No project makes a difference yet.
     """
     return user.administrator or act not in _FOR_ADMINISTRATORS
+
+
+def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:
+    """Say whether a user may put a file that waits at a text, or drop it.
+
+    Only the one who sent it may. One that nobody is known to have sent is open to all.
+    """
+    return sent_by is None or by == sent_by

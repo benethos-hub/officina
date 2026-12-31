@@ -148,7 +148,8 @@ async def database(tables: str) -> AsyncIterator[Database]:
             "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
             " file_parts, threads, runs, agents, steps, tasks, calls, person_messages,"
             " notices, answered_requests, events, points, point_changes, users,"
-            " sessions, tokens, sign_ins, apps, recovery_codes, devices"
+            " sessions, tokens, sign_ins, apps, recovery_codes, devices,"
+            " project_changes"
         )
     database = Database(tables)
     yield database

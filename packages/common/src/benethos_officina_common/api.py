@@ -40,6 +40,7 @@ from benethos_officina_common.texts import (
     Name,
     PlainName,
 )
+from benethos_officina_common.users import NamedUser
 
 
 def _not_blank(text: str) -> str:
@@ -84,6 +85,11 @@ class Thread(BaseModel):
     opened_at: datetime
     # Missing for a thread that was opened in its project.
     from_chat: FromChat | None = None
+    # The users who opened it and who closed it. Missing when no person did, when
+    # nobody was signed in, and for what was done before users were kept. The same holds
+    # for every other field of a user.
+    opened_by_user: NamedUser | None
+    closed_by_user: NamedUser | None
 
 
 class ThreadEnd(BaseModel):
@@ -163,6 +169,9 @@ class Run(BaseModel):
     branch: str | None
     commit: str | None
     opened_at: datetime
+    # The users who entered it and who stopped it or took it out of its line.
+    entered_by_user: NamedUser | None
+    stopped_by_user: NamedUser | None
 
 
 class Notice(BaseModel):
@@ -301,6 +310,7 @@ class Chat(BaseModel):
     id: UUID
     title: str
     opened_at: datetime
+    opened_by_user: NamedUser | None
     # Each text of a person is the task of a run. The oldest comes first.
     runs: list[RunOfThread]
 
@@ -374,6 +384,7 @@ class WaitingMessage(BaseModel):
     id: UUID
     text: str
     time: datetime
+    by_user: NamedUser | None
 
 
 class CompactionWish(BaseModel):
@@ -384,6 +395,7 @@ class CompactionWish(BaseModel):
     time: datetime
     # The agent is at it. Nobody takes the wish back then.
     begun: bool
+    by_user: NamedUser | None
 
 
 class Agent(BaseModel):

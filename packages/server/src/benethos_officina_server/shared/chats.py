@@ -8,6 +8,7 @@ from datetime import datetime
 from uuid import UUID
 
 from benethos_officina_common.states import ChatAge
+from benethos_officina_server.shared.users import Named
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class Chat:
     id: UUID
     title: str
     opened_at: datetime
+    opened_by_user: Named | None = None
 
 
 @dataclass(frozen=True)

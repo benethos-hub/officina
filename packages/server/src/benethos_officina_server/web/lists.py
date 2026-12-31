@@ -12,6 +12,8 @@ from benethos_officina_common.lists import (
     HitsInGroup,
     Opener,
     ProjectList,
+    ProjectStepPage,
+    StepsInPage,
     ThreadPage,
     ThreadsInPage,
 )
@@ -27,9 +29,10 @@ from benethos_officina_server.domain.projects.threads import UnknownThreadError
 from benethos_officina_server.web.answers import (
     found_sent,
     project_list_sent,
+    step_page_sent,
     thread_page_sent,
 )
-from benethos_officina_server.web.projects import unknown_project
+from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
 
 def add_list_routes(app: FastAPI, lists: Lists) -> None:
@@ -82,3 +85,18 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
                 404, "The project has no thread with this id."
             ) from None
         return thread_page_sent(page)
+
+    @app.get("/api/projects/{project_id}/changes", responses=UNKNOWN_PROJECT)
+    async def page_project_changes(
+        project_id: UUID, after: int | None = None, most: StepsInPage = 20
+    ) -> ProjectStepPage:
+        """List what persons did with a project itself, the newest first.
+
+        What they did in its threads and in its memory stands there. `after` is the
+        number of the last one that the reader has. Those that are older follow.
+        """
+        try:
+            page = await lists.steps(project_id, after=after, most=most)
+        except UnknownProjectError:
+            raise unknown_project() from None
+        return step_page_sent(page)

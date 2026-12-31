@@ -27,6 +27,7 @@ from benethos_officina_server.domain.projects.projects import (
 )
 from benethos_officina_server.web.actions import refuse_unknown_type
 from benethos_officina_server.web.answers import project_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 
 UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
@@ -48,10 +49,10 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         dependencies=[Depends(refuse_other_sites)],
         responses={409: {"description": "The name is taken"}},
     )
-    async def enter_project(new: NewProject) -> Project:
+    async def enter_project(new: NewProject, by: By) -> Project:
         try:
             with refuse_unknown_type(), _refuse_remote():
-                return project_sent(await projects.enter(**new.model_dump()))
+                return project_sent(await projects.enter(**new.model_dump(), by=by))
         except NameTakenError:
             raise HTTPException(409, "Another project has this name.") from None
 
@@ -68,13 +69,15 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         responses=UNKNOWN_PROJECT
         | {409: {"description": "It has files already, or more entries are pinned"}},
     )
-    async def change_project(project_id: UUID, change: ProjectChange) -> Project:
+    async def change_project(
+        project_id: UUID, change: ProjectChange, by: By
+    ) -> Project:
         """Change a project. A field that is left out stays as it is."""
         # A field goes in whole, also with what a part of it leaves out.
         fields = cast(ProjectFields, change.model_dump(include=change.model_fields_set))
         try:
             with refuse_unknown_type(), _refuse_remote():
-                return project_sent(await projects.change(project_id, **fields))
+                return project_sent(await projects.change(project_id, **fields, by=by))
         except UnknownProjectError:
             raise unknown_project() from None
         except PinnedAlreadyError as error:
@@ -96,13 +99,13 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT | {409: {"description": "Something is still open"}},
     )
-    async def archive_project(project_id: UUID) -> Project:
+    async def archive_project(project_id: UUID, by: By) -> Project:
         """Archive a project. All of it can still be read, and it takes no task.
 
         Its name is free for another project.
         """
         try:
-            return project_sent(await projects.archive(project_id))
+            return project_sent(await projects.archive(project_id, by=by))
         except UnknownProjectError:
             raise unknown_project() from None
         except ProjectAtWorkError as error:
@@ -114,7 +117,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         responses=UNKNOWN_PROJECT | {409: {"description": "The name is taken"}},
     )
     async def take_project_back(
-        project_id: UUID, back: ProjectReturn | None = None
+        project_id: UUID, by: By, back: ProjectReturn | None = None
     ) -> Project:
         """Take a project out of the archive.
 
@@ -122,7 +125,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         """
         name = None if back is None else back.name
         try:
-            return project_sent(await projects.take_back(project_id, name))
+            return project_sent(await projects.take_back(project_id, name, by=by))
         except UnknownProjectError:
             raise unknown_project() from None
         except NameTakenError:

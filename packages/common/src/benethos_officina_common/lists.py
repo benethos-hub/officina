@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from benethos_officina_common.api import Thread
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.projects import Project, ProjectFile
+from benethos_officina_common.projects import Project, ProjectFile, ProjectStep
 from benethos_officina_common.states import (
     Author,
     HeldFor,
@@ -20,6 +20,7 @@ from benethos_officina_common.states import (
     ThreadStanding,
     ThreadState,
 )
+from benethos_officina_common.users import NamedUser
 
 
 class HeldLine(BaseModel):
@@ -184,6 +185,10 @@ class RemovedFile(BaseModel):
     size: int
     versions: int
     removed_at: datetime
+    # Whether a person or the coordinator removed it, and the user. Both are missing for
+    # one that was removed before this was kept.
+    removed_by: Author | None
+    removed_by_user: NamedUser | None
     # From then on nobody can bring it back.
     gone_at: datetime
     # Whether a file of the project has its name by now. It needs a new one then.
@@ -201,6 +206,18 @@ class RemovedFilePage(BaseModel):
 
 
 FilesInPage = Annotated[int, Field(ge=1, le=100)]
+
+
+class ProjectStepPage(BaseModel):
+    """Some of what persons did with a project itself, the newest first."""
+
+    steps: list[ProjectStep]
+    # Whether older ones follow. The number of the last one here asks for them.
+    older: bool
+    total: int
+
+
+StepsInPage = Annotated[int, Field(ge=1, le=100)]
 
 
 class ProjectHit(BaseModel):

@@ -18,6 +18,7 @@ from benethos_officina_server.domain.projects.files import (
     UnknownFileError,
 )
 from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import BYTES, body_of, handed_out
 from benethos_officina_server.web.origin import refuse_other_sites
 
@@ -38,11 +39,11 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
         },
         openapi_extra={"requestBody": {"required": True, "content": BYTES}},
     )
-    async def send_file(name: FileName, request: Request) -> FileTaken:
+    async def send_file(name: FileName, request: Request, by: By) -> FileTaken:
         """Keep the body as a file until a text names its id, for a day at most."""
         content = await body_of(request)
         with _said_to_a_person():
-            file = await waiting.take(name, content)
+            file = await waiting.take(name, content, by=by)
         return FileTaken(id=file.id, name=name, kind=kind_of(name), size=file.size)
 
     @app.delete(
@@ -51,10 +52,10 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
         dependencies=_CHANGES,
         responses=_UNKNOWN,
     )
-    async def drop_file(file_id: UUID) -> None:
+    async def drop_file(file_id: UUID, by: By) -> None:
         """Remove a file that waits for its text. One that went along stays."""
         with _said_to_a_person():
-            await waiting.drop(file_id)
+            await waiting.drop(file_id, by=by)
 
     @app.get(
         "/api/files/{file_id}/content",

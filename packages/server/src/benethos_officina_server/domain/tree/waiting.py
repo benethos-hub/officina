@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.events import (
     AgentFailed,
@@ -95,12 +95,14 @@ async def give_result(
     outcome: CallOutcome,
     text: str = "",
     most: int = MAX_TEXT,
+    by: UUID | None = None,
 ) -> bool:
     """Store the result of a call. Return whether its agent goes on now.
 
-    A text that is longer than ``most`` is cut.
+    A text that is longer than ``most`` is cut. ``by`` is the user, when a person gave
+    the result.
     """
-    await data.calls.set_result(call, outcome, shortened(text, most))
+    await data.calls.set_result(call, outcome, shortened(text, most), by)
     waiting = await data.agents.lock(call.agent_id)
     return waiting is not None and await _go_on_when_complete(data, waiting)
 

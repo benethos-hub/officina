@@ -1,6 +1,6 @@
 // What holds for all projects.
 
-import type { SettingsForAll } from "../api/types";
+import type { KeptSettings, SettingsForAll } from "../api/types";
 import { post } from "../api/post";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
@@ -16,15 +16,19 @@ export const MAX_LANGUAGE = 60;
  * The settings for all projects. The server tells no change of them. So a page that
  * changed them gives a new `stand`.
  */
-export function useSettings(stand: number): Loaded<SettingsForAll> {
-  return useLoaded<SettingsForAll>(PATH, nothing, { stand });
+export function useSettings(stand: number): Loaded<KeptSettings> {
+  return useLoaded<KeptSettings>(PATH, nothing, { stand });
 }
 
 function nothing(): boolean {
   return false;
 }
 
-/** Keep the settings. The server takes all of them at once. */
+/**
+ * Keep the settings. The server takes all of them at once. It knows itself who changes
+ * them and takes no name of a user, so nothing else goes along.
+ */
 export async function keepSettings(settings: SettingsForAll) {
-  await post(PATH, settings, "PUT");
+  const { writing_rules, answer_language, new_project } = settings;
+  await post(PATH, { writing_rules, answer_language, new_project }, "PUT");
 }

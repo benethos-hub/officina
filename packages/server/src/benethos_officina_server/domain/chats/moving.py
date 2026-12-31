@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.projects.opening import (
     free_short_form,
@@ -33,21 +34,28 @@ class ProjectForChat:
     makes_repository: bool = False
 
 
-async def hold_project(data: Transaction, to: UUID | ProjectForChat) -> UUID:
+async def hold_project(
+    data: Transaction, to: UUID | ProjectForChat, by: UUID | None
+) -> UUID:
     """Return the project that a chat goes into, held until the end.
 
-    That is done before the chat is held, as everywhere. Raise ``UnknownProjectError``,
-    ``ProjectArchivedError``, or ``NameTakenError`` for a new one.
+    That is done before the chat is held, as everywhere. ``by`` is the user. Raise
+    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` for a new
+    one.
     """
     if isinstance(to, ProjectForChat):
-        return await add_project(data, to.name, makes_repository=to.makes_repository)
+        return await add_project(
+            data, to.name, by=by, makes_repository=to.makes_repository
+        )
     if await data.projects.lock(to) is None:
         raise UnknownProjectError(str(to))
     await refuse_archived(data, to)
     return to
 
 
-async def move_chat(data: Transaction, chat: Chat, project_id: UUID) -> Thread:
+async def move_chat(
+    data: Transaction, chat: Chat, project_id: UUID, by: UUID | None
+) -> Thread:
     """Make a thread of a chat. Both the chat and the project are held.
 
     Raise ``ChatAtWorkError`` while a run of the chat works or waits, and
@@ -62,4 +70,5 @@ async def move_chat(data: Transaction, chat: Chat, project_id: UUID) -> Thread:
         raise UnknownProjectError(str(project_id))
     await move_to_project(data, chat.id, project)
     await data.chats.move(chat.id, project_id, short, after_run=len(line))
+    await data.project_steps.add(project_id, ProjectAct.CHAT_TAKEN_IN, by, chat.title)
     return known(await data.threads.one(chat.id), chat.id)

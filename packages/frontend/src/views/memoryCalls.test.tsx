@@ -66,6 +66,7 @@ function say(tool: string, given: unknown, result = "", changes: Changes = {}) {
     id: "event-2",
     seq: 2,
     kind: "tool_returned",
+    by_user: null,
     data: { tool, call_id: "c", succeeded, result: { text: result, cut: false } },
   };
   const said = sayMemoryCall(call, returned, knownOf(points, AGENTS, ofRun));

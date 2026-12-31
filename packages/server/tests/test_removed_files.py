@@ -109,6 +109,9 @@ async def test_a_removed_file_comes_back_with_its_versions(pages: Pages) -> None
         "size": 4,
         "versions": 2,
         "name_taken": False,
+        "removed_by": "person",
+        # Nobody signed in.
+        "removed_by_user": None,
     }
 
     back = await pages.bring_back(gone["id"])

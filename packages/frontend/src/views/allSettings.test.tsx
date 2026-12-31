@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { ProjectDefaults, SettingsForAll } from "../api/types";
+import type { KeptSettings, ProjectDefaults, SettingsForAll } from "../api/types";
 import { App } from "../App";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { ALL_SETTINGS, pageOf } from "./address";
@@ -36,10 +36,13 @@ const VALUES: ProjectDefaults = {
 };
 
 function give(changes: Partial<SettingsForAll> = {}) {
-  const all: SettingsForAll = {
+  const all: KeptSettings = {
     writing_rules: RULES,
     answer_language: "German",
     new_project: VALUES,
+    // The page never sends these two back. The server would refuse them.
+    by_user: { id: "u1", name: "Ada" },
+    changed_at: "2026-01-02T03:04:05Z",
     ...changes,
   };
   server.gives.set(PATH, all);

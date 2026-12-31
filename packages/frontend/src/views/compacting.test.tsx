@@ -129,6 +129,7 @@ function returned(position: number, id: string, tool: string, result: string): E
   return {
     ...at(position),
     kind: "tool_returned",
+    by_user: null,
     data: { call_id: id, tool, succeeded: true, result: text(result) },
   };
 }
@@ -196,6 +197,7 @@ test("a mark says who asked for it and what stays word for word", async () => {
     {
       ...at(2),
       kind: "message_taken",
+      by_user: null,
       data: { id: "11111111-1111-4111-8111-111111111111", text: text("Holidays count too.") },
     },
     called(3, "q1", "ask_above", { question: "Which year?" }),
@@ -374,7 +376,7 @@ test("a person asks an agent to compact its history and says what to keep", asyn
   expect(card().queryByRole("form")).toBeNull();
 
   // The agent says that the wish waits. It can be taken back until the agent begins.
-  const wish = { keep: "Keep the prices.", time: "2026-01-02T03:04:05Z", begun: false };
+  const wish = { keep: "Keep the prices.", time: "2026-01-02T03:04:05Z", begun: false, by_user: null };
   follow(anAgent("a", null, { ...SIZES, compaction_wish: wish }));
   const waits = within(card().getByRole("status"));
   expect(waits.getByText(/You asked for a compaction/).textContent).toContain(

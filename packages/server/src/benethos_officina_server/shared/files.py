@@ -7,6 +7,8 @@ from datetime import datetime
 from uuid import UUID
 
 from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.states import Author
+from benethos_officina_server.shared.users import Named
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,8 @@ class NewFile:
     copy_of: str | None = None
     # The same for every version of a name.
     belongs_to: FileSide = FileSide.RESULTS
+    # The user, when a person saves it.
+    by_id: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -37,6 +41,7 @@ class StoredFile(NewFile):
     place: int | None
     # Whether that is the console of the project.
     by_coordinator: bool
+    by_user: Named | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -56,6 +61,8 @@ class GivenFile:
     run_place: int | None = None
     # The name that the text knows it by, when it has another one now.
     named_before: str | None = None
+    # The user who sent it.
+    by_id: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,5 +77,9 @@ class RemovedFile:
     size: int
     versions: int
     removed_at: datetime
+    # Whether a person or the coordinator removed it, and the user. Of one that was
+    # removed before this was kept nobody can say it.
+    removed_by: Author | None
+    removed_by_user: Named | None
     # Whether a file of the project has its name by now.
     name_taken: bool

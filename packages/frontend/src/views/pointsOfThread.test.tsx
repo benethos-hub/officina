@@ -37,6 +37,7 @@ function left(id: number, run: number, changes: Partial<Point> = {}): Point {
     decision: `run ${String(run)}`,
     what: "handed_on",
     by: "server",
+    by_user: null,
     agent: null,
     run_id: `run-${String(run)}`,
     reason: "",

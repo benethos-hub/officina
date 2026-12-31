@@ -37,6 +37,7 @@ from benethos_officina_server.domain.projects.projects import (
     UnknownProjectError,
 )
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.web.answers import user_sent
 from benethos_officina_server.web.projects import unknown_project
 from benethos_officina_server.web.threads import refuse_with_reason
 
@@ -179,6 +180,7 @@ def _step(agents: Mapping[UUID, Origin], change: Change) -> PointStep:
         decision=change.decision,
         what=change.what,
         by=change.by,
+        by_user=user_sent(change.by_user),
         agent=_agent(agents, change.agent_id),
         run_id=change.run_id,
         reason=change.reason,

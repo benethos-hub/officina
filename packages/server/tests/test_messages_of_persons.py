@@ -212,7 +212,7 @@ async def test_an_agent_carries_the_messages_that_wait_for_it(
         # Whoever follows the run is told.
         changed = await anext(news)
     assert isinstance(changed, Agent)
-    assert _texts(changed.messages) == ["first"]
+    assert [one.message.text for one in changed.messages] == ["first"]
     await messages.write(family.root, "second")
     await messages.write(child, "to the child")
     assert await waiting() == {root: ["first", "second"], str(child): ["to the child"]}

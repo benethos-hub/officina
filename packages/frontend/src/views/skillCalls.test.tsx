@@ -74,6 +74,7 @@ function called(
     {
       ...frame(first + 2),
       kind: "tool_returned",
+      by_user: null,
       data: { ...both, succeeded, result: { text, cut: false } },
     },
   ];

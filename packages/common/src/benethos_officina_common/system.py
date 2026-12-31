@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.turns import Instructions
 from benethos_officina_common.projects import ArchiveSize, PartOfTask, ThreadsAtWork
 from benethos_officina_common.states import Ability
 from benethos_officina_common.texts import GivenId, LanguageName
+from benethos_officina_common.users import NamedUser
 
 
 class ProjectDefaults(BaseModel):
@@ -50,6 +51,14 @@ class SettingsForAll(BaseModel):
     # The agents that a person talks to answer in it.
     answer_language: LanguageName = ""
     new_project: ProjectDefaults = ProjectDefaults()
+
+
+class KeptSettings(SettingsForAll):
+    """The settings for all projects, with who changed them last."""
+
+    # Both are missing before somebody did.
+    by_user: NamedUser | None
+    changed_at: datetime | None
 
 
 class Configuration(BaseModel):
