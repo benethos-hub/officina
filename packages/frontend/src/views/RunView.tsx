@@ -35,6 +35,7 @@ import { NotMerged } from "./NotMerged";
 import { knownOf } from "./ofPoints";
 import { OnTheWay } from "./OnTheWay";
 import { PointsOf } from "./PointsOf";
+import { usePersons } from "./persons";
 import { Question } from "./Question";
 import { isAtWork } from "./result";
 import { RunChip } from "./RunChip";
@@ -44,8 +45,7 @@ import { Time } from "./Time";
 import { Timeline } from "./Timeline";
 import { Unknown } from "./Unknown";
 
-const WHO: Record<Run["entered_by"], string> = {
-  person: "a person",
+const WHO: Record<Exclude<Run["entered_by"], "person">, string> = {
   coordinator: "the coordinator",
   server: "the server",
 };
@@ -155,12 +155,16 @@ function asksAPerson(agent: Agent): boolean {
 
 /** Who entered the run and when, and what the remote had when it began. */
 function Began({ run }: { run: Run }) {
+  const { first, inside } = usePersons();
   // A server of an earlier version does not give the fields of the remote.
   const { remote_branch: branch, remote_commit: commit } = run;
   return (
     <>
       {run.state === "waiting" ? "It waits in line. " : ""}
-      Entered by {WHO[run.entered_by]}, <Time value={run.opened_at} />.
+      Entered by{" "}
+      {run.entered_by === "person" ? inside(run.entered_by_user) : WHO[run.entered_by]},{" "}
+      <Time value={run.opened_at} />.
+      {run.stopped_by_user != null && ` ${first(run.stopped_by_user)} stopped it.`}
       {branch && commit && (
         <>
           {" "}

@@ -13,6 +13,7 @@ import { FileCards } from "./FileCards";
 import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
+import { usePersons } from "./persons";
 import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
@@ -34,11 +35,14 @@ interface Props {
 
 /** One run of the console: what was said to the coordinator and what it did. */
 export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
+  const { first, isOther } = usePersons();
   const name = `Run ${String(run.place)}`;
   if (run.folds_to != null) {
     return <Folding run={run} name={name} to={run.folds_to} project={project} />;
   }
-  const mine = run.entered_by === "person";
+  const writer = run.entered_by_user;
+  const byOther = isOther(writer);
+  const mine = run.entered_by === "person" && !byOther;
   // What the coordinator saved itself, and what the threads saved that it was told of. A
   // server of an earlier version says less about files.
   // An attachment that the coordinator saved stands among its acts. It gets no card too.
@@ -52,7 +56,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
           side={mine ? "mine" : "theirs"}
           who={
             <>
-              {mine ? "You" : "The server"}, <Time value={run.opened_at} />
+              {mine ? "You" : byOther ? first(writer) : "The server"}, <Time value={run.opened_at} />
             </>
           }
         >
@@ -154,12 +158,13 @@ function Folding({ run, name, to, project }: FoldingProps) {
 
 /** Who asked for a fold, when it did not come by itself, and what it is to keep. */
 function AskedFor({ run }: { run: RunOfThread }) {
+  const { first } = usePersons();
   if (run.entered_by !== "person") return null;
   const keep = run.keep ?? null;
   return (
     <div>
       <p className="hint">
-        A person asked for it{keep !== null && " and said what to keep"},{" "}
+        {first(run.entered_by_user)} asked for it{keep !== null && " and said what to keep"},{" "}
         <Time value={run.opened_at} />.
       </p>
       {keep !== null && <p className="quoted">{showHidden(keep)}</p>}

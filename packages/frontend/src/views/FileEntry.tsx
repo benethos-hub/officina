@@ -11,6 +11,7 @@ import { sayWhatStays } from "./copies";
 import { previewOf, sayKind } from "./fileKind";
 import { showHidden } from "./hidden";
 import { NewVersion } from "./NewVersion";
+import { usePersons } from "./persons";
 import { Preview } from "./Preview";
 import { PreviewButton } from "./PreviewButton";
 import { Removing } from "./Removing";
@@ -184,11 +185,11 @@ function FileName({ projectId, file, onDisk }: Props) {
 }
 
 /**
- * Who saved a version. An attachment is from a person unless the coordinator saved it, so
- * only that is said of one.
+ * Who saved a version. An attachment is from a person unless the coordinator saved it. So
+ * nothing is said of one whose user is not known.
  */
 function Who({ file }: { file: ProjectFile }) {
-  if (sideOf(file) === "attachments" && file.by_coordinator !== true) return null;
+  if (sideOf(file) === "attachments" && file.by_coordinator !== true && file.by_user == null) return null;
   return (
     <>
       {" "}
@@ -199,6 +200,7 @@ function Who({ file }: { file: ProjectFile }) {
 
 /** Who saved it: a person, the coordinator, or an agent of a thread or of a run. */
 function SavedBy({ file }: { file: ProjectFile }) {
+  const { inside } = usePersons();
   if (file.by_coordinator === true && file.run_id !== null) {
     return (
       <>
@@ -220,7 +222,7 @@ function SavedBy({ file }: { file: ProjectFile }) {
       </>
     );
   }
-  return <>a person</>;
+  return inside(file.by_user);
 }
 
 interface VersionsProps {

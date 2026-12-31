@@ -6,6 +6,7 @@ import { LongText } from "../blocks/LongText";
 import { runAddress } from "./address";
 import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
+import { usePersons } from "./persons";
 import { Progress } from "./Progress";
 import { StopRun } from "./StopRun";
 import { withLines } from "./TextOfRun";
@@ -21,13 +22,16 @@ interface Props {
 
 /** One text of a person in a chat and what the agent answered. */
 export function ChatTurn({ run, offer }: Props) {
+  const { first, isOther } = usePersons();
+  const writer = run.entered_by_user;
+  const byOther = isOther(writer);
   return (
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
       <Said
-        side="mine"
+        side={byOther ? "theirs" : "mine"}
         who={
           <>
-            You, <Time value={run.opened_at} />
+            {byOther ? first(writer) : "You"}, <Time value={run.opened_at} />
           </>
         }
       >

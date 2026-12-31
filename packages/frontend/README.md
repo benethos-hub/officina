@@ -57,6 +57,7 @@ made. The page keeps each only while it stands there. What lasts longer than a s
 for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
 mark of an administrator does not see the pages of the users, and the page asks the server
 for nothing there.
+Such a user reads the settings for all projects and gets no button to change them.
 A user with a second factor shows it in a second step of the sign-in, and in each such form.
 `views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
 recovery code. A browser takes no passkey under an address in numbers. The page says so and
@@ -66,6 +67,13 @@ The page learns of the end from the status 401 of a request, or from the code wi
 server closes a live connection. A picture and a download are plain addresses that go past
 `src/api/ask.ts`. Between the end of a session and the cover a picture can therefore be
 missing, and a download can fail. The live connection brings the cover soon after.
+
+A page names the user who did something: who opened a thread, wrote a task or a message,
+answered, decided on a command, stopped a run, saved or removed a file, or changed the
+memory. `views/persons.ts` holds the one form for all of these places. The own user is
+"you", and a user who was removed is "a removed user". Where the server knows nobody, the
+page says "a person", as it does when nobody has to sign in. A text of another user stands
+on the other side of a talk.
 
 `src/api/session.ts` holds the requests of the sign-in and their form, since the description
 of the API does not have them yet. A server of an earlier version, or one whose sign-in is not

@@ -12,6 +12,8 @@ import { Row, Rows } from "../blocks/Rows";
 import { openThread, useProject, useThreadPage } from "../live/projects";
 import type { ThreadFilter } from "../live/projects";
 import { threadAddress } from "./address";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { ProjectHead } from "./ProjectHead";
 import { wordsOf } from "./result";
 import { useSending } from "./sending";
@@ -74,6 +76,7 @@ type State = "all" | NonNullable<ThreadFilter["state"]>;
 
 /** The server filters the threads and counts what each filter would show. */
 function Threads({ project, begin, opening, cancel }: ThreadsProps) {
+  const persons = usePersons();
   const [words, setWords] = useState("");
   const [state, setState] = useState<State>(begin);
   const [by, setBy] = useState<By>("anyone");
@@ -129,7 +132,7 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
                     key={thread.id}
                     href={threadAddress(thread.id)}
                     title={thread.title}
-                    about={aboutOf(thread, project)}
+                    about={aboutOf(thread, project, persons)}
                     state={<StandingChip thread={thread} standing={thread.standing} />}
                     when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
                   />
@@ -170,14 +173,15 @@ function wordsWithout(page: ThreadPage, filter: ThreadFilter): string {
   return "No thread fits.";
 }
 
-const WHO: Record<ThreadInPage["opened_by"], string> = {
-  person: "a person",
+const WHO: Record<Exclude<ThreadInPage["opened_by"], "person">, string> = {
   coordinator: "the coordinator",
   server: "the server",
 };
 
-function aboutOf(thread: ThreadInPage, project: Project): string {
-  const who = `Opened by ${WHO[thread.opened_by]}.${resultOf(thread, project)}`;
+function aboutOf(thread: ThreadInPage, project: Project, { inside }: Persons): string {
+  const by =
+    thread.opened_by === "person" ? inside(thread.opened_by_user) : WHO[thread.opened_by];
+  const who = `Opened by ${by}.${resultOf(thread, project)}`;
   if (thread.runs === 0) return `No run yet. ${who}`;
   const count = thread.runs === 1 ? "1 run" : `${String(thread.runs)} runs`;
   const inLine = thread.in_line === 0 ? "" : `, ${String(thread.in_line)} in line`;

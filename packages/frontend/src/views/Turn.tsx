@@ -11,6 +11,8 @@ import { Commit } from "./Commit";
 import { FileCards } from "./FileCards";
 import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
 import { useSending } from "./sending";
@@ -33,16 +35,17 @@ interface Props {
 
 /** One run of a thread: what was asked for and what came of it. */
 export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
+  const persons = usePersons();
   // A server of an earlier version says nothing about files.
   const files = run.files ?? [];
   return (
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
       <Said
-        side={run.entered_by === "person" ? "mine" : "theirs"}
+        side={isOwn(run, persons) ? "mine" : "theirs"}
         who={
           <>
             Task {run.place}
-            {FROM[run.entered_by]}, <Time value={run.opened_at} />
+            {sayFrom(run, persons)}, <Time value={run.opened_at} />
           </>
         }
       >
@@ -93,9 +96,18 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
   );
 }
 
-/** Who entered the task. A person needs no word for that. */
-const FROM: Record<RunOfThread["entered_by"], string> = {
-  person: "",
+/** Nobody else entered it, as far as the server knows. */
+function isOwn(run: RunOfThread, { isOther }: Persons): boolean {
+  return run.entered_by === "person" && !isOther(run.entered_by_user);
+}
+
+/** Who entered the task. The person who reads the page needs no word for that. */
+function sayFrom(run: RunOfThread, persons: Persons): string {
+  if (run.entered_by !== "person") return FROM[run.entered_by];
+  return isOwn(run, persons) ? "" : ` from ${persons.inside(run.entered_by_user)}`;
+}
+
+const FROM: Record<Exclude<RunOfThread["entered_by"], "person">, string> = {
   coordinator: " from the coordinator",
   server: " from the server",
 };

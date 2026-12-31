@@ -6,6 +6,7 @@ import { askToCompact, takeWishBack } from "../live/compaction";
 import { hasEnded } from "./atWork";
 import { showHidden } from "./hidden";
 import { KeepForm } from "./KeepForm";
+import { usePersons } from "./persons";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import "./compact.css";
@@ -25,6 +26,7 @@ interface Props {
  * begins with it.
  */
 export function AskToCompact({ agent, name, under }: Props) {
+  const { first, isOther } = usePersons();
   const [asking, setAsking] = useState(false);
   const { sending, failed, send } = useSending();
   const wish = agent.compaction_wish ?? null;
@@ -38,7 +40,7 @@ export function AskToCompact({ agent, name, under }: Props) {
     return (
       <div className="asked-for" role="status">
         <p className="hint">
-          You asked for a compaction, <Time value={wish.time} />. {sayWhen(atIt, waits)}
+          {isOther(wish.by_user) ? first(wish.by_user) : "You"} asked for a compaction, <Time value={wish.time} />. {sayWhen(atIt, waits)}
         </p>
         {wish.keep !== null && <p className="quoted">{showHidden(wish.keep)}</p>}
         {!atIt && (

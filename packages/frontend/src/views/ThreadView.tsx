@@ -24,6 +24,8 @@ import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { NoPoint } from "./NoPoint";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { PointsOfThread } from "./PointsOfThread";
 import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
@@ -62,7 +64,15 @@ export function ThreadView({ id, point }: Props) {
   return thread === null ? null : <Known thread={thread} point={point} />;
 }
 
+/** Who opened the thread, unless the person who reads the page did, or nobody knows it. */
+function sayOpened(thread: Thread, { first, isOther }: Persons): string | undefined {
+  if (thread.opened_by === "coordinator") return "The coordinator opened it.";
+  const user = thread.opened_by_user;
+  return isOther(user) ? `${first(user)} opened it.` : undefined;
+}
+
 function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
+  const persons = usePersons();
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
   const soFar = useSoFar({ all: runs?.length ?? null });
@@ -87,7 +97,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
       <PageHead
         steps={steps}
         title={thread.title}
-        lead={thread.opened_by === "coordinator" ? "The coordinator opened it." : undefined}
+        lead={sayOpened(thread, persons)}
         within={thread.project_id}
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />

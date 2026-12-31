@@ -1,16 +1,18 @@
 import { useState } from "react";
 
-import type { ProjectDefaults, SettingsForAll } from "../api/types";
+import type { ProjectDefaults } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Form } from "../blocks/Form";
+import type { Keep } from "./keep";
 import { useSending } from "./sending";
 import { saySize } from "./size";
 import { ValueFields, WHO, typedOf, valuesOf } from "./ValueFields";
 
 interface Props {
   values: ProjectDefaults;
-  keep: (change: Partial<SettingsForAll>) => Promise<void>;
+  /** Null for a user who may not change the settings. */
+  keep: Keep | null;
 }
 
 /** The values with which the form of a new project begins, with a way to change them. */
@@ -20,6 +22,7 @@ export function NewProjectValues({ values, keep }: Props) {
     <Card
       title="Coordinator, threads and memory"
       tools={
+        keep !== null &&
         !changing && (
           <Button
             small
@@ -32,7 +35,7 @@ export function NewProjectValues({ values, keep }: Props) {
         )
       }
     >
-      {changing ? (
+      {keep !== null && changing ? (
         <Fields
           values={values}
           keep={keep}
@@ -49,6 +52,12 @@ export function NewProjectValues({ values, keep }: Props) {
       </p>
     </Card>
   );
+}
+
+interface FieldsProps {
+  values: ProjectDefaults;
+  keep: Keep;
+  done: () => void;
 }
 
 function Shown({ values }: { values: ProjectDefaults }) {
@@ -91,7 +100,7 @@ function Shown({ values }: { values: ProjectDefaults }) {
   );
 }
 
-function Fields({ values, keep, done }: Props & { done: () => void }) {
+function Fields({ values, keep, done }: FieldsProps) {
   const [typed, setTyped] = useState(() => typedOf(values));
   const { sending, failed, send } = useSending();
 

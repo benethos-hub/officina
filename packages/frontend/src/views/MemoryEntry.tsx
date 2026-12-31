@@ -12,6 +12,8 @@ import { KindOf } from "./kinds";
 import "./memory.css";
 import { knownOf, stepTo } from "./ofPoints";
 import { Origin } from "./Origin";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { StoryOf } from "./StoryOf";
 import { UndoStep, WhatToDo } from "./WhatToDo";
 import { sayWhenNeeded } from "./WhenNeeded";
@@ -31,12 +33,13 @@ interface Props {
  */
 export function MemoryEntry({ open = false, ...props }: Props) {
   const { entry } = props;
+  const persons = usePersons();
   return (
     <Unfold
       name={<KindOf kind={entry.kind} />}
       text={showHidden(entry.text)}
       line={sayWhenNeeded(entry.line)}
-      about={sayWhy(entry)}
+      about={sayWhy(entry, persons)}
       from={<Origin point={entry} />}
       mark={
         entry.pinned && entry.characters !== null
@@ -52,7 +55,7 @@ export function MemoryEntry({ open = false, ...props }: Props) {
 }
 
 /** Why no agent reads an entry that lost its place, was left out or is blocked. */
-function sayWhy(entry: Point): string | undefined {
+function sayWhy(entry: Point, { inside }: Persons): string | undefined {
   const { state } = entry;
   const step = stepTo(entry);
   const reason = step === undefined ? "" : showHidden(step.reason);
@@ -62,7 +65,7 @@ function sayWhy(entry: Point): string | undefined {
     return `Out of date: ${reason === "" ? "a later run of its thread put it right." : reason}`;
   }
   if (state === "blocked") {
-    const by = step?.by === "server" ? "the server" : "a person";
+    const by = step?.by === "server" ? "the server" : inside(step?.by_user);
     return `Blocked by ${by}${reason === "" ? "." : `: ${reason}`}`;
   }
   if (state === "left_out" && reason !== "") return `Left out: ${reason}`;

@@ -156,6 +156,9 @@ export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
 /** What changes in an entry. The rest stays as it is. */
 export type EntryChange = Partial<Schemas["EntryChange"]>;
 
+/** A user at something that was done. The name is null once the user is removed. */
+export type NamedUser = Schemas["NamedUser"];
+
 /** What holds for every project: two texts for the agents, and what a new project begins with. */
 export type SettingsForAll = Schemas["SettingsForAll"];
 /** The same with who changed them last. A page reads this and never sends it. */

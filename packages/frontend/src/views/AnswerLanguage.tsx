@@ -1,15 +1,16 @@
 import { useState } from "react";
 
-import type { SettingsForAll } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Form, Input } from "../blocks/Form";
 import { MAX_LANGUAGE } from "../live/settings";
+import type { Keep } from "./keep";
 import { useSending } from "./sending";
 
 interface Props {
   language: string;
-  keep: (change: Partial<SettingsForAll>) => Promise<void>;
+  /** Null for a user who may not change the settings. */
+  keep: Keep | null;
 }
 
 /** The language in which an agent answers a person, with a way to change it. */
@@ -18,6 +19,7 @@ export function AnswerLanguage({ language, keep }: Props) {
   const { sending, failed, send } = useSending();
 
   function save() {
+    if (keep === null) return;
     void send(async () => {
       await keep({ answer_language: (draft ?? "").trim() });
       setDraft(null);
@@ -28,6 +30,7 @@ export function AnswerLanguage({ language, keep }: Props) {
     <Card
       title="Language of the answers"
       tools={
+        keep !== null &&
         draft === null && (
           <Button
             small
