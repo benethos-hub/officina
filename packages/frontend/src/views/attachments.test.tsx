@@ -280,7 +280,7 @@ test("a person picks the kind of the files and their order", async () => {
   const [plan, fees, rules] = [aFile("plan.png"), aFile("fees.csv"), aFile("rules.docx")];
   await open([plan, fees, rules], { links: [DOCS], folders: ["plans"] });
   // The newest stand first, and the server needs no word for that.
-  expect(server.asked).toContain(`${PROJECT}/attachments`);
+  expect(server.asked).toContain(`${PROJECT}/attachments?most=20`);
   expect(choices()).toEqual([
     [
       "All kinds (3)",

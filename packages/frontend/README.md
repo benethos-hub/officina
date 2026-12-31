@@ -61,8 +61,9 @@ A user with a second factor shows it in a second step of the sign-in, and in eac
 `views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
 recovery code. A browser takes no passkey under an address in numbers. The page says so and
 names the address that works.
-`src/api/users.ts`, `src/api/me.ts`, `src/api/secondFactor.ts` and `src/api/removedFiles.ts`
-hold requests that the description of the API does not have yet.
+`src/api/users.ts`, `src/api/secondFactor.ts`, `src/api/removedFiles.ts` and parts of
+`src/api/me.ts` and `src/api/session.ts` hold requests that the description of the API does
+not have yet.
 
 The page learns of the end from the status 401 of a request, or from the code with which the
 server closes a live connection. A picture and a download are plain addresses that go past

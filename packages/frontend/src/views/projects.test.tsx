@@ -231,7 +231,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   await press(/^All/);
   expect(titles()).toEqual(["thread open", "thread shut"]);
   expect(picked()).toEqual(["All 2"]);
-  expect(server.asked).toContain(THREADS);
+  expect(server.asked).toContain(`${THREADS}?most=20`);
   await press(/^Closed/);
   expect(titles()).toEqual(["thread closed"]);
   await press(/^Waiting for you/);
@@ -244,7 +244,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   expect(titles()).toEqual([]);
   expect(page().getByText("No thread fits.")).toBeTruthy();
   expect(server.asked.filter((path) => path.startsWith(THREADS)).at(-1)).toBe(
-    `${THREADS}?state=working&opened_by=coordinator&title=week+end`,
+    `${THREADS}?state=working&opened_by=coordinator&title=week+end&most=20`,
   );
 });
 

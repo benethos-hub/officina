@@ -39,7 +39,11 @@ export function ForAdministrators({ children }: { children: ReactNode }) {
       <PageHead steps={[{ label: "Overview", address: OVERVIEW }]} title="Users" />
       <Sheet slim>
         <Section title="Users" bare>
-          <None>Only an administrator manages the users.</None>
+          <None>
+            {user === null
+              ? "Nobody signs in at this server yet, so nobody can manage the users here."
+              : "Only an administrator manages the users."}
+          </None>
         </Section>
       </Sheet>
     </Page>

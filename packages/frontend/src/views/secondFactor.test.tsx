@@ -197,6 +197,19 @@ test("a server without a key says why nothing can be added", async () => {
   expect(card().queryByRole("button")).toBeNull();
 });
 
+test("a server that takes no passkeys is offered none", async () => {
+  giveDevice(answers);
+  give({ devices: undefined, apps: [aFactor("a1", "phone")], recovery_codes_left: 9 });
+  await openProfile();
+  const own = card();
+  expect(own.queryByRole("button", { name: "Add a passkey" })).toBeNull();
+  expect(own.queryByText(/passkey/i)).toBeNull();
+  expect(own.getByRole("button", { name: "Add an app" })).toBeDefined();
+  // The form of a proof asks for what the user has all the same.
+  await press("Remove phone");
+  expect(own.getByLabelText("Code from your app")).toBeDefined();
+});
+
 test("an app is added with its first code, and the recovery codes are shown once", async () => {
   give();
   await openProfile();
@@ -257,6 +270,29 @@ test("whoever has a second factor shows it with the password", async () => {
     ["DELETE", `${OWN}/apps/a1`, { proof: { password: PASSWORD, code: "123456" } }],
   ]);
   expect(card().queryByText("phone")).toBeNull();
+});
+
+test("a code that is refused is said to work once, and only there", async () => {
+  give({ apps: [aFactor("a1", "phone")], recovery_codes_left: 3 });
+  await openProfile();
+  await press("Remove phone");
+  const once = () => card().queryByText(/^A code works once/);
+  write("Your own password", PASSWORD);
+  write("Code from your app", "123456");
+  expect(once()).toBeNull();
+  const detail = "The password or the second factor is wrong.";
+  server.answers.set(`${OWN}/apps/a1`, { status: 403, body: { detail } });
+  await press("Remove it");
+  expect(screen.getByRole("alert").textContent).toBe(detail);
+  expect(once()).not.toBeNull();
+  // A recovery code does not come anew each half a minute.
+  await press("Use a recovery code");
+  expect(once()).toBeNull();
+  write("Your own password", PASSWORD);
+  write("Recovery code", "made-up-1");
+  await press("Remove it");
+  await press("Use a code from an app");
+  expect(once()).toBeNull();
 });
 
 test("new recovery codes take the place of the old ones", async () => {
