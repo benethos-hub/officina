@@ -449,6 +449,10 @@ turns each group on:
 | `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
 | `OFFICINA_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
+The tests ask the server as a user who is signed in. With the variable
+`OFFICINA_TESTS_NOBODY_SIGNED_IN=true` the same tests ask without a user, at a server
+that lets everybody in. The tests of the sign-in and of the users do not change with it.
+
 The tests of a whole change in a repository and of a thread with several tasks need
 PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs
 the first two.

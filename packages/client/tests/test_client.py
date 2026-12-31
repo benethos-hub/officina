@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from time import time
+from typing import Any
 from uuid import UUID, uuid4
 from zipfile import ZipFile
 
@@ -254,8 +255,14 @@ async def server(empty_postgres_url: str) -> AsyncIterator[Server]:
 
 
 @pytest.fixture
-async def client(server: Server) -> AsyncIterator[Client]:
+async def client(
+    server: Server, empty_postgres_url: str, let_in: Any
+) -> AsyncIterator[Client]:
     async with Client("http://127.0.0.1", transport=_Transport(server)) as client:
+        cookie = let_in(empty_postgres_url).headers.get("Cookie")
+        if cookie is not None:
+            name, _, secret = cookie.partition("=")
+            client._http.cookies.set(name, secret)
         yield client
 
 
@@ -427,10 +434,12 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
 async def _take_back(client: Client, project_id: UUID) -> None:
     """Take an archived project back, and read who did what with it."""
     assert (await client.take_project_back(project_id, "lots")).name == "lots"
+    asks = (await client.session()).user
+    name = asks and asks.name
     page = await client.changes_of_project(project_id, most=2)
-    assert [(one.what, one.by_user) for one in page.steps] == [
-        ("taken_back", None),
-        ("archived", None),
+    assert [(one.what, one.by_user and one.by_user.name) for one in page.steps] == [
+        ("taken_back", name),
+        ("archived", name),
     ]
     older = await client.changes_of_project(project_id, after=page.steps[1].number)
     assert older.steps[0].number < page.steps[1].number
@@ -519,7 +528,8 @@ async def test_a_download_from_a_server_that_is_away() -> None:
 
 
 async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
-    """Come with a one-time password, choose another one and sign out."""
+    """Come as a new user with a one-time password, change it and sign out."""
+    await client.sign_out()
     assert (await client.session()).state == "nobody"
     made = await server.users.create_administrator("Ada")
     with pytest.raises(RefusedError, match="is wrong") as refused:
@@ -577,7 +587,9 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     made = await client.make_user("Bo", own)
     user = made.user
     ids[str(user.id)] = "{user_id}"
-    assert [one.name for one in (await client.users()).users] == ["Ada", "Bo"]
+    # The user who asked before comes after them.
+    names = [one.name for one in (await client.users()).users]
+    assert names[:2] == ["Ada", "Bo"]
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     marked = await client.mark_administrator(user.id, own, administrator=True)
     assert marked.administrator
@@ -694,14 +706,13 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
     await _look_at_the_server(client)
-    await _sign_in(client, server, ids)
-
     ids |= await _use_the_chats(client) | {
         str(run.id): "{run_id}",
         str(run.project_id): "{project_id}",
         str(run.thread_id): "{thread_id}",
         str(agent_id): "{agent_id}",
     }
+    await _sign_in(client, server, ids)
     for number in (1, 2, 7):
         ids[f"points/{number}"] = "points/{number}"
     asked = set()

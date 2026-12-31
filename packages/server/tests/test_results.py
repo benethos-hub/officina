@@ -19,19 +19,27 @@ Work = Callable[[UUID], Awaitable[Any]]
 
 
 def _result(
-    state: str, commit: str | None = None, branch: str | None = None
-) -> dict[str, str | None]:
+    yard: Any, state: str, commit: str | None = None, branch: str | None = None
+) -> dict[str, Any]:
     return {
         "state": state,
         "commit": commit,
         "start_branch": branch,
         "reason": None,
         "said": None,
-        # Nobody signed in.
-        "confirmed_by_user": None,
+        "confirmed_by_user": yard.user,
     }
 
 
+# Nobody confirmed it, so it names no user.
+NOT_TAKEN = {
+    "state": "not_asked",
+    "commit": None,
+    "start_branch": None,
+    "reason": None,
+    "said": None,
+    "confirmed_by_user": None,
+}
 YardOf = Callable[..., Awaitable[Any]]
 
 
@@ -53,18 +61,18 @@ async def test_a_result_is_brought_in_when_its_thread_is_closed(
     await yard.run(thread, TWO)
     # A run that leaves nothing does not hide the work before it.
     await yard.run(thread)
-    assert await yard.close(thread) == _result("waiting", TWO)
+    assert await yard.close(thread) == _result(yard, "waiting", TWO)
     (task,) = await yard.handed_out()
     assert (task.commit, task.start_branch, task.with_files) == (TWO, None, True)
     for _ in range(2):
         await results.brought_in(_brought(task))
     # An answer that comes late changes nothing.
     await results.brought_in(_brought(task, "beside"))
-    assert await yard.result(thread) == _result("brought_in", TWO, "main")
+    assert await yard.result(thread) == _result(yard, "brought_in", TWO, "main")
     # Neither does closing it or asking for it once more.
-    assert await yard.close(thread) == _result("brought_in", TWO, "main")
+    assert await yard.close(thread) == _result(yard, "brought_in", TWO, "main")
     answer = await yard.api.post(f"/api/threads/{thread}/bring-in")
-    assert answer.json()["result"] == _result("brought_in", TWO, "main")
+    assert answer.json()["result"] == _result(yard, "brought_in", TWO, "main")
     assert await yard.handed_out() == []
 
 
@@ -74,11 +82,11 @@ async def test_a_thread_that_is_given_up_moves_nothing(
 ) -> None:
     thread = await yard.thread("Count")
     await yard.run(thread, ONE)
-    assert await yard.close(thread, take) == _result("not_asked")
+    assert await yard.close(thread, take) == NOT_TAKEN
     assert await yard.handed_out() == []
     # A person can still ask for it.
     answer = await yard.api.post(f"/api/threads/{thread}/bring-in")
-    assert answer.json()["result"] == _result("waiting", ONE)
+    assert answer.json()["result"] == _result(yard, "waiting", ONE)
     assert len(await yard.handed_out()) == 1
 
 
@@ -97,7 +105,7 @@ async def test_the_results_of_a_project_come_one_after_the_other(
     assert task.commit == ONE
     await results.brought_in(_brought(task, "beside"))
     # The folder of the types names nobody who brings both together.
-    stayed = _result("beside", ONE, "main") | {"reason": "no_agent"}
+    stayed = _result(yard, "beside", ONE, "main") | {"reason": "no_agent"}
     assert await yard.result(first) == stayed
     assert await yard.state(first) == "closed"
 
@@ -113,7 +121,7 @@ async def test_a_result_that_stayed_out_can_be_asked_for_again(
     await results.brought_in(_brought(task, state))
     assert (await yard.result(thread))["state"] == state
     answer = await yard.api.post(f"/api/threads/{thread}/bring-in")
-    assert answer.json()["result"] == _result("waiting", ONE)
+    assert answer.json()["result"] == _result(yard, "waiting", ONE)
     (again,) = await yard.handed_out()
     assert again.id != task.id
     # The answer to the first task counts no more.
@@ -125,11 +133,11 @@ async def test_a_result_waits_for_a_copy_that_is_not_closed(yard: Any) -> None:
     thread, empty = await yard.thread("One"), await yard.thread("Two")
     to_close = await yard.run(thread, ONE, closed=False)
     nothing = await yard.run(empty, closed=False)
-    assert await yard.close(thread) == _result("waiting")
-    assert await yard.close(empty) == _result("waiting")
+    assert await yard.close(thread) == _result(yard, "waiting")
+    assert await yard.close(empty) == _result(yard, "waiting")
     assert await yard.handed_out() == []
     await yard.close_copy(nothing)
-    assert await yard.result(empty) == _result("nothing")
+    assert await yard.result(empty) == _result(yard, "nothing")
     await yard.close_copy(to_close)
     assert len(await yard.handed_out()) == 1
 
@@ -145,7 +153,7 @@ async def test_a_result_is_not_taken_while_a_run_works(
     assert (answer.status_code, answer.json()["detail"]) == (409, reason)
     assert (await yard.api.get(url)).json()["state"] == "open"
     # It can be given up.
-    assert await yard.close(thread, take=False) == _result("not_asked")
+    assert await yard.close(thread, take=False) == NOT_TAKEN
     assert (await yard.api.post(f"{url}/bring-in")).status_code == 409
 
 
@@ -182,10 +190,10 @@ async def test_the_project_says_whether_its_start_moves(
     await yard.run(thread, ONE)
     path = f"/api/threads/{thread}/bring-in"
     if not moves:
-        assert await yard.close(thread) == _result("not_asked")
+        assert await yard.close(thread) == _result(yard, "not_asked")
         assert (await yard.api.post(path)).status_code == 409
         return
-    assert await yard.close(thread) == _result("waiting", ONE)
+    assert await yard.close(thread) == _result(yard, "waiting", ONE)
     (task,) = await yard.handed_out()
     assert (task.start_branch, task.with_files) == ("team/next", False)
 

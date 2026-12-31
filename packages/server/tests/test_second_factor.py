@@ -22,6 +22,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.web.who_asks import SignIn
 
+pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 

@@ -91,7 +91,9 @@ async def _stored(database: Database) -> int:
     return int(found or 0)
 
 
-async def test_a_removed_file_comes_back_with_its_versions(pages: Pages) -> None:
+async def test_a_removed_file_comes_back_with_its_versions(
+    pages: Pages, signed_in: Any
+) -> None:
     await pages.save("fees.csv", b"one", b"four")
     await pages.remove("fees.csv")
     assert await pages.names() == []
@@ -110,8 +112,7 @@ async def test_a_removed_file_comes_back_with_its_versions(pages: Pages) -> None
         "versions": 2,
         "name_taken": False,
         "removed_by": "person",
-        # Nobody signed in.
-        "removed_by_user": None,
+        "removed_by_user": signed_in.user,
     }
 
     back = await pages.bring_back(gone["id"])

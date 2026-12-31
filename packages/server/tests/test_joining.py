@@ -195,7 +195,7 @@ async def test_a_start_stays_when_the_first_agent_does_not_get_there(
         "start_branch": "main",
         "reason": reason,
         "said": "They clash.",
-        "confirmed_by_user": None,
+        "confirmed_by_user": yard.user,
     }
     # It is open, and nothing holds its line.
     assert await yard.state(thread) == "open"
