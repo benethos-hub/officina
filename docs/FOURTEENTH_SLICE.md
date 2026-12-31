@@ -11,7 +11,7 @@ a form. It began as a proposal and is built.
 showed. The
 roles of the change itself are in [TENTH_SLICE.md](TENTH_SLICE.md).
 [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+[DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.

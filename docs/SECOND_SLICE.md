@@ -3,7 +3,7 @@
 Written 2026-12-29. This file is the design of the second slice of
 Officina. The slice is built. The first slice is described in
 [FIRST_SLICE.md](FIRST_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
-of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.

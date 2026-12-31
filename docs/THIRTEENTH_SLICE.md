@@ -8,7 +8,7 @@ what a run against real models showed. The READMEs of the server
 package, of the worker package and of the folder `config` describe the
 result. The slice builds on the files, folders and links in
 [SIXTH_SLICE.md](SIXTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
-of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.

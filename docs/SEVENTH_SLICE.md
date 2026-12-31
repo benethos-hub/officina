@@ -9,7 +9,7 @@ folder `config` describe the result. The slice follows those in
 and [SIXTH_SLICE.md](SIXTH_SLICE.md).
 [PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws the picture that they
 belong to. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+[DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.

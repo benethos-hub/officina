@@ -5,7 +5,7 @@ agent gets a short directory of the memory of its project with its
 task. Of it the parts 1 to 3 of
 [section 8](#8-the-parts-in-their-order) are built.
 [SEVENTH_SLICE.md](SEVENTH_SLICE.md)
-describes the memory, and [CLAUDE.md](../CLAUDE.md) what is decided.
+describes the memory, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this step. It is not a decision for the project.

@@ -4,7 +4,7 @@ Written 2026-12-30 and changed on the same day. This file is the design
 of the twelfth slice of Officina: users, the sign-in and the profile of
 a person. It is built. The sign-in is required, and no setting takes
 that away. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+[DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
@@ -34,7 +34,7 @@ open.
 
 ## 1. What is decided
 
-From [CLAUDE.md](../CLAUDE.md), as far as it touches this slice:
+From [DECISIONS.md](DECISIONS.md), as far as it touches this slice:
 
 - The browser talks to the server alone. The server alone writes to
   PostgreSQL.

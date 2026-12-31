@@ -51,17 +51,9 @@ What agents are and how they work together is set in description files, not
 in code. The aim is a system that runs whole projects, in IT and in other
 digital work, not only changes to code.
 
-[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
-[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
-[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
-[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
-[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md),
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md),
-[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md),
-[docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) and
-[docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) are the designs of the
-parts built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
-which of them are decided.
+[docs/README.md](docs/README.md) lists the designs of the parts, with what is
+built of each. [docs/DECISIONS.md](docs/DECISIONS.md) says what is decided, and
+[docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest.
 
 ## How it works
 

@@ -2,13 +2,13 @@
 
 Collected 2026-12-28. This file holds the ideas for Officina in one
 place. It is a collection, not a design.
-[CLAUDE.md](../CLAUDE.md) lists what is decided and how to work in the
-repository.
+[DECISIONS.md](DECISIONS.md) lists what is decided, and
+[AGENTS.md](../AGENTS.md) how to work in the repository.
 
 Each point carries its state:
 
 - **Decided.** Settled on the date of this file, or on the date the
-  point names. Also listed in CLAUDE.md.
+  point names. Also listed in DECISIONS.md.
 - **Idea.** Collected, not decided.
 - **Open.** A question without an answer yet.
 
@@ -1541,7 +1541,7 @@ is enough.
   share, the server, a Python client of the server, the worker that
   runs the agents, and the web interface. This cut is provisional.
 - **Decided 2026-12-30.** The names follow one pattern.
-  [CLAUDE.md](../CLAUDE.md) holds it.
+  [DECISIONS.md](DECISIONS.md) holds it.
 - **Decided 2026-12-29.** The client package is the Python client of
   the HTTP API of the server. It holds nothing else. The worker's
   side of the connection over NATS is part of the worker package.
@@ -1666,7 +1666,7 @@ Accepted as a direction, not decided in detail.
     - **Decided 2026-12-29.** An agent reaches a Claude model with
       the protocol of Anthropic, through the gateway as before,
       and with the cache of the provider switched on. Also listed
-      in CLAUDE.md. Open stay a setting for thinking for each
+      in DECISIONS.md. Open stay a setting for thinking for each
       type and a largest output for one answer.
     - **Built 2026-12-29.** An entry of a model names the protocol
       and the real name of the model. The cache lasts five minutes
@@ -1715,7 +1715,7 @@ Accepted as a direction, not decided in detail.
     it carries from its earlier runs is summarized and not cut.
     What matters goes into the memory before. Section 15 of
     [FIFTH_SLICE.md](FIFTH_SLICE.md) proposes how. Also listed in
-    CLAUDE.md.
+    DECISIONS.md.
   - Compacting is not bound to one provider. It is a request to a
     model for a summary that then stands in place of the older
     messages. The installed version of the framework has a hook
