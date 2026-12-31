@@ -8,7 +8,7 @@
     "/api/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "List the runs, the newest first, without those of the chats of others.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. A run that writes the directory of a memory is in no list.\nIt is read under its own address.",
+        "description": "List the runs, the newest first, without those of the chats of others.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. `after` is the id of the last run that the reader has. Those\nthat were entered before it follow. Without `most` at most 100 come, and with\n`at_work` all of them. A run that writes the directory of a memory is in no\nlist. It is read under its own address.",
         "operationId": "list_runs_api_runs_get",
         "parameters": [
           {
@@ -37,6 +37,41 @@
               "default": false,
               "title": "At Work"
             }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 200,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Most"
+            }
           }
         ],
         "responses": {
@@ -53,6 +88,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Unknown run"
           },
           "422": {
             "description": "Validation Error",

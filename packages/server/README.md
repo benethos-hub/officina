@@ -563,6 +563,10 @@ the one that was opened last first.
 
 `GET /api/projects/{id}/threads` lists all of them, the console included.
 
+`GET /api/runs` lists the runs in pages too, the newest first. `most` is from 1 to 200, and
+without it at most 100 come. `after` is the id of the last run that the reader has. With
+`at_work` all runs that work or begin next come when `most` is missing.
+
 ## The search
 
 `GET /api/search?text=...` finds projects by name and description, and threads and chats by

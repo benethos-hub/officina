@@ -145,23 +145,33 @@ class RunTable:
         )
 
     async def every(
-        self, project_id: UUID | None = None, *, at_work: bool, by: UUID | None
+        self,
+        project_id: UUID | None = None,
+        *,
+        at_work: bool,
+        by: UUID | None,
+        after: Run | None = None,
+        most: int | None = None,
     ) -> list[Run]:
         """Return every run but those for the upkeep of a project, the newest first.
 
         Those of a chat that ``by`` does not see are left out. A project leaves those of
         the project, and ``at_work`` those that have begun and not ended, or begin next.
+        With ``after`` they begin behind that run. At most ``most`` come.
         """
         # A run without a thread has no kind.
         kind = threads.c.kind
         query = _RUNS.where(
             or_(kind.is_(None), kind != ThreadKind.UPKEEP), seen_by(by)
         ).order_by(runs.c.opened_at.desc(), runs.c.id)
+        if after is not None:
+            at_once = and_(runs.c.opened_at == after.opened_at, runs.c.id > after.id)
+            query = query.where(or_(runs.c.opened_at < after.opened_at, at_once))
         if project_id is not None:
             query = query.where(threads.c.project_id == project_id)
         if at_work:
             query = query.where(runs.c.state.in_(_AT_WORK))
-        rows = await self._connection.execute(query)
+        rows = await self._connection.execute(query.limit(most))
         return [_run(row) for row in rows]
 
     async def unfinished(self, project_id: UUID) -> list[Run]:
