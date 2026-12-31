@@ -713,7 +713,8 @@ one request each, and the text names their ids in `attachments`.
 - When a chat moves into a project, its files become attachments of the project.
 - A project whose files lie on a disk takes none, since the server cannot write there. A
   chat with files does not move into such a project.
-- The files of a chat have at most 1000 megabytes together, and so do all files that wait.
+- The files of a chat have at most 1000 megabytes together, and so do the files of one user
+  that wait. Those that nobody is known to have sent share one such room.
   In a project the limit for its files holds.
 - A file that waits belongs to the user who sent it. For everybody else its id is one that
   nobody has. Only its content can be read by every user who knows the id.
@@ -982,6 +983,7 @@ session or the token of the request. No request names one.
 |---|---|
 | a thread or a chat was opened | `opened_by_user` |
 | a thread was closed | `closed_by_user` |
+| a result was confirmed, or was to be brought in once more | `confirmed_by_user` of `result` |
 | a task or a text was written | `entered_by_user` of the run |
 | a run was stopped or taken out | `stopped_by_user` of the run |
 | an agent got a message, an answer or a verdict on a command | `by_user` of the event, and of a message that waits |
@@ -1002,6 +1004,10 @@ session or the token of the request. No request names one.
 - `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
   the number of the last one of a page.
 - What the coordinator changes stands in the events of its run.
+- An agent can give two calls of one run the same id. An event of the earlier one then
+  names the user who answered the later one, or decided on it. This is a known limit.
+- Settings for all projects that are saved without a difference keep the user and the time
+  from before.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an

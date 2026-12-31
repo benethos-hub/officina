@@ -22,7 +22,10 @@ from benethos_officina_common.messaging.turns import AddStep, Step
 from benethos_officina_common.states import Author
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects import waiting_files
+from benethos_officina_server.domain.projects.files import FileRefusedError
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
@@ -133,6 +136,51 @@ async def test_an_administrator_alone_changes_the_settings(
     assert (await ada.browser.put("/api/settings", json=body)).status_code == 200
     kept = await bo.get("/api/settings")
     assert (kept["writing_rules"], kept["by_user"]) == ("Be brief.", ada.user)
+
+
+async def test_settings_that_stay_as_they_are_keep_who_changed_them(
+    ada: Person, bo: Person
+) -> None:
+    path = f"/api/users/{bo.user['id']}"
+    mark = {"administrator": True, "proof": PROOF}
+    assert (await ada.browser.patch(path, json=mark)).is_success
+
+    async def sets(person: Person, **settings: Any) -> dict[str, Any]:
+        answer = await person.browser.put("/api/settings", json=settings)
+        assert answer.is_success, answer.text
+        kept: dict[str, Any] = answer.json()
+        return kept
+
+    # The first values are no change either.
+    assert (await sets(bo))["by_user"] is None
+    kept = await sets(ada, writing_rules="Be brief.")
+    assert kept["by_user"] == ada.user
+    # Spaces around a text are no part of it.
+    assert await sets(bo, writing_rules=" Be brief. ") == kept
+    changed = await sets(
+        bo, writing_rules="Be brief.", new_project={"threads_at_work": 5}
+    )
+    assert changed["by_user"] == bo.user
+    assert changed["changed_at"] > kept["changed_at"]
+
+
+async def test_nobody_fills_the_room_of_another(
+    ada: Person, bo: Person, database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(waiting_files, "MOST_IN_ONE_PLACE", 5)
+
+    async def sends(person: Person) -> int:
+        sent = await person.browser.post("/api/files/plan.csv", content=b"1;2")
+        return sent.status_code
+
+    assert [await sends(bo), await sends(bo), await sends(ada)] == [201, 409, 201]
+    # Those that nobody is known to have sent share one room.
+    async with database.transaction() as data:
+        await data.files._connection.exec_driver_sql("UPDATE files SET by_id = NULL")
+    files = WaitingFiles(database)
+    with pytest.raises(FileRefusedError):
+        await files.take("plan.csv", b"1")
+    assert [await sends(bo), await sends(ada)] == [201, 201]
 
 
 async def test_a_file_at_a_text_belongs_to_the_one_who_sent_it(
@@ -291,3 +339,19 @@ async def test_an_event_names_the_user_whose_act_it_tells_of(
         ("tool_returned", None),
         ("message_not_taken", ada.user),
     ]
+
+
+async def test_a_thread_closed_without_confirming_names_nobody_for_the_result(
+    ada: Person, bo: Person
+) -> None:
+    project = await ada.post("/api/projects", {"name": "parking"})
+    ends = []
+    for take in (False, True):
+        path = f"/api/projects/{project['id']}/threads"
+        thread = await ada.post(path, {"title": "Count"})
+        body = {"take_result": take}
+        closed = await bo.post(f"/api/threads/{thread['id']}/close", body)
+        assert closed["closed_by_user"] == bo.user
+        ends.append(closed["result"]["confirmed_by_user"])
+    # It is kept as well where the project does not bring a result in.
+    assert ends == [None, bo.user]

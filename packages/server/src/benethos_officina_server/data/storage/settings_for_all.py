@@ -19,17 +19,21 @@ class SettingsForAllTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def read(self) -> SettingsForAll:
-        """Return the settings. Before the first change they are empty."""
+    async def read(self, *, lock: bool = False) -> SettingsForAll:
+        """Return the settings. Before the first change they are empty.
+
+        With ``lock`` nobody else changes them until the end.
+        """
         table = settings_for_all.c
+        query = select(
+            table.writing_rules,
+            table.answer_language,
+            table.new_project,
+            table.changed_at,
+            named(table.by_id, "by_user"),
+        )
         found = await self._connection.execute(
-            select(
-                table.writing_rules,
-                table.answer_language,
-                table.new_project,
-                table.changed_at,
-                named(table.by_id, "by_user"),
-            )
+            query.with_for_update() if lock else query
         )
         row = found.one_or_none()
         if row is None:

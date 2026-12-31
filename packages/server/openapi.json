@@ -14042,6 +14042,16 @@
               }
             ],
             "title": "Said"
+          },
+          "confirmed_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
