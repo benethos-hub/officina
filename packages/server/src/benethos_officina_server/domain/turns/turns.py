@@ -282,6 +282,8 @@ class Turns:
             data, run, agent, self._summaries, begins=last_step == 0
         )
         skills = skills_for(self._catalog, agent, project)
+        for_all = await data.settings_for_all.read()
+        language = for_all.answer_language if agent.type.talks_to_person else None
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
         talk = await talk_before(data, run, self._summaries.chat) if is_first else None
@@ -305,6 +307,8 @@ class Turns:
                 "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
+                "writing_rules": for_all.writing_rules or None,
+                "answer_language": language or None,
                 "record": await record_for(data, project, run) if is_first else None,
                 "thread_branch": source.thread_branch if source and counts else None,
                 "lacks_repository": project is not None and project.repository is None,

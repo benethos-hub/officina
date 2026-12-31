@@ -1239,6 +1239,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Settings
+         * @description Show the texts for all projects and the values for a new one.
+         *
+         *     Before somebody set them the texts are empty.
+         */
+        get: operations["read_settings_api_settings_get"];
+        /**
+         * Set Settings
+         * @description Set all of them at once. What is left out goes back to its first value.
+         *
+         *     An agent gets the texts with its next turn. No project changes. The form of a
+         *     new one begins with the values of `new_project`, and the server gives them to
+         *     none by itself.
+         */
+        put: operations["set_settings_api_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -1761,6 +1791,11 @@ export interface components {
              * @enum {string}
              */
             memory: "all" | "parent" | "own" | "none";
+            /**
+             * Talks To Person
+             * @default false
+             */
+            talks_to_person: boolean;
             /**
              * Skills
              * @default []
@@ -3745,6 +3780,58 @@ export interface components {
             skills: "all" | string[];
         };
         /**
+         * ProjectDefaults
+         * @description The values with which the form of a new project begins.
+         *
+         *     They mean what they mean in a project. The server gives them to no project by
+         *     itself, and one that exists keeps its own.
+         */
+        ProjectDefaults: {
+            /** @default auto */
+            results: components["schemas"]["Mode"];
+            /** @default auto */
+            questions: components["schemas"]["Mode"];
+            /** @default auto */
+            memory: components["schemas"]["Mode"];
+            /**
+             * Pinned Size
+             * @default 4000
+             */
+            pinned_size: number;
+            /**
+             * Thread Points Size
+             * @default 2000
+             */
+            thread_points_size: number;
+            /**
+             * Archive Size
+             * @default 10000000
+             */
+            archive_size: number;
+            /**
+             * Skills
+             * @default all
+             */
+            skills: "all" | string[];
+            /** Coordinator Model */
+            coordinator_model?: string | null;
+            /**
+             * Notices
+             * @default true
+             */
+            notices: boolean;
+            /**
+             * Threads At Work
+             * @default 3
+             */
+            threads_at_work: number;
+            /**
+             * Lasting Branches
+             * @default false
+             */
+            lasting_branches: boolean;
+        };
+        /**
          * ProjectFile
          * @description One version of a file of a project.
          */
@@ -4183,6 +4270,37 @@ export interface components {
             users_exist: boolean;
             /** Required */
             required: boolean;
+        };
+        /**
+         * SettingsForAll
+         * @description What a person sets for all projects. Empty texts reach no agent.
+         */
+        SettingsForAll: {
+            /**
+             * Writing Rules
+             * @default
+             */
+            writing_rules: string;
+            /**
+             * Answer Language
+             * @default
+             */
+            answer_language: string;
+            /**
+             * @default {
+             *       "results": "auto",
+             *       "questions": "auto",
+             *       "memory": "auto",
+             *       "pinned_size": 4000,
+             *       "thread_points_size": 2000,
+             *       "archive_size": 10000000,
+             *       "skills": "all",
+             *       "notices": true,
+             *       "threads_at_work": 3,
+             *       "lasting_branches": false
+             *     }
+             */
+            new_project: components["schemas"]["ProjectDefaults"];
         };
         /**
          * SignInWithPassword
@@ -7812,6 +7930,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerState"];
+                };
+            };
+        };
+    };
+    read_settings_api_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsForAll"];
+                };
+            };
+        };
+    };
+    set_settings_api_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsForAll"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsForAll"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

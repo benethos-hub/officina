@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Settings } from "../api/ahead";
+import type { SettingsForAll } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Form, Input } from "../blocks/Form";
@@ -9,7 +9,7 @@ import { useSending } from "./sending";
 
 interface Props {
   language: string;
-  keep: (change: Partial<Settings>) => Promise<void>;
+  keep: (change: Partial<SettingsForAll>) => Promise<void>;
 }
 
 /** The language in which an agent answers a person, with a way to change it. */

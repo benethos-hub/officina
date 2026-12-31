@@ -46,6 +46,7 @@ from benethos_officina_common.texts import (
     BoundedText,
     BranchName,
     GivenId,
+    LanguageName,
     LongText,
     Names,
     PageAddress,
@@ -271,6 +272,11 @@ class Briefing(Message):
     project_id: UUID | None
     # What holds for every agent of the project.
     instructions: Instructions | None
+    # What holds for every agent of every project. The project counts where they differ.
+    writing_rules: Instructions | None = None
+    # The language in which the agent answers a person. Missing when its type talks to
+    # none.
+    answer_language: LanguageName | None = None
     # What the earlier runs of the thread were asked and answered. The first agent
     # of a run gets it.
     record: (

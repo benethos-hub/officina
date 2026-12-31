@@ -10,9 +10,19 @@ const TAKE: Record<Way, string> = {
   recovery_code: "Use a recovery code",
 };
 
+/** A right code is refused too when it was used before, as in the sign-in just now. */
+const ONCE =
+  "A code works once. If you used this one already, such as for the sign-in, wait for the next one. That can take a minute.";
+
+interface Props {
+  part: SecondPartState;
+  /** The server took the last try for wrong. */
+  refused: boolean;
+}
+
 /** The fields for the second factor, and the buttons to the other ways. */
-export function SecondPart({ part }: { part: SecondPartState }) {
-  const { ways, way, take, taken, code, setCode } = part;
+export function SecondPart({ part, refused }: Props) {
+  const { ways, way, take, taken, code, setCode, gaveCode } = part;
   if (way === null) return null;
   return (
     <>
@@ -22,6 +32,7 @@ export function SecondPart({ part }: { part: SecondPartState }) {
       {way === "code" && (
         <Input
           label="Code from your app"
+          hint={refused && gaveCode ? ONCE : undefined}
           autoFocus={taken}
           value={code}
           change={setCode}

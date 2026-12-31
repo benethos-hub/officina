@@ -271,6 +271,30 @@ async def test_the_instructions_of_the_project_follow_those_of_the_type(
     )
 
 
+async def test_what_holds_for_all_projects_stands_in_front_of_the_project(
+    tmp_path: Path,
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(_plain(info.instructions))])
+
+    async def told(**texts: str) -> str:
+        agent = build_agent(_briefing(**texts), FunctionModel(answer))
+        return str((await agent.run("a task", deps=_around(tmp_path))).output)
+
+    texts = {"writing_rules": "Be brief.", "answer_language": "German"}
+    assert await told(**texts, instructions="Write English.") == (
+        "Read what the task needs.\n\n"
+        "This holds in every project. Where the text of your project says something"
+        " else, the project counts:\n\nBe brief.\n\n"
+        "Answer the person in this language, and ask your questions in it: German."
+        " It does not hold for files, for code, for commits and for the tasks of other"
+        " agents. This comes before what your text above says about the language.\n\n"
+        "This holds in the whole project:\n\nWrite English."
+    )
+    assert "in every project" not in await told(answer_language="German")
+    assert "the language" not in await told(writing_rules="Be brief.")
+
+
 class _HeardError(Exception):
     """The model was asked. Nothing more is of interest."""
 

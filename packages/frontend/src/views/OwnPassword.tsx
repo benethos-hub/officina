@@ -54,7 +54,7 @@ export function OwnPassword({ setAt, changed }: Props) {
           )}
         </p>
       )}
-      <p className="hint">A new password ends your other sessions. It does not run out.</p>
+      <p className="hint">A new password ends your other sessions. It does not run out. Your tokens stay.</p>
     </Card>
   );
 }

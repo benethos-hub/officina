@@ -18,6 +18,8 @@ const MESSAGES = new Set<Event["kind"]>([
   "message_taken",
   "message_not_taken",
   "agent_reminded",
+  "compaction_failed",
+  "compaction_not_done",
   "agent_finished",
   "agent_failed",
 ]);
@@ -31,6 +33,8 @@ const TOOLS = new Set<Event["kind"]>([
 
 /** Say whether an event is shown under a filter. */
 export function passes(event: Event, filter: Filter): boolean {
+  // A mark says what its agent still sees. So it stands under every filter.
+  if (event.kind === "agent_compacted") return true;
   switch (filter) {
     case "all":
       return true;

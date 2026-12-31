@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { AgentTypeRead } from "../api/ahead";
+import type { AgentType } from "../api/types";
 import type { Check, SkillList, Workflow } from "../api/types";
 import { Fact, Facts, Written } from "../blocks/Card";
 import { Picks } from "../blocks/Filters";
@@ -100,21 +100,21 @@ function One({ name, description, facts, instructions }: OneProps) {
 }
 
 /** Where an agent of a type works. */
-const WORKS: Record<AgentTypeRead["workplace"], string> = {
+const WORKS: Record<AgentType["workplace"], string> = {
   own: "one of its own",
   parent: "the one of the agent that spawned it",
   none: "none",
 };
 
 /** How far an agent of a type reads in the memory. */
-const READS: Record<AgentTypeRead["memory"], string> = {
+const READS: Record<AgentType["memory"], string> = {
   all: "its own points and those of every level above it",
   parent: "its own points and those of the agent that spawned it",
   own: "its own points alone",
   none: "nothing, and it keeps no points",
 };
 
-function OneType({ type }: { type: AgentTypeRead }) {
+function OneType({ type }: { type: AgentType }) {
   return (
     <One
       name={type.name}
@@ -139,9 +139,7 @@ function OneType({ type }: { type: AgentTypeRead }) {
           </Fact>
           <Fact name="Reads in the memory">{READS[type.memory]}</Fact>
           <Fact name="Skills">{type.skills === "all" ? "all" : listed(type.skills)}</Fact>
-          {type.talks_to_person !== undefined && (
-            <Fact name="Talks to a person">{type.talks_to_person ? "yes" : "no"}</Fact>
-          )}
+          <Fact name="Talks to a person">{type.talks_to_person ? "yes" : "no"}</Fact>
         </>
       }
     />

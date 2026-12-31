@@ -147,6 +147,10 @@ export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
 /** What changes in an entry. The rest stays as it is. */
 export type EntryChange = Partial<Schemas["EntryChange"]>;
 
+/** What holds for every project: two texts for the agents, and what a new project begins with. */
+export type SettingsForAll = Schemas["SettingsForAll"];
+/** The values with which the form of a new project begins, named as a project names them. */
+export type ProjectDefaults = Schemas["ProjectDefaults"];
 /** How the server stands, and the workers that it heard of. */
 export type ServerState = Schemas["ServerState"];
 /** A worker that gave a sign of late. It has no name, since that would name a machine. */

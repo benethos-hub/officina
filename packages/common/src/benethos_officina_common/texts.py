@@ -116,6 +116,10 @@ def _no_device(name: str) -> str:
 
 
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
+# A language as a person names it, in one line. Empty when none is set.
+LanguageName = Annotated[
+    str, Field(max_length=60, pattern=r"^[^\r\n]*$"), AfterValidator(_sendable)
+]
 # A branch as Git names it.
 AnyBranch = Annotated[str, Field(max_length=MAX_BRANCH), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.

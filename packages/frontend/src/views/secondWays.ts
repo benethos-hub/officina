@@ -15,6 +15,8 @@ export interface SecondPartState {
   /** The code that a person wrote. */
   code: string;
   setCode: (code: string) => void;
+  /** The last try was with a code from an app, and no other way was taken since. */
+  gaveCode: boolean;
   /** Get what the server needs. A passkey asks the device now. Undefined without a way. */
   give: () => Promise<Second | undefined>;
 }
@@ -26,6 +28,7 @@ export interface SecondPartState {
 export function useSecondPart(named: readonly Way[], challenge: string): SecondPartState {
   const [taken, setTaken] = useState<Way | null>(null);
   const [code, setCode] = useState("");
+  const [gaveCode, setGaveCode] = useState(false);
   const ways = named.filter((way) => way !== "passkey" || placeOfPasskeys() === HERE);
   const way = taken !== null && ways.includes(taken) ? taken : (ways[0] ?? null);
   return {
@@ -33,12 +36,15 @@ export function useSecondPart(named: readonly Way[], challenge: string): SecondP
     way,
     take: (next) => {
       setTaken(next);
+      setGaveCode(false);
       setCode("");
     },
     taken: taken !== null,
     code,
     setCode,
+    gaveCode,
     give: async () => {
+      setGaveCode(way === "code");
       if (way === null) return undefined;
       if (way === "passkey") return { passkey: await askDevice(challenge) };
       // A code counts once, so it does not stay for another try.

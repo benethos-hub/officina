@@ -581,6 +581,21 @@ async def test_changed_instructions_are_told_behind_the_history(folder: Path) ->
         assert _behind(server, number).count("Write German.") == 1
 
 
+async def test_changed_rules_for_all_projects_are_told_alone(folder: Path) -> None:
+    server = Server(_said("One."), _said("Two."))
+    held: dict[str, Any] = {"instructions": "Write English.", "writing_rules": "Brief."}
+    await server.turn(folder, **held)
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    changed = held | {"writing_rules": "Be thorough.", "answer_language": "German"}
+    await server.turn(folder, turn=2, messages=(asks,), **changed)
+    assert _told(server, 1) == _told(server, 0)
+    assert "Brief." in _told(server, 0)
+    told = _behind(server, 1)
+    assert "Be thorough." in told and "in this language" in told
+    # What did not change is not told again.
+    assert "Write English." not in told
+
+
 async def test_instructions_that_are_taken_away_no_longer_hold(folder: Path) -> None:
     server = Server(_said("One."), _said("Two."))
     await server.turn(folder, instructions="Write English.")

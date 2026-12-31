@@ -85,6 +85,18 @@ projects = Table(
     ),
 )
 
+# What a person sets for all projects. It has one row at most.
+settings_for_all = Table(
+    "settings_for_all",
+    metadata,
+    Column("is_only", Boolean, primary_key=True),
+    Column("writing_rules", Text, nullable=False),
+    Column("answer_language", Text, nullable=False),
+    # The values with which the form of a new project begins.
+    Column("new_project", JSONB, nullable=False),
+    CheckConstraint("is_only", name="settings_for_all_only"),
+)
+
 credentials = Table(
     "credentials",
     metadata,

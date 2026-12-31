@@ -5,12 +5,51 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.turns import Instructions
+from benethos_officina_common.projects import ArchiveSize, PartOfTask, ThreadsAtWork
 from benethos_officina_common.states import Ability
+from benethos_officina_common.texts import GivenId, LanguageName
+
+
+class ProjectDefaults(BaseModel):
+    """The values with which the form of a new project begins.
+
+    They mean what they mean in a project. The server gives them to no project by
+    itself, and one that exists keeps its own.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    results: Mode = Mode.AUTO
+    questions: Mode = Mode.AUTO
+    memory: Mode = Mode.AUTO
+    pinned_size: PartOfTask = 4_000
+    thread_points_size: PartOfTask = 2_000
+    archive_size: ArchiveSize = 10_000_000
+    skills: AllowedSkills = "all"
+    coordinator_model: GivenId | None = None
+    notices: bool = True
+    threads_at_work: ThreadsAtWork = 3
+    lasting_branches: bool = False
+
+
+class SettingsForAll(BaseModel):
+    """What a person sets for all projects. Empty texts reach no agent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Every agent gets them, in front of the instructions of its project.
+    writing_rules: Instructions = ""
+    # The agents that a person talks to answer in it.
+    answer_language: LanguageName = ""
+    new_project: ProjectDefaults = ProjectDefaults()
 
 
 class Configuration(BaseModel):

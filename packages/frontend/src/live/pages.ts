@@ -16,8 +16,6 @@ import { read } from "./loaded";
 
 /** The most rows that the server gives at once. */
 const AT_ONCE = 100;
-/** How many rows it gives when nobody names a number. */
-const UNNAMED = 20;
 
 /**
  * Read the points of a run or of a thread to their end, the oldest first. Null when the
@@ -179,15 +177,17 @@ async function readOn<Page, Row>(
 /** How many rows a path asks for. */
 function mostIn(path: string): number {
   const [, query] = path.split("?");
-  return Number(new URLSearchParams(query).get("most") ?? UNNAMED);
+  return Number(new URLSearchParams(query).get("most") ?? AT_ONCE);
 }
 
-/** The path of one part of a list: at most so many rows, behind those that are there. */
+/**
+ * The path of one part of a list: at most so many rows, behind those that are there. It names
+ * the number each time, because the server gives another one for each list without it.
+ */
 function partOf(path: string, most: number, behind?: [name: string, value: string]): string {
   const [address = "", query] = path.split("?");
   const asked = new URLSearchParams(query);
-  asked.delete("most");
-  if (most !== UNNAMED) asked.set("most", String(Math.min(most, AT_ONCE)));
+  asked.set("most", String(Math.min(most, AT_ONCE)));
   if (behind !== undefined) asked.set(...behind);
   const part = asked.toString();
   return part === "" ? address : `${address}?${part}`;
