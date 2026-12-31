@@ -7,7 +7,9 @@ import shutil
 import subprocess
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from typing import Any
 from uuid import uuid4
 
@@ -85,6 +87,33 @@ def test_a_fetch_moves_no_branch_of_the_folder(
         if file.is_file():
             assert git_remote.secret.encode() not in file.read_bytes()
     assert git_remote.secret not in f"{sign_in} {sign_in!r}"
+
+
+def test_a_fetch_follows_no_remote_to_another_address(
+    source: Path, git_remote: Any, ahead: str
+) -> None:
+    asked: list[str] = []
+
+    class Elsewhere(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+            self.send_response(302)
+            self.send_header("Location", f"{there}{self.path}")
+            self.end_headers()
+
+        def log_message(self, format: str, *arguments: Any) -> None:
+            pass
+
+    there = git_remote.address.removesuffix("/parking.git")
+    with ThreadingHTTPServer(("127.0.0.1", 0), Elsewhere) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{server.server_port}/parking.git"
+        remote = Remote(address=address, branch="main")
+        with pytest.raises(CopyError):
+            fetch(source, remote, None)
+        server.shutdown()
+    assert asked
+    assert git_remote.refused == git_remote.signed_in == 0
 
 
 def test_a_branch_that_the_remote_lost_is_forgotten(

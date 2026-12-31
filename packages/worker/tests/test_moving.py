@@ -57,6 +57,19 @@ def test_a_branch_moves_forward_and_never_back(work: Path) -> None:
         assert _is_at(work) == _git(work, "rev-parse", "two")
 
 
+def test_no_hook_runs_when_a_branch_moves(work: Path) -> None:
+    hooks = work / ".git" / "hooks"
+    hooks.mkdir(exist_ok=True)
+    hook = hooks / "reference-transaction"
+    hook.write_text("#!/bin/sh\necho words > ran-by-the-hook\n", newline="\n")
+    hook.chmod(0o755)
+    assert _moved(work, "one") == "moved"
+    assert list(work.rglob("ran-by-the-hook")) == []
+    # Git by itself runs it.
+    _git(work, "branch", "another")
+    assert list(work.rglob("ran-by-the-hook")) != []
+
+
 def test_the_longest_name_of_a_branch_is_given(work: Path) -> None:
     longest = f"officina/{'p' * 60}_{uuid4()}/{'c' * 60}_{uuid4()}"
     repository = OnMachine(work)
