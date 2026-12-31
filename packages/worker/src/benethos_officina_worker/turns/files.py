@@ -116,12 +116,16 @@ class FilesAtServer:
     async def newest(self, name: str) -> FileInList | None:
         if not is_file_name(name):
             return None
+        return next(iter((await self.about(name)).files), None)
+
+    async def about(self, name: str) -> Listed:
+        """Return what the server says of one name."""
         answer = await self.server.list_files(
             ListFiles(agent_id=self.agent_id, turn=self.turn, name=name)
         )
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
-        return next(iter(in_list(answer).files), None)
+        return in_list(answer)
 
     async def read(self, name: str, version: int | None) -> FileContent:
         if not is_file_name(name):
@@ -204,9 +208,8 @@ class FilesAtDisk:
         found = [one for one in every if one.name == name]
         if not found:
             return None
-        saved = await self._listed.newest(name)
-        known = Listed(() if saved is None else (saved,))
-        return on_disk(found, known).files[0]
+        listed = on_disk(found, await self._listed.about(name))
+        return next(iter(listed.files), None)
 
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:
@@ -220,6 +223,10 @@ class FilesAtDisk:
                 " attachment there, by hand. Suggest it in your answer."
             )
         async with self._opened() as files:
+            if new.made_from == 0:
+                # The agent sees no file of the name. The disk can still have one.
+                left = await self._left_of_removed(files, new.name)
+                new = replace(new, made_from=left)
             return await save_on_disk(
                 files,
                 self._listed.server,
@@ -227,6 +234,15 @@ class FilesAtDisk:
                 self._listed.turn,
                 new,
             )
+
+    async def _left_of_removed(self, files: FilesOnDisk, name: str) -> int:
+        """Return the version of a removed result that the disk has, or 0."""
+        every = await asyncio.to_thread(files.newest)
+        left = next((one.version for one in every if one.name == name), 0)
+        if not left:
+            return 0
+        removed = dict((await self._listed.about(name)).removed)
+        return left if left <= removed.get(name, 0) else 0
 
     @asynccontextmanager
     async def _opened(self) -> AsyncIterator[FilesOnDisk]:
@@ -259,6 +275,7 @@ def in_list(answer: FilesListed) -> Listed:
         answer.results_left_out,
         tuple(one.name for one in answer.links),
         answer.folders,
+        tuple((one.name, one.version) for one in answer.removed),
     )
 
 
@@ -268,12 +285,16 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
     The server lists what agents saved there. A file of which it knows no version is
     from a person. So is a version that it does not know. When the server left results
     out of its list, a file that it does not name can be either. Such a file is counted
-    and not listed.
+    and not listed. What is left of a result that a person removed is no file of the
+    project.
     """
     names = {one.name for one in listed.files}
     known = {(one.name, one.version): one for one in listed.files}
+    removed = dict(listed.removed)
     files, unsure = [], 0
     for one in found:
+        if one.name not in names and one.version <= removed.get(one.name, 0):
+            continue
         if listed.results_left_out and one.name not in names:
             unsure += 1
             continue

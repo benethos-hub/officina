@@ -91,6 +91,8 @@ class Listed:
     # Names alone.
     links: tuple[str, ...] = ()
     folders: tuple[str, ...] = ()
+    # Of files on a disk: the newest version of each result that a person removed.
+    removed: tuple[tuple[str, int], ...] = ()
 
     def of(self, side: FileSide) -> list[FileInList]:
         return [one for one in self.files if one.side == side]

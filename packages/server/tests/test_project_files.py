@@ -509,6 +509,12 @@ async def test_the_name_of_a_removed_result_on_a_disk_is_free(
 ) -> None:
     await files.report_file(_report(agent_id, "fees.csv", 1))
     await files.remove(on_disk.id, "fees.csv")
+    # The worker hears that the file on the disk is a removed result.
+    for name in (None, "fees.csv"):
+        said = await files.list_files(ListFiles(agent_id=agent_id, turn=1, name=name))
+        assert isinstance(said, FilesListed)
+        assert said.files == ()
+        assert [(one.name, one.version) for one in said.removed] == [("fees.csv", 1)]
     # The disk has the first one still, so the worker counts on.
     answer = await files.report_file(_report(agent_id, "fees.csv", 2))
     assert answer == FileSaved(version=2)

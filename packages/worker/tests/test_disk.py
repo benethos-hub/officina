@@ -9,14 +9,20 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_common.messaging.files import (
     MAX_FILE,
     FileSaved,
     FileSide,
+    FilesListed,
+    ListFiles,
+    RemovedResult,
     ReportFile,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
@@ -27,8 +33,19 @@ from benethos_officina_worker.files.disk import (
     FilesOnDisk,
 )
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
-from benethos_officina_worker.tools.surroundings import FileInList, Listed, NewVersion
-from benethos_officina_worker.turns.files import on_disk, save_on_disk
+from benethos_officina_worker.tools.saving import save_whole
+from benethos_officina_worker.tools.surroundings import (
+    FileInList,
+    Listed,
+    NewVersion,
+    Surroundings,
+)
+from benethos_officina_worker.turns.files import (
+    FilesAtDisk,
+    FilesAtServer,
+    on_disk,
+    save_on_disk,
+)
 
 PROJECT = uuid4()
 
@@ -334,3 +351,47 @@ def test_a_file_beside_a_whole_list_is_an_attachment() -> None:
     when = datetime(2026, 12, 30, tzinfo=UTC)
     listed = on_disk([FileOnDisk("mine.txt", 1, 1, when)], Listed(()))
     assert [one.side for one in listed.files] == [FileSide.ATTACHMENTS]
+
+
+class _AfterRemoval(_Server):
+    """The person removed version 1 of a result, so the list has no file."""
+
+    def __init__(self, *removed: RemovedResult) -> None:
+        super().__init__(FileSaved(version=2))
+        self.removed = removed
+
+    async def list_files(self, request: ListFiles) -> FilesListed:
+        return FilesListed(files=(), removed=self.removed)
+
+
+def _on_a_disk(folder: Path, server: _Server) -> tuple[FilesAtDisk, Any]:
+    at_server = FilesAtServer(server, uuid4(), 1, ())  # type: ignore[arg-type]
+    files = FilesAtDisk(Disk(folder), "parking", uuid4(), at_server)
+    context = Mock(deps=Surroundings(None, Mock(), files=files))
+    return files, context
+
+
+async def test_a_removed_result_is_saved_again_under_its_name(tmp_path: Path) -> None:
+    server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
+    files, context = _on_a_disk(tmp_path, server)
+    (tmp_path / "parking").mkdir(exist_ok=True)
+    (tmp_path / "parking" / "fees.csv").write_bytes(b"old")
+    assert (await files.listed()).files == ()
+    assert await files.newest("fees.csv") is None
+    said = await save_whole(context, NewVersion("fees.csv", b"new"))
+    assert said == "fees.csv was saved to the files of the project as version 2."
+    assert (tmp_path / "parking" / "fees (2).csv").read_bytes() == b"new"
+
+
+async def test_the_file_of_a_person_keeps_its_name(tmp_path: Path) -> None:
+    # A person put a newer file there than the result that was removed.
+    server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
+    files, context = _on_a_disk(tmp_path, server)
+    (tmp_path / "parking").mkdir(exist_ok=True)
+    (tmp_path / "parking" / "fees.csv").write_bytes(b"old")
+    (tmp_path / "parking" / "fees (2).csv").write_bytes(b"of a person")
+    (listed,) = (await files.listed()).files
+    assert listed.side == FileSide.ATTACHMENTS
+    with pytest.raises(ToolFailed, match="only the coordinator"):
+        await save_whole(context, NewVersion("fees.csv", b"new"))
+    assert server.reported == []
