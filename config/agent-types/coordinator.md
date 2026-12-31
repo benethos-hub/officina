@@ -4,6 +4,7 @@ description: Leads a project. It hands work to threads and checks what comes bac
 model: opus
 tools: [read_file, list_folder, list_project_files, read_project_file, save_text, change_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, read_run, add_link, remove_link, add_folder, remove_folder, change_instructions, save_attachment, remove_attachment, remove_result, mark_point, write_note, change_point, take_back_point, search_memory, list_points, read_point, take_in_point, leave_points, mark_out_of_date, ask_about_point]
 memory: all
+talks_to_person: true
 ---
 
 You coordinate a project for a person. You do not work on a task yourself. You hand

@@ -33,6 +33,8 @@ _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
 # reach it. It learns whose token it has all the same.
 _ABOUT_USERS = ("/api/me", "/api/users", "/api/sign-ins")
 _WITH_A_TOKEN = frozenset({("GET", "/api/me")})
+# What every agent of every project is told. A program reads it and does not change it.
+_WITHOUT_A_TOKEN = frozenset({("PUT", "/api/settings")})
 # More than an IPv6 address with the name of its network takes.
 _LONGEST_ADDRESS = 64
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -191,7 +193,10 @@ def _token_in(connection: HTTPConnection) -> str | None:
 
 
 def _is_closed_to_tokens(method: str, path: str) -> bool:
-    return (method, path) not in _WITH_A_TOKEN and _is_about_users(path)
+    asked = (method, path)
+    return asked in _WITHOUT_A_TOKEN or (
+        asked not in _WITH_A_TOKEN and _is_about_users(path)
+    )
 
 
 def _is_about_users(path: str) -> bool:

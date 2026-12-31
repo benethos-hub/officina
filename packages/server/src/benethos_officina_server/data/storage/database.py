@@ -33,6 +33,9 @@ from benethos_officina_server.data.storage.projects import ProjectTable
 from benethos_officina_server.data.storage.runs import EventTable, RunTable
 from benethos_officina_server.data.storage.search import SearchTable
 from benethos_officina_server.data.storage.sessions import SessionTable
+from benethos_officina_server.data.storage.settings_for_all import (
+    SettingsForAllTable,
+)
 from benethos_officina_server.data.storage.sign_ins import SignInTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
@@ -49,6 +52,7 @@ class Transaction:
     def __init__(self, connection: AsyncConnection) -> None:
         self.projects = ProjectTable(connection)
         self.project_lists = ProjectListTable(connection)
+        self.settings_for_all = SettingsForAllTable(connection)
         self.credentials = CredentialTable(connection)
         self.files = FileTable(connection)
         self.threads = ThreadTable(connection)

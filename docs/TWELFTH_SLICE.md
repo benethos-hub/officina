@@ -306,7 +306,8 @@ holds its hash.
 - A program sends it in the header `Authorization: Bearer`. A token
   is not taken from an address, since addresses end up in logs.
 - It may do what its user may. It does not reach users, passwords,
-  second factors or other tokens.
+  second factors or other tokens. It reads the settings for all
+  projects and does not change them.
 - The Python client takes a token. A command line tool and an
   extension of an editor use the same way later.
 - It begins with a fixed word, so that a search for secrets finds

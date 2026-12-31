@@ -52,7 +52,7 @@ from benethos_officina_common.projects import (
 from benethos_officina_common.skills import SkillList
 from benethos_officina_common.states import FileOrder, ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
-from benethos_officina_common.system import Configuration, ServerState
+from benethos_officina_common.system import Configuration, ServerState, SettingsForAll
 
 _PROJECTS = TypeAdapter(list[Project])
 _FILES = TypeAdapter(list[ProjectFile])
@@ -143,6 +143,18 @@ class Client(
     async def state(self) -> ServerState:
         """Return how the server stands, its workers and what none of them can do."""
         return ServerState.model_validate_json(await self._ask("GET", "/api/state"))
+
+    async def settings(self) -> SettingsForAll:
+        """Return the texts for all projects and the values for a new one."""
+        return SettingsForAll.model_validate_json(
+            await self._ask("GET", "/api/settings")
+        )
+
+    async def set_settings(self, settings: SettingsForAll) -> SettingsForAll:
+        """Set all of them. What ``settings`` was not given gets its first value."""
+        return SettingsForAll.model_validate_json(
+            await self._ask("PUT", "/api/settings", sent(settings))
+        )
 
     async def set_credential(
         self, project_id: UUID, secret: str, user: str | None = None

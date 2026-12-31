@@ -1,8 +1,8 @@
 """Every path of the API is decided on: a token reaches it, or it does not.
 
 A new path fails this test until it stands in one of the two lists. What makes a way
-in, or tells of one, belongs in the second list. The first part of such a path has to
-stand in ``web/who_asks.py`` too.
+in, or tells of one, belongs in the second list, and so does what changes all projects
+at once. ``web/who_asks.py`` has to name such a path too.
 """
 
 from __future__ import annotations
@@ -83,6 +83,7 @@ GET /api/session
 POST /api/session
 POST /api/session/second-factor
 POST /api/session/second-factor/passkey
+GET /api/settings
 GET /api/skills
 GET /api/state
 GET /api/threads/{thread_id}
@@ -98,6 +99,7 @@ GET /api/waiting/points
 """
 
 CLOSED = """
+PUT /api/settings
 PATCH /api/me
 PUT /api/me/password
 GET /api/me/second-factor

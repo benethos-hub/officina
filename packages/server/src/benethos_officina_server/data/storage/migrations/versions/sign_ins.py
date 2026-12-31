@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0056"
-down_revision = "0061"
+down_revision = "0058"
 branch_labels = None
 depends_on = None
 

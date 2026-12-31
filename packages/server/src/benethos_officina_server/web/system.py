@@ -1,18 +1,21 @@
-"""The requests for what the server read and for how it stands."""
+"""The requests for the whole system: its files, how it stands and its settings."""
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from benethos_officina_common.states import Ability
 from benethos_officina_common.system import (
     Configuration,
     Missing,
     NamedProject,
+    ProjectDefaults,
     SeenWorker,
     ServerState,
+    SettingsForAll,
 )
 from benethos_officina_server.domain import system
+from benethos_officina_server.web.origin import refuse_other_sites
 
 
 def add_system_routes(app: FastAPI, known: system.System) -> None:
@@ -53,6 +56,37 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
             workers=[_worker_sent(one) for one in standing.workers],
             missing=None if lacks is None else [_missing_sent(one) for one in lacks],
         )
+
+    @app.get("/api/settings")
+    async def read_settings() -> SettingsForAll:
+        """Show the texts for all projects and the values for a new one.
+
+        Before somebody set them the texts are empty.
+        """
+        return _settings_sent(await known.settings())
+
+    @app.put("/api/settings", dependencies=[Depends(refuse_other_sites)])
+    async def set_settings(settings: SettingsForAll) -> SettingsForAll:
+        """Set all of them at once. What is left out goes back to its first value.
+
+        An agent gets the texts with its next turn. No project changes. The form of a
+        new one begins with the values of `new_project`, and the server gives them to
+        none by itself.
+        """
+        kept = system.SettingsForAll(
+            writing_rules=settings.writing_rules.strip(),
+            answer_language=settings.answer_language.strip(),
+            new_project=settings.new_project.model_dump(mode="json"),
+        )
+        return _settings_sent(await known.keep_settings(kept))
+
+
+def _settings_sent(one: system.SettingsForAll) -> SettingsForAll:
+    return SettingsForAll(
+        writing_rules=one.writing_rules,
+        answer_language=one.answer_language,
+        new_project=ProjectDefaults(**one.new_project),
+    )
 
 
 def _worker_sent(one: system.KnownWorker) -> SeenWorker:

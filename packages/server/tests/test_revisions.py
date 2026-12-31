@@ -69,6 +69,7 @@ def test_an_empty_database_gets_the_tables(
         "runs",
         "sessions",
         "sign_ins",
+        "settings_for_all",
         "steps",
         "tasks",
         "threads",
