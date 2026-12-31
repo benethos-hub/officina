@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.memory import (
     Evidence,
     FindingOutcome,
     PointKind,
+    PointLine,
     PointNumber,
     PointText,
     Reason,
@@ -76,6 +77,8 @@ class Point(BaseModel):
     agent: AgentOfPoint | None
     kind: PointKind
     text: str
+    # What a later agent needs it for. Empty when nobody said it.
+    line: str
     reason: str
     evidence: list[Evidence]
     state: PointState
@@ -185,8 +188,9 @@ class PointDecision(BaseModel):
 
     answer: Literal["take", "leave"]
     reason: Reason = ""
-    # Words and a kind for the entry, in place of those of the point.
+    # Words, a line and a kind for the entry, in place of those of the point.
     text: PointText | None = None
+    line: PointLine | None = None
     kind: PointKind | None = None
     # Without it the entries in use that the question shows are out of date then.
     both_hold: bool = False
@@ -194,7 +198,8 @@ class PointDecision(BaseModel):
     @model_validator(mode="after")
     def _fits(self) -> Self:
         _refuse_note(self.kind)
-        if self.answer == "leave" and (self.text or self.kind or self.both_hold):
+        given = self.text or self.line or self.kind or self.both_hold
+        if self.answer == "leave" and given:
             raise ValueError("a point that is left out takes a reason alone")
         return self
 
@@ -206,6 +211,9 @@ class NewEntry(BaseModel):
 
     kind: PointKind
     text: PointText
+    # What a later agent needs it for. Without it the first line of the text stands in
+    # the directory that comes with a task.
+    line: PointLine = ""
     reason: Reason = ""
     evidence: AllEvidence = ()
     pinned: bool = False
@@ -225,6 +233,7 @@ class EntryChange(BaseModel):
 
     kind: PointKind = PointKind.FACT
     text: PointText = "-"
+    line: PointLine = ""
     reason: Reason = ""
     evidence: AllEvidence = ()
     pinned: bool = False

@@ -39,6 +39,8 @@ points = Table(
     Column("turn", BigInteger),
     Column("kind", Text, nullable=False),
     Column("text", Text, nullable=False),
+    # What a later agent needs it for. Empty when nobody said it.
+    Column("line", Text, nullable=False),
     Column("reason", Text, nullable=False),
     Column("evidence", JSONB, nullable=False),
     Column("state", Text, nullable=False),

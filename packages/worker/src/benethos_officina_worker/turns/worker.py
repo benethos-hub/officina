@@ -148,13 +148,15 @@ class Worker:
             await self._remove_files(taken, taken.task.run_id)
             return
         begin = BeginTurn(id=uuid4(), task=taken.task)
-        working = asyncio.create_task(self._work(taken, begin))
+        ended = asyncio.Event()
+        working = asyncio.create_task(self._work(taken, begin, ended))
         stopping = asyncio.create_task(stop.wait())
         try:
             await asyncio.wait({working, stopping}, return_when="FIRST_COMPLETED")
             if working.done():
                 return
-            working.cancel()
+            if not ended.is_set():
+                working.cancel()
             await asyncio.wait({working})
             if not working.cancelled():
                 return  # It ended at the last moment.
@@ -180,7 +182,15 @@ class Worker:
             await taken.give_back()
         _log.info("Agent %s goes to another worker.", agent_id)
 
-    async def _work(self, taken: TakenTask, begin: BeginTurn) -> None:
+    async def _work(
+        self, taken: TakenTask, begin: BeginTurn, ended: asyncio.Event
+    ) -> None:
+        """Work through a turn and confirm its task.
+
+        ``ended`` is set once the last event is stored. From then on nothing is given
+        back. The server can still have that event before it. With the turn given back
+        it would drop the event, and the confirmed task does not come again.
+        """
         agent_id = begin.task.agent_id
         try:
             async with _in_progress(taken, _SHORT_INTERVAL):
@@ -191,6 +201,7 @@ class Worker:
                 _log.info("Agent %s began turn %s.", agent_id, briefing.turn)
                 async with _in_progress(taken, briefing.confirm_within / 3):
                     await self._work_turn(begin.task, briefing)
+                    ended.set()
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
         except TurnOverError:

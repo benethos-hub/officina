@@ -79,6 +79,7 @@ async def _hand_on(
             thread_id=run.thread_id,
             kind=point.kind,
             text=point.text,
+            line=point.line,
             reason=point.reason,
             evidence=point.evidence,
             outcome=point.outcome,

@@ -27,6 +27,7 @@ const VALUES: ProjectDefaults = {
   memory: "auto",
   pinned_size: 4000,
   thread_points_size: 2000,
+  directory_size: 2500,
   archive_size: 10_000_000,
   skills: ["word-document", "review"],
   coordinator_model: null,
@@ -174,7 +175,7 @@ test("the page shows what a new project begins with", async () => {
     "the coordinator hears of each thread",
     "up to 3 threads",
     "each run gets one of its own",
-    `${(4_000).toLocaleString()} characters of pinned entries, ${(2_000).toLocaleString()} of the points of a thread, an archive of 10 MB`,
+    `${(4_000).toLocaleString()} characters of pinned entries, ${(2_500).toLocaleString()} of the directory of the others, ${(2_000).toLocaleString()} of the points of a thread, an archive of 10 MB`,
     "word-document, review",
   ]);
   expect(values.getByText(/A project that exists keeps its own/)).toBeTruthy();
@@ -196,6 +197,9 @@ test("the values of a new project are changed, and the texts go along as they ar
     target: { value: "5" },
   });
   fireEvent.click(values.getByRole("checkbox", { name: /lasting name/ }));
+  fireEvent.change(values.getByRole("spinbutton", { name: /^Characters of the directory/ }), {
+    target: { value: "1200" },
+  });
   fireEvent.change(values.getByRole("spinbutton", { name: /Megabytes of the archive/ }), {
     target: { value: "2.5" },
   });
@@ -206,6 +210,7 @@ test("the values of a new project are changed, and the texts go along as they ar
     notices: false,
     threads_at_work: 5,
     lasting_branches: true,
+    directory_size: 1_200,
     archive_size: 2_500_000,
   };
   give({ new_project: changed });

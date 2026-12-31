@@ -28,6 +28,8 @@ MAX_NOTE: Final = 8_000
 MAX_NOTES: Final = 30
 MAX_ALL_NOTES: Final = 60_000
 MAX_REASON: Final = 400
+# The line that says what a point is for.
+MAX_LINE: Final = 120
 # What a point rests on: so many pieces, each with the length of a name.
 MAX_EVIDENCE: Final = 5
 MAX_POINTS_AT_ONCE: Final = 20
@@ -81,6 +83,8 @@ PointNumbers = Annotated[
 ]
 PointText = Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE)]
 Reason = Annotated[BoundedText, Field(max_length=MAX_REASON)]
+# It stands in the directory that an agent gets with its task. Empty when there is none.
+PointLine = Annotated[Name, Field(max_length=MAX_LINE, pattern=r"^[^\r\n]*$")]
 GivenReason = Annotated[Reason, Field(min_length=1)]
 AllEvidence = Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)]
 
@@ -102,6 +106,8 @@ class MarkPoint(Message):
     # A point of a level above that is wrong. It loses its place when this one gets to
     # its level.
     corrects: PointNumber | None
+    # What a later agent needs the point for. A worker from before sends none.
+    line: PointLine = ""
 
 
 class WriteNote(Message):
@@ -119,6 +125,8 @@ class ChangePoint(Message):
     text: PointText | None
     reason: Reason | None
     evidence: AllEvidence | None
+    # A note has none.
+    line: PointLine | None = None
 
 
 class TakeBackPoint(Message):
@@ -173,6 +181,8 @@ class TakeInPoint(Message):
     reason: Reason
     # The entry that it replaces.
     replaces: PointNumber | None
+    # Without one the line of the point stays, also with other words.
+    line: PointLine | None = None
 
 
 class LeavePoints(Message):

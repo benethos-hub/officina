@@ -44,6 +44,8 @@ class NewPoint:
     turn: int | None = None
     kind: PointKind
     text: str
+    # What a later agent needs it for. Empty when nobody said it, and for a note.
+    line: str = ""
     # Why it matters.
     reason: str = ""
     evidence: tuple[Evidence, ...] = ()

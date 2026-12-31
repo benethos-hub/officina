@@ -76,6 +76,12 @@ export function WaitingEntry({ one, note, from = "all", short = false }: Props) 
   }
   if (one.question === null) return null;
   return (
-    <Question agentId={one.agent_id} name={one.agent} question={one.question} {...asked} />
+    <Question
+      agentId={one.agent_id}
+      name={one.agent}
+      question={one.question}
+      projectId={one.project_id}
+      {...asked}
+    />
   );
 }

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any, Literal, TypedDict, Unpack
 from uuid import UUID
@@ -65,8 +64,10 @@ class Verdict:
 
     answer: Literal["take", "leave"]
     reason: str = ""
-    # The words and the kind of the entry, when they are not those of the point.
+    # The words, the line and the kind of the entry, when they are not those of the
+    # point.
     text: str | None = None
+    line: str | None = None
     kind: PointKind | None = None
     # Whether the entries that it would replace hold beside it.
     both_hold: bool = False
@@ -78,6 +79,7 @@ class NewEntry:
 
     kind: PointKind
     text: str
+    line: str = ""
     reason: str = ""
     evidence: tuple[Evidence, ...] = ()
     pinned: bool = False
@@ -90,6 +92,7 @@ class EntryFields(TypedDict, total=False):
 
     kind: PointKind
     text: str
+    line: str
     reason: str
     evidence: tuple[Evidence, ...]
     pinned: bool
@@ -110,7 +113,7 @@ class MemoryByPerson:
         self, number: int, verdict: Verdict, *, by: UUID | None = None
     ) -> None:
         """Take an offered point into the memory of its project, or leave it out."""
-        refuse_secrets([verdict.text or "", verdict.reason])
+        refuse_secrets([verdict.text or "", verdict.line or "", verdict.reason])
         async with self._database.transaction() as data:
             offer = await _of_project(data, number)
             if offer.state != PointState.OFFERED:
@@ -134,7 +137,7 @@ class MemoryByPerson:
 
         Raise ``UnknownProjectError``.
         """
-        _refuse_words(new.kind, new.text, new.reason, new.evidence)
+        _refuse_words(new)
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
             if project is None:
@@ -151,6 +154,7 @@ class MemoryByPerson:
                     project_id=project_id,
                     kind=new.kind,
                     text=new.text,
+                    line=new.line,
                     reason=new.reason,
                     evidence=new.evidence,
                     outcome=first_outcome(new.kind),
@@ -309,11 +313,10 @@ def _of_person(by: UUID | None, reason: str = "") -> Decision:
     return Decision(by=PointAuthor.PERSON, by_id=by, reason=reason)
 
 
-def _refuse_words(
-    kind: PointKind, text: str, reason: str, evidence: Iterable[Evidence]
-) -> None:
-    refuse_long_text(kind, text)
-    refuse_secrets([text, reason, *(one.text for one in evidence)])
+def _refuse_words(entry: NewEntry | Point) -> None:
+    refuse_long_text(entry.kind, entry.text)
+    given = [entry.text, entry.line, entry.reason]
+    refuse_secrets([*given, *(one.text for one in entry.evidence)])
 
 
 def _refuse_too_many(over: tuple[int, int] | None) -> None:
@@ -331,12 +334,15 @@ async def _use(
     *,
     both_hold: bool,
     text: str | None = None,
+    line: str | None = None,
     kind: PointKind | None = None,
 ) -> None:
     """Put a point to use. What goes for it loses its place, unless both hold."""
     found = [] if both_hold else await entries_that_go(data, entry)
     goes = [one for one in found if one.state in (PointState.IN_USE, _OFFERED)]
-    await put_to_use(data, decision, entry, text=text, kind=kind, replaces=goes)
+    await put_to_use(
+        data, decision, entry, text=text, line=line, kind=kind, replaces=goes
+    )
     await take_place_in_thread(data, decision, entry, both_hold=both_hold)
 
 
@@ -353,6 +359,7 @@ async def _take(
         offer,
         both_hold=verdict.both_hold,
         text=verdict.text,
+        line=verdict.line,
         kind=verdict.kind,
     )
 
@@ -410,7 +417,7 @@ async def _change_entry(
         name: value for name, value in fields.items() if value != getattr(entry, name)
     }
     wanted = replace(entry, **new)
-    _refuse_words(wanted.kind, wanted.text, wanted.reason, wanted.evidence)
+    _refuse_words(wanted)
     refuse_secrets([decision.reason])
     if wanted.pinned:
         _refuse_too_many(await characters_over(data, wanted))

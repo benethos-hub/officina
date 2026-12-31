@@ -5,7 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from uuid import UUID
 
-from benethos_officina_common.messaging.memory import Evidence, FindingOutcome
+from benethos_officina_common.messaging.memory import (
+    MAX_LINE,
+    Evidence,
+    FindingOutcome,
+)
 from benethos_officina_server.shared.memory import Origin, Point
 
 
@@ -49,6 +53,21 @@ def came_from(point: Point, origin: Origin | None) -> str:
 def piece_of(evidence: Evidence) -> str:
     said = in_one_line(evidence.text)
     return f'"{said}"' if evidence.sort == "words" else f"{evidence.sort} {said}"
+
+
+def what_for(point: Point, most: int = MAX_LINE) -> str:
+    """Return the line of a point, or the first line of its text when it has none.
+
+    ``most`` limits the first line of the text.
+    """
+    if point.line:
+        return in_one_line(point.line)
+    return cut_line(first_line(point), most)
+
+
+def first_line(point: Point) -> str:
+    lines = (one for one in point.text.splitlines() if one.strip())
+    return in_one_line(next(lines, ""))
 
 
 def in_one_line(text: str) -> str:

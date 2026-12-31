@@ -15,6 +15,7 @@ from pydantic_ai.tools import ToolDefinition, ToolPrepareFunc
 
 from benethos_officina_common.messaging.memory import (
     MAX_EVIDENCE,
+    MAX_LINE,
     MAX_NOTE,
     MAX_POINT,
     MAX_REASON,
@@ -34,6 +35,7 @@ async def mark_point(
     kind: MarkedKind,
     text: str,
     reason: str,
+    line: str,
     evidence: list[Evidence] | None = None,
     corrects: int | None = None,
 ) -> str:
@@ -46,21 +48,27 @@ async def mark_point(
         kind: What it is. A finding says that something is wrong or missing.
         text: The point in a few sentences. It has to make sense without your task.
         reason: Why it matters.
+        line: What a later agent needs the point for, in one line of at most 120
+            characters, such as "Read before you change how a fee is rounded." A later
+            agent sees this line first and decides by it whether to read the point.
         evidence: What it rests on, at most five things: the path of a file with the
             line, a commit, a run, or what somebody said.
         corrects: The number of a point above you that is wrong. Yours takes its place
             when it gets there.
     """
     refuse_unfit("text", text, MAX_POINT)
+    line = _in_one_line(line)
     fields = {
         "point_kind": kind,
         "text": text,
+        "line": line,
         "reason": reason,
         "evidence": _evidence(evidence or []),
         "corrects": corrects,
     }
     _refuse_long_reason(reason)
-    refuse_credential(context, [text, reason, *(one.text for one in evidence or [])])
+    given = [text, line, reason, *(one.text for one in evidence or [])]
+    refuse_credential(context, given)
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "mark_point", **fields
     )
@@ -82,6 +90,7 @@ async def change_point(
     point: int,
     text: str | None = None,
     reason: str | None = None,
+    line: str | None = None,
     evidence: list[Evidence] | None = None,
 ) -> str:
     """Word a point of your own memory anew. What you leave out stays as it is.
@@ -92,16 +101,21 @@ async def change_point(
         point: The number of the point.
         text: The whole new text.
         reason: The new reason.
+        line: The new line that says what a later agent needs the point for. Give one
+            when the old line does not fit the new text.
         evidence: Everything that it rests on, in place of what stands there.
     """
     if text is not None:
         refuse_unfit("text", text, MAX_NOTE)
     _refuse_long_reason(reason or "")
-    given = [text or "", reason or "", *(one.text for one in evidence or [])]
+    line = None if line is None else _in_one_line(line)
+    given = [text or "", line or "", reason or ""]
+    given += [one.text for one in evidence or []]
     refuse_credential(context, given)
     fields = {
         "point": point,
         "text": text,
+        "line": line,
         "reason": reason,
         "evidence": None if evidence is None else _evidence(evidence),
     }
@@ -195,6 +209,7 @@ async def take_in_point(
     context: Context,
     point: int,
     text: str | None = None,
+    line: str | None = None,
     reason: str = "",
     replaces: int | None = None,
 ) -> str:
@@ -207,18 +222,23 @@ async def take_in_point(
     Args:
         point: The number of the point, as you were told it.
         text: The point in fewer or better words. Without it the words stay.
+        line: What a later agent needs the point for, in one line of at most 120
+            characters. Without it the old line stays. Give a new one when the new text
+            says something else than the old one, or when the point has none.
         reason: Why you take it in.
         replaces: The number of a point of your memory that this one takes the place of.
     """
     if text is not None:
         refuse_unfit("text", text, MAX_POINT)
     _refuse_long_reason(reason)
-    refuse_credential(context, [text or "", reason])
+    line = None if line is None else _in_one_line(line)
+    refuse_credential(context, [text or "", line or "", reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id),
         "take_in_point",
         point=point,
         text=text,
+        line=line,
         reason=reason,
         replaces=replaces,
     )
@@ -311,6 +331,13 @@ async def set_outcome(
         outcome=outcome,
         reason=reason,
     )
+
+
+def _in_one_line(line: str) -> str:
+    """Return the line of a point without a line break, or refuse it."""
+    line = " ".join(line.split())
+    refuse_unfit("line", line, MAX_LINE)
+    return line
 
 
 def _evidence(given: list[Evidence]) -> tuple[Evidence, ...]:

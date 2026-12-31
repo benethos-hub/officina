@@ -19,7 +19,8 @@ export type Project = Omit<Schemas["Project"], Later> &
 type Later =
   "archived_at" | "files_at" | "folders" | "links" | "moves_start" | "skills" | OfMemory;
 /** How the memory of a project is kept. A server of an earlier version has none. */
-type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size";
+type OfMemory =
+  "memory" | "pinned_size" | "thread_points_size" | "directory_size" | "archive_size";
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /**

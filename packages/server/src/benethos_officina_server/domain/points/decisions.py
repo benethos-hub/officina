@@ -70,6 +70,7 @@ async def put_to_use(
     entry: Point,
     *,
     text: str | None = None,
+    line: str | None = None,
     kind: PointKind | None = None,
     replaces: Collection[Point] = (),
 ) -> None:
@@ -83,6 +84,7 @@ async def put_to_use(
     new: dict[str, Any] = {"state": PointState.IN_USE, "for_person": False}
     new |= {"replaced_by": None}
     new |= {} if text is None else {"text": text}
+    new |= {} if line is None else {"line": line}
     if kind is not None and kind != entry.kind:
         new |= {"kind": kind, "outcome": first_outcome(kind), "outcome_reason": ""}
     if any(one.pinned for one in replaces):

@@ -24,8 +24,11 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.turns import BeginTurn, Briefing
+from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_worker.connection.opening import WorkerConnection
+from benethos_officina_worker.connection.tasks import TakenTask
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 
@@ -173,6 +176,38 @@ async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
         one["data"]["reason"] for one in events if one["kind"] == "agent_went_on"
     ]
     assert reasons == ["worker_stopped"] * 3
+
+
+async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The task is done then and never comes again. A turn given back would wait on."""
+    arrived, taken_in = asyncio.Event(), asyncio.Event()
+    confirm, take = TakenTask.confirm, Events.take
+
+    async def slowly(self: TakenTask) -> None:
+        await confirm(self)
+        # NATS has the word, and its answer is on the way.
+        arrived.set()
+        await asyncio.sleep(0.2)
+
+    async def take_later(self: Events, event: Event) -> None:
+        if event.kind == "agent_finished":
+            await taken_in.wait()
+        await take(self, event)
+
+    monkeypatch.setattr(TakenTask, "confirm", slowly)
+    monkeypatch.setattr(Events, "take", take_later)
+    run_id = await _start(api)
+    async with asyncio.timeout(20), run_worker(_reads_and_answers, folder):
+        await arrived.wait()
+    taken_in.set()
+    async with asyncio.timeout(20):
+        while (await api.get(f"/api/runs/{run_id}")).json()["state"] != "finished":
+            await asyncio.sleep(0.02)
 
 
 async def test_a_worker_stops_soon_while_the_server_is_away(

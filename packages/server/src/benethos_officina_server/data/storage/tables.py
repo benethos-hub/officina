@@ -66,6 +66,7 @@ projects = Table(
     # come with a task. Then the size at which its archives count as full, in bytes.
     Column("pinned_size", BigInteger, nullable=False),
     Column("thread_points_size", BigInteger, nullable=False),
+    Column("directory_size", BigInteger, nullable=False),
     Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
     Column("files_at", Text, nullable=False),

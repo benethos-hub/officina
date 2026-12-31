@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefusedError } from "../api/post";
 import type { HeldFile } from "../blocks/FileAtField";
 import type { FilesOfField } from "../blocks/TextField";
+import { useFilePlace } from "../live/filePlaces";
 import { MOST_FILES, dropFile, sendFile } from "../live/textFiles";
 import { endingOf, fittingName, whyNot } from "./fileName";
 import { saySize, whyTooLarge } from "./size";
@@ -24,6 +25,26 @@ export interface FilesOfText {
   ids: string[];
   /** The text went. The files belong to it now, and the field is empty. */
   sent: () => void;
+}
+
+export interface FilesInProject extends FilesOfText {
+  /** What becomes of the files that are held. The field says it below. */
+  about: string | undefined;
+}
+
+const ON_DISK =
+  "The files of this project lie on a disk, and the server cannot write there. No file can go along.";
+
+/**
+ * Keep the files that go with a text in a project, or outside of one with null. In a
+ * project they become attachments, and the field says so once a file is there. A
+ * project with its files on a disk takes none.
+ */
+export function useFilesIn(projectId: string | null): FilesInProject {
+  const place = useFilePlace(projectId);
+  const files = useFilesOfText(place === "disk" ? ON_DISK : undefined);
+  const some = projectId !== null && files.field.held.length > 0;
+  return { ...files, about: some ? "The files become attachments of the project." : undefined };
 }
 
 let count = 0;

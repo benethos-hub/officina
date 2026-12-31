@@ -33,6 +33,7 @@ class ProjectDefaults(BaseModel):
     memory: Mode = Mode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
+    directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
     skills: AllowedSkills = "all"
     coordinator_model: GivenId | None = None

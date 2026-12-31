@@ -20,6 +20,7 @@ export interface ValuesTyped {
   questions: Mode;
   memory: Mode;
   pinned_size: string;
+  directory_size: string;
   thread_points_size: string;
   megabytes: string;
   coordinator_model: string;
@@ -34,6 +35,7 @@ export function typedOf(values: ProjectDefaults): ValuesTyped {
     questions: values.questions,
     memory: values.memory === "manual" ? "manual" : "auto",
     pinned_size: String(values.pinned_size),
+    directory_size: String(values.directory_size),
     thread_points_size: String(values.thread_points_size),
     megabytes: String(values.archive_size / MEGABYTE),
     coordinator_model: values.coordinator_model ?? "",
@@ -52,6 +54,7 @@ export function valuesOf(typed: ValuesTyped, before: ProjectDefaults): ProjectDe
     memory: typed.memory,
     pinned_size: Number(typed.pinned_size),
     thread_points_size: Number(typed.thread_points_size),
+    directory_size: Number(typed.directory_size),
     archive_size: Math.round(Number(typed.megabytes) * MEGABYTE),
     skills: before.skills,
     coordinator_model: model === "" ? null : model,
@@ -120,6 +123,11 @@ export function ValueFields({ values, change, withoutBranches = false }: Props) 
         />
       )}
       <Input label="Characters of the pinned entries" {...text("pinned_size")} {...size} />
+      <Input
+        label="Characters of the directory of the memory"
+        {...text("directory_size")}
+        {...size}
+      />
       <Input
         label="Characters of the points of a thread"
         {...text("thread_points_size")}

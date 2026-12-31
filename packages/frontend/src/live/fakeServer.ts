@@ -3,6 +3,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
+import type { RepositoryPack } from "../api/repositoryPack";
 import type { components } from "../api/schema";
 import type {
   Agent,
@@ -274,6 +275,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     memory: "auto",
     pinned_size: 4000,
     thread_points_size: 2000,
+    directory_size: 2000,
     archive_size: 10_000_000,
     created_at: "2026-01-02T03:04:05Z",
     archived_at: null,
@@ -283,6 +285,37 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     skills: "all",
     ...changes,
   };
+}
+
+/** A pack of a repository that is ready. */
+export function aPack(changes: Partial<RepositoryPack> = {}): RepositoryPack {
+  return {
+    state: "ready",
+    asked_at: "2026-01-02T03:04:05Z",
+    changed_at: "2026-01-02T03:05:05Z",
+    branch: "main",
+    commit: "0123456789abcdef0123456789abcdef01234567",
+    committed_at: "2026-01-01T09:00:00Z",
+    size: 1_200_000,
+    left_out: [],
+    more_left_out: 0,
+    reason: null,
+    gone_at: "2026-01-03T03:05:05Z",
+    ...changes,
+  };
+}
+
+/** A pack of which nothing is known yet, as while it waits. */
+export function aPackAtWork(changes: Partial<RepositoryPack> = {}): RepositoryPack {
+  return aPack({
+    state: "waiting",
+    branch: null,
+    commit: null,
+    committed_at: null,
+    size: null,
+    gone_at: null,
+    ...changes,
+  });
 }
 
 /** A project as the list of projects gives it, with how it stands. */
@@ -300,6 +333,7 @@ export function aProjectInList(
     memory: "auto",
     pinned_size: 4000,
     thread_points_size: 2000,
+    directory_size: 2000,
     archive_size: 10_000_000,
     standing: "at_rest",
     questions_waiting: 0,
@@ -377,6 +411,7 @@ export function aPoint(
     agent,
     kind: "fact",
     text: `point ${id.toString()}`,
+    line: "",
     reason: "",
     evidence: [],
     state: "in_use",
@@ -635,6 +670,7 @@ export function someSettings(changes: Partial<KeptSettings> = {}): KeptSettings 
       memory: "auto",
       pinned_size: 4000,
       thread_points_size: 2000,
+      directory_size: 2000,
       archive_size: 10_000_000,
       skills: "all",
       coordinator_model: null,

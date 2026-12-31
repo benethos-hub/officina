@@ -84,6 +84,7 @@ class NewProject:
     memory: Mode = Mode.AUTO
     pinned_size: int = 4_000
     thread_points_size: int = 2_000
+    directory_size: int = 2_000
     # The bytes at which its archives count as full.
     archive_size: int = 10_000_000
     # Where its files lie.

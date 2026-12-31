@@ -363,8 +363,11 @@ The directory of the memory:
 - **Decided 2026-12-30.** An agent gets a short directory of the
   memory with its task, made of a line for each entry. When the lines
   do not fit, a model writes a directory by subject.
-  [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. Nothing of
-  it is built.
+  [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. A first
+  part is **built**: the line of an entry and the directory made of
+  the lines. The pages hold the line and the size of the directory.
+  No page shows the directory as an agent gets it yet, and the
+  directory by subject is not built.
 
 A run that tidies the memory:
 
@@ -1595,8 +1598,8 @@ Accepted as a direction, not decided in detail.
     says from which message on the history was kept as it was.
     It names a store that keeps the whole conversation as a use
     of that. Read in its code, not tried.
-  - [NINTH_SLICE.md](NINTH_SLICE.md) proposes how the history of
-    an agent is compacted along these lines.
+  - **Built.** [NINTH_SLICE.md](NINTH_SLICE.md) is the design by
+    which the history of an agent is compacted along these lines.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.

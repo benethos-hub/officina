@@ -10,6 +10,7 @@ import { instructionsAddress } from "./address";
 import { KINDS, kindsToPick } from "./kinds";
 import "./memory.css";
 import { sayPoint } from "./sayPoint";
+import { WhenNeeded } from "./WhenNeeded";
 
 interface Props {
   project: Project;
@@ -25,18 +26,20 @@ interface Props {
 export function EntryForm({ project, entry, pinned: used, close }: Props) {
   const [kind, setKind] = useState<Point["kind"]>(entry?.kind ?? "decision");
   const [text, setText] = useState(entry?.text ?? "");
+  const [line, setLine] = useState(entry?.line ?? "");
   const [reason, setReason] = useState(entry?.reason ?? "");
   const [pinned, setPinned] = useState(false);
   const kinds = kindsToPick(entry?.kind ?? null);
   const { busy, failed, act } = useActing(entry ?? project);
   const most = project.pinned_size ?? 0;
-  const words = { kind, text: text.trim(), reason: reason.trim() };
+  const words = { kind, text: text.trim(), line: line.trim(), reason: reason.trim() };
   const isNew = entry === undefined;
   // The server notes nothing then, and an undo would take back what was done before.
   const isSame =
     !isNew &&
     words.kind === entry.kind &&
     words.text === entry.text &&
+    words.line === entry.line &&
     words.reason === entry.reason;
 
   function keep() {
@@ -72,6 +75,7 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
             : undefined
         }
       />
+      <WhenNeeded value={line} change={setLine} />
       <Input
         label="Why it matters"
         value={reason}

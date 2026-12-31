@@ -3181,6 +3181,11 @@ export interface components {
              */
             text: string;
             /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
              * Reason
              * @default
              */
@@ -3495,6 +3500,7 @@ export interface components {
              *       "memory": "auto",
              *       "pinned_size": 4000,
              *       "thread_points_size": 2000,
+             *       "directory_size": 2000,
              *       "archive_size": 10000000,
              *       "skills": "all",
              *       "notices": true,
@@ -3892,6 +3898,11 @@ export interface components {
             /** Text */
             text: string;
             /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
              * Reason
              * @default
              */
@@ -4006,6 +4017,11 @@ export interface components {
              * @default 2000
              */
             thread_points_size: number;
+            /**
+             * Directory Size
+             * @default 2000
+             */
+            directory_size: number;
             /**
              * Archive Size
              * @default 10000000
@@ -4158,6 +4174,8 @@ export interface components {
             kind: components["schemas"]["PointKind"];
             /** Text */
             text: string;
+            /** Line */
+            line: string;
             /** Reason */
             reason: string;
             /** Evidence */
@@ -4322,6 +4340,8 @@ export interface components {
             kind: components["schemas"]["PointKind"];
             /** Text */
             text: string;
+            /** Line */
+            line: string;
             /** Reason */
             reason: string;
             /** Evidence */
@@ -4396,6 +4416,8 @@ export interface components {
             reason: string;
             /** Text */
             text?: string | null;
+            /** Line */
+            line?: string | null;
             kind?: components["schemas"]["PointKind"] | null;
             /**
              * Both Hold
@@ -4534,6 +4556,8 @@ export interface components {
             kind: components["schemas"]["PointKind"];
             /** Text */
             text: string;
+            /** Line */
+            line: string;
             /** Reason */
             reason: string;
             /** Evidence */
@@ -4658,6 +4682,8 @@ export interface components {
             pinned_size: number;
             /** Thread Points Size */
             thread_points_size: number;
+            /** Directory Size */
+            directory_size: number;
             /** Archive Size */
             archive_size: number;
             files_at: components["schemas"]["FilePlace"];
@@ -4750,6 +4776,11 @@ export interface components {
              */
             thread_points_size: number;
             /**
+             * Directory Size
+             * @default 2000
+             */
+            directory_size: number;
+            /**
              * Archive Size
              * @default 10000000
              */
@@ -4786,6 +4817,11 @@ export interface components {
              * @default 2000
              */
             thread_points_size: number;
+            /**
+             * Directory Size
+             * @default 2000
+             */
+            directory_size: number;
             /**
              * Archive Size
              * @default 10000000
@@ -4943,6 +4979,8 @@ export interface components {
             pinned_size: number;
             /** Thread Points Size */
             thread_points_size: number;
+            /** Directory Size */
+            directory_size: number;
             /** Archive Size */
             archive_size: number;
             files_at: components["schemas"]["FilePlace"];
@@ -5403,6 +5441,7 @@ export interface components {
              *       "memory": "auto",
              *       "pinned_size": 4000,
              *       "thread_points_size": 2000,
+             *       "directory_size": 2000,
              *       "archive_size": 10000000,
              *       "skills": "all",
              *       "notices": true,

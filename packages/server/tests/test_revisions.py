@@ -439,6 +439,30 @@ def test_a_project_from_before_gets_limits_for_its_memory_and_every_skill(
     assert tuple(project) == ("auto", 4_000, 2_000, 10_000_000, "all")
 
 
+def test_what_is_there_already_gets_no_line_and_a_directory(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0050")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links, memory, pinned_size, thread_points_size, archive_size,"
+                " skills) VALUES (gen_random_uuid(), 'cars', '', '', false, false,"
+                " false, true, 3, '[]', 'auto', 'auto', 'server', '[]', '[]',"
+                " 'auto', 4000, 2000, 1000, '\"all\"')"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        found = connection.scalars(text("SELECT directory_size FROM projects")).all()
+    assert found == [2_000]
+    _downgrade(engine, "0050")
+    upgrade(empty_postgres_url)
+
+
 def test_the_notes_from_before_become_points_and_go_back(
     engine: Engine, empty_postgres_url: str
 ) -> None:
@@ -586,7 +610,7 @@ def test_a_removed_file_is_gone_after_a_way_back(
     engine: Engine, empty_postgres_url: str
 ) -> None:
     """The tables from before hold one file for each name and version."""
-    upgrade(empty_postgres_url)
+    upgrade(empty_postgres_url, "0050")
     with engine.begin() as connection:
         connection.execute(
             text(

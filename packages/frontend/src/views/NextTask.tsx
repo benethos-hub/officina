@@ -1,7 +1,9 @@
 import type { Thread } from "../api/types";
 import { Button } from "../blocks/Button";
+import { whyHeld } from "../blocks/FileAtField";
 import { TextField } from "../blocks/TextField";
 import { enterTask } from "../live/threads";
+import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
 
 interface Props {
@@ -15,11 +17,13 @@ interface Props {
 export function NextTask({ thread, task, setTask }: Props) {
   const { sending, failed, send } = useSending();
   const held = thread.held_by !== null;
+  const files = useFilesIn(thread.project_id);
 
   function enter(letLineGoOn: boolean) {
     void send(async () => {
-      await enterTask(thread.id, task, letLineGoOn);
+      await enterTask(thread.id, task, letLineGoOn, files.ids);
       setTask("");
+      files.sent();
     });
   }
 
@@ -36,12 +40,13 @@ export function NextTask({ thread, task, setTask }: Props) {
       sending={sending}
       // The limit of a text in the contract of the server.
       most={16_000}
-      hint="The task runs after the ones in line."
+      hint={`The task runs after the ones in line.${files.about === undefined ? "" : ` ${files.about}`}`}
       failed={failed}
+      files={files.field}
     >
       {held && (
         <Button
-          disabled={sending || task.trim() === ""}
+          disabled={sending || task.trim() === "" || whyHeld(files.field.held) !== null}
           onClick={() => {
             enter(false);
           }}

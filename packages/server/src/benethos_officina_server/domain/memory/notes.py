@@ -189,7 +189,7 @@ async def note_of(data: Transaction, agent: Agent, number: int) -> Point | None:
 async def change_note(
     data: Transaction, agent: Agent, note: Point, asked: ChangePoint
 ) -> str:
-    if asked.reason or asked.evidence:
+    if asked.reason or asked.evidence or asked.line:
         raise PointRefusedError("A note has words alone, so only its text can change.")
     if asked.text is None or asked.text == note.text:
         raise PointRefusedError(f"Nothing would change in note {note.id}.")

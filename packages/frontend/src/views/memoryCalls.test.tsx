@@ -118,6 +118,9 @@ test("what an agent does with a point of its own names the kind of that point", 
     "The agent changed a fact",
     "It has 30 files.Counted again.",
   ]);
+  expect(say("change_point", { point: 2, line: "Read before you add a file." })?.[1]).toBe(
+    "It has 30 files.When needed: Read before you add a file.",
+  );
   expect(say("take_back_point", { point: 4, reason: "Done." })).toEqual([
     "The agent took back a note",
     "Still to do: the chart.Done.",

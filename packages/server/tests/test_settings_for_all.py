@@ -26,6 +26,7 @@ FIRST: dict[str, Any] = {
         "memory": "auto",
         "pinned_size": 4_000,
         "thread_points_size": 2_000,
+        "directory_size": 2_000,
         "archive_size": 10_000_000,
         "skills": "all",
         "coordinator_model": None,

@@ -92,7 +92,12 @@ async def _call(server: Any, name: str, given: dict[str, Any]) -> tuple[str, str
     return back[0].outcome, str(back[0].content)
 
 
-MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests need it."}
+MARKED = {
+    "kind": "fact",
+    "text": "The fee is rounded up.",
+    "reason": "Tests need it.",
+    "line": "Read before you change a fee.",
+}
 
 
 @pytest.mark.parametrize(
@@ -105,6 +110,7 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
                 "kind": "mark_point",
                 "point_kind": "fact",
                 "text": "The fee is rounded up.",
+                "line": "Read before you change a fee.",
                 "reason": "Tests need it.",
                 "evidence": EVIDENCE,
                 "corrects": 7,
@@ -112,11 +118,12 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
         ),
         (
             "change_point",
-            {"point": 7, "text": "Another text."},
+            {"point": 7, "text": "Another text.", "line": "Read it\n first."},
             {
                 "kind": "change_point",
                 "point": 7,
                 "text": "Another text.",
+                "line": "Read it first.",
                 "reason": None,
                 "evidence": None,
             },
@@ -154,6 +161,7 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
                 "kind": "take_in_point",
                 "point": 7,
                 "text": "Shorter.",
+                "line": None,
                 "reason": "",
                 "replaces": None,
             },
@@ -226,6 +234,11 @@ async def test_a_refusal_reaches_the_model() -> None:
         ("mark_point", MARKED | {"reason": "a" * 401}, "longer than 400"),
         ("mark_point", MARKED | {"evidence": EVIDENCE * 6}, "at most 5 things"),
         ("mark_point", MARKED | {"text": f"It is {STRUCK}."}, "holds the credential"),
+        ("mark_point", MARKED | {"line": " "}, "The line is empty."),
+        ("mark_point", MARKED | {"line": "a" * 121}, "longer than 120"),
+        ("mark_point", MARKED | {"line": f"For {STRUCK}."}, "holds the credential"),
+        ("change_point", {"point": 7, "line": STRUCK}, "holds the credential"),
+        ("take_in_point", {"point": 7, "line": STRUCK}, "holds the credential"),
         ("change_point", {"point": 0, "text": "a"}, "The point is not valid."),
         ("change_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
         ("take_back_point", {"point": 7, "reason": STRUCK}, "holds the credential"),

@@ -175,7 +175,12 @@ async def test_a_run_that_folds_ends_with_the_summary_of_the_conversation() -> N
 
 async def test_a_run_that_folds_marks_a_point_before_it_ends() -> None:
     server = Server()
-    point = {"kind": "decision", "text": "Use euros.", "reason": "The person said so."}
+    point = {
+        "kind": "decision",
+        "text": "Use euros.",
+        "reason": "The person said so.",
+        "line": "Read before you name a price.",
+    }
     calls = [ToolCallPart("mark_point", point, "point"), _fold("Cars.", "end")]
     folds = _briefing(console=CONSOLE.model_copy(update={"folds": True}))
     kind = folds.type.model_copy(update={"tools": tuple(FOLDING_TOOLS)})

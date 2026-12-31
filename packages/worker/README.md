@@ -626,6 +626,15 @@ server, and the pages show them.
   seconds, the sign goes out without them and says that the list is not whole.
 - A worker that is stopped sends a last sign that it leaves.
 
+## A worker that is stopped
+
+- A worker that is told to stop in the middle of a turn gives the turn back, and another
+  one goes on after the last stored step. When the last event of the turn is stored
+  already, it confirms the task and gives nothing back.
+- Events that the server has not read when a turn is given back are dropped. So the page
+  can lack the newest lines of that turn. The steps are stored, and the sum of the tokens
+  is right at the end of the agent.
+
 ## Messages of a person
 
 A person can write to an agent through the API of the server while the agent is not

@@ -85,6 +85,8 @@ class Project(BaseModel):
     pinned_size: int
     # How many characters come with a task from the memory of its thread.
     thread_points_size: int
+    # How many characters come with a task from the directory of its memory.
+    directory_size: int
     # At how many bytes its archives count as full.
     archive_size: int
     # Where its files lie.
@@ -142,6 +144,7 @@ class NewProject(BaseModel):
     memory: Mode = Mode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
+    directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
@@ -184,6 +187,7 @@ class ProjectChange(BaseModel):
     memory: Mode = Mode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
+    directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     skills: AllowedSkills = "all"

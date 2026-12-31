@@ -28,6 +28,7 @@ interface Props {
  */
 export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
   const { pinned_size: pinned, thread_points_size: ofThread, archive_size: kept } = project;
+  const { directory_size: directory } = project;
   const [doing, setDoing] = useState<"change" | "clear" | null>(clearing ? "clear" : null);
   const close = () => {
     setDoing(null);
@@ -41,6 +42,7 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
           <Fields
             projectId={project.id}
             pinned={pinned}
+            directory={directory}
             ofThread={ofThread}
             kept={kept}
             done={close}
@@ -49,7 +51,11 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
           <>
             <Facts>
               <Fact name="With a task">
-                {`up to ${pinned.toLocaleString()} characters of pinned entries, and up to ${ofThread.toLocaleString()} of the points of its thread`}
+                {`up to ${pinned.toLocaleString()} characters of pinned entries, ${
+                  directory === undefined
+                    ? ""
+                    : `up to ${directory.toLocaleString()} of the directory of the others, `
+                }and up to ${ofThread.toLocaleString()} of the points of its thread`}
               </Fact>
               {kept !== undefined && (
                 <Fact name="Archive">
@@ -114,6 +120,8 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
 interface FieldsProps {
   projectId: string;
   pinned: number;
+  /** Undefined at a server of an earlier version, which writes no directory. */
+  directory: number | undefined;
   ofThread: number;
   /** The most that the archive holds, in bytes. A server of an earlier version has none. */
   kept: number | undefined;
@@ -123,8 +131,9 @@ interface FieldsProps {
 /** What the server counts as a megabyte. */
 const MEGABYTE = 1_000_000;
 
-function Fields({ projectId, pinned, ofThread, kept, done }: FieldsProps) {
+function Fields({ projectId, pinned, directory, ofThread, kept, done }: FieldsProps) {
   const [ofPinned, setOfPinned] = useState(String(pinned));
+  const [ofDirectory, setOfDirectory] = useState(String(directory ?? 0));
   const [ofPoints, setOfPoints] = useState(String(ofThread));
   const [megabytes, setMegabytes] = useState(String((kept ?? 0) / MEGABYTE));
   const { sending, failed, send } = useSending();
@@ -133,6 +142,7 @@ function Fields({ projectId, pinned, ofThread, kept, done }: FieldsProps) {
     void send(async () => {
       await changeProject(projectId, {
         pinned_size: Number(ofPinned),
+        ...(directory !== undefined && { directory_size: Number(ofDirectory) }),
         thread_points_size: Number(ofPoints),
         ...(kept !== undefined && {
           archive_size: Math.round(Number(megabytes) * MEGABYTE),
@@ -153,6 +163,16 @@ function Fields({ projectId, pinned, ofThread, kept, done }: FieldsProps) {
         {...limits}
         hint="Pinned entries go along whole with every task. With 0 none can be pinned."
       />
+      {directory !== undefined && (
+        <Input
+          label="Characters of the directory"
+          value={ofDirectory}
+          change={setOfDirectory}
+          short
+          {...limits}
+          hint="An agent gets one line for each entry that does not go along whole, the newest first. With 0 it is told only how many there are."
+        />
+      )}
       <Input
         label="Characters of the points of a thread"
         value={ofPoints}
