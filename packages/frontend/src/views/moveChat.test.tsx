@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat, ChatRun, ThreadFromChat } from "../api/ahead";
+import type { Chat, ChatRun } from "../api/ahead";
+import type { Thread } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
@@ -174,7 +175,7 @@ test("the form says why the server did not take the chat there", async () => {
 });
 
 test("a thread that began as a chat shows where the chat ended", async () => {
-  const moved: ThreadFromChat = {
+  const moved: Thread = {
     ...aThread("c1", { title: "Tables" }),
     from_chat: { after_run: 2, moved_at: "2026-01-05T08:00:00Z" },
   };

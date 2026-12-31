@@ -21,6 +21,7 @@ from benethos_officina_server.domain.runs.first_agents import (
     coordinator_of,
     first_agent,
 )
+from benethos_officina_server.domain.texts import how_many_leave
 from benethos_officina_server.shared.records import NewRun, Run, RunOfConsole
 
 _BEGIN = (
@@ -108,17 +109,5 @@ def _task(tools: Collection[Tool]) -> str:
 
 
 def those_that_leave(carried: Sequence[RunOfConsole], size: int) -> list[RunOfConsole]:
-    """Return the oldest runs when all of them together are longer than a size.
-
-    The newest ones stay that fill half of it, and the last one in any case. So a fold
-    does not follow each run.
-    """
-    if sum(size_of(one) for one in carried) <= size:
-        return []
-    stays, left = 0, size // 2
-    for one in reversed(carried):
-        left -= size_of(one)
-        if stays and left < 0:
-            break
-        stays += 1
-    return list(carried[: len(carried) - stays])
+    """Return the oldest runs when all of them together are longer than a size."""
+    return list(carried[: how_many_leave([size_of(one) for one in carried], size)])

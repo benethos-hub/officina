@@ -38,13 +38,14 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, and take it into a project | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
-| `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
+| `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
 | `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, make a token for a program, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
@@ -417,6 +418,64 @@ does not look into tasks or into what agents wrote.
   they mean in a project. The server gives them to none by itself. A project that is
   entered over the API keeps the values of the request, and one that exists its own.
 - For now the settings are open to every user, also to one who is no administrator.
+
+## The chats
+
+A chat is a talk of a person with one agent, without a project. In the store it is a thread
+of the kind `chat`, and it is the only thread without a project.
+
+- Each text of a person is a run in the line of the chat. A text that comes while the agent
+  works waits. The next run begins when the one before it has ended, also when that one
+  failed or was stopped. A chat is never held.
+- The type `chat-partner` answers. Without it the server does not start. The agent works
+  alone. It has no workplace, no memory and no commands, whatever the file of its type says.
+- The agent gets the texts of the chat with every turn, the oldest first. A text that got no
+  answer is among them. One that was taken out of the line before an agent began is not.
+- When the texts together have more than 60,000 characters, the server enters a run that
+  folds the oldest half into a summary of at most 4,000 characters. It does so when nothing
+  waits in the line. The later runs get the summary and the texts behind it. `runs` holds
+  every text, and the run that folded names with `folds_to` the last run that it folded and
+  with `conversation` the summary. When it fails, the chat goes on with all texts, and the
+  next answer has another run fold them.
+- One turn carries at most 100,000 characters and 1,000 texts of a talk. Of a longer one the
+  oldest are left out, and the agent is told so.
+- An agent of a chat can read a page that a search in any run of the chat returned.
+- Nobody writes to the agent of a chat beside the line. The next text belongs into the chat.
+- The first line of the first text becomes the title, with at most 80 characters.
+
+| Request | What it does |
+|---|---|
+| `GET /api/chats` | lists chats in pages, the one with the newest text of a person first |
+| `POST /api/chats` | begins a chat with its first text |
+| `GET /api/chats/{id}` | returns a chat with all its runs, the oldest first |
+| `PATCH /api/chats/{id}` | gives a chat another title |
+| `POST /api/chats/{id}/runs` | enters the next text |
+| `POST /api/chats/{id}/move` | takes the chat into a project |
+
+- `age` filters the list by the newest text: `today`, `week` or `older`. A week is the last
+  seven days, today included. The answer counts what each filter would show under the title
+  that was given.
+- `day_began` says when the day of the reader began, as a time with a zone. Without it the
+  day of the server counts.
+- `after` is the last chat that the reader has. One that got a new text meanwhile stands at
+  the front again, so a reader that goes through all pages can miss it there.
+- For the requests of threads a chat does not exist. The search finds it by its title, in a
+  group of its own.
+
+A chat goes on in a project when a person moves it there. It is a thread of the project from
+then on, with the same id, the same title and all its runs. There is no way back.
+
+- The request names a project with `project_id`, or a new one with `new_project`. A new one
+  has a name, and `makes_repository` asks for a repository that the system makes. The project
+  and the move are one step, so none stays behind when the chat cannot go.
+- The server refuses it with 409 while a run of the chat works or waits, for a project in the
+  archive and for a name that another project has.
+- The thread gets a short form from the title that is free in the project. `from_chat` says
+  after which run it left the chats, and when.
+- The agents of the next run get the instructions, the repository and the memory of the
+  project. The first one gets the record of the thread as in every thread. The record says that
+  the thread began as a chat. When the chat was folded, its summary takes the place of the runs
+  that it sums up. It has up to 6,000 characters of its own.
 
 ## The files of a project
 

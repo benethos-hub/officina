@@ -133,10 +133,21 @@ class RunPurpose(StrEnum):
     CHECK = "check"
 
 
+class ChatAge(StrEnum):
+    """The filters for a list of chats, by the time of the newest text of a person."""
+
+    TODAY = "today"
+    # The last seven days, today included.
+    WEEK = "week"
+    OLDER = "older"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.
     CONSOLE = "console"
+    # A talk of a person with one agent. It belongs to no project.
+    CHAT = "chat"
 
 
 class HeldFor(StrEnum):

@@ -86,6 +86,7 @@ from benethos_officina_server.data.messaging.stream import create_stream, stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -241,6 +242,15 @@ def catalog() -> Catalog:
                     "network": True,
                 }
             ),
+            # Its type says more than an agent of a chat gets.
+            kind("chat-partner", "helper").model_copy(
+                update={
+                    "tools": ("read_file", "search_web", "read_page", "run_command"),
+                    "workplace": "own",
+                    "network": True,
+                    "memory": "all",
+                }
+            ),
             kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
                 update={
                     "tools": ("read_file", "run_command"),
@@ -302,6 +312,11 @@ def folders_and_links(database: Database, live: Live) -> FoldersAndLinks:
 @pytest.fixture
 def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Threads:
     return Threads(database, live, tasks, catalog)
+
+
+@pytest.fixture
+def chats(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Chats:
+    return Chats(database, live, tasks, catalog)
 
 
 @pytest.fixture
@@ -710,6 +725,7 @@ async def api(
     files: Files,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
+    chats: Chats,
     results: Results,
     lists: Lists,
     runs: Runs,
@@ -728,6 +744,7 @@ async def api(
         files,
         folders_and_links,
         threads,
+        chats,
         results,
         lists,
         runs,

@@ -14,6 +14,7 @@ from sqlalchemy import (
     distinct,
     func,
     insert,
+    or_,
     select,
     update,
 )
@@ -24,7 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.events import Event, event_from_bytes
 from benethos_officina_common.messaging.turns import RemoteState
-from benethos_officina_common.states import AgentState, Author, RunPurpose, RunState
+from benethos_officina_common.states import (
+    AgentState,
+    Author,
+    RunPurpose,
+    RunState,
+    ThreadKind,
+)
 from benethos_officina_server.data.storage.tables import (
     agents,
     events,
@@ -240,6 +247,8 @@ class RunTable:
                 ),
             )
             .where(runs.c.thread_id == thread_id, runs.c.place < place)
+            # One that folded a chat did nothing that a later run has to know.
+            .where(runs.c.folds_to.is_(None))
             .where(agents.c.parent_id.is_(None), agents.c.turn > 0)
             .order_by(runs.c.place)
         )
@@ -335,10 +344,20 @@ class EventTable:
         return number or 0
 
     async def pages_found(self, run_id: UUID) -> list[str]:
-        """Return the address of each page that a search of a run returned."""
+        """Return the address of each page that a search of a run returned.
+
+        For a run of a chat these are the pages of all runs of the chat.
+        """
+        chat = (
+            select(runs.c.thread_id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(runs.c.id == run_id, threads.c.kind == ThreadKind.CHAT)
+        )
+        of_chat = select(runs.c.id).where(runs.c.thread_id.in_(chat))
         searches = await self._connection.scalars(
             select(events.c.data["pages"]).where(
-                events.c.run_id == run_id, events.c.kind == "web_searched"
+                or_(events.c.run_id == run_id, events.c.run_id.in_(of_chat)),
+                events.c.kind == "web_searched",
             )
         )
         return [page["address"] for pages in searches for page in pages]

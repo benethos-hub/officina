@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, replace
 from typing import Literal
 
@@ -10,6 +11,7 @@ from benethos_officina_common import projects as project_forms
 from benethos_officina_common.messaging.files import kind_of
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.stored_events import Event
+from benethos_officina_server.domain.chats import chats
 from benethos_officina_server.domain.projects import files, listing, projects, threads
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.records import StoredCall
@@ -64,6 +66,18 @@ def thread_sent(thread: threads.Thread) -> api.Thread:
     return api.Thread(**asdict(thread))
 
 
+def chat_sent(chat: chats.Chat, runs: Sequence[threads.RunOfThread]) -> api.Chat:
+    return api.Chat(**asdict(chat), runs=[run_of_thread_sent(one) for one in runs])
+
+
+def chat_page_sent(page: chats.ChatPage) -> lists.ChatPage:
+    return lists.ChatPage(
+        chats=[lists.ChatInList(**asdict(one)) for one in page.chats],
+        older=page.older,
+        by_age=lists.ChatsByAge(**page.by_age),
+    )
+
+
 def project_list_sent(found: listing.ProjectList) -> lists.ProjectList:
     return lists.ProjectList(
         projects=[_listed_project(one) for one in found.projects],
@@ -94,6 +108,10 @@ def found_sent(found: listing.Found) -> lists.Found:
     return lists.Found(
         projects=lists.ProjectHits(hits=projects, more=found.more_projects),
         threads=lists.ThreadHits(hits=threads, more=found.more_threads),
+        chats=lists.ChatHits(
+            hits=[lists.ChatHit(**asdict(one)) for one in found.chats],
+            more=found.more_chats,
+        ),
     )
 
 

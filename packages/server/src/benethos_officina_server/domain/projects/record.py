@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from benethos_officina_common.messaging.turns import MAX_RECORD
+from benethos_officina_common.messaging.turns import MAX_CHAT_SUMMARY, MAX_RECORD
 from benethos_officina_common.states import Author, RunState, ThreadKind
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.copies import left_in_thread
@@ -57,7 +57,30 @@ async def record_for(
     if not earlier:
         return None
     work = await _where_work_lies(data, project, run, thread)
-    return write_record(thread.title, earlier, work, sizes=RECORD_OF_A_RUN)
+    chat = await chat_before(data, thread)
+    return write_record(thread.title, earlier, work, chat, sizes=RECORD_OF_A_RUN)
+
+
+@dataclass(frozen=True)
+class ChatBefore:
+    """What a record says of the chat that its thread began as."""
+
+    # The last run of the chat.
+    after_run: int
+    # The summary of the runs up to one of them, when the chat was that long.
+    summed_up_to: int = 0
+    summary: str | None = None
+
+
+async def chat_before(data: Transaction, thread: Thread) -> ChatBefore | None:
+    """Return the chat that a thread began as, or ``None`` when it was none."""
+    if thread.from_chat is None:
+        return None
+    last = thread.from_chat.after_run
+    fold = await data.conversations.newest_fold(thread.id, last + 1)
+    if fold is None:
+        return ChatBefore(last)
+    return ChatBefore(last, fold.folds_to, fold.conversation)
 
 
 async def _where_work_lies(
@@ -91,24 +114,49 @@ def write_record(
     title: str,
     earlier: list[EarlierRun],
     work: str | None = None,
+    chat: ChatBefore | None = None,
     *,
     sizes: tuple[_Sizes, ...] = (_ALIKE,),
 ) -> str:
     """Write the record. The oldest runs are left out when it is too long.
 
     ``earlier`` holds at least one run, in their order. The newest one fits.
-    ``work`` says where the work of the runs lies, when they left any.
+    ``work`` says where the work of the runs lies, when they left any. The summary of a
+    ``chat`` takes the place of the runs that it sums up, and has room of its own.
     """
     about = f"The thread has the title: {title}"
+    if chat is not None:
+        about += f"\n{_about(chat)}"
+        earlier = [one for one in earlier if one.place > chat.summed_up_to] or earlier
     if work is not None:
         about += f"\n{work}"
+    size = _size_of(chat)
     newest = _Newest.of(earlier)
-    for size in sizes:
-        parts = {one.place: _part(one, size, newest) for one in earlier}
-        record = _fitting(about, parts, {newest.run, newest.task, newest.answer})
-        if len(record) <= MAX_RECORD:
+    for each in sizes:
+        parts = {one.place: _part(one, each, newest) for one in earlier}
+        record = _fitting(about, parts, {newest.run, newest.task, newest.answer}, size)
+        if len(record) <= size:
             return record
-    return _fitting(about, parts, {newest.run})
+    return _fitting(about, parts, {newest.run}, size)
+
+
+def _about(chat: ChatBefore) -> str:
+    runs = "run 1 was" if chat.after_run == 1 else f"runs 1 to {chat.after_run} were"
+    text = (
+        f"It began as a chat of a person with an agent: {runs} that chat. That agent"
+        " knew nothing of this project."
+    )
+    if chat.summary is None:
+        return text
+    summary = without_middle(chat.summary, MAX_CHAT_SUMMARY)
+    return f"{text} What was said up to run {chat.summed_up_to}, summed up:\n{summary}"
+
+
+def _size_of(chat: ChatBefore | None) -> int:
+    """Return how long a record can be. The summary of a chat has room of its own."""
+    if chat is None or chat.summary is None:
+        return MAX_RECORD
+    return MAX_RECORD + min(len(chat.summary), MAX_CHAT_SUMMARY)
 
 
 @dataclass(frozen=True)
@@ -134,11 +182,13 @@ class _Newest:
         )
 
 
-def _fitting(about: str, parts: dict[int, str], kept: set[int | None]) -> str:
+def _fitting(
+    about: str, parts: dict[int, str], kept: set[int | None], size: int
+) -> str:
     """Leave the oldest runs out until the record fits or only the kept ones stay."""
     left = dict(parts)
     others = [place for place in parts if place not in kept]
-    while len(record := _joined(about, len(parts) - len(left), left)) > MAX_RECORD:
+    while len(record := _joined(about, len(parts) - len(left), left)) > size:
         if not others:
             break
         del left[others.pop(0)]

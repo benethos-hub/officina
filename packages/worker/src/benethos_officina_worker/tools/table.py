@@ -120,7 +120,8 @@ def tools_for(briefing: Briefing) -> list[ToolFunction]:
         tools += [load_skill, read_skill_file]
     folds = briefing.console is not None and briefing.console.folds
     # The server entered these runs by itself. Nobody is there to answer.
-    if not folds and briefing.ends is None:
+    # In a chat a question stands in the answer, and the person writes the next text.
+    if not folds and briefing.ends is None and briefing.talk is None:
         tools.append(ask_above)
     if briefing.spawns:
         tools += [spawn_agent, answer_agent]
