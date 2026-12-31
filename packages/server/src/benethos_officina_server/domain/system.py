@@ -15,7 +15,8 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import newest_revision
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.workers import KnownWorker, Workers
-from benethos_officina_server.shared.records import Project, SettingsForAll
+from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.settings_for_all import SettingsForAll
 
 # The layers above take this from here.
 __all__ = ["KnownWorker", "Lack", "SettingsForAll", "Standing", "System"]
@@ -88,11 +89,10 @@ class System:
     ) -> SettingsForAll:
         """Store the settings in place of the ones before.
 
-        An agent gets a text with its next turn. ``by`` is the user who does it. Nothing
-        keeps it yet.
+        An agent gets a text with its next turn. ``by`` is the user who does it.
         """
         async with self._database.transaction() as data:
-            await data.settings_for_all.keep(settings)
+            await data.settings_for_all.keep(settings, by)
             return await data.settings_for_all.read()
 
     async def standing(self) -> Standing:

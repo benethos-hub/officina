@@ -125,6 +125,7 @@ Some users carry a mark: administrator. There are no other roles.
 | see and do everything in the projects, allowing commands included | yes | yes |
 | keep the own page | yes | yes |
 | manage the users and read the record of all sign-ins | | yes |
+| change the settings for all projects | | yes |
 
 - One place in the code answers whether a user may do something. It is
   told the user, the act and the project. So roles, or rights for a
@@ -338,6 +339,18 @@ planned here.
 - Each act of a person is stored with the user: a task, a message, an
   answer, a verdict on a command, a confirmed result, a file, a note,
   a decision on the memory, a change of a project and a credential.
+- The user is stored by the id, and the name is looked up when it is
+  read. A removed user leaves the id behind and no name.
+- No request says who acts. The session or the token does. What a
+  program does with a token counts as done by its user.
+- What a person changes in a project itself has a list of its own:
+  entered, changed, archived, the links and folders, the credential, a
+  removed file, a cleared archive, a repository that was packed. It
+  names what was changed and holds no value.
+- Two acts leave no trace: another title for a chat, and letting a line
+  of runs go on.
+- A file that waits for its text can be used and removed by the user
+  who sent it, and by nobody else.
 - The page shows the name in place of "a person". For the own acts it
   says "You". What was stored before has no user and reads as today.
 - The name of a user does not go to a model. An agent reads that a
@@ -424,6 +437,7 @@ before a machine from outside reaches the system:
 | `DELETE /api/users/{id}/second-factor` | takes it away from another user |
 | `DELETE /api/users/{id}/sessions`, `/tokens` | ends them for another user |
 | `GET /api/sign-ins` | the record |
+| `GET /api/projects/{id}/changes` | who changed what in a project |
 
 The check for a user stands in front of all paths, in one place. The
 paths of the sign-in itself are listed there as open. A test goes

@@ -33,9 +33,8 @@ class Wishes:
     ) -> None:
         """Ask an agent to compact its history. A second wish replaces the first.
 
-        ``keep`` says what the summary has to hold. ``by`` is the user who asks, and
-        nothing stores that yet. Raise ``UnknownReceiverError`` or
-        ``WishRefusedError``.
+        ``keep`` says what the summary has to hold. ``by`` is the user who asks. Raise
+        ``UnknownReceiverError`` or ``WishRefusedError``.
         """
         async with self._database.transaction() as data:
             agent = await _locked(data, agent_id)
@@ -53,7 +52,8 @@ class Wishes:
                     " was compacted."
                 )
             wish = CompactionWish(id=uuid4(), keep=keep, time=datetime.now(UTC))
-            await data.agents.change(replace(agent, wish=wish, wish_begun=False))
+            asked = replace(agent, wish=wish, wish_begun=False, wish_by_id=by)
+            await data.agents.change(asked)
         await self._live.tell(agent.run_id, run_changed=False)
 
     async def take_back(self, agent_id: UUID, *, by: UUID | None = None) -> None:

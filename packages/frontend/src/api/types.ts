@@ -158,6 +158,8 @@ export type EntryChange = Partial<Schemas["EntryChange"]>;
 
 /** What holds for every project: two texts for the agents, and what a new project begins with. */
 export type SettingsForAll = Schemas["SettingsForAll"];
+/** The same with who changed them last. A page reads this and never sends it. */
+export type KeptSettings = Schemas["KeptSettings"];
 /** The values with which the form of a new project begins, named as a project names them. */
 export type ProjectDefaults = Schemas["ProjectDefaults"];
 /** How the server stands, and the workers that it heard of. */

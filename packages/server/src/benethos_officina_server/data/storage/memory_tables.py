@@ -89,6 +89,8 @@ point_changes = Table(
     Column("decision", Uuid, nullable=False),
     Column("what", Text, nullable=False),
     Column("by", Text, nullable=False),
+    # The user, when a person did it.
+    Column("by_id", Uuid),
     Column("agent_id", Uuid, ForeignKey("agents.id", name="point_changes_agent")),
     Column("run_id", Uuid, ForeignKey("runs.id", name="point_changes_run")),
     Column("reason", Text, nullable=False),

@@ -36,7 +36,7 @@ class ConsoleByPerson:
     ) -> UUID:
         """Have the conversation of a console summed up. Return the run that does it.
 
-        ``by`` is the user who asks, and nothing stores that yet. Raise
+        ``by`` is the user who asks. Raise
         ``UnknownProjectError`` and what ``fold_on_request`` raises.
         """
         async with self._database.transaction() as data:
@@ -50,6 +50,6 @@ class ConsoleByPerson:
             console = await data.threads.lock(found.id)
             if console is None:
                 raise UnknownProjectError(str(project_id))
-            run_id = await fold_on_request(data, self._catalog, console, keep)
+            run_id = await fold_on_request(data, self._catalog, console, keep, by)
         await tell_others((run_id,), self._tasks, self._live)
         return run_id

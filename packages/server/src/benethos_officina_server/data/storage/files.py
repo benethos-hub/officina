@@ -13,11 +13,12 @@ from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import ThreadKind
+from benethos_officina_common.states import Author, ThreadKind
 from benethos_officina_server.data.storage.file_tables import (
     file_parts,
     files,
 )
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import (
     runs,
     threads,
@@ -25,7 +26,7 @@ from benethos_officina_server.data.storage.tables import (
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
 # What a file of a project says nothing of.
-_NOT_TOLD: Final = {"removed_at", "removal", "chat_id"}
+_NOT_TOLD: Final = {"removed_at", "removal", "removed_by", "removed_by_id", "chat_id"}
 _FILES = (
     select(
         *(one for one in files.c if one.name not in _NOT_TOLD),
@@ -34,6 +35,7 @@ _FILES = (
         threads.c.title.label("thread"),
         # A file of a person has no thread.
         threads.c.kind.is_not_distinct_from(ThreadKind.CONSOLE).label("by_coordinator"),
+        named(files.c.by_id, "by_user"),
     )
     .outerjoin(runs, runs.c.id == files.c.run_id)
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
@@ -171,13 +173,23 @@ class FileTable:
         )
         return int(size or 0)
 
-    async def remove(self, project_id: UUID, name: str) -> bool:
-        """Mark a file with all its versions as removed. Say whether there was one."""
+    async def remove(
+        self, project_id: UUID, name: str, author: Author, by: UUID | None = None
+    ) -> bool:
+        """Mark a file with all its versions as removed. Say whether there was one.
+
+        ``by`` is the user, when a person does it.
+        """
         gone = await self._connection.execute(
             update(files)
             .where(files.c.project_id == project_id, files.c.name == name)
             .where(_IS_THERE)
-            .values(removed_at=func.now(), removal=uuid4())
+            .values(
+                removed_at=func.now(),
+                removal=uuid4(),
+                removed_by=author,
+                removed_by_id=by,
+            )
             .returning(files.c.id)
         )
         return bool(gone.all())
@@ -197,6 +209,12 @@ class FileTable:
     async def _all(self, query: Select[*tuple[Any, ...]]) -> list[StoredFile]:
         rows = await self._connection.execute(query)
         return [
-            StoredFile(**{**row._mapping, "belongs_to": FileSide(row.belongs_to)})
+            StoredFile(
+                **{
+                    **row._mapping,
+                    "belongs_to": FileSide(row.belongs_to),
+                    "by_user": user_in(row.by_user),
+                }
+            )
             for row in rows
         ]

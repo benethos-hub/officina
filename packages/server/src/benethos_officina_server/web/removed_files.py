@@ -12,7 +12,8 @@ from benethos_officina_common.messaging.files import FileSide, kind_of
 from benethos_officina_common.projects import FileReturn, ProjectFile
 from benethos_officina_common.texts import Name
 from benethos_officina_server.domain.projects import removed_files
-from benethos_officina_server.web.answers import file_sent
+from benethos_officina_server.web.answers import file_sent, user_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import UNKNOWN_FILE, said_to_a_person
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
@@ -49,7 +50,7 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
         | {409: {"description": "The name is taken, or it cannot change on a disk"}},
     )
     async def bring_file_back(
-        project_id: UUID, removed_id: UUID, back: FileReturn | None = None
+        project_id: UUID, removed_id: UUID, by: By, back: FileReturn | None = None
     ) -> ProjectFile:
         """Bring a removed file back with all its versions, and return the newest.
 
@@ -57,7 +58,9 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
         """
         name = None if back is None else back.name
         with said_to_a_person():
-            return file_sent(await removed.bring_back(project_id, removed_id, name))
+            return file_sent(
+                await removed.bring_back(project_id, removed_id, name, by=by)
+            )
 
     @app.delete(
         "/api/projects/{project_id}/removed-files/{removed_id}",
@@ -65,10 +68,10 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
         dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE,
     )
-    async def delete_for_good(project_id: UUID, removed_id: UUID) -> None:
+    async def delete_for_good(project_id: UUID, removed_id: UUID, by: By) -> None:
         """Delete a removed file for good. Nobody can bring it back then."""
         with said_to_a_person():
-            await removed.delete(project_id, removed_id)
+            await removed.delete(project_id, removed_id, by=by)
 
 
 def _sent(file: removed_files.RemovedFile) -> lists.RemovedFile:
@@ -80,6 +83,8 @@ def _sent(file: removed_files.RemovedFile) -> lists.RemovedFile:
         size=file.size,
         versions=file.versions,
         removed_at=file.removed_at,
+        removed_by=file.removed_by,
+        removed_by_user=user_sent(file.removed_by_user),
         gone_at=removed_files.gone_at(file),
         name_taken=file.name_taken,
     )

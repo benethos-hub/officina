@@ -4512,6 +4512,78 @@
         }
       }
     },
+    "/api/projects/{project_id}/changes": {
+      "get": {
+        "summary": "Page Project Changes",
+        "description": "List what persons did with a project itself, the newest first.\n\nWhat they did in its threads and in its memory stands there. `after` is the\nnumber of the last one that the reader has. Those that are older follow.",
+        "operationId": "page_project_changes_api_projects__project_id__changes_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectStepPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/notes": {
       "get": {
         "summary": "List Notes",
@@ -5632,7 +5704,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsForAll"
+                  "$ref": "#/components/schemas/KeptSettings"
                 }
               }
             }
@@ -5641,7 +5713,7 @@
       },
       "put": {
         "summary": "Set Settings",
-        "description": "Set all of them at once. What is left out goes back to its first value.\n\nAn agent gets the texts with its next turn. No project changes. The form of a\nnew one begins with the values of `new_project`, and the server gives them to\nnone by itself.",
+        "description": "Set all of them at once. What is left out goes back to its first value.\n\nOnly an administrator does it.\n\nAn agent gets the texts with its next turn. No project changes. The form of a\nnew one begins with the values of `new_project`, and the server gives them to\nnone by itself.",
         "operationId": "set_settings_api_settings_put",
         "requestBody": {
           "content": {
@@ -5659,10 +5731,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsForAll"
+                  "$ref": "#/components/schemas/KeptSettings"
                 }
               }
             }
+          },
+          "403": {
+            "description": "Only an administrator does this"
           },
           "422": {
             "description": "Validation Error",
@@ -7746,6 +7821,16 @@
             "format": "date-time",
             "title": "Opened At"
           },
+          "opened_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "runs": {
             "items": {
               "$ref": "#/components/schemas/RunOfThread"
@@ -7759,6 +7844,7 @@
           "id",
           "title",
           "opened_at",
+          "opened_by_user",
           "runs"
         ],
         "title": "Chat",
@@ -8063,6 +8149,16 @@
             "type": "integer",
             "title": "Position"
           },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "contract": {
             "type": "integer",
             "const": 6,
@@ -8115,6 +8211,7 @@
         "type": "object",
         "required": [
           "position",
+          "by_user",
           "contract",
           "id",
           "run_id",
@@ -8404,13 +8501,24 @@
           "begun": {
             "type": "boolean",
             "title": "Begun"
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "keep",
           "time",
-          "begun"
+          "begun",
+          "by_user"
         ],
         "title": "CompactionWish",
         "description": "A person asked an agent to compact its history."
@@ -9218,6 +9326,69 @@
         "title": "Joined",
         "description": "An agent brought the start and a result together, or gave up."
       },
+      "KeptSettings": {
+        "properties": {
+          "writing_rules": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Writing Rules",
+            "default": ""
+          },
+          "answer_language": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Answer Language",
+            "default": ""
+          },
+          "new_project": {
+            "$ref": "#/components/schemas/ProjectDefaults",
+            "default": {
+              "results": "auto",
+              "questions": "auto",
+              "memory": "auto",
+              "pinned_size": 4000,
+              "thread_points_size": 2000,
+              "directory_size": 2000,
+              "archive_size": 10000000,
+              "skills": "all",
+              "notices": true,
+              "threads_at_work": 3,
+              "lasting_branches": false
+            }
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "by_user",
+          "changed_at"
+        ],
+        "title": "KeptSettings",
+        "description": "The settings for all projects, with who changed them last."
+      },
       "LastRun": {
         "properties": {
           "id": {
@@ -9428,6 +9599,16 @@
             "type": "integer",
             "title": "Position"
           },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "contract": {
             "type": "integer",
             "const": 6,
@@ -9480,6 +9661,7 @@
         "type": "object",
         "required": [
           "position",
+          "by_user",
           "contract",
           "id",
           "run_id",
@@ -9497,6 +9679,16 @@
           "position": {
             "type": "integer",
             "title": "Position"
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "contract": {
             "type": "integer",
@@ -9550,6 +9742,7 @@
         "type": "object",
         "required": [
           "position",
+          "by_user",
           "contract",
           "id",
           "run_id",
@@ -11769,6 +11962,16 @@
           "by": {
             "$ref": "#/components/schemas/PointAuthor"
           },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "agent": {
             "anyOf": [
               {
@@ -11817,6 +12020,7 @@
           "decision",
           "what",
           "by",
+          "by_user",
           "agent",
           "run_id",
           "reason",
@@ -12364,6 +12568,16 @@
               }
             ],
             "title": "Archived At"
+          },
+          "credential_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12396,10 +12610,35 @@
           "links",
           "skills",
           "created_at",
-          "archived_at"
+          "archived_at",
+          "credential_by_user"
         ],
         "title": "Project",
         "description": "Threads that belong together, and what holds for all of them."
+      },
+      "ProjectAct": {
+        "type": "string",
+        "enum": [
+          "entered",
+          "changed",
+          "archived",
+          "taken_back",
+          "folder_added",
+          "folder_removed",
+          "link_added",
+          "link_changed",
+          "link_removed",
+          "credential_set",
+          "credential_removed",
+          "file_removed",
+          "file_brought_back",
+          "file_deleted",
+          "archive_cleared",
+          "chat_taken_in",
+          "repository_packed"
+        ],
+        "title": "ProjectAct",
+        "description": "What a person did with a project itself."
       },
       "ProjectChange": {
         "properties": {
@@ -12741,6 +12980,16 @@
               }
             ],
             "title": "Copy Of"
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12755,7 +13004,8 @@
           "thread_id",
           "thread",
           "by_coordinator",
-          "copy_of"
+          "copy_of",
+          "by_user"
         ],
         "title": "ProjectFile",
         "description": "One version of a file of a project."
@@ -13040,6 +13290,16 @@
             ],
             "title": "Archived At"
           },
+          "credential_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "standing": {
             "$ref": "#/components/schemas/ProjectFilter"
           },
@@ -13123,6 +13383,7 @@
           "skills",
           "created_at",
           "archived_at",
+          "credential_by_user",
           "standing",
           "questions_waiting",
           "commands_waiting",
@@ -13208,6 +13469,76 @@
         "type": "object",
         "title": "ProjectReturn",
         "description": "What a person gives to take a project out of the archive."
+      },
+      "ProjectStep": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "what": {
+            "$ref": "#/components/schemas/ProjectAct"
+          },
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "About"
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "time",
+          "what",
+          "about",
+          "by_user"
+        ],
+        "title": "ProjectStep",
+        "description": "One thing that a person did with a project itself."
+      },
+      "ProjectStepPage": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps",
+          "older",
+          "total"
+        ],
+        "title": "ProjectStepPage",
+        "description": "Some of what persons did with a project itself, the newest first."
       },
       "ProjectsByState": {
         "properties": {
@@ -13392,6 +13723,26 @@
             "format": "date-time",
             "title": "Removed At"
           },
+          "removed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Author"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gone_at": {
             "type": "string",
             "format": "date-time",
@@ -13411,6 +13762,8 @@
           "size",
           "versions",
           "removed_at",
+          "removed_by",
+          "removed_by_user",
           "gone_at",
           "name_taken"
         ],
@@ -13798,6 +14151,26 @@
             "type": "string",
             "format": "date-time",
             "title": "Opened At"
+          },
+          "entered_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stopped_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -13818,7 +14191,9 @@
           "remote_commit",
           "branch",
           "commit",
-          "opened_at"
+          "opened_at",
+          "entered_by_user",
+          "stopped_by_user"
         ],
         "title": "Run"
       },
@@ -13977,6 +14352,26 @@
             "format": "date-time",
             "title": "Opened At"
           },
+          "entered_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stopped_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "answer": {
             "anyOf": [
               {
@@ -14090,6 +14485,8 @@
           "branch",
           "commit",
           "opened_at",
+          "entered_by_user",
+          "stopped_by_user",
           "answer",
           "failure",
           "summary",
@@ -14922,6 +15319,26 @@
                 "type": "null"
               }
             ]
+          },
+          "opened_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14937,7 +15354,9 @@
           "held_for",
           "branch",
           "result",
-          "opened_at"
+          "opened_at",
+          "opened_by_user",
+          "closed_by_user"
         ],
         "title": "Thread",
         "description": "Runs towards one aim, one after another."
@@ -15141,6 +15560,26 @@
               }
             ]
           },
+          "opened_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "standing": {
             "$ref": "#/components/schemas/ThreadStanding"
           },
@@ -15200,6 +15639,8 @@
           "branch",
           "result",
           "opened_at",
+          "opened_by_user",
+          "closed_by_user",
           "standing",
           "runs",
           "in_line",
@@ -15495,6 +15936,16 @@
             "type": "integer",
             "title": "Position"
           },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "contract": {
             "type": "integer",
             "const": 6,
@@ -15547,6 +15998,7 @@
         "type": "object",
         "required": [
           "position",
+          "by_user",
           "contract",
           "id",
           "run_id",
@@ -15939,13 +16391,24 @@
             "type": "string",
             "format": "date-time",
             "title": "Time"
+          },
+          "by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "text",
-          "time"
+          "time",
+          "by_user"
         ],
         "title": "WaitingMessage",
         "description": "What a person wrote to an agent that did not take it yet."

@@ -20,7 +20,7 @@ from benethos_officina_common.messaging.packs import (
     SavePackPart,
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote, Source
-from benethos_officina_common.states import FilePlace, PackState
+from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.runs.live import Change, Live
@@ -94,8 +94,8 @@ class RepositoryPacks:
         """Ask for a pack, and return the one that waits or is made already.
 
         It takes the place of one that ended. Raise ``UnknownProjectError``, or
-        ``PackRefusedError`` with the reason. ``by`` is the user who asks. Nothing keeps
-        it yet.
+        ``PackRefusedError`` with the reason. ``by`` is the user who asks.
+        It is kept with a pack that begins.
         """
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
@@ -106,6 +106,7 @@ class RepositoryPacks:
             if pack is not None and _at_work(pack):
                 return pack
             await data.packs.begin(uuid4(), project_id)
+            await data.project_steps.add(project_id, ProjectAct.REPOSITORY_PACKED, by)
             pack = await data.packs.of_project(project_id, _KEPT_FOR)
         if pack is None:
             raise UnknownProjectError(str(project_id))

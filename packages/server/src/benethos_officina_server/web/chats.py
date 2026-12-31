@@ -39,6 +39,7 @@ from benethos_officina_server.web.answers import (
     run_sent,
     thread_sent,
 )
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import unknown_project
 from benethos_officina_server.web.refusals import refuse_files
@@ -74,10 +75,10 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         return chat_page_sent(page)
 
     @app.post("/api/chats", status_code=201, dependencies=_CHANGES, responses=_REFUSED)
-    async def begin_chat(new: TextForChat) -> Chat:
+    async def begin_chat(new: TextForChat, by: By) -> Chat:
         """Begin a chat with its first text. Its first line becomes the title."""
         with refuse_files():
-            chat = await chats.begin(new.text, new.attachments)
+            chat = await chats.begin(new.text, new.attachments, by=by)
         return chat_sent(chat, await chats.runs(chat.id))
 
     @app.get("/api/chats/{chat_id}", responses=_UNKNOWN)
@@ -86,10 +87,10 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             return chat_sent(await chats.one(chat_id), await chats.runs(chat_id))
 
     @app.patch("/api/chats/{chat_id}", dependencies=_CHANGES, responses=_UNKNOWN)
-    async def rename_chat(chat_id: UUID, change: ChatChange) -> Chat:
+    async def rename_chat(chat_id: UUID, change: ChatChange, by: By) -> Chat:
         """Give a chat another title."""
         with _refuse_unknown():
-            chat = await chats.rename(chat_id, change.title)
+            chat = await chats.rename(chat_id, change.title, by=by)
             return chat_sent(chat, await chats.runs(chat_id))
 
     @app.post(
@@ -100,14 +101,14 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             409: {"description": "The chat cannot go into this project now"},
         },
     )
-    async def move_chat(chat_id: UUID, move: MoveOfChat) -> Thread:
+    async def move_chat(chat_id: UUID, move: MoveOfChat, by: By) -> Thread:
         """Take a chat into a project. It is a thread there, with the same id.
 
         There is no way back. The server refuses it while a run of the chat works or
         waits.
         """
         with _refuse_unknown(), _refuse_move(), refuse_files():
-            return thread_sent(await chats.move(chat_id, _goal_of(move)))
+            return thread_sent(await chats.move(chat_id, _goal_of(move), by=by))
 
     @app.post(
         "/api/chats/{chat_id}/runs",
@@ -115,10 +116,10 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         dependencies=_CHANGES,
         responses=_UNKNOWN | _REFUSED,
     )
-    async def write_into_chat(chat_id: UUID, new: TextForChat) -> Run:
+    async def write_into_chat(chat_id: UUID, new: TextForChat, by: By) -> Run:
         """Enter the next text of a person. It waits while the agent answers."""
         with _refuse_unknown(), refuse_files():
-            run_id = await chats.write(chat_id, new.text, new.attachments)
+            run_id = await chats.write(chat_id, new.text, new.attachments, by=by)
         return run_sent(await reader.run(run_id))
 
 

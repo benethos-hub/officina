@@ -5,16 +5,17 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
 
 from benethos_officina_common.users import Proof, SecondFactor
+from benethos_officina_server.domain.rights import Act, NotAllowedError, may
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.factors import Second
 from benethos_officina_server.domain.users.names import NameRefusedError
 from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
-from benethos_officina_server.domain.users.rights import Act, NotAllowedError, may
 from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.web.origin import own_origin
 from benethos_officina_server.web.who_asks import address_of
@@ -26,6 +27,9 @@ TOO_MANY: dict[int | str, dict[str, Any]] = {
 WITH_A_PROOF: dict[int | str, dict[str, Any]] = (
     NOBODY | TOO_MANY | {403: {"description": "The proof does not hold"}}
 )
+NOT_AN_ADMINISTRATOR: dict[int | str, dict[str, Any]] = {
+    403: {"description": "Only an administrator does this"}
+}
 NO_PASSKEY = "You have no passkey for this address."
 _NOT_ALLOWED = "Only an administrator does this."
 
@@ -41,8 +45,14 @@ def _somebody(found: Annotated[SignedIn | None, Depends(_anybody)]) -> SignedIn:
     return found
 
 
-# Who asks, or ``None``. Then who asks, or a refusal.
+def _user_id(found: Annotated[SignedIn | None, Depends(_anybody)]) -> UUID | None:
+    return None if found is None else found.user.id
+
+
+# Who asks, or ``None``. Then the id of that user, for what keeps who did something.
+# Then who asks, or a refusal.
 Anybody = Annotated[SignedIn | None, Depends(_anybody)]
+By = Annotated[UUID | None, Depends(_user_id)]
 Somebody = Annotated[SignedIn, Depends(_somebody)]
 
 
@@ -58,6 +68,16 @@ def _who_may(act: Act) -> Callable[[SignedIn], SignedIn]:
 # Who asks and may do it, or a refusal.
 Managing = Annotated[SignedIn, Depends(_who_may(Act.MANAGE_USERS))]
 ReadingAll = Annotated[SignedIn, Depends(_who_may(Act.READ_EVERY_SIGN_IN))]
+
+
+def refuse_other_users(found: Anybody) -> None:
+    """Refuse the settings for all projects to one who is no administrator.
+
+    Nobody is signed in on a server that asks for no sign-in. Everyone changes them
+    there.
+    """
+    if found is not None and not may(found.user, Act.CHANGE_SETTINGS_FOR_ALL):
+        raise HTTPException(403, _NOT_ALLOWED)
 
 
 def given_with(request: Request, proof: Proof | None) -> Given:

@@ -44,6 +44,7 @@ function step(what: PointStep["what"], who: string, changes: Partial<PointStep> 
     decision: `${what} by ${who}`,
     what,
     by: "agent",
+    by_user: null,
     agent: by(who),
     run_id: "one",
     reason: "",
@@ -364,6 +365,7 @@ test("a point that an agent marks comes in without a reload", async () => {
     seq: 1,
     time,
     kind: "tool_returned",
+    by_user: null,
     data: {
       tool: "mark_point",
       call_id: "c",
@@ -397,6 +399,7 @@ function called(position: number, tool: string, given: unknown, succeeded = true
       ...frame,
       ...at(position + 1),
       kind: "tool_returned",
+      by_user: null,
       data: { ...call, succeeded, result: text("what the server said") },
     },
   ];

@@ -18,6 +18,7 @@ function step(what: PointStep["what"], minute: number, changes: Partial<PointSte
     decision: `${what} at ${String(minute)}`,
     what,
     by: "agent" as const,
+    by_user: null,
     agent: by("worker"),
     run_id: "one",
     reason: "",

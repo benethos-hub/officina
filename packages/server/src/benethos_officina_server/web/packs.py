@@ -17,6 +17,7 @@ from benethos_officina_server.domain.projects.packs import (
     gone_at,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
@@ -31,14 +32,14 @@ def add_pack_routes(app: FastAPI, packs: RepositoryPacks) -> None:
         responses=UNKNOWN_PROJECT
         | {409: {"description": "There is no repository that can be packed"}},
     )
-    async def ask_for_pack(project_id: UUID) -> RepositoryPack:
+    async def ask_for_pack(project_id: UUID, by: By) -> RepositoryPack:
         """Ask a worker to pack the repository of a project.
 
         It holds the files at which a new thread would start, without their history. One
         that waits or is made already stays. One that ended is replaced.
         """
         with _said_to_a_person():
-            return _sent(await packs.ask(project_id))
+            return _sent(await packs.ask(project_id, by=by))
 
     @app.get("/api/projects/{project_id}/repository-pack", responses=UNKNOWN_PROJECT)
     async def read_pack(project_id: UUID) -> RepositoryPack | None:

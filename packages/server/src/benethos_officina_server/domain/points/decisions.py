@@ -27,6 +27,8 @@ class Decision:
     """
 
     by: PointAuthor
+    # The user, when a person decides.
+    by_id: UUID | None = None
     agent_id: UUID | None = None
     run_id: UUID | None = None
     reason: str = ""
@@ -41,6 +43,7 @@ class Decision:
             decision=self.id,
             what=what,
             by=self.by,
+            by_id=self.by_id,
             agent_id=self.agent_id,
             run_id=self.run_id,
             reason=self.reason,

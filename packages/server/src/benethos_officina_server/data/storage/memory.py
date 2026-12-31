@@ -24,6 +24,7 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.memory_tables import point_changes, points
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import agents, projects, runs, threads
 from benethos_officina_server.shared.memory import (
     Change,
@@ -33,6 +34,8 @@ from benethos_officina_server.shared.memory import (
     Point,
     WorkMissing,
 )
+
+_CHANGES = select(point_changes, named(point_changes.c.by_id, "by_user"))
 
 
 class PointTable:
@@ -287,18 +290,18 @@ class PointTable:
     async def changes_in(self, decision: UUID) -> list[Change]:
         """Return everything that was done in one decision, the oldest first."""
         rows = await self._connection.execute(
-            select(point_changes)
-            .where(point_changes.c.decision == decision)
-            .order_by(point_changes.c.position)
+            _CHANGES.where(point_changes.c.decision == decision).order_by(
+                point_changes.c.position
+            )
         )
         return [_change(row) for row in rows]
 
     async def changes_of(self, *numbers: int) -> list[Change]:
         """Return what was done with these points, the oldest first."""
         rows = await self._connection.execute(
-            select(point_changes)
-            .where(point_changes.c.point_id.in_(numbers))
-            .order_by(point_changes.c.position)
+            _CHANGES.where(point_changes.c.point_id.in_(numbers)).order_by(
+                point_changes.c.position
+            )
         )
         return [_change(row) for row in rows]
 
@@ -360,6 +363,7 @@ def _change(row: Row[*tuple[Any, ...]]) -> Change:
         **row._mapping,
         "what": PointChange(row.what),
         "by": PointAuthor(row.by),
+        "by_user": user_in(row.by_user),
         "before": _typed(row.before),
     }
     return Change(**fields)

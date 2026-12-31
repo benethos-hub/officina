@@ -17,12 +17,15 @@ class CredentialTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def keep(self, project_id: UUID, sealed: bytes) -> None:
+    async def keep(self, project_id: UUID, sealed: bytes, by: UUID | None) -> None:
         """Store the credential of a project in place of the one before."""
-        row = insert_or_change(credentials).values(project_id=project_id, sealed=sealed)
+        row = insert_or_change(credentials).values(
+            project_id=project_id, sealed=sealed, by_id=by
+        )
         await self._connection.execute(
             row.on_conflict_do_update(
-                index_elements=["project_id"], set_={"sealed": row.excluded.sealed}
+                index_elements=["project_id"],
+                set_={"sealed": row.excluded.sealed, "by_id": row.excluded.by_id},
             )
         )
 

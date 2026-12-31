@@ -39,6 +39,7 @@ from benethos_officina_server.web.answers import (
     run_sent,
     thread_sent,
 )
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 from benethos_officina_server.web.refusals import refuse_files
@@ -64,9 +65,11 @@ def add_thread_routes(
         responses=UNKNOWN_PROJECT
         | {409: {"description": "The project takes no such thread"}},
     )
-    async def open_thread(project_id: UUID, new: NewThread) -> Thread:
+    async def open_thread(project_id: UUID, new: NewThread, by: By) -> Thread:
         with refuse_with_reason():
-            return thread_sent(await threads.open(project_id, new.title, new.short))
+            return thread_sent(
+                await threads.open(project_id, new.title, new.short, by=by)
+            )
 
     @app.get("/api/threads/{thread_id}", responses=_UNKNOWN)
     async def read_thread(thread_id: UUID) -> Thread:
@@ -79,7 +82,9 @@ def add_thread_routes(
         responses=_UNKNOWN
         | {409: {"description": "The thread is the console, or its result not final"}},
     )
-    async def close_thread(thread_id: UUID, end: ThreadEnd | None = None) -> Thread:
+    async def close_thread(
+        thread_id: UUID, by: By, end: ThreadEnd | None = None
+    ) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 
         Its result can be taken when no run of it works or waits. The console of a
@@ -87,21 +92,23 @@ def add_thread_routes(
         """
         take_result = end is not None and end.take_result
         with refuse_with_reason():
-            return thread_sent(await threads.close(thread_id, take_result=take_result))
+            return thread_sent(
+                await threads.close(thread_id, take_result=take_result, by=by)
+            )
 
     @app.post(
         "/api/threads/{thread_id}/bring-in",
         dependencies=_CHANGES,
         responses=_UNKNOWN | {409: {"description": "The result cannot be brought in"}},
     )
-    async def bring_in(thread_id: UUID) -> Thread:
+    async def bring_in(thread_id: UUID, by: By) -> Thread:
         """Bring the result of a closed thread into the branch that threads start from.
 
         It can be asked again when the branch stayed before. A result that waits or is
         brought in stays as it is.
         """
         with refuse_with_reason():
-            return thread_sent(await results.ask_again(thread_id))
+            return thread_sent(await results.ask_again(thread_id, by=by))
 
     @app.post(
         "/api/threads/{thread_id}/go-on", dependencies=_CHANGES, responses=_UNKNOWN
@@ -126,7 +133,7 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         dependencies=_CHANGES,
         responses=_UNKNOWN | {409: {"description": "The thread takes no such run"}},
     )
-    async def enter_run(thread_id: UUID, new: NewRunOfThread) -> Run:
+    async def enter_run(thread_id: UUID, new: NewRunOfThread, by: By) -> Run:
         """Enter a run at the end of the line. It waits when another one works.
 
         It also waits when the line is held, unless the line goes on with it. The
@@ -139,6 +146,7 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
                 new.type,
                 go_on=new.let_line_go_on,
                 files=new.attachments,
+                by=by,
             )
         return run_sent(await reader.run(run_id))
 

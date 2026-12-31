@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 from uuid import UUID
 
 from benethos_officina_common.descriptions.agent_types import AgentType
@@ -34,6 +34,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.shared.files import GivenFile, StoredFile
 from benethos_officina_server.shared.notices import Notice
 from benethos_officina_server.shared.results import StoredResult
+from benethos_officina_server.shared.users import Named
 
 
 class LinkFields(TypedDict):
@@ -97,20 +98,11 @@ class NewProject:
 
 
 @dataclass(frozen=True, kw_only=True)
-class SettingsForAll:
-    """What a person sets for all projects."""
-
-    writing_rules: str = ""
-    answer_language: str = ""
-    # The values with which the form of a new project begins, by their names. One that
-    # is missing was never set.
-    new_project: Mapping[str, Any] = field(default_factory=dict)
-
-
-@dataclass(frozen=True, kw_only=True)
 class Project(NewProject):
     # Whether a credential for its remote is stored.
     has_credential: bool
+    # Who set it.
+    credential_by_user: Named | None = None
     created_at: datetime
     # Missing unless it is archived.
     archived_at: datetime | None
@@ -158,6 +150,8 @@ class NewThread:
     short: str
     kind: ThreadKind = ThreadKind.WORK
     opened_by: Author = Author.PERSON
+    # The user, when a person opened it.
+    opened_by_id: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -186,6 +180,9 @@ class Thread(NewThread):
     opened_at: datetime
     # Missing for a thread that was opened in its project.
     from_chat: FromChat | None = None
+    # The users who opened it and who closed it.
+    opened_by_user: Named | None = None
+    closed_by_user: Named | None = None
 
     @property
     def held(self) -> bool:
@@ -260,6 +257,8 @@ class NewRun:
     task: str
     state: RunState
     entered_by: Author = Author.PERSON
+    # The user, when a person entered it.
+    entered_by_id: UUID | None = None
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None = None
     place: int | None = None
@@ -291,6 +290,9 @@ class Run(NewRun):
     thread: str | None
     project_id: UUID | None
     project: str | None
+    # The users who entered it and who stopped it.
+    entered_by_user: Named | None = None
+    stopped_by_user: Named | None = None
 
 
 @dataclass(frozen=True)
@@ -301,7 +303,7 @@ class Failure:
     message: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class RunOfThread(Run):
     """A run with what a person reads of it in its thread."""
 
@@ -410,7 +412,18 @@ class Agent(NewAgent):
     # The commands that wait for a person. They are filled in for a reader.
     commands: tuple[StoredCall, ...] = ()
     # What persons wrote to it and it did not take yet. Filled in for a reader too.
-    messages: tuple[PersonMessage, ...] = ()
+    messages: tuple[WaitingMessage, ...] = ()
+    # The user whose wish it is, as an id to store and with the name for a reader.
+    wish_by_id: UUID | None = None
+    wish_by_user: Named | None = None
+
+
+@dataclass(frozen=True)
+class WaitingMessage:
+    """What a person wrote to an agent that did not take it yet, and the user."""
+
+    message: PersonMessage
+    by_user: Named | None
 
 
 TaskKind = Literal["turn", "close_copy", "bring_in", "remove_reading_copy"]
@@ -459,18 +472,5 @@ class StoredEvent:
 
     position: int
     event: Event
-
-
-@dataclass(frozen=True, kw_only=True)
-class SkillLoad:
-    """How it went when an agent loaded a skill."""
-
-    time: datetime
-    run_id: UUID
-    agent_id: UUID
-    # Whether the agent got the instructions.
-    loaded: bool
-    # Whether somebody looked for what the skill needs, and what was not there.
-    looked: bool
-    programs: tuple[str, ...]
-    python_packages: tuple[str, ...]
+    # The user whose message, answer or verdict it tells of.
+    by_user: Named | None = None

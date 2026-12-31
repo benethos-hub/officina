@@ -10,7 +10,9 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.turns import PersonMessage
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import agents, person_messages
+from benethos_officina_server.shared.records import WaitingMessage
 
 
 class PersonMessageTable:
@@ -19,9 +21,14 @@ class PersonMessageTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, agent_id: UUID, message: PersonMessage) -> None:
+    async def add(
+        self, agent_id: UUID, message: PersonMessage, by: UUID | None = None
+    ) -> None:
+        """Store a message. The agent never learns which user wrote it."""
         await self._connection.execute(
-            insert(person_messages).values(agent_id=agent_id, **message.model_dump())
+            insert(person_messages).values(
+                agent_id=agent_id, by_id=by, **message.model_dump()
+            )
         )
 
     async def waiting(
@@ -57,19 +64,26 @@ class PersonMessageTable:
         )
         return [PersonMessage.model_validate(dict(row._mapping)) for row in rows]
 
-    async def waiting_in(self, run_id: UUID) -> dict[UUID, tuple[PersonMessage, ...]]:
+    async def waiting_in(self, run_id: UUID) -> dict[UUID, tuple[WaitingMessage, ...]]:
         """Return what waits in a run, by the agent that it is for."""
         table = person_messages
         rows = await self._connection.execute(
-            select(table.c.agent_id, table.c.id, table.c.text, table.c.time)
+            select(
+                table.c.agent_id,
+                table.c.id,
+                table.c.text,
+                table.c.time,
+                named(table.c.by_id, "by_user"),
+            )
             .join(agents, agents.c.id == table.c.agent_id)
             .where(agents.c.run_id == run_id, table.c.outcome.is_(None))
             .order_by(table.c.position)
         )
-        found: dict[UUID, tuple[PersonMessage, ...]] = {}
-        for agent_id, *fields in rows:
-            message = PersonMessage(id=fields[0], text=fields[1], time=fields[2])
-            found[agent_id] = (*found.get(agent_id, ()), message)
+        found: dict[UUID, tuple[WaitingMessage, ...]] = {}
+        for row in rows:
+            message = PersonMessage(id=row.id, text=row.text, time=row.time)
+            one = WaitingMessage(message, user_in(row.by_user))
+            found[row.agent_id] = (*found.get(row.agent_id, ()), one)
         return found
 
     async def end(

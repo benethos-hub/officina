@@ -14,6 +14,7 @@ from benethos_officina_common.messaging.files import FileOfTask, file_in_words
 from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import MAX_FILE_NAME
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.rights import may_use_waiting
 from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.records import (
     Project,
@@ -43,17 +44,21 @@ class TextFilesError(Exception):
 
 
 async def give_to_project(
-    data: Transaction, project: Project | None, file_ids: Sequence[UUID]
+    data: Transaction,
+    project: Project | None,
+    file_ids: Sequence[UUID],
+    by: UUID | None,
 ) -> list[GivenFile]:
     """Make files that wait attachments of a locked project, and return them.
 
-    Raise ``TextFilesError``. A name that is taken gets a number.
+    ``by`` is the user who gives them. Raise ``TextFilesError``. A name that is taken
+    gets a number.
     """
     if not file_ids:
         return []
     if project is None:
         raise TextFilesError("Only a project or a chat takes files.")
-    waiting = await _waiting(data, file_ids)
+    waiting = await _waiting(data, file_ids, by)
     await _refuse_place(data, project, waiting)
     taken = {one.name for one in await data.files.newest(project.id)}
     given = []
@@ -66,12 +71,12 @@ async def give_to_project(
 
 
 async def give_to_chat(
-    data: Transaction, chat_id: UUID, file_ids: Sequence[UUID]
+    data: Transaction, chat_id: UUID, file_ids: Sequence[UUID], by: UUID | None
 ) -> list[GivenFile]:
     """Make files that wait those of a locked chat, as ``give_to_project`` does."""
     if not file_ids:
         return []
-    waiting = await _waiting(data, file_ids)
+    waiting = await _waiting(data, file_ids, by)
     size = await data.given_files.size_in_chat(chat_id)
     if size + sum(one.size for one in waiting) > MOST_IN_ONE_PLACE:
         raise TextFilesError(_TOO_MUCH)
@@ -169,10 +174,17 @@ def _in_words(file: GivenFile) -> str:
     return f"{words}, which the person knows as {file.named_before}"
 
 
-async def _waiting(data: Transaction, file_ids: Sequence[UUID]) -> list[GivenFile]:
+async def _waiting(
+    data: Transaction, file_ids: Sequence[UUID], by: UUID | None
+) -> list[GivenFile]:
     # Two texts that name the same files take them in the same order.
     found = {one: await data.given_files.lock_waiting(one) for one in sorted(file_ids)}
-    waiting = [file for one in file_ids if (file := found[one]) is not None]
+    # One of somebody else is answered like one that is not there.
+    waiting = [
+        file
+        for one in file_ids
+        if (file := found[one]) is not None and may_use_waiting(by, file.by_id)
+    ]
     if len(waiting) < len(file_ids):
         raise TextFilesError(_IS_GONE)
     return waiting

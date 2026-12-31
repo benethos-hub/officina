@@ -67,6 +67,7 @@ def test_an_empty_database_gets_the_tables(
         "person_messages",
         "point_changes",
         "points",
+        "project_changes",
         "projects",
         "recovery_codes",
         "runs",
@@ -638,3 +639,23 @@ def test_a_removed_file_is_gone_after_a_way_back(
     with engine.connect() as connection:
         assert connection.scalars(text("SELECT size FROM files")).all() == [3]
     upgrade(empty_postgres_url)
+
+
+def test_what_was_done_before_users_were_kept_names_nobody(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO runs (id, task, state, entered_by, entered_by_id) VALUES"
+                " (gen_random_uuid(), 'a', 'opened', 'person', gen_random_uuid())"
+            )
+        )
+    # The revision before this one.
+    _downgrade(engine, "0063-1")
+    assert "project_changes" not in inspect(engine).get_table_names()
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT entered_by, entered_by_id FROM runs"))
+        assert [tuple(one) for one in rows] == [("person", None)]

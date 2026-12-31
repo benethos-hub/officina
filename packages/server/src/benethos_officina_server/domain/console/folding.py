@@ -92,13 +92,17 @@ async def fold_when_long(
 
 
 async def fold_on_request(
-    data: Transaction, catalog: Catalog, console: Thread, keep: str | None
+    data: Transaction,
+    catalog: Catalog,
+    console: Thread,
+    keep: str | None,
+    by: UUID | None,
 ) -> UUID:
     """Enter a run that folds everything that was not folded yet. Return its id.
 
     A person asked for it, and ``keep`` says what the summary has to hold. It begins at
-    once, also behind a run that holds the line. The console is locked. Raise
-    ``FoldRefusedError`` or ``UnknownTypeError``.
+    once, also behind a run that holds the line. ``by`` is the user. The console is
+    locked. Raise ``FoldRefusedError`` or ``UnknownTypeError``.
     """
     if await _at_work(data, console):
         raise FoldRefusedError(
@@ -111,7 +115,9 @@ async def fold_on_request(
         raise FoldRefusedError("There is no run that is not summed up already.")
     if console.held:
         await data.threads.release(console.id)
-    return await _enter(data, catalog, console, leaving, by=Author.PERSON, keep=keep)
+    return await _enter(
+        data, catalog, console, leaving, by=Author.PERSON, by_id=by, keep=keep
+    )
 
 
 async def _at_work(data: Transaction, console: Thread) -> bool:
@@ -135,6 +141,7 @@ async def _enter(
     leaving: Sequence[RunOfConsole],
     *,
     by: Author = Author.SERVER,
+    by_id: UUID | None = None,
     keep: str | None = None,
 ) -> UUID:
     project = await data.projects.one(console.project_id)
@@ -149,6 +156,7 @@ async def _enter(
         task=task,
         state=RunState.OPENED,
         entered_by=by,
+        entered_by_id=by_id,
         thread_id=console.id,
         place=len(await data.runs.of_thread(console.id)) + 1,
         folds_to=leaving[-1].place,

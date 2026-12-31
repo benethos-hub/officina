@@ -30,7 +30,7 @@ from benethos_officina_common.messaging.files import (
 )
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.states import FilePlace
+from benethos_officina_common.states import Author, FilePlace, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.copies import is_in_console
 from benethos_officina_server.domain.projects.attachments import (
@@ -121,15 +121,19 @@ class Files:
         name: str,
         content: bytes,
         side: FileSide = FileSide.ATTACHMENTS,
+        *,
+        by: UUID | None = None,
     ) -> StoredFile:
         """Save a file that a person gives, as the next version of its name.
 
         A new name is an attachment. A result can only get a new version from a person.
-        Raise ``UnknownProjectError`` or ``FileRefusedError``, and ``UnknownFileError``
-        when no result has the name.
+        ``by`` is the user. Raise ``UnknownProjectError`` or ``FileRefusedError``, and
+        ``UnknownFileError`` when no result has the name.
         """
         size = len(content)
-        new = NewFile(uuid4(), project_id, name, size, run_id=None, belongs_to=side)
+        new = NewFile(
+            uuid4(), project_id, name, size, run_id=None, belongs_to=side, by_id=by
+        )
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
             if project is None:
@@ -203,12 +207,13 @@ class Files:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
         ``RemovedFiles`` can bring it back for some time. One on a disk stays there and
-        leaves the list. ``by`` is the user who does it. Nothing keeps it yet.
+        leaves the list. ``by`` is the user who does it.
         """
         async with self._database.transaction() as data:
             await data.projects.lock(project_id)
-            if not await data.files.remove(project_id, name):
+            if not await data.files.remove(project_id, name, Author.PERSON, by):
                 raise UnknownFileError(name)
+            await data.project_steps.add(project_id, ProjectAct.FILE_REMOVED, by, name)
         self._live.put(Change("project", project_id=project_id))
 
     async def save_part(

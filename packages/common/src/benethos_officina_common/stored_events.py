@@ -7,6 +7,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from benethos_officina_common.messaging import events
+from benethos_officina_common.users import NamedUser
 
 # A field with a default is always there in what the server sends.
 _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
@@ -16,6 +17,12 @@ class _Stored(BaseModel):
     model_config = _SENT
 
     position: int
+
+
+class _ByUser(_Stored):
+    # The user who wrote the message, answered the question or decided on the command.
+    # The server adds it. No agent and no worker knows it.
+    by_user: NamedUser | None
 
 
 class AgentStarted(events.AgentStarted, _Stored):
@@ -38,11 +45,11 @@ class ToolCalled(events.ToolCalled, _Stored):
     pass
 
 
-class ToolReturned(events.ToolReturned, _Stored):
+class ToolReturned(events.ToolReturned, _ByUser):
     pass
 
 
-class CommandChecked(events.CommandChecked, _Stored):
+class CommandChecked(events.CommandChecked, _ByUser):
     pass
 
 
@@ -70,11 +77,11 @@ class CopyKept(events.CopyKept, _Stored):
     pass
 
 
-class MessageTaken(events.MessageTaken, _Stored):
+class MessageTaken(events.MessageTaken, _ByUser):
     pass
 
 
-class MessageNotTaken(events.MessageNotTaken, _Stored):
+class MessageNotTaken(events.MessageNotTaken, _ByUser):
     pass
 
 

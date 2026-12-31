@@ -50,6 +50,7 @@ GET /api/projects/{project_id}
 PATCH /api/projects/{project_id}
 POST /api/projects/{project_id}/archive
 GET /api/projects/{project_id}/attachments
+GET /api/projects/{project_id}/changes
 POST /api/projects/{project_id}/console/fold
 DELETE /api/projects/{project_id}/credential
 PUT /api/projects/{project_id}/credential

@@ -10,9 +10,11 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.file_tables import (
     files,
 )
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.shared.files import RemovedFile
 
 
@@ -43,6 +45,8 @@ class RemovedFileTable:
                 files.c.size,
                 func.count().over(partition_by=files.c.removal).label("versions"),
                 files.c.removed_at,
+                files.c.removed_by,
+                named(files.c.removed_by_id, "removed_by_user"),
                 is_taken.label("name_taken"),
             )
             .where(files.c.project_id == project_id)
@@ -51,7 +55,14 @@ class RemovedFileTable:
             .order_by(files.c.removal, files.c.version.desc())
         )
         found = [
-            RemovedFile(**{**row._mapping, "belongs_to": FileSide(row.belongs_to)})
+            RemovedFile(
+                **{
+                    **row._mapping,
+                    "belongs_to": FileSide(row.belongs_to),
+                    "removed_by": row.removed_by and Author(row.removed_by),
+                    "removed_by_user": user_in(row.removed_by_user),
+                }
+            )
             for row in rows
         ]
         return sorted(found, key=lambda one: (one.removed_at, one.id), reverse=True)
@@ -61,7 +72,13 @@ class RemovedFileTable:
         await self._connection.execute(
             update(files)
             .where(files.c.removal == removal)
-            .values(removed_at=None, removal=None, name=name)
+            .values(
+                removed_at=None,
+                removal=None,
+                removed_by=None,
+                removed_by_id=None,
+                name=name,
+            )
         )
 
     async def delete(self, removal: UUID) -> None:

@@ -15,6 +15,7 @@ from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
+from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import (
     agents,
     runs,
@@ -28,6 +29,8 @@ from benethos_officina_server.shared.records import (
     StoredTask,
     TaskKind,
 )
+
+_AGENTS = select(agents, named(agents.c.wish_by_id, "wish_by_user"))
 
 
 class AgentTable:
@@ -70,25 +73,23 @@ class AgentTable:
     async def lock(self, agent_id: UUID) -> Agent | None:
         """Return an agent and hold back other writers of it until the end."""
         rows = await self._connection.execute(
-            select(agents).where(agents.c.id == agent_id).with_for_update()
+            _AGENTS.where(agents.c.id == agent_id).with_for_update(of=agents)
         )
         row = rows.one_or_none()
         return None if row is None else _agent(row)
 
     async def one(self, agent_id: UUID) -> Agent | None:
         """Return an agent."""
-        rows = await self._connection.execute(
-            select(agents).where(agents.c.id == agent_id)
-        )
+        rows = await self._connection.execute(_AGENTS.where(agents.c.id == agent_id))
         row = rows.one_or_none()
         return None if row is None else _agent(row)
 
     async def of_run(self, run_id: UUID) -> list[Agent]:
         """Return the agents of a run, the oldest first."""
         rows = await self._connection.execute(
-            select(agents)
-            .where(agents.c.run_id == run_id)
-            .order_by(agents.c.created_at, agents.c.id)
+            _AGENTS.where(agents.c.run_id == run_id).order_by(
+                agents.c.created_at, agents.c.id
+            )
         )
         return [_agent(row) for row in rows]
 
@@ -113,6 +114,8 @@ class AgentTable:
                 wish_keep=agent.wish and agent.wish.keep,
                 wish_time=agent.wish and agent.wish.time,
                 wish_begun=agent.wish_begun,
+                # It goes with the wish.
+                wish_by_id=None if agent.wish is None else agent.wish_by_id,
                 question=agent.question,
                 branch=agent.branch,
                 commit=agent.commit,
@@ -330,6 +333,8 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         question=row.question,
         branch=row.branch,
         commit=row.commit,
+        wish_by_id=row.wish_by_id,
+        wish_by_user=user_in(row.wish_by_user),
     )
 
 

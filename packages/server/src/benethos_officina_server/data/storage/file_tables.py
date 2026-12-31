@@ -41,6 +41,8 @@ files = Table(
     Column("run_id", Uuid, ForeignKey("runs.id", name="files_run")),
     # The path in the repository of what an agent copied from there.
     Column("copy_of", Text),
+    # The user who saved it, or who sent it for a text.
+    Column("by_id", Uuid),
     # Until all parts are there it says when the first one came.
     Column(
         "saved_at",
@@ -52,6 +54,9 @@ files = Table(
     # are missing on a file that is there.
     Column("removed_at", DateTime(timezone=True)),
     Column("removal", Uuid),
+    # Whether a person or the coordinator removed it, and the user.
+    Column("removed_by", Text),
+    Column("removed_by_id", Uuid),
     CheckConstraint(
         "(removed_at IS NULL) = (removal IS NULL)", name="files_removed_together"
     ),

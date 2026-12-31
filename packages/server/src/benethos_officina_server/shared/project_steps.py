@@ -1,0 +1,24 @@
+"""What persons did with a project itself, as it is stored."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from benethos_officina_common.states import ProjectAct
+from benethos_officina_server.shared.users import Named
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectStep:
+    """One thing that a person did with a project."""
+
+    # It grows with every step.
+    number: int
+    time: datetime
+    what: ProjectAct
+    # The names of what it was done with, such as fields, a link or a file. A value
+    # never stands here.
+    about: tuple[str, ...]
+    # Missing when nobody was signed in.
+    by_user: Named | None

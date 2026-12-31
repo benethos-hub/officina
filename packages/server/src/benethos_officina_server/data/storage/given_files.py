@@ -30,6 +30,7 @@ _FILES = select(
     files_of_texts.c.run_id,
     runs.c.place.label("run_place"),
     files_of_texts.c.named_before,
+    files.c.by_id,
 ).select_from(
     files.outerjoin(files_of_texts, files_of_texts.c.file_id == files.c.id).outerjoin(
         runs, runs.c.id == files_of_texts.c.run_id
@@ -52,6 +53,7 @@ class GivenFileTable:
                 size=file.size,
                 saved_at=file.saved_at,
                 belongs_to=FileSide.ATTACHMENTS,
+                by_id=file.by_id,
             )
         )
         for number, start in enumerate(range(0, max(len(content), 1), FILE_PART), 1):
