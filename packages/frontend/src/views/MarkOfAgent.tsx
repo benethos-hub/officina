@@ -105,10 +105,13 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
   }
   if (by === "limit") {
     return (
-      <p className="hint">
-        Its context had reached the size at which the history of this agent is compacted.{" "}
-        {STAYS}
-      </p>
+      <div>
+        <p className="hint">
+          Its context had reached the size at which the history of this agent is compacted.{" "}
+          {STAYS}
+        </p>
+        <FromEarlierWish keep={keep} />
+      </div>
     );
   }
   return (
@@ -126,7 +129,24 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
           </li>
         ))}
       </ul>
+      <FromEarlierWish keep={keep} />
     </div>
+  );
+}
+
+/**
+ * What a person asked to keep at an earlier compaction. The words hold for every later
+ * summary of the agent, until a wish without words takes them away.
+ */
+function FromEarlierWish({ keep }: { keep: string | null }) {
+  if (keep === null) return null;
+  return (
+    <>
+      <p className="hint">
+        A person said at an earlier compaction what to keep. That held for this summary too:
+      </p>
+      <p className="quoted">{showHidden(keep)}</p>
+    </>
   );
 }
 
