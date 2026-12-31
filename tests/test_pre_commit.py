@@ -175,6 +175,21 @@ def test_an_ordinary_name_passes(yard: Yard) -> None:
     assert yard.refusal() == ""
 
 
+def test_a_link_that_becomes_a_file_is_read(yard: Yard) -> None:
+    """Git calls that a change of the type. The link is entered without a disk."""
+    target = yard.folder / "target"
+    target.write_text("elsewhere", encoding="utf-8")
+    number = yard.git("hash-object", "-w", "target").strip()
+    yard.git("update-index", "--add", "--cacheinfo", f"120000,{number},notes.txt")
+    yard.git("commit", "--quiet", "--message", "Begin")
+    text = yard.folder / "text"
+    text.write_text(f"ghp_{MIXED}\n", encoding="utf-8")
+    number = yard.git("hash-object", "-w", "text").strip()
+    yard.git("update-index", "--cacheinfo", f"100644,{number},notes.txt")
+    assert yard.git("diff", "--cached", "--name-status") == "T\tnotes.txt\n"
+    assert "look like a credential" in yard.refusal()
+
+
 def test_an_address_of_someone_is_refused(yard: Yard) -> None:
     addresses = {"ann@" + "mail.de", "Ann.B@" + "sub.firm.com"}
     text = "".join(f"Ask {address} for it.\n" for address in addresses)
