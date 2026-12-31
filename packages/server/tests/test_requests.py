@@ -318,8 +318,10 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
         to_bytes(BeginTurn(id=uuid4(), task=first)),
         reply=reply.format(prefix=subject_prefix),
     )
-    # The requests are answered in their order.
-    await bare.request(subject, to_bytes(BeginTurn(id=uuid4(), task=second)))
+    # The requests are answered in their order. Two turns begin meanwhile. That takes
+    # longer when other tests run at the same time.
+    begin = to_bytes(BeginTurn(id=uuid4(), task=second))
+    await bare.request(subject, begin, timeout=10)
 
     async def turn_of(run_id: UUID) -> int:
         (agent,) = await stored_runs.agents(run_id)
