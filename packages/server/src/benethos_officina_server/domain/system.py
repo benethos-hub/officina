@@ -11,6 +11,7 @@ from uuid import UUID
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.signs import Below, WorkerSign
 from benethos_officina_common.states import Ability, FilePlace
+from benethos_officina_common.system import ProjectDefaults
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import newest_revision
 from benethos_officina_server.domain.catalog import Catalog
@@ -90,9 +91,12 @@ class System:
         """Store the settings in place of the ones before.
 
         An agent gets a text with its next turn. ``by`` is the user who does it.
+        Settings that are the same leave who changed them last as it was.
         """
         async with self._database.transaction() as data:
-            await data.settings_for_all.keep(settings, by)
+            before = await data.settings_for_all.read(lock=True)
+            if _values_of(settings) != _values_of(before):
+                await data.settings_for_all.keep(settings, by)
             return await data.settings_for_all.read()
 
     async def standing(self) -> Standing:
@@ -158,6 +162,15 @@ def _needs_of_project(project: Project) -> Iterator[_Need]:
         yield _Need(Ability.REPOSITORY, project.repository, is_made=made)
     for name in project.folders:
         yield _Need(Ability.FOLDER, name)
+
+
+def _values_of(settings: SettingsForAll) -> tuple[str, str, ProjectDefaults]:
+    """Return what somebody can set. A value that is missing is its first one."""
+    return (
+        settings.writing_rules,
+        settings.answer_language,
+        ProjectDefaults(**settings.new_project),
+    )
 
 
 def _meets(sign: WorkerSign, need: _Need) -> bool:

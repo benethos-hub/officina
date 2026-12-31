@@ -1006,6 +1006,8 @@ session or the token of the request. No request names one.
 - What the coordinator changes stands in the events of its run.
 - An agent can give two calls of one run the same id. An event of the earlier one then
   names the user who answered the later one, or decided on it. This is a known limit.
+- Settings for all projects that are saved without a difference keep the user and the time
+  from before.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an

@@ -138,6 +138,32 @@ async def test_an_administrator_alone_changes_the_settings(
     assert (kept["writing_rules"], kept["by_user"]) == ("Be brief.", ada.user)
 
 
+async def test_settings_that_stay_as_they_are_keep_who_changed_them(
+    ada: Person, bo: Person
+) -> None:
+    path = f"/api/users/{bo.user['id']}"
+    mark = {"administrator": True, "proof": PROOF}
+    assert (await ada.browser.patch(path, json=mark)).is_success
+
+    async def sets(person: Person, **settings: Any) -> dict[str, Any]:
+        answer = await person.browser.put("/api/settings", json=settings)
+        assert answer.is_success, answer.text
+        kept: dict[str, Any] = answer.json()
+        return kept
+
+    # The first values are no change either.
+    assert (await sets(bo))["by_user"] is None
+    kept = await sets(ada, writing_rules="Be brief.")
+    assert kept["by_user"] == ada.user
+    # Spaces around a text are no part of it.
+    assert await sets(bo, writing_rules=" Be brief. ") == kept
+    changed = await sets(
+        bo, writing_rules="Be brief.", new_project={"threads_at_work": 5}
+    )
+    assert changed["by_user"] == bo.user
+    assert changed["changed_at"] > kept["changed_at"]
+
+
 async def test_nobody_fills_the_room_of_another(
     ada: Person, bo: Person, database: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
