@@ -6,13 +6,14 @@ import { Area, Form, Input, Select } from "../blocks/Form";
 import { MAX_POINT, MAX_REASON } from "../live/memory";
 import { KINDS, kindsToPick } from "./kinds";
 import "./memory.css";
+import { WhenNeeded } from "./WhenNeeded";
 
 /** The words of a person, and why they decide so. */
-type Words = Pick<Point, "kind" | "text" | "reason">;
+type Words = Pick<Point, "kind" | "text" | "line" | "reason">;
 
 interface Props {
   /** The point that a person decides on. */
-  point: Pick<Point, "kind" | "text">;
+  point: Pick<Point, "kind" | "text" | "line">;
   /** What follows for the entries that the point speaks against. */
   follows: string;
   busy: boolean;
@@ -27,13 +28,14 @@ interface Props {
 export function OwnWords({ point, follows, busy, keep, cancel }: Props) {
   const [kind, setKind] = useState(point.kind);
   const [text, setText] = useState(point.text);
+  const [line, setLine] = useState(point.line);
   const [reason, setReason] = useState("");
   const kinds = kindsToPick(point.kind);
   return (
     <Form
       label="The entry in your words"
       send={() => {
-        keep({ kind, text: text.trim(), reason: reason.trim() });
+        keep({ kind, text: text.trim(), line: line.trim(), reason: reason.trim() });
       }}
     >
       <h4>The entry in your words</h4>
@@ -54,6 +56,7 @@ export function OwnWords({ point, follows, busy, keep, cancel }: Props) {
         required
         maxLength={MAX_POINT}
       />
+      <WhenNeeded value={line} change={setLine} />
       <Input
         label="Why you decide so"
         value={reason}

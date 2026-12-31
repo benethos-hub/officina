@@ -18,6 +18,8 @@ import { readEntries, readSomePoints } from "./pages";
 /** The most characters of an entry, and of the reason for a decision. */
 export const MAX_POINT = 600;
 export const MAX_REASON = 400;
+/** The most characters of the line that says when an agent needs an entry. */
+export const MAX_LINE = 120;
 
 /**
  * Whether a person can write into the memory of a project. An archived project takes

@@ -241,6 +241,7 @@ test("a person writes the entry in other words", async () => {
   );
   fill("What the agents should know", "  Prices alone have tenths of a cent. ");
   fireEvent.change(within(form).getByLabelText("Kind"), { target: { value: "fact" } });
+  fill("When an agent needs it", "Read before you round a fee.");
   fill("Why you decide so", "The sum is rounded.");
   const detail = "The entry holds what looks like a password.";
   server.answers.set("/api/points/7/decision", { status: 409, body: { detail } });
@@ -253,6 +254,7 @@ test("a person writes the entry in other words", async () => {
     answer: "take",
     kind: "fact",
     text: "Prices alone have tenths of a cent.",
+    line: "Read before you round a fee.",
     reason: "The sum is rounded.",
   });
   await goesOn();

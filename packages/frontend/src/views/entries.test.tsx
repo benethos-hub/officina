@@ -201,6 +201,8 @@ test("a person changes the words of an entry", async () => {
   expect(button("Keep the words").disabled).toBe(true);
   fill("What the agents should know", " point 7 ");
   expect(button("Keep the words").disabled).toBe(true);
+  fill("When an agent needs it", "Read before you add up fees. ");
+  expect(button("Keep the words").disabled).toBe(false);
   fill("What the agents should know", "Round at the end.");
   const detail = "The pinned entries would have 4100 characters. They may have 4000.";
   server.answers.set("/api/points/7", { status: 409, body: { detail } });
@@ -209,7 +211,12 @@ test("a person changes the words of an entry", async () => {
   server.answers.delete("/api/points/7");
   sent();
   await press("Keep the words");
-  const words = { kind: "fact", text: "Round at the end.", reason: "It was off by a cent." };
+  const words = {
+    kind: "fact",
+    text: "Round at the end.",
+    line: "Read before you add up fees.",
+    reason: "It was off by a cent.",
+  };
   expect(sent()).toEqual([["PATCH /api/points/7", words]]);
   expect(said()).toBe("Changed. Fact: Round at the end.");
   expect(page().queryByRole("form")).toBeNull();
@@ -229,7 +236,7 @@ test("an entry keeps a kind that no form offers any more", async () => {
   fill("What the agents should know", "Who pays at night?");
   sent();
   await press("Keep the words");
-  const words = { kind: "question", text: "Who pays at night?", reason: "" };
+  const words = { kind: "question", text: "Who pays at night?", line: "", reason: "" };
   expect(sent()).toEqual([["PATCH /api/points/7", words]]);
 });
 
@@ -356,7 +363,7 @@ test("a person decides before the coordinator does", async () => {
   expect(row.getByText(/as you write it, and takes the place of those\.$/)).toBeTruthy();
   fill("What the agents should know", "Round at the end.");
   await press("Write the entry");
-  const words = { kind: "fact", text: "Round at the end.", reason: "" };
+  const words = { kind: "fact", text: "Round at the end.", line: "", reason: "" };
   expect(sent()).toEqual([[path, { answer: "take", ...words, both_hold: false }]]);
   expect(said()).toBe("Written. Fact: Round at the end.");
 });
@@ -405,10 +412,16 @@ test("a person writes an entry", async () => {
   fill("Kind", "convention");
   expect(within(form).getByText("How things are done in this project.")).toBeTruthy();
   fill("What the agents should know", "Round at the end. ");
+  fill("When an agent needs it", " Read before you add up fees.");
   fill("Why it matters", "It was off by a cent.");
   fireEvent.click(page().getByLabelText("It goes along with every task"));
   await press("Write the entry");
-  const words = { kind: "convention", text: "Round at the end.", reason: "It was off by a cent." };
+  const words = {
+    kind: "convention",
+    text: "Round at the end.",
+    line: "Read before you add up fees.",
+    reason: "It was off by a cent.",
+  };
   expect(sent()).toEqual([[`POST ${POINTS}`, { ...words, pinned: true }]]);
   expect(page().queryByRole("form")).toBeNull();
   expect(said()).toBe("Written. Convention: Round at the end.");
