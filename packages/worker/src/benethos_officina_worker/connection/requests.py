@@ -168,18 +168,12 @@ class Requests:
         Return what persons want from the agent and no step holds yet.
         """
         subject = subjects.add_step(self._prefix)
-        answer = _accepted(await self._ask(subject, request, ADD_STEP_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, ADD_STEP_ANSWER)
 
     async def begin_anew(self, request: BeginAnew) -> NewBeginning:
         """Ask what an agent begins with now, or raise ``TurnOverError``."""
         subject = subjects.begin_anew(self._prefix)
-        answer = _accepted(await self._ask(subject, request, BEGIN_ANEW_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, BEGIN_ANEW_ANSWER)
 
     async def start_found(self, request: StartFound) -> str:
         """Say where a run starts and return the commit that the server keeps.
@@ -187,9 +181,7 @@ class Requests:
         Raise ``TurnOverError``.
         """
         subject = subjects.start_found(self._prefix)
-        answer = _accepted(await self._ask(subject, request, START_FOUND_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
+        answer = await self._in_turn(subject, request, START_FOUND_ANSWER)
         return answer.commit
 
     async def read_steps(self, request: ReadSteps) -> StepsPage:
@@ -199,9 +191,7 @@ class Requests:
     async def find_page(self, request: FindPage) -> bool:
         """Ask whether a search of the run found a page, or raise ``TurnOverError``."""
         subject = subjects.find_page(self._prefix)
-        answer = _accepted(await self._ask(subject, request, FIND_PAGE_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
+        answer = await self._in_turn(subject, request, FIND_PAGE_ANSWER)
         return answer.found
 
     async def ask_credential(
@@ -209,60 +199,39 @@ class Requests:
     ) -> CredentialGiven | NotAllowed:
         """Ask for the credential of a remote, or raise ``TurnOverError``."""
         subject = subjects.ask_credential(self._prefix)
-        answer = _accepted(await self._ask(subject, request, CREDENTIAL_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, CREDENTIAL_ANSWER)
 
     async def save_part(
         self, request: SavePart
     ) -> PartKept | FileSaved | Outdated | NotAllowed:
         """Hand over a part of a file, or raise ``TurnOverError``."""
         subject = subjects.save_file(self._prefix)
-        answer = _accepted(await self._ask(subject, request, SAVE_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, SAVE_ANSWER)
 
     async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed:
         """Ask for the files of the project, or raise ``TurnOverError``."""
         subject = subjects.list_files(self._prefix)
-        answer = _accepted(await self._ask(subject, request, LIST_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, LIST_ANSWER)
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed:
         """Ask for a part of a file, or raise ``TurnOverError``."""
         subject = subjects.read_file(self._prefix)
-        answer = _accepted(await self._ask(subject, request, READ_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, READ_ANSWER)
 
     async def load_skill(self, request: LoadSkill) -> SkillLoaded | NotAllowed:
         """Ask for a skill, or raise ``TurnOverError``."""
         subject = subjects.load_skill(self._prefix)
-        answer = _accepted(await self._ask(subject, request, LOAD_SKILL_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, LOAD_SKILL_ANSWER)
 
     async def read_skill(self, request: ReadSkillPart) -> SkillPartRead | NotAllowed:
         """Ask for a part of a file of a skill, or raise ``TurnOverError``."""
         subject = subjects.read_skill(self._prefix)
-        answer = _accepted(await self._ask(subject, request, READ_SKILL_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, READ_SKILL_ANSWER)
 
     async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
         """Say which file was saved on the disk, or raise ``TurnOverError``."""
         subject = subjects.report_file(self._prefix)
-        answer = _accepted(await self._ask(subject, request, REPORT_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, REPORT_ANSWER)
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
         """Ask for a child of an agent, or raise ``TurnOverError``."""
@@ -285,13 +254,19 @@ class Requests:
         return await self._at_once(subjects.ask_memory(self._prefix), request)
 
     async def _at_once(self, subject: str, request: TreeCall) -> Done | NotAllowed:
-        answer = _accepted(await self._ask(subject, request, CONSOLE_ANSWER))
-        if isinstance(answer, TurnOver):
-            raise TurnOverError
-        return answer
+        return await self._in_turn(subject, request, CONSOLE_ANSWER)
 
     async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
-        answer = _accepted(await self._ask(subject, request, TREE_ANSWER))
+        return await self._in_turn(subject, request, TREE_ANSWER)
+
+    async def _in_turn[Answer](
+        self,
+        subject: str,
+        request: BaseModel,
+        form: TypeAdapter[Answer | TurnOver | Refused],
+    ) -> Answer:
+        """Ask what only an agent in its turn may ask, or raise ``TurnOverError``."""
+        answer = _accepted(await self._ask(subject, request, form))
         if isinstance(answer, TurnOver):
             raise TurnOverError
         return answer

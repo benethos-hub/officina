@@ -10,6 +10,7 @@ from pydantic_ai.models import Model
 from benethos_officina_common.messaging.events import WebSearched
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.texts import is_page_address
+from benethos_officina_worker.turns.attachments import FindLinks
 from benethos_officina_worker.turns.reporting import Reporter, searched
 from benethos_officina_worker.web.pages import Page, PageError, fetch, without_mark
 from benethos_officina_worker.web.search import Searched, SearchError, search
@@ -21,8 +22,6 @@ MAX_READ = 5
 
 # Says whether a search of the run found the page with an address.
 FindPage = Callable[[str], Awaitable[bool]]
-# Tells which links the project names at this moment.
-FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
 
 
 async def _no_links() -> Collection[ProjectLink]:
