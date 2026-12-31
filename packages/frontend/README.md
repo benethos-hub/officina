@@ -620,6 +620,8 @@ bars in the place of the dot then. The mark has no colour, since nothing failed 
 asked. The card of the agent says since when the model has given no answer and when the work
 goes on by itself. A button lets it go on now. The page then waits for the server to say how
 the agent stands. When the pause was over before, the page says so, and not as an error.
+The timeline says when a pause began, with the error, and when it ended. When a person ended
+the newest pause, its end names that person. The server does not say who ended an older one.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the

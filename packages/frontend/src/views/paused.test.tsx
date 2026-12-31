@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Agent, Event } from "../api/types";
+import type { Agent, Event, NamedUser } from "../api/types";
 import { App } from "../App";
 import { FakeServer, aPausedAgent, aRun, anAgent, join, settle } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
@@ -135,4 +135,87 @@ test("the card shows the pause of the agent that is picked alone", async () => {
   expect(pause()).toContain(said("2026-01-02T03:45:10Z"));
   fireEvent.click(page().getByRole("button", { name: "waits 1 reader" }));
   expect(page().queryByRole("status")).toBeNull();
+});
+
+function at(position: number) {
+  return {
+    position,
+    contract: 6 as const,
+    id: `event-${String(position)}`,
+    run_id: "one",
+    agent_id: "a",
+    turn: position,
+    seq: position,
+    time: "2026-01-02T03:14:05Z",
+  };
+}
+
+const ANSWER = "The model did not answer. The status was 503 (ModelHTTPError).";
+
+function paused(position: number): Event {
+  const data = { error: "ModelHTTPError", message: { text: ANSWER, cut: false } };
+  return { ...at(position), kind: "agent_paused", data };
+}
+
+function wentOn(
+  position: number,
+  reason: "provider_away" | "worker_lost" = "provider_away",
+): Event {
+  return { ...at(position), kind: "agent_went_on", data: { reason } };
+}
+
+/** The words of each entry of the timeline. */
+function entries(): string[] {
+  return [...document.querySelectorAll(".event")].map((one) =>
+    [...one.querySelectorAll("strong, p, pre")].map((part) => part.textContent).join(" "),
+  );
+}
+
+const PAUSED =
+  "The agent paused, since the provider of its model was away" +
+  ` The last error was ModelHTTPError. The agent goes on later by itself. ${ANSWER}`;
+
+/** What the timeline says when a pause ends. */
+function ended(how: string): string {
+  return `The agent goes on ${how} It goes on after the last stored step.`;
+}
+
+test("the timeline has a pause among the messages, with its error", async () => {
+  await open(aPausedAgent("a", null), paused(1));
+  expect(entries()).toEqual([PAUSED]);
+  fireEvent.click(page().getByRole("button", { name: "Tools" }));
+  expect(entries()).toEqual([]);
+  fireEvent.click(page().getByRole("button", { name: "Messages" }));
+  expect(entries()).toEqual([PAUSED]);
+});
+
+test("the newest end of a pause names the person who ended it", async () => {
+  const KIM: NamedUser = { id: "u2", name: "Kim" };
+  const ADA: NamedUser = { id: "u3", name: "Ada" };
+  const over = ended("Its pause is over.");
+  const ends = () => entries().filter((one) => one.startsWith("The agent goes on"));
+  await open(
+    anAgent("a", null, { went_on_by_user: KIM }),
+    ...[paused(1), wentOn(2), paused(3), wentOn(4)],
+  );
+  expect(ends()).toEqual([over, ended("Kim ended its pause.")]);
+
+  // In the next pause Kim still is the one who ended the last.
+  follow(paused(5), aPausedAgent("a", null, { went_on_by_user: KIM }));
+  expect(ends()).toEqual([over, ended("Kim ended its pause.")]);
+  // Ada ends this one. Its event comes when a worker has taken the agent.
+  follow(anAgent("a", null, { state: "ready", went_on_by_user: ADA }));
+  expect(ends()).toEqual([over, over]);
+  follow(wentOn(6));
+  expect(ends()).toEqual([over, over, ended("Ada ended its pause.")]);
+
+  // An agent also goes on after its worker was lost. Nobody did that.
+  follow(wentOn(7, "worker_lost"));
+  const lost =
+    "The agent goes on Another worker takes over after the last stored step.";
+  expect(ends()).toEqual([over, over, ended("Ada ended its pause."), lost]);
+
+  // The server ends a pause without a name.
+  follow(paused(8), wentOn(9), anAgent("a", null));
+  expect(ends()).toEqual([over, over, over, lost, over]);
 });
