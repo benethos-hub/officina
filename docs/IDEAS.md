@@ -486,6 +486,19 @@ slice builds both parts without the harness.
     itself. Not tried: what the agents still share then, such as
     the list of processes, the local ports and the limits of the
     container.
+  - One role keeps a sandbox, in the way of the admin agent
+    noted above. It adds a package of the system when an agent
+    asks for it, starts a further sandbox when one is needed and
+    writes down what a sandbox was set up with, so that it can
+    be built anew.
+  - A sandbox is like a folder for work in between. It can be
+    cleared after some days. No single agent decides that.
+
+  The last two fit each other: a sandbox that can be built anew
+  from what was written down can be cleared without loss, and it
+  can come up on another machine. The step that adds a package
+  is one of the two ways that the decision of 2026-12-29 on the
+  network of the engineer names.
 
   What stands against it today: a container has no network
   unless the type of its agent allows one, it does not run as
