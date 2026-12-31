@@ -11,7 +11,7 @@ from pydantic import TypeAdapter
 
 from benethos_officina_client.accounts import AccountRequests
 from benethos_officina_client.chats import ChatRequests
-from benethos_officina_client.connection import body_of, sent
+from benethos_officina_client.connection import body_of, read, sent
 from benethos_officina_client.factors import FactorRequests
 from benethos_officina_client.files import FileRequests
 from benethos_officina_client.memory import MemoryRequests
@@ -85,7 +85,7 @@ class Client(
     async def enter_project(self, new: NewProject) -> Project:
         """Enter a project. Its name must be free."""
         answer = await self._ask("POST", "/api/projects", sent(new))
-        return Project.model_validate_json(answer)
+        return read(Project, answer)
 
     async def projects(self, *, archived: bool = False) -> list[Project]:
         """Return the projects in the order of their names.
@@ -93,7 +93,7 @@ class Client(
         ``archived`` says whether those in the archive are among them.
         """
         query = {"archived": True} if archived else {}
-        return _PROJECTS.validate_json(await self._ask("GET", "/api/projects", **query))
+        return read(_PROJECTS, await self._ask("GET", "/api/projects", **query))
 
     async def list_of_projects(
         self, state: ProjectFilter | None = None, text: str = ""
@@ -104,8 +104,8 @@ class Client(
         name or of the description.
         """
         query = {"text": text} | ({} if state is None else {"state": str(state)})
-        return ProjectList.model_validate_json(
-            await self._ask("GET", "/api/overview/projects", None, **query)
+        return read(
+            ProjectList, await self._ask("GET", "/api/overview/projects", None, **query)
         )
 
     async def search(self, text: str, most: int = 10) -> Found:
@@ -114,14 +114,12 @@ class Client(
         Each group of the answer holds at most so many hits.
         """
         query: dict[str, str | int] = {"text": text, "most": most}
-        return Found.model_validate_json(
-            await self._ask("GET", "/api/search", None, **query)
-        )
+        return read(Found, await self._ask("GET", "/api/search", None, **query))
 
     async def archive_project(self, project_id: UUID) -> Project:
         """Put a project into the archive. Nothing in it may work or wait."""
         path = f"/api/projects/{project_id}/archive"
-        return Project.model_validate_json(await self._ask("POST", path))
+        return read(Project, await self._ask("POST", path))
 
     async def take_project_back(
         self, project_id: UUID, name: str | None = None
@@ -129,43 +127,43 @@ class Client(
         """Take a project out of the archive, under another name when one is given."""
         path = f"/api/projects/{project_id}/take-back"
         body = body_of(ProjectReturn, name=name)
-        return Project.model_validate_json(await self._ask("POST", path, body))
+        return read(Project, await self._ask("POST", path, body))
 
     async def project(self, project_id: UUID) -> Project:
         answer = await self._ask("GET", f"/api/projects/{project_id}")
-        return Project.model_validate_json(answer)
+        return read(Project, answer)
 
     async def change_project(self, project_id: UUID, change: ProjectChange) -> Project:
         """Change a project. A field that ``change`` was not given stays."""
         path = f"/api/projects/{project_id}"
-        return Project.model_validate_json(await self._ask("PATCH", path, sent(change)))
+        return read(Project, await self._ask("PATCH", path, sent(change)))
 
     async def skills(self) -> SkillList:
         """Return the skills of the server, and what is wrong with others."""
-        return SkillList.model_validate_json(await self._ask("GET", "/api/skills"))
+        return read(SkillList, await self._ask("GET", "/api/skills"))
 
     async def configuration(self) -> Configuration:
         """Return the types, the workflows and the checks of the server."""
-        return Configuration.model_validate_json(await self._ask("GET", "/api/config"))
+        return read(Configuration, await self._ask("GET", "/api/config"))
 
     async def state(self) -> ServerState:
         """Return how the server stands, its workers and what none of them can do."""
-        return ServerState.model_validate_json(await self._ask("GET", "/api/state"))
+        return read(ServerState, await self._ask("GET", "/api/state"))
 
     async def settings(self) -> KeptSettings:
         """Return the texts for all projects and the values for a new one.
 
         They come with the user who changed them last.
         """
-        return KeptSettings.model_validate_json(await self._ask("GET", "/api/settings"))
+        return read(KeptSettings, await self._ask("GET", "/api/settings"))
 
     async def set_settings(self, settings: SettingsForAll) -> KeptSettings:
         """Set all of them. What ``settings`` was not given gets its first value.
 
         Only an administrator does it, and no token does.
         """
-        return KeptSettings.model_validate_json(
-            await self._ask("PUT", "/api/settings", sent(settings))
+        return read(
+            KeptSettings, await self._ask("PUT", "/api/settings", sent(settings))
         )
 
     async def set_credential(
@@ -179,11 +177,11 @@ class Client(
         named = {} if user is None else {"user": user}
         body = body_of(NewCredential, secret=secret, **named)
         path = f"/api/projects/{project_id}/credential"
-        return Project.model_validate_json(await self._ask("PUT", path, body))
+        return read(Project, await self._ask("PUT", path, body))
 
     async def remove_credential(self, project_id: UUID) -> Project:
         path = f"/api/projects/{project_id}/credential"
-        return Project.model_validate_json(await self._ask("DELETE", path))
+        return read(Project, await self._ask("DELETE", path))
 
     def download_project(self, project_id: UUID) -> AsyncIterator[bytes]:
         """Return a project as a ZIP archive, in pieces.
@@ -227,12 +225,12 @@ class Client(
         """
         body = body_of(NewThread, title=title, short=short)
         answer = await self._ask("POST", f"/api/projects/{project_id}/threads", body)
-        return Thread.model_validate_json(answer)
+        return read(Thread, answer)
 
     async def threads(self, project_id: UUID) -> list[Thread]:
         """Return the threads of a project, the newest first."""
-        return _THREADS.validate_json(
-            await self._ask("GET", f"/api/projects/{project_id}/threads")
+        return read(
+            _THREADS, await self._ask("GET", f"/api/projects/{project_id}/threads")
         )
 
     async def page_of_threads(
@@ -254,9 +252,7 @@ class Client(
         given = {"state": state, "opened_by": opened_by, "after": after}
         query |= {name: str(one) for name, one in given.items() if one is not None}
         path = f"/api/projects/{project_id}/threads/page"
-        return ThreadPage.model_validate_json(
-            await self._ask("GET", path, None, **query)
-        )
+        return read(ThreadPage, await self._ask("GET", path, None, **query))
 
     async def changes_of_project(
         self, project_id: UUID, after: int | None = None, most: int = 20
@@ -269,13 +265,11 @@ class Client(
         if after is not None:
             query["after"] = after
         path = f"/api/projects/{project_id}/changes"
-        return ProjectStepPage.model_validate_json(
-            await self._ask("GET", path, None, **query)
-        )
+        return read(ProjectStepPage, await self._ask("GET", path, None, **query))
 
     async def thread(self, thread_id: UUID) -> Thread:
         answer = await self._ask("GET", f"/api/threads/{thread_id}")
-        return Thread.model_validate_json(answer)
+        return read(Thread, answer)
 
     async def close_thread(
         self, thread_id: UUID, *, take_result: bool = False
@@ -287,22 +281,22 @@ class Client(
         """
         body = body_of(ThreadEnd, take_result=take_result)
         answer = await self._ask("POST", f"/api/threads/{thread_id}/close", body)
-        return Thread.model_validate_json(answer)
+        return read(Thread, answer)
 
     async def bring_in(self, thread_id: UUID) -> Thread:
         """Bring the result of a closed thread in, also when that failed before."""
         answer = await self._ask("POST", f"/api/threads/{thread_id}/bring-in")
-        return Thread.model_validate_json(answer)
+        return read(Thread, answer)
 
     async def let_line_go_on(self, thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""
         answer = await self._ask("POST", f"/api/threads/{thread_id}/go-on")
-        return Thread.model_validate_json(answer)
+        return read(Thread, answer)
 
     async def runs_of_thread(self, thread_id: UUID) -> list[RunOfThread]:
         """Return the runs of a thread with their answers, in the order of its line."""
-        return _RUNS_OF_THREAD.validate_json(
-            await self._ask("GET", f"/api/threads/{thread_id}/runs")
+        return read(
+            _RUNS_OF_THREAD, await self._ask("GET", f"/api/threads/{thread_id}/runs")
         )
 
     async def enter_run(
@@ -328,12 +322,12 @@ class Client(
             attachments=tuple(attachments),
         )
         answer = await self._ask("POST", f"/api/threads/{thread_id}/runs", body)
-        return Run.model_validate_json(answer)
+        return read(Run, answer)
 
     async def take_run_out(self, run_id: UUID) -> Run:
         """Take a run that waits out of the line of its thread."""
         answer = await self._ask("POST", f"/api/runs/{run_id}/take-out")
-        return Run.model_validate_json(answer)
+        return read(Run, answer)
 
     async def runs(
         self,
@@ -357,21 +351,19 @@ class Client(
             query["after"] = str(after)
         if most is not None:
             query["most"] = most
-        return _RUNS.validate_json(await self._ask("GET", "/api/runs", None, **query))
+        return read(_RUNS, await self._ask("GET", "/api/runs", None, **query))
 
     async def run(self, run_id: UUID) -> Run:
-        return Run.model_validate_json(await self._ask("GET", f"/api/runs/{run_id}"))
+        return read(Run, await self._ask("GET", f"/api/runs/{run_id}"))
 
     async def stop_run(self, run_id: UUID) -> Run:
         """Stop a run. One that has ended stays as it is."""
         answer = await self._ask("POST", f"/api/runs/{run_id}/stop")
-        return Run.model_validate_json(answer)
+        return read(Run, answer)
 
     async def agents(self, run_id: UUID) -> list[Agent]:
         """Return the agents of a run, the oldest first."""
-        return _AGENTS.validate_json(
-            await self._ask("GET", f"/api/runs/{run_id}/agents")
-        )
+        return read(_AGENTS, await self._ask("GET", f"/api/runs/{run_id}/agents"))
 
     async def events(
         self, run_id: UUID, *, after: int = 0, limit: int = 100
@@ -384,7 +376,7 @@ class Client(
         answer = await self._ask(
             "GET", f"/api/runs/{run_id}/events", after=after, limit=limit
         )
-        return [event.root for event in _EVENTS.validate_json(answer)]
+        return [event.root for event in read(_EVENTS, answer)]
 
     async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
         """Return the questions and commands that wait for a person, the oldest first.
@@ -392,15 +384,13 @@ class Client(
         They come from all runs or from those of a project.
         """
         query = _in_project(project_id)
-        return _WAITING.validate_json(
-            await self._ask("GET", "/api/waiting", None, **query)
-        )
+        return read(_WAITING, await self._ask("GET", "/api/waiting", None, **query))
 
     async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
         """Return the lines that are held while runs wait in them, the oldest first."""
         query = _in_project(project_id)
-        return _HELD_LINES.validate_json(
-            await self._ask("GET", "/api/waiting/lines", None, **query)
+        return read(
+            _HELD_LINES, await self._ask("GET", "/api/waiting/lines", None, **query)
         )
 
     async def answer_agent(
@@ -421,7 +411,7 @@ class Client(
         """Have the conversation of a console summed up. ``keep`` says what stays."""
         body = body_of(NewCompaction, keep=keep)
         path = f"/api/projects/{project_id}/console/fold"
-        return Run.model_validate_json(await self._ask("POST", path, body))
+        return read(Run, await self._ask("POST", path, body))
 
     async def compact_history(self, agent_id: UUID, keep: str | None = None) -> None:
         """Ask an agent to compact its history. ``keep`` says what has to stay."""

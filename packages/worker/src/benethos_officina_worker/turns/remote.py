@@ -261,6 +261,6 @@ def remote_for(
     remote = None if source is None else source.remote
     if not briefing.type.remote or remote is None or workplace is None:
         return None
-    if not copies.take_commands:
+    if not copies.runs_commands:
         return None
     return RemoteOfAgent(copies, workplace, remote.address, sign_ins, reporter)

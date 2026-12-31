@@ -41,6 +41,7 @@ from benethos_officina_server.domain.memory.by_subject import given_from_memory
 from benethos_officina_server.domain.memory.from_below import handed_up
 from benethos_officina_server.domain.memory.wording import write_handed_up
 from benethos_officina_server.domain.projects.record import record_for
+from benethos_officina_server.domain.runs.closing import close_again
 from benethos_officina_server.domain.runs.given_files import files_of_task
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
@@ -127,7 +128,8 @@ class Turns:
         async with self._database.transaction() as data:
             found = await _needs_turn(data, request.task)
             if found is None:
-                return NothingToDo(), None
+                added = await _close_again(data, request.task)
+                return NothingToDo(), Effect(task_added=True) if added else None
             run, agent = found
             if agent.turn_open and agent.turn_request == request.id:
                 return await self._briefing(data, run, agent), None
@@ -428,6 +430,19 @@ async def _points(
         return None
     points = [] if call.child_id is None else await handed_up(data, call.child_id)
     return write_handed_up(points, min(_POINTS_SIZE, _RESULTS_SIZE // 2 // calls))
+
+
+async def _close_again(data: Transaction, task: Task) -> bool:
+    """Do as ``close_again`` says for a task that needs no turn any more."""
+    stored = await data.tasks.one(task.id)
+    if stored is None or (stored.run_id, stored.agent_id) != (
+        task.run_id,
+        task.agent_id,
+    ):
+        return False
+    run = await data.runs.lock(task.run_id)
+    agent = await data.agents.lock(task.agent_id)
+    return run is not None and agent is not None and await close_again(data, run, agent)
 
 
 async def _needs_turn(data: Transaction, task: Task) -> tuple[Run, Agent] | None:

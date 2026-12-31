@@ -148,12 +148,18 @@ def both(trial_repository: Path, git: Git, start: str, commit_file: CommitFile) 
     return both
 
 
+def _merge(git: Git, branch: str) -> None:
+    """Merge a branch. A conflict stays open. Every other failure is one of the test."""
+    try:
+        git("merge", "--no-edit", branch)
+    except subprocess.CalledProcessError as error:
+        assert "CONFLICT" in error.stdout, error.stderr
+
+
 def _join(folder: Path, git: Git, work: str, start: str, *, text: str | None) -> str:
     """Merge the start into the work as an agent does, and return the commit."""
     git("switch", "--quiet", "--create", "joined", work)
-    subprocess.run(
-        ["git", "merge", "--no-edit", start], cwd=folder, capture_output=True
-    )
+    _merge(git, start)
     if text is not None:
         (folder / "both.txt").write_text(text)
         git("add", "both.txt")
@@ -215,8 +221,7 @@ def test_a_conflict_that_is_solved_as_git_leaves_it_is_to_be_checked(
     known = commit("start")
     # The agent takes the picture of the start and keeps the file that one side removed.
     git("switch", "--quiet", "--create", "joined", work)
-    merge = ["git", "merge", "--no-edit", start]
-    subprocess.run(merge, cwd=trial_repository, capture_output=True)
+    _merge(git, start)
     git("checkout", "--theirs", "logo.bin")
     git("add", "logo.bin", "gone.txt")
     git("commit", "--quiet", "--message", "Bring both together")

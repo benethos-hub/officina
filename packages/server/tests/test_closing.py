@@ -17,6 +17,7 @@ from benethos_officina_common.messaging.tree import Accepted
 from benethos_officina_common.messaging.turns import (
     CloseCopy,
     CopyClosed,
+    NothingToDo,
     Task,
     Workplace,
 )
@@ -75,6 +76,31 @@ async def test_the_end_of_an_agent_brings_a_task_to_close_its_copy(
     # The run does not wait for it.
     state = (await stored_runs.run(family.run_id)).state
     assert state in {RunState.FINISHED, RunState.FAILED, RunState.STOPPED}
+
+
+async def test_a_copy_that_a_worker_made_after_the_stop_is_closed_too(
+    family: Any,
+    runs: Runs,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+) -> None:
+    """The first task finds nothing, since a worker still makes the copy."""
+
+    async def turn_comes_again() -> list[UUID]:
+        assert await family.begin(family.root) == NothingToDo()
+        await tasks.publish()
+        return [one.workplace.owner for one in to_close]
+
+    await runs.stop(family.run_id)
+    # As long as one task is open there is no second one.
+    assert await turn_comes_again() == [family.root]
+    nothing = CopyClosed(task=to_close[0].id, owner=family.root, branch=None, kept=None)
+    await closing.closed(nothing)
+    assert await turn_comes_again() == [family.root] * 2
+    assert await turn_comes_again() == [family.root] * 2
+    (agent,) = await family.agents()
+    assert agent.state == AgentState.STOPPED
 
 
 async def test_a_branch_that_comes_later_is_stored_with_its_agent(

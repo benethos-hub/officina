@@ -284,6 +284,18 @@ async def test_a_lost_worker_loses_no_message_and_gives_none_twice(
         assert server.summaries[-1] == server.result
 
 
+def _in_a_copy(repository: Path, folder: Path) -> Server:
+    """Return the server of an agent that has a copy of its own with a new file."""
+    (folder / "copies").mkdir()
+    copies = copies_of(repository, folder / "copies")
+    workplace = Workplace(owner=uuid4(), origin=None)
+    made = copies.open(RUN, workplace, new=True).working_copy
+    (made / "a.txt").write_text("words")
+    server = Server()
+    server.place = copies, WorkplaceOfAgent(workplace, own=True, new=False)
+    return server
+
+
 @pytest.mark.parametrize(
     ("lost_after", "lost_before", "last"),
     # The work is stored when its branch is reported. Before that the agent goes on.
@@ -296,21 +308,35 @@ async def test_a_message_does_not_fail_an_agent_whose_work_is_stored(
     trial_repository: Path,
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "copies").mkdir()
-    copies = copies_of(trial_repository, tmp_path / "copies")
-    workplace = Workplace(owner=uuid4(), origin=None)
-    made = copies.open(RUN, workplace, new=True).working_copy
-    (made / "a.txt").write_text("words")
-    server = Server()
-    server.place = copies, WorkplaceOfAgent(workplace, own=True, new=False)
+    server = _in_a_copy(trial_repository, tmp_path)
     server.lost_after, server.lost_before = lost_after, lost_before
     with pytest.raises(ServerConnectionError):
         await server.turn(tmp_path)
     server.lost_after = server.lost_before = None
     server.waiting = (_written("Go on"),)
+    asked = len(server.asked_with)
     events = await server.turn(tmp_path, 2)
     assert [one.kind for one in events[-2:]] == ["branch_stored", "agent_finished"]
     assert server.result.splitlines()[0] == last
+    assert len(server.asked_with) == asked + (lost_before is None)
+
+
+@pytest.mark.parametrize("waiting", [(), ("Go on",)])
+async def test_an_agent_that_ended_with_a_tool_ends_after_its_worker_was_lost(
+    waiting: tuple[str, ...], trial_repository: Path, tmp_path: Path
+) -> None:
+    server = _in_a_copy(trial_repository, tmp_path)
+    server.console, server.lost_before = CONSOLE, "branch_stored"
+    with pytest.raises(ServerConnectionError):
+        await server.turn(tmp_path)
+    server.lost_before = None
+    server.waiting = tuple(_written(one) for one in waiting)
+    asked = len(server.asked_with)
+    events = await server.turn(tmp_path, 2)
+    assert [one.kind for one in events[-2:]] == ["branch_stored", "agent_finished"]
+    assert server.result == "I got words"
+    # The model is not asked again. The call that ended the run is made once more.
+    assert len(server.asked_with) == asked
 
 
 def _calls(kind: str, task: str) -> ModelResponse:

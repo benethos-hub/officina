@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from benethos_officina_client.connection import Connection, body_of
+from benethos_officina_client.connection import Connection, body_of, read
 from benethos_officina_common.api import FileTaken
 from benethos_officina_common.lists import FilePage, RemovedFilePage
 from benethos_officina_common.messaging.files import FileGroup, FileSide
@@ -31,7 +31,7 @@ class FileRequests(Connection):
     async def files(self, project_id: UUID) -> list[ProjectFile]:
         """Return the newest version of each file, in the order of their names."""
         path = f"/api/projects/{project_id}/files"
-        return _FILES.validate_json(await self._ask("GET", path))
+        return read(_FILES, await self._ask("GET", path))
 
     async def attachments(
         self,
@@ -80,7 +80,7 @@ class FileRequests(Connection):
         query: dict[str, str | int] = {"text": text, "order": order.value}
         query |= {"skip": skip, "most": most}
         query |= {} if group is None else {"group": group.value}
-        return FilePage.model_validate_json(await self._ask("GET", path, None, **query))
+        return read(FilePage, await self._ask("GET", path, None, **query))
 
     async def save_file(
         self,
@@ -96,8 +96,9 @@ class FileRequests(Connection):
         """
         path = _file(project_id, name)
         kind = "application/octet-stream"
-        return ProjectFile.model_validate_json(
-            await self._send("POST", path, content, kind, {"belongs_to": side})
+        return read(
+            ProjectFile,
+            await self._send("POST", path, content, kind, {"belongs_to": side}),
         )
 
     async def send_file(self, name: str, content: bytes) -> FileTaken:
@@ -107,9 +108,7 @@ class FileRequests(Connection):
         """
         path = f"/api/files/{quote(name, safe='')}"
         kind = "application/octet-stream"
-        return FileTaken.model_validate_json(
-            await self._send("POST", path, content, kind, {})
-        )
+        return read(FileTaken, await self._send("POST", path, content, kind, {}))
 
     async def drop_file(self, file_id: UUID) -> None:
         """Remove a file that waits for its text."""
@@ -121,7 +120,7 @@ class FileRequests(Connection):
 
     async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
         """Return the versions of a file, the newest first."""
-        return _FILES.validate_json(await self._ask("GET", _file(project_id, name)))
+        return read(_FILES, await self._ask("GET", _file(project_id, name)))
 
     async def load_file(
         self, project_id: UUID, name: str, version: int | None = None
@@ -151,9 +150,7 @@ class FileRequests(Connection):
         query: dict[str, str | int] = {"text": text, "skip": skip, "most": most}
         query |= {} if side is None else {"belongs_to": side.value}
         path = f"/api/projects/{project_id}/removed-files"
-        return RemovedFilePage.model_validate_json(
-            await self._ask("GET", path, None, **query)
-        )
+        return read(RemovedFilePage, await self._ask("GET", path, None, **query))
 
     async def bring_file_back(
         self, project_id: UUID, removed_id: UUID, name: str | None = None
@@ -161,7 +158,7 @@ class FileRequests(Connection):
         """Bring a removed file back. It needs a ``name`` when its own is taken."""
         path = f"/api/projects/{project_id}/removed-files/{removed_id}/bring-back"
         body = body_of(FileReturn, name=name)
-        return ProjectFile.model_validate_json(await self._ask("POST", path, body))
+        return read(ProjectFile, await self._ask("POST", path, body))
 
     async def delete_file_for_good(self, project_id: UUID, removed_id: UUID) -> None:
         """Delete a removed file. Nobody can bring it back then."""
@@ -171,12 +168,12 @@ class FileRequests(Connection):
     async def ask_for_repository_pack(self, project_id: UUID) -> RepositoryPack:
         """Ask a worker to pack the repository. ``download_project`` has it then."""
         path = f"/api/projects/{project_id}/repository-pack"
-        return RepositoryPack.model_validate_json(await self._ask("POST", path))
+        return read(RepositoryPack, await self._ask("POST", path))
 
     async def repository_pack(self, project_id: UUID) -> RepositoryPack | None:
         """Tell how it stands with the pack, or return ``None`` without one."""
         path = f"/api/projects/{project_id}/repository-pack"
-        return _PACK.validate_json(await self._ask("GET", path))
+        return read(_PACK, await self._ask("GET", path))
 
     async def repository_folder(
         self, project_id: UUID, path: str = ""
@@ -186,7 +183,7 @@ class FileRequests(Connection):
         Without a ``path`` it is the top of the repository.
         """
         asked = f"/api/projects/{project_id}/repository-pack/folder"
-        return _FOLDER.validate_json(await self._ask("GET", asked, path=path))
+        return read(_FOLDER, await self._ask("GET", asked, path=path))
 
     def load_pack(self, project_id: UUID, commit: str) -> AsyncIterator[bytes]:
         """Return the pack as a ZIP archive, in pieces, when it holds the ``commit``."""

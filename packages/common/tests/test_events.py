@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, get_args
 from uuid import uuid4
 
 import pytest
@@ -22,6 +22,8 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentReminded,
+    AgentRemindedData,
     AgentStarted,
     AgentStartedData,
     AgentWaits,
@@ -40,6 +42,8 @@ from benethos_officina_common.messaging.events import (
     CompactionFailedData,
     CompactionNotDone,
     CompactionNotDoneData,
+    CopyKept,
+    CopyKeptData,
     Event,
     FoundPage,
     MessageNotTaken,
@@ -171,8 +175,10 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
             **_frame(),
             data=BranchPushedData(call_id="call-1", branch=name, commit="0a" * 20),
         ),
+        CopyKept(**_frame(), data=CopyKeptData(folder="a-folder")),
         MessageTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
         MessageNotTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
+        AgentReminded(**_frame(), data=AgentRemindedData(text=cut)),
         AgentWaits(
             **_frame(),
             data=AgentWaitsData(
@@ -210,6 +216,11 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         CompactionNotDone(**_frame(), data=CompactionNotDoneData(keep=None)),
         AgentFailed(**_frame(), data=AgentFailedData(error=name, message=cut)),
     ]
+
+
+def test_the_events_above_are_all_that_there_are() -> None:
+    of_the_contract, _ = get_args(Event)
+    assert {type(event) for event in _events()} == set(get_args(of_the_contract))
 
 
 def _event(kind: str) -> Event:
@@ -313,7 +324,8 @@ def test_a_refusal_holds_no_content() -> None:
 
 def test_a_time_is_turned_into_utc() -> None:
     zone = timezone(timedelta(hours=2))
-    frame = _frame() | {"time": datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)}
+    frame = _frame()
+    frame["time"] = datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)
     event = ModelRequested(**frame, data=ModelRequestedData(request=1))
     assert event.time.isoformat() == "2026-01-02T01:04:05+00:00"
 
@@ -321,7 +333,7 @@ def test_a_time_is_turned_into_utc() -> None:
 def test_an_event_cannot_be_changed() -> None:
     event = _events()[0]
     with pytest.raises(ValidationError):
-        event.seq = 2
+        event.seq = 2  # type: ignore[misc]
 
 
 @pytest.mark.parametrize("character", ["\x01", "\U0001f600", '"'])

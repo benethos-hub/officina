@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from benethos_officina_client.connection import Connection, body_of
+from benethos_officina_client.connection import Connection, body_of, read
 from benethos_officina_common.users import (
     Account,
     AccountList,
@@ -27,7 +27,7 @@ class AccountRequests(Connection):
 
     async def users(self) -> AccountList:
         """Return every user, in the order of their names."""
-        return AccountList.model_validate_json(await self._ask("GET", "/api/users"))
+        return read(AccountList, await self._ask("GET", "/api/users"))
 
     async def make_user(
         self, name: str, proof: Proof, *, administrator: bool = False
@@ -35,7 +35,7 @@ class AccountRequests(Connection):
         """Make a user with a one-time password. No later answer holds it."""
         body = body_of(NewUser, name=name, administrator=administrator, proof=proof)
         answer = await self._ask("POST", "/api/users", body)
-        return MadeUser.model_validate_json(answer)
+        return read(MadeUser, answer)
 
     async def rename_user(self, user_id: UUID, name: str, proof: Proof) -> Account:
         return await self._change(user_id, body_of(UserChange, name=name, proof=proof))
@@ -58,7 +58,7 @@ class AccountRequests(Connection):
 
     async def _change(self, user_id: UUID, body: bytes) -> Account:
         answer = await self._ask("PATCH", f"/api/users/{user_id}", body)
-        return Account.model_validate_json(answer)
+        return read(Account, answer)
 
     async def give_one_time_password(
         self, user_id: UUID, proof: Proof
@@ -66,7 +66,7 @@ class AccountRequests(Connection):
         """Give another user a one-time password. No later answer holds it."""
         body = body_of(ProofOfAsker, proof=proof)
         answer = await self._ask("POST", f"/api/users/{user_id}/password", body)
-        return OneTimePassword.model_validate_json(answer)
+        return read(OneTimePassword, answer)
 
     async def end_sessions_of(self, user_id: UUID) -> None:
         """End every session of another user."""
@@ -99,4 +99,4 @@ class AccountRequests(Connection):
         if user_id is not None:
             query["user"] = str(user_id)
         answer = await self._ask("GET", "/api/sign-ins", **query)
-        return SignInPage.model_validate_json(answer)
+        return read(SignInPage, answer)
