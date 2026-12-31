@@ -395,6 +395,8 @@ benethos-officina-worker work --copies path/to/copies
   stays in its folder. An event of the agent names the folder, and
   the log of the worker gives its whole path. A worker without `--copies` leaves the copy
   to another one.
+- A worker tries three times as well to bring a confirmed result in, whatever goes wrong.
+  After that the server hears that it failed, and the next result has its turn.
 - Do not run Git on the machine in such a folder. The settings of Git in there come from an
   agent and can name programs, which would run as you. The files can be read as they are.
   The worker gives the folder `.git` the name `git-of-the-agent` when commands can have run
