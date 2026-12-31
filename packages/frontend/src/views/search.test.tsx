@@ -26,6 +26,7 @@ function found(changes: Partial<Found> = {}): Found {
   return {
     projects: { hits: [], more: false },
     threads: { hits: [], more: false },
+    chats: { hits: [], more: false },
     ...changes,
   };
 }
