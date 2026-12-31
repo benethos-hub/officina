@@ -24,6 +24,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 
 ONE, TWO = "0a" * 20, "0b" * 20
 REMOTE = "https://git.example/team/parking.git"
+OTHER = "https://git.example/team/other.git"
 PAGE = "https://git.example/team/parking/pulls/7"
 MADE = Requested(commit=ONE, number=7, address=PAGE, missing=None)
 PUSHED = Requested(commit=ONE, number=None, address=None, missing=None)
@@ -248,16 +249,16 @@ async def test_a_run_that_is_stopped_makes_no_request(yard: Any, runs: Runs) -> 
 
 
 @pytest.mark.parametrize(
-    "after",
+    ("after", "reason"),
     [
-        {"remote": "https://git.example/other.git", "git_server": "forgejo"},
-        {"git_server": "github"},
-        {"git_server": None},
-        {"remote": None},
+        ({"remote": OTHER, "git_server": "forgejo"}, "no_request"),
+        ({"git_server": "github"}, "not_pushed"),
+        ({"git_server": None}, "no_request"),
+        ({"remote": None}, "no_request"),
     ],
 )
 async def test_a_request_counts_at_the_remote_that_the_project_has(
-    after: dict[str, Any], yard: Any
+    after: dict[str, Any], reason: str, yard: Any
 ) -> None:
     thread = await _confirmed(yard)
     family = await yard.begin_last(thread)
@@ -266,7 +267,29 @@ async def test_a_request_counts_at_the_remote_that_the_project_has(
     gone = "git_server" not in after or after["git_server"] is None
     assert (briefing.request_to_merge is None) == gone
     await yard.end(family, None, MADE, "It is made.")
-    assert (await yard.result(thread))["reason"] == "no_request"
+    assert (await yard.result(thread))["reason"] == reason
+
+
+@pytest.mark.parametrize("back", [True, False])
+async def test_a_push_does_not_count_when_the_remote_changed_meanwhile(
+    back: bool, yard: Any
+) -> None:
+    """The answer for GitHub names no address, so nobody sees where the branch lies."""
+    # What changed before the run says nothing about it.
+    await _change(yard, remote=OTHER, git_server="github")
+    thread = await _confirmed(yard)
+    family = await yard.begin_last(thread)
+    await _change(yard, remote=REMOTE, git_server="github")
+    if back:
+        await _change(yard, remote=OTHER, git_server="github")
+    await yard.end(family, None, PUSHED, "It is pushed.")
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("not_requested", "not_pushed")
+    # Another field than the remote takes nothing back.
+    assert (await _again(yard, thread))["state"] == "requesting"
+    await _change(yard, description="Cars.")
+    await yard.end(await yard.begin_last(thread), None, PUSHED, "It is pushed.")
+    assert (await yard.result(thread))["state"] == "pushed"
 
 
 async def test_nothing_follows_once_the_project_names_no_product(yard: Any) -> None:
