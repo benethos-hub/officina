@@ -26,6 +26,7 @@ _FILES = select(
     files.c.name,
     files.c.size,
     files.c.version,
+    files.c.saved_at,
     files_of_texts.c.run_id,
     runs.c.place.label("run_place"),
     files_of_texts.c.named_before,
@@ -49,6 +50,7 @@ class GivenFileTable:
                 id=file.id,
                 name=file.name,
                 size=file.size,
+                saved_at=file.saved_at,
                 belongs_to=FileSide.ATTACHMENTS,
             )
         )
@@ -77,6 +79,15 @@ class GivenFileTable:
             files_of_texts.c.run_id.in_(
                 select(runs.c.id).where(runs.c.thread_id == thread_id)
             )
+        )
+
+    async def in_chat(
+        self, chat_id: UUID, name: str | None = None
+    ) -> Sequence[GivenFile]:
+        """Return the files of a chat, or the one with a name."""
+        which = files.c.chat_id == chat_id
+        return await self._all(
+            which if name is None else which & (files.c.name == name)
         )
 
     async def names_in_chat(self, chat_id: UUID) -> set[str]:

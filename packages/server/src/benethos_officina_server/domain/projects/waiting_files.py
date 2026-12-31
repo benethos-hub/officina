@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID, uuid4
 
@@ -32,7 +32,9 @@ class WaitingFiles:
 
     async def take(self, name: str, content: bytes) -> GivenFile:
         """Keep a file until a text names it. Raise ``FileRefusedError``."""
-        file = GivenFile(id=uuid4(), name=name, size=len(content))
+        file = GivenFile(
+            id=uuid4(), name=name, size=len(content), saved_at=datetime.now(UTC)
+        )
         async with self._database.transaction() as data:
             await data.given_files.remove_older(_WAITS_FOR)
             size = await data.given_files.size_in_chat(None)

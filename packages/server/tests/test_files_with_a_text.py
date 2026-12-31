@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -11,17 +12,26 @@ import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import text
 
-from benethos_officina_common.messaging.files import MAX_FILES_OF_TEXT
-from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.messaging.files import (
+    MAX_FILES_OF_TEXT,
+    FilesListed,
+    ListFiles,
+    PartRead,
+    ReadPart,
+    SavePart,
+)
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
 from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import MAX_FILE_NAME, MAX_FILES_IN_WORDS
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects import waiting_files as module
-from benethos_officina_server.domain.projects.files import FileRefusedError
+from benethos_officina_server.domain.projects.files import FileRefusedError, Files
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs import given_files
+from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.files import GivenFile
 
 
@@ -259,6 +269,69 @@ async def test_a_moved_chat_takes_its_files_along(
     assert (await sender.content(files[1])).content == b"4"
 
 
+async def test_the_agent_of_a_chat_reads_its_files_alone(
+    sender: Sender, files: Files, work: Any
+) -> None:
+    await sender.begin("Mine.", await sender.send("other.csv"))
+    chat = await sender.begin("Look.", await sender.send("a.csv", b"abc"))
+    family = await work(UUID(chat["runs"][0]["id"]))
+    turn = family.turn_of(family.root)
+
+    async def read(name: str, version: int | None = None, number: int = 1) -> Any:
+        return await files.read_part(
+            ReadPart(
+                agent_id=family.root,
+                turn=turn,
+                name=name,
+                version=version,
+                number=number,
+            )
+        )
+
+    for version in (None, 1):
+        found = await read("a.csv", version)
+        assert isinstance(found, PartRead)
+        assert (found.content, found.file.version) == (b"abc", 1)
+    for wrong in (read("other.csv"), read("a.csv", 2), read("a.csv", number=2)):
+        assert isinstance(await wrong, NotAllowed)
+    for name, there in ((None, ["a.csv"]), ("a.csv", ["a.csv"]), ("other.csv", [])):
+        asked = ListFiles(agent_id=family.root, turn=turn, name=name)
+        listed = await files.list_files(asked)
+        assert isinstance(listed, FilesListed)
+        assert [one.name for one in listed.files] == there
+    # It saves nothing there.
+    part = SavePart(
+        agent_id=family.root,
+        turn=turn,
+        name="b.csv",
+        size=1,
+        file_id=uuid4(),
+        number=1,
+        content=b"1",
+    )
+    assert isinstance(await files.save_part(part), NotAllowed)
+
+
+async def test_an_agent_is_told_the_files_of_its_task_once(
+    sender: Sender, project: Project, work: Any, turns: Turns
+) -> None:
+    thread = await sender.thread(project.id)
+    await sender.enter(thread, await sender.send("a.png"), await sender.send("b.csv"))
+    family = await work(UUID((await sender.runs(thread))[0]["id"]))
+    told = [(one.name, one.version) for one in (await _briefing(family)).files]
+    assert told == [("a.png", 1), ("b.csv", 1)]
+    step = Step(number=1, message=b"x")
+    await turns.add_step(
+        AddStep(
+            agent_id=family.root,
+            turn=family.turn_of(family.root),
+            step=step,
+            takes=(),
+        )
+    )
+    assert (await _briefing(family)).files == ()
+
+
 async def test_what_no_text_took_is_removed_after_a_day(
     sender: Sender, database: Database
 ) -> None:
@@ -300,7 +373,13 @@ async def test_the_place_for_files_has_an_end(
 
 def test_the_names_of_the_files_fit_behind_the_longest_text() -> None:
     name = "a" * (MAX_FILE_NAME - 5) + ".docx"
-    file = GivenFile(id=uuid4(), name=name, size=20_000_000, named_before=name)
+    file = GivenFile(
+        id=uuid4(),
+        name=name,
+        size=20_000_000,
+        saved_at=datetime.now(UTC),
+        named_before=name,
+    )
     words = given_files.files_in_words([file] * MAX_FILES_OF_TEXT)
     # Two line ends stand between the text and them.
     assert len(words) + 2 <= MAX_FILES_IN_WORDS

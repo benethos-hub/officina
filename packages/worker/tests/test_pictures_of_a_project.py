@@ -24,11 +24,13 @@ from pydantic_ai.messages import (
     TextPart,
     ToolCallPart,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import Event, ToolReturned
+from benethos_officina_common.messaging.files import FileOfTask
 from benethos_officina_common.messaging.turns import (
     Briefing,
     Step,
@@ -89,10 +91,14 @@ class Project:
         self.chart = temp / "chart.png"
         self.asks = [[SIGN]]
         self.got: list[Any] = []
+        self.begins_with: list[Any] = []
         self.steps: list[Step] = []
         self.events: list[Event] = []
         self.containers = opened_here
         self.sees = True
+        # What came with the task.
+        self.given: tuple[FileOfTask, ...] = ()
+        self.kind = LOOKS
 
     async def read(self, name: str, version: int | None) -> FileContent:
         if name not in self.files:
@@ -107,6 +113,11 @@ class Project:
             if isinstance(part, ToolReturnPart)
             for item in part.content_items()
         ]
+        first = messages[0].parts[0]
+        assert isinstance(first, UserPromptPart)
+        self.begins_with = (
+            [first.content] if isinstance(first.content, str) else list(first.content)
+        )
         number = sum(isinstance(one, ModelResponse) for one in messages)
         if number == len(self.asks):
             return ModelResponse([TextPart("done")])
@@ -133,8 +144,9 @@ class Project:
         briefing = Briefing(
             turn=number,
             went_on="worker_lost" if number > 1 else None,
-            type=LOOKS,
+            type=self.kind,
             task="Look at the sign.",
+            files=self.given,
             project_id=uuid4(),
             instructions=None,
             record=None,
@@ -338,3 +350,52 @@ async def test_an_agent_gets_a_limited_number_of_pictures(project: Project) -> N
     got = await project.turn()
     assert sum(isinstance(one, BinaryImage) for one in got) == MOST_PICTURES
     assert sum(refused in str(one) for one in got) == 2
+
+
+SENT = FileOfTask(name="sign.png", version=1)
+
+
+async def test_a_picture_of_the_task_stands_behind_it(project: Project) -> None:
+    project.given = (SENT, FileOfTask(name="fees.csv", version=1))
+    project.asks = [[CHART]]
+    project.chart.write_bytes(_sign("blue"))
+    with pytest.raises(ServerConnectionError):
+        await project.turn(lost_before=4)
+    text, about, picture = project.begins_with
+    assert (text, about) == ("Look at the sign.", ABOUT)
+    assert isinstance(picture, BinaryImage)
+    stored = b"".join(step.message for step in project.steps)
+    assert b"sign.png" in stored
+    assert b64encode(picture.data)[:40] not in stored
+    # Another worker makes it ready again from what the step names.
+    project.given = ()
+    await project.turn()
+    assert project.begins_with == [text, about, picture]
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (_removed, "The project has no file sign.png."),
+        (_not_seen, "sign.png is a picture, and your model takes none."),
+        (_not_opened, "this worker cannot open other files."),
+    ],
+)
+async def test_a_picture_of_the_task_that_cannot_be_shown_is_named(
+    change: Callable[[Project], None], reason: str, project: Project
+) -> None:
+    project.given, project.asks = (SENT,), []
+    change(project)
+    await project.turn()
+    text, said = project.begins_with
+    assert text == "Look at the sign."
+    assert reason in said
+
+
+async def test_an_agent_that_reads_no_file_gets_the_name_alone(
+    project: Project,
+) -> None:
+    project.given, project.asks = (SENT,), []
+    project.kind = LOOKS.model_copy(update={"tools": ("read_file",)})
+    await project.turn()
+    assert project.begins_with == ["Look at the sign."]

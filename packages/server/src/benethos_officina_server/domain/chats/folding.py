@@ -29,8 +29,9 @@ _TASK: Final = (
     " reads every text.\n\n"
     "Keep what the person asked and what came out, what they told of themselves and of"
     " their matter, what they decided and how they want to be answered. Keep numbers,"
-    " names and the addresses of pages as they stand. Repeat a question that nobody"
-    " answered in its own words. A summary that stands above goes into the new one."
+    " names, the names of files and the addresses of pages as they stand. Repeat a"
+    " question that nobody answered in its own words. A summary that stands above goes"
+    " into the new one."
     " Write in the language of the person."
 )
 

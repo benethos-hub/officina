@@ -47,6 +47,7 @@ class GivenFile:
     name: str
     # In bytes.
     size: int
+    saved_at: datetime
     # Missing while it waits for its text.
     version: int | None = None
     # The run whose task the text is.

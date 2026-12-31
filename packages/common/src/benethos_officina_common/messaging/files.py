@@ -140,6 +140,12 @@ def can_be_text(name: str) -> bool:
     return _ending_of(name) not in _NO_TEXT
 
 
+def is_picture(name: str) -> bool:
+    """Say whether a model can be shown a file as a picture, as its ending says."""
+    # An SVG is a text that draws one.
+    return group_of(name) == FileGroup.PICTURE and _ending_of(name) != "svg"
+
+
 def parts_of(size: int) -> int:
     """Return in how many parts a file travels. An empty one has a part too."""
     return max(1, -(-size // FILE_PART))
@@ -161,6 +167,13 @@ class ProjectFile(Message):
     # The file in the repository, when an agent saved a copy of it. Neither follows the
     # other.
     copy_of: PathOfCopy | None
+
+
+class FileOfTask(Message):
+    """A file that came with the task of an agent. The task names it too."""
+
+    name: FileName
+    version: Number
 
 
 class _FileOfAgent(Message):

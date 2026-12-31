@@ -35,6 +35,7 @@ from benethos_officina_common.messaging.events import (
     UtcTime,
     WentOn,
 )
+from benethos_officina_common.messaging.files import FileOfTask
 from benethos_officina_common.messaging.memory import MarkedKind
 from benethos_officina_common.messaging.outcomes import Ends
 from benethos_officina_common.messaging.skills import SkillInList
@@ -265,6 +266,8 @@ class Briefing(Message):
     # The kinds of points that are in use. Empty when the agent marks none.
     point_kinds: tuple[MarkedKind, ...] = ()
     task: TextWithFiles
+    # What a person sent with it. Missing once the first step is stored.
+    files: tuple[FileOfTask, ...] = ()
     # The day on which the agent begins, with its zone. Missing once the first step is
     # stored. In a chat it comes with every turn.
     today: Annotated[BoundedText, Field(min_length=1)] | None = None

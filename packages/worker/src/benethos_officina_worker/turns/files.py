@@ -69,11 +69,14 @@ class FileServer(Reports, Protocol):
 def files_for(
     briefing: Briefing, server: FileServer, agent_id: UUID, disk: Disk | None
 ) -> ProjectFiles | None:
-    """Return the files of the project, or ``None`` when the worker reaches none."""
-    if briefing.project_id is None:
+    """Return the files of the project or the chat, or ``None`` when there are none.
+
+    There are none either when the worker does not reach them.
+    """
+    if briefing.project_id is None and briefing.talk is None:
         return None
     at_server = FilesAtServer(server, agent_id, briefing.turn, briefing.type.tools)
-    if briefing.files_folder is None:
+    if briefing.files_folder is None or briefing.project_id is None:
         return at_server
     if disk is None:
         return None

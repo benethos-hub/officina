@@ -249,7 +249,13 @@ def catalog() -> Catalog:
             # Its type says more than an agent of a chat gets.
             kind("chat-partner", "helper").model_copy(
                 update={
-                    "tools": ("read_file", "search_web", "read_page", "run_command"),
+                    "tools": (
+                        "read_file",
+                        "search_web",
+                        "read_page",
+                        "read_project_file",
+                        "run_command",
+                    ),
                     "workplace": "own",
                     "network": True,
                     "memory": "all",

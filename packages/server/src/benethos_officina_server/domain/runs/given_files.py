@@ -10,13 +10,14 @@ from dataclasses import replace
 from typing import Final
 from uuid import UUID
 
-from benethos_officina_common.messaging.files import file_in_words
+from benethos_officina_common.messaging.files import FileOfTask, file_in_words
 from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import MAX_FILE_NAME
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.records import (
     Project,
+    Run,
     RunOfConsole,
     RunOfThread,
 )
@@ -129,6 +130,17 @@ async def runs_with_files(data: Transaction, thread_id: UUID) -> list[RunOfThrea
     ]
 
 
+async def files_of_task(data: Transaction, run: Run) -> tuple[FileOfTask, ...]:
+    """Return what a person sent with the task of a run, for its first agent."""
+    if run.thread_id is None or run.place is None:
+        return ()
+    at = files_by_place(await data.given_files.of_thread(run.thread_id))
+    return tuple(
+        FileOfTask(name=one.name, version=one.version or 1)
+        for one in at.get(run.place, ())
+    )
+
+
 def files_by_place(given: Iterable[GivenFile]) -> dict[int, list[GivenFile]]:
     """Return the files of each run of a line, by the place of the run."""
     found: dict[int, list[GivenFile]] = {}
@@ -178,9 +190,7 @@ async def _refuse_place(
 
 def _named(file: GivenFile, name: str) -> GivenFile:
     before = None if name == file.name else file.name
-    return GivenFile(
-        id=file.id, name=name, size=file.size, version=1, named_before=before
-    )
+    return replace(file, name=name, version=1, named_before=before)
 
 
 def _free(name: str, taken: Collection[str]) -> str:

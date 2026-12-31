@@ -629,6 +629,7 @@ one request each, and the text names their ids in `attachments`.
 - `attachments` of a run names the files of its task, in the order of the text. The task
   itself stays as the person wrote it. For an agent the names stand behind the text, also
   when a later run reads it. A file that was removed is not named any more.
+- The agent of a chat reads the files of its chat with `read_project_file`, and no others.
 - Behind a message and an answer the names are part of the text, and the page shows them
   there.
 - When a chat moves into a project, its files become attachments of the project.

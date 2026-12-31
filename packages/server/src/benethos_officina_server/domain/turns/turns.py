@@ -43,6 +43,7 @@ from benethos_officina_server.domain.memory.from_below import handed_up
 from benethos_officina_server.domain.memory.with_task import from_memory
 from benethos_officina_server.domain.memory.wording import write_handed_up
 from benethos_officina_server.domain.projects.record import record_for
+from benethos_officina_server.domain.runs.given_files import files_of_task
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.states import (
@@ -303,6 +304,7 @@ class Turns:
                 "memory": self._catalog.memory_text(agent.type),
                 "point_kinds": self._point_kinds if marks else (),
                 "task": agent.task,
+                "files": await files_of_task(data, run) if begins and is_first else (),
                 "today": today,
                 "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,
