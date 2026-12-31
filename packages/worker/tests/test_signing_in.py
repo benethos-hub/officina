@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+import tracemalloc
 from base64 import b64encode, encodebytes, urlsafe_b64encode
 from urllib.parse import quote
 
@@ -40,6 +41,7 @@ def _spaced(data: bytes) -> str:
     ],
 )
 def test_every_usual_form_is_struck(form: str) -> None:
+    assert SIGN_IN.holds(f"before {form} after".encode())
     before, after = SIGN_IN.strike(f"before {form} after").split("[credential]")
     assert before.startswith("before ")
     assert after.endswith(" after")
@@ -68,6 +70,24 @@ def test_a_piece_at_the_end_of_a_cut_text_is_struck(cut: int) -> None:
     for form in (SECRET, b64encode(PAIR.encode()).decode()):
         assert SIGN_IN.strike(f"a {form[:cut]}") == "a [credential]"
         assert SIGN_IN.strike(f"{form[-cut:]} b") == "[credential] b"
+
+
+def test_a_file_that_is_no_text_is_looked_at() -> None:
+    noise = bytes(range(256)) * 8_000
+    assert not SIGN_IN.holds(noise)
+    assert SIGN_IN.holds(noise + SECRET.encode() + noise)
+    assert not SIGN_IN.holds(b"")
+
+
+def test_a_large_file_takes_little_memory() -> None:
+    content = secrets.token_bytes(2_000_000)
+    tracemalloc.start()
+    try:
+        assert not SIGN_IN.holds(content)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 10_000_000
 
 
 def test_another_text_stays_as_it_is() -> None:

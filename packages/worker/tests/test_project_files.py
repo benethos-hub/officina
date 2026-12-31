@@ -447,7 +447,7 @@ async def test_what_does_not_fit_is_refused(
     (parts.working_copy / ".git" / "config").write_text("a")
     (parts.working_copy / "large.bin").write_bytes(b"a" * 101)
     (parts.working_copy / "key.txt").write_text("a word: hidden")
-    around = replace(context.deps, strike=lambda text: text.replace("hidden", "***"))
+    around = replace(context.deps, holds=lambda content: b"hidden" in content)
     with pytest.raises(ToolFailed, match=said):
         await call(Context(around))
     assert kept.files == {"b.md": [b"b"]}

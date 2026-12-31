@@ -12,6 +12,8 @@ from benethos_officina_common.messaging.credentials import Credential
 # text can be cut in the middle of it.
 _PIECE = 12
 _INSTEAD = "[credential]"
+# The bytes that are space when a file is read with one sign for each byte.
+_SPACES = bytes(one for one in range(256) if chr(one).isspace())
 
 
 class SignIn:
@@ -30,6 +32,10 @@ class SignIn:
             piece for one in (secret, self._encoded) for piece in _pieces_of(one)
         }
         self._sizes = {len(piece) for piece in self._pieces}
+        # The same pieces as a file can hold them.
+        self._in_files = {piece.encode() for piece in self._pieces} | {
+            piece.encode("latin-1") for piece in self._pieces if max(piece) <= "\xff"
+        }
 
     @property
     def settings(self) -> dict[str, str]:
@@ -47,6 +53,19 @@ class SignIn:
             "\tfollowRedirects = false",
         )
         return "\n".join([*lines, ""]).encode()
+
+    def holds(self, content: bytes) -> bool:
+        """Say whether a file holds the credential or a longer piece of it.
+
+        It finds what ``strike`` finds in a text. A large file takes little memory,
+        and the worker can do it in a thread.
+        """
+        bare = content.translate(None, _SPACES)
+        return any(
+            bare[begin : begin + size] in self._in_files
+            for size in {len(piece) for piece in self._in_files}
+            for begin in range(len(bare) - size + 1)
+        )
 
     def strike(self, text: str) -> str:
         """Return a text without the credential and without a longer piece of it.

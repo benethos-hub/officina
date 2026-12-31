@@ -213,6 +213,8 @@ class Surroundings:
     # Takes the credential for the remote out of a text. Missing when the agent does
     # not work with a remote or the project has no credential for it.
     strike: Callable[[str], str] | None = None
+    # Says whether a file holds that credential. It is there when ``strike`` is.
+    holds: Callable[[bytes], bool] | None = None
     # Opens the request to merge that the run is for, with this text. It returns what
     # became of it, for the server and in words. Missing when the run is for something
     # else, or when there is no remote any more.

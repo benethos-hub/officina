@@ -138,6 +138,7 @@ class PlaceOfAgent:
             reader=self._reader,
             papers=self._papers,
             strike=None if self._remote is None else self._remote.strike,
+            holds=None if self._remote is None else self._remote.holds,
             ask_to_merge=self._ask_to_merge,
         )
 

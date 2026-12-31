@@ -145,6 +145,9 @@ class RemoteOfAgent:
     def strike(self, text: str) -> str:
         return text if self._sign_in is None else self._sign_in.strike(text)
 
+    def holds(self, content: bytes) -> bool:
+        return self._sign_in is not None and self._sign_in.holds(content)
+
     async def put_in(self) -> None:
         """Let the next command work with the remote, or raise ``CopyError``."""
         if self._origin is not None:
