@@ -4,18 +4,28 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.users.brakes import Brakes
+from benethos_officina_server.domain.users.brakes import Brakes, TooManyTriesError
+from benethos_officina_server.domain.users.factors import Factors, Second
 from benethos_officina_server.domain.users.names import name_key
+from benethos_officina_server.domain.users.passkeys import Options
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.proofs import (
     Given,
     ProofRefusedError,
     Proofs,
+)
+from benethos_officina_server.domain.users.record import note, note_refused
+from benethos_officina_server.domain.users.second_step import SecondSteps, StepOverError
+from benethos_officina_server.domain.users.signed_in import (
+    FirstStep,
+    NewSession,
+    SignedIn,
 )
 from benethos_officina_server.shared.users import Session, User
 
@@ -30,6 +40,14 @@ class SignInRefusedError(Exception):
     """The name or the password does not hold. It never says which of the two."""
 
 
+class UnknownSessionError(LookupError):
+    """The user has no session with this id."""
+
+
+class SecondRefusedError(Exception):
+    """The second factor is wrong. It does not say why."""
+
+
 class PasswordRefusedError(Exception):
     """A new password cannot be taken. The text says why to a person."""
 
@@ -42,25 +60,6 @@ class SessionLimits:
     whole: timedelta = timedelta(hours=24)
 
 
-@dataclass(frozen=True)
-class SignedIn:
-    """A user, and the session that a request came with."""
-
-    # Missing for a program that came with a token.
-    session_id: UUID | None
-    user: User
-    # The user came with a one-time password and has to choose one of their own.
-    password_due: bool
-
-
-@dataclass(frozen=True)
-class NewSession:
-    """A session that begins. The secret goes to the browser and is not kept."""
-
-    secret: str = field(repr=False)
-    signed_in: SignedIn
-
-
 class Sessions:
     """The sessions of all users. They outlast a restart of the server."""
 
@@ -70,12 +69,15 @@ class Sessions:
         passwords: Passwords,
         brakes: Brakes,
         proofs: Proofs,
+        factors: Factors,
         limits: SessionLimits,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._brakes = brakes
         self._proofs = proofs
+        self._factors = factors
+        self._steps = SecondSteps()
         self._limits = limits
 
     async def users_exist(self) -> bool:
@@ -83,37 +85,92 @@ class Sessions:
             return await data.users.exist()
 
     async def begin(
-        self, name: str, password: str, address: str, browser: str
-    ) -> NewSession:
-        """Sign a user in.
+        self, name: str, password: str, address: str, browser: str, place: str
+    ) -> NewSession | FirstStep:
+        """Sign a user in. One with a second factor has to show it next.
+
+        ``place`` is the name of the server in the address of the page.
 
         Raise ``SignInRefusedError`` or ``TooManyTriesError``. A name that nobody has
         takes as long as a wrong password and gets the same answer.
         """
-        key = name_key(name)
+        try:
+            return await self._let_in(name_key(name), password, address, browser, place)
+        except SignInRefusedError:
+            await note_refused(self._database, name_key(name), address)
+            raise
+
+    async def _let_in(
+        self, key: str, password: str, address: str, browser: str, place: str
+    ) -> NewSession | FirstStep:
         with self._brakes.trying(address, key) as this_try:
             async with self._database.transaction() as data:
                 stored = await data.users.password_of(key)
-            if not await self._passwords.matches(password, stored):
+            right = await self._passwords.matches(password, stored)
+            if stored is None or not right:
                 raise SignInRefusedError
             async with self._database.transaction() as data:
-                user = await data.users.lock(key)
-                now = datetime.now(UTC)
-                # Checking took a while. The password can be another one by now.
-                if (
-                    user is None
-                    or await data.users.password_of(key) != stored
-                    or not user.active
-                    or (user.one_time_until is not None and user.one_time_until <= now)
-                ):
-                    raise SignInRefusedError
+                user = await _who_may_come_in(data, key, stored)
                 this_try.right = True
-                due = user.one_time_until is not None
-                # A one-time password holds for this one sign-in.
-                if due:
-                    await data.users.use_up_one_time_password(user.id, now)
-                await data.users.signed_in(user.id, now)
-                return await self._new(data, user, browser, now, password_due=due)
+                if not await self._factors.has(data, user.id):
+                    return await self._come_in(data, user, address, browser)
+        secret = self._steps.begin(user, stored)
+        return FirstStep(secret, user, await self._factors.ways(user.id, place))
+
+    async def waiting(self, secret: str, place: str) -> FirstStep | None:
+        """Return the sign-in that waits for a second factor, if there is one."""
+        found = self._steps.find(secret)
+        if found is None:
+            return None
+        ways = await self._factors.ways(found.user.id, place)
+        return FirstStep(secret, found.user, ways)
+
+    async def ask_device(self, secret: str, place: str) -> Options:
+        """Ask a device for the second step. Raise ``StepOverError`` too."""
+        found = self._steps.find(secret)
+        if found is None:
+            raise StepOverError
+        return await self._factors.ask_device(found.user.id, place, found.id)
+
+    async def take_second_step(
+        self, secret: str, second: Second, address: str, browser: str
+    ) -> NewSession:
+        """End a sign-in with the second factor.
+
+        Raise ``SecondRefusedError``, ``TooManyTriesError``, or ``StepOverError`` when
+        none waits any more.
+        """
+        waiting = self._steps.try_once(secret)
+        user = waiting.user
+        try:
+            right = await self._factors.takes(user.id, second, address, waiting.id)
+        except TooManyTriesError:
+            # That was no try. Another way can still be right.
+            self._steps.give_back(waiting)
+            raise
+        key = name_key(user.name)
+        if not right:
+            await note_refused(self._database, key, address)
+            raise SecondRefusedError
+        self._steps.end(secret)
+        async with self._database.transaction() as data:
+            try:
+                user = await _who_may_come_in(data, key, waiting.stored)
+            except SignInRefusedError:
+                raise StepOverError from None
+            return await self._come_in(data, user, address, browser)
+
+    async def _come_in(
+        self, data: Transaction, user: User, address: str, browser: str
+    ) -> NewSession:
+        now = datetime.now(UTC)
+        due = user.one_time_until is not None
+        # A one-time password holds for this one sign-in.
+        if due:
+            await data.users.use_up_one_time_password(user.id, now)
+        await data.users.signed_in(user.id, now)
+        await note(data, Happened.SIGNED_IN, address, user.id)
+        return await self._new(data, user, browser, now, password_due=due)
 
     async def _new(
         self,
@@ -149,6 +206,13 @@ class Sessions:
                 await data.sessions.use(session.id, now)
             return SignedIn(session.id, user, user.one_time_until is not None)
 
+    async def count_by_user(self, data: Transaction) -> dict[UUID, int]:
+        """Return how many sessions of each user still count."""
+        now = datetime.now(UTC)
+        return await data.sessions.count_by_user(
+            now - self._limits.whole, now - self._limits.unused
+        )
+
     def _has_ended(self, session: Session, now: datetime) -> bool:
         return (
             now - session.begun_at >= self._limits.whole
@@ -157,10 +221,35 @@ class Sessions:
 
     async def end(self, secret: str) -> None:
         """Sign out. A session that does not count any more is no error."""
+        self._steps.end(secret)
         async with self._database.transaction() as data:
             session = await data.sessions.with_secret(_hash(secret))
             if session is not None:
                 await data.sessions.end(session.id)
+
+    async def of_user(self, user_id: UUID) -> list[Session]:
+        """Return the sessions of a user that count, the last one used first."""
+        now = datetime.now(UTC)
+        async with self._database.transaction() as data:
+            found = await data.sessions.of_user(user_id)
+        return [one for one in found if not self._has_ended(one, now)]
+
+    async def end_one(self, user_id: UUID, session_id: UUID, address: str) -> None:
+        """End a session of a user, or raise ``UnknownSessionError``."""
+        async with self._database.transaction() as data:
+            if session_id not in {
+                one.id for one in await data.sessions.of_user(user_id)
+            }:
+                raise UnknownSessionError(str(session_id))
+            await data.sessions.end(session_id)
+            await note(data, Happened.SESSIONS_ENDED, address, user_id)
+
+    async def end_others(self, signed_in: SignedIn, address: str) -> None:
+        """End every session of a user but the one that asks."""
+        user_id = signed_in.user.id
+        async with self._database.transaction() as data:
+            if await data.sessions.end_of_user(user_id, but=signed_in.session_id):
+                await note(data, Happened.SESSIONS_ENDED, address, user_id)
 
     async def change_password(
         self, signed_in: SignedIn, given: Given, new: str, browser: str
@@ -191,9 +280,29 @@ class Sessions:
             if signed_in.session_id not in going_on:
                 raise ProofRefusedError
             now = datetime.now(UTC)
-            await data.users.give_password(user.id, hashed, None)
+            await data.users.give_password(user.id, hashed, None, now)
+            await note(data, Happened.PASSWORD_CHANGED, given.address, user.id)
+            self._factors.forget_wrong_codes(user.id)
             await data.sessions.end_of_user(user.id)
             return await self._new(data, user, browser, now, password_due=False)
+
+
+async def _who_may_come_in(data: Transaction, key: str, stored: str) -> User:
+    """Return the user of a password that was right, or raise ``SignInRefusedError``.
+
+    Checking took a while. The password can be another one by now.
+    """
+    user = await data.users.lock(key)
+    if (
+        user is None
+        or await data.users.password_of(key) != stored
+        or not user.active
+        or (
+            user.one_time_until is not None and user.one_time_until <= datetime.now(UTC)
+        )
+    ):
+        raise SignInRefusedError
+    return user
 
 
 def _hash(secret: str) -> bytes:

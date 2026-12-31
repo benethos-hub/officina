@@ -67,7 +67,7 @@ function What({ entry, named }: { entry: SignInEntry; named: boolean }) {
  * What each kind of entry says of its user. `about` is a token or a device. What somebody else
  * can do ends so that "by" and a name can follow.
  */
-const WORDS: Partial<Record<string, string>> = {
+const WORDS: Record<SignInEntry["kind"], string> = {
   signed_in: "signed in",
   refused: "was refused",
   password_changed: "set a new password",
@@ -92,7 +92,8 @@ const WORDS: Partial<Record<string, string>> = {
 
 /** The server can be newer than the page. What it does not know stands there as it is. */
 export function sayWhat({ kind, about, by }: SignInEntry): string {
-  const words = WORDS[kind] ?? kind.replaceAll("_", " ");
+  const known: Partial<Record<string, string>> = WORDS;
+  const words = known[kind] ?? kind.replaceAll("_", " ");
   const what = about === null ? words : `${words} ${about}`;
   return by === null ? what : `${what} by ${by.name ?? "a removed user"}`;
 }

@@ -145,7 +145,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
             "TRUNCATE settings_for_all, projects, credentials, files, file_parts,"
             " threads, runs, agents, steps, tasks, calls, person_messages, notices,"
             " answered_requests, events, points, point_changes,"
-            " users, sessions, tokens"
+            " users, sessions, tokens, sign_ins, apps, recovery_codes, devices"
         )
     database = Database(tables)
     yield database
@@ -714,7 +714,7 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 def entrance(database: Database) -> Entrance:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Entrance(database, limits)
+    return Entrance(database, limits, Seal(secrets.token_bytes(32)))
 
 
 @pytest.fixture
@@ -742,6 +742,7 @@ async def api(
     catalog: Catalog,
     system_of_api: System,
     sign_in: SignIn,
+    public_address: str | None,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -764,10 +765,17 @@ async def api(
         system_of_api,
         live,
         sign_in,
+        public_address=public_address,
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
+
+
+@pytest.fixture
+def public_address() -> str | None:
+    """The address behind a proxy. A test that needs one says so in its place."""
+    return None
 
 
 class Yard:

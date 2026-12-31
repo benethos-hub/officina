@@ -3,8 +3,7 @@
 import { RefusedError } from "./post";
 
 /** What a device gives to the server. The page hands it on as it is. */
-export type PasskeyAnswer = object;
-export type PasskeyMade = object;
+export type FromDevice = Record<string, unknown>;
 
 const NOT_DONE = "The device did not do it. Try again, or take another way.";
 
@@ -32,7 +31,7 @@ const NUMBERS = /^(\d+\.\d+\.\d+\.\d+|\[.*\])$/;
 /** Let a device answer to the server with a passkey that it has. */
 export function answerWith(
   options: PublicKeyCredentialRequestOptionsJSON,
-): Promise<PasskeyAnswer> {
+): Promise<FromDevice> {
   return asked(() => {
     const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options);
     return navigator.credentials.get({ publicKey });
@@ -42,14 +41,14 @@ export function answerWith(
 /** Let a device make a passkey for this server. */
 export function makeWith(
   options: PublicKeyCredentialCreationOptionsJSON,
-): Promise<PasskeyMade> {
+): Promise<FromDevice> {
   return asked(() => {
     const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options);
     return navigator.credentials.create({ publicKey });
   });
 }
 
-async function asked(device: () => Promise<Credential | null>): Promise<object> {
+async function asked(device: () => Promise<Credential | null>): Promise<FromDevice> {
   let given: Credential | null;
   try {
     given = await device();
@@ -58,5 +57,5 @@ async function asked(device: () => Promise<Credential | null>): Promise<object> 
     throw new RefusedError(known ? "This device has a passkey for you already." : NOT_DONE);
   }
   if (given === null) throw new RefusedError(NOT_DONE);
-  return (given as PublicKeyCredential).toJSON() as object;
+  return (given as PublicKeyCredential).toJSON() as FromDevice;
 }

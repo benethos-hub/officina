@@ -16,7 +16,7 @@ test.each([
     "Safari on an iPhone",
   ],
   ["a-program/1.0", "An unknown browser"],
-  [null, "An unknown browser"],
+  ["", "An unknown browser"],
 ])("%s is %s", (sent, name) => {
   expect(nameOfBrowser(sent)).toBe(name);
 });

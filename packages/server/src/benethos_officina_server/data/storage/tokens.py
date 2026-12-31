@@ -63,11 +63,44 @@ class TokenTable:
             update(tokens).where(tokens.c.id == token_id).values(used_at=time)
         )
 
-    async def remove(self, user_id: UUID, token_id: UUID) -> bool:
-        """Remove a token of a user. Return ``False`` when the user has none such."""
-        removed = await self._connection.scalar(
+    async def names_by_user(self, ends_after: datetime) -> dict[UUID, list[str]]:
+        """Return the names of the tokens of each user that end after a time."""
+        rows = await self._connection.execute(
+            select(tokens.c.user_id, tokens.c.name)
+            .where(tokens.c.ends_at > ends_after)
+            .order_by(tokens.c.made_at.desc(), tokens.c.id)
+        )
+        found: dict[UUID, list[str]] = {}
+        for user_id, name in rows:
+            found.setdefault(user_id, []).append(name)
+        return found
+
+    async def remove_ended(self, before: datetime) -> None:
+        """Remove the tokens that ended before a time.
+
+        One that somebody else works on is left to the next time.
+        """
+        old = (
+            select(tokens.c.id)
+            .where(tokens.c.ends_at < before)
+            .with_for_update(skip_locked=True)
+        )
+        await self._connection.execute(delete(tokens).where(tokens.c.id.in_(old)))
+
+    async def end_of_user(self, user_id: UUID) -> None:
+        """Remove every token of a user."""
+        await self._connection.execute(
+            delete(tokens).where(tokens.c.user_id == user_id)
+        )
+
+    async def remove(self, user_id: UUID, token_id: UUID) -> str | None:
+        """Remove a token of a user and return its name.
+
+        Return ``None`` when the user has no such token.
+        """
+        name: str | None = await self._connection.scalar(
             delete(tokens)
             .where(tokens.c.id == token_id, tokens.c.user_id == user_id)
-            .returning(tokens.c.id)
+            .returning(tokens.c.name)
         )
-        return removed is not None
+        return name

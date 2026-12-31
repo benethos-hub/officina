@@ -17,18 +17,26 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.domain.users.tokens import TokenRefusedError
 from benethos_officina_server.web.origin import is_own_page, names_own_page
 
 # The paths of the sign-in itself.
-OPEN = frozenset((method, "/api/session") for method in ("GET", "POST", "DELETE"))
+OPEN = frozenset(
+    {(method, "/api/session") for method in ("GET", "POST", "DELETE")}
+    | {("POST", "/api/session/second-factor")}
+    | {("POST", "/api/session/second-factor/passkey")}
+)
 # What works before a one-time password was changed.
 _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
-# What a program with a token does not reach, with everything below it. It learns whose
-# token it has all the same.
-_NOT_WITH_A_TOKEN = ("/api/me", "/api/users", "/api/sign-ins")
+# What is about the users, with everything below it. A program with a token does not
+# reach it. It learns whose token it has all the same.
+_ABOUT_USERS = ("/api/me", "/api/users", "/api/sign-ins")
 _WITH_A_TOKEN = frozenset({("GET", "/api/me")})
+# What every agent of every project is told. A program reads it and does not change it.
+_WITHOUT_A_TOKEN = frozenset({("PUT", "/api/settings")})
+# More than an IPv6 address with the name of its network takes.
+_LONGEST_ADDRESS = 64
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # A page sends it with a request that no person caused. It is no use of the session.
@@ -114,8 +122,9 @@ class WhoAsks:
         # of this server sent it.
         if method not in _READS and not names_own_page(connection):
             return _refused(403, "The request does not name this server as its origin.")
+        # Nothing about the users opens before, also while the other paths ask for none.
         due = signed_in.password_due and (method, path) not in _WITH_A_PASSWORD_DUE
-        if required and due:
+        if due and (required or _is_about_users(path)):
             return _refused(403, "The one-time password has to be changed first.")
         return None
 
@@ -168,8 +177,13 @@ class WhoAsks:
 
 
 def address_of(connection: HTTPConnection) -> str:
-    """Return the address that a request came from."""
-    return "unknown" if connection.client is None else connection.client.host
+    """Return the address that a request came from.
+
+    A proxy can say it, and then it can be any text. It is stored and kept in memory.
+    """
+    if connection.client is None:
+        return "unknown"
+    return connection.client.host[:_LONGEST_ADDRESS]
 
 
 def _token_in(connection: HTTPConnection) -> str | None:
@@ -179,9 +193,14 @@ def _token_in(connection: HTTPConnection) -> str | None:
 
 
 def _is_closed_to_tokens(method: str, path: str) -> bool:
-    if (method, path) in _WITH_A_TOKEN:
-        return False
-    return any(path == one or path.startswith(f"{one}/") for one in _NOT_WITH_A_TOKEN)
+    asked = (method, path)
+    return asked in _WITHOUT_A_TOKEN or (
+        asked not in _WITH_A_TOKEN and _is_about_users(path)
+    )
+
+
+def _is_about_users(path: str) -> bool:
+    return any(path == one or path.startswith(f"{one}/") for one in _ABOUT_USERS)
 
 
 def _refused(

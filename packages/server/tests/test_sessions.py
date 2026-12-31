@@ -14,6 +14,7 @@ import pytest
 import uvicorn
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from httpx import AsyncClient, Response
+from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -21,7 +22,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.users import Users
-from benethos_officina_server.web.who_asks import OPEN, SignIn
+from benethos_officina_server.web.who_asks import OPEN, SignIn, address_of
 
 OWN = {"Origin": "http://127.0.0.1"}
 NEW = "a password of my own"
@@ -78,7 +79,7 @@ def _other(api: AsyncClient) -> AsyncClient:
 async def test_the_way_from_a_one_time_password_to_a_session(
     api: AsyncClient, users: Users, tables: str
 ) -> None:
-    nobody = {"state": "nobody", "user": None, "required": True}
+    nobody = {"state": "nobody", "ways": [], "user": None, "required": True}
     first = await api.get("/api/session")
     assert first.json() == nobody | {"users_exist": False}
     made = await users.create_administrator("Ada")
@@ -131,6 +132,12 @@ async def test_every_refused_sign_in_gets_the_same_answer(
     assert (await _sign_in(api, one_time)).status_code == 200
 
 
+async def test_a_name_that_cannot_be_stored_is_refused(api: AsyncClient) -> None:
+    refused = await _sign_in(api, "a wrong password", "Ada\0")
+    assert refused.status_code == 422
+    assert "a wrong password" not in refused.text
+
+
 async def test_who_guesses_has_to_wait(api: AsyncClient, one_time: str) -> None:
     for _ in range(10):
         assert (await _sign_in(api, "a wrong password")).status_code == 403
@@ -148,6 +155,11 @@ async def test_many_tries_at_once_are_not_all_let_through(
     assert [one.status_code for one in answers].count(403) == 10
 
 
+def test_an_address_that_a_proxy_names_is_cut() -> None:
+    scope = {"type": "http", "headers": [], "client": ("x" * 5_000, 0)}
+    assert address_of(HTTPConnection(scope)) == "x" * 64
+
+
 async def test_no_path_answers_without_a_user(api: AsyncClient, one_time: str) -> None:
     app = api._transport.app  # type: ignore[attr-defined]
     asked = 0
@@ -158,8 +170,9 @@ async def test_no_path_answers_without_a_user(api: AsyncClient, one_time: str) -
         path = route.path.replace("{", "").replace("}", "")
         for method in route.methods or ():
             answer = await api.request(method, path, headers=OWN)
-            expected = (method, path) in OPEN
-            assert (answer.status_code != 401) is expected, (method, path)
+            # This path is open and answers 401 by itself when no sign-in waits.
+            let_through = answer.status_code != 401 or "is over" in answer.text
+            assert let_through is ((method, path) in OPEN), (method, path)
             asked += 1
     assert asked > 60
     for path in ("/", "/api/session/", "/api/session/x", "/api//session", "/api/no"):

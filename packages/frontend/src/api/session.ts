@@ -1,7 +1,4 @@
 // Who is signed in, and the requests of the sign-in.
-//
-// The description of the API does not hold the second step of the sign-in yet. Its form
-// stands here alone until it does.
 
 import { ask } from "./ask";
 import { RefusedError, post } from "./post";
@@ -12,13 +9,11 @@ type Schemas = components["schemas"];
 
 export type User = Schemas["SignedInUser"];
 
-/** What the server says of the session of a browser. */
-interface Session extends Omit<Schemas["Session"], "state"> {
-  /** With `second_factor_due` the password was right, and the second step is missing. */
-  state: Schemas["Session"]["state"] | "second_factor_due";
-  /** The ways of the second step. A server of an earlier version has none. */
-  ways?: Way[];
-}
+/**
+ * What the server says of the session of a browser. With `second_factor_due` the password was
+ * right, and the second step is missing. A server of an earlier version names no ways for it.
+ */
+type Session = Omit<Schemas["Session"], "ways"> & Partial<Pick<Schemas["Session"], "ways">>;
 
 /** How a browser stands with the server. */
 export type Standing =

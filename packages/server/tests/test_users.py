@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -11,6 +12,7 @@ import pytest
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.users import passwords as module
+from benethos_officina_server.domain.users.brakes import BusyError
 from benethos_officina_server.domain.users.names import NameRefusedError
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
@@ -151,6 +153,32 @@ async def test_a_user_that_is_missing_takes_the_same_work(
     monkeypatch.setattr(module, "_hash", count)
     assert not await passwords.matches("a password", None)
     assert hashed == ["a password"]
+
+
+async def test_so_many_wait_and_the_next_one_is_refused(
+    passwords: Passwords, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    go_on = threading.Event()
+
+    def held(password: str) -> str:
+        go_on.wait(10)
+        return password
+
+    monkeypatch.setattr(module, "_hash", held)
+    waiting = [asyncio.create_task(passwords.hash(str(one))) for one in range(60)]
+    await asyncio.sleep(0)
+    with pytest.raises(BusyError, match="5 seconds") as refused:
+        await passwords.hash("one more")
+    assert "wrong" not in str(refused.value)
+    # One that nobody waits for any more frees its place.
+    waiting[-1].cancel()
+    await asyncio.sleep(0)
+    waiting.append(asyncio.create_task(passwords.hash("another one")))
+    await asyncio.sleep(0)
+    go_on.set()
+    done = await asyncio.gather(*waiting, return_exceptions=True)
+    assert [one for one in done if isinstance(one, BusyError)] == []
+    assert await passwords.hash("later") == "later"
 
 
 async def test_at_most_two_passwords_are_worked_on_at_once(
