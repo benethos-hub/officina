@@ -33,11 +33,8 @@ class UserGoneError(Exception):
     """The user who acts was removed or switched off a moment ago."""
 
 
-def may(user: User, act: Act, project_id: UUID | None = None) -> bool:
-    """Say whether a user may do something, in a project when it is about one.
-
-    No project makes a difference yet.
-    """
+def may(user: User, act: Act) -> bool:
+    """Say whether a user may do something."""
     return user.administrator or act not in _FOR_ADMINISTRATORS
 
 

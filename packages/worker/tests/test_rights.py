@@ -24,7 +24,7 @@ from benethos_officina_common.messaging.subjects import (
     all_events,
     begin_turn,
     events_of_agent,
-    tasks_of_pool,
+    tasks_for_workers,
 )
 from benethos_officina_worker.connection.opening import WorkerConnection
 
@@ -113,7 +113,7 @@ async def test_a_worker_takes_and_confirms_a_task_and_does_no_more_with_the_queu
     bare: BareWorker, server: Client, tasks: str, subject_prefix: str
 ) -> None:
     queue = await bare.client.jetstream().pull_subscribe_bind(TASK_CONSUMER, tasks)
-    subject = tasks_of_pool(prefix=subject_prefix)
+    subject = tasks_for_workers(subject_prefix)
     await server.jetstream().publish(subject, b"a task")
     (message,) = await queue.fetch(1, timeout=30)
     await message.ack_sync()

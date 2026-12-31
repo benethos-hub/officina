@@ -363,7 +363,7 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
                 " agent that works with the repository does so."
             )
         case "too_large":
-            return _too_large(told.size)
+            return _too_large(None)
         case "broken":
             return "The repository could not be packed. The log of the worker says why."
 

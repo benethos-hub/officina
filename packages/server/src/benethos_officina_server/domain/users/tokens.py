@@ -23,7 +23,6 @@ _SECRET_SIZE = 32
 # How many a user has that did not end, and how long one that ended is still listed.
 _MOST_OF_A_USER = 50
 _LISTED_AFTER_ITS_END = timedelta(days=30)
-MOST_DAYS = 365
 # A use is stored once in this time, so that not every request writes.
 _USE_COUNTS_FOR = timedelta(minutes=1)
 
