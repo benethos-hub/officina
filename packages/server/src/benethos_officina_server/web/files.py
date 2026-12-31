@@ -23,7 +23,7 @@ from benethos_officina_common.messaging.files import (
 )
 from benethos_officina_common.projects import ProjectFile
 from benethos_officina_common.states import FileOrder
-from benethos_officina_common.texts import FileName, Name
+from benethos_officina_common.texts import MAX_NUMBER, FileName, Name
 from benethos_officina_server.domain.projects.file_lists import WantedFiles
 from benethos_officina_server.domain.projects.files import (
     FileRefusedError,
@@ -59,7 +59,7 @@ AS_DOWNLOAD = {
 # ``body_of`` counts what comes and says how large a file may be.
 COUNTED_BY_BODY_OF: Final = sys.maxsize
 
-Version = Annotated[int | None, Query(ge=1)]
+Version = Annotated[int | None, Query(ge=1, le=MAX_NUMBER)]
 
 
 @dataclass(frozen=True)

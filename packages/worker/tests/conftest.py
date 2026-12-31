@@ -374,9 +374,12 @@ def without_tls() -> list[str]:
 async def worker(
     nats_address: str, nats_worker: tuple[str, str], subject_prefix: str
 ) -> AsyncIterator[WorkerConnection]:
-    """The connection under test, with a short wait."""
+    """The connection under test. It does not ask a second time.
+
+    The long wait only ends a test that hangs.
+    """
     async with connect(
-        nats_address, *nats_worker, subject_prefix, timeout=1, patience=0
+        nats_address, *nats_worker, subject_prefix, timeout=30, patience=0
     ) as connection:
         yield connection
 

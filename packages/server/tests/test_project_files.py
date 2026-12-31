@@ -504,6 +504,23 @@ async def test_the_server_lists_what_agents_saved_on_a_disk(
     assert (await api.get(url)).json() == []
 
 
+async def test_a_report_that_comes_again_counts_its_size_once(
+    files: Files,
+    on_disk: Project,
+    agent_id: UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "benethos_officina_server.domain.projects.files.MOST_IN_ONE_PLACE", 10
+    )
+    report = _report(agent_id, "fees.csv", 1, size=10)
+    for _ in range(2):
+        assert await files.report_file(report) == FileSaved(version=1)
+    # The limit holds as before.
+    more = await files.report_file(_report(agent_id, "fees.csv", 2, size=1))
+    assert isinstance(more, NotAllowed)
+
+
 async def test_the_name_of_a_removed_result_on_a_disk_is_free(
     files: Files, on_disk: Project, agent_id: UUID, removed_files: RemovedFiles
 ) -> None:
