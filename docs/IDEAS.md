@@ -363,11 +363,12 @@ The directory of the memory:
 - **Decided 2026-12-30.** An agent gets a short directory of the
   memory with its task, made of a line for each entry. When the lines
   do not fit, a model writes a directory by subject.
-  [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. A first
-  part is **built**: the line of an entry and the directory made of
-  the lines. The pages hold the line and the size of the directory,
+  [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. It is
+  **built**: the line of an entry, the directory made of the lines
+  and the directory by subject, which an agent of a type of its own
+  writes. The pages hold the line and the size of the directory,
   and the page of the memory shows the directory as an agent gets
-  it. The directory by subject is not built.
+  it. The directory by subject was not tried with a real model yet.
 
 A run that tidies the memory:
 
