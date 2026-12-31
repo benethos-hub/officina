@@ -10,6 +10,7 @@ import { useStoredEvents } from "../live/acts";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { FileCards } from "./FileCards";
+import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { PointsGone } from "./PointsGone";
@@ -60,6 +61,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
       ) : (
         <Notices notices={run.notices} />
       )}
+      <FilesOfText files={run.attachments ?? []} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
         {run.answer !== null && (
@@ -86,7 +88,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <Progress runId={run.id} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={project.id} />}
       </div>
     </article>
   );
@@ -142,7 +144,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
           </small>
         </div>
         <AskedFor run={run} />
-        {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={project.id} takesMessages={false} />}
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>
