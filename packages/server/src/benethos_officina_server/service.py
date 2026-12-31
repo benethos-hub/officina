@@ -165,7 +165,7 @@ async def _serve(
         waiting_files = WaitingFiles(database)
         events = Events(database, live, tasks, catalog, summaries)
         workers = Workers()
-        intake = Intake(client, prefix, events.take)
+        intake = Intake(client, prefix, events.take, events.give_up)
         app = create_app(
             reader,
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),

@@ -7,11 +7,9 @@ from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import urldefrag
-from uuid import uuid4
 
 from benethos_officina_common.messages import Refused, TurnOver
 from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
-from benethos_officina_common.messaging.events import AgentFailed, AgentFailedData
 from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.tree import CallResult, CallResults
@@ -32,7 +30,7 @@ from benethos_officina_common.messaging.turns import (
     Task,
 )
 from benethos_officina_common.states import AgentState, RunPurpose
-from benethos_officina_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
+from benethos_officina_common.texts import MAX_MESSAGE, MAX_NAMES
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.talk import talk_before
@@ -58,7 +56,7 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.domain.turns.beginning import new_beginning
 from benethos_officina_server.domain.turns.day import day_in_words
-from benethos_officina_server.domain.turns.events import store_event
+from benethos_officina_server.domain.turns.events import let_fail
 from benethos_officina_server.domain.turns.skills import skills_for
 from benethos_officina_server.shared.memory import KINDS_IN_USE
 from benethos_officina_server.shared.records import Agent, Run, StoredCall
@@ -141,7 +139,9 @@ class Turns:
             answer: Briefing | NothingToDo
             if agent.lost_turns >= MAX_LOST_TURNS:
                 why = f"{MAX_LOST_TURNS} turns in a row began and never ended."
-                effect = await _fail(data, self._catalog, run, agent, "WorkerLost", why)
+                effect = await let_fail(
+                    data, self._catalog, run, agent, "WorkerLost", why
+                )
                 answer = NothingToDo()
             else:
                 agent = replace(
@@ -177,7 +177,9 @@ class Turns:
                 f"The server could not begin the turn, because of an error of its own:"
                 f" {error}. The log of the server says where it happened."
             )
-            effect = await _fail(data, self._catalog, run, agent, "TurnNotBegun", why)
+            effect = await let_fail(
+                data, self._catalog, run, agent, "TurnNotBegun", why
+            )
         await pass_on(effect, run.id, self._tasks, self._live)
 
     async def give_back(self, request: GiveTurnBack) -> TurnOver | EventsOnTheWay:
@@ -440,23 +442,3 @@ async def _needs_turn(data: Transaction, task: Task) -> tuple[Run, Agent] | None
     if stored.ended or is_at_end(agent):
         return None
     return run, agent
-
-
-async def _fail(
-    data: Transaction, catalog: Catalog, run: Run, agent: Agent, error: str, why: str
-) -> Effect:
-    """Let an agent fail whose turns do not begin or do not end, again and again."""
-    seq = await data.events.last_number(run.id, agent.id) + 1
-    failed = AgentFailed(
-        id=uuid4(),
-        run_id=run.id,
-        agent_id=agent.id,
-        turn=agent.turn,
-        seq=seq,
-        time=datetime.now(UTC),
-        data=AgentFailedData(
-            error=error,
-            message=cut_text(why),
-        ),
-    )
-    return await store_event(data, catalog, run, agent, failed)
