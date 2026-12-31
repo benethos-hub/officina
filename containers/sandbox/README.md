@@ -1,7 +1,7 @@
-# The image for commands
+# The image of the sandbox
 
-An agent can run shell commands. Each of them runs in a container, and this is the
-first image for it. It holds Git, Python and
+An agent can run shell commands. Each of them runs in a container that is named the
+sandbox, and this is the first image for it. It holds Git, Python and
 [uv](https://docs.astral.sh/uv/), a tool that manages Python environments and
 packages. It also holds libraries for documents, tables, charts and pictures, and a
 program that opens the photos of many phones. A repository that needs other tools needs
@@ -10,7 +10,7 @@ an image of its own.
 Docker is required. Build the image from the root of the repository:
 
 ```
-sh containers/commands/build.sh
+sh containers/sandbox/build.sh
 ```
 
 The build reaches the registries of the two base images, the package servers of Debian
@@ -20,7 +20,7 @@ the build.
 
 The image does not run as root. It holds no credential.
 
-A worker takes the image when the variable `OFFICINA_WORKER_COMMAND_IMAGE` names
+A worker takes the image when the variable `OFFICINA_WORKER_SANDBOX_IMAGE` names
 it. The [README of the repository](../../README.md) says how to start such a
 worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod`,
 `dd` and `rm`, and Git. Its `sh` has to know the option `pipefail`.
@@ -32,12 +32,12 @@ libraries below apart from `matplotlib`. A photo in the format HEIC needs
 `heif-thumbnailer` as well. Without a library or that program the kind of file that needs
 it is not read.
 
-A container of a worker carries the label `officina=commands`. It goes with the
-working copy that it was started for. This lists what is left when a worker was
+A container of a worker carries the label `officina=sandbox`. A sandbox goes with the
+workplace that it was started for. This lists what is left when a worker was
 lost for good:
 
 ```
-docker ps --all --filter label=officina=commands
+docker ps --all --filter label=officina=sandbox
 ```
 
 A new build takes the place of the image with that name. A worker that runs takes it for
@@ -133,11 +133,11 @@ and these packages come with it. They need about 6 megabytes.
 
 ## Tests
 
-The variable `OFFICINA_CONTAINER_TESTS` holds the name of the image for pytest. In
+The variable `OFFICINA_SANDBOX_TESTS` holds the name of the image for pytest. In
 a POSIX shell:
 
 ```
-export OFFICINA_CONTAINER_TESTS=benethos-officina-commands
+export OFFICINA_SANDBOX_TESTS=benethos-officina-sandbox
 uv run pytest --cov
 ```
 
@@ -148,5 +148,5 @@ Linux, and not as root. They remove every container that they start.
 Remove the image:
 
 ```
-docker image rm benethos-officina-commands
+docker image rm benethos-officina-sandbox
 ```

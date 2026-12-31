@@ -239,7 +239,7 @@ From earlier decisions:
   says so, since a request with a picture fails at a model that takes
   none.
 - An agent whose model cannot see is told so.
-- A program in the image for commands prepares the picture, in a
+- A program in the image of the sandbox prepares the picture, in a
   container as in [section 8](#8-documents). It opens the picture as a
   whole, so a broken one is found there. In a request it would fail
   that one and every later one, since it stays in the history.
@@ -260,8 +260,8 @@ From earlier decisions:
   removed, a new one can have its name and its version. The checksum
   of the file tells them apart. When the agent goes on in a later
   turn, the worker prepares the picture again. The same
-  program makes the same picture from the same version. After a change
-  of the image for commands the picture can differ. A newer Claude
+  program makes the same picture from the same version. With another
+  image of the sandbox the picture can differ. A newer Claude
   model then loses its earlier thinking once, as in
   [section 6](#6-what-an-agent-is-told).
 - When the file was removed in between, or when another one has its
@@ -440,7 +440,7 @@ An agent can have written a file, and it can hold a script.
 3. What an agent is told and under which names it may save.
 4. The pages Attachments and Results with their search.
 5. The path of a copy, and the tool that removes a result.
-6. The program in the image for commands.
+6. The program in the image of the sandbox.
 7. Documents as text.
 8. Pictures.
 9. The card of a file, in the console and on the page of a thread.

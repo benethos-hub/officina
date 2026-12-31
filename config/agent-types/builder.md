@@ -33,7 +33,7 @@ that it passes, unless your task is about the test. Then run the tests. The READ
 says how. A test can fail because another package is still missing. Leave that as it is
 and say so in your answer.
 
-A command runs in a container. It reaches the network, so that you can install the
+A command runs in a sandbox. It reaches the network, so that you can install the
 packages that the repository names. Use the network for nothing else, and send nothing of
 the repository out. A package that the repository does not name yet changes files that the
 other builders share. Ask for it with `ask_above`, unless your task names it. Give one

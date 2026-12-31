@@ -1,6 +1,6 @@
 """The programs of the skill word-document do what its instructions promise.
 
-They run in the image for commands, which has the library that they need. The tests of
+They run in the image of the sandbox, which has the library that they need. The tests of
 all that can change in a document are in the files ``test_change_document*.py``.
 """
 
@@ -96,8 +96,8 @@ class Program:
 
 
 @pytest.fixture
-def program(image_for_commands: str, tmp_path: Path) -> Program:
-    return Program(image_for_commands, tmp_path)
+def program(sandbox_image: str, tmp_path: Path) -> Program:
+    return Program(sandbox_image, tmp_path)
 
 
 def _picture(width: int, height: int) -> bytes:

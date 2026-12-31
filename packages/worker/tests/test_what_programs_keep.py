@@ -27,7 +27,7 @@ Works = Callable[..., Awaitable[str]]
 
 
 @pytest.fixture
-def parts(image_for_commands: str, trial_repository: Path, tmp_path: Path) -> Parts:
+def parts(sandbox_image: str, trial_repository: Path, tmp_path: Path) -> Parts:
     """The workplace that the commands of a test run in."""
     folder = tmp_path / "copies"
     folder.mkdir()
@@ -37,10 +37,10 @@ def parts(image_for_commands: str, trial_repository: Path, tmp_path: Path) -> Pa
 
 @pytest.fixture
 async def works(
-    parts: Parts, image_for_commands: str, trial_repository: Path
+    parts: Parts, sandbox_image: str, trial_repository: Path
 ) -> AsyncIterator[Works]:
     """Run a command, which has to work, and return what it said."""
-    containers = Containers(image_for_commands)
+    containers = Containers(sandbox_image)
     copies = copies_of(trial_repository, parts.folder.parent, containers)
     workplace = Workplace(owner=RUN, origin=None)
 
@@ -138,9 +138,9 @@ async def test_a_setting_of_git_does_not_last_as_long_as_the_workplace(
 
 
 async def test_work_from_an_agent_below_needs_no_room_in_tmp(
-    parts: Parts, works: Works, trial_repository: Path, image_for_commands: str
+    parts: Parts, works: Works, trial_repository: Path, sandbox_image: str
 ) -> None:
-    containers = Containers(image_for_commands)
+    containers = Containers(sandbox_image)
     copies = copies_of(trial_repository, parts.folder.parent, containers)
     below = Workplace(owner=uuid4(), origin=RUN)
     copy = copies.open(RUN, below, new=True).working_copy

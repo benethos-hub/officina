@@ -134,7 +134,7 @@ Settled for this design on 2026-12-30, each for now:
   look at what is there before the work begins, to mark what would
   cost the next run time, and that what is marked goes to the
   level above.
-- A skill names what it needs beyond the image for commands. An
+- A skill names what it needs beyond the image of the sandbox. An
   agent whose type allows the network adds that in its workplace
   with an ordinary command, which is checked as every command. An
   agent without a network gets the skill only when the image holds
@@ -693,7 +693,7 @@ The format names three stages, and this design follows them.
 - The field `compatibility` is free text. The agent reads it with the
   instructions, and no code acts on it. A skill that has it and none
   of the two keys is loaded without a check.
-- The worker looks whether the image for commands holds what is
+- The worker looks whether the image of the sandbox holds what is
   named. It asks in a container of that image without a network,
   with fixed code that gets the names as arguments. It asks once for
   each name and image.

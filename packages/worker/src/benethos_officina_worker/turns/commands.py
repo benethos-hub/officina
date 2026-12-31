@@ -26,7 +26,7 @@ _NO_PUSH = (rf"{_GIT} +(push|config)\b.*", rf"{_GIT} +(-c|--config-env)\b.*")
 
 
 class CommandsOfAgent:
-    """Runs the commands of an agent in the container of its workplace."""
+    """Runs the commands of an agent in the sandbox of its workplace."""
 
     within = _WITHIN
 

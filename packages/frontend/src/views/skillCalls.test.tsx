@@ -110,12 +110,12 @@ test("the timeline names the skill that an agent loaded, in one entry for the ca
   expect(entries()).toEqual([
     [title, "ResultWrite."],
     [title, "ResultWrite."],
-    [title, "The image for commands lacked the program pandoc.ResultWrite."],
+    [title, "The image of the sandbox lacked the program pandoc.ResultWrite."],
   ]);
 });
 
 test("a load that was refused is visible as such, and its answer says why", () => {
-  const why = "The skill letter is not loaded. The container lacks the program pandoc.";
+  const why = "The skill letter is not loaded. The sandbox lacks the program pandoc.";
   follow(
     ...called(
       1,

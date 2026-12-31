@@ -49,9 +49,9 @@ Decided on 2026-12-29:
   to the network, unless the type of its agent allows it.
 - Agents work on a copy of a repository, not on the working state of
   a person.
-- For now the image for commands does not get the tools of many
+- For now the image of the sandbox does not get the tools of many
   languages.
-- The image for commands gets libraries that make documents,
+- The image of the sandbox gets libraries that make documents,
   tables and charts.
 - An agent can search the web. A provisional tool for it is built
   first. How the search works in the end is open.
@@ -85,7 +85,7 @@ This is the state before the slice was built.
   its agents no place to write.
 - An agent reads the files of one repository. It reads no other
   folder and nothing from the network.
-- The image for commands holds Git, Python and a tool for Python
+- The image of the sandbox holds Git, Python and a tool for Python
   packages. A command has no network, so it installs nothing.
 - An agent has no place for work in between. A command can write
   to the folder for temporary files of its container. That folder
@@ -353,7 +353,7 @@ work is done belongs to the agent and not to a repository.
 
 ## 9. Documents, tables and charts
 
-- The image for commands gets libraries for Python that write and
+- The image of the sandbox gets libraries for Python that write and
   read documents and tables of an office program and that draw
   charts. They are installed when the image is built, each in a
   fixed version. A command still has no network.
@@ -636,7 +636,7 @@ and a section before it differ, this section says what is built.
 10. The server hands a worker the files of a project only for an
     agent whose turn that worker has, and only when the type of the
     agent names one of the tools.
-11. The image for commands got three libraries: `python-docx`,
+11. The image of the sandbox got three libraries: `python-docx`,
     `openpyxl` and `matplotlib`. They belong to the Python of the
     image, and the environment of a repository does not see them. The
     image grew from 386 to 658 megabytes.

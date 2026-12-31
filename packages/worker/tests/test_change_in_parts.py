@@ -384,7 +384,7 @@ async def test_the_work_of_a_builder_that_failed_lies_beside_the_change(
 
 
 async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
-    site: Site, image_for_commands: str, monkeypatch: pytest.MonkeyPatch
+    site: Site, sandbox_image: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def lost() -> dict[str, Any] | None:
         """Return the builder in whose copy the command has left its mark."""
@@ -399,7 +399,7 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
                 return one
         return None
 
-    monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", image_for_commands)
+    monkeypatch.setenv("OFFICINA_WORKER_SANDBOX_IMAGE", sandbox_image)
     folders = (
         *("--repositories", str(site.repository.parent)),
         *("--copies", str(site.copies)),

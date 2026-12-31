@@ -265,7 +265,7 @@ const each: [string, Event, string[]][] = [
     },
     [
       "The agent could not load the skill word-document",
-      "The image for commands lacked the program pandoc and the Python package python-docx.",
+      "The image of the sandbox lacked the program pandoc and the Python package python-docx.",
     ],
   ],
   [

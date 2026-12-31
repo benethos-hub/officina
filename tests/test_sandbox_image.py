@@ -1,4 +1,4 @@
-"""The image for commands holds what the tests of a small project need."""
+"""The image of the sandbox holds what the tests of a small project need."""
 
 from __future__ import annotations
 
@@ -32,25 +32,19 @@ def _run(image: str, folder: Path, *command: str) -> subprocess.CompletedProcess
 
 
 def test_the_tests_of_the_trial_repository_run_without_a_network(
-    image_for_commands: str, trial_repository: Path
+    sandbox_image: str, trial_repository: Path
 ) -> None:
-    result = _run(
-        image_for_commands, trial_repository, "python", "-B", "-m", "unittest"
-    )
+    result = _run(sandbox_image, trial_repository, "python", "-B", "-m", "unittest")
     assert result.returncode == 1
     assert "Ran 6 tests" in result.stderr
     assert "FAILED (errors=1)" in result.stderr
 
 
 @pytest.mark.parametrize("tool", ["git", "python", "uv"])
-def test_the_tools_are_there(
-    tool: str, image_for_commands: str, tmp_path: Path
-) -> None:
-    result = _run(image_for_commands, tmp_path, tool, "--version")
+def test_the_tools_are_there(tool: str, sandbox_image: str, tmp_path: Path) -> None:
+    result = _run(sandbox_image, tmp_path, tool, "--version")
     assert result.returncode == 0, result.stderr
 
 
-def test_the_image_does_not_run_as_root(
-    image_for_commands: str, tmp_path: Path
-) -> None:
-    assert _run(image_for_commands, tmp_path, "id", "-u").stdout.strip() != "0"
+def test_the_image_does_not_run_as_root(sandbox_image: str, tmp_path: Path) -> None:
+    assert _run(sandbox_image, tmp_path, "id", "-u").stdout.strip() != "0"

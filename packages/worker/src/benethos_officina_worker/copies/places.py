@@ -17,14 +17,14 @@ from benethos_officina_worker.shared.parts import CACHE, WORKING_COPY, Parts
 
 
 def container_of(owner: UUID) -> str:
-    """Return the name of the container of a workplace."""
+    """Return the name of the sandbox of a workplace."""
     return f"officina-{owner.hex}"
 
 
 def box_of(
     owner: UUID, folder: Path, begins: str = WORKING_COPY, *, network: bool = False
 ) -> Box:
-    """Return the container of a workplace and the part in which programs begin."""
+    """Return the sandbox of a workplace and the part in which programs begin."""
     return Box(container_of(owner), folder, network, begins, keeps=CACHE)
 
 
@@ -53,7 +53,7 @@ class Places:
     def with_containers(self) -> Containers:
         """Return what commands run in, or raise ``CopyError``."""
         if self.containers is None:
-            raise CopyError("This worker cannot start a container.")
+            raise CopyError("This worker cannot start a sandbox.")
         return self.containers
 
     def for_commands(self, owner: UUID) -> Path:

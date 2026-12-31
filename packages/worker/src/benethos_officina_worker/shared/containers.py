@@ -1,8 +1,8 @@
 """Run commands in containers, each of which sees one folder.
 
 This is the only module that calls the container runtime, which is Docker.
-Another runtime or a sandbox can take its place here. What a command is made of
-is handed on as one argument. No shell of this machine reads it.
+Another runtime can take its place here. What a command is made of is handed on as one
+argument. No shell of this machine reads it.
 """
 
 from __future__ import annotations
@@ -150,7 +150,7 @@ class Containers:
         """
         done = _docker("run", *_alone(image_id, _ASK_WITHIN), *arguments)
         if done.returncode:
-            raise _failed("The image for commands gave no answer", done)
+            raise _failed("The image of the sandbox gave no answer", done)
         return done.stdout
 
     def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
@@ -276,7 +276,7 @@ class Containers:
             elif state is None and self._started(box):
                 return
             time.sleep(0.1)
-        raise ContainerError("The container for the commands does not start.")
+        raise ContainerError("The sandbox does not start.")
 
     def _started(self, box: Box) -> bool:
         """Start a container. Return ``False`` when another worker was faster."""
@@ -287,7 +287,7 @@ class Containers:
                 raise _failed("No network could be made", made)
         done = _docker(
             *("run", "--detach", "--rm", "--init", "--pull", "never"),
-            *("--name", box.full_name, "--label", "officina=commands"),
+            *("--name", box.full_name, "--label", "officina=sandbox"),
             *("--network", box.full_name if box.network else "none"),
             *_inside(),
             *("--mount", _mount(box.folder), "--workdir", INSIDE),
@@ -377,7 +377,7 @@ def _inside() -> tuple[str, ...]:
 def _alone(image: str, within: float, network: str = "none") -> tuple[str, ...]:
     """Return the words for one program in a container that sees no folder."""
     return (
-        *("--rm", "--init", "--pull", "never", "--label", "officina=commands"),
+        *("--rm", "--init", "--pull", "never", "--label", "officina=sandbox"),
         # Docker would keep what the program writes in a file on this machine.
         *("--network", network, "--log-driver", "none"),
         *_inside(),

@@ -11,7 +11,7 @@ Latin for workshop.
 A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
 tools: it reads files, changes them in its own copy of a repository and runs
-commands in a container. Before a command runs, fixed rules and a second
+commands in a sandbox. Before a command runs, fixed rules and a second
 model check it, and a person decides when that model is unsure. The work
 comes back as a Git branch. When the project names a remote, an engineer
 can push a branch there. A web interface shows every
@@ -83,9 +83,9 @@ which of them are decided.
   the first agent goes to a person and stands in the web interface.
 - An agent that changes files works in a clone of the repository, never in the
   folder of a person. Its work comes back as a branch.
-- A shell command of an agent runs in a container that sees that clone and
-  nothing else. Before that it passes fixed rules and then a judge, which is a
-  model. A person decides where the judge is unsure.
+- A shell command of an agent runs in a sandbox, a container that sees that
+  clone and nothing else. Before that it passes fixed rules and then a judge,
+  which is a model. A person decides where the judge is unsure.
 - The types of agents, the checks of their commands and the workflows are text
   files in the folder `config`. Its [README](config/README.md) describes them.
 
@@ -200,13 +200,13 @@ repositories, with a small repository in it to try it on. One function is
 missing there. The last line makes the folder for the copies.
 
 ```
-sh containers/commands/build.sh
+sh containers/sandbox/build.sh
 mkdir ~/repositories
 uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
 mkdir ~/copies
 ```
 
-The variable `OFFICINA_WORKER_COMMAND_IMAGE` in `.env` names the image. The file
+The variable `OFFICINA_WORKER_SANDBOX_IMAGE` in `.env` names the image. The file
 `.env.example` holds the name that the script gives it. Then start the worker:
 
 ```
@@ -292,9 +292,9 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 
 With `stays.csv` among the attachments and the rules for a report in that folder, a
 goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
-and save both to the files of the project". The image for commands holds the libraries for
-that. An agent hears at its start which files, folders and links the project has, when it
-or an agent that it can start opens them.
+and save both to the files of the project". The image of the sandbox holds the libraries
+for that. An agent hears at its start which files, folders and links the project has,
+when it or an agent that it can start opens them.
 
 The [README of the worker](packages/worker/README.md) describes the options, and the
 [README of the server](packages/server/README.md) the limits of files, folders and links.
@@ -426,7 +426,7 @@ it, so that they can add the packages of a project. This holds in a project with
 repository too. Such a command can send the content of the workplace out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
-image for commands reaches the registries of its base images, the package
+image of the sandbox reaches the registries of its base images, the package
 servers of Debian and the package index of Python.
 
 ## Checks
@@ -446,7 +446,7 @@ turns each group on:
 | `OFFICINA_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
 | `OFFICINA_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
 | `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
-| `OFFICINA_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
+| `OFFICINA_SANDBOX_TESTS` | Docker on Linux and the image of the sandbox | [containers/sandbox](containers/sandbox/README.md) |
 
 The tests ask the server as a user who is signed in. The root `conftest.py` writes that
 user and a session into the database of each test. Those of the sign-in and of the users

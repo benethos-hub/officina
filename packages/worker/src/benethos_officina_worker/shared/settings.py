@@ -88,9 +88,9 @@ class Settings(BaseSettings):
     # Needed for the models that are reached through the gateway.
     gateway_address: str | None = None
     gateway_key: SecretStr | None = None
-    # The container image in which the commands of agents run. Without it the
+    # The image of the sandbox, in which the commands of agents run. Without it the
     # worker runs none.
-    command_image: Annotated[str, Field(pattern="^[A-Za-z0-9]")] | None = None
+    sandbox_image: Annotated[str, Field(pattern="^[A-Za-z0-9]")] | None = None
     # The logical name of the model whose provider searches the web. Without it no
     # agent searches.
     search_model: str = ""

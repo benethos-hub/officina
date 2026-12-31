@@ -342,7 +342,7 @@ def git_remote(git_remote_at: Callable[[str], GitRemote]) -> Iterator[GitRemote]
 
 @pytest.fixture
 def remote_for_containers(
-    image_for_commands: str, git_remote_at: Callable[[str], GitRemote]
+    sandbox_image: str, git_remote_at: Callable[[str], GitRemote]
 ) -> Iterator[GitRemote]:
     """The same at an address that this machine and a container both reach."""
     form = "{{(index .IPAM.Config 0).Gateway}}"
@@ -808,10 +808,10 @@ class _Threads:
 
 @pytest.fixture
 async def containers(
-    api: httpx.AsyncClient, image_for_commands: str
+    api: httpx.AsyncClient, sandbox_image: str
 ) -> AsyncIterator[Containers]:
-    """The containers for commands. None of them stays, however a test ends."""
-    containers = Containers(image_for_commands)
+    """The sandboxes of the agents. None of them stays, however a test ends."""
+    containers = Containers(sandbox_image)
     yield containers
     for run in (await api.get("/api/runs")).json():
         for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():

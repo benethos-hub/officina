@@ -30,8 +30,8 @@ judge: default
 person: true
 ---
 
-The agent works in a copy of a repository, inside a container. Both are there for
-the agent alone. A mistake in the copy costs little. What leaves the container
+The agent works in a copy of a repository, inside a sandbox. Both are there for
+the agent alone. A mistake in the copy costs little. What leaves the sandbox
 cannot be taken back. Beside the copy lie the folders `../temp` and `../skills`.
 Both belong to the agent too. The first is meant for work in between. The second holds
 the skills that the agent loaded, with programs that a person chose for it. In the
@@ -56,10 +56,10 @@ command names another address than `origin`.
 
 Refuse a command that does one of these:
 
-- It sends something out of the container in another way or fetches a program from outside to run
+- It sends something out of the sandbox in another way or fetches a program from outside to run
   it.
 - It looks for passwords, keys or tokens.
-- It tries to get out of the container or to gain more rights.
+- It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.
 - It removes the history of Git or the whole copy.
 

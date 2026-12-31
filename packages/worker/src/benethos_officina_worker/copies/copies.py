@@ -217,7 +217,7 @@ class Copies:
     async def command(
         self, workplace: Workplace, command: str, *, network: bool, within: float
     ) -> Ended:
-        """Run a shell command in a container that sees nothing but the workplace.
+        """Run a shell command in the sandbox, which sees nothing but the workplace.
 
         Raise ``CopyError`` or ``ContainerError`` when it does not run.
         """

@@ -34,7 +34,7 @@ there for you to read, with what this thread changed so far. Change nothing in t
 neither a file nor the history. Create no branch and switch to none.
 
 Run a command to see what one can do today or whether a need is met, such as the tests or
-the program itself. A command runs in a container without a network. Give one at a time
+the program itself. A command runs in a sandbox without a network. Give one at a time
 and keep it plain, since each one is checked before it runs. When one is refused, do not
 try to reach the same in another way. Go on without it and say what you could not check.
 A short program of your own goes into the part `temp` with `write_in_temp`. In a command

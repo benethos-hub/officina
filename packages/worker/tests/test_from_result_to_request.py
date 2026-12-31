@@ -114,7 +114,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     run_worker: Callable[..., AbstractAsyncContextManager[asyncio.Event]],
     trial_repository: Path,
     git_remote: Any,
-    image_for_commands: str,
+    sandbox_image: str,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -130,7 +130,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     url = f"/api/projects/{project['id']}/credential"
     assert (await api.put(url, json=sent)).status_code == 200
     await line.enter("Add words.", "engineer")
-    engineer, containers = Engineer(git_remote.address), Containers(image_for_commands)
+    engineer, containers = Engineer(git_remote.address), Containers(sandbox_image)
     try:
         async with run_worker(
             engineer, copies, copies, containers, repositories=source.parent

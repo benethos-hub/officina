@@ -208,7 +208,7 @@ async def test_an_address_that_leads_inside_is_not_asked(
 
 
 @pytest.fixture
-def host_for_containers(image_for_commands: str) -> str:
+def host_for_containers(sandbox_image: str) -> str:
     """The address at which a container reaches this machine."""
     form = "{{(index .IPAM.Config 0).Gateway}}"
     done = subprocess.run(
@@ -295,7 +295,7 @@ class TestInARun:
 )
 def test_git_refuses_in_the_container(
     git_remote_at: Callable[..., Any],
-    image_for_commands: str,
+    sandbox_image: str,
     host_for_containers: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -304,7 +304,7 @@ def test_git_refuses_in_the_container(
     said: str,
 ) -> None:
     monkeypatch.setattr(sources, "MOST_BYTES", limit)
-    kept = Sources(tmp_path / "copies", Containers(image_for_commands))
+    kept = Sources(tmp_path / "copies", Containers(sandbox_image))
     with git_remote_at(host_for_containers, public=public) as remote:
         _fill(remote, tmp_path / "source")
         with pytest.raises(SourceError, match=said):

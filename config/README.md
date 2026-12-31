@@ -258,9 +258,9 @@ the agent that spawned it. A type that names `write_file`, `change_file` or
 `run_command` without a workplace is refused, and so is one that names `run_command`
 without a check.
 
-A command runs in a container that sees the workplace alone. A worker without
-an image for commands refuses every command. The README of the package `worker`
-says how a worker gets one.
+A command runs in the sandbox, a container that sees the workplace alone. A worker
+without an image of the sandbox refuses every command. The README of the package
+`worker` says how a worker gets one.
 
 ### A search of the web
 
@@ -442,7 +442,7 @@ A project can name links, each with a name and an address. An agent whose type n
 `read_page` reads the page behind one as plain text. It gives the name in place of the
 address, and it cannot give an address of its own.
 
-- The worker fetches the page, not a container.
+- The worker fetches the page, not a command in the sandbox.
 - An address inside the network of the worker is fetched only when a person marked the
   link for that.
 - An agent hears the names and not the addresses with its first message, as the section
@@ -491,9 +491,9 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   with all. Without a project the type alone decides.
 - An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
   does not name them.
-- A program of a skill runs in the container of the agent, after the same check as every
-  command. An agent without a network does not get a skill that needs what the image for
-  commands does not hold.
+- A program of a skill runs in the sandbox of the agent, after the same check as every
+  command. An agent without a network does not get a skill that needs what the image of
+  the sandbox does not hold.
 - A program can write a file that the agent alone is to read, such as a long list. It
   makes a folder with the name of the skill in the part `temp` and writes it there. A
   file that can be a result belongs beside that folder. The agent is then reminded to
@@ -537,7 +537,7 @@ in parts and can read five parts for one command. When it fails or gives no clea
 answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
-text can mislead the judge. The border is the container.
+text can mislead the judge. The border is the sandbox.
 
 ## Workflows
 
@@ -579,7 +579,7 @@ For a change in a repository the dispatcher picks the workflow
 copy of its own, runs the tests, commits and has a change-reviewer look at the
 change in the same copy. The check `careful` stands before their commands. Its rules
 let commands pass that only read or run the tests of a Python project, and refuse
-some that lead out of the container. A person is asked where the judge is unsure.
+some that lead out of the sandbox. A person is asked where the judge is unsure.
 The work ends as a branch in the repository of the project.
 
 When a change has several large parts that can be built apart from each other, the

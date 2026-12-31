@@ -1,4 +1,4 @@
-// What a skill needs of the image for commands, in words.
+// What a skill needs of the image of the sandbox, in words.
 
 import type { SkillLoad } from "../api/types";
 
@@ -14,7 +14,7 @@ export function sayNeeds({ programs, python_packages: packages }: Needs): string
 /** Say what the image did not hold when an agent loaded a skill, or null for nothing. */
 export function sayLacked(missing: Needs): string | null {
   const lacked = sayNeeds(missing);
-  return lacked === null ? null : `The image for commands lacked ${lacked}.`;
+  return lacked === null ? null : `The image of the sandbox lacked ${lacked}.`;
 }
 
 function name(all: string[], one: string): string | null {

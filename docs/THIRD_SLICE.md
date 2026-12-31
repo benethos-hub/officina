@@ -22,7 +22,7 @@ what the run against a real model showed.
 - [3. What it leaves out](#3-what-it-leaves-out)
 - [4. Working copies](#4-working-copies)
 - [5. The tools that change something](#5-the-tools-that-change-something)
-- [6. The container for commands](#6-the-container-for-commands)
+- [6. The sandbox](#6-the-sandbox)
 - [7. The check before a command](#7-the-check-before-a-command)
 - [8. What an agent leaves behind](#8-what-an-agent-leaves-behind)
 - [9. Agent types, checks and the example](#9-agent-types-checks-and-the-example)
@@ -168,10 +168,10 @@ The type of an agent says where its agent works. The field is
 - Tools that change something run one after another, also when the
   model calls several in one answer.
 
-## 6. The container for commands
+## 6. The sandbox
 
-- A working copy has a container. The worker starts it at the first
-  command and removes it with the copy.
+- A working copy has a sandbox, which is a container. The worker starts
+  it at the first command and removes it with the copy.
 - The container sees the working copy as its only folder from
   outside. It holds none of the worker's credentials, neither as a
   file nor as a variable.
@@ -193,7 +193,7 @@ The type of an agent says where its agent works. The field is
   first image with Git, Python and uv. The worker never has the
   runtime fetch an image. A missing image is an error.
 - The calls of the container runtime stand in one module. Another
-  runtime or a sandbox can take its place there.
+  runtime can take its place there.
 - A worker says at its start whether it has a container runtime. A
   worker without one refuses `run_command` with words for the model.
 - The time limit of a command stands inside the container. Ending
@@ -519,7 +519,7 @@ them.
    goes on with the verdict. Every open call needs its verdict
    before the agent goes on.
 10. The tests that need a container runtime are skipped without the
-    variable `OFFICINA_CONTAINER_TESTS`. It names the image.
+    variable `OFFICINA_SANDBOX_TESTS`. It names the image.
 
 ## 14. What the run against a real model showed
 

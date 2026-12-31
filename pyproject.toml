@@ -37,7 +37,7 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "httpx>=0.29.0",
     # What the program in packages/worker that reads pictures and documents needs. It
-    # runs in the image for commands, and its tests and the check of its types here.
+    # runs in the image of the sandbox, and its tests and the check of its types here.
     "pillow>=13.0.0",
     "pypdf[crypto]>=7.4.2",
     "pypdfium2>=5.16.1",

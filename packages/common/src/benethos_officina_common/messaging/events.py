@@ -252,7 +252,7 @@ class AgentFinishedData(_Part):
 
 
 class MissingNeeds(_Part):
-    """What a skill needs and the image for commands does not hold."""
+    """What a skill needs and the image of the sandbox does not hold."""
 
     programs: Programs
     python_packages: Packages

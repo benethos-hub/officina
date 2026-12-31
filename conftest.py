@@ -1,6 +1,6 @@
 """What the tests of every package share.
 
-A test that asks for a server or for the image for commands is skipped when
+A test that asks for a server or for the image of the sandbox is skipped when
 the variable that names it is not set. The folders under ``containers/`` say
 how to set one up.
 """
@@ -128,11 +128,11 @@ def trial_repository(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def image_for_commands() -> str:
-    """The name of the image in which the commands of an agent run."""
-    name = os.environ.get("OFFICINA_CONTAINER_TESTS")
+def sandbox_image() -> str:
+    """The name of the image of the sandbox."""
+    name = os.environ.get("OFFICINA_SANDBOX_TESTS")
     if not name:
-        pytest.skip("OFFICINA_CONTAINER_TESTS is not set, see containers/README.md")
+        pytest.skip("OFFICINA_SANDBOX_TESTS is not set, see containers/README.md")
     return name
 
 

@@ -82,7 +82,7 @@ def _shown(name: str, loaded: LoadedSkill, *, runs: bool) -> str:
     ]
     if what := in_words(loaded.missing):
         parts.append(
-            f"The container for your commands lacks what the skill needs: {what}. Your"
+            f"Your sandbox lacks what the skill needs: {what}. Your"
             " commands have a network. Add a Python package to your workplace with a"
             " command, for example to a virtual environment in ../temp. A program of"
             " the system cannot be added."

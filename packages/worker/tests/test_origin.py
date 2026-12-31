@@ -108,9 +108,9 @@ class Turn:
 
 @pytest.fixture
 async def turn(
-    source: Path, git_remote: Any, image_for_commands: str, tmp_path: Path
+    source: Path, git_remote: Any, sandbox_image: str, tmp_path: Path
 ) -> AsyncIterator[Turn]:
-    containers = Containers(image_for_commands)
+    containers = Containers(sandbox_image)
     (tmp_path / "copies").mkdir()
     copies = copies_of(source, tmp_path / "copies", containers)
     copy = Workplace(owner=uuid4(), origin=None)
@@ -248,7 +248,7 @@ class TestOfARun:
         run_worker: RunWorker,
         source: Path,
         git_remote: Any,
-        image_for_commands: str,
+        sandbox_image: str,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -285,7 +285,7 @@ class TestOfARun:
 
         copies = tmp_path / "copies"
         copies.mkdir()
-        containers = Containers(image_for_commands)
+        containers = Containers(sandbox_image)
         fields = {"repository": "parking", "remote": git_remote.address}
         line = await open_line(name="parking", **fields)
         (project,) = (await api.get("/api/projects")).json()

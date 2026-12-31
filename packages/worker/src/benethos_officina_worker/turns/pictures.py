@@ -98,7 +98,7 @@ async def _again(
     except ToolFailed as error:
         return f"[A picture stood here. {error.message}]"
     if checksum_of(data) != origin.checksum:
-        # Another image for commands can write it in another way.
+        # With another image of the sandbox it can come out in another way.
         _log.warning("A picture is not the same as in an earlier turn.")
     return replace(picture, data=data, media_type=made.kind)
 
