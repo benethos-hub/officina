@@ -8,7 +8,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import Callable
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, suppress
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -24,9 +24,12 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.events import Event
+from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.turns import BeginTurn, Briefing
 from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.tasks import TakenTask
 
@@ -56,6 +59,44 @@ sys.exit(main(build_model=lambda name, settings: InOnePart(answer)))
 def folder(tmp_path: Path) -> Path:
     (tmp_path / "notes.txt").write_text("three words here")
     return tmp_path
+
+
+class Behind:
+    """A server that reads chosen events late, and what it is asked meanwhile."""
+
+    def __init__(self) -> None:
+        self.holds: Callable[[Event], bool] = lambda _: False
+        self.gate = asyncio.Event()
+        self.held = 0
+        # The numbers with which a turn was given back, and after how many of them the
+        # server catches up.
+        self.asked: list[int | None] = []
+        self.catches_up_at: int | None = None
+
+
+@pytest.fixture
+def behind(monkeypatch: pytest.MonkeyPatch) -> Behind:
+    """Come before the server in a test, since that takes its functions at the start."""
+    behind = Behind()
+    take, give_back = Events.take, Turns.give_back
+
+    async def take_later(self: Events, event: Event) -> None:
+        if behind.holds(event):
+            behind.held += 1
+            # A test that failed does not hold the server up for good.
+            with suppress(TimeoutError):
+                await asyncio.wait_for(behind.gate.wait(), 30)
+        await take(self, event)
+
+    async def note(self: Turns, request: GiveTurnBack) -> TurnOver | EventsOnTheWay:
+        behind.asked.append(request.last_seq)
+        if len(behind.asked) == behind.catches_up_at:
+            behind.gate.set()
+        return await give_back(self, request)
+
+    monkeypatch.setattr(Events, "take", take_later)
+    monkeypatch.setattr(Turns, "give_back", note)
+    return behind
 
 
 def _reads_and_answers(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
@@ -179,14 +220,15 @@ async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
 
 
 async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
+    behind: Behind,
     api: httpx.AsyncClient,
     run_worker: RunWorker,
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The task is done then and never comes again. A turn given back would wait on."""
-    arrived, taken_in = asyncio.Event(), asyncio.Event()
-    confirm, take = TakenTask.confirm, Events.take
+    behind.holds = lambda event: event.kind == "agent_finished"
+    arrived, confirm = asyncio.Event(), TakenTask.confirm
 
     async def slowly(self: TakenTask) -> None:
         await confirm(self)
@@ -194,20 +236,54 @@ async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
         arrived.set()
         await asyncio.sleep(0.2)
 
-    async def take_later(self: Events, event: Event) -> None:
-        if event.kind == "agent_finished":
-            await taken_in.wait()
-        await take(self, event)
-
     monkeypatch.setattr(TakenTask, "confirm", slowly)
-    monkeypatch.setattr(Events, "take", take_later)
     run_id = await _start(api)
     async with asyncio.timeout(20), run_worker(_reads_and_answers, folder):
         await arrived.wait()
-    taken_in.set()
-    async with asyncio.timeout(20):
-        while (await api.get(f"/api/runs/{run_id}")).json()["state"] != "finished":
-            await asyncio.sleep(0.02)
+    assert (behind.held, behind.asked) == (1, [])
+    behind.gate.set()
+    await _wait_for(api, run_id, "agent_finished", 1)
+
+
+@pytest.mark.parametrize("in_time", [True, False])
+async def test_a_turn_is_given_back_once_its_events_are_read(
+    in_time: bool,
+    behind: Behind,
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A server can be behind. The page of the run would lack what it drops."""
+    behind.holds = lambda event: event.turn == 1
+    behind.catches_up_at = 3 if in_time else None
+    monkeypatch.setattr("benethos_officina_worker.turns.worker._EVENTS_WITHIN", 1.0)
+    begun = asyncio.Event()
+
+    async def thinks(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) > 1:
+            begun.set()
+            await asyncio.sleep(600)
+        return _reads_and_answers(messages, info)
+
+    run_id = await _start(api)
+    async with asyncio.timeout(20), run_worker(thinks, folder):
+        await begun.wait()
+    # The newest event of the turn is the second request to the model.
+    assert behind.asked[:3] == [6, 6, 6]
+    assert (behind.asked[-1] is None) == (not in_time)
+    assert ("Not every event reached" in caplog.text) == (not in_time)
+    behind.gate.set()
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    kinds = [(one["turn"], one["kind"]) for one in await _events(api, run_id)]
+    first = [
+        *("agent_started", "model_requested", "model_responded"),
+        *("tool_called", "tool_returned", "model_requested"),
+    ]
+    assert [kind for turn, kind in kinds if turn == 1] == (first if in_time else [])
+    assert kinds[-1] == (2, "agent_finished")
 
 
 async def test_a_worker_stops_soon_while_the_server_is_away(

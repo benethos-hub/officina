@@ -56,6 +56,7 @@ from benethos_officina_common.messaging.events import (
     CopyKeptData,
     ThreadBranchData,
 )
+from benethos_officina_common.messaging.giving_back import GiveTurnBack
 from benethos_officina_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -88,7 +89,6 @@ from benethos_officina_common.messaging.turns import (
     CompactionWish,
     CopyClosed,
     FindPage,
-    GiveTurnBack,
     Noted,
     NothingToDo,
     PersonMessage,
@@ -243,6 +243,7 @@ REFUSED = Refused(reason="Not at the moment.")
         ),
         StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT, remote=None),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
+        GiveTurnBack(agent_id=uuid4(), begun_by=uuid4(), last_seq=7),
         CopyClosed(
             task=uuid4(),
             owner=uuid4(),

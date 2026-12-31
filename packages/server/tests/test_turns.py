@@ -16,13 +16,13 @@ from benethos_officina_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
+from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.turns import (
     MAX_STEP,
     AddStep,
     BeginTurn,
     Briefing,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     PageLookedUp,
     ReadSteps,
@@ -188,6 +188,33 @@ async def test_a_turn_that_was_given_back_leaves_the_lost_ones_counted(
     assert fourth.went_on == "worker_stopped"
     # The fourth turn is the third one that was lost.
     assert await turns.begin(_begin(task)) == NothingToDo()
+
+
+async def test_a_turn_stays_open_until_its_last_event_is_read(
+    start: Start,
+    turns: Turns,
+    events: Events,
+    stored_runs: StoredRuns,
+    make_event: MakeEvent,
+) -> None:
+    task = await start()
+    old, begin = _begin(task), _begin(task)
+    await turns.begin(old)
+    await turns.begin(begin)
+    request = _give_back(begin).model_copy(update={"last_seq": 2})
+    # The turn of the other worker is over, whatever it waits for.
+    late = _give_back(old).model_copy(update={"last_seq": 9})
+    assert await turns.give_back(late) == TurnOver()
+    for seq, kind in ((1, "agent_started"), (2, "model_requested")):
+        assert await turns.give_back(request) == EventsOnTheWay()
+        (agent,) = await stored_runs.agents(task.run_id)
+        assert (agent.state, agent.turn_open) == (AgentState.WORKING, True)
+        await events.take(make_event(task.run_id, seq, kind, turn=2))
+    # The same request again gives the same answer once the turn is over.
+    for _ in range(2):
+        assert await turns.give_back(request) == TurnOver()
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert (agent.state, agent.turn_open) == (AgentState.READY, False)
 
 
 async def test_only_the_open_turn_of_the_same_worker_is_given_back(

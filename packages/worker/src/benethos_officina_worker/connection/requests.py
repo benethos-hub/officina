@@ -48,6 +48,10 @@ from benethos_officina_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from benethos_officina_common.messaging.giving_back import (
+    GIVE_TURN_BACK_ANSWER,
+    GiveTurnBack,
+)
 from benethos_officina_common.messaging.memory import AskMemory
 from benethos_officina_common.messaging.packs import (
     PACK_ANSWER,
@@ -80,7 +84,6 @@ from benethos_officina_common.messaging.turns import (
     BROUGHT_IN_ANSWER,
     COPY_CLOSED_ANSWER,
     FIND_PAGE_ANSWER,
-    GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
     START_FOUND_ANSWER,
     AddStep,
@@ -89,7 +92,6 @@ from benethos_officina_common.messaging.turns import (
     BroughtIn,
     CopyClosed,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     StartFound,
@@ -131,10 +133,14 @@ class Requests:
         subject = subjects.begin_turn(self._prefix)
         return _accepted(await self._ask(subject, request, BEGIN_TURN_ANSWER))
 
-    async def give_turn_back(self, request: GiveTurnBack) -> None:
-        """End a turn before its end. It is over then in any case."""
+    async def give_turn_back(self, request: GiveTurnBack) -> bool:
+        """End a turn before its end. Return whether it is over.
+
+        It is not while the server has not read the last event that the request names.
+        """
         subject = subjects.give_turn_back(self._prefix)
-        _accepted(await self._ask(subject, request, GIVE_TURN_BACK_ANSWER))
+        answer = _accepted(await self._ask(subject, request, GIVE_TURN_BACK_ANSWER))
+        return isinstance(answer, TurnOver)
 
     async def copy_closed(self, request: CopyClosed) -> None:
         """Say what became of a copy that the server asked to close."""

@@ -26,6 +26,7 @@ from benethos_officina_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from benethos_officina_common.messaging.giving_back import GiveTurnBack
 from benethos_officina_common.messaging.memory import AskMemory
 from benethos_officina_common.messaging.packs import (
     BeginPack,
@@ -40,7 +41,6 @@ from benethos_officina_common.messaging.turns import (
     BroughtIn,
     CopyClosed,
     FindPage,
-    GiveTurnBack,
     ReadSteps,
     StartFound,
 )
