@@ -504,6 +504,22 @@ async def test_the_server_lists_what_agents_saved_on_a_disk(
     assert (await api.get(url)).json() == []
 
 
+async def test_the_name_of_a_removed_result_on_a_disk_is_free(
+    files: Files, on_disk: Project, agent_id: UUID, removed_files: RemovedFiles
+) -> None:
+    await files.report_file(_report(agent_id, "fees.csv", 1))
+    await files.remove(on_disk.id, "fees.csv")
+    # The disk has the first one still, so the worker counts on.
+    answer = await files.report_file(_report(agent_id, "fees.csv", 2))
+    assert answer == FileSaved(version=2)
+    await files.remove(on_disk.id, "fees.csv")
+    for gone in (await removed_files.page(on_disk.id)).files:
+        await removed_files.delete(on_disk.id, gone.id)
+    refused = await files.report_file(_report(agent_id, "fees.csv", 3))
+    assert isinstance(refused, NotAllowed)
+    assert "lies on the disk" in refused.reason
+
+
 async def test_a_disk_takes_no_name_in_other_capital_letters(
     files: Files, on_disk: Project, agent_id: UUID
 ) -> None:

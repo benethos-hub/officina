@@ -42,6 +42,10 @@ from benethos_officina_server.domain.projects.file_lists import (
     WantedFiles,
     choose,
 )
+from benethos_officina_server.domain.projects.file_names import (
+    why_only_on_disk,
+    why_other_case,
+)
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.told_files import (
     listed,
@@ -72,10 +76,6 @@ _ON_DISK: Final = (
 )
 # What an agent is told that saves under the name of an attachment on a disk. Not even
 # the coordinator changes one there.
-_OF_A_PERSON: Final = (
-    "A person gave the project this file, and no agent changes it. Save yours under"
-    " another name."
-)
 # What an agent is told whose text would become the next version of a copy.
 _OF_A_COPY: Final = (
     "{name} is a copy of {path} in the repository. A change here would not reach it."
@@ -284,9 +284,12 @@ class Files:
                 request.copy_of,
             )
             known = await data.files.version(project.id, new.name, None)
-            if known is None and request.version > 1:
-                # A person put the versions before it into the folder.
-                return NotAllowed(reason=_OF_A_PERSON)
+            if known is None and (
+                reason := await why_only_on_disk(
+                    data, project.id, new.name, request.version
+                )
+            ):
+                return NotAllowed(reason=reason)
             if reason := await why_other_case(data, project.id, new.name):
                 return NotAllowed(reason=reason)
             # The version right before it counts. When a person put that one there, the
@@ -412,17 +415,6 @@ async def _begin(data: Transaction, new: NewFile) -> None:
     await data.files.remove_unfinished(new.project_id, _WAITS_FOR_PARTS)
     await _refuse_too_much(data, new)
     await data.files.begin(new)
-
-
-async def why_other_case(data: Transaction, project_id: UUID, name: str) -> str | None:
-    """Say why the capital letters of a new name are in the way, or return ``None``."""
-    other = await data.files.other_case(project_id, name)
-    if other is None:
-        return None
-    return (
-        f"The project has a file {other} already. Names that differ in capital letters"
-        " only are the same file on many machines."
-    )
 
 
 async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) -> None:

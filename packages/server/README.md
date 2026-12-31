@@ -809,7 +809,8 @@ person asks for it. The server keeps both in PostgreSQL.
 - The server does not see what a person puts on that disk, so its list has no attachment.
   When a worker reports a later version of a name that the list does not have, earlier ones
   lie there that no agent reported. The server takes them for those of a person and refuses
-  the new one. This also holds for a file that was taken out of the list.
+  the new one. A file that was taken out of the list is an exception. Its name is free, and
+  the next version is taken as long as the server keeps the removed file.
 
 ## Files that go along with a text
 

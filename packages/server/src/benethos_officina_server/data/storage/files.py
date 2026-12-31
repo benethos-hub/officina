@@ -147,6 +147,16 @@ class FileTable:
         )
         return None if name in found else min(found, default=None)
 
+    async def was_removed(self, project_id: UUID, name: str) -> bool:
+        """Say whether a file of this name was removed and is still kept."""
+        found = await self._connection.scalar(
+            select(files.c.id)
+            .where(files.c.project_id == project_id, files.c.name == name)
+            .where(files.c.removed_at.is_not(None))
+            .limit(1)
+        )
+        return found is not None
+
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return every version of a file, the newest first."""
         return await self._all(
