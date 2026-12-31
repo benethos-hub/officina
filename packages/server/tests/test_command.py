@@ -99,6 +99,26 @@ async def test_a_started_server_stores_the_events_of_a_run(
         stop.set()
 
 
+async def test_nobody_chooses_the_address_that_the_brakes_count(
+    variables: dict[str, str], nats_client: Client
+) -> None:
+    """A proxy says for whom it asks. No setting names one, so none is believed."""
+    stop = asyncio.Event()
+    body = {"name": "Ada", "password": "a wrong password"}
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            found = []
+            for number in range(11):
+                # Another name each time, so that no name has to wait.
+                sent = body | {"name": f"Ada {number}"}
+                said = {"X-Forwarded-For": f"192.0.2.{number}"}
+                answer = await api.post("/api/session", json=sent, headers=said)
+                found.append(answer.status_code)
+        stop.set()
+    assert found == [403] * 10 + [429]
+
+
 async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     variables: dict[str, str],
     database: Database,

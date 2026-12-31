@@ -43,6 +43,14 @@ class TooManyTriesError(Exception):
         self.seconds = seconds
 
 
+class BusyError(TooManyTriesError):
+    """Too many passwords are being checked, whoever sent them. That is no try."""
+
+    def __init__(self, seconds: int) -> None:
+        super().__init__(seconds)
+        self.args = (f"Many sign in at the moment. Try again in {seconds} seconds.",)
+
+
 class Try:
     """One try. It counts as wrong until somebody says that it was right."""
 
@@ -150,11 +158,16 @@ class Brakes:
             self._addresses.end(address, wrong=False)
             raise
         one = Try()
+        wrong = True
         try:
             yield one
+        except BusyError:
+            wrong = False
+            raise
         finally:
-            self._addresses.end(address, wrong=not one.right)
-            self._names.end(name_key, wrong=not one.right)
+            wrong = wrong and not one.right
+            self._addresses.end(address, wrong=wrong)
+            self._names.end(name_key, wrong=wrong)
 
 
 class CodeBrake:

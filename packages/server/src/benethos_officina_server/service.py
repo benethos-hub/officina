@@ -179,6 +179,9 @@ async def _serve(
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
+                # Otherwise whoever asks from this machine could name any address, and
+                # the brakes of the sign-in would count for that one.
+                proxy_headers=False,
                 timeout_graceful_shutdown=_LAST_SECONDS,
             )
         )

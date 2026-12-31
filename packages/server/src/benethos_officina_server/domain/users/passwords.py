@@ -2,20 +2,27 @@
 
 One hash takes 64 MiB of memory and about a tenth of a second on purpose. It runs in
 one of two threads. So a flood of attempts takes neither all memory nor the threads that
-other work needs.
+other work needs. Only so many wait for a thread. The next one is refused at once.
 """
 
 from __future__ import annotations
 
 import asyncio
 import secrets
+import threading
 import unicodedata
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from cryptography.exceptions import InvalidKey
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
+from benethos_officina_server.domain.users.brakes import BusyError
+
 _AT_ONCE = 2
+# With those that wait. The last of them has its turn after about three seconds.
+_MOST = 60
+_COME_BACK_AFTER = 5
 _MEMORY = 64 * 1024  # In KiB.
 _PASSES = 2
 _SALT_SIZE = 16
@@ -36,16 +43,19 @@ def one_time_password() -> str:
 
 
 class Passwords:
-    """Works on at most two passwords at a time. The others wait."""
+    """Works on at most two passwords at a time. The others wait.
+
+    Each method raises ``BusyError`` when too many wait already.
+    """
 
     def __init__(self) -> None:
         # A thread goes on when nobody waits for it any more. A pool counts it still.
         self._threads = ThreadPoolExecutor(_AT_ONCE, "passwords")
+        self._places = threading.Semaphore(_MOST)
 
     async def hash(self, password: str) -> str:
         """Return the text to store. It names the numbers that it was made with."""
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(self._threads, _hash, password)
+        return await self._work(lambda: _hash(password))
 
     async def matches(self, password: str, stored: str | None) -> bool:
         """Say whether a password is the one behind a stored text.
@@ -53,8 +63,15 @@ class Passwords:
         Without a stored text the answer is ``False`` and takes as long. So the time
         does not tell whether there is a user with a name.
         """
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(self._threads, _matches, password, stored)
+        return await self._work(lambda: _matches(password, stored))
+
+    async def _work[Result](self, work: Callable[[], Result]) -> Result:
+        if not self._places.acquire(blocking=False):
+            raise BusyError(_COME_BACK_AFTER)
+        done = self._threads.submit(work)
+        # A place is free when the thread is done, also when nobody waits any more.
+        done.add_done_callback(lambda _: self._places.release())
+        return await asyncio.wrap_future(done)
 
 
 def _hash(password: str) -> str:
