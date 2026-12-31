@@ -108,7 +108,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
-| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
 | a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
@@ -131,6 +131,12 @@ had a card in the settings once, and `#/projects/<id>/files` leads to the files 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
 whether there is one.
+
+The card of the download hands the project out as one archive. The repository comes along
+after a person had it packed. A worker does that, so the card says how far it is. It names
+the branch and the commit that the pack holds, what was left out and until when it is there.
+For a project with a remote that is the state that was fetched last. The download works all
+the time and comes without the repository until the pack is ready.
 
 The card of the archive puts a project away. An archived project takes no task and
 is left out of the lists, unless the filter of the overview asks for the archive.

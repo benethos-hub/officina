@@ -16,6 +16,7 @@ from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.rights import Act, NotAllowedError, may
 from benethos_officina_server.domain.users.signed_in import SignedIn
+from benethos_officina_server.web.origin import own_origin
 from benethos_officina_server.web.who_asks import address_of
 
 NOBODY: dict[int | str, dict[str, Any]] = {401: {"description": "Nobody is signed in"}}
@@ -86,8 +87,11 @@ def second_in(request: Request, sent: SecondFactor) -> Second:
 
 
 def answer_of(request: Request, passkey: dict[str, Any]) -> Answer:
-    """Return what a device answered, with the page that sent it."""
-    return Answer(place_of(request), request.headers.get("origin", ""), passkey)
+    """Return what a device answered, with the page that it has to name.
+
+    That is the page of this server, and not the one that the request says it is from.
+    """
+    return Answer(place_of(request), own_origin(request), passkey)
 
 
 def place_of(request: Request) -> str:

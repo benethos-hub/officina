@@ -34,9 +34,14 @@ from benethos_officina_server.data.messaging.stream import stream_name
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = "from benethos_officina_server.command import main; raise SystemExit(main())"
-WINDOWS = sys.platform == "win32"
 STEP = 30
 BO = "another password of my own"
+# How a program is started so that a signal reaches it alone, and that signal. Only an
+# ``if`` keeps the check of the types from looking for names that Linux does not have.
+if sys.platform == "win32":
+    APART, STOP = subprocess.CREATE_NEW_PROCESS_GROUP, signal.CTRL_BREAK_EVENT
+else:
+    APART, STOP = 0, signal.SIGTERM
 
 
 def _command(*words: str) -> str:
@@ -88,18 +93,16 @@ def address(
 @contextmanager
 def _serving(log: Path) -> Iterator[None]:
     """Run the server as a program of its own, and stop it as a person does."""
-    # A group of its own, so that the signal reaches this program alone.
-    flags = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
     with log.open("w", encoding="utf-8") as written:
         server = subprocess.Popen(
             [sys.executable, "-c", PROGRAM, "serve"],
             stderr=written,
             env=os.environ,
-            creationflags=flags,
+            creationflags=APART,
         )
         try:
             yield
-            server.send_signal(signal.CTRL_BREAK_EVENT if WINDOWS else signal.SIGTERM)
+            server.send_signal(STOP)
             assert server.wait(60) == 0
         finally:
             server.kill()

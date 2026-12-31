@@ -728,6 +728,8 @@ on the machine of the server:
 - A user who is switched off gets no password.
 - The last two end the sessions and the tokens of that user, since somebody else can have
   them. A change of the own password leaves the tokens.
+- Taking the second factor away leaves the password. When somebody else took a user over,
+  give that user a new password too.
 - In a container run the commands with `--rm`. The output of a container that stays is kept
   in its log, and with it the password.
 
@@ -796,7 +798,9 @@ away as soon as that is so for all.
 - A user has at most 50 tokens that have not ended. One that ended is listed for 30 days
   more.
 - The name of the cookie holds the port of the server, since a browser does not keep the
-  cookies of two ports apart.
+  cookies of two ports apart. Over HTTPS it begins with `__Host-`. The server of a
+  neighbouring name cannot set such a cookie, and so nobody works in the session of
+  somebody else.
 
 ### When another machine reaches the server
 
@@ -824,15 +828,22 @@ the loopback address of its machine.
   WebSockets through. The server believes this header from the addresses in
   `OFFICINA_SERVER_PROXIES` alone. Without that variable everybody counts as the proxy, and
   ten wrong tries of one person close the sign-in for all.
-- Caddy does all of this by itself. The whole way through it was tried on 2026-12-31, in a
-  container with a certificate of its own: `reverse_proxy` with the address of the server
-  was enough.
+- The proxy has to send a request to port 80 on to HTTPS, and to set
+  `Strict-Transport-Security`. The server takes every request for the public name as one
+  over HTTPS, also when `X-Forwarded-Proto` says `http`. So the proxy alone keeps a
+  password off plain HTTP.
+- Caddy does all of this by itself but for `Strict-Transport-Security`, which needs a line
+  `header`. The whole way through it was tried on 2026-12-31, in a container with a
+  certificate of its own.
 - Name no network there that others can ask from. Each of them could choose the address
-  that the brakes count.
+  that the brakes count. The server refuses a network of all addresses.
 - Let nobody but the proxy reach the port of the server, with a firewall or with a network
   of the containers. A request that goes around the proxy with the public name in `Host`
-  counts as one over HTTPS, and the server cannot tell. The way from the proxy to the
-  server has no encryption either.
+  counts as one over HTTPS, and the server cannot tell. A program that reaches the port can
+  also ask for `localhost` over plain HTTP. The way from the proxy to the server has no
+  encryption either.
+- A server that moves behind HTTPS gets another name for its cookie. Everybody signs in
+  once more then.
 
 ### The second factor
 
@@ -899,8 +910,9 @@ An administrator does this. Everybody else gets 403, and so does a token.
 - Nobody changes the own user this way, except for the name. An administrator is looked up
   once more while all of them are held. So one is left, also when two take the mark from
   each other at the same time.
-- A one-time password ends the sessions of the user and leaves the tokens. After somebody
-  took over an account, end the tokens as well.
+- A one-time password ends the sessions and the tokens of the user. Taking the second
+  factor away does so too, and it leaves the password. When somebody else took a user
+  over, give a one-time password as well.
 - A user who is switched off or removed loses the sessions and the tokens. Switching on
   brings none of them back.
 - The record holds what happened to the users, with the time, the address and who did it.

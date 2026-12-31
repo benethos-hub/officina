@@ -74,6 +74,9 @@ def test_the_public_address_is_kept_as_a_browser_names_it(
         {"PUBLIC_ADDRESS": "https://agents.example.org\n"},
         {"PROXIES": "proxy.example"},
         {"PROXIES": "*"},
+        # Everybody could say whose request it is.
+        {"PROXIES": "0.0.0.0/0"},
+        {"PROXIES": "192.0.2.7, ::/0"},
     ],
 )
 def test_a_server_that_lets_others_in_without_care_does_not_start(

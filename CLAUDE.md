@@ -104,8 +104,10 @@ attachments and the settings for all projects.
 sign-in and the profile of a person. All five began as proposals.
 The ninth, the eleventh and the twelfth are being built.
 [docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
-directory of the memory that an agent gets with its task. Nothing
-of it is built.
+directory of the memory that an agent gets with its task. Of it a
+first part is built: an entry of the memory has a line that says
+what it is for, and an agent gets the list of these lines with its
+task.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -609,6 +611,7 @@ docs/FOURTEENTH_SLICE.md and the fourteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
 whole. docs/NINTH_SLICE.md, docs/ELEVENTH_SLICE.md and
 docs/TWELFTH_SLICE.md are designs that are being built.
-docs/MEMORY_DIRECTORY.md is a design that is not built yet. What
+docs/MEMORY_DIRECTORY.md is a design of which a first part is
+built. What
 they say beyond the decisions listed above is no decision for the
 project.
