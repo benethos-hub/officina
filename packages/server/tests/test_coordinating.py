@@ -301,7 +301,7 @@ async def test_a_closed_thread_takes_no_task(coordinator: Coordinator) -> None:
                 "remote": "https://git.example/yard",
                 "git_server": GitServer.FORGEJO,
             },
-            "An agent pushes its result to the Git server",
+            "Its result is pushed to the Git server",
             False,
         ),
     ],

@@ -106,7 +106,7 @@ class ResultState(StrEnum):
     NOTHING = "nothing"
     # No worker could do it.
     FAILED = "failed"
-    # An agent pushes it to the Git server and makes the request to merge.
+    # An agent writes the text of the request to merge, and a worker pushes the result.
     REQUESTING = "requesting"
     # The request was made. What became of it there is not known here.
     REQUESTED = "requested"

@@ -1,9 +1,9 @@
 """Let an agent make a request to merge for a confirmed result.
 
 That is for a project that names the product at its remote. Its threads start at a
-branch there, so nothing here can move it. The agent pushes the commit of the result and
-makes the request. Requests do not wait for each other, since none of them changes where
-the next one begins.
+branch there, so nothing here can move it. The agent writes the text of the request. The
+worker pushes the commit of the result with it, and that makes the request. Requests do
+not wait for each other, since none of them changes where the next one begins.
 """
 
 from __future__ import annotations

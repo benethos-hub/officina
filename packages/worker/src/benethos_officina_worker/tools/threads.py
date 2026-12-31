@@ -95,8 +95,10 @@ async def close_thread(context: Context, thread: str, take_result: bool) -> str:
     Args:
         thread: The short name of the thread.
         take_result: Whether its result is confirmed. The server then brings it into
-            the branch that new threads start from, when the project does that. Say
-            false for a thread that is given up.
+            the branch that new threads start from, when the project does that. In a
+            project that names its Git server the result leaves this system: it is
+            pushed there, so that it can be merged. Say false for a thread that is
+            given up.
     """
     return await _ask(context, "close_thread", thread=thread, take_result=take_result)
 
