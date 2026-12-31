@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.events import (
     BranchStoredData,
     CommandChecked,
     CommandCheckedData,
+    CompactionFailed,
     Event,
     ModelResponded,
     ModelRespondedData,
@@ -55,6 +56,9 @@ def agent_after(agent: Agent, event: Event) -> Agent:
             return _with_tokens(agent, data)
         case BranchStored(data=data):
             return replace(agent, branch=data.branch, commit=data.commit)
+        case CompactionFailed() if agent.wish_begun:
+            # A mark ends the wish with its step. One that came meanwhile stays.
+            return replace(agent, wish=None, wish_begun=False)
         case AgentWaits():
             return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
         case AgentFailed():

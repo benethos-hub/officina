@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.messages import (
@@ -30,7 +30,7 @@ from benethos_officina_common.messaging.events import (
     event_from_bytes,
     event_to_bytes,
 )
-from benethos_officina_common.messaging.turns import Briefing, Step
+from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
@@ -95,8 +95,10 @@ def _read(path: str, call_id: str = "call-1") -> ToolCallPart:
 async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
     """Work through a first turn whose steps go nowhere."""
 
-    async def store(step: Step, takes: Messages) -> Messages:
-        return ()
+    async def store(
+        step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
+        return StepStored(messages=())
 
     briefing = Briefing(
         turn=1,

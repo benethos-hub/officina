@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.messages import (
@@ -22,7 +22,12 @@ from pydantic_ai.usage import RequestUsage
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import AgentFailed, AgentFinished, Event
-from benethos_officina_common.messaging.turns import MAX_STEP, Briefing, Step
+from benethos_officina_common.messaging.turns import (
+    MAX_STEP,
+    Briefing,
+    Step,
+    StepStored,
+)
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
@@ -74,11 +79,13 @@ class Server:
             raise answer
         return answer
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         self.before_step(step)
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     async def _report(self, event: Event) -> None:
         self.before_event(event)

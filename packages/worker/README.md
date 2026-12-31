@@ -473,6 +473,11 @@ as a table in JSON. An entry has one of two ways:
   The pages show how full it is. The framework knows the number for a Claude model by
   its real name and for some others. An entry goes before what the framework knows.
   Without either the pages say that the size is unknown.
+- `"compact_at"` gives the size of a context at which the history of an agent is
+  compacted, in tokens or as a share of the context window, such as `"60%"`. Without it
+  that is 80,000 tokens for Claude Haiku, which costs several times as much once a
+  prompt passes 100,000 tokens, and 150,000 tokens for every other model. For a smaller
+  window that is known it is at most 70 % of it.
 - `"efforts"` lists the levels of effort that the model takes, such as `["low",
   "high"]`. The names are `low`, `medium`, `high`, `xhigh` and `max`. The field `effort`
   of an agent type is sent only when its level is in the list. The framework knows the
@@ -591,6 +596,42 @@ at its end.
   A message that comes later is not taken. An event of the agent says so.
 - Several messages keep their order. A worker that is lost loses none of them.
 
+## A history that has become long
+
+Every request to a model sends the whole history of an agent. When that has become long,
+the worker compacts it:
+
+1. The agent marks what a later agent has to know, with the tools of the memory. The
+   coordinator of a project writes into its notes instead. An agent without the tools for
+   it skips this.
+2. It writes a summary of at most 8,000 characters. When it is longer, the agent is asked
+   once more. That one counts up to 16,000 characters.
+3. The history begins anew with one message, which is stored as a mark. It holds the
+   task and what the memory and the project have now. Behind that stand the messages of
+   persons, the questions to the level above with their answers, the summary, the points
+   of the agent and the names of the skills that it had loaded.
+
+- That happens before a request, when the history has the size that `compact_at` names.
+  See [Models](#models). The size is that of the newest request and its answer. What
+  came since is estimated, a picture with 4,784 tokens.
+- After a mark the history has to grow by a quarter of that size before the next one, and
+  after a failure by a tenth.
+- The requests go through the unchanged history, with the same instructions and tools, so
+  the cache of the provider holds. A tool outside the memory does nothing until the
+  summary is written.
+- A compaction has at most six requests. They do not count into the limit for the
+  requests of a turn, but their tokens count into those of the agent.
+- When no summary comes, the history stays as it was and the agent goes on.
+- A provider can refuse a request as too large. The agent then writes its summary without
+  the newest large results, and it is told which calls they belong to. When that fails
+  too, the agent fails. Whether the refusal is recognised depends on the framework, and
+  it was not tried with a provider.
+- A run that folds the talk of a console or of a chat is not compacted.
+- In a chat the talk before the text of the person stays in front as it is, also behind a
+  mark. What the agent did for its answer is compacted. The server folds the talk itself.
+- An agent that ends by a tool alone can write its summary in words. That was tried with
+  Claude Haiku alone.
+
 ## The talk of a chat
 
 An agent of a chat gets what was said before with its briefing. The worker puts these texts
@@ -690,7 +731,14 @@ The modules lie in nine folders.
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |
 | `web/text` | turns a page into plain text |
-| `turns/conversation` | stores each message between an agent and its model as a step |
+| `turns/conversation` | stores each message between an agent and its model as a step, and begins with the newest mark of a compacted history |
+| `turns/marks` | the form of such a mark |
+| `turns/known` | what code reads out of a history, which a mark holds for the steps before it |
+| `turns/size` | how large a history is and at which size it is compacted next |
+| `turns/compacting` | says when a history is compacted, and does it |
+| `turns/requests` | the requests of one compaction |
+| `turns/beginning` | asks what an agent begins with now, after a compaction |
+| `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
 | `shared/contents` | looks whether the image for commands holds a program or a package |

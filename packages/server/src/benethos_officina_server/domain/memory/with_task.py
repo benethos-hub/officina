@@ -47,7 +47,7 @@ async def from_memory(data: Transaction, agent: Agent) -> str | None:
         if one.id not in known and one.outcome != FindingOutcome.SETTLED
     ]
     size = 0 if project is None else project.thread_points_size
-    shown = _first_lines(of_thread, size)
+    shown = first_lines(of_thread, size)
     parts = []
     if entries:
         parts += ["Pinned for every task of this project:", *entries]
@@ -84,7 +84,7 @@ async def _whole(data: Transaction, pinned: Collection[Point], size: int) -> lis
     return lines
 
 
-def _first_lines(points: Sequence[Point], size: int) -> list[str]:
+def first_lines(points: Sequence[Point], size: int) -> list[str]:
     """Write as many points as fit into a size."""
     lines: list[str] = []
     for one in points:

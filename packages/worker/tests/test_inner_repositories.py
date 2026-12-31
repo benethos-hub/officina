@@ -10,7 +10,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from pydantic_ai.messages import ModelRequest, UserPromptPart
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.turns import Briefing, Source, Workplace
@@ -20,6 +19,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.below import move
+from benethos_officina_worker.turns.known import Known
 from benethos_officina_worker.turns.results import reminder
 
 RUN = uuid4()
@@ -390,7 +390,7 @@ def test_an_agent_is_not_reminded_of_what_it_put_away(copy: Copy) -> None:
     briefing = Briefing.model_construct(
         type=kind, max_requests=50, largest_file=None, console=None
     )
-    text = reminder(briefing, copy.parts, [ModelRequest([UserPromptPart("Go.")])])
+    text = reminder(briefing, copy.parts, Known(answers=1))
     assert text is not None
     names = [one for one in text.splitlines() if one.startswith("- ")]
     assert names == ["- temp: report.md"]
