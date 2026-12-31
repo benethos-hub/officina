@@ -433,8 +433,9 @@ single one to a person.
 - `took_place_of` holds the numbers of the points of its level whose place a point took.
 - What is blocked or out of date in the project is so in its thread too.
 - An undo takes back everything that the decision did. It is refused when one of the
-  points changed once more since. A point that is offered again waits for a person. An
-  entry that a person wrote is left out then.
+  points changed once more since. What became of a finding in its thread does not count,
+  and it stays. A point that is offered again waits for a person. An entry that a person
+  wrote is left out then.
 - `characters` is what an entry takes of the `pinned_size` of its project, and
   `pinned_characters` of the list what all pinned ones take. A pin or a change beyond that
   is refused, and so is a smaller `pinned_size`. An entry that takes the place of a pinned
