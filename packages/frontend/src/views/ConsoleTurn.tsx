@@ -88,7 +88,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <Progress runId={run.id} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={project.id} />}
       </div>
     </article>
   );
@@ -144,7 +144,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
           </small>
         </div>
         <AskedFor run={run} />
-        {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={project.id} takesMessages={false} />}
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>

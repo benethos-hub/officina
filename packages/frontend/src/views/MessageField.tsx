@@ -3,6 +3,7 @@ import { useState } from "react";
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
 import { TextField } from "../blocks/TextField";
+import { useFilesIn } from "./heldFiles";
 import { OnTheWay } from "./OnTheWay";
 import { useSending } from "./sending";
 
@@ -13,19 +14,25 @@ interface Props {
   agent: Agent;
   /** The name of the agent in its run. */
   name: string;
+  /** The project that the agent works in, or null in a chat. */
+  projectId: string | null;
   /** The field of a page. Without it the field stands in the card of a run. */
   alone?: boolean;
 }
 
 /** The field to write to an agent that is not at its end. */
-export function MessageField({ agent, name, alone = false }: Props) {
+export function MessageField({ agent, name, projectId, alone = false }: Props) {
   const [text, setText] = useState("");
   const { sending, failed, send } = useSending();
+  const files = useFilesIn(projectId);
+  const hint = `${whenItArrives(agent)}${files.about === undefined ? "" : ` ${files.about}`}`;
 
   function write() {
     void send(async () => {
-      await post(`/api/agents/${encodeURIComponent(agent.id)}/messages`, { text });
+      const body = files.ids.length === 0 ? { text } : { text, attachments: files.ids };
+      await post(`/api/agents/${encodeURIComponent(agent.id)}/messages`, body);
       setText("");
+      files.sent();
     });
   }
 
@@ -40,8 +47,9 @@ export function MessageField({ agent, name, alone = false }: Props) {
         button="Send"
         sending={sending}
         most={MOST}
-        hint={whenItArrives(agent)}
+        hint={hint}
         failed={failed}
+        files={files.field}
       />
     );
   }
@@ -59,8 +67,9 @@ export function MessageField({ agent, name, alone = false }: Props) {
         sending={sending}
         most={MOST}
         failed={failed}
+        files={files.field}
       />
-      <p className="hint">{whenItArrives(agent)}</p>
+      <p className="hint">{hint}</p>
     </div>
   );
 }

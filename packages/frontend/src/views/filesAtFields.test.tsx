@@ -1,9 +1,19 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { FileOfText } from "../api/types";
-import { FakeServer, aProject, aRunOf, aThread, join, settle } from "../live/fakeServer";
+import type { Agent, FileOfText } from "../api/types";
+import {
+  FakeServer,
+  aProject,
+  aRun,
+  aRunOf,
+  aThread,
+  anAgent,
+  join,
+  settle,
+} from "../live/fakeServer";
+import { FakeSocket } from "../live/fakeSocket";
 
 let server: FakeServer;
 
@@ -113,6 +123,39 @@ test("the console of a project with its files on a disk takes no file", async ()
   server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
   giveConsole();
   await open("#/consoles/parking");
+  expect(
+    page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
+  ).toBe(true);
+});
+
+/** A run of the project parking at work, as its page follows it. */
+async function openRun(agent: Agent) {
+  server.gives.set("/api/runs/one", aRun("one", { state: "running", project_id: "parking" }));
+  await open("#/runs/one");
+  const socket = FakeSocket.to("/api/live/runs/one?after=0");
+  act(() => {
+    socket.onopen?.();
+    socket.send({ kind: "agent_changed", agent });
+  });
+  await settle();
+}
+
+test("a message to an agent names the files that go with it", async () => {
+  await openRun(anAgent("a", null));
+  await pick(FEES);
+  expect(page().getByText(/The files become attachments of the project\./)).toBeTruthy();
+  await write("Message to 1 reader", "Use this table.", "Send");
+  expect(server.sent[1]).toEqual({
+    method: "POST",
+    path: "/api/agents/a/messages",
+    body: { text: "Use this table.", attachments: ["f1"] },
+  });
+  expect(page().queryByRole("list", { name: "Files that go with the text" })).toBeNull();
+});
+
+test("an agent of a project with its files on a disk takes no file with a message", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  await openRun(anAgent("a", null));
   expect(
     page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
   ).toBe(true);

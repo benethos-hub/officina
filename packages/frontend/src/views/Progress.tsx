@@ -9,12 +9,14 @@ import { MessageToRun } from "./MessageToRun";
 
 interface Props {
   runId: string;
+  /** The project of the run, or null in a chat. */
+  projectId: string | null;
   /** A person can write to its agents. */
   takesMessages?: boolean;
 }
 
 /** How far the agents of a run are that work now, and the field to write to them. */
-export function Progress({ runId, takesMessages = true }: Props) {
+export function Progress({ runId, projectId, takesMessages = true }: Props) {
   const { agents } = useTimeline(runId);
   const names = nameAgents(agents);
   return (
@@ -22,7 +24,7 @@ export function Progress({ runId, takesMessages = true }: Props) {
       {atWork(agents).map((agent) => (
         <OfAgent key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
       ))}
-      {takesMessages && <MessageToRun agents={agents} />}
+      {takesMessages && <MessageToRun agents={agents} projectId={projectId} />}
     </>
   );
 }

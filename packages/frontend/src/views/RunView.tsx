@@ -111,7 +111,7 @@ export function RunView({ runId, point }: Props) {
             pick={pick}
           />
           <Waiting timeline={timeline} picked={picked} />
-          <Field picked={picked} agents={agents} />
+          <Field picked={picked} agents={agents} projectId={projectId} />
         </Talk>
         {picked !== undefined && (
           <Sides>
@@ -205,14 +205,21 @@ function Waiting({ timeline: { agents, events, connected }, picked }: WaitingPro
   );
 }
 
+interface FieldProps {
+  picked: Agent | undefined;
+  agents: Agent[];
+  /** The project of the run, or null in a chat. */
+  projectId: string | null;
+}
+
 /** The field to write to the agent that is picked, or the reason why there is none. */
-function Field({ picked, agents }: { picked: Agent | undefined; agents: Agent[] }) {
+function Field({ picked, agents, projectId }: FieldProps) {
   if (picked === undefined) return null;
   const name = nameAgents(agents).get(picked.id) ?? "";
   if (hasEnded(picked)) {
     return <NoField>The agent {name} is at its end. It takes no message.</NoField>;
   }
-  return <MessageField agent={picked} name={name} alone />;
+  return <MessageField agent={picked} name={name} projectId={projectId} alone />;
 }
 
 function nameOf(run: Run | null): string {
