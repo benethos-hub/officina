@@ -124,6 +124,8 @@ def test_nothing_of_the_repository_has_a_say(trial: Trial, tmp_path: Path) -> No
         (b"C:/Windows", False),
         (b"..\\..\\file", False),
         (b"../.git/config", False),
+        (b"../git~1/config", False),
+        (b"../.git::$INDEX_ALLOCATION/config", False),
         (b"", False),
         (b"\xff", False),
         (b"a" * 1_001, False),
@@ -147,13 +149,15 @@ def test_a_link_does_not_leave_the_repository(
 def test_what_is_not_safe_to_unpack_stays_out(trial: Trial) -> None:
     hook = trial.tree(("100755", "hook", b"#!/bin/sh\n"))
     names = ["..", ".git", ".GIT", ".git. ", "...", "C:x", "a\\b", "a\nb"]
+    names += ["GIT~1", ".Git::$INDEX_ALLOCATION", ".git :x"]
     commit = trial.commit(
         ("100644", "file", b"words"),
         ("160000", "other", "1" * 40),
+        ("040000", "git~10", hook),
         *(("040000", name, hook) for name in names),
     )
     packed, content = trial.packed(commit)
-    assert _names(content) == ["file"]
+    assert _names(content) == ["file", "git~10/hook"]
     left = {one.path: one.what for one in packed.left_out}
     unsafe = {f"{name}/hook": "unsafe_name" for name in names}
     assert left == {"other": "repository"} | unsafe

@@ -35,6 +35,8 @@ _FIRST_TIME: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _LAST_TIME: Final = datetime(9999, 12, 31, tzinfo=UTC)
 _CONTROL: Final = re.compile(r"[\x00-\x1f\x7f\\]")
 _DRIVE: Final = re.compile(r"[A-Za-z]:")
+# The second one is the short name that Windows gives the same folder.
+_GIT: Final = frozenset({".git", "git~1"})
 
 
 class TooLargeError(Exception):
@@ -125,9 +127,10 @@ def _is_safe(path: str) -> bool:
     """
     if _CONTROL.search(path) or _DRIVE.match(path):
         return False
-    # Windows cuts these characters off the end of a name.
-    parts = [part.rstrip(". ").lower() for part in path.split("/")]
-    return "" not in parts and ".git" not in parts
+    # Windows cuts these characters off the end of a name, and what begins with a colon
+    # names a part of the same folder.
+    parts = [part.lower().partition(":")[0].rstrip(". ") for part in path.split("/")]
+    return "" not in parts and not _GIT.intersection(parts)
 
 
 def _stays_inside(link: _File, objects: Objects) -> bool:
