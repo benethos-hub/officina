@@ -650,6 +650,9 @@ test("a message to the coordinator stays in its field when the run ends", async 
   expect(turn(1).getByText("Done.")).toBeTruthy();
   expect(field("Message to 1 coordinator").value).toBe(message);
   expect(turn(1).getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
+  await press("Use it as the next task");
+  expect(field("To the coordinator").value).toBe(message);
+  expect(page().queryByLabelText("Message to 1 coordinator")).toBeNull();
   expect(server.sent).toEqual([]);
 });
 

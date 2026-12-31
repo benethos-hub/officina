@@ -92,7 +92,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        <Progress run={run} projectId={project.id} />
+        <Progress run={run} projectId={project.id} offer={offer} />
       </div>
     </article>
   );

@@ -8,6 +8,7 @@ import { sayAnswer } from "./answers";
 import { atWork } from "./atWork";
 import { ContextUsed } from "./ContextUsed";
 import { MessageToRun } from "./MessageToRun";
+import { isAtWork } from "./result";
 
 interface Props {
   run: RunOfThread;
@@ -15,17 +16,25 @@ interface Props {
   projectId: string | null;
   /** A person can write to its agents. */
   takesMessages?: boolean;
+  /** Put a text into the field for the next task. Left out where there is no field. */
+  offer?: ((text: string) => void) | undefined;
 }
 
 /**
  * How far the agents of a run are that work now, and the field to write to them. Both go
  * away when the run ends. A field in which something stands stays until it is empty.
  */
-export function Progress({ run, projectId, takesMessages = true }: Props) {
+export function Progress({ run, projectId, takesMessages = true, offer }: Props) {
   const [holds, setHolds] = useState(false);
   if (run.state !== "running" && !holds) return null;
   return (
-    <OfRun runId={run.id} projectId={projectId} takesMessages={takesMessages} hold={setHolds} />
+    <OfRun
+      runId={run.id}
+      projectId={projectId}
+      takesMessages={takesMessages}
+      hold={setHolds}
+      offer={isAtWork([run]) ? undefined : offer}
+    />
   );
 }
 
@@ -35,9 +44,11 @@ interface OfRunProps {
   takesMessages: boolean;
   /** Called when something stands in the field, and when it is empty again. */
   hold: (holds: boolean) => void;
+  /** Put a text into the field for the next task. Left out while the run goes on. */
+  offer: ((text: string) => void) | undefined;
 }
 
-function OfRun({ runId, projectId, takesMessages, hold }: OfRunProps) {
+function OfRun({ runId, projectId, takesMessages, hold, offer }: OfRunProps) {
   const { agents } = useTimeline(runId);
   const names = nameAgents(agents);
   return (
@@ -45,7 +56,9 @@ function OfRun({ runId, projectId, takesMessages, hold }: OfRunProps) {
       {atWork(agents).map((agent) => (
         <OfAgent key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
       ))}
-      {takesMessages && <MessageToRun agents={agents} projectId={projectId} hold={hold} />}
+      {takesMessages && (
+        <MessageToRun agents={agents} projectId={projectId} hold={hold} offer={offer} />
+      )}
     </>
   );
 }
