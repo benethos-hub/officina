@@ -1,38 +1,42 @@
-"""The request that hands out a project as one archive."""
+"""The requests that hand out a project, or its results, as one archive."""
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from typing import Any
 from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
-from benethos_officina_server.domain.projects.download import files_to_pack, pack
+from benethos_officina_server.domain.projects.download import (
+    files_to_pack,
+    pack,
+    pack_results,
+)
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
-from benethos_officina_server.web.packs import add_pack_routes
+from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_routes
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
 
-_ZIP = "application/zip"
-_BYTES = {_ZIP: {"schema": {"type": "string", "format": "binary"}}}
+_ARCHIVE: dict[int | str, dict[str, Any]] = UNKNOWN_PROJECT | {
+    200: {"content": BYTES_OF_ZIP},
+    409: {"description": "The files lie on a disk of the workers"},
+}
 
 
 def add_download_routes(
     app: FastAPI, projects: Projects, files: Files, packs: RepositoryPacks
 ) -> None:
-    """Add the request that packs a project, and those for its repository."""
-    add_pack_routes(app, packs)
+    """Add the requests that pack a project, and those for its repository."""
+    add_pack_routes(app, projects, packs)
 
     @app.get(
         "/api/projects/{project_id}/download",
         response_class=StreamingResponse,
-        responses=UNKNOWN_PROJECT
-        | {
-            200: {"content": _BYTES},
-            409: {"description": "The files lie on a disk of the workers"},
-        },
+        responses=_ARCHIVE,
     )
     async def download_project(project_id: UUID) -> StreamingResponse:
         """Hand out a project as a ZIP archive.
@@ -49,10 +53,26 @@ def add_download_routes(
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
             repository = await packs.ready(project_id)
-        # The name of a project is a plain word.
-        name = {"Content-Disposition": f'attachment; filename="{project.name}.zip"'}
-        return StreamingResponse(
-            pack(project, chosen, files, packs, repository),
-            media_type=_ZIP,
-            headers=AS_DOWNLOAD | name,
-        )
+        return _sent(project.name, pack(project, chosen, files, packs, repository))
+
+    @app.get(
+        "/api/projects/{project_id}/results/download",
+        response_class=StreamingResponse,
+        responses=_ARCHIVE,
+    )
+    async def download_results(project_id: UUID) -> StreamingResponse:
+        """Hand out the results of a project as a ZIP archive.
+
+        It holds the newest version of each one in the folder `results`. Without results
+        it is empty. It is packed while it is sent, so no header says how large it is.
+        """
+        with said_to_a_person():
+            project = await projects.one(project_id)
+            chosen = await files_to_pack(project, files)
+        return _sent(f"{project.name}-results", pack_results(chosen, files))
+
+
+def _sent(name: str, archive: AsyncIterator[bytes]) -> StreamingResponse:
+    # The name of a project is a plain word.
+    named = {"Content-Disposition": f'attachment; filename="{name}.zip"'}
+    return StreamingResponse(archive, media_type=ZIP, headers=AS_DOWNLOAD | named)

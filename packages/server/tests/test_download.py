@@ -64,6 +64,17 @@ async def test_the_archive_holds_the_newest_files_of_both_sides(
         await data.files.finish(new.id)
         # Nobody sees a file whose parts are not all there.
         await data.files.begin(NewFile(uuid4(), project.id, "half.md", 6, None))
+    answer = await api.get(f"/api/projects/{project.id}/results/download")
+    told = answer.headers
+    assert told["content-disposition"] == 'attachment; filename="parking-results.zip"'
+    assert (told["content-type"], "content-length" in told) == (
+        "application/zip",
+        False,
+    )
+    with ZipFile(BytesIO(answer.content)) as archive:
+        assert archive.namelist() == ["results/report.md"]
+        assert archive.read("results/report.md") == b"report"
+
     found = await _contents(api, project.id)
     assert found.pop("project.md").decode() == described(project)
     assert found == {
@@ -107,11 +118,12 @@ async def test_an_archived_project_can_be_downloaded(
 
 
 async def test_what_cannot_be_downloaded(api: AsyncClient, projects: Projects) -> None:
-    assert (await api.get(f"/api/projects/{uuid4()}/download")).status_code == 404
     on_disk = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
-    refused = await api.get(f"/api/projects/{on_disk.id}/download")
-    assert refused.status_code == 409
-    assert "on a disk of the workers" in refused.json()["detail"]
+    for path in ("download", "results/download"):
+        assert (await api.get(f"/api/projects/{uuid4()}/{path}")).status_code == 404
+        refused = await api.get(f"/api/projects/{on_disk.id}/{path}")
+        assert refused.status_code == 409
+        assert "on a disk of the workers" in refused.json()["detail"]
 
 
 async def test_a_file_that_is_removed_meanwhile_is_still_packed(

@@ -1,4 +1,4 @@
-"""Pack a project into one archive, for a person who takes it along."""
+"""Pack a project or a part of it into one archive, for a person."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Collection
 from typing import IO, Final, cast
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from benethos_officina_common.messaging.files import parts_of
+from benethos_officina_common.messaging.files import FileSide, parts_of
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.projects.files import FileRefusedError, Files
 from benethos_officina_server.domain.projects.packs import (
@@ -16,6 +16,8 @@ from benethos_officina_server.domain.projects.packs import (
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
 
+# An entry of an archive, and what it holds in pieces.
+_Entries = AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]
 # What a person may do with an unpacked file: read and write it.
 _RIGHTS: Final = 0o644 << 16
 _ON_DISK: Final = (
@@ -70,29 +72,38 @@ async def files_to_pack(project: Project, files: Files) -> list[StoredFile]:
     return await files.of_project(project.id)
 
 
-async def pack(
+def pack(
     project: Project,
     chosen: Collection[StoredFile],
     files: Files,
     packs: RepositoryPacks | None = None,
     repository: StoredPack | None = None,
 ) -> AsyncIterator[bytes]:
-    """Return the archive in pieces. No more than a part of a file is held at a time.
+    """Return the whole project as an archive, in pieces.
 
-    ``repository`` is what ``packs`` has of the repository.
+    No more than a part of a file is held at a time. ``repository`` is what ``packs``
+    has of the repository.
 
     A file that is removed meanwhile is still packed. Raise ``UnknownFileError`` when
     one is deleted for good, and ``PackGoneError`` when a new pack is asked for
     meanwhile. The archive then lacks its end with the list of its files.
     """
+    return _archived(_of_project(project, chosen, files, packs, repository))
+
+
+def pack_results(chosen: Collection[StoredFile], files: Files) -> AsyncIterator[bytes]:
+    """Return those of the files that are results as an archive, as ``pack`` does."""
+    results = [file for file in chosen if file.belongs_to == FileSide.RESULTS]
+    return _archived(_of_files(results, files))
+
+
+async def _archived(entries: _Entries) -> AsyncIterator[bytes]:
     written = _Written()
     # It only writes, one piece after the other.
     with ZipFile(
         cast(IO[bytes], written), "w", ZIP_DEFLATED, compresslevel=1
     ) as archive:
-        archive.writestr(_entry("project.md", project), described(project, repository))
-        yield written.take()
-        async for entry, content in _entries(chosen, files, packs, repository):
+        async for entry, content in entries:
             with archive.open(entry, "w") as packed:
                 async for part in content:
                     # That takes some milliseconds. Whoever ends the download never
@@ -102,20 +113,30 @@ async def pack(
     yield written.take()
 
 
-async def _entries(
+async def _of_project(
+    project: Project,
     chosen: Collection[StoredFile],
     files: Files,
     packs: RepositoryPacks | None,
     repository: StoredPack | None,
-) -> AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]:
-    """Return the entries of the archive, each with what it holds."""
-    for file in chosen:
-        entry = _entry(f"{file.belongs_to}/{file.name}", file)
-        yield entry, _content(file, files)
+) -> _Entries:
+    yield _entry("project.md", project), _text(described(project, repository))
+    async for entry in _of_files(chosen, files):
+        yield entry
     if packs is not None and repository is not None:
         pack = await packs.unpacked(repository)
         for packed in pack.files:
             yield _moved(packed), pack.content(packed)
+
+
+async def _of_files(chosen: Collection[StoredFile], files: Files) -> _Entries:
+    for file in chosen:
+        entry = _entry(f"{file.belongs_to}/{file.name}", file)
+        yield entry, _content(file, files)
+
+
+async def _text(text: str) -> AsyncIterator[bytes]:
+    yield text.encode()
 
 
 async def _content(file: StoredFile, files: Files) -> AsyncIterator[bytes]:

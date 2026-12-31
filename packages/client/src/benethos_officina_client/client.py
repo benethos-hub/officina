@@ -192,6 +192,10 @@ class Client(
         """
         return self._parts(f"/api/projects/{project_id}/download")
 
+    def download_results(self, project_id: UUID) -> AsyncIterator[bytes]:
+        """Return the results of a project as a ZIP archive, in pieces."""
+        return self._parts(f"/api/projects/{project_id}/results/download")
+
     async def add_folder(self, project_id: UUID, name: str) -> None:
         """Name one more folder at the workers that the agents of a project read."""
         body = body_of(ProjectFolder, name=name)

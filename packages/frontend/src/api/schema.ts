@@ -1089,6 +1089,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/repository-pack/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load Pack
+         * @description Hand out the files of the repository as a ZIP archive.
+         *
+         *     `commit` is the one that the pack names. When another one is packed by now, the
+         *     answer is 404.
+         */
+        get: operations["load_pack_api_projects__project_id__repository_pack_content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/download": {
         parameters: {
             query?: never;
@@ -1109,6 +1132,29 @@ export interface paths {
          *     The archive is packed while it is sent, so no header says how large it is.
          */
         get: operations["download_project_api_projects__project_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/results/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Results
+         * @description Hand out the results of a project as a ZIP archive.
+         *
+         *     It holds the newest version of each one in the folder `results`. Without results
+         *     it is empty. It is packed while it is sent, so no header says how large it is.
+         */
+        get: operations["download_results_api_projects__project_id__results_download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9239,7 +9285,92 @@ export interface operations {
             };
         };
     };
+    load_pack_api_projects__project_id__repository_pack_content_get: {
+        parameters: {
+            query: {
+                commit: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unknown project, or no pack of this commit is ready */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_project_api_projects__project_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The files lie on a disk of the workers */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_results_api_projects__project_id__results_download_get: {
         parameters: {
             query?: never;
             header?: never;

@@ -25,8 +25,8 @@ The class `Client` has one method for each request of the API:
 | `load_file`, `versions_of_file` | load the content of a file, and read which versions it has |
 | `send_file`, `drop_file`, `load_file_of_text` | send a file that goes along with a text, remove it while it waits for its text, and load it |
 | `ask_for_repository_pack`, `repository_pack` | ask a worker to pack the repository of a project, and read how it stands with that |
-| `repository_folder`, `load_file_of_repository` | read what lies in a folder of the packed repository, and load one of its files |
-| `download_project` | loads a project as an archive |
+| `repository_folder`, `load_file_of_repository`, `load_pack` | read what lies in a folder of the packed repository, load one of its files, and load all of them as an archive |
+| `download_project`, `download_results` | load a project, or its results alone, as an archive |
 | `removed_files`, `bring_file_back`, `delete_file_for_good` | read which files of a project were removed, bring one back and delete one for good |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |

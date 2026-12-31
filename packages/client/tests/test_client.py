@@ -290,6 +290,9 @@ async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     packed = b"".join([one async for one in client.download_project(project_id)])
     with ZipFile(BytesIO(packed)) as archive:
         assert archive.namelist() == ["project.md", "attachments/fees.csv"]
+    packed = b"".join([one async for one in client.download_results(project_id)])
+    with ZipFile(BytesIO(packed)) as archive:
+        assert archive.namelist() == []
     await client.remove_file(project_id, "fees.csv")
     assert await client.files(project_id) == []
 
@@ -314,6 +317,8 @@ async def _use_the_pack(client: Client, project_id: UUID) -> None:
     assert await client.repository_folder(project_id, "src") is None
     with pytest.raises(RefusedError, match="no such folder or file"):
         await anext(client.load_file_of_repository(project_id, "src/a b.py", "c" * 40))
+    with pytest.raises(RefusedError, match="No pack of this commit"):
+        await anext(client.load_pack(project_id, "c" * 40))
 
 
 async def _look_at_the_server(client: Client) -> None:

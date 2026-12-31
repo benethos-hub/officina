@@ -188,6 +188,11 @@ class FileRequests(Connection):
         asked = f"/api/projects/{project_id}/repository-pack/folder"
         return _FOLDER.validate_json(await self._ask("GET", asked, path=path))
 
+    def load_pack(self, project_id: UUID, commit: str) -> AsyncIterator[bytes]:
+        """Return the pack as a ZIP archive, in pieces, when it holds the ``commit``."""
+        path = f"/api/projects/{project_id}/repository-pack/content"
+        return self._parts(f"{path}?{urlencode({'commit': commit})}")
+
     def load_file_of_repository(
         self, project_id: UUID, path: str, commit: str
     ) -> AsyncIterator[bytes]:
