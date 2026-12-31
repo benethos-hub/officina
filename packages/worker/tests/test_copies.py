@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -219,6 +220,25 @@ def test_git_never_runs_here_when_the_worker_has_a_sandbox(
     copies.remove(copy)
     assert containers.removed == [container_of(copy.owner)] * 2
     assert not mark.exists()
+
+
+async def test_no_command_starts_when_the_disk_is_nearly_full(
+    trial_repository: Path, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copies, copy = copies_of(trial_repository, folder, Noted()), _copy()
+    opened = copies.open(RUN, copy, new=True)
+    asked, free = [], 2_000_000_000
+
+    def usage(path: Path) -> SimpleNamespace:
+        asked.append(path)
+        return SimpleNamespace(free=free)
+
+    monkeypatch.setattr(making.shutil, "disk_usage", usage)
+    assert (await copies.command(copy, "true", network=False, within=1)).code == 0
+    free -= 1
+    with pytest.raises(CopyError, match="disk of the worker is nearly full"):
+        await copies.command(copy, "true", network=False, within=1)
+    assert asked == [opened.folder] * 2
 
 
 @pytest.mark.parametrize("taken", [False, True])

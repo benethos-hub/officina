@@ -318,7 +318,9 @@ benethos-officina-worker work --copies path/to/copies
   they need again: the caches of uv and pip, temporary files and the packages that pip
   installs without an environment. A plain list of the folders does not show it. It goes
   with the workplace.
-- Nothing limits the size of a workplace.
+- Nothing limits the size of a workplace. A command does not start when the disk has less
+  than 2 gigabytes left, and the agent reads why. A full limit needs a file system with
+  quotas. A disk of its own for the folder of `--copies` is the simple way.
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -51,6 +52,10 @@ from benethos_officina_worker.shared.parts import (
     Parts,
 )
 from benethos_officina_worker.shared.signing_in import SignIn
+
+# A command starts only when the disk of the workplaces has so many bytes left. A single
+# file can take as many.
+_LEAST_FREE = 2_000_000_000
 
 
 class Copies:
@@ -214,6 +219,9 @@ class Copies:
         """
         containers = self._places.with_containers()
         folder = await asyncio.to_thread(self._places.for_commands, workplace.owner)
+        if shutil.disk_usage(folder).free < _LEAST_FREE:
+            # All workplaces lie on this disk, and other programs can need it too.
+            raise CopyError("The disk of the worker is nearly full.")
         parts = Parts(folder, has_copy=workplace.has_copy)
         parts.make()
         box = box_of(workplace.owner, folder, parts.first, network=network)
