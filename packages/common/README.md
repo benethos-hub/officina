@@ -10,6 +10,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `messaging/events` | the events an agent reports, and their form as a message |
 | `messaging/turns` | the task for a worker, the requests of a turn and their answers |
 | `messaging/beginnings` | what an agent begins with anew when its history was compacted |
+| `messaging/giving_back` | how a worker that is stopped ends its turn |
 | `messaging/tree` | what an agent asks of the others in its tree, and what comes back |
 | `messaging/console` | what the coordinator of a project gets, what it asks of the server, and what comes back |
 | `messaging/memory` | the points that agents keep, and what a worker asks of the memory |

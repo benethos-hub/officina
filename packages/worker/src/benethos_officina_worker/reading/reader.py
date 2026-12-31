@@ -70,8 +70,8 @@ SENTENCES: Final[dict[Reason, str]] = {
 }
 # The same for an agent whose model takes pictures.
 SCAN_TO_SEE: Final = (
-    "is a PDF without a text. It has {pages} pages. They are pictures, such as those of"
-    " a scanner. Give page to look at one of them."
+    "is a PDF without a text. Each page is a picture, such as one of a scanner. The"
+    " number of pages is {pages}. Give page to look at one of them."
 )
 
 
