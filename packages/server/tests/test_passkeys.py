@@ -40,6 +40,7 @@ from benethos_officina_server.shared.users import Device
 from benethos_officina_server.web.asking import answer_of
 from benethos_officina_server.web.who_asks import SignIn
 
+pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 PAGE = "http://localhost"

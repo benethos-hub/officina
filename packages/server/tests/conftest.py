@@ -810,6 +810,7 @@ async def api(
     sign_in: SignIn,
     public_address: str | None,
     packs: RepositoryPacks,
+    signed_in: Any,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -839,8 +840,20 @@ async def api(
         public_address=public_address,
     )
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://127.0.0.1",
+        headers=signed_in.headers,
+    ) as client:
         yield client
+
+
+@pytest.fixture
+def signed_in(
+    request: pytest.FixtureRequest, database: Database, tables: str, let_in: Any
+) -> Any:
+    """Who asks through ``api``. It is nobody with the mark ``nobody_signed_in``."""
+    return let_in(tables, nobody="nobody_signed_in" in request.keywords)
 
 
 @pytest.fixture
@@ -862,9 +875,12 @@ class Yard:
         tasks: Tasks,
         closing: Closing,
         queues: tuple[list[CloseCopy], list[BringIn]],
+        user: dict[str, str] | None,
     ) -> None:
         self.project_id = project_id
         self.api = api
+        # Who asks through ``api``.
+        self.user = user
         self._threads = threads
         self._work = work
         self._events = events
@@ -948,11 +964,22 @@ def yard_of(
     closing: Closing,
     to_close: list[CloseCopy],
     to_bring_in: list[BringIn],
+    signed_in: Any,
 ) -> Callable[..., Awaitable[Yard]]:
     async def yard(**fields: Any) -> Yard:
         project = await projects.enter("parking", **fields)
         queues = (to_close, to_bring_in)
-        return Yard(project.id, api, threads, work, events, tasks, closing, queues)
+        return Yard(
+            project.id,
+            api,
+            threads,
+            work,
+            events,
+            tasks,
+            closing,
+            queues,
+            signed_in.user,
+        )
 
     return yard
 

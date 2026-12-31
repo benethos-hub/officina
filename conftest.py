@@ -8,18 +8,20 @@ how to set one up.
 from __future__ import annotations
 
 import base64
+import hashlib
 import os
+import secrets
 import subprocess
 import sys
 import time
 from asyncio import AbstractEventLoop, SelectorEventLoop, new_event_loop
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import psycopg
@@ -39,6 +41,20 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
     if sys.platform == "win32":
         return {"selector": SelectorEventLoop}
     return {"default": new_event_loop}
+
+
+def pytest_configure() -> None:
+    """End the tests at once when a variable holds what nobody can mean."""
+    _nobody_signs_in()
+
+
+def _nobody_signs_in() -> bool:
+    """Say whether the tests ask without a user."""
+    name = "OFFICINA_TESTS_NOBODY_SIGNED_IN"
+    value = os.environ.get(name, "")
+    if value not in ("", "1", "true"):
+        raise pytest.UsageError(f"{name} is true or 1, or it is not set.")
+    return bool(value)
 
 
 def _connection_file(variable: str) -> dict[str, str]:
@@ -272,3 +288,50 @@ def git_server() -> GitServer:
         repository=values["GIT_SERVER_REPOSITORY"],
         token=SecretStr(values["GIT_SERVER_TOKEN"]),
     )
+
+
+@dataclass(frozen=True)
+class SignedIn:
+    """Who asks in a test: a user as the API names one, or nobody."""
+
+    user_id: UUID | None = None
+    user: dict[str, str] | None = None
+    # What the browser of the user sends with each request.
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+@pytest.fixture(scope="session")
+def let_in() -> Callable[..., SignedIn]:
+    """Write a user and a session into the database of a test.
+
+    It passes the sign-in by, since most tests are about something else. No password is
+    hashed, so that they do not wait for it. A port belongs to a server that listens.
+    With the variable ``OFFICINA_TESTS_NOBODY_SIGNED_IN`` it lets nobody in. The same
+    tests then ask a server that lets everybody in.
+    """
+    for_all = _nobody_signs_in()
+
+    def let_in(url: str, port: int | None = None, *, nobody: bool = False) -> SignedIn:
+        if nobody or for_all:
+            return SignedIn()
+        secret, user, name = secrets.token_urlsafe(32), uuid4(), "Pat"
+        with psycopg.connect(url) as connection:
+            connection.execute(
+                "INSERT INTO users (id, name, name_key, administrator, active,"
+                " password, password_set_at)"
+                " VALUES (%s, %s, %s, true, true, '', now())",
+                (user, name, name.casefold()),
+            )
+            connection.execute(
+                "INSERT INTO sessions (id, user_id, secret_hash, browser, begun_at,"
+                " used_at) VALUES (%s, %s, %s, 'a test', now(), now())",
+                (uuid4(), user, hashlib.sha256(secret.encode()).digest()),
+            )
+        suffix, place = ("", "") if port is None else (f"_{port}", f":{port}")
+        headers = {
+            "Cookie": f"officina_session{suffix}={secret}",
+            "Origin": f"http://127.0.0.1{place}",
+        }
+        return SignedIn(user, {"id": str(user), "name": name}, headers)
+
+    return let_in

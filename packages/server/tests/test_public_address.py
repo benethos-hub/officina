@@ -15,6 +15,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
 NAME = "agents.example.org"
+pytestmark = pytest.mark.nobody_signed_in
 PAGE = f"https://{NAME}"
 PASSWORD = "a password of my own"
 COOKIE = "__Host-officina_session"

@@ -18,6 +18,7 @@ from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.shared.users import User
 from benethos_officina_server.web.who_asks import SignIn
 
+pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}

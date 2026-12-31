@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-import httpx
 import pytest
 from pydantic_ai.messages import (
     ModelMessage,
@@ -356,8 +355,9 @@ def _builds_on_the_first(
 
 
 async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
-    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+    whole_server: Any, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
 ) -> None:
+    api = whole_server.api
     for folder in ("repositories", "copies"):
         (tmp_path / folder).mkdir()
     first = await open_line(name="fees", makes_repository=True)
@@ -383,8 +383,7 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
             "start_branch": "main",
             "reason": None,
             "said": None,
-            # Nobody signed in.
-            "confirmed_by_user": None,
+            "confirmed_by_user": whole_server.user,
         }
         path = f"/api/projects/{closed.json()['project_id']}/threads"
         other = (await api.post(path, json={"title": "Other"})).json()["id"]

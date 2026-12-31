@@ -15,6 +15,7 @@ from starlette.routing import Route
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
+pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 PASSWORD = "a password of my own"
 

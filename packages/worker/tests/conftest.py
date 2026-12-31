@@ -462,6 +462,8 @@ class WholeServer:
 
     def __init__(self, settings: ServerSettings) -> None:
         self.api = httpx.AsyncClient(base_url=f"http://127.0.0.1:{settings.port}")
+        # Who asks through ``api``.
+        self.user: dict[str, str] | None = None
         self._settings = settings
         self._stop = asyncio.Event()
         self._serving: asyncio.Task[None] | None = None
@@ -554,6 +556,7 @@ async def whole_server(
     nats_address: str,
     nats_server: tuple[str, str],
     subject_prefix: str,
+    let_in: Any,
 ) -> AsyncIterator[WholeServer]:
     await asyncio.to_thread(upgrade, empty_postgres_url)
     with socket.socket() as free:
@@ -578,6 +581,9 @@ async def whole_server(
         }
     )
     server = WholeServer(settings)
+    signed_in = let_in(empty_postgres_url, port)
+    server.user = signed_in.user
+    server.api.headers.update(signed_in.headers)
     await server.start()
     yield server
     await server.stop()
