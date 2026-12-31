@@ -16,6 +16,7 @@ from pydantic_ai import ModelRetry
 
 from benethos_officina_common.messaging.credentials import (
     AskCredential,
+    Credential,
     CredentialGiven,
 )
 from benethos_officina_common.messaging.requests_to_merge import (
@@ -137,6 +138,11 @@ def test_the_rules_leave_the_command_to_the_judge(product: GitServer) -> None:
 
     assert not hit(check.allow, command)
     assert not hit(check.refuse, command)
+    # Only the sentence on a push to origin speaks for it. A push to another
+    # remote or to an address passes no rule, and the text has the judge refuse it.
+    assert "names another address than `origin`" in " ".join(check.instructions.split())
+    for place in ("other", "https://git.example/a/b.git"):
+        assert not hit(check.allow, command.replace("origin", place))
     for option in ("auto_merge", "merge_when_pipeline_succeeds"):
         assert hit(check.refuse, f"{command} -o merge_request.{option}")
 
@@ -298,3 +304,44 @@ async def test_a_target_stays_unknown_when_the_remote_names_none(
         assert same.target is None
         git_remote.__exit__()
     assert (await with_target(briefing, None)) is briefing
+
+
+async def test_a_git_server_opens_the_request_that_the_command_asks_for(
+    git_server: Any, trial_repository: Path, commit_file: Any, tmp_path: Path
+) -> None:
+    title, text = "Say what's new; (briefly)", "It adds a note.\n\nNothing else.\n"
+    (tmp_path / "temp").mkdir()
+    (tmp_path / "temp" / "request.md").write_text(text, "utf-8", newline="\n")
+    with git_server.new_repository() as name:
+        token = git_server.new_token(name)
+
+        def git(*arguments: str) -> None:
+            done = git_server.git(trial_repository, *arguments, token=token)
+            assert done.returncode == 0, done.stderr
+
+        given = SimpleNamespace(
+            credential=Credential(user=git_server.user, secret=token),
+            address=git_server.remote(name),
+        )
+        remote = _remote_of_agent(given, tmp_path / "copies")
+        await remote.own_branch()
+        git("remote", "add", "origin", given.address)
+        git("push", "origin", "main")
+        git_server.wait_for_branch(name, "main")
+        numbers = []
+        for file in ("one.txt", "two.txt"):
+            commit = commit_file(trial_repository, file, "A note.")
+            request = _request("forgejo", commit=commit, title=title)
+            # An alias of Git with this sign is a command for the shell.
+            git("-c", f"alias.ask=!{command_for(request)}", "ask")
+            found = await RequestAtRemote(request, remote).find()
+            assert (found.commit, found.missing) == (commit, None)
+            numbers.append(found.number)
+        # More work goes into the same request.
+        assert numbers[0] == numbers[1]
+        path = f"/repos/{git_server.user}/{name}/pulls/{numbers[0]}"
+        there = git_server.get("GET", path, token=token)
+        assert (there["state"], there["head"]["sha"]) == ("open", commit)
+        assert there["title"] == "Say what's new, [briefly]"
+        assert there["body"].strip() == text.strip()
+        assert there["html_url"] == found.address
