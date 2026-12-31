@@ -1,6 +1,7 @@
 ---
 name: word-document
 description: Makes a Word document (.docx) from a text in Markdown, and changes one that exists. It replaces text, adds and removes paragraphs and chapters, and changes tables, while the rest of the document stays as a person left it. Use it when a task asks for a Word file, for a report, a letter or a handout that a person opens in an office program, or for a change in such a file.
+license: MIT
 metadata:
   officina-python-packages: python-docx
 ---

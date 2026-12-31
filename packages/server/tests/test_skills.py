@@ -399,3 +399,12 @@ def test_the_example_holds_the_skills_that_its_engineer_may_use() -> None:
     assert workflow is not None
     assert (workflow.lead, engineer.network) == ("engineer", True)
     assert f"skill `{versions.name}`" in workflow.instructions
+
+
+def test_each_skill_of_the_example_names_its_licence() -> None:
+    folder = Path(__file__).resolve().parents[3] / "config" / "skills"
+    files = sorted(folder.glob("*/SKILL.md"))
+    assert len(files) == 3
+    for file in files:
+        _, head, _ = file.read_text(encoding="utf-8").split("---\n", 2)
+        assert "license: MIT" in head.splitlines(), file.parent.name

@@ -450,6 +450,14 @@ turns each group on:
 | `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
 | `OFFICINA_SANDBOX_TESTS` | Docker on Linux and the image of the sandbox | [containers/sandbox](containers/sandbox/README.md) |
 
+Some tests of the worker need Linux, since commands of an agent run there alone. They
+hold what keeps a running command from leading a tool out of its workplace. Tests that
+make a link need the right to do so, which Windows gives to few users. Both are skipped
+elsewhere, so a run on Windows does not test that part.
+
+The variable `OFFICINA_NO_SKIPS` with any value lets each skipped test fail. Set it for a
+run on Linux with all the variables above, which is meant to skip nothing.
+
 The tests ask the server as a user who is signed in. The root `conftest.py` writes that
 user and a session into the database of each test. Those of the sign-in and of the users
 begin without one.

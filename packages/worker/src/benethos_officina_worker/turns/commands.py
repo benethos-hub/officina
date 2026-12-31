@@ -56,11 +56,13 @@ class CommandsOfAgent:
         # The calls whose command no judge and no person saw.
         self._by_rule: set[str] = set()
 
-    async def check(self, call_id: str, command: str) -> Verdict:
+    async def check(
+        self, call_id: str, command: str, skills: tuple[str, ...] = ()
+    ) -> Verdict:
         """Return the verdict on a command and report it."""
         strike = None if self._remote is None else self._remote.strike
         scripts = Scripts(self._copies.parts_of(self._workplace), strike)
-        verdict = await self._check.verdict_on(command, scripts)
+        verdict = await self._check.verdict_on(command, scripts, skills)
         await self._reporter.add(CommandChecked, checked(call_id, verdict))
         if verdict.stage == "rules":
             self._by_rule.add(call_id)

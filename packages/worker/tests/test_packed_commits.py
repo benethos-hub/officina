@@ -110,6 +110,29 @@ def test_packed_commits_are_taken(
     assert _git(trial_repository, "show", "taken:own.txt") == "words of another project"
 
 
+def test_a_commit_with_a_folder_of_git_is_not_taken(
+    trial_repository: Path, other: Path, tmp_path: Path
+) -> None:
+    """Git itself makes no such commit. A program in a sandbox can."""
+    blob = _git(other, "rev-parse", "HEAD:own.txt")
+    entry = b"100644 .git\0" + bytes.fromhex(blob)
+    tree = subprocess.run(
+        ["git", "hash-object", "-t", "tree", "--literally", "-w", "--stdin"],
+        cwd=other,
+        input=entry,
+        check=True,
+        capture_output=True,
+    ).stdout.decode()
+    author = ("-c", "user.name=Any", "-c", "user.email=any@example.org")
+    commit = _git(other, *author, "commit-tree", tree.strip(), "-m", "Any")
+    _git(other, "branch", "planted", commit)
+    packed = tmp_path / "work.bundle"
+    _git(other, "bundle", "create", "--quiet", str(packed), "planted")
+    with pytest.raises(GitError):
+        OnMachine(trial_repository).take(packed, "planted:refs/heads/taken")
+    assert _git(trial_repository, "branch", "--list", "taken") == ""
+
+
 def test_packed_commits_that_are_not_the_work_leave_no_branch(
     trial_repository: Path, other: Path, tmp_path: Path
 ) -> None:

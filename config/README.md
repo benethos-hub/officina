@@ -470,6 +470,7 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 |---|---|
 | `name` | the name of the skill, which is the name of its folder. Small letters, digits and single hyphens between them, up to 64 characters. |
 | `description` | what it does and when to use it, in up to 1024 characters. An agent chooses by it. |
+| `license` | the licence under which it may be used. A person reads it. No code acts on it. May be left out. |
 | `compatibility` | where it works, in up to 500 characters. An agent reads it. No code acts on it. May be left out. |
 | `metadata` | a list of keys with a text each. Two of them count here and stand below. May be left out. |
 

@@ -2,7 +2,7 @@
 
 A test that asks for a server or for the image of the sandbox is skipped when
 the variable that names it is not set. The folders under ``containers/`` say
-how to set one up.
+how to set one up. With the variable ``OFFICINA_NO_SKIPS`` a skipped test fails.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 from asyncio import AbstractEventLoop, SelectorEventLoop, new_event_loop
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,6 +41,20 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
     if sys.platform == "win32":
         return {"selector": SelectorEventLoop}
     return {"default": new_event_loop}
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport() -> Generator[
+    None, pytest.TestReport, pytest.TestReport
+]:
+    """Let a test that is skipped fail, when a run is meant to skip none."""
+    report = yield
+    if report.skipped and os.environ.get("OFFICINA_NO_SKIPS"):
+        # A test that is expected to fail counts as skipped too.
+        if not hasattr(report, "wasxfail"):
+            report.outcome = "failed"
+            report.longrepr = f"OFFICINA_NO_SKIPS is set. {report.longrepr}"
+    return report
 
 
 def _connection_file(variable: str) -> dict[str, str]:
