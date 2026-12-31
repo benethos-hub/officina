@@ -309,7 +309,8 @@ def test_a_refusal_holds_no_content() -> None:
 
 def test_a_time_is_turned_into_utc() -> None:
     zone = timezone(timedelta(hours=2))
-    frame = _frame() | {"time": datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)}
+    frame = _frame()
+    frame["time"] = datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)
     event = ModelRequested(**frame, data=ModelRequestedData(request=1))
     assert event.time.isoformat() == "2026-01-02T01:04:05+00:00"
 
@@ -317,7 +318,7 @@ def test_a_time_is_turned_into_utc() -> None:
 def test_an_event_cannot_be_changed() -> None:
     event = _events()[0]
     with pytest.raises(ValidationError):
-        event.seq = 2
+        event.seq = 2  # type: ignore[misc]
 
 
 @pytest.mark.parametrize("character", ["\x01", "\U0001f600", '"'])

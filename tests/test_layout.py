@@ -33,6 +33,8 @@ MAY_IMPORT: dict[str, set[str]] = {
     "client": {"common"},
     "worker": {"common"},
 }
+# The packages whose tests mypy reads.
+TYPED_TESTS = {"common", "client"}
 # Folders under packages/ that are not a Python package.
 OTHER_PACKAGES = {"frontend"}
 # The state of the project. The main README says what follows from it.
@@ -96,7 +98,9 @@ def test_the_workspace_lists_every_python_package() -> None:
     tests = {f"packages/{folder}/tests" for folder in folders}
     assert set(tool["pytest"]["ini_options"]["testpaths"]) == tests | {"tests"}
     sources = {f"packages/{folder}/src" for folder in folders}
-    assert set(tool["mypy"]["files"]) == sources | {"tests"}
+    read = sources | {f"packages/{folder}/tests" for folder in TYPED_TESTS} | {"tests"}
+    assert set(tool["mypy"]["files"]) == read
+    assert set(tool["mypy"]["mypy_path"]) == sources | {"tests"}
 
 
 def test_the_workspace_leaves_out_what_is_not_a_python_package() -> None:
