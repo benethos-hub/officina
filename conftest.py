@@ -43,6 +43,20 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
     return {"default": new_event_loop}
 
 
+def pytest_configure() -> None:
+    """End the tests at once when a variable holds what nobody can mean."""
+    _nobody_signs_in()
+
+
+def _nobody_signs_in() -> bool:
+    """Say whether the tests ask without a user."""
+    name = "OFFICINA_TESTS_NOBODY_SIGNED_IN"
+    value = os.environ.get(name, "")
+    if value not in ("", "1", "true"):
+        raise pytest.UsageError(f"{name} is true or 1, or it is not set.")
+    return bool(value)
+
+
 def _connection_file(variable: str) -> dict[str, str]:
     """Read the file a variable names, or skip the test when it is not set."""
     named = os.environ.get(variable)
@@ -295,7 +309,7 @@ def let_in() -> Callable[..., SignedIn]:
     With the variable ``OFFICINA_TESTS_NOBODY_SIGNED_IN`` it lets nobody in. The same
     tests then ask a server that lets everybody in.
     """
-    for_all = bool(os.environ.get("OFFICINA_TESTS_NOBODY_SIGNED_IN"))
+    for_all = _nobody_signs_in()
 
     def let_in(url: str, port: int | None = None, *, nobody: bool = False) -> SignedIn:
         if nobody or for_all:
