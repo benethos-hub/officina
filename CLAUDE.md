@@ -659,6 +659,12 @@ Decided 2026-12-28, unless a section names another date.
   `Co-Authored-By: Claude`, followed by the address of Anthropic
   that takes no reply. The line names no model, since the sessions
   work with different ones.
+- The history of the repository goes to GitHub, and no fresh initial
+  commit takes its place. This changes the decision of 2026-12-28
+  above. Before that the messages of the commits are rewritten in
+  two points. The line for Claude names no model in any of them, and
+  the earlier name of the project gives way to Officina. The files
+  of earlier commits keep the earlier name.
 
 ## Not decided
 
