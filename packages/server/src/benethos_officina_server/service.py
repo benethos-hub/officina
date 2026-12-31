@@ -131,10 +131,7 @@ async def _serve(
             client, prefix, max_bytes=settings.stream_max_bytes
         )
         queue = TaskQueue(client, prefix)
-        is_new = await queue.open(settings.task_confirm_within)
-        tasks = Tasks(database, queue)
-        if is_new:
-            await tasks.turns_are_lost()
+        tasks = await _open_tasks(database, queue, settings.task_confirm_within)
         runs = Runs(database, live, tasks, catalog)
         summaries = SummarySizes(
             run=settings.summary_of_run,
@@ -253,6 +250,17 @@ async def _serve(
             )
             await web.serve()
             stop.set()
+
+
+async def _open_tasks(
+    database: Database, queue: TaskQueue, confirm_within: float
+) -> Tasks:
+    """Open the queue of the tasks. A new one has lost what was handed over before."""
+    is_new = await queue.open(confirm_within)
+    tasks = Tasks(database, queue)
+    if is_new:
+        await tasks.turns_are_lost()
+    return tasks
 
 
 @asynccontextmanager
