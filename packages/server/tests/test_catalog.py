@@ -413,13 +413,16 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "memory-keeper": "all",
         "adviser": "none",
         "chat-partner": "none",
+        "directory-writer": "none",
     }
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
     # A part-reviewer leaves its findings in files for the agent above it.
-    # A chat belongs to no project, and so it has no memory.
-    assert marks == reach.keys() - {"adviser", "chat-partner", "part-reviewer"}
+    # A chat belongs to no project, and so it has no memory. The writer of the directory
+    # gives that back and nothing else.
+    silent = {"adviser", "chat-partner", "part-reviewer", "directory-writer"}
+    assert marks == reach.keys() - silent
     # Whoever spawns one that marks points reads these and decides on them.
     for kind in types.values():
         assert kind is not None

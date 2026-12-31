@@ -93,19 +93,22 @@ Decided 2026-12-30:
 
 **What it looks like.** A subject has a name, a sentence on what its
 entries say, and the numbers of its entries while they fit. A subject
-with many entries names how many there are and the words that find
-them with `search_memory`. The whole text keeps to the size of the
-directory.
+with many entries names the words that find them with `search_memory`,
+and how many that are. A subject has either numbers or words. The
+whole text keeps to the size of the directory.
 
 **Who writes it.** A type of agent of its own, `directory-writer`. It
 uses the cheapest model, has no tools that read or change anything
 and reads no memory by itself. Its task holds the lines of all
 entries with their numbers and kinds, the directory before, and the
-size. It ends its run with a tool of its own that takes the text, as
-the run that folds a console does. That tool has a request of its
-own, since the one of a fold belongs to a console. The server refuses
-a text that is too long or that names a number of an entry that is
-not in use, and the agent words it anew.
+size. It ends its run with a tool of its own. The tool takes the
+subjects as fields, each with its name, its sentence and its numbers
+or words. The server writes the text from them, so that every
+directory has the same form. The tool has a request of its own, since
+the one of a fold belongs to a console. The server refuses subjects
+whose text is too long, that name an entry that is not in use, whose
+words find no entry, or that have the form of a secret. The agent then
+tries again.
 
 **When it is written.** The server enters such a run when three
 things hold: the entries of the project changed, their lines do not
@@ -118,8 +121,10 @@ person on the page counts at once.
 
 **Until it is there.** An agent gets the directory before, and below
 it the lines of the entries that came since and the numbers of those
-that are no longer in use. Before the first one is written it gets as
-many lines as fit, the newest first, and the number of the others.
+that are no longer in use. These lines may take the size of the
+directory once more. Of what does not fit it gets the number. Before
+the first one is written it gets as many lines as fit, the newest
+first, and the number of the others.
 
 **When it fails.** The directory before stays, with what came since
 below it. The next change of the entries enters a new run. A failed
@@ -150,8 +155,9 @@ Such a thread is left out in these places:
   numbers and the search do not show it.
 - It never waits for a person.
 
-**What is stored.** For each project the text, when it was written,
-which run wrote it and up to which change of the entries it reaches.
+**What is stored.** For each project the text and its subjects, when
+it was written, which run wrote it and up to which change of the
+entries it reaches.
 
 ## 6. What an agent gets
 
@@ -218,6 +224,9 @@ built.
 6. The run stands in a hidden thread of the project. So it uses the
    line of a thread, the mark of the project at the gateway and the
    page of a run as they are.
+7. The agent gives the subjects as fields, and the server writes the
+   text. So the server can check each number and each word, and the
+   page can show them.
 
 ## 10. Open points
 

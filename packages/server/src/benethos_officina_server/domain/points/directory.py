@@ -14,7 +14,7 @@ from benethos_officina_server.domain.points.lines import (
     origin_in,
     what_for,
 )
-from benethos_officina_server.shared.memory import Point
+from benethos_officina_server.shared.memory import Point, WrittenDirectory
 from benethos_officina_server.shared.records import Project
 
 
@@ -37,11 +37,25 @@ class Directory:
 
     # The pinned ones that come in full, each as an agent gets it.
     whole: tuple[str, ...]
+    # Every other one. When an agent sorted them by subject, those that came or changed
+    # since then.
     lines: tuple[Listed, ...]
-    # What fits neither way.
+    # What of these did not fit.
     left_out: tuple[Point, ...]
+    # Whether every entry comes in full or with its line.
+    fits: bool
+    # The entries that do not come in full, the newest first.
+    others: tuple[Point, ...]
+    # What an agent sorted by subject, and the entries that it names out of use.
+    by_subject: WrittenDirectory | None = None
+    out_of_use: tuple[int, ...] = ()
     # How many characters the lines may have.
     most: int
+
+    @property
+    def unseen(self) -> set[int]:
+        """The entries that come neither in full nor with their line."""
+        return {one.id for one in self.others} - {one.point.id for one in self.lines}
 
     @property
     def size(self) -> int:
@@ -52,17 +66,36 @@ class Directory:
 async def directory_of(
     data: Transaction, project: Project | None, entries: Sequence[Point]
 ) -> Directory:
-    """Divide the entries in use of a project, the newest first, by how they come."""
+    """Divide the entries in use of a project, the newest first, by how they come.
+
+    While all their lines fit, a directory by subject is not used.
+    """
     pinned = [one for one in reversed(entries) if one.pinned]
     whole = await _whole(data, pinned, 0 if project is None else project.pinned_size)
     in_full = {one.id for one in pinned[: len(whole)]}
     others = [one for one in entries if one.id not in in_full]
     most = 0 if project is None else project.directory_size
     lines = listed(others, most)
+    fits = len(lines) == len(others)
+    written = None
+    # A size of 0 leaves the directory out.
+    if project is not None and not fits and most > 0:
+        written = await data.directories.written(project.id)
+    named: set[int] = set()
+    in_lines = others
+    if project is not None and written is not None:
+        changed = await data.directories.changed(project.id, written.reaches_to)
+        in_lines = [one for one in others if one.id in changed]
+        lines = listed(in_lines, most)
+        named = {number for one in written.subjects for number in one.entries}
     return Directory(
         whole=tuple(whole),
         lines=tuple(lines),
-        left_out=tuple(others[len(lines) :]),
+        left_out=tuple(in_lines[len(lines) :]),
+        fits=fits,
+        others=tuple(others),
+        by_subject=written,
+        out_of_use=tuple(sorted(named - {one.id for one in entries})),
         most=most,
     )
 

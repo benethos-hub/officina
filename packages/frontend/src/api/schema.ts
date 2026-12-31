@@ -3194,6 +3194,32 @@ export interface components {
             folder: string;
         };
         /**
+         * DirectoryBySubject
+         * @description The directory of a memory as an agent wrote it last.
+         */
+        DirectoryBySubject: {
+            /** Text */
+            text: string;
+            /** Subjects */
+            subjects: components["schemas"]["SubjectOfMemory"][];
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Model */
+            model: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
          * EntryChange
          * @description What a person changes in an entry in use. A field that is left out stays.
          */
@@ -3591,6 +3617,9 @@ export interface components {
         /**
          * MemoryDirectory
          * @description What an agent that reads the memory of a project gets of its entries now.
+         *
+         *     With `by_subject` the lines are those of the entries that came or changed since that
+         *     was written, and `left_out` counts what of these did not fit.
          */
         MemoryDirectory: {
             /** Lines */
@@ -3603,6 +3632,13 @@ export interface components {
             left_out: number;
             /** Whole */
             whole: number;
+            by_subject: components["schemas"]["DirectoryBySubject"] | null;
+            /** Out Of Use */
+            out_of_use: number[];
+            /** Being Written */
+            being_written: boolean;
+            /** Failed Run Id */
+            failed_run_id: string | null;
         };
         /** MessageNotTaken */
         MessageNotTaken: {
@@ -5640,6 +5676,22 @@ export interface components {
             /** Loaded */
             loaded: boolean;
             missing: components["schemas"]["MissingNeeds"] | null;
+        };
+        /**
+         * SubjectOfMemory
+         * @description One subject of a directory that an agent wrote.
+         */
+        SubjectOfMemory: {
+            /** Name */
+            name: string;
+            /** Says */
+            says: string;
+            /** Entries */
+            entries: number[];
+            /** Words */
+            words: string | null;
+            /** Found */
+            found: number | null;
         };
         /**
          * Text

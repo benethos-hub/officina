@@ -33,6 +33,13 @@ MAX_LINE: Final = 120
 # What a point rests on: so many pieces, each with the length of a name.
 MAX_EVIDENCE: Final = 5
 MAX_POINTS_AT_ONCE: Final = 20
+# The directory of a project by subject: how many subjects it has, how long the name and
+# the sentence of one are, and how many entries or words one names.
+MAX_SUBJECTS: Final = 40
+MAX_SUBJECT: Final = 60
+MAX_SAYS: Final = 200
+MAX_ENTRIES: Final = 30
+MAX_WORDS: Final = 5
 
 
 class PointKind(StrEnum):
@@ -236,6 +243,47 @@ class AskAboutPoint(Message):
     against_instructions: bool
 
 
+class Subject(Message):
+    """One subject of the directory. It names its entries, or words that find them."""
+
+    name: Annotated[
+        Name, Field(description=f"The subject, in at most {MAX_SUBJECT} characters.")
+    ]
+    says: Annotated[
+        BoundedText,
+        Field(
+            description="What its entries hold, in one sentence of at most"
+            f" {MAX_SAYS} characters."
+        ),
+    ]
+    # A model can give a list, which is no tuple.
+    entries: Annotated[
+        tuple[PointNumber, ...],
+        Field(
+            strict=False,
+            description=f"The numbers of its entries, at most {MAX_ENTRIES}. Leave it"
+            " out when you give words.",
+        ),
+    ] = ()
+    words: Annotated[
+        Name | None,
+        Field(
+            description=f"At most {MAX_WORDS} words with which search_memory finds its"
+            " entries. Leave it out when you give numbers."
+        ),
+    ] = None
+
+
+class WriteDirectory(Message):
+    """The agent that sorts the entries of a project gives the directory by subject.
+
+    The server holds the limits, so that the agent hears which one it passed.
+    """
+
+    kind: Literal["write_directory"] = "write_directory"
+    subjects: tuple[Subject, ...]
+
+
 MemoryRequest = Annotated[
     MarkPoint
     | WriteNote
@@ -250,7 +298,8 @@ MemoryRequest = Annotated[
     | SetOutcome
     | ListUndecided
     | MarkOutOfDate
-    | AskAboutPoint,
+    | AskAboutPoint
+    | WriteDirectory,
     Field(discriminator="kind"),
 ]
 

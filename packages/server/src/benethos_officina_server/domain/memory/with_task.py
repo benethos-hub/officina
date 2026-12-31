@@ -8,7 +8,11 @@ from dataclasses import dataclass
 from benethos_officina_common.messaging.memory import FindingOutcome, PointKind
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.memory.reach import reach_of
-from benethos_officina_server.domain.points.directory import directory_of, listed
+from benethos_officina_server.domain.points.directory import (
+    Directory,
+    directory_of,
+    listed,
+)
 from benethos_officina_server.domain.points.lines import (
     cut_line,
     first_line,
@@ -39,8 +43,8 @@ async def from_memory(data: Transaction, agent: Agent) -> str | None:
     project = await data.projects.of_run(agent.run_id)
     directory = await directory_of(data, project, of_project)
     # What an entry says does not come twice.
-    gone = {one.id for one in directory.left_out}
-    known = {one.made_from for one in of_project if one.id not in gone}
+    unseen = directory.unseen
+    known = {one.made_from for one in of_project if one.id not in unseen}
     # What was wrong in a settled finding is mended, so nobody has to know it first.
     of_thread = [
         one
@@ -52,14 +56,13 @@ async def from_memory(data: Transaction, agent: Agent) -> str | None:
     parts = []
     if directory.whole:
         parts += ["Pinned for every task of this project:", *directory.whole]
-    if directory.lines:
-        parts += [_heading_of_directory(agent.type.tools)]
-        parts += [one.written for one in directory.lines]
+    parts += _in_lines(directory, agent.type.tools)
     if shown:
         parts += ["From this thread, the newest first, each with one line:"]
         parts += [one.written for one in shown]
     left = _Left(
-        entries=len(directory.left_out),
+        # What a directory by subject lacks is said below it.
+        entries=len(directory.left_out) if directory.by_subject is None else 0,
         pinned=sum(one.pinned for one in directory.left_out),
         points=len(of_thread) - len(shown),
         above=of_agents,
@@ -74,12 +77,30 @@ def first_lines(points: Sequence[Point], size: int) -> list[str]:
     return [one.written for one in lines]
 
 
-def _heading_of_directory(tools: Collection[str]) -> str:
+def _in_lines(directory: Directory, tools: Collection[str]) -> list[str]:
+    """Write the directory: the lines, or the subjects with what came since then."""
     how = " read_point returns one in full." if "read_point" in tools else ""
-    return (
-        "The memory of this project holds these entries, the newest first, each with"
-        f" what it is for.{how}"
-    )
+    lines = [one.written for one in directory.lines]
+    if directory.by_subject is None:
+        heading = (
+            "The memory of this project holds these entries, the newest first, each"
+            f" with what it is for.{how}"
+        )
+        return [heading, *lines] if lines else []
+    parts = [
+        "The memory of this project holds these entries, sorted by subject. Behind each"
+        f" subject stand the numbers of its entries, or words that find them.{how}",
+        directory.by_subject.text,
+    ]
+    if lines:
+        parts += ["These came or changed since then, the newest first:", *lines]
+    if directory.left_out:
+        more = " more" if lines else ""
+        parts.append(f"Came or changed since then{more}: {len(directory.left_out)}.")
+    if directory.out_of_use:
+        numbers = ", ".join(map(str, directory.out_of_use))
+        parts.append(f"No longer in use: {numbers}.")
+    return parts
 
 
 @dataclass(frozen=True, kw_only=True)

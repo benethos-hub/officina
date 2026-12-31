@@ -16,7 +16,7 @@ from benethos_officina_server.domain.points.directory import directory_of
 from benethos_officina_server.domain.runs.first_agents import add_run, first_agent
 from benethos_officina_server.domain.runs.line import ENDS, Effect
 from benethos_officina_server.domain.runs.live import Change
-from benethos_officina_server.shared.records import NewRun, NewThread
+from benethos_officina_server.shared.records import NewRun, NewThread, Run
 
 # No person can give a thread this short form, since it is no plain name.
 _SHORT: Final = "_upkeep"
@@ -44,10 +44,11 @@ async def write_directory_when_due(
     if news is None or not news.settled:
         return Effect()
     entries = await data.points.in_use(project_id=project.id)
-    if not (await directory_of(data, project, entries)).left_out:
+    # With a size of 0 a person wants no directory.
+    directory = await directory_of(data, project, entries)
+    if directory.fits or directory.most == 0:
         return Effect()
-    thread_id = await _thread_of(data, project.id)
-    line = await data.runs.of_thread(thread_id)
+    line = await runs_for_directory(data, project.id)
     if any(one.state not in ENDS for one in line):
         return Effect()
     kind = catalog.type(DIRECTORY_TYPE)
@@ -72,7 +73,7 @@ async def write_directory_when_due(
         task=_TASK,
         state=RunState.OPENED,
         entered_by=Author.SERVER,
-        thread_id=thread_id,
+        thread_id=await _thread_of(data, project.id),
         place=len(line) + 1,
         purpose=RunPurpose.DIRECTORY,
     )
@@ -81,11 +82,23 @@ async def write_directory_when_due(
     return Effect(others=(run.id,), changes=(Change("memory", project_id=project.id),))
 
 
+async def runs_for_directory(data: Transaction, project_id: UUID) -> list[Run]:
+    """Return the runs that were to write the directory of a project, by their place."""
+    thread_id = await _known_thread(data, project_id)
+    return [] if thread_id is None else await data.runs.of_thread(thread_id)
+
+
+async def _known_thread(data: Transaction, project_id: UUID) -> UUID | None:
+    of_project = await data.threads.of_project(project_id)
+    upkeep = (one.id for one in of_project if one.kind == ThreadKind.UPKEEP)
+    return next(upkeep, None)
+
+
 async def _thread_of(data: Transaction, project_id: UUID) -> UUID:
     """Return the thread for the upkeep of a project. The first run makes it."""
-    for one in await data.threads.of_project(project_id):
-        if one.kind == ThreadKind.UPKEEP:
-            return one.id
+    known = await _known_thread(data, project_id)
+    if known is not None:
+        return known
     thread = NewThread(
         id=uuid4(),
         project_id=project_id,

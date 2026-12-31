@@ -309,18 +309,56 @@ class LineOfEntry(BaseModel):
     line: str
 
 
+class SubjectOfMemory(BaseModel):
+    """One subject of a directory that an agent wrote."""
+
+    name: str
+    says: str
+    # The numbers of its entries. Empty when it has words.
+    entries: list[int]
+    # The words that find its entries, and how many they found when it was written.
+    words: str | None
+    found: int | None
+
+
+class DirectoryBySubject(BaseModel):
+    """The directory of a memory as an agent wrote it last."""
+
+    # As an agent gets it.
+    text: str
+    subjects: list[SubjectOfMemory]
+    written_at: datetime
+    # The run that wrote it, with what its agent used.
+    run_id: UUID
+    model: str
+    input_tokens: int
+    output_tokens: int
+
+
 class MemoryDirectory(BaseModel):
-    """What an agent that reads the memory of a project gets of its entries now."""
+    """What an agent that reads the memory of a project gets of its entries now.
+
+    With `by_subject` the lines are those of the entries that came or changed since that
+    was written, and `left_out` counts what of these did not fit.
+    """
 
     # In the order in which an agent gets them.
     lines: list[LineOfEntry]
     # How many characters they take, and how many they may take.
     size: int
     most: int
-    # How many entries in use did not fit. An agent is told their number.
+    # How many entries did not fit. An agent is told their number.
     left_out: int
     # How many pinned entries come in full above the lines.
     whole: int
+    # Missing while the lines of all entries fit, and before the first one is written.
+    by_subject: DirectoryBySubject | None
+    # The entries that it names and that are no longer in use.
+    out_of_use: list[int]
+    # Whether an agent is to write one, or does so now.
+    being_written: bool
+    # The newest run that was to write one, when it failed or was stopped.
+    failed_run_id: UUID | None
 
 
 class ClearArchive(BaseModel):

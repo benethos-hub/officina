@@ -379,6 +379,25 @@ lets an agent sort them by subject.
   Without that type nobody writes a directory, and the log says so.
 - A run that failed or was stopped is not tried again by itself. The next change enters a
   new one.
+- The agent gets the lines of all entries, the directory before and the size when it
+  begins. A change that came until then enters no further run.
+- It ends its run with `subjects`. Each has a name, a sentence and either the numbers of
+  its entries or words that find them. The server refuses numbers that are not in use,
+  words that find nothing, the form of a secret and a text above `directory_size`, and
+  says which limit was passed. The agent can try again four times.
+- The server writes the text from the subjects and keeps both. From then on an agent gets
+  this text in place of the lines. Below it stand the lines of the entries that came or
+  changed since, up to `directory_size` characters once more, then the number of the
+  others and the entries of the text that are no longer in use.
+- When the lines fit again, an agent gets the lines. With a `directory_size` of 0 there is
+  no directory, and no run is entered. A smaller size does not shorten a text that is
+  there. It holds from the next one on.
+- `memory/directory` shows it as `by_subject`, with the run that wrote it, its model and
+  its tokens. The server knows no prices. The requests of the run carry the mark of the
+  project, so the gateway counts their costs there. `lines` and `left_out` then speak of
+  what changed since. `out_of_use` names the entries of the text that are gone,
+  `being_written` says that a new one is on its way, and `failed_run_id` names the newest
+  run when it failed or was stopped.
 - The runs stand in a thread of the kind `upkeep`, which the project gets with the first
   one. No list of threads, no search and no overview shows it, and the counts of a project
   leave it out. A run is read under its own address. Nobody enters a run there or closes

@@ -123,6 +123,41 @@ class PointInArchives:
 
 
 @dataclass(frozen=True, kw_only=True)
+class SubjectOfMemory:
+    """A subject of a directory. It names its entries, or words that find them."""
+
+    name: str
+    says: str
+    entries: tuple[int, ...]
+    words: str | None
+    # How many entries the words found when it was written.
+    found: int | None
+
+    @property
+    def written(self) -> str:
+        """The subject as an agent gets it."""
+        if self.words is not None:
+            counted = "1 entry" if self.found == 1 else f"{self.found} entries"
+            where = f'search_memory with "{self.words}" finds {counted}.'
+        else:
+            word = "Entry" if len(self.entries) == 1 else "Entries"
+            where = f"{word} {', '.join(map(str, self.entries))}."
+        return f"- {self.name}: {self.says} {where}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class WrittenDirectory:
+    """The directory of a memory by subject, as an agent wrote it last."""
+
+    text: str
+    subjects: tuple[SubjectOfMemory, ...]
+    # The number of the newest change of an entry that its agent was told of.
+    reaches_to: int
+    run_id: UUID
+    written_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
 class NewChange:
     """What somebody did with a point, not stored yet."""
 

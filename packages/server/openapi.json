@@ -8534,6 +8534,55 @@
         "title": "CopyKeptData",
         "description": "Where the workplace of an agent stays that could not be closed."
       },
+      "DirectoryBySubject": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectOfMemory"
+            },
+            "type": "array",
+            "title": "Subjects"
+          },
+          "written_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Written At"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "subjects",
+          "written_at",
+          "run_id",
+          "model",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "DirectoryBySubject",
+        "description": "The directory of a memory as an agent wrote it last."
+      },
       "EntryChange": {
         "properties": {
           "kind": {
@@ -9409,6 +9458,39 @@
           "whole": {
             "type": "integer",
             "title": "Whole"
+          },
+          "by_subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DirectoryBySubject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "out_of_use": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Out Of Use"
+          },
+          "being_written": {
+            "type": "boolean",
+            "title": "Being Written"
+          },
+          "failed_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Run Id"
           }
         },
         "type": "object",
@@ -9417,10 +9499,14 @@
           "size",
           "most",
           "left_out",
-          "whole"
+          "whole",
+          "by_subject",
+          "out_of_use",
+          "being_written",
+          "failed_run_id"
         ],
         "title": "MemoryDirectory",
-        "description": "What an agent that reads the memory of a project gets of its entries now."
+        "description": "What an agent that reads the memory of a project gets of its entries now.\n\nWith `by_subject` the lines are those of the entries that came or changed since that\nwas written, and `left_out` counts what of these did not fit."
       },
       "MessageNotTaken": {
         "properties": {
@@ -14788,6 +14874,57 @@
         ],
         "title": "SkillLoadEndedData",
         "description": "How it went when an agent loaded a skill."
+      },
+      "SubjectOfMemory": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "entries": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "says",
+          "entries",
+          "words",
+          "found"
+        ],
+        "title": "SubjectOfMemory",
+        "description": "One subject of a directory that an agent wrote."
       },
       "Text": {
         "properties": {

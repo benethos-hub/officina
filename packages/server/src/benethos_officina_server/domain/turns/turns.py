@@ -39,8 +39,8 @@ from benethos_officina_server.domain.chats.talk import talk_before
 from benethos_officina_server.domain.console.briefing import console_briefing
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.copies import files_folder_of, source_of
+from benethos_officina_server.domain.memory.by_subject import given_from_memory
 from benethos_officina_server.domain.memory.from_below import handed_up
-from benethos_officina_server.domain.memory.with_task import from_memory
 from benethos_officina_server.domain.memory.wording import write_handed_up
 from benethos_officina_server.domain.projects.record import record_for
 from benethos_officina_server.domain.runs.given_files import files_of_task
@@ -292,6 +292,7 @@ class Turns:
         tells_day = begins or talk is not None
         today = day_in_words(datetime.now(UTC).astimezone()) if tells_day else None
         marks = "mark_point" in agent.type.tools
+        from_the_memory = await given_from_memory(data, run, agent) if begins else None
         place = agent.workplace
         # Work that does not count never comes into the branch of the thread.
         counts = place is None or place.keeps_work
@@ -306,7 +307,7 @@ class Turns:
                 "task": agent.task,
                 "files": await files_of_task(data, run) if begins and is_first else (),
                 "today": today,
-                "from_memory": await from_memory(data, agent) if begins else None,
+                "from_memory": from_the_memory,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "writing_rules": for_all.writing_rules or None,
