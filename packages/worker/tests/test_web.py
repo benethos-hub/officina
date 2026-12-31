@@ -351,6 +351,14 @@ async def test_no_other_address_is_read(address: str, fetched: list[str]) -> Non
     assert fetched == []
 
 
+async def test_an_address_that_python_refuses_does_not_end_the_agent(
+    fetched: list[str],
+) -> None:
+    with pytest.raises(ToolFailed, match="not valid"):
+        await _read(_web(NOBODY), "http://[#top")
+    assert fetched == []
+
+
 async def test_a_page_of_this_turn_is_known_at_once(
     settings: Settings, fetched: list[str]
 ) -> None:

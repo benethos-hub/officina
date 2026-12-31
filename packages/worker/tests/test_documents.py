@@ -311,6 +311,18 @@ def _rules(*levels: str, name: int = 1, lists: str = "") -> Any:
     )
 
 
+def test_a_list_that_uses_a_list_style_has_the_numbers_of_the_style() -> None:
+    linking = (
+        "<w:abstractNum w:abstractNumId='2'><w:numStyleLink w:val='Clauses'/>"
+        "</w:abstractNum><w:num w:numId='2'><w:abstractNumId w:val='2'/></w:num>"
+    )
+    style = "<w:styleLink w:val='Clauses'/>"
+    numbers = Numbers(_rules(style, _level(0, "decimal", "%1."), lists=linking))
+    # Word counts the list of the style and the one that uses it apart.
+    shown = [numbers.next(one, 0) for one in "22112"]
+    assert shown == ["1.", "2.", "1.", "2.", "3."]
+
+
 def test_paragraphs_are_counted_as_word_counts_them() -> None:
     numbers = Numbers(
         _rules(
