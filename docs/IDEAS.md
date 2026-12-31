@@ -365,9 +365,9 @@ The directory of the memory:
   do not fit, a model writes a directory by subject.
   [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) is its design. A first
   part is **built**: the line of an entry and the directory made of
-  the lines. The pages hold the line and the size of the directory.
-  No page shows the directory as an agent gets it yet, and the
-  directory by subject is not built.
+  the lines. The pages hold the line and the size of the directory,
+  and the page of the memory shows the directory as an agent gets
+  it. The directory by subject is not built.
 
 A run that tidies the memory:
 
