@@ -133,6 +133,11 @@ and an agent gets the list of these lines with its task. When the
 lines do not fit, an agent sorts the entries by subject. Runs of it
 against a real model were made on 2026-12-31.
 
+[docs/SANDBOX.md](docs/SANDBOX.md) says what the sandbox of an agent
+is today and proposes how it could last, belong to a project and be
+kept by one place. Its first step gives the sandbox its name in the
+code and is ordered.
+
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
 followed the page `sidebar.html` and is built.
@@ -626,6 +631,9 @@ Decided 2026-12-28, unless a section names another date.
   it. Data from the time before can be deleted.
 - Before a user is removed, the runs in the chats of that user are
   stopped.
+- The container in which the commands of an agent run is named the
+  sandbox. The image, the folder, the setting and the label take
+  that name.
 
 ## Not decided
 
@@ -657,6 +665,7 @@ docs/THIRTEENTH_SLICE.md and the thirteenth slice, and for
 docs/FOURTEENTH_SLICE.md and the fourteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
 whole.
-docs/MEMORY_DIRECTORY.md is a design that is built. What
+docs/MEMORY_DIRECTORY.md is a design that is built.
+docs/SANDBOX.md is a proposal from its fourth section on. What
 they say beyond the decisions listed above is no decision for the
 project.
