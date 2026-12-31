@@ -42,7 +42,7 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
   );
   return (
     <Card title="Access">
-      <Facts>
+      <Facts stacks>
         <Line name="Password" way={canChange && !off && way("password", "Give a new one", GIVE)}>
           <PasswordOf user={user} />
         </Line>

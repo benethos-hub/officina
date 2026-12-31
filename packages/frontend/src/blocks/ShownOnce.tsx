@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "./Button";
+import { useOwnFocus } from "./ownFocus";
 import "./shownonce.css";
 
 interface Props {
@@ -12,10 +13,12 @@ interface Props {
 
 /**
  * A value that a person takes along now, as a password that the server shows once. The
- * button copies it and says whether that worked. A person can lose the value else.
+ * button copies it and says whether that worked. A person can lose the value else, so it
+ * comes into sight and takes the focus. A form around it with a field keeps the focus there.
  */
 export function ShownOnce({ what, children }: Props) {
   const [said, setSaid] = useState("");
+  const part = useOwnFocus<HTMLDivElement>();
 
   async function copy() {
     setSaid("");
@@ -23,7 +26,7 @@ export function ShownOnce({ what, children }: Props) {
   }
 
   return (
-    <div className="shownonce">
+    <div ref={part} className="shownonce" role="group" aria-label={what} tabIndex={-1}>
       <div className="value">
         <code>{children}</code>
         <Button small icon="copy" aria-label={`Copy ${what}`} onClick={() => void copy()}>

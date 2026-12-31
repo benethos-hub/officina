@@ -37,7 +37,7 @@ export function SecondStep({ ways, done }: Props) {
         </p>
       )}
       <SecondPart part={part} refused={refused} />
-      {failed !== null && <p role="alert">{failed}</p>}
+      {failed !== null && !part.switched && <p role="alert">{failed}</p>}
       <NextTry wait={wait} />
       <Buttons>
         {part.way !== null && (
