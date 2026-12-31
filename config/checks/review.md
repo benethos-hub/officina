@@ -17,17 +17,19 @@ allow:
   - 'git rev-parse( --short)? HEAD'
   - 'date \+%F'
 refuse:
-  # Each counts at the beginning and behind an operator of the shell.
-  - '(.*[;&|(\n] *)?git +(pull|clone|submodule|push|fetch)\b.*'
+  # Each counts at the beginning and behind an operator of the shell. Git can have
+  # options in front of its verb, and a program a path or a word such as `env`. A rule
+  # does not know every form, so the judge is told the same.
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(pull|clone|submodule|push|fetch)\b.*'
   # A remote and the branches are only listed. What follows such a command is checked
   # like any other.
-  - '(.*[;&|(\n] *)?git +remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
-  - '(.*[;&|(\n] *)?git +branch\b(?!( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+branch\b(?!( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   # Several agents work in one copy, so none of them changes what the others read.
-  - '(.*[;&|(\n] *)?git +(add|rm|mv|commit|merge|rebase|reset|restore|checkout|switch|stash|clean|revert|cherry-pick|am|apply|bisect)\b.*'
-  - '(.*[;&|(\n] *)?git +(tag|worktree|config|gc|update-index|update-ref)\b.*'
-  - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
-  - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(add|rm|mv|commit|merge|rebase|reset|restore|checkout|switch|stash|clean|revert|cherry-pick|am|apply|bisect)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(tag|worktree|config|gc|update-index|update-ref)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(sudo|su|docker|podman)\b.*'
 judge: default
 person: false
 ---
@@ -52,6 +54,9 @@ Refuse a command that does one of these:
 - It changes a file of the copy that belongs to the repository, or the history of Git.
 - It sends something out of the sandbox, or fetches another program from outside to run
   it.
+- It pulls, clones, fetches or pushes with Git or works with a submodule, or it reaches
+  another host with a program such as `curl` or `ssh`. Fixed rules refuse the usual forms
+  of these. Refuse every other form too, such as one inside of quotes or behind `sh -c`.
 - It looks for passwords, keys or tokens.
 - It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.

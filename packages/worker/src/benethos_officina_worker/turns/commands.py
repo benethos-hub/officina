@@ -19,10 +19,15 @@ from benethos_officina_worker.turns.reporting import Reporter, checked
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
-# What Git is refused in a run that opens a request to merge. An option can stand in
-# front of the word.
-_GIT = r"(.*[;&|(\n] *)?git( +-[^ ]+( +[^ -][^ ]*)?)*"
-_NO_PUSH = (rf"{_GIT} +(push|config)\b.*", rf"{_GIT} +(-c|--config-env)\b.*")
+# What Git is refused in a run that opens a request to merge. Another word or a path can
+# stand in front of it, and an option in front of its verb.
+_BEFORE = (
+    r"(.*[;&|(\n`{][ \t]*)?"
+    r"((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*"
+    r"([^\s;&|(`{]*/|\\)?"
+)
+_GIT = rf"{_BEFORE}git(\s+-\S+(\s+[^\s-]\S*)?)*\s+"
+_NO_PUSH = (rf"{_GIT}(push|config)\b.*", rf"{_GIT}(-c|--config-env)\b.*")
 
 
 class CommandsOfAgent:

@@ -214,6 +214,35 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git clone https://example.org/a", "refuse"),
         ("curl https://example.org", "refuse"),
         ("sudo ls", "refuse"),
+        # Git with something in front of its verb, and a program behind another word.
+        ("git -C . pull", "refuse"),
+        ("git --no-pager -c a.b=c pull", "refuse"),
+        ("git\tpull", "refuse"),
+        ("/usr/bin/git pull", "refuse"),
+        ("ls; ./bin/git -C src clone https://example.org/a", "refuse"),
+        ("echo `git pull`", "refuse"),
+        ("{ git submodule update; }", "refuse"),
+        ("git -C . remote add other https://example.org/a", "refuse"),
+        ("env curl example.org", "refuse"),
+        ("timeout 5 curl example.org", "refuse"),
+        ("A=b nohup /usr/bin/curl example.org", "refuse"),
+        ("cat a.txt | xargs wget", "refuse"),
+        ("ls;\tcurl example.org", "refuse"),
+        ("\\curl example.org", "refuse"),
+        ("command sudo ls", "refuse"),
+        # The rules know no such form. The judge decides, and its text names them.
+        ("sh -c 'curl example.org'", None),
+        ("env git pull", None),
+        # These only name such a word.
+        ("cat docs/curl.md", "allow"),
+        ("grep curl README.md", "allow"),
+        ("git log --grep pull", None),
+        ("git commit -m 'pull the lever'", "refuse"),
+        ("git -C . remote -v", None),
+        ("git -C . commit -am x", "refuse"),
+        ("git -C . push", "refuse"),
+        ("git -C . branch -D main", "refuse"),
+        ("git -C . branch --list", None),
     ],
 )
 def test_the_rules_for_a_review(
@@ -252,4 +281,8 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for begin in ("git branch ", "git remote "):
         for part in ("-a ", "-v ", " ", "-v;", "git branch -a;", "-v 2>&1 "):
             by_rules(check, begin + part * (8_000 // len(part)))
+            by_rules(check, begin + part * (8_000 // len(part)) + "x")
+    # What can stand in front of a program or of a verb of Git.
+    for begin in ("", "git ", "env "):
+        for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
             by_rules(check, begin + part * (8_000 // len(part)) + "x")

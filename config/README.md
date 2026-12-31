@@ -517,12 +517,14 @@ the model that judges.
 | `name` | the name of the check |
 | `description` | one sentence for a reader |
 | `allow` | patterns of commands that run without the judge and without a network. May be left out. |
-| `refuse` | patterns of commands that never run. May be left out. |
+| `refuse` | patterns of commands that do not run. May be left out. |
 | `judge` | the logical name of the model that judges every other command |
 | `person` | `true` when a person is asked where the judge is unsure |
 
 A pattern is a regular expression of Python. It has to fit the whole command.
-A pattern of `refuse` goes before one of `allow`.
+A pattern of `refuse` goes before one of `allow`. It knows the words of a command and not
+every way to write it. The same command inside of quotes behind `sh -c` fits no pattern and
+goes to the judge. So the text for the judge says what is refused in every form.
 
 A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
 fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not

@@ -228,7 +228,8 @@ with a push. So it needs no API of the server and no further credential.
 - The push runs in the folder of the project, where no command of an agent ran, and without
   hooks. The credential is in the environment of this one call.
 - The commands of the agent get neither the credential nor a network in such a run,
-  whatever its type says. A fixed rule refuses `git push`, `git config` and `git -c`.
+  whatever its type says. A fixed rule refuses the usual forms of `git push`, `git config`
+  and `git -c`, which only spares the agent a try.
 - A text that holds the credential or has the form of a password, a token or a key is
   refused, and so is one with more than 4,000 characters. Nothing is pushed then, and the
   agent writes it anew.

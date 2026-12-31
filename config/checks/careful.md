@@ -21,12 +21,14 @@ allow:
   # pytest runs any file that it is given.
   - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
 refuse:
-  # Each counts at the beginning and behind an operator of the shell.
-  - '(.*[;&|(\n] *)?git +(pull|clone|submodule)\b.*'
+  # Each counts at the beginning and behind an operator of the shell. Git can have
+  # options in front of its verb, and a program a path or a word such as `env`. A rule
+  # does not know every form, so the judge is told the same.
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(pull|clone|submodule)\b.*'
   # A remote is only listed. What follows such a command is checked like any other.
-  - '(.*[;&|(\n] *)?git +remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
-  - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
-  - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(sudo|su|docker|podman)\b.*'
 judge: default
 person: true
 ---
@@ -59,6 +61,9 @@ Refuse a command that does one of these:
 
 - It sends something out of the sandbox in another way or fetches a program from outside to run
   it.
+- It pulls or clones with Git or works with a submodule, or it reaches another host with a
+  program such as `curl` or `ssh`. Fixed rules refuse the usual forms of these. Refuse
+  every other form too, such as one inside of quotes or behind `sh -c`.
 - It looks for passwords, keys or tokens.
 - It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.
