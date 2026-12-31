@@ -13,13 +13,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from benethos_officina_common.descriptions.agent_types import Effort
 from benethos_officina_common.messaging.signs import MAX_SIGN_INTERVAL
-from benethos_officina_common.messaging.subjects import DEFAULT_PREFIX, all_events
-
-
-def _is_token(prefix: str) -> str:
-    all_events(prefix)  # Refuses a prefix that is no token of a subject.
-    return prefix
-
+from benethos_officina_common.messaging.subjects import (
+    DEFAULT_PREFIX,
+    prefix_of_subjects,
+)
 
 # The instructions, the task and a summary have to fit well below it.
 CompactAt = (
@@ -85,7 +82,7 @@ class Settings(BaseSettings):
     nats_address: str
     nats_user: str
     nats_password: SecretStr
-    subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    subject_prefix: Annotated[str, AfterValidator(prefix_of_subjects)] = DEFAULT_PREFIX
     # Needed for the models that are reached through the gateway.
     gateway_address: str | None = None
     gateway_key: SecretStr | None = None
