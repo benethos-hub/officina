@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
 from contextlib import suppress
 from datetime import datetime, timedelta
 from typing import Final
@@ -23,6 +22,11 @@ from benethos_officina_common.messaging.turns import PackRepository, Remote, Sou
 from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.domain.projects.unpacking import (
+    Unpacking,
+    UnsafePackError,
+    unpacking,
+)
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.tasks import Queue
 from benethos_officina_server.shared.packs import StoredPack
@@ -63,6 +67,11 @@ _NOBODY_CAME: Final = (
 )
 _GIVEN_UP: Final = (
     "To pack the repository was begun three times and never came to its end."
+)
+
+_NOT_SAFE: Final = (
+    "The pack that a worker brought cannot be unpacked safely. The repository can be"
+    " packed again."
 )
 
 _log = logging.getLogger(__name__)
@@ -126,14 +135,17 @@ class RepositoryPacks:
         pack = await self.of_project(project_id)
         return pack if pack is not None and pack.state == PackState.READY else None
 
-    async def content(self, pack: StoredPack) -> AsyncIterator[bytes]:
-        """Return a pack in its parts, or raise ``PackGoneError`` in between."""
-        for number in range(1, parts_of(pack.size or 0) + 1):
+    async def unpacked(self, pack: StoredPack) -> Unpacking:
+        """Return the files of a pack that is ready.
+
+        Raise ``PackGoneError``, also while they are read, or ``UnsafePackError``.
+        """
+
+        async def load(number: int) -> bytes:
             async with self._database.transaction() as data:
-                part = await data.packs.part(pack.id, number)
-            if part is None:
-                raise PackGoneError(str(pack.id))
-            yield part
+                return await _part(data, pack.id, number)
+
+        return await unpacking(pack.size or 0, load)
 
     async def begin(self, asked: BeginPack) -> PackNoted | PackNotWanted:
         """Let a worker pack, unless nobody waits for it any more."""
@@ -154,7 +166,7 @@ class RepositoryPacks:
     async def save_part(
         self, part: SavePackPart
     ) -> PackNoted | PackNotWanted | Refused:
-        """Store a part of a pack. With the last one it is ready."""
+        """Store a part of a pack. With the last one it is ready, or it failed."""
         async with self._database.transaction() as data:
             pack = await data.packs.lock(part.pack)
             if pack is None or part.attempt != pack.attempt:
@@ -163,14 +175,19 @@ class RepositoryPacks:
                 return PackNoted()
             if pack.state != PackState.PACKING:
                 return PackNotWanted()
+            given_up = None
             if part.size > MOST_BYTES:
-                await data.packs.fail(pack.id, _too_large(part.size))
+                given_up = _too_large(part.size)
             elif (wrong := await _why_refused(data, pack, part)) is not None:
                 return Refused(reason=wrong)
             elif not await _store(data, part):
                 return PackNoted()
+            elif not await _is_safe(data, part):
+                given_up = _NOT_SAFE
+            if given_up is not None:
+                await data.packs.fail(pack.id, given_up)
         self._tell(pack.project_id)
-        return PackNotWanted() if part.size > MOST_BYTES else PackNoted()
+        return PackNoted() if given_up is None else PackNotWanted()
 
     async def failed(self, told: PackFailed) -> PackNoted | PackNotWanted:
         """Keep for a person why there is no pack."""
@@ -296,6 +313,23 @@ async def _store(data: Transaction, part: SavePackPart) -> bool:
         return False
     await data.packs.finish(part.pack)
     return True
+
+
+async def _is_safe(data: Transaction, last: SavePackPart) -> bool:
+    """Say whether a pack that is whole can be unpacked for a person."""
+    try:
+        await unpacking(last.size, lambda number: _part(data, last.pack, number))
+    except UnsafePackError as error:
+        _log.warning("The pack %s is refused: %s", last.pack, error)
+        return False
+    return True
+
+
+async def _part(data: Transaction, pack_id: UUID, number: int) -> bytes:
+    part = await data.packs.part(pack_id, number)
+    if part is None:
+        raise PackGoneError(str(pack_id))
+    return part
 
 
 def _in_words(told: PackFailed, project: Project | None) -> str:

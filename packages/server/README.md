@@ -722,11 +722,14 @@ person asks for it. The server keeps both in PostgreSQL.
   newest version of each file, in the folders `attachments` and `results`. The file
   `project.md` in it holds the description, the links, the names of the folders at the
   workers and the instructions. The memory is not in the archive.
-  - The repository is in it as `repository.zip` when a pack of it is ready. `project.md`
-    names the branch, the commit and its day then. Otherwise it says that the repository is
-    not in the archive.
-  - The archive is packed while it is sent. The server holds one part of a file at a time,
-    and no header says how large the archive is.
+  - The files of the repository are in the folder `repository` when a pack of it is ready.
+    A link stays a link, and a file that can be run stays one. `project.md` names the
+    branch, the commit and its day then. Otherwise it says that the repository is not in
+    the archive.
+  - The archive is packed while it is sent. The server holds one or two parts of a file at
+    a time, and no header says how large the archive is.
+  - The server holds the list of the files in the archive as a whole. In a trial with
+    100,000 files in the repository that took about 120 megabytes of memory.
   - A file that is removed during a download is still in the archive. When one is deleted
     for good, the download breaks off. The archive then lacks its end with the list of its
     files.
@@ -740,6 +743,9 @@ person asks for it. The server keeps both in PostgreSQL.
     remote. No worker gets the credential of a project for a pack.
   - `left_out` names what of the commit is not in it. That is a repository inside of this
     one, a link that leads out of it, or a name that is not safe to unpack.
+  - The server reads the names in a pack when its last part arrives. With a name that would
+    not land in the folder `repository` the whole pack is `failed`, and also when it cannot
+    be read. A worker leaves out such names before, so then something is wrong with the pack.
   - The answer is 409 without a repository, when the files of the project lie on a disk, and
     when the system makes the repository and no run has started yet.
   - A project has one pack. A new one takes the place of one that ended. A download of the

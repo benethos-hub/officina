@@ -39,8 +39,9 @@ def add_download_routes(
 
         It holds the newest version of each file, in the folders `attachments` and
         `results`. `project.md` holds the description, the links, the names of the
-        folders and the instructions. `repository.zip` holds the files of the repository
-        when a pack of it is ready, and `project.md` says so. The memory is not in it.
+        folders and the instructions. The folder `repository` holds the files of the
+        repository when a pack of it is ready, and `project.md` says so. The memory is
+        not in the archive.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
