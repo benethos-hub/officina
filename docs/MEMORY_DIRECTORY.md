@@ -131,9 +131,10 @@ section 4. The stored text is kept and no longer used.
 **Where the run stands.** It belongs to the project and to a thread
 of a kind of its own, `upkeep`, which a project gets with its first
 such run. No list of threads shows it. Its runs follow each other as
-in every thread, so two never work at once. Its costs count to the
-project. The thread is told by its kind and not by its name, and it
-has a short name that a person cannot give a thread.
+in every thread, so two never work at once. The requests of the run
+carry the mark of the project at the gateway. The thread is told by
+its kind and not by its name, and it has a short name that a person
+cannot give a thread.
 
 Such a thread is left out in these places:
 
@@ -215,8 +216,8 @@ built.
 5. The directory by subject need not name every entry by its number.
    With many entries the numbers alone would fill it.
 6. The run stands in a hidden thread of the project. So it uses the
-   line of a thread, the costs of a project and the page of a run as
-   they are.
+   line of a thread, the mark of the project at the gateway and the
+   page of a run as they are.
 
 ## 10. Open points
 

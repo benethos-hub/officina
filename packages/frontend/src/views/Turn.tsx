@@ -106,10 +106,11 @@ const PURPOSES: Record<Purpose, string> = {
   joining:
     "The server lets an agent bring the result of this thread together with the start of the project.",
   check: "The server lets a second agent check how both were brought together.",
+  directory: "The server lets an agent write the directory of the memory by subject.",
 };
 
 /**
- * What a run is for that the server entered to bring a result in. The task is
+ * What a run is for that the server entered by itself. The task is
  * written for the agent, so it is folded.
  */
 function ToBringIn({ purpose, task }: { purpose: Purpose; task: string }) {

@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from benethos_officina_common.messaging.memory import MAX_LINE
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.wording import about_its_work
 from benethos_officina_server.domain.points.lines import (
+    about_its_work,
     kind_of,
     of_entry,
     origin_in,

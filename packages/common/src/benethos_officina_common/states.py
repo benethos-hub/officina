@@ -127,10 +127,13 @@ class ResultReason(StrEnum):
 
 
 class RunPurpose(StrEnum):
-    """What a run is for that the server enters to bring a result in."""
+    """What a run is for that the server enters by itself."""
 
+    # Two that bring the result of a thread in.
     JOINING = "joining"
     CHECK = "check"
+    # It writes the directory of the memory by subject.
+    DIRECTORY = "directory"
 
 
 class ChatAge(StrEnum):
@@ -148,6 +151,9 @@ class ThreadKind(StrEnum):
     CONSOLE = "console"
     # A talk of a person with one agent. It belongs to no project.
     CHAT = "chat"
+    # The thread in which the server lets agents keep a project in order. No list of
+    # threads shows it.
+    UPKEEP = "upkeep"
 
 
 class HeldFor(StrEnum):

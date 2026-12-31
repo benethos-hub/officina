@@ -14108,10 +14108,11 @@
         "type": "string",
         "enum": [
           "joining",
-          "check"
+          "check",
+          "directory"
         ],
         "title": "RunPurpose",
-        "description": "What a run is for that the server enters to bring a result in."
+        "description": "What a run is for that the server enters by itself."
       },
       "RunState": {
         "type": "string",
@@ -15217,7 +15218,8 @@
         "enum": [
           "work",
           "console",
-          "chat"
+          "chat",
+          "upkeep"
         ],
         "title": "ThreadKind"
       },

@@ -10,7 +10,6 @@ from uuid import UUID
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.memory.clearing import Archive, archive_of
-from benethos_officina_server.domain.memory.directory import Directory, directory_of
 from benethos_officina_server.domain.memory.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.listing import (
     ChosenPoints,
@@ -18,6 +17,7 @@ from benethos_officina_server.domain.memory.listing import (
     choose,
 )
 from benethos_officina_server.domain.memory.notes import console_in, notes_in
+from benethos_officina_server.domain.points.directory import Directory, directory_of
 from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
 from benethos_officina_server.domain.points.pins import characters, pinned_in

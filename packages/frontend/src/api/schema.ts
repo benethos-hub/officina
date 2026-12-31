@@ -5350,10 +5350,10 @@ export interface components {
         };
         /**
          * RunPurpose
-         * @description What a run is for that the server enters to bring a result in.
+         * @description What a run is for that the server enters by itself.
          * @enum {string}
          */
-        RunPurpose: "joining" | "check";
+        RunPurpose: "joining" | "check" | "directory";
         /**
          * RunState
          * @enum {string}
@@ -5812,7 +5812,7 @@ export interface components {
          * ThreadKind
          * @enum {string}
          */
-        ThreadKind: "work" | "console" | "chat";
+        ThreadKind: "work" | "console" | "chat" | "upkeep";
         /**
          * ThreadPage
          * @description Some of the threads of a project, the one that was opened last first.

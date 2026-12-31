@@ -12,8 +12,9 @@ from pydantic import Field
 
 from benethos_officina_common.messages import Message
 
-# Which of the two an agent is to give.
-Ends = Literal["joining", "check"]
+# How an agent is to end a run that the server entered. One that writes a directory
+# hands it over with a request and leaves no outcome.
+Ends = Literal["joining", "check", "directory"]
 # How the tests ended. "not_run" says that there are some and that they could not run,
 # "none" that the project has none.
 Tests = Literal["passed", "failed", "not_run", "none"]

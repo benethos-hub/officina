@@ -46,12 +46,13 @@ async def record_for(
     """Return the record of the runs before one, or ``None`` when there is none.
 
     A run that never began left nothing and is not part of it. A run of a console
-    gets no record. Its coordinator wrote a summary of each run instead.
+    gets no record. Its coordinator wrote a summary of each run instead. A run for the
+    upkeep needs none.
     """
     if project is None or run.thread_id is None or run.place is None:
         return None
     thread = await data.threads.one(run.thread_id)
-    if thread is None or thread.kind == ThreadKind.CONSOLE:
+    if thread is None or thread.kind != ThreadKind.WORK:
         return None
     earlier = await data.runs.earlier(run.thread_id, run.place)
     if not earlier:

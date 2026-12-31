@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from benethos_officina_common.messaging.memory import FindingOutcome, PointKind
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.directory import directory_of, listed
 from benethos_officina_server.domain.memory.reach import reach_of
+from benethos_officina_server.domain.points.directory import directory_of, listed
 from benethos_officina_server.domain.points.lines import (
     cut_line,
     first_line,

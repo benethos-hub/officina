@@ -148,7 +148,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
     with psycopg.connect(tables) as connection:
         connection.execute(
             "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
-            " file_parts, repository_packs, repository_pack_parts,"
+            " file_parts, repository_packs, repository_pack_parts, directories,"
             " threads, runs, agents, steps, tasks, calls, person_messages,"
             " notices, answered_requests, events, points, point_changes, users,"
             " sessions, tokens, sign_ins, apps, recovery_codes, devices"
@@ -802,7 +802,7 @@ async def api(
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         PointQuestions(database),
-        MemoryByPerson(database, live),
+        MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),
         system_of_api,
         live,
@@ -1044,8 +1044,10 @@ class Marking:
 
 
 @pytest.fixture
-def by_person(database: Database, live: Live) -> MemoryByPerson:
-    return MemoryByPerson(database, live)
+def by_person(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> MemoryByPerson:
+    return MemoryByPerson(database, live, tasks, catalog)
 
 
 @pytest.fixture

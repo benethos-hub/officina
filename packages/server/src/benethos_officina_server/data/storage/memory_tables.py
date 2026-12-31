@@ -103,3 +103,25 @@ point_changes = Table(
     Index("changes_of_point", "point_id", "position"),
     Index("changes_of_decision", "decision"),
 )
+
+# The directory of the memory of a project by subject, as an agent wrote it last.
+directories = Table(
+    "directories",
+    metadata,
+    Column(
+        "project_id",
+        Uuid,
+        ForeignKey("projects.id", name="directories_project"),
+        primary_key=True,
+    ),
+    # Up to which change of a point the last run was told of the entries that was to
+    # write one.
+    Column("asked_to", BigInteger, nullable=False),
+    # These are missing until one was written: the text and what it was made from, up to
+    # which change it reaches, and the run that wrote it.
+    Column("text", Text),
+    Column("subjects", JSONB(none_as_null=True)),
+    Column("reaches_to", BigInteger),
+    Column("run_id", Uuid, ForeignKey("runs.id", name="directories_run")),
+    Column("written_at", DateTime(timezone=True)),
+)

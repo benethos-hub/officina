@@ -24,6 +24,7 @@ from benethos_officina_server.data.storage.console import (
 )
 from benethos_officina_server.data.storage.conversations import ConversationTable
 from benethos_officina_server.data.storage.credentials import CredentialTable
+from benethos_officina_server.data.storage.directories import DirectoryTable
 from benethos_officina_server.data.storage.factors import FactorTable
 from benethos_officina_server.data.storage.files import FileTable
 from benethos_officina_server.data.storage.given_files import GivenFileTable
@@ -77,6 +78,7 @@ class Transaction:
         self.answered = AnsweredTable(connection)
         self.points = PointTable(connection)
         self.archives = ArchiveTable(connection)
+        self.directories = DirectoryTable(connection)
         self.conversations = ConversationTable(connection)
         self.skill_loads = SkillLoadTable(connection)
         self.users = UserTable(connection)
