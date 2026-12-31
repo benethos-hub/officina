@@ -1,8 +1,10 @@
+import type { RunWithKeep } from "../api/ahead";
 import type { Notice, Project, RunOfThread, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
+import { HistoryMark } from "../blocks/HistoryMark";
 import { Link } from "../blocks/Link";
 import { LongText } from "../blocks/LongText";
 import { useStoredEvents } from "../live/acts";
@@ -10,6 +12,7 @@ import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { FileCards } from "./FileCards";
 import { Formatted } from "./Formatted";
+import { showHidden } from "./hidden";
 import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
@@ -91,18 +94,42 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
 }
 
 interface FoldingProps {
-  run: RunOfThread;
+  run: RunWithKeep;
   name: string;
   /** The last run that is folded. */
   to: number;
   project: Project;
 }
 
-/** A run that folds the summaries of older ones into the summary of the conversation. */
+/**
+ * A run that folds the summaries of older ones into the summary of the conversation. Once
+ * that is written it is a mark across the talk, as a compaction is in the history of an
+ * agent. For a person both are the same thing.
+ */
 function Folding({ run, name, to, project }: FoldingProps) {
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
+  if (written != null) {
+    return (
+      <article className="turn" aria-label={name}>
+        <HistoryMark
+          title={`The coordinator summed up ${runs}`}
+          about={<Time value={run.opened_at} />}
+        >
+          <AskedFor run={run} />
+          <p className="hint">
+            What stands above is still here. The coordinator knows it from this summary.
+          </p>
+          <Formatted text={written} />
+          <Offered runId={run.id} project={project} />
+          <p className="meta">
+            <Link href={runAddress(run.id)}>{name}</Link> wrote it.
+          </p>
+        </HistoryMark>
+      </article>
+    );
+  }
   return (
     <article className="turn" aria-label={name}>
       <div className="card pad outcome">
@@ -110,21 +137,32 @@ function Folding({ run, name, to, project }: FoldingProps) {
           <RunChip state={run.state} />
           <Link href={runAddress(run.id)}>{name}</Link>
           <small>
-            {atWork && `The coordinator sums up ${runs}.`}
-            {!atWork && written != null && `The coordinator summed up ${runs}.`}
-            {!atWork && written == null && `It did not sum up ${runs}. It tries again.`}
+            {atWork
+              ? `The coordinator sums up ${runs}.`
+              : `It did not sum up ${runs}. It tries again.`}
           </small>
         </div>
+        <AskedFor run={run} />
         {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
-        {written != null && (
-          <Fold summary="The conversation so far">
-            <p className="quoted">{written}</p>
-          </Fold>
-        )}
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>
     </article>
+  );
+}
+
+/** Who asked for a fold, when it did not come by itself, and what it is to keep. */
+function AskedFor({ run }: { run: RunWithKeep }) {
+  if (run.entered_by !== "person") return null;
+  const keep = run.keep ?? null;
+  return (
+    <div>
+      <p className="hint">
+        A person asked for it{keep !== null && " and said what to keep"},{" "}
+        <Time value={run.opened_at} />.
+      </p>
+      {keep !== null && <p className="quoted">{showHidden(keep)}</p>}
+    </div>
   );
 }
 

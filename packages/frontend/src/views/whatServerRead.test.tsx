@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { ConfigRead } from "../api/ahead";
+import type { Configuration } from "../api/types";
 import { App } from "../App";
-import { FakeServer, join } from "../live/fakeServer";
+import { FakeServer, join, someSettings } from "../live/fakeServer";
 import { ALL_SETTINGS } from "./address";
 
 let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
-  server.gives.set("/api/settings", { writing_rules: "", answer_language: "" });
+  server.gives.set("/api/settings", someSettings());
 });
 
 afterEach(() => {
@@ -19,7 +19,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-const CONFIG: ConfigRead = {
+const CONFIG: Configuration = {
   agent_types: [
     {
       name: "engineer",
@@ -50,6 +50,7 @@ const CONFIG: ConfigRead = {
       remote: false,
       memory: "none",
       skills: "all",
+      talks_to_person: true,
       instructions: "",
     },
   ],
@@ -120,7 +121,6 @@ test("the page lists the types of agents with what their files say", async () =>
     "Talks to a person: no",
   ]);
   expect(row.getByText(/You change files/).className).toBe("written");
-  // A server that does not say whether a type talks to a person leaves that line away.
   expect(factsOf("adviser").facts).toEqual([
     "Model: sonnet",
     "Tools: none",
@@ -129,6 +129,7 @@ test("the page lists the types of agents with what their files say", async () =>
     "Commands: not checked by a file, without the network",
     "Reads in the memory: nothing, and it keeps no points",
     "Skills: all",
+    "Talks to a person: yes",
   ]);
   expect(part().getByText(/They are changed in their files and not here/)).toBeTruthy();
 });

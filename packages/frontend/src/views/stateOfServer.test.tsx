@@ -3,14 +3,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { SeenWorker, ServerState } from "../api/types";
 import { App } from "../App";
-import { FakeServer, join } from "../live/fakeServer";
+import { FakeServer, join, someSettings } from "../live/fakeServer";
 import { ALL_SETTINGS } from "./address";
 
 let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
-  server.gives.set("/api/settings", { writing_rules: "", answer_language: "" });
+  server.gives.set("/api/settings", someSettings());
 });
 
 afterEach(() => {

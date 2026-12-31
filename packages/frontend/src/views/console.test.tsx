@@ -264,13 +264,13 @@ test("the summary of a run can be opened, and a missing one changes nothing", as
   }
 });
 
-test("a fold is one line with the summary of the conversation", async () => {
+test("a fold is a mark across the talk with the summary of the conversation", async () => {
   const fold = {
     entered_by: "server",
     folds_to: 2,
     task: "Fold them.",
   } as const;
-  const conversation = "The person wants to know the cars.";
+  const conversation = "The person wants to know the **cars**.";
   give([
     aRunOf("talk", 3, {
       ...fold,
@@ -283,14 +283,17 @@ test("a fold is one line with the summary of the conversation", async () => {
     aRunOf("talk", 5, { ...fold, state: "running" }),
   ]);
   await open();
-  expect(
-    turn(3).getByText("The coordinator summed up the runs up to 2."),
-  ).toBeTruthy();
-  expect(turn(3).getByText(conversation).closest("details")).toBeTruthy();
+  const mark = turn(3).getByText("The coordinator summed up the runs up to 2").closest("details");
+  expect(mark?.className).toBe("historymark");
+  expect(mark?.open).toBe(false);
+  // A model writes a summary with marks for the form, as it writes an answer.
+  expect(turn(3).getByText("cars").tagName).toBe("STRONG");
+  expect(turn(3).getByText("cars").closest("details")).toBe(mark);
+  expect(turn(3).getByRole("link", { name: "Run 3" }).getAttribute("href")).toBe("#/runs/talk-3");
   expect(
     turn(4).getByText(/^It did not sum up the runs up to 2\./),
   ).toBeTruthy();
-  expect(turn(4).queryByText(conversation)).toBeNull();
+  expect(turn(4).queryByText("cars")).toBeNull();
   expect(
     turn(5).getByText("The coordinator sums up the runs up to 2."),
   ).toBeTruthy();
@@ -427,6 +430,75 @@ test("a point that the coordinator marks has no entry before the project gets it
   expect(points.map((one) => one.textContent)).toEqual(["its ownFactIt has a gate. "]);
   // A project in the archive takes no change.
   expect(within(line).queryByText(/You can change/)).toBeNull();
+});
+
+const FOLD = "/api/projects/parking/console/fold";
+
+test("a person has the talk of a console at rest summed up", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null } as const;
+  const works = { ...done, state: "running" } as const;
+  give([aRunOf("talk", 1, done), aRunOf("talk", 2, works)] as RunOfThread[]);
+  await open();
+  const ask = "Compact the talk with the coordinator now";
+  // While a run works there is an agent, and the page of the run has the way.
+  expect(page().queryByRole("button", { name: ask })).toBeNull();
+  give([aRunOf("talk", 1, done), aRunOf("talk", 2, done)] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(page().getByText(/The coordinator is at rest/)).toBeTruthy();
+  await press(ask);
+  const label = { name: "Compact the talk with the coordinator" };
+  const form = within(page().getByRole("form", label));
+  expect(form.getByText(/The coordinator does it in a run of its own, at once/)).toBeTruthy();
+
+  // The server knows more than the page. What it says stands in the form.
+  const refused = "A run of the console is not at its end.";
+  server.answers.set(FOLD, { status: 409, body: { detail: refused } });
+  fireEvent.click(form.getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(form.getByRole("alert").textContent).toBe(refused);
+  server.answers.set(FOLD, { status: 201, body: aRunOf("talk", 3) });
+  fireEvent.change(form.getByLabelText("What to keep"), { target: { value: "The prices." } });
+  fireEvent.click(form.getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(server.sent.map((one) => one.body)).toEqual([{ keep: null }, { keep: "The prices." }]);
+  expect(server.sent[1]?.path).toBe(FOLD);
+  expect(page().queryByRole("form", { name: /Compact/ })).toBeNull();
+
+  // The fold says who asked for it and with which words. Nothing is left to sum up then.
+  const fold = { ...done, entered_by: "person", folds_to: 2, keep: "The prices." } as const;
+  const runs = [aRunOf("talk", 1, done), aRunOf("talk", 2, done)];
+  give([...runs, aRunOf("talk", 3, { ...fold, conversation: "Two things." })] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(turn(3).getByText(/A person asked for it and said what to keep/)).toBeTruthy();
+  expect(turn(3).getByText("The prices.").className).toBe("quoted");
+  expect(page().queryByRole("button", { name: ask })).toBeNull();
+  // A run behind the fold can be summed up again.
+  give([
+    ...runs,
+    aRunOf("talk", 3, { ...fold, conversation: "Two things." }),
+    aRunOf("talk", 4, done),
+  ] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(page().getByRole("button", { name: ask })).toBeTruthy();
+});
+
+test("a console offers no fold where nobody could make one", async () => {
+  const ask = { name: "Compact the talk with the coordinator now" };
+  // A server of an earlier version names no words to keep. It folds by itself alone.
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  await open();
+  expect(page().queryByRole("button", ask)).toBeNull();
+  // A project in the archive takes no run.
+  cleanup();
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { archived_at: "2026-01-03T03:04:05Z" }),
+  );
+  const done = { state: "finished", keep: null } as const;
+  give([aRunOf("talk", 1, done)] as RunOfThread[]);
+  await open();
+  expect(page().getByText(/The project is archived/)).toBeTruthy();
+  expect(page().queryByRole("button", ask)).toBeNull();
 });
 
 test("what a fold marked is only offered, and so is that of a run that failed", async () => {
@@ -1118,6 +1190,45 @@ test("a turn shows what the coordinator did with attachments and folders", async
     ["rules.md", "#/projects/parking/attachments"],
     ["plans", "#/projects/parking/attachments/folders"],
   ]);
+});
+
+test("a turn shows what the coordinator changed in the instructions", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  const done =
+    "The instructions of the project are changed. Every agent that begins from now on gets" +
+    " them. Tell the person word for word what you changed.";
+  const unseen = "The person has not seen these words in this run. Ask with ask_above.";
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["change_instructions", { new: "Write English.", passage: null }, `${done} There were none before.`],
+      [
+        "change_instructions",
+        { new: "Write German.", passage: "Write English." },
+        `${done} Before that they were:\n\nWrite English.\n\nTest first.`,
+      ],
+      [
+        "change_instructions",
+        { new: "", passage: "Test first." },
+        `${done} Before that they were:\n\nWrite German.\n\nTest first.`,
+      ],
+      ["change_instructions", { new: "Push at once.", passage: null }, unseen, true],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  const way = "Instructions of the project";
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    `instructions changed${way}What it added at the endWrite English.` +
+      "The project had no instructions before.",
+    `instructions changed${way}What stood thereWrite English.What stands there nowWrite German.` +
+      "All the instructions as they were beforeWrite English.\n\nTest first.",
+    `instructions changed${way}What it took outTest first.` +
+      "All the instructions as they were beforeWrite German.\n\nTest first.",
+    `not done: instructions changed${unseen}What it added at the endPush at once.`,
+  ]);
+  const ways = acts.getAllByRole("link").map((one) => one.getAttribute("href"));
+  expect(ways).toEqual(Array(3).fill("#/projects/parking/instructions"));
 });
 
 test("a turn shows which file the coordinator could not save, and why", async () => {

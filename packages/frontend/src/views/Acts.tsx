@@ -3,7 +3,12 @@ import { actsIn, useStoredEvents } from "../live/acts";
 import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
 import { usePoint } from "../live/points";
-import { attachmentsAddress, entryAddress, threadAddress } from "./address";
+import {
+  attachmentsAddress,
+  entryAddress,
+  instructionsAddress,
+  threadAddress,
+} from "./address";
 import type { Attached } from "./address";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
@@ -79,6 +84,7 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   remove_attachment: ["idle", "attachment removed"],
   add_folder: ["idle", "folder added"],
   remove_folder: ["idle", "folder removed"],
+  change_instructions: ["idle", "instructions changed"],
   save_text: ["idle", "file saved"],
   change_project_file: ["idle", "file changed"],
   ask_above: ["wait", "asked you"],
@@ -116,6 +122,8 @@ function One({ act, thread, project }: OneProps) {
           <Link href={threadAddress(thread.id)}>{thread.title}</Link>
         ) : act.note !== null ? (
           <ToNote projectId={project.id} number={act.note} text={act.text} />
+        ) : act.did === "change_instructions" && act.refused === null ? (
+          <Link href={instructionsAddress(project.id)}>Instructions of the project</Link>
         ) : act.name !== null && partWith(act) !== null ? (
           <Link href={attachmentsAddress(project.id, partWith(act) ?? "files")}>
             {showHidden(act.name)}
@@ -135,14 +143,31 @@ function One({ act, thread, project }: OneProps) {
       {act.gone !== null && <p className="because">{showHidden(act.gone)}</p>}
       {act.reason !== "" && <p className="because">{showHidden(act.reason)}</p>}
       {act.refused !== null && <p className="hint">{act.refused}</p>}
+      {act.went !== null && (
+        <Fold summary={act.text === null ? "What it took out" : "What stood there"}>
+          <p className="quoted">{showHidden(act.went)}</p>
+        </Fold>
+      )}
       {act.text !== null && (
-        <Fold summary="What it wrote">
+        <Fold summary={wrote(act)}>
           <p className="quoted">{act.text}</p>
+        </Fold>
+      )}
+      {act.earlier === "" && <p className="because">The project had no instructions before.</p>}
+      {act.earlier !== null && act.earlier !== "" && (
+        <Fold summary="All the instructions as they were before">
+          <p className="quoted">{showHidden(act.earlier)}</p>
         </Fold>
       )}
       {act.answer !== null && <p className="quoted">{act.answer}</p>}
     </li>
   );
+}
+
+/** What stands above the text of an act. */
+function wrote({ did, went }: Act): string {
+  if (did !== "change_instructions") return "What it wrote";
+  return went === null ? "What it added at the end" : "What stands there now";
 }
 
 /** The part of the attachments that holds what an act put there. */
