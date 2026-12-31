@@ -474,6 +474,9 @@ slice builds both parts without the harness.
   the container. They add 224 MB to an image of 658 MB. An agent
   could then also take a picture of the window. Whether it sees
   that picture is the question of the eleventh slice. Not ordered.
+  **State 2026-12-31:** programs with a window and pictures of web
+  pages are wanted in principle. That is no order to build. How
+  an agent gets a picture of a web page is open.
 - **Built** with the thirteenth slice. The image for commands has a
   library that reads the text out of a PDF. An agent gets that text
   with the tool that reads a file of the project, also without a
@@ -714,6 +717,14 @@ documentation calls each of them a filter, not a security boundary.
     as a text document or a table. An agent makes that in a
     container and saves it as a result, and it is taken out on
     the page of the files of the project. That way is built.
+- **Idea, 2026-12-31.** An agent works with a Git server through
+  its API and not by a push alone. A request to merge at GitHub
+  needs that. The same way could change more there: the
+  description of a repository, its tags and some of its settings.
+  It is to stay general, since there is more than one product.
+  **Open:** the way as a whole. Which credential it needs and who
+  holds it. How the checks for commands treat such a call. Not
+  ordered.
 - **Idea, 2026-12-29.** At a remote such as GitLab or GitHub the
   work does not end with a branch. A protected branch takes no
   push, so the work goes up as a branch with a request to merge

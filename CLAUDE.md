@@ -612,6 +612,17 @@ Decided 2026-12-28, unless a section names another date.
   compacting. This changes the decision above by which nothing
   draws how a PDF looks. For a Word document that stays put off.
 
+### Decided 2026-12-31
+
+- A user sees the own chats alone.
+- A user can store a text for the own agents. The agents of the runs
+  that this user started get it. It stands before the instructions of
+  the project.
+- For now a person attaches files to a text in the console and in a
+  thread as well, as in a chat. In a project such a file becomes an
+  attachment of the project.
+- The task of a person stays shown as it was typed.
+
 ## Not decided
 
 Everything that is not listed above is open. Among it: the details of
