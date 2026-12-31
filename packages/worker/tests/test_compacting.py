@@ -559,9 +559,12 @@ async def test_a_request_that_was_too_large_is_asked_again_without_its_results(
 async def test_an_agent_fails_when_its_model_refuses_the_summary_too(
     folder: Path,
 ) -> None:
-    server = Server(_reads(5), TOO_LARGE, TOO_LARGE)
+    refused = ModelHTTPError(400, "small", {"message": "made-up-value"})
+    server = Server(_reads(5), TOO_LARGE, refused)
     (*_, last) = await server.turn(folder)
     assert last.kind == "agent_failed"
+    reason = server.failed().data.reason.text
+    assert reason == "The model did not answer. The status was 400 (ModelHTTPError)."
     assert server.failed().data.asked_by == "too_large"
     # There is nothing to compact before the first answer.
     server = Server(TOO_LARGE)

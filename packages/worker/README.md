@@ -737,6 +737,8 @@ An agent does not fail because its provider or the gateway is away for a while.
   end one early without a sign of it, and the worker cannot tell. The request is made again as a whole, and it is
   paid again.
 - The log names the kind of the error and its status for each attempt.
+- When an agent fails, its page and the agent above read the same two. What the provider
+  or the gateway answered is not passed on, since it can hold a part of a key.
 - This holds for the requests of an agent. The judge of a command and the search of the web
   are asked once. A command that has no verdict counts as unsure.
 
@@ -960,6 +962,7 @@ The modules lie in nine folders.
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/talk` | gives an agent the talk of its chat as messages |
+| `turns/failures` | says what an agent failed with, without the words of a provider |
 | `turns/whole` | refuses an answer that ended before its end |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |

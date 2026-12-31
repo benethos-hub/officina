@@ -17,6 +17,7 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 
 from benethos_officina_worker.models import is_spent
+from benethos_officina_worker.turns.failures import name_of
 
 # What can be over in a while. An overload and a time that ran out belong to these.
 _PASSES = (
@@ -71,7 +72,7 @@ class Repeated(WrapperModel):
                 _log.warning(
                     "The provider of a model gave no answer: %s, status %s. The worker"
                     " asks again in %.0f seconds.",
-                    type(error).__name__,
+                    name_of(error),
                     getattr(error, "status_code", None),
                     pause,
                 )

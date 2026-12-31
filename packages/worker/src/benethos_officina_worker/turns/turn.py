@@ -71,6 +71,7 @@ from benethos_officina_worker.turns.conversation import (
     Conversation,
     instructions_noted_in,
 )
+from benethos_officina_worker.turns.failures import name_of, told_of
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures, with_those_given
 from benethos_officina_worker.turns.reporting import (
@@ -179,7 +180,7 @@ def _refuse_cut(conversation: Conversation) -> None:
 
 
 def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
-    message = str(error)
+    message = told_of(error)
     if isinstance(error, OutputTokenLimitExceeded) and conversation.responses:
         tokens = conversation.responses[-1].usage.output_tokens
         message = (
@@ -188,9 +189,7 @@ def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
             " the worker can name another limit as max_output in the entry of the"
             " model. Without one the limit is that of the framework or the provider."
         )
-    return AgentFailedData(
-        error=cut_name(type(error).__name__), message=cut_text(message)
-    )
+    return AgentFailedData(error=cut_name(name_of(error)), message=cut_text(message))
 
 
 async def _report_begin(

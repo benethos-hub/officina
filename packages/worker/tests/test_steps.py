@@ -8,6 +8,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic_ai.exceptions import (
+    ModelAuthenticationError,
+    ModelConnectionError,
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -250,6 +256,48 @@ async def test_an_agent_gets_several_tries_for_a_call(
     await server.turn(folder)
     assert isinstance(server.events[-1], ends)
     assert len(server.asked_with) == 5
+
+
+@pytest.mark.parametrize(
+    ("error", "kind", "words"),
+    [
+        (
+            ModelHTTPError.for_category(
+                ModelAuthenticationError,
+                status_code=401,
+                model_name="small",
+                body={"error": {"message": "key made-up-value"}},
+            ),
+            "ModelAuthenticationError",
+            "The status was 401 (ModelAuthenticationError).",
+        ),
+        (
+            ModelConnectionError("small", "made-up-value.example:4000 is away"),
+            "ModelConnectionError",
+            "did not answer (ModelConnectionError).",
+        ),
+        (
+            UnexpectedModelBehavior("It said something else", "made-up-value"),
+            "UnexpectedModelBehavior",
+            "It said something else",
+        ),
+    ],
+)
+async def test_what_a_provider_says_of_an_error_is_told_to_nobody(
+    error: Exception,
+    kind: str,
+    words: str,
+    folder: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    server = Server()
+    server.answers = [error]
+    await server.turn(folder)
+    failed = server.events[-1]
+    assert isinstance(failed, AgentFailed)
+    assert failed.data.error == kind
+    assert failed.data.message.text.endswith(words)
+    assert "made-up-value" not in failed.model_dump_json() + caplog.text
 
 
 async def test_an_answer_that_the_provider_stopped_is_no_result(folder: Path) -> None:
