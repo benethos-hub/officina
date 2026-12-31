@@ -6,12 +6,14 @@ import type { Agent, FileOfText } from "../api/types";
 import {
   FakeServer,
   aProject,
+  aQuestion,
   aRun,
   aRunOf,
   aThread,
   anAgent,
   join,
   settle,
+  tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
@@ -177,4 +179,24 @@ test("an answer to a question names the files that go with it", async () => {
     path: "/api/agents/a/answer",
     body: { answer: "This one.", attachments: ["f1"] },
   });
+});
+
+test("the questions that wait for one project ask once where its files lie", async () => {
+  const inParking = { project_id: "parking", project: "parking" };
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  server.gives.set("/api/waiting", [aQuestion("a", inParking), aQuestion("b", inParking)]);
+  await open("#/waiting");
+  const off = page().getAllByRole<HTMLButtonElement>("button", { name: /lie on a disk/ });
+  expect(off.map((plus) => plus.disabled)).toEqual([true, true]);
+  expect(server.asked.filter((path) => path === "/api/projects/parking")).toHaveLength(1);
+});
+
+test("a field follows a project whose files move to a disk", async () => {
+  giveThread();
+  await open("#/threads/cars");
+  expect(page().getByRole("button", { name: "Add files" })).toBeTruthy();
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().queryByRole("button", { name: "Add files" })).toBeNull();
+  expect(page().getByRole("button", { name: /lie on a disk/ })).toBeTruthy();
 });
