@@ -75,7 +75,7 @@ export function ProofForm(props: Props) {
 function waysOf(factors: SecondFactor | null): Way[] {
   if (factors === null) return [];
   const ways: Way[] = [];
-  if ((factors.devices ?? []).length > 0) ways.push("passkey");
+  if (factors.devices.length > 0) ways.push("passkey");
   if (factors.apps.length > 0) ways.push("code");
   if (factors.recovery_codes_left > 0) ways.push("recovery_code");
   return ways;
