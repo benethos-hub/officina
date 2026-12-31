@@ -185,7 +185,8 @@ const REASONS: Record<Notice["reason"], [Look, string, string]> = {
   stopped: ["idle", "stopped", "Result"],
   asks: ["wait", "asks", "Question"],
   stayed_out: ["wait", "not brought in", "Why"],
-  not_requested: ["wait", "no request", "Why"],
+  // One word for every reason of the result. A request can be there, or nobody knows.
+  not_requested: ["wait", "request", "Why"],
 };
 
 /** What the server told the coordinator about threads. */
