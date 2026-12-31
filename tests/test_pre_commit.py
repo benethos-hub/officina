@@ -246,11 +246,13 @@ def test_a_path_of_a_machine_is_refused(yard: Yard) -> None:
         "|mnt|d|work": "|mnt|d|",
         "D:|work": "D:|work",
     }
+    shared = "||files.example|backups".replace("|", "\\")
     text = "".join(f"{path}\n" for path in paths)
-    yard.stage("notes.txt", text.replace("|", "/"))
+    yard.stage("notes.txt", text.replace("|", "/") + f"It lies at {shared}.\n")
     said = yard.refusal()
     assert "a path of a machine" in said
-    assert _listed(said) >= {begin.replace("|", "/") for begin in paths.values()}
+    begins = {begin.replace("|", "/") for begin in paths.values()}
+    assert _listed(said) >= begins | {f"{shared}."}
 
 
 def test_a_character_nobody_sees_is_refused(yard: Yard) -> None:

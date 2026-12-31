@@ -236,6 +236,8 @@ place='[A-Za-z]:[\\/]+Users[\\/]'
 place="$place|$start/(Users|home)/[A-Za-z0-9_]|$start/mnt/[a-z]/|$start/root/[A-Za-z0-9_.]"
 place="$place|\\\\wsl(\\.localhost|\\\$)\\\\"
 place="$place|$start/[A-Za-z]/(Users|home|projects)/[A-Za-z0-9_]"
+# A shared folder on another machine.
+place="$place|"'\\\\[A-Za-z0-9._-]{2,}\\[A-Za-z0-9._$-]+'
 # Any drive but the folders of programs, which a script may name.
 drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
 found=$(
