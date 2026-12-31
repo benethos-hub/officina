@@ -84,7 +84,7 @@ async def _take_in(
     offer = await _offered(data, project, asked.point)
     if asked.text is not None:
         refuse_long_text(offer.kind, asked.text)
-    refuse_secrets([asked.text or "", asked.reason])
+    refuse_secrets([asked.text or "", asked.line or "", asked.reason])
     touched = await touched_entry(data, offer)
     replaced = {} if touched is None else {touched.id: touched}
     if asked.replaces is not None:
@@ -92,7 +92,12 @@ async def _take_in(
         replaced[entry.id] = entry
     decision = _by(agent, asked.reason)
     await put_to_use(
-        data, decision, offer, text=asked.text, replaces=list(replaced.values())
+        data,
+        decision,
+        offer,
+        text=asked.text,
+        line=asked.line,
+        replaces=list(replaced.values()),
     )
     said = [f"Point {offer.id} is in the memory of the project."]
     said += [f"Point {number} is out of date." for number in sorted(replaced)]

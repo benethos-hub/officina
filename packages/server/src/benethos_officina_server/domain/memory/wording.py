@@ -54,7 +54,7 @@ def whole_point(
     if point.state != PointState.IN_USE:
         parts.append(_STATES[point.state])
     parts += about_its_work(point, origin)
-    parts.append(_quoted(point.text))
+    parts += [_quoted(point.text), *_line_of(point)]
     if point.reason:
         parts.append(f"Why it matters: {in_one_line(point.reason)}")
     if point.evidence:
@@ -72,6 +72,18 @@ def whole_point(
     elif point.made_from is not None:
         parts.append(f"It was made from point {point.made_from}, which you can read.")
     return "\n".join(parts)
+
+
+def _line_of(point: Point) -> list[str]:
+    """Return what the directory says of a point, or nothing when it has no line."""
+    if not point.line:
+        return []
+    return [f"Its line in the directory: {in_one_line(point.line)}"]
+
+
+def _with_line(written: str, point: Point) -> str:
+    """Add the line of a point for the one who decides on it."""
+    return " ".join([written, *_line_of(point)])
 
 
 def in_a_list(
@@ -104,7 +116,7 @@ def write_handed_up(points: Sequence[Point], size: int) -> str | None:
     """Write the points that a child hands up, as many as fit into a size."""
     if not points:
         return None
-    lines = [with_reason(one) for one in points]
+    lines = [_with_line(with_reason(one), one) for one in points]
     for shown in range(len(lines), -1, -1):
         text = "\n".join([_HANDED_UP, *lines[:shown], *_more(len(lines) - shown)])
         if len(text) <= size:
@@ -136,7 +148,7 @@ def write_offered(
     """
     lines = []
     for one in points:
-        line = of_entry(one, origin_in(origins, one))
+        line = _with_line(of_entry(one, origin_in(origins, one)), one)
         place = about_its_place(corrected.get(one.id, ()))
         lines.append(" ".join(filter(None, [line, place])))
     return lines

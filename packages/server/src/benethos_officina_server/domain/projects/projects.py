@@ -82,6 +82,7 @@ class ProjectFields(TypedDict, total=False):
     memory: Mode
     pinned_size: int
     thread_points_size: int
+    directory_size: int
     archive_size: int
     files_at: FilePlace
     skills: AllowedSkills

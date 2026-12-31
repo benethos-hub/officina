@@ -43,7 +43,10 @@ export function typedOf(values: ProjectDefaults): ValuesTyped {
   };
 }
 
-/** The values as the server takes them. The form does not change the skills. */
+/**
+ * The values as the server takes them. The form shows neither the skills
+ * nor the size of the directory of the memory, so both stay as they are.
+ */
 export function valuesOf(typed: ValuesTyped, before: ProjectDefaults): ProjectDefaults {
   const model = typed.coordinator_model.trim();
   return {
@@ -52,6 +55,7 @@ export function valuesOf(typed: ValuesTyped, before: ProjectDefaults): ProjectDe
     memory: typed.memory,
     pinned_size: Number(typed.pinned_size),
     thread_points_size: Number(typed.thread_points_size),
+    directory_size: before.directory_size,
     archive_size: Math.round(Number(typed.megabytes) * MEGABYTE),
     skills: before.skills,
     coordinator_model: model === "" ? null : model,

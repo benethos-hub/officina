@@ -48,7 +48,7 @@ async def test_pinned_entries_and_the_thread_come_with_a_task(
     await project.leave(thread, "Two gates.\nThey are red.", "Cars.")
     second, first = [one.id for one in reversed(await project.of_thread(thread))]
     run = await project.begin(thread)
-    heading, entry, of_thread, *points, more, ways = await _told(run)
+    heading, entry, _, listed, of_thread, *points = await _told(run)
     assert heading == "Pinned for every task of this project:"
     assert entry.startswith(
         f"- {pinned}, convention: Write tests. A person wrote it on"
@@ -56,12 +56,14 @@ async def test_pinned_entries_and_the_thread_come_with_a_task(
     assert of_thread.startswith("From this thread, the newest first")
     # What only is offered to the project counts for nobody but the coordinator.
     assert points == [f"- {second}, fact: Cars.", f"- {first}, fact: Two gates."]
-    assert more == "There are more, entries of the project: 1."
-    assert "search_memory finds" in ways
+    # Nothing is left, so nothing is counted.
+    assert listed.endswith(", convention: Speak English.")
 
     # An agent of another thread gets the entries alone.
     other = await _told(await project.begin(await project.thread("Gates")))
-    assert [line[:6] for line in other] == [heading[:6], entry[:6], "There ", ways[:6]]
+    assert other[0] == heading
+    assert other[-1] == listed
+    assert len(other) == 4
 
 
 async def test_an_agent_gets_what_its_type_reads(
@@ -123,7 +125,8 @@ async def test_pinned_entries_hold_their_limit_by_themselves(
     async def limit(size: int) -> None:
         # A request that makes the limit too small is refused.
         async with project.database.transaction() as data:
-            await data.projects.change(project.project_id, {"pinned_size": size})
+            fields = {"pinned_size": size, "directory_size": 0}
+            await data.projects.change(project.project_id, fields)
 
     first = await _write(by_person, project, "a" * 300, pinned=True)
     await _write(by_person, project, "b" * 300, pinned=True)
@@ -136,6 +139,61 @@ async def test_pinned_entries_hold_their_limit_by_themselves(
     await limit(0)
     more, _ = await _told(await project.begin(await project.thread("Cars")))
     assert more == "There are more, entries of the project: 2 (2 of them pinned)."
+
+
+async def test_the_directory_lists_what_is_not_pinned(
+    project: Any, by_person: MemoryByPerson
+) -> None:
+    pinned = await _write(by_person, project, "Write tests.", pinned=True)
+    old = await _write(by_person, project, "\n" + "a" * 300 + "\nMore.")
+    new = await _write(by_person, project, "Round up.", line="Read before a fee.")
+    told = await _told(await project.begin(await project.thread()))
+    assert told[1].startswith(f"- {pinned}, ")
+    assert told[2:] == [
+        "The memory of this project holds these entries, the newest first, each with"
+        " what it is for. read_point returns one in full.",
+        f"- {new}, convention: Read before a fee.",
+        f"- {old}, convention: {'a' * 114} [...]",
+    ]
+    # The coordinator gets it too.
+    coordinator, _ = await project.coordinate()
+    assert f"- {new}, convention: Read before a fee." in await _told(coordinator)
+
+
+async def test_the_directory_has_a_size_and_counts_the_others(
+    project: Any, by_person: MemoryByPerson, projects: Projects
+) -> None:
+    for text in ("One.", "Two.", "Three."):
+        await _write(by_person, project, text)
+    await projects.change(project.project_id, directory_size=60)
+    told = await _told(await project.begin(await project.thread()))
+    assert [line.rsplit(" ", 1)[1] for line in told[1:3]] == ["Three.", "Two."]
+    assert told[3] == "There are more, entries of the project: 1."
+    assert "search_memory finds" in told[4]
+
+
+async def test_a_point_of_the_thread_shows_its_line_and_comes_once(
+    project: Any, by_person: MemoryByPerson
+) -> None:
+    thread = await project.thread()
+    run = await project.begin(thread)
+    await run.mark(text="Two gates.", line="Read before you open a gate.")
+    await run.mark(text="Cars.")
+    await run.family.finish(run.root)
+    later = await project.begin(thread)
+    told = await _told(later)
+    await later.family.finish(later.root)
+    assert [line.split(": ")[1] for line in told[1:]] == [
+        "Cars.",
+        "Read before you open a gate.",
+    ]
+    offers = {one.text: one.id for one in await project.entries()}
+    coordinator, _ = await project.coordinate()
+    take = TakeInPoint(point=offers["Two gates."], text=None, reason="", replaces=None)
+    await coordinator.told(take)
+    told = await _told(await project.begin(thread))
+    # The entry stands in the directory, so the point it was made from does not.
+    assert sum("open a gate" in line for line in told) == 1
 
 
 async def test_the_text_comes_with_the_first_step_alone(

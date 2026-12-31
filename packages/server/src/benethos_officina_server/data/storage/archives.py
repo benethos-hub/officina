@@ -96,6 +96,7 @@ def _sized(*more: ColumnElement[Any]) -> Select[Any]:
     )
     words = _bytes(
         points.c.text,
+        points.c.line,
         points.c.reason,
         points.c.evidence,
         points.c.outcome_reason,

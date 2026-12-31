@@ -205,7 +205,12 @@ def words_in(text: str) -> list[str]:
 
 
 def hits_in(point: Point, words: Sequence[str]) -> int:
-    parts = [point.text, point.reason, *(one.text for one in point.evidence)]
+    parts = [
+        point.text,
+        point.line,
+        point.reason,
+        *(one.text for one in point.evidence),
+    ]
     whole = "\n".join(parts).casefold()
     return sum(word in whole for word in words)
 
