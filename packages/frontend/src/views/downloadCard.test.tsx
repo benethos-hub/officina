@@ -96,11 +96,12 @@ test("a project without a repository says nothing about one", async () => {
   expect(server.asked).not.toContain(PACK);
 });
 
-test("nothing is packed for files on a disk of the workers", async () => {
+test("the repository is packed also when the files lie on a disk of the workers", async () => {
   givePack(null, { files_at: "disk" });
   await open();
-  expect(card().queryByRole("button")).toBeNull();
-  expect(server.asked).not.toContain(PACK);
+  expect(state()).toMatch(/^The repository is not in it yet\./);
+  expect(card().getByRole("button", { name: "Pack the repository" })).toBeTruthy();
+  expect(canDownload()).toBe(true);
 });
 
 test("a server that packs no repository gets no button for it", async () => {

@@ -278,6 +278,19 @@ async def test_the_archive_of_the_project_holds_the_pack(
     ) in about
 
 
+async def test_the_repository_goes_along_when_the_files_lie_on_a_disk(
+    api: AsyncClient, projects: Projects, worker: Worker
+) -> None:
+    project = await projects.enter(
+        "on-a-disk", repository="parking-lot", files_at=FilePlace.DISK
+    )
+    await _ask(api, f"/api/projects/{project.id}/repository-pack")
+    await worker.pack()
+    found = await _download(api, project)
+    assert b"in the folder `repository`" in found.pop("project.md")[1]
+    assert found == IN_THE_ARCHIVE
+
+
 async def test_a_pack_from_before_the_server_looked_into_it_is_unpacked_too(
     api: AsyncClient, url: str, project: Project, worker: Worker
 ) -> None:
@@ -365,8 +378,6 @@ async def test_what_cannot_be_packed(
         return str(answer.json()["detail"])
 
     assert await refused("bare") == "The project has no repository."
-    on_disk = {"repository": "cars", "files_at": FilePlace.DISK}
-    assert "on a disk of the workers" in await refused("on-a-disk", **on_disk)
     assert "nothing to pack yet" in await refused("made", makes_repository=True)
     unknown = f"/api/projects/{uuid4()}/repository-pack"
     assert (await api.post(unknown)).status_code == 404

@@ -818,8 +818,8 @@ person asks for it. The server keeps both in PostgreSQL.
   - The server reads the names in a pack when its last part arrives. With a name that would
     not land in the folder `repository` the whole pack is `failed`, and also when it cannot
     be read. A worker leaves out such names before, so then something is wrong with the pack.
-  - The answer is 409 without a repository, when the files of the project lie on a disk, and
-    when the system makes the repository and no run has started yet.
+  - The answer is 409 without a repository, and when the system makes the repository and no
+    run has started yet.
   - A project has one pack. A new one takes the place of one that ended. A download of the
     one before breaks off then.
   - A pack has at most 200 megabytes, and its files at most 2 gigabytes before they are

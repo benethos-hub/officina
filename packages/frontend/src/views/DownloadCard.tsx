@@ -12,7 +12,7 @@ export function DownloadCard({ project }: { project: Project }) {
   const [asked, setAsked] = useState(0);
   const onDisk = project.files_at === "disk";
   const hasRepository = project.repository !== null || project.makes_repository;
-  const said = useRepositoryPack(onDisk || !hasRepository ? null : project.id, asked);
+  const said = useRepositoryPack(hasRepository ? project.id : null, asked);
   const download = <DownloadButton href={downloadAddress(project.id)} what="the project" />;
   return (
     <Card title="Download">

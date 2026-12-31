@@ -471,9 +471,8 @@ they lie. A removal takes a result out of the list and leaves it on the disk.
 
 The page of the results has a row of tabs below the tabs of the project. The first tab holds
 the saved files. A project with a repository has a second one, which shows the repository in
-a small way. A project without a repository has the row with the first tab alone, and so has
-one whose files lie on a disk, since the server packs no repository there. The address of
-the second tab shows the saved files in such a project.
+a small way. A project without a repository has the row with the first tab alone. The address
+of the second tab shows the saved files in such a project.
 
 The second tab shows the pack that the card of the download uses: the files of one commit,
 as a worker packed them last. It names the branch and the commit and has the button that
