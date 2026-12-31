@@ -15,6 +15,7 @@ import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
 import { memoryAddress, threadAddress } from "./address";
+import { DirectoryOfMemory } from "./DirectoryOfMemory";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
 import { EntryList } from "./EntryList";
@@ -262,6 +263,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             {state === "in_use" && from === undefined && (
               <>
                 <AboutMemory project={project} empty={isEmpty} />
+                {!isEmpty && <DirectoryOfMemory project={project} />}
                 <LimitsOfMemory
                   key={clearings}
                   project={project}
