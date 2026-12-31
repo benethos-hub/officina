@@ -7,6 +7,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from pathlib import Path
@@ -15,6 +16,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from pydantic_ai.exceptions import ModelHTTPError, ModelServerError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -39,6 +41,7 @@ RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 # Reads the file and then thinks for ever.
 STUCK_WORKER = """
 import asyncio, sys
+from pydantic_ai.exceptions import ModelHTTPError, ModelServerError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 from benethos_officina_worker.command import main
@@ -208,6 +211,29 @@ async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
 async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelResponse:
     await asyncio.sleep(600)
     raise AssertionError
+
+
+async def test_a_worker_keeps_its_task_while_it_waits_for_a_provider(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
+) -> None:
+    asked: list[float] = []
+
+    async def away_once(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        asked.append(time.monotonic())
+        if len(asked) == 1:
+            raise ModelHTTPError.for_category(
+                ModelServerError, status_code=503, model_name="small"
+            )
+        return _reads_and_answers(messages, info)
+
+    run_id = await begin_on(folder, "Read notes.txt.")
+    # The second worker would get the task as soon as the first one let it go.
+    async with run_worker(away_once, folder), run_worker(away_once, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    # The server gives a task to another worker after one second without a sign.
+    assert asked[1] - asked[0] > 1.5
+    events = await _events(api, run_id)
+    assert {event["turn"] for event in events} == {1}
 
 
 async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
