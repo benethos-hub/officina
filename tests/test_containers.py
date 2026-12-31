@@ -52,9 +52,11 @@ def test_every_port_is_on_the_loopback_address(file: Path) -> None:
 
 
 @each_compose_file
-def test_every_image_carries_a_version(file: Path) -> None:
+def test_every_image_carries_a_version_and_a_digest(file: Path) -> None:
     for name, service in _services(file).items():
         assert VERSIONED.fullmatch(service["image"]), f"{name}: {service['image']}"
+        # A tag can lead to another image later.
+        assert "@sha256:" in service["image"], f"{name}: {service['image']}"
 
 
 @each_compose_file
@@ -109,10 +111,9 @@ def test_both_nats_servers_give_the_same_rights() -> None:
     assert development == rights("test-nats-server")
 
 
-def test_the_git_server_is_pinned_and_asks_no_other_machine() -> None:
+def test_the_git_server_asks_no_other_machine() -> None:
     file = CONTAINERS / "test-git-server" / "compose.yaml"
     server = _services(file)["git-server"]
-    assert "@sha256:" in server["image"]
     environment = server["environment"]
     assert environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
     assert environment["FORGEJO__server__OFFLINE_MODE"] == "true"

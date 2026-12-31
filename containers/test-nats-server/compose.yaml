@@ -5,7 +5,7 @@ name: officina-test-nats-server
 
 services:
   nats:
-    image: nats:2.15.4-alpine
+    image: nats:2.15.4-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     command: ["--config", "/etc/nats/nats.conf"]
     ports:
       - "127.0.0.1:44222:4222"
