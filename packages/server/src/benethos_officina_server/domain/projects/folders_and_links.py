@@ -40,9 +40,7 @@ class FoldersAndLinks:
         self._database = database
         self._live = live
 
-    async def add_folder(
-        self, project_id: UUID, name: str, *, by: UUID | None = None
-    ) -> None:
+    async def add_folder(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Add a folder behind the others, or raise ``NameRefusedError``."""
         async with self._changing(project_id, ProjectAct.FOLDER_ADDED, by, name) as (
             folders,
@@ -52,9 +50,7 @@ class FoldersAndLinks:
             _refuse_too_many("folders", len(folders), MAX_FOLDERS)
             folders.append(name)
 
-    async def remove_folder(
-        self, project_id: UUID, name: str, *, by: UUID | None = None
-    ) -> None:
+    async def remove_folder(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Remove a folder, or raise ``UnknownNameError``."""
         async with self._changing(project_id, ProjectAct.FOLDER_REMOVED, by, name) as (
             folders,
@@ -62,9 +58,7 @@ class FoldersAndLinks:
         ):
             del folders[_place_of("folder", name, folders)]
 
-    async def add_link(
-        self, project_id: UUID, link: LinkFields, *, by: UUID | None = None
-    ) -> None:
+    async def add_link(self, project_id: UUID, link: LinkFields, *, by: UUID) -> None:
         """Add a link behind the others, or raise ``NameRefusedError``."""
         async with self._changing(
             project_id, ProjectAct.LINK_ADDED, by, link["name"]
@@ -74,7 +68,7 @@ class FoldersAndLinks:
             links.append(link)
 
     async def change_link(
-        self, project_id: UUID, name: str, link: LinkFields, *, by: UUID | None = None
+        self, project_id: UUID, name: str, link: LinkFields, *, by: UUID
     ) -> None:
         """Put a link in the place of the one of a name. Its own name can be another.
 
@@ -89,9 +83,7 @@ class FoldersAndLinks:
                 _refuse_taken("link", link["name"], _names(links))
             links[place] = link
 
-    async def remove_link(
-        self, project_id: UUID, name: str, *, by: UUID | None = None
-    ) -> None:
+    async def remove_link(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Remove a link, or raise ``UnknownNameError``."""
         async with self._changing(project_id, ProjectAct.LINK_REMOVED, by, name) as (
             _,

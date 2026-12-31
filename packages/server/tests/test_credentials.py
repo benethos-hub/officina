@@ -213,7 +213,7 @@ async def test_a_server_without_a_key_stores_none(
     database: Database, live: Live, project: Project, credential: Credential
 ) -> None:
     with pytest.raises(CredentialRefusedError, match="no key to encrypt"):
-        await Credentials(database, live, None).keep(project.id, credential)
+        await Credentials(database, live, None).keep(project.id, credential, by=uuid4())
 
 
 async def test_a_worker_gets_it_while_it_has_the_turn(

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from itertools import count
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 import psycopg
@@ -108,6 +110,7 @@ from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
@@ -148,6 +151,12 @@ Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
 
 
+class AsUser(Protocol):
+    """Let a part of the server act for the user of a test."""
+
+    def __call__[Part](self, part: Part) -> Part: ...
+
+
 @pytest.fixture(scope="session")
 def tables(postgres_url: str) -> str:
     """The address of the shared database with its tables."""
@@ -173,13 +182,28 @@ async def database(tables: str) -> AsyncIterator[Database]:
 
 
 @pytest.fixture
-def stored_runs(database: Database) -> StoredRuns:
-    return StoredRuns(database)
+def as_user(signed_in: Any) -> AsUser:
+    """Name the user of the test in each call that says who acts and names no one."""
+    user = signed_in.user_id or uuid4()
+
+    def act[Part](part: Part) -> Part:
+        for name, method in inspect.getmembers(part, inspect.ismethod):
+            by = inspect.signature(method).parameters.get("by")
+            if by is not None and not name.startswith("_"):
+                setattr(part, name, partial(method, by=user))
+        return part
+
+    return act
 
 
 @pytest.fixture
-def live(stored_runs: StoredRuns) -> Live:
-    return Live(stored_runs)
+def stored_runs(database: Database, as_user: AsUser) -> StoredRuns:
+    return as_user(StoredRuns(database))
+
+
+@pytest.fixture
+def live(stored_runs: StoredRuns, as_user: AsUser) -> Live:
+    return as_user(Live(stored_runs))
 
 
 @pytest.fixture
@@ -325,25 +349,29 @@ def catalog() -> Catalog:
 
 @pytest.fixture
 def projects(
-    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+    as_user: AsUser,
 ) -> Projects:
-    return Projects(database, live, tasks, catalog, ["git.test:3000"])
+    return as_user(Projects(database, live, tasks, catalog, ["git.test:3000"]))
 
 
 @pytest.fixture
-def credentials(database: Database, live: Live) -> Credentials:
+def credentials(database: Database, live: Live, as_user: AsUser) -> Credentials:
     """The credentials for the remotes, sealed with a key of this test."""
-    return Credentials(database, live, Seal(secrets.token_bytes(32)))
+    return as_user(Credentials(database, live, Seal(secrets.token_bytes(32))))
 
 
 @pytest.fixture
-def files(database: Database, live: Live) -> Files:
-    return Files(database, live)
+def files(database: Database, live: Live, as_user: AsUser) -> Files:
+    return as_user(Files(database, live))
 
 
 @pytest.fixture
-def removed_files(database: Database, live: Live) -> RemovedFiles:
-    return RemovedFiles(database, live)
+def removed_files(database: Database, live: Live, as_user: AsUser) -> RemovedFiles:
+    return as_user(RemovedFiles(database, live))
 
 
 @pytest.fixture
@@ -354,45 +382,38 @@ def to_pack() -> list[PackRepository]:
 
 @pytest.fixture
 def packs(
-    database: Database, live: Live, to_pack: list[PackRepository]
+    database: Database,
+    live: Live,
+    to_pack: list[PackRepository],
+    as_user: AsUser,
 ) -> RepositoryPacks:
     class Queue:
         async def publish(self, task: AnyTask) -> None:
             assert isinstance(task, PackRepository)
             to_pack.append(task)
 
-    return RepositoryPacks(database, live, Queue())
+    return as_user(RepositoryPacks(database, live, Queue()))
 
 
 @pytest.fixture
-def folders_and_links(database: Database, live: Live) -> FoldersAndLinks:
-    return FoldersAndLinks(database, live)
+def folders_and_links(
+    database: Database, live: Live, as_user: AsUser
+) -> FoldersAndLinks:
+    return as_user(FoldersAndLinks(database, live))
 
 
 @pytest.fixture
-def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Threads:
-    return Threads(database, live, tasks, catalog)
-
-
-def _done_by(
-    user: UUID, act: Callable[..., Awaitable[Any]]
-) -> Callable[..., Awaitable[Any]]:
-    async def done(*given: Any, **named: Any) -> Any:
-        return await act(*given, **{"by": user} | named)
-
-    return done
+def threads(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, as_user: AsUser
+) -> Threads:
+    return as_user(Threads(database, live, tasks, catalog))
 
 
 @pytest.fixture
 def chats(
-    database: Database, live: Live, tasks: Tasks, catalog: Catalog, signed_in: Any
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, as_user: AsUser
 ) -> Chats:
-    """The chats, as the user of the test uses them when the test names no other one."""
-    chats = Chats(database, live, tasks, catalog)
-    user = signed_in.user_id or uuid4()
-    for name in ("begin", "write", "one", "page", "runs", "rename", "move"):
-        setattr(chats, name, _done_by(user, getattr(chats, name)))
-    return chats
+    return as_user(Chats(database, live, tasks, catalog))
 
 
 @pytest.fixture
@@ -404,8 +425,10 @@ async def console(projects: Projects, threads: Threads) -> UUID:
 
 
 @pytest.fixture
-def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs:
-    return Runs(database, live, tasks, catalog)
+def runs(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, as_user: AsUser
+) -> Runs:
+    return as_user(Runs(database, live, tasks, catalog))
 
 
 @pytest.fixture
@@ -439,23 +462,23 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 
 
 @pytest.fixture
-def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
-    return Messages(database, live, tasks, questions_per_agent=3)
+def messages(database: Database, live: Live, tasks: Tasks, as_user: AsUser) -> Messages:
+    return as_user(Messages(database, live, tasks, questions_per_agent=3))
 
 
 @pytest.fixture
-def wishes(database: Database, live: Live) -> Wishes:
-    return Wishes(database, live)
+def wishes(database: Database, live: Live, as_user: AsUser) -> Wishes:
+    return as_user(Wishes(database, live))
 
 
 @pytest.fixture
-def pauses(database: Database, live: Live, tasks: Tasks) -> Pauses:
-    return Pauses(database, live, tasks)
+def pauses(database: Database, live: Live, tasks: Tasks, as_user: AsUser) -> Pauses:
+    return as_user(Pauses(database, live, tasks))
 
 
 @pytest.fixture
-def verdicts(database: Database, live: Live, tasks: Tasks) -> Verdicts:
-    return Verdicts(database, live, tasks)
+def verdicts(database: Database, live: Live, tasks: Tasks, as_user: AsUser) -> Verdicts:
+    return as_user(Verdicts(database, live, tasks))
 
 
 @pytest.fixture
@@ -481,8 +504,10 @@ def closing(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> C
 
 
 @pytest.fixture
-def results(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Results:
-    return Results(database, live, tasks, catalog)
+def results(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, as_user: AsUser
+) -> Results:
+    return as_user(Results(database, live, tasks, catalog))
 
 
 @pytest.fixture
@@ -794,8 +819,8 @@ async def family(request: pytest.FixtureRequest, start: Start, work: Work) -> Fa
 
 
 @pytest.fixture
-def lists(database: Database) -> Lists:
-    return Lists(database)
+def lists(database: Database, as_user: AsUser) -> Lists:
+    return as_user(Lists(database))
 
 
 class NoQueue:
@@ -811,8 +836,10 @@ def workers() -> Workers:
 
 
 @pytest.fixture
-def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> System:
-    return System(database, catalog, workers, NoQueue())
+def system_of_api(
+    database: Database, catalog: Catalog, workers: Workers, as_user: AsUser
+) -> System:
+    return as_user(System(database, catalog, workers, NoQueue()))
 
 
 @pytest.fixture
@@ -882,6 +909,7 @@ async def api(
         PointStories(database),
         MemoryWrittenOut(database),
         Histories(database),
+        EveryFile(database),
         PointQuestions(database),
         MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),
@@ -1152,9 +1180,13 @@ class Marking:
 
 @pytest.fixture
 def by_person(
-    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+    as_user: AsUser,
 ) -> MemoryByPerson:
-    return MemoryByPerson(database, live, tasks, catalog)
+    return as_user(MemoryByPerson(database, live, tasks, catalog))
 
 
 @pytest.fixture

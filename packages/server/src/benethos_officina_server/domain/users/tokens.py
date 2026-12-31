@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import secrets
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -14,6 +13,7 @@ from benethos_officina_server.domain.users.brakes import Brakes
 from benethos_officina_server.domain.users.names import checked_name
 from benethos_officina_server.domain.users.proofs import Given, Proofs
 from benethos_officina_server.domain.users.record import note
+from benethos_officina_server.domain.users.secrets_kept import hash_of_secret
 from benethos_officina_server.shared.users import Token, User
 
 # A search for secrets finds a token that was left in a file by its first letters. The
@@ -23,7 +23,6 @@ _SECRET_SIZE = 32
 # How many a user has that did not end, and how long one that ended is still listed.
 _MOST_OF_A_USER = 50
 _LISTED_AFTER_ITS_END = timedelta(days=30)
-MOST_DAYS = 365
 # A use is stored once in this time, so that not every request writes.
 _USE_COUNTS_FOR = timedelta(minutes=1)
 
@@ -80,7 +79,7 @@ class Tokens:
             ]
             if len(going_on) >= _MOST_OF_A_USER:
                 raise TooManyTokensError
-            await data.tokens.add(token, _hash(value))
+            await data.tokens.add(token, hash_of_secret(value))
             await note(data, Happened.TOKEN_MADE, given.address, user.id, about=name)
         return NewToken(token, value)
 
@@ -120,7 +119,7 @@ class Tokens:
         """Return the user behind a token, or ``None`` when it does not count."""
         now = datetime.now(UTC)
         async with self._database.transaction() as data:
-            token = await data.tokens.with_value(_hash(value))
+            token = await data.tokens.with_value(hash_of_secret(value))
             if token is None or token.ends_at <= now:
                 return None
             user = await data.users.one(token.user_id)
@@ -129,8 +128,3 @@ class Tokens:
             if token.used_at is None or now - token.used_at >= _USE_COUNTS_FOR:
                 await data.tokens.use(token.id, now)
             return user
-
-
-def _hash(value: str) -> bytes:
-    # The value is random and long. It needs no slow hash.
-    return hashlib.sha256(value.encode()).digest()

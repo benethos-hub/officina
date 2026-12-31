@@ -526,7 +526,7 @@ async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
         assert refused.status_code == 403
     assert await _states(database, own) == ["running", "waiting", "waiting"]
 
-    with live.changes(people.ids["Bo"]) as changes:
+    with live.changes(by=people.ids["Bo"]) as changes:
         gone = await people.ada.ask(go, body)
         assert gone.status_code in {200, 204}
         async with asyncio.timeout(5):

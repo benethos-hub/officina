@@ -21,7 +21,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.points.decisions import Decision, block, put_to_use
-from benethos_officina_server.shared.memory import NewPoint, Point
+from benethos_officina_server.shared.memory import Point
 from benethos_officina_server.shared.records import Project, Run, Thread
 
 
@@ -180,19 +180,10 @@ async def _entered(
     for one in new:
         point = one.point
         number = await data.points.add(
-            NewPoint(
-                level=PointLevel.PROJECT,
-                project_id=project.id,
-                kind=point.kind,
-                text=point.text,
-                line=point.line,
-                reason=point.reason,
-                evidence=point.evidence,
+            point.raised(
+                PointLevel.PROJECT,
+                project.id,
                 state=PointState.OFFERED,
-                outcome=point.outcome,
-                outcome_reason=point.outcome_reason,
-                found_by=point.found_by,
-                made_from=point.id,
                 corrects=one.touches,
             ),
             for_person=project.memory == MemoryMode.MANUAL,

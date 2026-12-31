@@ -28,6 +28,7 @@ from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
@@ -127,6 +128,7 @@ async def system(
         PointStories(database),
         MemoryWrittenOut(database),
         Histories(database),
+        EveryFile(database),
         PointQuestions(database),
         MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),
@@ -262,7 +264,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
             raise RuntimeError("private words")
 
     live = Live(BrokenReader(database))
-    with live.changes():
+    with live.changes(by=uuid4()):
         await Events(database, live, tasks, catalog, SummarySizes()).take(
             make_event(run_id, 1, "agent_failed")
         )

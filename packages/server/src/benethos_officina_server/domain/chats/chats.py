@@ -39,7 +39,6 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.chats import (
     Chat,
     ChatPage,
-    ListedChat,
     WantedChats,
 )
 from benethos_officina_server.shared.records import NewRun, RunOfThread, Thread
@@ -50,7 +49,6 @@ __all__ = [
     "ChatAtWorkError",
     "ChatPage",
     "Chats",
-    "ListedChat",
     "ProjectForChat",
     "UnknownChatError",
 ]
@@ -75,9 +73,7 @@ class Chats:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def begin(
-        self, text: str, files: Sequence[UUID] = (), *, by: UUID | None = None
-    ) -> Chat:
+    async def begin(self, text: str, files: Sequence[UUID] = (), *, by: UUID) -> Chat:
         """Begin a chat with its first text, which gives it its title.
 
         ``files`` are the ids of those that go along. Raise ``TextFilesError``, or
@@ -99,7 +95,7 @@ class Chats:
         text: str,
         files: Sequence[UUID] = (),
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> UUID:
         """Enter the next text of a person as a run and return its id.
 
@@ -113,7 +109,7 @@ class Chats:
         await self._pass_on(run_id, begun)
         return run_id
 
-    async def one(self, chat_id: UUID, *, by: UUID | None = None) -> Chat:
+    async def one(self, chat_id: UUID, *, by: UUID) -> Chat:
         """Return a chat or raise ``UnknownChatError``."""
         async with self._database.transaction() as data:
             return _known(await data.chats.one(chat_id), chat_id, by)
@@ -126,7 +122,7 @@ class Chats:
         day_began: datetime | None = None,
         after: UUID | None = None,
         most: int = 20,
-        by: UUID | None = None,
+        by: UUID,
     ) -> ChatPage:
         """Return at most so many chats, the one with the newest text first.
 
@@ -147,15 +143,13 @@ class Chats:
             counts = await data.chats.counts(wanted)
         return ChatPage(chats=found[:most], older=len(found) > most, by_age=counts)
 
-    async def runs(self, chat_id: UUID, *, by: UUID | None = None) -> list[RunOfThread]:
+    async def runs(self, chat_id: UUID, *, by: UUID) -> list[RunOfThread]:
         """Return the runs of a chat with their answers, in the order of its line."""
         async with self._database.transaction() as data:
             _known(await data.chats.one(chat_id), chat_id, by)
             return await runs_with_files(data, chat_id)
 
-    async def rename(
-        self, chat_id: UUID, title: str, *, by: UUID | None = None
-    ) -> Chat:
+    async def rename(self, chat_id: UUID, title: str, *, by: UUID) -> Chat:
         """Give a chat another title. Raise ``UnknownChatError``.
 
         Nothing keeps who does it.
@@ -168,7 +162,7 @@ class Chats:
         return chat
 
     async def move(
-        self, chat_id: UUID, to: UUID | ProjectForChat, *, by: UUID | None = None
+        self, chat_id: UUID, to: UUID | ProjectForChat, *, by: UUID
     ) -> Thread:
         """Take a chat into a project, where it is a thread from now on.
 

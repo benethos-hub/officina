@@ -33,6 +33,7 @@ from benethos_officina_server.domain.runs.notices import tell_of_question
 from benethos_officina_server.domain.runs.pausing import or_failure
 from benethos_officina_server.domain.runs.states import (
     agent_after,
+    has_turn,
     is_at_end,
     keep_branch,
     set_state_of_run,
@@ -98,7 +99,7 @@ class Events:
                 raise UnknownAgentError(str(event.agent_id))
             if await data.events.is_known(event.id):
                 return
-            if event.turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, event.turn):
                 raise TurnOverError(str(event.id))
             event = or_failure(agent, event, self._pause_at_most, datetime.now(UTC))
             effect = await store_event(data, self._catalog, run, agent, event)
@@ -121,7 +122,7 @@ class Events:
             agent = await data.agents.lock(event.agent_id)
             if run is None or agent is None or agent.run_id != run.id:
                 return
-            if event.turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, event.turn):
                 return
             why = (
                 "The server could not store an event of the agent, because of an error"

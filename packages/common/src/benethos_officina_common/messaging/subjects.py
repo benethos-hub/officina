@@ -11,7 +11,6 @@ import re
 from uuid import UUID
 
 DEFAULT_PREFIX = "officina"
-DEFAULT_POOL = "default"
 # The consumer of the stream of tasks that all workers share.
 TASK_CONSUMER = "workers"
 
@@ -33,6 +32,11 @@ def _token(text: str) -> str:
     return text
 
 
+def prefix_of_subjects(text: str) -> str:
+    """Return the prefix of a setting. Raise ``SubjectError`` for a wrong one."""
+    return _token(text)
+
+
 def events_of_agent(run_id: UUID, agent_id: UUID, prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the events of one agent of one run."""
     return f"{_token(prefix)}.events.{run_id}.{agent_id}"
@@ -43,13 +47,13 @@ def all_events(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.events.>"
 
 
-def tasks_of_pool(pool: str = DEFAULT_POOL, prefix: str = DEFAULT_PREFIX) -> str:
-    """Return the subject of the tasks for the workers of one pool."""
-    return f"{_token(prefix)}.tasks.{_token(pool)}"
+def tasks_for_workers(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the tasks. All workers share them."""
+    return f"{_token(prefix)}.tasks.default"
 
 
 def all_tasks(prefix: str = DEFAULT_PREFIX) -> str:
-    """Return the pattern that the tasks of every pool match."""
+    """Return the pattern that every task matches."""
     return f"{_token(prefix)}.tasks.>"
 
 

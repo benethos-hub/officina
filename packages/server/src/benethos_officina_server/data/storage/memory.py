@@ -15,6 +15,7 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
+from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -33,7 +34,6 @@ from benethos_officina_server.shared.memory import (
     NewPoint,
     Origin,
     Point,
-    WorkMissing,
 )
 
 _CHANGES = select(point_changes, named(point_changes.c.by_id, "by_user"))
@@ -259,6 +259,12 @@ class PointTable:
             .where(point_changes.c.point_id.in_(numbers))
         )
         return set(rows.scalars())
+
+    async def origins_of(self, points: Collection[Point]) -> dict[UUID, Origin]:
+        """Return where the points come from, by the agent that found each."""
+        return await self.origins(
+            {one.found_by for one in points if one.found_by is not None}
+        )
 
     async def origins(self, agent_ids: Collection[UUID]) -> dict[UUID, Origin]:
         """Return where the points come from that these agents found."""

@@ -163,7 +163,7 @@ async def test_a_console_is_not_summed_up_in_a_project_archived_meanwhile(
     async with database.transaction() as data:
         await data.projects.lock(project_id)
         await data.projects.archive(project_id)
-        asked = asyncio.create_task(folding.fold(project_id, None))
+        asked = asyncio.create_task(folding.fold(project_id, None, by=uuid4()))
         await asyncio.sleep(0.5)
     with pytest.raises(FoldRefusedError, match="The project is archived"):
         await asked

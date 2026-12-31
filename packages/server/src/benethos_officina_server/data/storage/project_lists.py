@@ -21,7 +21,6 @@ from benethos_officina_common.states import (
     PointLevel,
     PointState,
     ProjectFilter,
-    RunState,
     ThreadKind,
 )
 from benethos_officina_server.data.storage.archives import archive_sizes
@@ -31,6 +30,7 @@ from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables import runs, threads
 from benethos_officina_server.data.storage.waiting import every_held_line, every_waiting
 from benethos_officina_server.shared.records import ListedProject, WantedProjects
+from benethos_officina_server.shared.run_states import AT_WORK
 
 
 class ProjectListTable:
@@ -77,7 +77,7 @@ class ProjectListTable:
 
 def _counted(text: str) -> Subquery:
     """Select the projects with the numbers of their runs and what waits."""
-    at_work = runs.c.state.in_((RunState.OPENED, RunState.RUNNING))
+    at_work = runs.c.state.in_(AT_WORK)
     of_runs = (
         select(
             threads.c.project_id,

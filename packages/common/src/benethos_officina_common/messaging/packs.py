@@ -96,8 +96,6 @@ class PackFailed(_OfPack):
     """A worker says that there will be no pack. The task is not to come again."""
 
     reason: WhyNoPack
-    # How many bytes it would have, when it is too large and the worker knows it.
-    size: Number | None = None
 
 
 class PackNoted(Message):

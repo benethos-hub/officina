@@ -106,7 +106,7 @@ class Messages:
         message: Answer,
         files: Sequence[UUID] = (),
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> None:
         """Take a message of a person, with the files that go along.
 
@@ -128,7 +128,7 @@ class Messages:
         text: str,
         files: Sequence[UUID] = (),
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> None:
         """Store what a person writes to an agent. It waits for the next request.
 

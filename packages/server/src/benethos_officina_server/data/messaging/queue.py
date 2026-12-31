@@ -21,7 +21,7 @@ from benethos_officina_common.messaging.subjects import (
     TASK_CONSUMER,
     agent_stopped,
     all_tasks,
-    tasks_of_pool,
+    tasks_for_workers,
     tasks_stream,
 )
 from benethos_officina_common.messaging.turns import AnyTask
@@ -69,7 +69,7 @@ class TaskQueue:
             name,
             ConsumerConfig(
                 durable_name=TASK_CONSUMER,
-                filter_subject=tasks_of_pool(prefix=self._prefix),
+                filter_subject=tasks_for_workers(self._prefix),
                 ack_policy=AckPolicy.EXPLICIT,
                 ack_wait=confirm_within,
             ),
@@ -83,7 +83,7 @@ class TaskQueue:
         The same task is stored once when it comes again soon.
         """
         await self._client.jetstream().publish(
-            tasks_of_pool(prefix=self._prefix),
+            tasks_for_workers(self._prefix),
             to_bytes(task),
             headers={ID_HEADER: str(task.id)},
         )

@@ -55,6 +55,7 @@ from benethos_officina_server.domain.projects.told_files import (
 )
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.shared.chats import Chat
 from benethos_officina_server.shared.files import NewFile, StoredFile
 from benethos_officina_server.shared.records import Project
@@ -123,7 +124,7 @@ class Files:
         content: bytes,
         side: FileSide = FileSide.ATTACHMENTS,
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> StoredFile:
         """Save a file that a person gives, as the next version of its name.
 
@@ -204,9 +205,7 @@ class Files:
             raise UnknownFileError(file.name)
         return found
 
-    async def remove(
-        self, project_id: UUID, name: str, *, by: UUID | None = None
-    ) -> None:
+    async def remove(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
         ``RemovedFiles`` can bring it back for some time. One on a disk stays there and
@@ -391,7 +390,7 @@ async def _place_of(
         # Always before the agent, as everywhere.
         project = await data.projects.lock(project.id)
     agent = await data.agents.lock(request.agent_id)
-    if agent is None or request.turn != agent.turn or not agent.turn_open:
+    if not has_turn(agent, request.turn):
         return TurnOver()
     place: Project | Chat | None = project
     if place is None:

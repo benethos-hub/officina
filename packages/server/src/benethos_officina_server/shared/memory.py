@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from benethos_officina_common.messaging.memory import (
@@ -12,6 +12,7 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
+from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -19,9 +20,6 @@ from benethos_officina_common.states import (
     PointState,
 )
 from benethos_officina_server.shared.users import Named
-
-# The result of a thread is not brought in yet, or the thread was given up.
-WorkMissing = Literal["not_in", "given_up"]
 
 # The kinds that an agent marks unless the settings say otherwise. A note has a request
 # of its own. A question that stays open is a kind that can be switched on.
@@ -61,6 +59,19 @@ class NewPoint:
     corrects: int | None = None
 
 
+# What a point does not take along to a level above.
+_OF_ONE_LEVEL = (
+    "level",
+    "project_id",
+    "thread_id",
+    "agent_id",
+    "turn",
+    "state",
+    "made_from",
+    "corrects",
+)
+
+
 @dataclass(frozen=True, kw_only=True)
 class Point(NewPoint):
     id: int
@@ -87,6 +98,23 @@ class Point(NewPoint):
         Nobody but the coordinator and a person reads such a point.
         """
         return self.level == PointLevel.THREAD and self.kind == PointKind.NOTE
+
+    def raised(
+        self, level: PointLevel, project_id: UUID | None, **other: Any
+    ) -> NewPoint:
+        """Return the point as a level above gets it.
+
+        It keeps what it says. ``other`` holds what is its own at that level, such as
+        the thread or a text in other words.
+        """
+        says: dict[str, Any] = {
+            one.name: getattr(self, one.name)
+            for one in fields(NewPoint)
+            if one.name not in _OF_ONE_LEVEL
+        }
+        return NewPoint(
+            level=level, project_id=project_id, made_from=self.id, **says | other
+        )
 
 
 @dataclass(frozen=True, kw_only=True)

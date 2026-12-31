@@ -34,6 +34,7 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
 ENDS: dict[Callable[..., str], str] = {
     subjects.all_events: "events.>",
     subjects.all_tasks: "tasks.>",
+    subjects.tasks_for_workers: "tasks.default",
     subjects.begin_turn: "server.turns.begin",
     subjects.give_turn_back: "server.turns.give_back",
     subjects.copy_closed: "server.copies.closed",
@@ -81,13 +82,6 @@ def test_the_subjects_of_a_turn(build: Callable[..., str], end: str) -> None:
     assert build("t1") == f"t1.{end}"
     with pytest.raises(SubjectError):
         build("t.1")
-
-
-def test_the_subject_of_the_tasks_names_the_pool() -> None:
-    assert subjects.tasks_of_pool() == "officina.tasks.default"
-    assert subjects.tasks_of_pool("large", "t1") == "t1.tasks.large"
-    with pytest.raises(SubjectError):
-        subjects.tasks_of_pool("a.b")
 
 
 def test_the_stream_of_tasks_is_named_after_a_prefix_of_its_own() -> None:

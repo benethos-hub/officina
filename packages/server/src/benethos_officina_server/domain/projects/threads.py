@@ -86,7 +86,7 @@ class Threads:
         title: str,
         short: str | None,
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> Thread:
         """Open a thread. Without a short form it gets one from its title.
 
@@ -131,7 +131,7 @@ class Threads:
         *,
         go_on: bool = False,
         files: Sequence[UUID] = (),
-        by: UUID | None = None,
+        by: UUID,
     ) -> UUID:
         """Enter a run at the end of the line and return its id.
 
@@ -172,7 +172,7 @@ class Threads:
         return thread
 
     async def close(
-        self, thread_id: UUID, *, take_result: bool = False, by: UUID | None = None
+        self, thread_id: UUID, *, take_result: bool = False, by: UUID
     ) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 

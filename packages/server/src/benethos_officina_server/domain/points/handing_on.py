@@ -22,7 +22,7 @@ from benethos_officina_server.domain.points.decisions import (
     set_fields,
 )
 from benethos_officina_server.domain.points.offering import enter_own
-from benethos_officina_server.shared.memory import NewPoint, Point
+from benethos_officina_server.shared.memory import Point
 from benethos_officina_server.shared.records import Run
 
 
@@ -77,19 +77,10 @@ async def _hand_on(
         and corrected.thread_id == run.thread_id
     )
     number = await data.points.add(
-        NewPoint(
-            level=PointLevel.THREAD,
-            project_id=point.project_id,
+        point.raised(
+            PointLevel.THREAD,
+            point.project_id,
             thread_id=run.thread_id,
-            kind=point.kind,
-            text=point.text,
-            line=point.line,
-            reason=point.reason,
-            evidence=point.evidence,
-            outcome=point.outcome,
-            outcome_reason=point.outcome_reason,
-            found_by=point.found_by,
-            made_from=point.id,
             # What it corrects in the project it still corrects there.
             corrects=None if gets_there else point.corrects,
         )

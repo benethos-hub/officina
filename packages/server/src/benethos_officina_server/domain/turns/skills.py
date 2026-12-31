@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.skills import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.domain.skills import Skill
 from benethos_officina_server.shared.records import Agent, Project
 
@@ -75,7 +76,7 @@ class SkillsOfAgents:
     ) -> Skill | NotAllowed | TurnOver:
         async with self._database.transaction() as data:
             agent = await data.agents.lock(agent_id)
-            if agent is None or turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, turn):
                 return TurnOver()
             project = await data.projects.of_run(agent.run_id)
         for one in skills_for(self._catalog, agent, project):

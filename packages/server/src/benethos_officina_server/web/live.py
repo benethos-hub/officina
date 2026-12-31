@@ -26,7 +26,6 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.web.answers import agent_sent, event_sent, sign_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import is_own_page
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
 
@@ -47,12 +46,9 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                 )
                 await websocket.send_text(message.model_dump_json())
 
-        if not is_own_page(websocket):
-            await websocket.close()
-            return
         # Collected before the connection is accepted. The other side can
         # then load the lists and misses no change in between.
-        with live.changes(by) as changes:
+        with live.changes(by=by) as changes:
             await changes.begin()
             await websocket.accept()
             await _until_closed(websocket, send())
@@ -71,9 +67,6 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                     )
                     await websocket.send_text(message.model_dump_json())
 
-        if not is_own_page(websocket):
-            await websocket.close()
-            return
         await websocket.accept()
         try:
             await reader.run(run_id, by=by)

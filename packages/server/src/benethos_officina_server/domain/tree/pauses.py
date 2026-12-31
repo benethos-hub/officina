@@ -38,7 +38,7 @@ class Pauses:
         self._live = live
         self._tasks = tasks
 
-    async def go_on(self, agent_id: UUID, *, by: UUID | None = None) -> None:
+    async def go_on(self, agent_id: UUID, *, by: UUID) -> None:
         """Let a paused agent go on now. ``by`` is the user who asks for it.
 
         Raise ``UnknownReceiverError`` or ``NotPausedError``.

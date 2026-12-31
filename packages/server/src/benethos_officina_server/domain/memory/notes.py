@@ -30,7 +30,11 @@ from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.own import refuse_long_text, refuse_secrets
 from benethos_officina_server.domain.memory.reach import console_for_notes, console_of
-from benethos_officina_server.domain.points.decisions import Decision, set_fields
+from benethos_officina_server.domain.points.decisions import (
+    Decision,
+    by_coordinator,
+    set_fields,
+)
 from benethos_officina_server.domain.points.lines import cut_line, in_one_line
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
 from benethos_officina_server.shared.records import Agent
@@ -160,7 +164,7 @@ async def write_note(data: Transaction, agent: Agent, asked: WriteNote) -> str:
         )
     await data.projects.lock(project.id)
     where = (project.id, console_id)
-    number = await add_note(data, _by(agent), where, asked.text)
+    number = await add_note(data, by_coordinator(agent), where, asked.text)
     return f"Note {number} is written."
 
 
@@ -193,7 +197,7 @@ async def change_note(
         raise PointRefusedError("A note has words alone, so only its text can change.")
     if asked.text is None or asked.text == note.text:
         raise PointRefusedError(f"Nothing would change in note {note.id}.")
-    await word_note(data, _by(agent), note, asked.text)
+    await word_note(data, by_coordinator(agent), note, asked.text)
     return f"Note {note.id} is changed."
 
 
@@ -201,17 +205,8 @@ async def take_back_note(
     data: Transaction, agent: Agent, note: Point, asked: TakeBackPoint
 ) -> str:
     refuse_secrets([asked.reason])
-    await take_note_back(data, _by(agent, asked.reason), note)
+    await take_note_back(data, by_coordinator(agent, asked.reason), note)
     return f"Note {note.id} is taken back."
-
-
-def _by(agent: Agent, reason: str = "") -> Decision:
-    return Decision(
-        by=PointAuthor.COORDINATOR,
-        agent_id=agent.id,
-        run_id=agent.run_id,
-        reason=reason,
-    )
 
 
 # What the coordinator reads.

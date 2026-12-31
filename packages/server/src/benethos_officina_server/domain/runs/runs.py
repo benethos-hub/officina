@@ -47,7 +47,7 @@ class Runs:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def stop(self, run_id: UUID, *, by: UUID | None = None) -> None:
+    async def stop(self, run_id: UUID, *, by: UUID) -> None:
         """Stop every agent of a run that is not at an end.
 
         A run that has ended stays as it is. Raise ``UnknownRunError`` when
@@ -55,7 +55,7 @@ class Runs:
         """
         await self._stop(run_id, by, only_waiting=False)
 
-    async def take_out(self, run_id: UUID, *, by: UUID | None = None) -> None:
+    async def take_out(self, run_id: UUID, *, by: UUID) -> None:
         """Take a run out of the line of its thread before it begins.
 
         Raise ``NotWaitingError`` when it does not wait, and ``UnknownRunError``

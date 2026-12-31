@@ -15,7 +15,10 @@ from pydantic import AfterValidator, BeforeValidator, Field, SecretStr, model_va
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from benethos_officina_common.messaging.memory import PointKind
-from benethos_officina_common.messaging.subjects import DEFAULT_PREFIX, all_events
+from benethos_officina_common.messaging.subjects import (
+    DEFAULT_PREFIX,
+    prefix_of_subjects,
+)
 from benethos_officina_common.messaging.turns import MAX_CHAT_SUMMARY
 from benethos_officina_server.shared.memory import KINDS_IN_USE
 
@@ -28,11 +31,6 @@ def _in_parts(text: object) -> object:
 
 def _none_when_empty(text: object) -> object:
     return None if text == "" else text
-
-
-def _is_token(prefix: str) -> str:
-    all_events(prefix)  # Refuses a prefix that is no token of a subject.
-    return prefix
 
 
 _ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]{1,5})?/?")
@@ -81,7 +79,7 @@ class Settings(BaseSettings):
     nats_address: str
     nats_user: str
     nats_password: SecretStr
-    subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    subject_prefix: Annotated[str, AfterValidator(prefix_of_subjects)] = DEFAULT_PREFIX
     # The folder with the files that describe the agent types.
     config_folder: Path = Path("config")
     # The stream keeps each event until the server has read it. At this size it takes no

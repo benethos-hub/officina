@@ -15,7 +15,6 @@ from benethos_officina_server.shared.skill_loads import SkillLoad
 __all__ = [
     "ListedSkill",
     "MissingSkill",
-    "Skill",
     "SkillList",
     "SkillLists",
     "SkillLoad",

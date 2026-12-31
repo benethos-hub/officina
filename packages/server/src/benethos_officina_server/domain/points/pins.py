@@ -14,8 +14,7 @@ from benethos_officina_server.shared.memory import Point
 
 async def characters(data: Transaction, entries: Collection[Point]) -> int:
     """Count what an agent gets for these entries, each on a line of its own."""
-    ids = {one.found_by for one in entries if one.found_by is not None}
-    origins = await data.points.origins(ids)
+    origins = await data.points.origins_of(entries)
     return sum(len(of_entry(one, origin_in(origins, one))) + 1 for one in entries)
 
 

@@ -140,6 +140,9 @@ class WhoAsks:
         self, connection: HTTPConnection, signed_in: SignedIn | None
     ) -> JSONResponse | None:
         method, path = connection.scope["method"], connection.scope["path"]
+        # This holds for the open paths too, and for a program with a token.
+        if method not in _READS and not is_own_page(connection):
+            return _refused(403, "The page of another site cannot do this.")
         if signed_in is None:
             if (method, path) in OPEN:
                 return None

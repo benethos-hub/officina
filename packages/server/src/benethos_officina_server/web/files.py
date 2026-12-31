@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import AsyncIterator, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated, Any, Final
 from urllib.parse import quote
@@ -26,15 +25,14 @@ from benethos_officina_common.states import FileOrder
 from benethos_officina_common.texts import MAX_NUMBER, FileName, Name
 from benethos_officina_server.domain.projects.file_lists import WantedFiles
 from benethos_officina_server.domain.projects.files import (
-    FileRefusedError,
     Files,
-    UnknownFileError,
 )
-from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.answers import file_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import (
+    UNKNOWN_PROJECT,
+    refuse_project_files,
+)
 
 PLAIN_BYTES = "application/octet-stream"
 BYTES = {PLAIN_BYTES: {"schema": {"type": "string", "format": "binary"}}}
@@ -79,7 +77,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get("/api/projects/{project_id}/files", responses=UNKNOWN_PROJECT)
     async def list_files(project_id: UUID) -> list[ProjectFile]:
         """List the newest version of each file, in the order of the names."""
-        with said_to_a_person():
+        with refuse_project_files():
             return [file_sent(one) for one in await files.of_project(project_id)]
 
     @app.get("/api/projects/{project_id}/attachments", responses=UNKNOWN_PROJECT)
@@ -108,7 +106,6 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         "/api/projects/{project_id}/files/{name}",
         max_body_size=COUNTED_BY_BODY_OF,
         status_code=201,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown project, or no result has this name"},
             409: {
@@ -132,7 +129,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         attachment. A result can only get a new version.
         """
         content = await body_of(request)
-        with said_to_a_person():
+        with refuse_project_files():
             return file_sent(
                 await files.save(project_id, name, content, belongs_to, by=by)
             )
@@ -140,7 +137,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get("/api/projects/{project_id}/files/{name}", responses=UNKNOWN_FILE)
     async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:
         """List the versions of a file, the newest first."""
-        with said_to_a_person():
+        with refuse_project_files():
             return [file_sent(one) for one in await files.versions(project_id, name)]
 
     @app.get(
@@ -156,7 +153,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         A picture comes with its media type, so that a page can show it. Any other file
         comes as plain bytes.
         """
-        with said_to_a_person():
+        with refuse_project_files():
             file = await files.find(project_id, name, version)
             first = await files.part(file, 1)
 
@@ -170,7 +167,6 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.delete(
         "/api/projects/{project_id}/files/{name}",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE,
     )
     async def remove_file(project_id: UUID, name: FileName, by: By) -> None:
@@ -178,7 +174,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
 
         It can be brought back for 30 days.
         """
-        with said_to_a_person():
+        with refuse_project_files():
             await files.remove(project_id, name, by=by)
 
 
@@ -206,7 +202,7 @@ async def _page(
     files: Files, project_id: UUID, side: FileSide, filters: FileFilters
 ) -> FilePage:
     wanted = WantedFiles(text=filters.text, group=filters.group, order=filters.order)
-    with said_to_a_person():
+    with refuse_project_files():
         page = await files.page(
             project_id, side, wanted, skip=filters.skip, most=filters.most
         )
@@ -227,16 +223,3 @@ async def body_of(request: Request) -> bytes:
             most = MAX_FILE // 1_000_000
             raise HTTPException(413, f"A file has at most {most} megabytes.")
     return bytes(content)
-
-
-@contextmanager
-def said_to_a_person() -> Iterator[None]:
-    """Turn what the files of a project raise into an answer."""
-    try:
-        yield
-    except UnknownProjectError:
-        raise unknown_project() from None
-    except UnknownFileError:
-        raise HTTPException(404, "The project has no such file.") from None
-    except FileRefusedError as error:
-        raise HTTPException(409, str(error)) from None

@@ -157,7 +157,7 @@ async def test_a_worker_asks_again_while_the_server_is_away(
 async def test_a_task_is_taken_once_and_comes_again_when_it_is_given_back(
     worker: WorkerConnection, server: Client, tasks: str, subject_prefix: str
 ) -> None:
-    subject = subjects.tasks_of_pool(prefix=subject_prefix)
+    subject = subjects.tasks_for_workers(subject_prefix)
     await server.jetstream().publish(subject, b"no task")
     await server.jetstream().publish(subject, to_bytes(BEGIN.task))
     assert await worker.next_task(1) is None  # The broken one is dropped.
