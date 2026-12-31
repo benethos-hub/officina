@@ -141,7 +141,8 @@ class ChatTable:
             .limit(most)
         )
         if after is not None:
-            time = select(_newest_text(after)).scalar_subquery()
+            newest = _newest_text(after, _from_its_time_as_a_chat(after))
+            time = select(newest).scalar_subquery()
             query = query.where(
                 or_(
                     every.c.last_text_at < time,
@@ -189,13 +190,24 @@ def _chat(row: Row[*tuple[Any, ...]] | None) -> Chat | None:
     return Chat(**{**row._mapping, "opened_by_user": user_in(row.opened_by_user)})
 
 
-def _newest_text(chat_id: UUID | ColumnElement[UUID]) -> ColumnElement[object]:
+def _newest_text(
+    chat_id: UUID | ColumnElement[UUID], *only: ColumnElement[bool]
+) -> ColumnElement[object]:
     """Return when a person wrote into a chat last. A fold is no text of a person."""
     return (
         select(func.max(runs.c.opened_at))
-        .where(runs.c.thread_id == chat_id, runs.c.entered_by == Author.PERSON)
+        .where(runs.c.thread_id == chat_id, runs.c.entered_by == Author.PERSON, *only)
         .scalar_subquery()
     )
+
+
+def _from_its_time_as_a_chat(chat_id: UUID) -> ColumnElement[bool]:
+    """Leave out what was written into a thread since its chat moved into a project.
+
+    Such a chat is still a place in the list of chats, where it stood before.
+    """
+    moved_after = select(threads.c.from_chat_run).where(threads.c.id == chat_id)
+    return runs.c.place <= func.coalesce(moved_after.scalar_subquery(), runs.c.place)
 
 
 def _with_newest_text(wanted: WantedChats) -> Subquery:
