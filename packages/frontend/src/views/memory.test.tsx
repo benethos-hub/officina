@@ -104,6 +104,15 @@ test("an entry says where it comes from and whether its work is in the project",
   expect(ofPerson).toMatch(/^Written by a person, /);
 });
 
+test("an entry says when an agent needs it, below its words", async () => {
+  const needed = "Read before you add up fees.";
+  await open([anEntry(9, { line: needed }), anEntry(8)]);
+  const [first, second] = lines();
+  expect(first?.slice(0, 3)).toEqual(["Fact", "point 9", `When needed: ${needed}`]);
+  expect(first?.[3]).toMatch(/^From the thread /);
+  expect(second?.[2]).toMatch(/^From the thread /);
+});
+
 test("an entry says when it was last changed, once something was", async () => {
   const taken = [step("offered", "server", 10), step("put_to_use", "coordinator", 12)];
   const pinned = step("pinned", "person", 40);

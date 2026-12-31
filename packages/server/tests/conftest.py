@@ -76,6 +76,7 @@ from benethos_officina_common.messaging.turns import (
     CloseCopy,
     CopyClosed,
     NothingToDo,
+    PackRepository,
     RemoveReadingCopy,
     Task,
 )
@@ -99,6 +100,7 @@ from benethos_officina_server.domain.projects.credentials import Credentials, Se
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -146,7 +148,8 @@ async def database(tables: str) -> AsyncIterator[Database]:
     with psycopg.connect(tables) as connection:
         connection.execute(
             "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
-            " file_parts, threads, runs, agents, steps, tasks, calls, person_messages,"
+            " file_parts, repository_packs, repository_pack_parts,"
+            " threads, runs, agents, steps, tasks, calls, person_messages,"
             " notices, answered_requests, events, points, point_changes, users,"
             " sessions, tokens, sign_ins, apps, recovery_codes, devices"
         )
@@ -317,6 +320,24 @@ def files(database: Database, live: Live) -> Files:
 @pytest.fixture
 def removed_files(database: Database, live: Live) -> RemovedFiles:
     return RemovedFiles(database, live)
+
+
+@pytest.fixture
+def to_pack() -> list[PackRepository]:
+    """The tasks to pack a repository that reached the queue."""
+    return []
+
+
+@pytest.fixture
+def packs(
+    database: Database, live: Live, to_pack: list[PackRepository]
+) -> RepositoryPacks:
+    class Queue:
+        async def publish(self, task: AnyTask) -> None:
+            assert isinstance(task, PackRepository)
+            to_pack.append(task)
+
+    return RepositoryPacks(database, live, Queue())
 
 
 @pytest.fixture
@@ -759,6 +780,7 @@ async def api(
     system_of_api: System,
     sign_in: SignIn,
     public_address: str | None,
+    packs: RepositoryPacks,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -766,6 +788,7 @@ async def api(
         credentials,
         files,
         RemovedFiles(database, live),
+        packs,
         WaitingFiles(database),
         folders_and_links,
         threads,

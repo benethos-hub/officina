@@ -73,6 +73,8 @@ POST /api/projects/{project_id}/points
 GET /api/projects/{project_id}/removed-files
 DELETE /api/projects/{project_id}/removed-files/{removed_id}
 POST /api/projects/{project_id}/removed-files/{removed_id}/bring-back
+GET /api/projects/{project_id}/repository-pack
+POST /api/projects/{project_id}/repository-pack
 GET /api/projects/{project_id}/results
 POST /api/projects/{project_id}/take-back
 GET /api/projects/{project_id}/threads

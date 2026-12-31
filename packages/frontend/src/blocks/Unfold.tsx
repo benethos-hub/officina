@@ -28,6 +28,8 @@ interface RowProps {
   /** A word in front of the text that says what kind of thing the row is. */
   name?: ReactNode;
   text: ReactNode;
+  /** What the thing is for, directly below the text. */
+  line?: ReactNode;
   /** A line below the text. It holds no link, since the whole line opens the row. */
   about?: ReactNode;
   /** One more line below that: where the thing comes from and when. */
@@ -46,7 +48,8 @@ interface RowProps {
 
 /** One row that opens in place. Its arrow turns, as at every part that folds. */
 export function Unfold(props: RowProps) {
-  const { name, text, about, from, mark, open = false, led = false, onDemand = false } = props;
+  const { name, text, line: aim, about, from, mark } = props;
+  const { open = false, led = false, onDemand = false } = props;
   const [wasOpened, setWasOpened] = useState(false);
   const row = useRef<HTMLDetailsElement>(null);
   const line = useRef<HTMLElement>(null);
@@ -70,6 +73,7 @@ export function Unfold(props: RowProps) {
           {name !== undefined && <span className="name">{name}</span>}
           <span className="text">
             <span className="words">{text}</span>
+            {aim !== undefined && <small className="about">{aim}</small>}
             {about !== undefined && <small className="about">{about}</small>}
             {from !== undefined && <small className="about">{from}</small>}
           </span>

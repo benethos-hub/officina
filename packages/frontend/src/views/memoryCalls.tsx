@@ -18,6 +18,7 @@ import type { Known } from "./ofPoints";
 import { RestsOn } from "./RestsOn";
 import { TextOfPoint } from "./TextOfPoint";
 import { Result, isLong, withLines } from "./TextOfRun";
+import { sayWhenNeeded } from "./WhenNeeded";
 
 interface Said {
   title: string;
@@ -420,8 +421,10 @@ function Note({ text }: { text: string }) {
 function Because({ given }: { given: Given }) {
   const reason = textIn(given, "reason");
   const evidence = evidenceIn(given);
+  const needed = sayWhenNeeded(textIn(given, "line"));
   return (
     <>
+      {needed !== undefined && <p className="because">{needed}</p>}
       {reason !== null && <p className="because">{showHidden(reason)}</p>}
       {evidence.length > 0 && (
         <p className="because">

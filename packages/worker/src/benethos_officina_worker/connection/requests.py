@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from typing import Final
 
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
@@ -48,6 +49,13 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.memory import AskMemory
+from benethos_officina_common.messaging.packs import (
+    PACK_ANSWER,
+    BeginPack,
+    PackFailed,
+    PackNoted,
+    SavePackPart,
+)
 from benethos_officina_common.messaging.signs import RequestSign, WorkerSign
 from benethos_officina_common.messaging.skills import (
     LOAD_SKILL_ANSWER,
@@ -96,6 +104,14 @@ _FIRST_WAIT = 0.1
 _LONGEST_WAIT = 2.0
 
 
+OfPack = BeginPack | SavePackPart | PackFailed
+_OF_PACKS: Final[dict[type[OfPack], Callable[[str], str]]] = {
+    BeginPack: subjects.begin_pack,
+    SavePackPart: subjects.save_pack,
+    PackFailed: subjects.pack_failed,
+}
+
+
 class Requests:
     """What a worker asks of the server and reports to it.
 
@@ -133,6 +149,12 @@ class Requests:
         """Say what became of a confirmed result."""
         subject = subjects.brought_in(self._prefix)
         _accepted(await self._ask(subject, request, BROUGHT_IN_ANSWER))
+
+    async def tell_of_pack(self, request: OfPack) -> bool:
+        """Say how far a pack is, or hand over a part. Return whether it is wanted."""
+        subject = _OF_PACKS[type(request)](self._prefix)
+        answer = _accepted(await self._ask(subject, request, PACK_ANSWER))
+        return isinstance(answer, PackNoted)
 
     async def add_step(self, request: AddStep) -> StepStored:
         """Store a step, or raise ``TurnOverError``.
