@@ -385,7 +385,15 @@ lets an agent sort them by subject.
 - It ends its run with `subjects`. Each has a name, a sentence and either the numbers of
   its entries or words that find them. The server refuses numbers that are not in use,
   words that find nothing, the form of a secret and a text above `directory_size`, and
-  names up to 15 faults in one answer. The agent can try again four times.
+  names up to 15 faults in one answer. For a text that is too long it says how many
+  characters are too many and how long each subject is. The agent can try again four times.
+- Once in a run the server also refuses subjects only because they leave entries out. It
+  says how many entries belong to no subject and names at most twenty of them. It does not
+  do so after three refusals, so that the agent keeps a try. A text that is too long is
+  refused anyway, and the answer then names such entries each time. When the directory is
+  written without them, the answer of the run says so. An entry that came or changed since
+  the agent began does not count. While a subject has a fault of its own, nothing is said
+  of this.
 - The server writes the text from the subjects and keeps both. From then on an agent gets
   this text in place of the lines. Below it stand the lines of the entries that came or
   changed since, up to `directory_size` characters once more, then the number of the

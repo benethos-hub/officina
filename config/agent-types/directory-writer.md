@@ -28,6 +28,9 @@ Every entry has to belong to a subject. A subject for the rest is fine when litt
 it. Keep the subjects of the directory before where they still fit, so that a reader finds
 again what it knows.
 
+In the sentence of a subject name only what its numbers or words reach. Otherwise a reader
+searches for something that is not there.
+
 Say only what the lines say. When two of them speak against each other, name both and do
 not decide which one holds. Write in the language of most of the lines.
 

@@ -104,6 +104,16 @@ class AnsweredTable:
         answer = answer_from_bytes(CONSOLE_ANSWER, json.dumps(row.answer).encode())
         return row.request == _as_json(call.request), answer
 
+    async def refusals(self, agent_id: UUID) -> list[str]:
+        """Return the reasons with which requests of an agent were refused."""
+        reason = answered_requests.c.answer["reason"].astext
+        found = await self._connection.scalars(
+            select(reason)
+            .where(answered_requests.c.agent_id == agent_id)
+            .where(reason.is_not(None))
+        )
+        return list(found)
+
     async def add(self, call: AskConsole | AskMemory, answer: ConsoleAnswer) -> None:
         await self._connection.execute(
             insert(answered_requests).values(
