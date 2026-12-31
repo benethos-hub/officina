@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 
 import uvicorn
@@ -59,7 +59,7 @@ from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
@@ -70,6 +70,8 @@ from benethos_officina_server.web.who_asks import SignIn
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
+# How long the last entries of the record may take after that.
+_LAST_ENTRIES_SECONDS = 2.0
 
 _log = logging.getLogger(__name__)
 
@@ -129,10 +131,7 @@ async def _serve(
             client, prefix, max_bytes=settings.stream_max_bytes
         )
         queue = TaskQueue(client, prefix)
-        is_new = await queue.open(settings.task_confirm_within)
-        tasks = Tasks(database, queue)
-        if is_new:
-            await tasks.turns_are_lost()
+        tasks = await _open_tasks(database, queue, settings.task_confirm_within)
         runs = Runs(database, live, tasks, catalog)
         summaries = SummarySizes(
             run=settings.summary_of_run,
@@ -153,6 +152,9 @@ async def _serve(
             point_kinds=settings.point_kinds,
         )
         closing = Closing(database, live, tasks, catalog)
+        sign_in = _sign_in(
+            settings, database, seal, ChatsLeftBehind(live, tasks, catalog)
+        )
         results = Results(database, live, tasks, catalog)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
@@ -192,7 +194,7 @@ async def _serve(
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
-            _sign_in(settings, database, seal, ChatsLeftBehind(live, tasks, catalog)),
+            sign_in,
             host=settings.host,
             public_address=settings.public_address,
         )
@@ -224,7 +226,8 @@ async def _serve(
 
         await take_signs(client, prefix, Signs(database, live).take)
         await take_worker_signs(client, prefix, workers.take)
-        async with asyncio.TaskGroup() as group:
+        ending = _finishing_record(sign_in.entrance.sessions)
+        async with ending, asyncio.TaskGroup() as group:
             group.create_task(take_events())
             for one in (tasks, removed_files, packs, waiting_files):
                 group.create_task(one.run(stop))
@@ -247,6 +250,26 @@ async def _serve(
             )
             await web.serve()
             stop.set()
+
+
+async def _open_tasks(
+    database: Database, queue: TaskQueue, confirm_within: float
+) -> Tasks:
+    """Open the queue of the tasks. A new one has lost what was handed over before."""
+    is_new = await queue.open(confirm_within)
+    tasks = Tasks(database, queue)
+    if is_new:
+        await tasks.turns_are_lost()
+    return tasks
+
+
+@asynccontextmanager
+async def _finishing_record(sessions: Sessions) -> AsyncIterator[None]:
+    """Let the record be finished at the end, also when something failed."""
+    try:
+        yield
+    finally:
+        await sessions.finish_record(_LAST_ENTRIES_SECONDS)
 
 
 def _sign_in(
