@@ -87,7 +87,7 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <Progress runId={run.id} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={run.project_id} />}
       </div>
     </article>
   );

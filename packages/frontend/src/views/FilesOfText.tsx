@@ -15,7 +15,7 @@ export function FilesOfText({ files }: { files: FileOfText[] }) {
             key={file.id}
             file={file}
             at={addressesOfText(file)}
-            from={file.named_before == null ? undefined : `Named ${file.named_before} in the chat`}
+            from={file.named_before == null ? undefined : `Sent as ${file.named_before}`}
           />
         ))}
       </Exhibits>

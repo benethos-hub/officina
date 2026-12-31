@@ -26,6 +26,7 @@ import { LastAct } from "./LastAct";
 import { Notes } from "./Notes";
 import { ProjectHead } from "./ProjectHead";
 import { movesStart } from "./result";
+import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip } from "./ThreadResult";
@@ -122,7 +123,12 @@ function Known({ project, console, threads }: KnownProps) {
           </Pinned>
         )}
         {project.archived_at == null ? (
-          <ToCoordinator id={console.id} text={text} setText={setText} />
+          <ToCoordinator
+            id={console.id}
+            projectId={project.id}
+            text={text}
+            setText={setText}
+          />
         ) : (
           <NoField>The project is archived. It takes no task.</NoField>
         )}
@@ -143,18 +149,21 @@ function Known({ project, console, threads }: KnownProps) {
 
 interface ToCoordinatorProps {
   id: string;
+  projectId: string;
   text: string;
   setText: (text: string) => void;
 }
 
 /** The field for a text to the coordinator. A console that is held goes on with it. */
-function ToCoordinator({ id, text, setText }: ToCoordinatorProps) {
+function ToCoordinator({ id, projectId, text, setText }: ToCoordinatorProps) {
   const { sending, failed, send } = useSending();
+  const files = useFilesIn(projectId);
 
   function enter() {
     void send(async () => {
-      await enterTask(id, text, true);
+      await enterTask(id, text, true, files.ids);
       setText("");
+      files.sent();
     });
   }
 
@@ -169,8 +178,9 @@ function ToCoordinator({ id, text, setText }: ToCoordinatorProps) {
       sending={sending}
       // The limit of a text in the contract of the server.
       most={16_000}
-      hint="The coordinator hands work to threads."
+      hint={`The coordinator hands work to threads.${files.about === undefined ? "" : ` ${files.about}`}`}
       failed={failed}
+      files={files.field}
     />
   );
 }

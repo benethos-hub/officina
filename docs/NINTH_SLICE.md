@@ -2,7 +2,7 @@
 
 Written 2026-12-29, changed 2026-12-30. This file is the design of
 the ninth slice of Officina: compacting the history of an agent that
-works for long. It is being built. It builds on the memory of an
+works for long. It is built. It builds on the memory of an
 agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which comes before it. [IDEAS.md](IDEAS.md) holds the ideas of the project,
 and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -130,6 +130,37 @@ its summary. Each case ran once.
   the cache held. That was tried with the small Claude model alone.
 - The way of the provider passed the gateway. A readable summary came
   back, together with the newest answer and its results.
+
+**The built slice, tried on 2026-12-31** with the same two models. An
+agent of the type `reader` read ten reports of about 115,000 characters
+together, in a run of the server. One report corrected an earlier one.
+Then it opened a file with ten questions. Five of them asked for what
+the task had not named. The limit was 20,000 tokens. Each model ran once.
+
+| | Small Claude model | Open model |
+|---|---|---|
+| Compactions | 2 | 2 |
+| Size when they began | 29,397 and 26,624 tokens | 22,231 and 22,778 tokens |
+| Input of the first request behind them | 6,502 and 6,898 tokens | 5,274 and 5,993 tokens |
+| Lines of the table that are right | 9 of 10 | 10 of 10 |
+| Answers that are right | 8 of 10 | 10 of 10 |
+| Of these, after a second look | 2 | 0 |
+| Reports read twice before the questions | 0 | 0 |
+| Points marked in the memory | 1 | 9 |
+| Cost | 0.016 dollars | 0.014, in the prices of its provider |
+
+- Every value that a summary held was the one that the agent had read.
+- The small Claude model did not take over the correction. It had seen
+  it, it marked it as a conflict, and its second summary said to keep
+  the old number. It then read the first report again and did not find
+  the new number there. Its two wrong answers follow from this one
+  decision. Nothing was forgotten.
+- It answered in English, though the task and both summaries asked for
+  German. The open model answered in German, apart from its first
+  sentences.
+- The summary of the open model held details that the task had not named.
+  The small Claude model left them out on purpose and looked them up.
+- Both opened the questions after the tenth report, as the task said.
 
 **The framework.** The installed version was read. Only the last of
 these ways was tried, with a stand-in for a model.
@@ -409,6 +440,9 @@ came last counts: a request for a compaction, a mark or a failure.
 - An agent that needs a picture again after a mark opens it again and
   pays for it again. When the file was removed since, only the words of
   the summary are left.
+- The size is looked at before each request. One answer can ask for
+  many results, so a history can be far above the limit when it is
+  compacted. In a trial with a limit of 20,000 tokens it had 29,397.
 - The number for the small model follows a price that the provider
   can change.
 

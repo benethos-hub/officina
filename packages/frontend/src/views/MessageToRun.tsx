@@ -6,7 +6,13 @@ import { atWork } from "./atWork";
 import { MessageField } from "./MessageField";
 
 /** The field to write to the agent of a run that is at work. */
-export function MessageToRun({ agents }: { agents: Agent[] }) {
+interface Props {
+  agents: Agent[];
+  /** The project of the run, or null in a chat. */
+  projectId: string | null;
+}
+
+export function MessageToRun({ agents, projectId }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const names = nameAgents(agents);
   const working = atWork(agents);
@@ -32,7 +38,7 @@ export function MessageToRun({ agents }: { agents: Agent[] }) {
         </select>
       )}
       {/* What is written stays when another agent takes over. */}
-      <MessageField agent={agent} name={names.get(agent.id) ?? ""} />
+      <MessageField agent={agent} name={names.get(agent.id) ?? ""} projectId={projectId} />
     </>
   );
 }

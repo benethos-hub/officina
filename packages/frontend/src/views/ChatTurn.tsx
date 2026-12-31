@@ -46,7 +46,7 @@ export function ChatTurn({ run, offer }: Props) {
           <TooLate key={index} message={message} offer={offer} />
         ))}
         {/* A text that is sent meanwhile is the next run, so none goes to the agent. */}
-        {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
+        {run.state === "running" && <Progress runId={run.id} projectId={null} takesMessages={false} />}
         {/* A person waits for the answer here, so the way to stop it is here too. */}
         {run.state === "running" && (
           <p className="meta">

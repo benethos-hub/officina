@@ -5,6 +5,7 @@ import { post } from "../api/post";
 import { Ask } from "../blocks/Ask";
 import type { Step } from "../blocks/PageHead";
 import { TextField } from "../blocks/TextField";
+import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
 
 export interface Asked {
@@ -21,19 +22,25 @@ interface Props extends Asked {
   /** The name of the agent, when it does not stand beside. */
   name?: string;
   question: string;
+  /** The project that the agent works in, or null in a chat. */
+  projectId: string | null;
 }
 
 /** The question of an agent to a person, with a field for the answer. */
-export function Question({ agentId, name, question, way, since, note }: Props) {
+export function Question(props: Props) {
+  const { agentId, name, question, projectId, way, since, note } = props;
   const [answer, setAnswer] = useState("");
   // The question goes away when the server says that the agent changed.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const files = useFilesIn(projectId);
 
   function give() {
     void send(async () => {
-      await post(`/api/agents/${encodeURIComponent(agentId)}/answer`, { answer });
+      const body = files.ids.length === 0 ? { answer } : { answer, attachments: files.ids };
+      await post(`/api/agents/${encodeURIComponent(agentId)}/answer`, body);
       setSent(true);
+      files.sent();
     });
   }
 
@@ -54,7 +61,9 @@ export function Question({ agentId, name, question, way, since, note }: Props) {
         // The limit of a text in the contract of the server.
         most={16_000}
         failed={failed === null ? null : `The answer could not be sent. ${failed}`}
+        files={files.field}
       />
+      {files.about !== undefined && <p className="hint">{files.about}</p>}
     </Ask>
   );
 }
