@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { Agent, Run } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { NoField, Pinned, Talk } from "../blocks/History";
+import { Link } from "../blocks/Link";
 import { Beside, Columns, Page, Sides } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
@@ -63,8 +64,9 @@ export function RunView({ runId, point }: Props) {
   const { agents, unknown } = timeline;
   const run = useRun(runId);
   const points = usePointsOfRun(runId, timeline.events);
-  const inConsole = useKindOf(run?.thread_id ?? null) === "console";
   const projectId = run?.project_id ?? null;
+  // A chat is no thread for the server, so only a run of a project asks what its thread is.
+  const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
   const isWhole = points !== null && run !== null && !isAtWork([run]);
   // A long timeline draws anew what gets another one.
   const known = useMemo(
@@ -112,7 +114,7 @@ export function RunView({ runId, point }: Props) {
             pick={pick}
           />
           <Waiting timeline={timeline} picked={picked} projectId={projectId} />
-          <Field picked={picked} agents={agents} projectId={projectId} />
+          <Field picked={picked} agents={agents} projectId={projectId} chat={chatOf(run)} />
         </Talk>
         {picked !== undefined && (
           <Sides>
@@ -223,16 +225,32 @@ interface FieldProps {
   agents: Agent[];
   /** The project of the run, or null in a chat. */
   projectId: string | null;
+  /** The id of the chat that the run belongs to, or null. */
+  chat: string | null;
 }
 
 /** The field to write to the agent that is picked, or the reason why there is none. */
-function Field({ picked, agents, projectId }: FieldProps) {
+function Field({ picked, agents, projectId, chat }: FieldProps) {
   if (picked === undefined) return null;
   const name = nameAgents(agents).get(picked.id) ?? "";
   if (hasEnded(picked)) {
     return <NoField>The agent {name} is at its end. It takes no message.</NoField>;
   }
+  if (chat !== null) {
+    // The server refuses a text beside the line of a chat. Its later runs would not know it.
+    return (
+      <NoField>
+        The agent of a chat takes no message here. Write the next text{" "}
+        <Link href={chatAddress(chat)}>into the chat</Link>.
+      </NoField>
+    );
+  }
   return <MessageField agent={picked} name={name} projectId={projectId} alone />;
+}
+
+/** A thread without a project is a chat. */
+function chatOf(run: Run | null): string | null {
+  return run === null || run.project_id !== null ? null : run.thread_id;
 }
 
 function nameOf(run: Run | null): string {

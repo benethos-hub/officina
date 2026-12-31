@@ -203,6 +203,22 @@ test("a task of another user stands on the other side with the name", async () =
   ]);
 });
 
+test("a closed thread names the user who closed it", async () => {
+  const closed = { state: "closed", opened_by_user: OWN } as const;
+  server.gives.set("/api/threads/cars", aThread("cars", { ...closed, closed_by_user: KIM }));
+  server.gives.set("/api/threads/signs", aThread("signs", { ...closed, closed_by_user: OWN }));
+  server.gives.set("/api/threads/fees", aThread("fees", { ...closed, closed_by_user: null }));
+  for (const id of ["cars", "signs", "fees"]) server.gives.set(`/api/threads/${id}/runs`, []);
+  await open("#/threads/cars");
+  expect(page().getByText("Kim closed the thread. It takes no more tasks.")).toBeTruthy();
+  cleanup();
+  await open("#/threads/signs");
+  expect(page().getByText("You closed the thread. It takes no more tasks.")).toBeTruthy();
+  cleanup();
+  await open("#/threads/fees");
+  expect(page().getByText("The thread is closed. It takes no more tasks.")).toBeTruthy();
+});
+
 test("the text of another user in a chat has the name", async () => {
   const inChat = { project_id: null, project: null, state: "finished" } as const;
   server.gives.set("/api/chats/c1", {
