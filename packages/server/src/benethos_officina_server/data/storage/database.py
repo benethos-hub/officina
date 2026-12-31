@@ -9,7 +9,11 @@ from sqlalchemy import inspect, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
-from benethos_officina_server.data.storage.address import StorageError, with_driver
+from benethos_officina_server.data.storage.address import (
+    StorageError,
+    options_of,
+    with_driver,
+)
 from benethos_officina_server.data.storage.agents import (
     AgentTable,
     StepTable,
@@ -94,14 +98,13 @@ class Database:
     """The open database. ``close`` ends its connections."""
 
     def __init__(self, url: str) -> None:
+        address = with_driver(url)
         # The text of an error would hold tasks and results without
         # hide_parameters.
         self._engine = create_async_engine(
-            with_driver(url),
+            address,
             hide_parameters=True,
-            # In another zone the first and the last times do not fit into
-            # the type of Python.
-            connect_args={"options": "-c timezone=UTC"},
+            connect_args={"options": options_of(address)},
         )
 
     async def close(self) -> None:
