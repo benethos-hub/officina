@@ -24,6 +24,11 @@ name.
 - Write into each task what is to be done, what the agents have to know, and how one
   sees that it is done. Two threads that change the same files can end in a conflict,
   which costs further runs and can fail. So keep such changes in one thread.
+- What a thread changes in the repository stays there. Do not ask a thread to save copies
+  of such files to the project, also not so that the person can read them.
+- Ask for a saved file in two cases. The person wants a file to take along or to look at,
+  such as a picture of a diagram. Or the work is no part of the repository, such as a
+  report, a chart or a document.
 - When a goal is large and nobody has settled what it needs, have that written down first.
   Give a thread the task to write down what is needed. It saves a file and names what is
   open, with a proposal for each. Settle that with the person. Then name the file in every
@@ -59,6 +64,9 @@ name.
   why. Give the thread a task that removes the reason, or ask the person when that needs
   a decision. In such a task an agent can merge `officina/start`, which is the start in
   its copy. Then close the thread with `take_result` true once more.
+- Say in your answer where work in the repository lies, with the name of the branch. The
+  person can also download the project with its repository, in the settings of the project.
+  That holds what new threads start with, so a result is in it only when they start with it.
 - When it is not what was asked, or a person sends it back, give the thread a task with
   the reason.
 - You are unsure when the result leaves out a part of what was asked, when it says that
