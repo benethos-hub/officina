@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from base64 import b32decode
-from datetime import timedelta
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -267,19 +269,48 @@ async def test_a_wait_for_codes_is_no_wrong_password(
     assert await make(recovery_code=codes[0]) == 201
 
 
+class _Loop:
+    """Stands in for the loop, and keeps what it is to call later."""
+
+    def __init__(self) -> None:
+        self.later: list[tuple[float, Callable[[], None]]] = []
+
+    def call_later(self, seconds: float, call: Callable[[], None]) -> None:
+        self.later.append((seconds, call))
+
+
 async def test_the_secret_of_an_app_that_nobody_added_is_forgotten(
     ada: AsyncClient, entrance: Entrance, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(own_factors, "_WITHIN", timedelta(seconds=0.5))
+    loop = _Loop()
+    stand_in = SimpleNamespace(get_running_loop=lambda: loop)
+    monkeypatch.setattr(own_factors, "asyncio", stand_in)
     proof = {"proof": {"password": PASSWORD}}
-    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
-    await asyncio.sleep(0.3)
+    begun = entrance.factors._begun
+    kept = []
+    for _ in range(2):
+        assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
+        kept += begun.values()
+    assert [seconds for seconds, _ in loop.later] == [900, 900]
+    first, second = (call for _, call in loop.later)
     # A second begin has a time of its own. The end of the first leaves it.
-    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
-    assert len(entrance.factors._begun) == 1
-    async with asyncio.timeout(5):
-        while entrance.factors._begun:
-            await asyncio.sleep(0.02)
+    first()
+    assert list(begun.values()) == kept[1:]
+    second()
+    assert begun == {}
+
+
+async def test_a_code_that_comes_after_the_time_is_refused(
+    ada: AsyncClient, entrance: Entrance, tables: str
+) -> None:
+    """The loop can be late with forgetting the secret."""
+    proof = {"proof": {"password": PASSWORD}}
+    made = (await ada.post(f"{PATH}/apps/begin", json=proof)).json()
+    ((session_id, begun),) = entrance.factors._begun.items()
+    entrance.factors._begun[session_id] = replace(begun, until=datetime.now(UTC))
+    body = {"name": "a phone", "code": App(made["secret"], tables).code_of_now()}
+    late = await ada.post(f"{PATH}/apps", json=body)
+    assert (late.status_code, "Begin again" in late.json()["detail"]) == (409, True)
 
 
 async def test_a_change_ends_the_other_sessions(
