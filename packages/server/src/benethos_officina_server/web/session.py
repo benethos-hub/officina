@@ -222,7 +222,6 @@ def _sent(found: SignedIn | FirstStep | None, *, users_exist: bool) -> Session:
             ways=[],
             user=None,
             users_exist=users_exist,
-            required=True,
         )
     user = found.user
     if isinstance(found, FirstStep):
@@ -234,5 +233,4 @@ def _sent(found: SignedIn | FirstStep | None, *, users_exist: bool) -> Session:
         ways=ways,
         user=SignedInUser(id=user.id, name=user.name, administrator=user.administrator),
         users_exist=users_exist,
-        required=True,
     )

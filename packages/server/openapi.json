@@ -14939,10 +14939,6 @@
           "users_exist": {
             "type": "boolean",
             "title": "Users Exist"
-          },
-          "required": {
-            "type": "boolean",
-            "title": "Required"
           }
         },
         "type": "object",
@@ -14950,8 +14946,7 @@
           "state",
           "ways",
           "user",
-          "users_exist",
-          "required"
+          "users_exist"
         ],
         "title": "Session",
         "description": "Who is signed in.\n\nWith ``second_factor_due`` the password was right, and the second step is missing.\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore the one or the other."
