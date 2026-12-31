@@ -1280,8 +1280,9 @@ export interface paths {
          * Bring In
          * @description Bring the result of a closed thread into the branch that threads start from.
          *
-         *     It can be asked again when the branch stayed before. A result that waits or is
-         *     brought in stays as it is.
+         *     In a project that names its Git server a request to merge is made there instead.
+         *     Both can be asked again after they failed. A result that waits, is brought in or
+         *     is requested stays as it is.
          */
         post: operations["bring_in_api_threads__thread_id__bring_in_post"];
         delete?: never;

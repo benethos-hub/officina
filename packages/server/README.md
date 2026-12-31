@@ -43,7 +43,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
-| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, and the run that writes the directory of a memory by subject | `points` |
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
 | `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | none |
@@ -54,8 +54,8 @@ The modules beside these folders are for all of them: in `domain` the
 `catalog` of the types, checks and workflows, the `workers` that are there, the `system`
 with how the server stands, the `skills`, the `tasks` for the
 workers, the
-`copies` in which agents work, `bringing_in` for the result of a thread and what
-shortens `texts`, in `data`
+`copies` in which agents work, `bringing_in` for what follows from the result of a thread and
+what shortens `texts`, in `data`
 the reading of the `description_files` and the `skill_folders`, and the `sealing` of what is stored
 encrypted.
 
@@ -196,8 +196,8 @@ project start from forward to it. That code merges nothing.
   go along.
 - For a repository that a person named, the project says so with `moves_start`. The branch
   then moves only while it is checked out nowhere, since a person can work there.
-- With a remote the threads start at the branch there. Nothing is pushed to it, so nothing
-  moves.
+- With a remote the threads start at the branch there. No worker moves it. An agent makes a
+  request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
 - The results of a project are brought in one after the other.
 
@@ -206,14 +206,18 @@ unless its result stayed out, and for a thread that was closed before the server
 
 | State | Meaning |
 |---|---|
-| `not_asked` | nobody confirmed the result, or the project moves nothing |
-| `waiting` | a worker is to bring it in |
+| `not_asked` | nobody confirmed the result, or nothing follows from it in the project |
+| `waiting` | the work is not stored yet, or a worker is to bring it in |
 | `joining` | the branch holds other work, and agents bring both together |
 | `brought_in` | new threads start with it |
 | `beside` | the branch holds other work, and both could not be brought together |
 | `in_use` | the branch is checked out where a person works, or files there are changed |
 | `nothing` | the thread left no commit |
 | `failed` | no worker could do it |
+| `requesting` | an agent pushes it to the Git server |
+| `requested` | a request to merge was made there |
+| `pushed` | its branch was pushed there, and a person makes the request |
+| `not_requested` | neither of the two could be done |
 
 `POST /api/threads/{id}/bring-in` asks again for a closed thread. It takes an open one too
 whose result stayed out, and closes it.
@@ -251,6 +255,46 @@ with the work of the thread, not with what the agents made of it.
 | `refused` | the second agent found something wrong |
 | `unsure` | the second agent could not say |
 | `moved_again` | the branch moved again during each of two attempts |
+
+### When the project names its Git server
+
+The field `git_server` of a project says which product runs at its remote: `forgejo`,
+`gitea`, `gitlab` or `github`. A project without a remote has none. When the address of the
+remote changes, the product goes unless the same request names one. A wrong product can
+take a push and make no request, without an error.
+
+A confirmed result becomes a request to merge there. The server enters a run at the end of
+the line of the thread, with the purpose `request_to_merge`. The workflow
+`request-to-merge` names the type of its agent. The agent spawns nobody, and nothing that it
+changes counts.
+
+- It pushes the commit that was confirmed, and nothing else.
+- The request goes to the branch `start_branch` of the project. Without one it goes to the
+  branch that the remote named as its own when the work began.
+- The branch that is pushed has the lasting name of the thread, also in a project without
+  lasting branches. That name holds the one of the project. When the project gets another
+  name between two attempts, a second request can come of it.
+- The worker looks at the remote what is there. The server compares the commit with the
+  confirmed one and the address with the remote of the project.
+- With `github` Git makes no request. The branch is pushed, and a person does the rest. The
+  server cannot see there whether the remote changed while the agent worked.
+- Several requests are made side by side.
+
+The field `request_to_merge` of the result holds the number and the address. Nobody looks
+what became of the request later.
+
+When it does not work, the thread stays closed. The state is `not_requested`, `reason` says
+why, and `said` holds what the agent said. The coordinator gets a notice. `bring-in` tries it
+once more. It also makes the request for a thread that was closed before the project named
+its product.
+
+| Reason | Meaning |
+|---|---|
+| `no_agent` | the folder of the types has no workflow `request-to-merge`, or its type does not work with a remote |
+| `not_finished` | the agent failed, was stopped or did not say how it went |
+| `no_request` | the Git server shows no request that holds the result |
+| `not_pushed` | the branch at the Git server is not at the commit of the result |
+| `remote_silent` | the Git server did not answer |
 
 ## What waits for a person
 

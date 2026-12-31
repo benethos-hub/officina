@@ -28,7 +28,7 @@ from benethos_officina_server.domain.points.offering import offer
 from benethos_officina_server.domain.runs.line import ENDS, Effect, after_end
 from benethos_officina_server.domain.runs.live import Change
 from benethos_officina_server.domain.runs.notices import is_at_rest, tell_of_rest
-from benethos_officina_server.domain.runs.results import after_joining
+from benethos_officina_server.domain.runs.results import after_run_for_result
 from benethos_officina_server.domain.runs.upkeep import write_directory_when_due
 from benethos_officina_server.shared.records import Agent, Run
 
@@ -149,7 +149,7 @@ async def set_state_of_run(
     taken_out = run.purpose is None and run.state == RunState.WAITING
     if run.purpose is not None:
         # The thread is closed. What follows is about its result alone.
-        effect = effect.with_other(await after_joining(data, catalog, run))
+        effect = effect.with_other(await after_run_for_result(data, catalog, run))
     elif not taken_out:
         rest = await tell_of_rest(data, catalog, run, state)
         effect = effect.with_other(Effect(others=rest))

@@ -20,7 +20,13 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Agent, Project, Run, StoredTask
+from benethos_officina_server.shared.records import (
+    Agent,
+    Project,
+    Run,
+    StoredTask,
+    Thread,
+)
 
 # In bytes. Larger files belong in the files of the project. A repository that a
 # person brought has no limit.
@@ -115,8 +121,11 @@ async def _branch_of_thread(
     thread = await data.threads.one(run.thread_id)
     if thread is None or await is_in_console(data, run):
         return None
-    if thread.branch is not None:
-        return thread.branch
+    return thread.branch or lasting_name(project, thread)
+
+
+def lasting_name(project: Project, thread: Thread) -> str:
+    """Return the name that the branch of a thread gets when it is to last."""
     return f"officina/{project.name}_{project.id}/{thread.short}_{thread.id}"
 
 

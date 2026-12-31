@@ -6,7 +6,11 @@ advice that does not fit, and a thread a task without what the thread needs.
 
 from __future__ import annotations
 
-from benethos_officina_server.domain.projects.results import moves_start
+from benethos_officina_common.messaging.requests_to_merge import GitServer
+from benethos_officina_server.domain.bringing_in import (
+    moves_start,
+    server_for_requests,
+)
 from benethos_officina_server.shared.records import LinkFields, Project
 
 _NO_REPOSITORY = (
@@ -79,6 +83,18 @@ def _where(project: Project) -> list[str]:
     return [whose, lies, remote]
 
 
+# What follows from a result at a Git server. The second is for one where Git alone
+# makes no request to merge.
+_AT_SERVER = (
+    "When you close a thread and take its result, an agent pushes it to the remote and"
+    " makes a request to merge it into that branch. Somebody decides on it at the Git"
+    " server. The list of threads says what the agent did.",
+    "When you close a thread and take its result, an agent pushes its branch to the"
+    " remote. A person makes the request to merge it into that branch there. The list"
+    " of threads says what the agent did.",
+)
+
+
 def _start(project: Project) -> list[str]:
     if project.start_branch is not None:
         branch = f"the branch {project.start_branch}"
@@ -93,6 +109,8 @@ def _start(project: Project) -> list[str]:
             " forward to it. The branch stays when it holds work that the thread does"
             " not have. The list of threads says what became of each result."
         )
+    elif (git_server := server_for_requests(project)) is not None:
+        moves = _AT_SERVER[git_server == GitServer.GITHUB]
     else:
         moves = (
             "Taking the result of a thread does not move that branch. A person brings"

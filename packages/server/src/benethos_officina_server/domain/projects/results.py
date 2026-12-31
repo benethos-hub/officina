@@ -10,6 +10,10 @@ from uuid import UUID
 from benethos_officina_common.messaging.turns import BroughtIn, Noted
 from benethos_officina_common.states import ResultState, ThreadKind, ThreadState
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.bringing_in import (
+    moves_start,
+    server_for_requests,
+)
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.opening import (
     ConsoleError,
@@ -33,19 +37,12 @@ class ThreadOpenError(Exception):
 
 
 class StartStaysError(Exception):
-    """The project does not move the branch that its threads start from."""
+    """Nothing follows from a confirmed result in the project."""
 
 
-def moves_start(project: Project) -> bool:
-    """Say whether a confirmed result moves the branch that threads start from.
-
-    With a remote they start at the branch there, and nothing is pushed to it.
-    """
-    return (
-        project.repository is not None
-        and project.remote is None
-        and project.moves_start
-    )
+def _does_something(project: Project) -> bool:
+    """Say whether something follows from a confirmed result in a project."""
+    return moves_start(project) or server_for_requests(project) is not None
 
 
 async def end_thread(
@@ -67,7 +64,7 @@ async def end_thread(
     if take_result:
         await _refuse_at_work(data, thread)
     await data.threads.close(thread.id, by)
-    if not take_result or not moves_start(project):
+    if not take_result or not _does_something(project):
         state = ResultState.NOT_ASKED
         confirmed_by = by if take_result else None
         await data.threads.ask_result(
@@ -98,9 +95,10 @@ class Results:
     async def ask_again(self, thread_id: UUID, *, by: UUID | None = None) -> Thread:
         """Bring the result of a thread in, also when that failed before.
 
-        The thread is closed, or open again since its result stayed out. It is closed
-        then. A result that is on its way or brought in stays as it is. ``by`` is the
-        user who asks. Raise
+        In a project that names its Git server a request to merge is made instead. The
+        thread is closed, or open again since its result stayed out. It is closed then.
+        A result that is on its way, brought in or requested stays as it is. ``by`` is
+        the user who asks. Raise
         ``UnknownThreadError``, ``ConsoleError``, ``ThreadOpenError``,
         ``ThreadAtWorkError``, ``StartStaysError`` or ``ProjectArchivedError``.
         """
@@ -112,7 +110,7 @@ class Results:
             refuse_upkeep(thread)
             if project.archived_at is not None:
                 raise ProjectArchivedError(str(project.id))
-            if not moves_start(project):
+            if not _does_something(project):
                 raise StartStaysError(project.name)
             effect = Effect()
             if thread.result is None or thread.result.state not in _DONE:
@@ -147,4 +145,11 @@ class Results:
         return Noted()
 
 
-_DONE = (ResultState.WAITING, ResultState.JOINING, ResultState.BROUGHT_IN)
+_DONE = (
+    ResultState.WAITING,
+    ResultState.JOINING,
+    ResultState.BROUGHT_IN,
+    ResultState.REQUESTING,
+    ResultState.REQUESTED,
+    ResultState.PUSHED,
+)

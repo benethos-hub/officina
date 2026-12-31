@@ -346,7 +346,7 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Questions and commands for a person": len(
             await data.waiting.every(project_id)
         ),
-        "Results that are being brought in": len(await on_their_way(data, project_id)),
+        "Results that are on their way": len(await on_their_way(data, project_id)),
     }
     parts = [f"{what}: {number}." for what, number in counts.items() if number]
     return " ".join(["The project has open work.", *parts]) if parts else None

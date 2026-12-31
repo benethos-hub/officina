@@ -47,6 +47,12 @@ CHAT_TYPE = "chat-partner"
 # The one that writes the directory of a memory by subject. Without it nobody does.
 DIRECTORY_TYPE = "directory-writer"
 
+# The workflows that the server alone begins. They name who brings a result together
+# with the start of its project, and who makes a request to merge for one.
+JOINING_WORKFLOW = "bring-together"
+REQUEST_WORKFLOW = "request-to-merge"
+_OF_THE_SERVER = frozenset({JOINING_WORKFLOW, REQUEST_WORKFLOW})
+
 
 class _TypeHead(BaseModel):
     """The fields in the head of a file that describes an agent type."""
@@ -170,7 +176,14 @@ class Catalog:
         return self._types.get(name)
 
     def workflow(self, name: str | None) -> Workflow | None:
-        return None if name is None else self._workflows.get(name)
+        """Return a workflow that an agent may name, or ``None``."""
+        if name is None or name in _OF_THE_SERVER:
+            return None
+        return self._workflows.get(name)
+
+    def workflow_of_server(self, name: str) -> Workflow | None:
+        """Return a workflow that the server begins by itself, or ``None``."""
+        return self._workflows.get(name)
 
     def check_of(self, kind: AgentType) -> Check | None:
         """Return what the commands of an agent of a type have to pass."""
@@ -194,11 +207,14 @@ class Catalog:
         )
 
     def workflows_led_by(self, names: Sequence[str]) -> tuple[WorkflowChoice, ...]:
-        """Describe the workflows that agents of these types lead."""
+        """Describe the workflows that agents of these types lead.
+
+        One that the server alone begins is not among them.
+        """
         return tuple(
             WorkflowChoice(name=one.name, description=one.description, lead=one.lead)
             for one in self._workflows.values()
-            if one.lead in names
+            if one.lead in names and one.name not in _OF_THE_SERVER
         )
 
 

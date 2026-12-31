@@ -1,4 +1,4 @@
-"""Say what of a thread is to be brought in, and write the task for a worker."""
+"""Say what follows from a confirmed result, and what of it a worker brings in."""
 
 from __future__ import annotations
 
@@ -6,10 +6,11 @@ from dataclasses import dataclass
 
 from benethos_officina_common.messaging.events import AgentFinished
 from benethos_officina_common.messaging.outcomes import Checked, Joined, Outcome
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import BringIn, Source
 from benethos_officina_common.states import ResultReason, RunPurpose, RunState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Run, StoredTask
+from benethos_officina_server.shared.records import Project, Run, StoredTask
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,25 @@ class Next:
     joins: str | None = None
     # Whether that has to happen in any case, since the tests could not run.
     in_doubt: bool = False
+
+
+def moves_start(project: Project) -> bool:
+    """Say whether a confirmed result moves the branch that threads start from.
+
+    With a remote they start at the branch there, which no worker moves.
+    """
+    return (
+        project.repository is not None
+        and project.remote is None
+        and project.moves_start
+    )
+
+
+def server_for_requests(project: Project) -> GitServer | None:
+    """Return the product at which a confirmed result becomes a request to merge."""
+    if project.repository is None or project.remote is None:
+        return None
+    return project.git_server
 
 
 def work_of(line: list[Run]) -> Run | None:

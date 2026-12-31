@@ -157,14 +157,17 @@ class ThreadTable:
         branch: str | None = None,
         reason: ResultReason | None = None,
         said: str | None = None,
+        request_to_merge: MadeRequest | None = None,
     ) -> None:
-        """Store what became of a result, and why it stays out."""
+        """Store what became of a result, and why it stays out or has no request."""
+        made = None if request_to_merge is None else asdict(request_to_merge)
         await self._change(
             thread_id,
             result_state=state,
             result_branch=branch,
             result_reason=reason,
             result_said=said,
+            result_request_to_merge=made,
         )
 
     async def _change(self, thread_id: UUID, **fields: object) -> None:
