@@ -11,7 +11,7 @@ from benethos_officina_server.domain.memory import clearing
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.entries import refuse_with_reason
+from benethos_officina_server.web.refusals import refuse_points
 
 
 def add_clearing_routes(
@@ -20,7 +20,7 @@ def add_clearing_routes(
     """Add the requests that say what the archives hold and that clear them."""
 
     async def archive_of(project_id: UUID) -> MemoryArchive:
-        with refuse_with_reason():
+        with refuse_points():
             archive = await stories.archive(project_id)
         return MemoryArchive(
             points=archive.points,
@@ -54,7 +54,7 @@ def add_clearing_routes(
         `seen` comes from the request that says what would go. When that is not the same
         any more, nothing is removed.
         """
-        with refuse_with_reason():
+        with refuse_points():
             await memory.clear(project_id, wanted.what, wanted.seen, by=by)
         return await archive_of(project_id)
 

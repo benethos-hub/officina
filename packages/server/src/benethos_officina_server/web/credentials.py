@@ -15,7 +15,7 @@ from benethos_officina_server.domain.projects.credentials import (
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.answers import project_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_project
 
 
 def add_credential_routes(app: FastAPI, credentials: Credentials) -> None:

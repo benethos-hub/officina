@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 
 from benethos_officina_common.api import (
     NewRunOfThread,
@@ -17,32 +15,25 @@ from benethos_officina_common.api import (
     Thread,
     ThreadEnd,
 )
-from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.results import (
-    ResultNotTakenError,
     Results,
-    StartStaysError,
-    ThreadOpenError,
 )
 from benethos_officina_server.domain.projects.threads import (
-    ConsoleError,
-    ProjectArchivedError,
-    ShortTakenError,
-    ThreadAtWorkError,
-    ThreadClosedError,
     Threads,
-    UnknownThreadError,
 )
 from benethos_officina_server.domain.runs.reading import Reader
-from benethos_officina_server.web.actions import refuse_unknown_type
 from benethos_officina_server.web.answers import (
     run_of_thread_sent,
     run_sent,
     thread_sent,
 )
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
-from benethos_officina_server.web.refusals import refuse_files
+from benethos_officina_server.web.refusals import (
+    UNKNOWN_PROJECT,
+    refuse_threads,
+    refuse_unknown_type,
+    refuse_waiting_files,
+)
 
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown thread"}}
 
@@ -54,7 +45,7 @@ def add_thread_routes(
 
     @app.get("/api/projects/{project_id}/threads", responses=UNKNOWN_PROJECT)
     async def list_threads(project_id: UUID) -> list[Thread]:
-        with refuse_with_reason():
+        with refuse_threads():
             return [thread_sent(one) for one in await threads.of_project(project_id)]
 
     @app.post(
@@ -64,14 +55,14 @@ def add_thread_routes(
         | {409: {"description": "The project takes no such thread"}},
     )
     async def open_thread(project_id: UUID, new: NewThread, by: By) -> Thread:
-        with refuse_with_reason():
+        with refuse_threads():
             return thread_sent(
                 await threads.open(project_id, new.title, new.short, by=by)
             )
 
     @app.get("/api/threads/{thread_id}", responses=_UNKNOWN)
     async def read_thread(thread_id: UUID) -> Thread:
-        with refuse_with_reason():
+        with refuse_threads():
             return thread_sent(await threads.one(thread_id))
 
     @app.post(
@@ -93,7 +84,7 @@ def add_thread_routes(
         project. The console of a project stays open.
         """
         take_result = end is not None and end.take_result
-        with refuse_with_reason():
+        with refuse_threads():
             return thread_sent(
                 await threads.close(thread_id, take_result=take_result, by=by)
             )
@@ -109,13 +100,13 @@ def add_thread_routes(
         Both can be asked again after they failed. A result that waits, is brought in or
         is requested stays as it is.
         """
-        with refuse_with_reason():
+        with refuse_threads():
             return thread_sent(await results.ask_again(thread_id, by=by))
 
     @app.post("/api/threads/{thread_id}/go-on", responses=_UNKNOWN)
     async def let_line_go_on(thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""
-        with refuse_with_reason():
+        with refuse_threads():
             return thread_sent(await threads.go_on(thread_id))
 
     _add_routes_of_line(app, reader, threads)
@@ -124,7 +115,7 @@ def add_thread_routes(
 def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
     @app.get("/api/threads/{thread_id}/runs", responses=_UNKNOWN)
     async def list_runs_of_thread(thread_id: UUID) -> list[RunOfThread]:
-        with refuse_with_reason():
+        with refuse_threads():
             return [run_of_thread_sent(one) for one in await threads.runs(thread_id)]
 
     @app.post(
@@ -138,7 +129,7 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         It also waits when the line is held, unless the line goes on with it. The
         console always goes on, and it takes no type.
         """
-        with refuse_with_reason(), refuse_unknown_type(), refuse_files():
+        with refuse_threads(), refuse_unknown_type(), refuse_waiting_files():
             run_id = await threads.enter(
                 thread_id,
                 new.task,
@@ -148,38 +139,3 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
                 by=by,
             )
         return run_sent(await reader.run(run_id))
-
-
-@contextmanager
-def refuse_with_reason() -> Iterator[None]:
-    """Refuse what the threads do not take, with a reason."""
-    try:
-        yield
-    except UnknownProjectError:
-        raise unknown_project() from None
-    except UnknownThreadError:
-        raise HTTPException(404, "There is no thread with this id.") from None
-    except ShortTakenError:
-        raise HTTPException(
-            409, "Another thread of the project has this short form."
-        ) from None
-    except ProjectArchivedError:
-        raise HTTPException(409, "The project is archived. It takes no task.") from None
-    except ThreadClosedError:
-        raise HTTPException(409, "The thread is closed.") from None
-    except ThreadAtWorkError:
-        raise HTTPException(
-            409, "A run of the thread works or waits, so its result is not final."
-        ) from None
-    except ThreadOpenError:
-        raise HTTPException(
-            409, "The thread is open. Close it to bring its result in."
-        ) from None
-    except StartStaysError:
-        raise HTTPException(
-            409,
-            "The project does not move the branch that its threads start from, and it"
-            " names no Git server for a request to merge.",
-        ) from None
-    except (ConsoleError, ResultNotTakenError) as error:
-        raise HTTPException(409, str(error)) from None

@@ -45,8 +45,7 @@ from benethos_officina_server.domain.projects.projects import (
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.web.answers import user_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.projects import unknown_project
-from benethos_officina_server.web.threads import refuse_with_reason
+from benethos_officina_server.web.refusals import refuse_threads, unknown_project
 
 PointId = Annotated[int, Path(ge=1, le=MAX_NUMBER)]
 
@@ -106,7 +105,7 @@ def add_point_routes(
         took is among them. `after` is the number of the last point that the reader has.
         When as many come as `most` says, more can follow.
         """
-        with refuse_with_reason():
+        with refuse_threads():
             await threads.one(thread_id)
         found = await stories.of_thread(thread_id, after=after, most=most)
         return [Point(**point_fields(one)) for one in found]

@@ -10,9 +10,8 @@ from benethos_officina_common.points import NewNote, Point, PointReason
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.entries import refuse_with_reason
 from benethos_officina_server.web.points import PointId, point_fields
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, refuse_points
 
 
 def add_note_routes(
@@ -30,7 +29,7 @@ def add_note_routes(
         They are points of the kind `note` at the level of the console. No other list of
         points has them.
         """
-        with refuse_with_reason():
+        with refuse_points():
             notes = await stories.notes(project_id)
         return [Point(**point_fields(note)) for note in notes]
 
@@ -42,7 +41,7 @@ def add_note_routes(
     )
     async def write_note(project_id: UUID, note: NewNote, by: By) -> Point:
         """Write a note. The next run of the coordinator finds it."""
-        with refuse_with_reason():
+        with refuse_points():
             number = await memory.write_note(project_id, note.text, by=by)
         return await one(number, by)
 
@@ -55,6 +54,6 @@ def add_note_routes(
     )
     async def take_note_back(number: PointId, why: PointReason, by: By) -> Point:
         """Take back a note of a coordinator. It stays stored, and an undo brings it."""
-        with refuse_with_reason():
+        with refuse_points():
             await memory.take_back(number, why.reason, by=by)
         return await one(number, by)

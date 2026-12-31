@@ -19,7 +19,7 @@ from benethos_officina_server.domain.projects.folders_and_links import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_project
 
 _FULL: dict[int | str, dict[str, Any]] = {
     409: {"description": "The name is taken, or the project has the most it can have"}

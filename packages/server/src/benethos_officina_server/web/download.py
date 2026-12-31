@@ -20,9 +20,9 @@ from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.web.answers import event_sent
-from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
+from benethos_officina_server.web.files import AS_DOWNLOAD
 from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_routes
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, refuse_project_files
 
 _ARCHIVE: dict[int | str, dict[str, Any]] = UNKNOWN_PROJECT | {
     200: {"content": BYTES_OF_ZIP},
@@ -60,7 +60,7 @@ def add_download_routes(
 
         The archive is packed while it is sent, so no header says how large it is.
         """
-        with said_to_a_person():
+        with refuse_project_files():
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
             repository = await packs.ready(project_id)
@@ -82,7 +82,7 @@ def add_download_routes(
         It holds the newest version of each one in the folder `results`. Without results
         it is empty. It is packed while it is sent, so no header says how large it is.
         """
-        with said_to_a_person():
+        with refuse_project_files():
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
         return _sent(f"{project.name}-results", pack_results(chosen, files))

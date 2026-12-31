@@ -14,8 +14,8 @@ from benethos_officina_common.texts import Name
 from benethos_officina_server.domain.projects import removed_files
 from benethos_officina_server.web.answers import file_sent, user_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.files import UNKNOWN_FILE, said_to_a_person
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT
+from benethos_officina_server.web.files import UNKNOWN_FILE
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, refuse_project_files
 
 
 def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -> None:
@@ -34,7 +34,7 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
         `belongs_to` leaves those of one side. `text` holds words, and each of them
         stands in the name. `skip` says how many files to pass over.
         """
-        with said_to_a_person():
+        with refuse_project_files():
             page = await removed.page(
                 project_id, belongs_to, text, skip=skip, most=most
             )
@@ -55,7 +55,7 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
         A `name` in the body is its new one. Without it the file gets its old name.
         """
         name = None if back is None else back.name
-        with said_to_a_person():
+        with refuse_project_files():
             return file_sent(
                 await removed.bring_back(project_id, removed_id, name, by=by)
             )
@@ -67,7 +67,7 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
     )
     async def delete_for_good(project_id: UUID, removed_id: UUID, by: By) -> None:
         """Delete a removed file for good. Nobody can bring it back then."""
-        with said_to_a_person():
+        with refuse_project_files():
             await removed.delete(project_id, removed_id, by=by)
 
 

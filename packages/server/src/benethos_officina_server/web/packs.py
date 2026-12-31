@@ -39,7 +39,7 @@ from benethos_officina_server.domain.projects.repository_files import (
 )
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import BYTES, handed_out
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_project
 
 # Linux takes no longer path, counted in bytes.
 _LONGEST_PATH = 4096

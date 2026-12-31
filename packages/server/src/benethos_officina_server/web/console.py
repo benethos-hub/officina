@@ -13,10 +13,13 @@ from benethos_officina_server.domain.console.by_person import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.runs.reading import Reader
-from benethos_officina_server.web.actions import refuse_unknown_type
 from benethos_officina_server.web.answers import run_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import (
+    UNKNOWN_PROJECT,
+    refuse_unknown_type,
+    unknown_project,
+)
 
 
 def add_console_routes(app: FastAPI, reader: Reader, console: ConsoleByPerson) -> None:
