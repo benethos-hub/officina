@@ -8,15 +8,23 @@ from uuid import uuid4
 
 from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import RemoteState, Source
-from benethos_officina_worker.copies.branches import stored_commit
+from benethos_officina_worker.copies.branches import commit_of, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.git import GitError, OnMachine
-from benethos_officina_worker.copies.remotes import fetch
+from benethos_officina_worker.copies.remotes import fetch, place_of
 from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.shared.signing_in import SignIn
 
 _AUTHOR = ("-c", "user.name=Officina", "-c", "user.email=officina@example.org")
+
+
+class NoStartError(CopyError):
+    """The repository does not hold the branch at which a run would start."""
+
+
+class NeverFetchedError(CopyError):
+    """Nothing was fetched yet from the remote of a project."""
 
 
 @dataclass(frozen=True)
@@ -110,6 +118,45 @@ class Repositories:
             raise CopyError("The start of the run could not be looked up.") from None
         # Without a branch the commit itself is checked out.
         return Start(None if branch == "HEAD" else branch, commit)
+
+    def known_start(self, source: Source) -> tuple[Path, Start]:
+        """Return the folder of a project and where a run would start there now.
+
+        Nothing is fetched and nothing is made. For a project with a remote it is what
+        was fetched last. Raise ``CopyError``, which is a ``NeverFetchedError`` before
+        the first time and a ``NoStartError`` when the branch is not there.
+        """
+        folder = self.of(source)
+        try:
+            start = _start_known(folder, source)
+        except GitError:
+            raise CopyError("The start of a run could not be looked up.") from None
+        if start is None:
+            raise NoStartError("The repository lacks the branch that a run starts at.")
+        return folder, start
+
+
+def _start_known(folder: Path, source: Source) -> Start | None:
+    """Return where a run would start, by what the repository holds already."""
+    repository = OnMachine(folder)
+    branch, place = source.branch or source.start_branch, "refs/heads/"
+    if source.branch is None and source.remote is not None:
+        branch, place = source.remote.branch, place_of(source.remote.address)
+        names = repository.git("for-each-ref", "--format=%(refname)", place)
+        first, *more = names.splitlines() or [""]
+        if not first:
+            raise NeverFetchedError("Nothing was fetched yet from the remote.")
+        if branch is None:
+            # Only the remote itself knows which one of several it names.
+            if more:
+                return None
+            branch = first.removeprefix(place)
+    if branch is None:
+        branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
+        if branch == "HEAD":
+            return Start(None, repository.git("rev-parse", "HEAD"))
+    commit = commit_of(repository, f"{place}{branch}")
+    return None if commit is None else Start(branch, commit)
 
 
 def _make(folder: Path) -> None:
