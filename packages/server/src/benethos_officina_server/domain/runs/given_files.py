@@ -101,15 +101,20 @@ async def put_at_text(
 async def move_to_project(data: Transaction, chat_id: UUID, project: Project) -> None:
     """Make the files of a chat attachments of a project. Both are locked.
 
-    Raise ``TextFilesError`` when the project cannot take them.
+    A file keeps its name when the project has none like it. Otherwise it gets one that
+    no other file of the chat had, since the talk goes on to name them. Raise
+    ``TextFilesError`` when the project cannot take them.
     """
     files = await data.given_files.of_thread(chat_id)
     if not files:
         return
     await _refuse_place(data, project, files)
     taken = {one.name for one in await data.files.newest(project.id)}
+    in_chat = {one.name for one in files}
     for file in files:
-        name = _free(file.name, taken)
+        name = file.name
+        if name in taken:
+            name = _free(file.named_before or name, taken | in_chat)
         taken.add(name)
         await data.given_files.give(file.id, name, project_id=project.id)
         if name != file.name:

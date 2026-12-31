@@ -710,7 +710,8 @@ one request each, and the text names their ids in `attachments`.
 - The agent of a chat reads the files of its chat with `read_project_file`, and no others.
 - Behind a message and an answer the names are part of the text, and the page shows them
   there.
-- When a chat moves into a project, its files become attachments of the project.
+- When a chat moves into a project, its files become attachments of the project. A file
+  keeps its name when it is free there. Otherwise it gets one that no file of the chat had.
 - A project whose files lie on a disk takes none, since the server cannot write there. A
   chat with files does not move into such a project.
 - The files of a chat have at most 1000 megabytes together, and so do the files of one user
