@@ -716,6 +716,13 @@ documentation calls each of them a filter, not a security boundary.
   pack is removed a day after it was made, and the tab has no
   files then until a person packs anew. Other branches and tags
   are not ordered.
+- **Idea, 2026-12-31.** The download in the settings of a project
+  stands for the whole project. A download of one part stands on
+  the page of that part: all results as one archive on the page
+  with the results, and the repository as one archive on the tab
+  that shows it. **State:** both downloads of a part are in work
+  in a small form. **Open:** whether the memory of a project goes
+  into the whole download. Today it does not.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
