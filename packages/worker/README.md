@@ -189,9 +189,9 @@ runs commands.
 - The credential lies in a file of settings inside `.git` of the copy, which only the
   user of the worker can read. Git adds it to a request to this one address. The
   address itself holds no credential, so `git remote -v` shows none.
-- The worker writes the file before the first command of a turn and removes it when the
-  turn ends. When a worker is lost, the file stays until the next turn or until the
-  copy is closed.
+- The worker writes the file before the first command of a turn that gets it. It removes
+  the file before a command that a fixed rule allowed, and when the turn ends. When a
+  worker is lost, the file stays until the next turn or until the copy is closed.
 - The worker strikes the credential from every result of a tool before the model, an
   event or a log gets it. It strikes the plain secret, the header, and both in base64,
   in hexadecimal and as a part of an address. A piece of 12 characters is enough.
@@ -209,7 +209,7 @@ This has limits.
   a protected branch.
 - A push that names an address in place of `origin` is not reported.
 - When two agents share a copy at the same time, the end of one turn takes the
-  credential away from the other.
+  credential away from the other. So does a command that a fixed rule allowed.
 
 ### A request to merge
 
@@ -438,8 +438,12 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
 - A sandbox gets one gigabyte of memory, 256 processes and at most four processors. A file
   has at most 2 gigabytes. A program that crashes leaves no file with its memory.
 - For a type with `network: true` the workplace gets a second container with a network
-  of its own. It can reach the internet, but no other container of an agent. Expect
-  that it reaches the local network of the machine too. This is not tested.
+  of its own. A command that the judge or a person allowed runs there. One that a fixed
+  rule allowed, such as a plain run of the tests, runs in the first container and gets no
+  credential for a remote. A program that an earlier command left running in the second
+  one is not seen in the first. The second one can reach the internet, but no other
+  container of an agent. Expect that it reaches the local network of the machine too.
+  This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
   until the sandbox is removed.
 - The model gets the exit code and the output. The middle of a long output is left

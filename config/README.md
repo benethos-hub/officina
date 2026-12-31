@@ -39,7 +39,7 @@ The text holds the instructions of the agent.
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `keeps_work` | `false` when what the agent changes in a copy of its own does not count. It then comes neither into the repository nor into the thread. Files that the agent saves in the project stay. An agent in the workplace of the agent above it takes over what holds there. Without the field the work counts. |
-| `network` | `true` when its commands may reach the network. Without it they may not. |
+| `network` | `true` when its commands may reach the network. Without it they may not. One that a fixed rule allows does not reach it either. |
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
 | `memory` | how far the agent reads in the memory: `all`, `parent`, `own` or `none`. The section on the memory says what holds without it. |
@@ -516,7 +516,7 @@ the model that judges.
 |---|---|
 | `name` | the name of the check |
 | `description` | one sentence for a reader |
-| `allow` | patterns of commands that run without the judge. May be left out. |
+| `allow` | patterns of commands that run without the judge and without a network. May be left out. |
 | `refuse` | patterns of commands that never run. May be left out. |
 | `judge` | the logical name of the model that judges every other command |
 | `person` | `true` when a person is asked where the judge is unsure |
@@ -538,7 +538,8 @@ answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
 text can mislead the judge. A rule that allows a test run allows code that nobody read,
-since the agent can write a test itself. The border is the sandbox.
+since the agent can write a test itself. So a command that a rule allowed runs without the
+network and without the credential for a remote. The border is the sandbox.
 
 ## Workflows
 

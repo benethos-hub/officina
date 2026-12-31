@@ -18,9 +18,12 @@ async def run_command(context: Context, command: str) -> str:
 
     It runs in a sandbox that sees nothing but your workplace. Every call
     begins a new shell. What it leaves in the files stays. A command is checked
-    before it runs and can be refused. A person can be asked first. It is ended when
-    it takes too long. A pipe ends with the exit code of its last part that failed,
-    but a chain with `;` ends with the code of its last part alone.
+    before it runs and can be refused. A person can be asked first. One that a fixed
+    rule allows, such as a plain run of the tests, reaches no network and no remote.
+    When the tests need the network, write `env` in front. The command is then judged
+    like any other. A command is ended when it takes too long. A pipe ends with the exit
+    code of its last part that failed, but a chain with `;` ends with the code of its
+    last part alone.
 
     Args:
         command: The command as you would type it in the shell.
