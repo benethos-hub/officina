@@ -368,6 +368,7 @@ that begins neither as a picture nor as a document takes no container.
 | Kind | What comes out |
 |---|---|
 | PNG, JPEG, WebP, GIF, HEIC | The picture, upright, with at most 3 megabytes. No side has more than 2,576 pixels, and it has at most 4,784 fields of 28 by 28 pixels. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
+| PDF, with a page | This page as a picture, with the limits of a picture above. |
 | PDF | The text page by page, in the order in which the file holds it. A page without a text says so. What was filled into the fields of a form stands at the end. |
 | Word, `.docx` | The headings, paragraphs, lists and tables in their order, with the numbers that Word shows. The place of a picture, a chart or a drawing is named. The headers of the pages stand before the text. The footers, the notes and the comments stand after it. |
 | Excel, `.xlsx` | The rows sheet by sheet. Each row begins with its number, and each value with the letter of its column. Of a formula it is the stored value, or the formula itself when nobody calculated it. |
@@ -405,7 +406,19 @@ that begins neither as a picture nor as a document takes no container.
   On 2026-12-30 one with 12 million pixels took 2.5 seconds and one with 48 million 10
   seconds. The photo lies upright by the file itself, so the answer does not say that it
   was turned.
-- A PDF that holds no text is refused as a scan. So is a file that asks for a password.
+- Both tools take the number of a page. The agent then sees this page of a PDF, one with
+  each call, and it counts as one of its pictures. What was filled into a form is on it.
+- The text of a PDF begins with the numbers of the pages that hold no text. Of a PDF
+  without any text the agent is told how many pages it has. An agent whose model takes no
+  picture is told to ask for the text.
+- A page is drawn with 2,576 pixels at most on its longer side. The size of the paper in
+  the file decides on the shape alone, so no file can ask for a larger picture. A page
+  with a size of zero or of more than 35 metres is refused.
+- On 2026-12-31 a page with text took 0.01 seconds to draw and a scan with 300 points an
+  inch 0.09 seconds. The container for it takes longer than that.
+- The library `pypdfium2` of the image draws the page. An image without it still gives the
+  text of a PDF, and refuses a page with a sentence.
+- A file that asks for a password is refused.
 - In a Word document with tracked changes the text counts as if all of them were
   accepted.
 

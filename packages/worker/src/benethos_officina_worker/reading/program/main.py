@@ -35,20 +35,27 @@ _WITH_PASSWORD: Final = "EncryptedPackage".encode("utf-16-le")
 
 
 def main() -> None:
-    """Read a file from the input. Write a line of JSON and what follows it."""
+    """Read a file from the input. Write a line of JSON and what follows it.
+
+    A second argument of the program is the page of a PDF that is to be drawn.
+    """
+    page = int(sys.argv[2]) if len(sys.argv) > 2 else None
     content = sys.stdin.buffer.read()
     # A library that prints something must not reach the answer.
     with redirect_stdout(sys.stderr):
-        answer, data = prepared(content)
+        answer, data = prepared(content, page)
     sys.stdout.buffer.write(json.dumps(asdict(answer)).encode() + b"\n" + data)
 
 
-def prepared(content: bytes) -> tuple[Answer, bytes]:
-    """Return what is to be said about a file, and what an agent gets of it."""
+def prepared(content: bytes, page: int | None = None) -> tuple[Answer, bytes]:
+    """Return what is to be said about a file, and what an agent gets of it.
+
+    With ``page`` that is a picture of this page of a PDF.
+    """
     try:
-        return _prepared(content)
+        return _prepared(content, page)
     except RefusedError as error:
-        return Refused(error.reason), b""
+        return Refused(error.reason, error.pages), b""
     except ImportError:
         return Refused("library"), b""
     except MemoryError:
@@ -58,11 +65,15 @@ def prepared(content: bytes) -> tuple[Answer, bytes]:
         return Refused("broken"), b""
 
 
-def _prepared(content: bytes) -> tuple[Answer, bytes]:
+def _prepared(content: bytes, page: int | None) -> tuple[Answer, bytes]:
     """Look at the content. The name of a file can say something else.
 
     Each library is loaded when it is needed. Without one the others still work.
     """
+    if page is not None:
+        from benethos_officina_worker.reading.program import pages
+
+        return pages.drawn(content, page)
     if is_picture(content):
         from benethos_officina_worker.reading.program import pictures
 

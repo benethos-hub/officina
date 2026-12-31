@@ -63,7 +63,7 @@ def prepared(content: bytes) -> tuple[Picture, bytes]:
         width, height = height, width
     # What the file noted beside the picture stays behind, such as a comment.
     picture.info = {}
-    kind, data = _written(picture, as_photo=is_photo)
+    kind, data = written(picture, as_photo=is_photo)
     return Picture(kind, (width, height), picture.size, mark in _TURNS), data
 
 
@@ -84,13 +84,13 @@ def _mark_of(picture: Image.Image) -> int:
 
 def _smaller(picture: Image.Image) -> Image.Image:
     """Return the whole picture in plain colours, in a size that a model leaves."""
-    size = _fitting(*picture.size)
+    size = fitting(*picture.size)
     if size == picture.size:
         return _plain(picture)
     return _plain(picture).resize(size, Image.Resampling.LANCZOS)
 
 
-def _fitting(width: int, height: int) -> tuple[int, int]:
+def fitting(width: int, height: int) -> tuple[int, int]:
     """Return the largest size of the same shape that keeps both limits.
 
     The provider finds the size in the same way. So the model gets every point.
@@ -133,7 +133,7 @@ def _plain(picture: Image.Image) -> Image.Image:
     return picture if picture.mode == mode else picture.convert(mode)
 
 
-def _written(
+def written(
     picture: Image.Image, *, as_photo: bool
 ) -> tuple[Literal["image/jpeg", "image/png"], bytes]:
     """Return a file with the picture that is small enough, and its kind."""

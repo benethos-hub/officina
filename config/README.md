@@ -370,7 +370,7 @@ with them when its type names these tools:
 | Tool | What it does |
 |---|---|
 | `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it. It names the links and folders that the agent can open. |
-| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see. |
+| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see, and one page of a PDF when the agent names the page. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version. Only the coordinator does so with an attachment. |
@@ -387,7 +387,7 @@ with them when its type names these tools:
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
 - `read_file` shows a picture as well, such as a chart in the workplace that the agent
   just made. So the agent looks at it before it saves it. Of a PDF, a Word document and
-  an Excel table it returns the text.
+  an Excel table it returns the text. It shows one page of a PDF as a picture too.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
   Which files there are it tells every agent of the project. An agent of a run
   without a project has none of these tools.
