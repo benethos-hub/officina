@@ -282,3 +282,16 @@ def test_a_link_leads_to_no_file_beside_the_papers(papers: Path) -> None:
     with pytest.raises(FileRefusedError, match="none of the papers"):
         read_text(papers, "docs/plan/link.md", papers=PAPERS)
     assert "link.md" in names_in(papers, "docs/plan", PAPERS).splitlines()
+
+
+def test_a_paper_that_is_a_link_opens_nothing(papers: Path) -> None:
+    (papers / "src").mkdir()
+    (papers / "src" / "private.py").write_text("no", encoding="utf-8")
+    _link_folder(papers / "linked", papers / "src")
+    listed = ("linked", "README.md")
+    for path in ("linked/private.py", "src/private.py"):
+        with pytest.raises(FileRefusedError, match="none of the papers"):
+            read_text(papers, path, papers=listed)
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        names_in(papers, "src", listed)
+    assert names_in(papers, ".", listed) == "README.md (8 bytes)"

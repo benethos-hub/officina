@@ -355,9 +355,12 @@ def _names_of(directory: Path, papers: Papers) -> str:
     """Return the papers as they were named, one in a line."""
     lines = []
     for paper in papers:
+        place = _place_of(directory, paper)
+        if place is None:
+            continue
         try:
-            state = state_of(root_of(directory), inside(directory, paper))
-        except (FileRefusedError, OSError):
+            state = state_of(root_of(directory), place)
+        except OSError:
             continue
         if S_ISDIR(state.st_mode) or S_ISREG(state.st_mode):
             lines.append(_named(paper, state))
@@ -368,12 +371,20 @@ def _roots(directory: Path, papers: Papers | None) -> list[Path]:
     """Return the places below which an agent reads."""
     if papers is None:
         return [root_of(directory)]
-    roots = []
-    for paper in papers:
-        # A paper can be a link that leads outside.
-        with suppress(FileRefusedError):
-            roots.append(inside(directory, paper))
-    return roots
+    places = (_place_of(directory, paper) for paper in papers)
+    return [place for place in places if place is not None]
+
+
+def _place_of(directory: Path, paper: str) -> Path | None:
+    """Return where a paper lies, or ``None`` for one with a link on its way.
+
+    A commit can make a paper a link. It would open what the link leads to.
+    """
+    with suppress(FileRefusedError):
+        place = inside(directory, paper)
+        if place == root_of(directory) / paper:
+            return place
+    return None
 
 
 def _is_below(place: Path, roots: Iterable[Path]) -> bool:
