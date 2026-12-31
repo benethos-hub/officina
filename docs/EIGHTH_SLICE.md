@@ -370,8 +370,15 @@ parts.
   checked for the credential and for the forms of a secret, and
   these forms are not complete. The name of the branch is made from
   the title and is not checked.
-- The text can cite what the copy of the agent holds, also work of
-  other threads that nobody confirmed.
+- The agent that writes the text gets no record of its thread, no
+  memory and no file or folder of the project. It runs commands in
+  its copy of the repository and has no other tool. A trial with a
+  real model showed why: with the record, the text told of things
+  that stand in no commit.
+- The instructions of the project and the writing rules for all
+  projects still reach that agent. Its commands can read the whole
+  repository with its history. So the text can cite what the copy
+  holds, also work of other threads that nobody confirmed.
 - What the Git server answers goes in part into the result of the
   thread and to the coordinator. The Git server is trusted with
   that.
