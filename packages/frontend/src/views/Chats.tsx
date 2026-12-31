@@ -1,7 +1,7 @@
+import type { ChatAge, ChatPage } from "../api/types";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ChatAge, ChatPage } from "../api/ahead";
 import { Picks, SearchField } from "../blocks/Filters";
 import { ButtonLink, Link } from "../blocks/Link";
 import { LongList, useSoFar } from "../blocks/LongList";

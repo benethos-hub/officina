@@ -18,12 +18,12 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.tables import projects, threads
-from benethos_officina_server.shared.records import NewThread, Thread
+from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 from benethos_officina_server.shared.results import StoredResult
 
 
 class ThreadTable:
-    """The threads, inside one transaction."""
+    """The threads of the projects, inside one transaction. A chat is none of them."""
 
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
@@ -45,21 +45,46 @@ class ThreadTable:
         return [thread_of(row) for row in rows]
 
     async def one(self, thread_id: UUID) -> Thread | None:
-        return await self._one(thread_id, lock=False)
+        rows = await self._connection.execute(
+            select(threads)
+            .where(threads.c.id == thread_id)
+            .where(threads.c.project_id.is_not(None))
+        )
+        row = rows.one_or_none()
+        return None if row is None else thread_of(row)
 
     async def lock(self, thread_id: UUID) -> Thread | None:
         """Return a thread and hold back other writers of its line until the end.
 
         Its project is held too, and always before the thread. Two transactions
         that each need several threads of a project never wait for each other then.
+        The line of a chat is held in the same way. It has no project.
         """
+        if not await self._lock_project_of(thread_id):
+            # The savepoint lets the thread go again when it is no chat any more.
+            async with self._connection.begin_nested() as attempt:
+                await self._lock_row(thread_id)
+                if await self.one(thread_id) is None:
+                    return None
+                await attempt.rollback()
+            await self._lock_project_of(thread_id)
+        await self._lock_row(thread_id)
+        return await self.one(thread_id)
+
+    async def _lock_project_of(self, thread_id: UUID) -> bool:
+        """Say whether a thread has a project, which is held then."""
         project_id = select(threads.c.project_id).where(threads.c.id == thread_id)
-        await self._connection.execute(
+        rows = await self._connection.execute(
             select(projects.c.id)
             .where(projects.c.id == project_id.scalar_subquery())
             .with_for_update()
         )
-        return await self._one(thread_id, lock=True)
+        return rows.one_or_none() is not None
+
+    async def _lock_row(self, thread_id: UUID) -> None:
+        await self._connection.execute(
+            select(threads.c.id).where(threads.c.id == thread_id).with_for_update()
+        )
 
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
@@ -127,14 +152,6 @@ class ThreadTable:
             update(threads).where(threads.c.id == thread_id).values(fields)
         )
 
-    async def _one(self, thread_id: UUID, *, lock: bool) -> Thread | None:
-        query = select(threads).where(threads.c.id == thread_id)
-        rows = await self._connection.execute(
-            query.with_for_update() if lock else query
-        )
-        row = rows.one_or_none()
-        return None if row is None else thread_of(row)
-
 
 def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
     """Make a thread of a row that holds its columns, and maybe others."""
@@ -142,8 +159,11 @@ def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
         **{
             name: row._mapping[name]
             for name in threads.c.keys()
-            if not name.startswith("result_")
+            if not name.startswith(("result_", "from_chat_"))
         },
+        "from_chat": None
+        if row.from_chat_at is None
+        else FromChat(after_run=row.from_chat_run, moved_at=row.from_chat_at),
         "result": _result_of(row),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),

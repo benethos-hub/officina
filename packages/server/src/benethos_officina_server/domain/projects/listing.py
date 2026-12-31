@@ -15,6 +15,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.opening import UnknownThreadError
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.shared.chats import ChatHit
 from benethos_officina_server.shared.records import (
     ListedProject,
     ListedThread,
@@ -66,6 +67,8 @@ class Found:
     more_projects: bool
     threads: list[ThreadHit]
     more_threads: bool
+    chats: list[ChatHit]
+    more_chats: bool
 
 
 class Lists:
@@ -110,20 +113,25 @@ class Lists:
     async def search(self, text: str, most: int = 10) -> Found:
         """Return what holds a text, at most so many of each kind.
 
-        A project holds it in its name or its description, a thread in its title.
+        A project holds it in its name or its description, a thread and a chat in the
+        title.
         Without a text there is nothing to find.
         """
         projects: list[Project] = []
         threads: list[ThreadHit] = []
+        chats: list[ChatHit] = []
         if text:
             async with self._database.transaction() as data:
                 projects = await data.search.projects(text, most + 1)
                 threads = await data.search.threads(text, most + 1)
+                chats = await data.search.chats(text, most + 1)
         return Found(
             projects=projects[:most],
             more_projects=len(projects) > most,
             threads=threads[:most],
             more_threads=len(threads) > most,
+            chats=chats[:most],
+            more_chats=len(chats) > most,
         )
 
 

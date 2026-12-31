@@ -3,11 +3,12 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { ChatInList, ChatPage } from "../api/ahead";
 import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
+  ChatInList,
+  ChatPage,
   Clearing,
   FileGroup,
   FilePage,
