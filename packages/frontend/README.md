@@ -271,7 +271,11 @@ point into the memory or leaves it out. The page of the memory shows the entries
 first. Filters lead to those that are offered, left out, out of date or blocked. The server
 filters them and says how many each filter would show.
 
-The line below an entry says where it comes from and when: from a thread, the console or a
+An entry can have a line that says when a later agent needs it. The line stands directly
+below the words, and the forms have a field for it. An agent gets these lines with its task
+and tells by them which entry to read. Without a line it gets the beginning of the words.
+
+Another line below an entry says where it comes from and when: from a thread, the console or a
 person. It adds the time of the last change when something happened after the entry came
 into the memory. It also says when the result of that thread is not brought in yet or was
 given up, since the entry can speak of work that nobody finds in the project. An entry that

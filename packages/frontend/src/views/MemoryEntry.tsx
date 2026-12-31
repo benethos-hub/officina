@@ -14,6 +14,7 @@ import { knownOf, stepTo } from "./ofPoints";
 import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
 import { UndoStep, WhatToDo } from "./WhatToDo";
+import { sayWhenNeeded } from "./WhenNeeded";
 
 interface Props {
   entry: Point;
@@ -34,6 +35,7 @@ export function MemoryEntry({ open = false, ...props }: Props) {
     <Unfold
       name={<KindOf kind={entry.kind} />}
       text={showHidden(entry.text)}
+      line={sayWhenNeeded(entry.line)}
       about={sayWhy(entry)}
       from={<Origin point={entry} />}
       mark={

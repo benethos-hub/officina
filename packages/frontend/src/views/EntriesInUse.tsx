@@ -56,7 +56,8 @@ export function EntriesInUse({ project, filter, pinned, others, none }: Props) {
       {lookedUp > 0 && (
         <Section title="Looked up when needed" mark={<Count of={lookedUp} />}>
           <p className="hint onpage">
-            The agents of every thread can look these up. They find them by their words.
+            The agents of every thread can look these up. They find them by their words, and by
+            the line that says when an entry is needed.
           </p>
           <EntryList label="Entries" project={project} filter={filter} {...others} />
         </Section>
