@@ -8,7 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from benethos_officina_common.messaging.turns import MAX_CHAT_SUMMARY, MAX_RECORD
-from benethos_officina_common.states import Author, RunState, ThreadKind
+from benethos_officina_common.states import (
+    Author,
+    RunPurpose,
+    RunState,
+    ThreadKind,
+)
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.copies import left_in_thread
 from benethos_officina_server.domain.texts import shortened, without_middle
@@ -47,9 +52,12 @@ async def record_for(
 
     A run that never began left nothing and is not part of it. A run of a console
     gets no record. Its coordinator wrote a summary of each run instead. A run for the
-    upkeep needs none.
+    upkeep needs none. A run for a request to merge gets none either. What it writes
+    leaves the system, and it stands on the commits alone.
     """
     if project is None or run.thread_id is None or run.place is None:
+        return None
+    if run.purpose == RunPurpose.REQUEST_TO_MERGE:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or thread.kind != ThreadKind.WORK:

@@ -282,8 +282,8 @@ changes counts.
 - It reads the copy of the repository and writes the text of the request. The worker does the
   push. The README of the worker package describes that.
 - It has no network, no memory, no skills and no tool for the files of the project, since its
-  text leaves the system. For the same reason nobody can write to it while it works, and it
-  asks nobody.
+  text leaves the system. For the same reason it gets no record of the thread, nobody can
+  write to it while it works, and it asks nobody.
 - The request goes to the branch `start_branch` of the project. Without one it goes to the
   branch that the remote named as its own when the work began. A name that no command is to
   hold is refused.

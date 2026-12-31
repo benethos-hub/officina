@@ -217,6 +217,29 @@ async def test_a_name_of_the_remote_that_a_command_could_run_is_refused(
     assert briefing.request_to_merge.target is None
 
 
+async def test_the_agent_learns_nothing_of_what_was_said_in_the_thread(
+    yard: Any, threads: Threads, work: Any
+) -> None:
+    """Its text leaves the system, and it stands on the commits alone."""
+    thread = await yard.thread("Count")
+    first = await work(await threads.enter(thread, "Ask Zerafine.", "engineer"))
+    await _briefing(first)
+    path = f"/api/agents/{first.root}/messages"
+    sent = await yard.api.post(path, json={"text": "Zerafine is ill."})
+    assert sent.status_code < 300
+    await yard.end(first, TWO, None, "Zerafine counts seven.")
+    # An agent that works in the thread is told of it.
+    second = await work(await threads.enter(thread, "Go on.", "engineer"))
+    record = (await _briefing(second)).record
+    for text in ("Ask Zerafine.", "Zerafine counts seven."):
+        assert text in record
+    await yard.end(second, ONE, None, "Done as Zerafine said.")
+    await yard.close(thread)
+    briefing = await _briefing(await yard.begin_last(thread))
+    assert (briefing.ends, briefing.record) == ("request_to_merge", None)
+    assert "Zerafine" not in briefing.model_dump_json()
+
+
 async def test_nobody_tells_the_agent_anything(yard: Any, database: Database) -> None:
     """What it writes leaves the system."""
     thread = await _confirmed(yard)
