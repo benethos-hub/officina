@@ -18,9 +18,12 @@ from benethos_officina_common.messaging.events import (
     AgentPaused,
 )
 from benethos_officina_common.messaging.turns import (
+    AddStep,
     Briefing,
     CloseCopy,
     NothingToDo,
+    Step,
+    StepStored,
     Task,
 )
 from benethos_officina_common.states import AgentState, RunState
@@ -44,6 +47,8 @@ from benethos_officina_server.domain.tree.messages import (
     UnknownReceiverError,
 )
 from benethos_officina_server.domain.tree.pauses import NotPausedError, Pauses
+from benethos_officina_server.domain.tree.wishes import Wishes
+from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.records import Agent
 
 PAUSED, READY = AgentState.PAUSED, AgentState.READY
@@ -272,6 +277,22 @@ async def test_a_message_to_a_paused_agent_waits_for_it(
     await pauses.go_on(family.root)
     briefing = await family.begin(family.root)
     assert [one.text for one in briefing.messages] == ["Use euros."]
+
+
+async def test_a_wish_to_compact_wakes_no_paused_agent_and_waits_for_it(
+    family: Any, pauses: Pauses, turns: Turns, wishes: Wishes
+) -> None:
+    for number in (1, 2):
+        step = Step(number=number, message=b"[]")
+        add = AddStep(agent_id=family.root, turn=1, step=step, takes=())
+        assert isinstance(await turns.add_step(add), StepStored)
+    await family.pause()
+    await wishes.ask(family.root, "The prices.")
+    assert await family.new_tasks() == set()
+    assert (await _agent(family)).state == PAUSED
+    await pauses.go_on(family.root)
+    briefing = await family.begin(family.root)
+    assert briefing.wish.keep == "The prices."
 
 
 async def test_a_project_and_its_thread_count_as_at_work_during_a_pause(
