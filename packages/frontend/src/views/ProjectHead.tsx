@@ -94,12 +94,10 @@ export function ProjectHead({ project, open, part, children }: Props) {
       tabs={tabs}
       open={addressOf(isOfContext(open) ? "context" : open)}
       under={
-        isOfContext(open) && (
-          <>
-            <ContextTabs project={project} open={open} mark={mark} />
-            {part?.tabs}
-          </>
-        )
+        <>
+          {isOfContext(open) && <ContextTabs project={project} open={open} mark={mark} />}
+          {part?.tabs}
+        </>
       }
       tabName={`${part?.name ?? NAMES[open]} of ${project.name}`}
       within={project.id}

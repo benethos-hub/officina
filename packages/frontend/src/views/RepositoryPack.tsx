@@ -84,7 +84,7 @@ function sayState(pack: Pack | null): ReactNode {
 }
 
 /** Which state of the repository a pack holds, and what it lacks. */
-function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
+export function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
   return (
     <>
       <Facts>

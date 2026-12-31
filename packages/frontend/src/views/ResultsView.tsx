@@ -5,25 +5,68 @@ import { SearchField } from "../blocks/Filters";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
+import { Tabs } from "../blocks/Tabs";
 import { countOf, useFilePage } from "../live/files";
 import { useProject } from "../live/projects";
 import { useComesBack } from "../live/removedFiles";
+import { OF_RESULTS, resultsAddress } from "./address";
+import type { PartOfResults } from "./address";
 import { sayCopies } from "./copies";
 import { FileEntry } from "./FileEntry";
 import { ALL_FILES, FileFilters } from "./FileFilters";
 import { ProjectHead } from "./ProjectHead";
 import { RemovedFiles } from "./RemovedFiles";
+import { RepositoryFiles } from "./RepositoryFiles";
 import { Unknown } from "./Unknown";
 
-/** What came out of a project: the files that its agents saved, with every version. */
-export function ResultsView({ projectId }: { projectId: string }) {
+/** The tab of each part, and the name of its page in the tab of the browser. */
+const WORDS = {
+  files: { tab: "Files", icon: "files", page: "Results" },
+  repository: { tab: "Repository", icon: "repository", page: "Repository" },
+} as const;
+
+interface Props {
+  projectId: string;
+  /** The part that the address names. */
+  part: PartOfResults;
+}
+
+/**
+ * What came out of a project: the files that its agents saved, with every version, and its
+ * repository in a small way. A row of tabs leads to the two.
+ */
+export function ResultsView({ projectId, part }: Props) {
   const { data: project, unknown } = useProject(projectId);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
+  const { id, name } = project;
+  // On a disk of the workers the server packs no repository, so there is none to show.
+  const hasRepository =
+    (project.repository !== null || project.makes_repository) && project.files_at !== "disk";
+  // Without a repository the row has one tab, and each address shows the saved files.
+  const parts = OF_RESULTS.filter((one) => one === "files" || hasRepository);
+  const shown = hasRepository ? part : "files";
   return (
     <Page>
-      <ProjectHead project={project} open="results" />
-      <Results project={project} />
+      <ProjectHead
+        project={project}
+        open="results"
+        part={{
+          name: WORDS[shown].page,
+          tabs: (
+            <Tabs
+              label={`Results of ${name}`}
+              tabs={parts.map((one) => ({
+                label: WORDS[one].tab,
+                address: resultsAddress(id, one),
+                icon: WORDS[one].icon,
+              }))}
+              open={resultsAddress(id, shown)}
+            />
+          ),
+        }}
+      />
+      {shown === "files" ? <Results project={project} /> : <RepositoryFiles project={project} />}
     </Page>
   );
 }

@@ -13,11 +13,12 @@ export type Page =
   | { name: "chats" | "new-chat" }
   // The pages of a project are known by the id of the project.
   | {
-      name: "console" | "instructions" | "skills" | "results" | "settings" | "chat";
+      name: "console" | "instructions" | "skills" | "settings" | "chat";
       id: string;
     }
   // `part` is the one of its parts that the page shows.
   | { name: "attachments"; id: string; part: Attached }
+  | { name: "results"; id: string; part: PartOfResults }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
   // thread, of which it shows everything that came into the memory. `notes` begins with
   // the notes of the coordinator.
@@ -33,6 +34,10 @@ export const OF_CONTEXT = ["instructions", "memory", "attachments", "skills"] as
 /** What a person attaches to a project. The page shows one kind at a time. */
 export const ATTACHED = ["files", "links", "folders"] as const;
 export type Attached = (typeof ATTACHED)[number];
+
+/** What came out of a project. The page shows the saved files or the repository. */
+export const OF_RESULTS = ["files", "repository"] as const;
+export type PartOfResults = (typeof OF_RESULTS)[number];
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -86,6 +91,9 @@ export function pageOf(hash: string): Page {
     if (folder !== "projects") return { name: "unknown" };
     if (part === "memory") return partOfMemory(id, within);
     if (part === "attachments") return partOfAttachments(id, within);
+    if (part === "results" && within === "repository") {
+      return { name: "results", id, part: "repository" };
+    }
     // The memory had a card in the settings once.
     return part === "settings" && within === "memory"
       ? { name: "memory", id }
@@ -102,7 +110,7 @@ export function pageOf(hash: string): Page {
         ? OF_PROJECT.get(part)
         : undefined;
   if (name === undefined) return { name: "unknown" };
-  if (name === "attachments") return { name, id, part: "files" };
+  if (name === "attachments" || name === "results") return { name, id, part: "files" };
   return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
 }
 
@@ -200,8 +208,10 @@ export function skillsAddress(projectId: string): string {
   return `#/projects/${projectId}/skills`;
 }
 
-export function resultsAddress(projectId: string): string {
-  return `#/projects/${projectId}/results`;
+/** One part of the results. The saved files stand first and have the address of the page. */
+export function resultsAddress(projectId: string, part: PartOfResults = "files"): string {
+  const page = `#/projects/${projectId}/results`;
+  return part === "files" ? page : `${page}/${part}`;
 }
 
 export function settingsAddress(projectId: string): string {
