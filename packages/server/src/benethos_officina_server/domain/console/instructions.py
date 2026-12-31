@@ -7,7 +7,7 @@ from benethos_officina_common.messaging.console import ChangeInstructions
 from benethos_officina_common.messaging.turns import MAX_INSTRUCTIONS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person
+from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person, is_mark
 from benethos_officina_server.shared.records import Project
 
 
@@ -63,7 +63,27 @@ def _with_other(before: str, passage: str, new: str) -> str:
             " text around it."
         )
     front, behind = before[:first], before[first + len(passage) :]
+    if not _is_whole(front, passage, behind):
+        raise NotDoneError(
+            "Give the whole sentence or the whole line that would change, and ask the"
+            " person with exactly these words."
+        )
     return front + new + behind if new else _joined(front, behind)
+
+
+def _is_whole(front: str, passage: str, behind: str) -> bool:
+    """Say whether a passage is made of whole sentences or whole lines.
+
+    A part of a sentence can turn around what the sentence says.
+    """
+    before = front.rstrip(" ")
+    begins = is_mark(front.rpartition("\n")[2]) or (
+        before != front and before.endswith((".", "!", "?", ":"))
+    )
+    ends = behind[:1] in ("", "\n") or (
+        behind.startswith(" ") and passage.endswith((".", "!", "?"))
+    )
+    return begins and ends
 
 
 def _joined(front: str, behind: str) -> str:

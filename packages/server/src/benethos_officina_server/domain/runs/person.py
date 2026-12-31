@@ -118,6 +118,11 @@ _MARKS = re.compile(
 )
 
 
+def is_mark(text: str) -> bool:
+    """Say whether a text is empty or nothing but such a mark."""
+    return _MARKS.fullmatch(text) is not None
+
+
 def _words(text: str) -> str:
     return " ".join(_MARKS.sub("", text).split()).casefold()
 
