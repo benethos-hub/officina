@@ -239,10 +239,14 @@ interface FieldProps {
 
 /** The field for the next task, or the reason why the thread takes none. */
 function Field({ thread, archived, children }: FieldProps) {
+  const { first } = usePersons();
   if (thread.state !== "open") {
+    const closer = thread.closed_by_user;
     return (
       <NoField>
-        The thread is closed. It takes no more tasks.
+        {/* The coordinator closes a thread too, and nobody is known for an old one. */}
+        {closer == null ? "The thread is closed." : `${first(closer)} closed the thread.`} It
+        takes no more tasks.
         {thread.result?.state === "joining" &&
           " An agent still brings its result together with the start of the project."}
       </NoField>
