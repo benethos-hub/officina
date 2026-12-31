@@ -295,5 +295,10 @@ def test_a_long_line_is_parted() -> None:
     assert [len(line) for line in lines] == [2_000, 2_000, 500, 4]
 
 
+def test_a_title_that_is_not_closed_is_parted_too() -> None:
+    lines = lines_of_page("<title>" + "word " * 2_000)
+    assert [len(line) for line in lines] == [2_000, 2_000, 2_000, 2_000, 1_999]
+
+
 def test_a_mark_in_a_page_names_no_other_page() -> None:
     assert without_mark(f" {PAGE}#part ") == PAGE
