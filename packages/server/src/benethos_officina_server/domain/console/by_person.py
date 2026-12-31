@@ -31,10 +31,13 @@ class ConsoleByPerson:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def fold(self, project_id: UUID, keep: str | None) -> UUID:
+    async def fold(
+        self, project_id: UUID, keep: str | None, *, by: UUID | None = None
+    ) -> UUID:
         """Have the conversation of a console summed up. Return the run that does it.
 
-        Raise ``UnknownProjectError`` and what ``fold_on_request`` raises.
+        ``by`` is the user who asks, and nothing stores that yet. Raise
+        ``UnknownProjectError`` and what ``fold_on_request`` raises.
         """
         async with self._database.transaction() as data:
             project = await data.projects.one(project_id)

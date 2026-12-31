@@ -28,10 +28,13 @@ class Wishes:
         self._database = database
         self._live = live
 
-    async def ask(self, agent_id: UUID, keep: str | None) -> None:
+    async def ask(
+        self, agent_id: UUID, keep: str | None, *, by: UUID | None = None
+    ) -> None:
         """Ask an agent to compact its history. A second wish replaces the first.
 
-        ``keep`` says what the summary has to hold. Raise ``UnknownReceiverError`` or
+        ``keep`` says what the summary has to hold. ``by`` is the user who asks, and
+        nothing stores that yet. Raise ``UnknownReceiverError`` or
         ``WishRefusedError``.
         """
         async with self._database.transaction() as data:
@@ -53,7 +56,7 @@ class Wishes:
             await data.agents.change(replace(agent, wish=wish, wish_begun=False))
         await self._live.tell(agent.run_id, run_changed=False)
 
-    async def take_back(self, agent_id: UUID) -> None:
+    async def take_back(self, agent_id: UUID, *, by: UUID | None = None) -> None:
         """Take a wish back. Raise ``UnknownReceiverError`` or ``WishRefusedError``."""
         async with self._database.transaction() as data:
             agent = await _locked(data, agent_id)
