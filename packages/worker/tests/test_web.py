@@ -230,6 +230,9 @@ async def test_a_page_that_no_event_can_carry_is_left_out(
         "javascript:alert(1)",
         "https://pages.example/a b",
         f"{PAGE}/{'a' * 2000}",
+        # Python takes neither apart. The first one ended the agent.
+        "https://pages.example[/#part",
+        "https://[broken",
     ]
     results = [_result(address, "Refused") for address in refused]
     results += [_result(f"{PAGE}/{n}", "A page") for n in range(MAX_PAGES + 5)]
