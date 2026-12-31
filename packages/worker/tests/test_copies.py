@@ -358,6 +358,21 @@ def test_the_work_comes_back_as_a_branch(
     assert list(folder.iterdir()) == []
 
 
+@pytest.mark.parametrize("lock", ["index.lock", "HEAD.lock"])
+def test_the_work_is_stored_when_a_killed_git_left_a_lock(
+    lock: str, copies: Copies, trial_repository: Path
+) -> None:
+    copy = _copy()
+    folder = copies.open(RUN, copy, new=True).working_copy
+    (folder / "new.txt").write_text("words")
+    (folder / "uv.lock").write_text("a file of the project")
+    (folder / ".git" / lock).touch()
+    work = copies.store(RUN, copy)
+    assert work is not None
+    names = _git(trial_repository, "ls-tree", "--name-only", work.branch)
+    assert {"new.txt", "uv.lock"} <= set(names.splitlines())
+
+
 def test_the_work_is_stored_when_the_copy_asks_for_a_signature(copies: Copies) -> None:
     copy = _copy()
     folder = copies.open(RUN, copy, new=True).working_copy

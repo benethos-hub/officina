@@ -339,7 +339,8 @@ benethos-officina-worker work --copies path/to/copies
   repository that keeps files with Git LFS gives a copy with their placeholders.
 - When the agent that a copy was made for has finished, its work is a branch in
   the repository that the copy came from. What it did not commit is committed
-  first. The name of the branch begins with `officina/`. The worker pushes nothing, and
+  first. A lock that a killed Git left in the copy is removed before that. The name of the
+  branch begins with `officina/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
 - A commit in a copy names the agent that the copy was made for. The name is `An agent of
   Officina`, and the address holds the first eight characters of the id of the agent. That
@@ -951,7 +952,7 @@ The modules lie in nine folders.
 | `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
-| `copies/folders` | removes a folder with everything in it |
+| `copies/folders` | removes a folder with everything in it, and the locks that a killed Git left |
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `files/disk` | keeps the files of a project in a folder of the machine |
 | `reading/reader` | hands a file to the program below and reads its answer |
