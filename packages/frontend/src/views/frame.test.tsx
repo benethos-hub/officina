@@ -401,6 +401,23 @@ test("an address that leads nowhere says so under a heading, with a way back", a
   expect(document.title).toBe("No such thread - Officina");
 });
 
+test("a page that cannot be shown says so and leaves the bar", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  // A chat without its texts, as no server gives it.
+  server.gives.set("/api/chats/c1", { id: "c1", title: "Tables" });
+  await open("#/chats/c1");
+  const heading = () => page().getByRole("heading", { level: 1 }).textContent;
+  expect(heading()).toBe("This page could not be shown");
+  expect(page().getByRole("alert").textContent).toContain("Load it again");
+  const way = within(page().getByRole("navigation", { name: "Path" }));
+  expect(way.getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("#/overview");
+  expect(bar().getByRole("link", { name: "Working now" })).toBeTruthy();
+  // The next page begins anew.
+  await go("#/working");
+  expect(heading()).toBe("Working now");
+  said.mockRestore();
+});
+
 test("a lost connection is shown and the lists stay", async () => {
   server.gives.set("/api/runs?at_work=true", [aRun("a", { state: "running" })]);
   await open("#/working");

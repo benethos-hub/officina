@@ -33,6 +33,8 @@ interface Props {
   most: number;
   /** What follows the words on the keys, below the field. */
   hint?: ReactNode;
+  /** Why the text cannot be sent now. It stays in the field. */
+  barred?: string | undefined;
   /** Why the last text was not taken. */
   failed?: string | null;
   /** Further buttons, before the one that sends. */
@@ -53,12 +55,12 @@ interface Props {
  */
 export function TextField(props: Props) {
   const { label, placeholder, text, change, send, button, most, hint, children } = props;
-  const { sending = false, failed = null, inCard = false, files } = props;
+  const { sending = false, barred, failed = null, inCard = false, files } = props;
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const takes = files !== undefined && files.none === undefined;
   const dropping = useDroppedFiles(takes ? files.add : undefined, files !== undefined);
-  const held = files === undefined ? null : whyHeld(files.held);
+  const held = barred ?? (files === undefined ? null : whyHeld(files.held));
   const can = !sending && held === null && text.trim() !== "";
 
   useLayoutEffect(() => {

@@ -33,12 +33,16 @@ interface Props extends Asked {
   command: Command;
 }
 
+/** A command with more lines than these says how many it has. */
+const SEEN_AT_ONCE = 20;
+
 /** One command, with the choice to allow or refuse it. */
 export function WaitingCommand({ agentId, name, command, way, since, note }: Props) {
   // The command goes away when the server says that the agent changed.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
   const id = useId();
+  const lines = command.command.trimEnd().split("\n").length;
 
   function decide(verdict: "allow" | "refuse") {
     void send(async () => {
@@ -54,6 +58,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
   return (
     <Ask label={`A command of ${name}`} way={way} since={since}>
       <h3>May the agent {name} run this command?</h3>
+      {lines > SEEN_AT_ONCE && <p className="hint">The command has {lines} lines.</p>}
       <pre id={id}>{showHidden(command.command)}</pre>
       <p className="reason">
         The judge is unsure. <span className="asked">{showHidden(command.reason)}</span>

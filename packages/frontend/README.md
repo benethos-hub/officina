@@ -594,9 +594,19 @@ What waits for a person there stands above the field for the next text. The cons
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.
 
+A command on which a person decides is shown as a whole on every page. One with more than
+20 lines says how many it has.
+
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
 person come first, then those that work. The line below them says how many more are open and
 leads to the page of the threads.
+
+The page of a run shows the agent that works until a person picks one. Whoever begins to
+write to that agent, or to ask it for a compaction, has picked it too. So a text goes to
+the agent that the field named when it was begun, and to no other one by itself. When that
+agent ends, the text stays in the field and cannot be sent. A person can pick another agent
+for it. The field at a run of a thread and of the console does the same, and belongs to the
+agent at work again when it is empty.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
@@ -615,6 +625,12 @@ that a model chose. Its address is shown in its place. Only an address that begi
 `http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
 result of an agent like that, and what a model says between its calls. There a character
 that nobody sees is written out. All other texts of agents are shown as they are.
+
+The library calls itself for each list and each quotation inside of another one. A text
+with a line that opens more than 50 of them is not formatted, and neither is one at which
+the library fails. Both are shown as they are. `blocks/Guard.tsx` keeps the rest of a page
+when a part of it cannot be shown. Around each page it keeps the bar, and the page says
+that it could not be shown.
 
 The colours follow the system until a person picks light or dark in the menu at the
 foot of the bar. The browser keeps that choice.
