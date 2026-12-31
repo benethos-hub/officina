@@ -64,6 +64,11 @@ class Reporter:
         self._report = report
         self._one_by_one = asyncio.Lock()
 
+    @property
+    def last_seq(self) -> int:
+        """The number of the newest event, also when it is still on its way."""
+        return self._seq
+
     async def add(self, kind: type[EventFrame], data: BaseModel) -> None:
         """Report an event. A tool can do so while the turn reports another one."""
         async with self._one_by_one:

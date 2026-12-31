@@ -271,7 +271,9 @@ A worker compacts the history of an agent when it has become long. The README of
 worker package says how. A person can ask for it earlier:
 
 - `POST /api/agents/{agent_id}/compaction` asks the agent. The field `keep` says in at
-  most 1,000 characters what the summary has to hold. It can be left out.
+  most 1,000 characters what the summary has to hold. It can be left out. It holds for
+  every later summary of the agent too, until a person asks again. Asking without it takes
+  the old words away.
 - `DELETE /api/agents/{agent_id}/compaction` takes that back.
 - The agent does it before its next request to its model. The wish wakes no agent that
   waits. A second wish takes the place of the first.
@@ -321,6 +323,7 @@ single one to a person.
 | Request | What it does |
 |---|---|
 | `GET /api/projects/{id}/points` | lists the points of a project in pages, the newest first |
+| `GET /api/projects/{id}/memory/directory` | says what an agent gets of the entries right now |
 | `POST /api/projects/{id}/points` | writes an entry, which is in use at once |
 | `POST /api/points/{number}/decision` | takes an offered point in or leaves it out |
 | `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use, or the words of a note |
@@ -355,8 +358,11 @@ single one to a person.
   entries in use, the newest first, up to `directory_size` characters. It has the number,
   the kind and the `line` of each. The points of its thread come in the same way, up to
   `thread_points_size` characters. A point without a line shows the first line of its
-  text. The text says how many more there are, and how many points the agents above hold. The event
-  `agent_started` keeps it in `from_memory`.
+  text. The text says how many more there are, and how many points the agents above hold.
+  The event `agent_started` keeps it in `from_memory`.
+- `memory/directory` holds the lines of that directory with the `size` they take and the
+  `most` they may take. `whole` counts the pinned entries that come in full, and `left_out`
+  the entries that did not fit. The points of a thread are not in it.
 
 ### The archives
 

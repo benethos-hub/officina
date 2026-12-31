@@ -68,6 +68,8 @@ class Conversation:
         # What was known at the mark, and the answers of compactions since then.
         self._at_mark = Known()
         self._beside: list[ModelResponse] = []
+        # What the last wish that was met asked every summary to keep.
+        self.keep: str | None = None
         # Whether a compaction ended without a mark, and at which size one did.
         self._is_tried = False
         self._tried_at: int | None = None
@@ -148,6 +150,7 @@ class Conversation:
         """Take a mark into the place of the history. It is the newest step."""
         self.messages, self._numbers = [mark.message], [self._last_step]
         self._at_mark, self._beside = mark.known, []
+        self.keep = mark.keep
         self._is_tried, self._tried_at = False, None
 
     def _goes_on(self) -> None:

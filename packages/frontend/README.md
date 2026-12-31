@@ -309,6 +309,10 @@ with it. In the lists it would go to another one. When it waits for a person, th
 with the question stands there. Where a point names another one that stands on another
 page, `views/LinkToPoint.tsx` leads there.
 
+The part "What an agent gets as the directory" is folded too. The server gives the lines as
+it writes them for an agent, so the page does not work them out by itself. It says how many
+characters they take, how many entries do not fit and how many go along whole.
+
 The part "Limits and archive" of the page is folded, since a person seldom needs it. It says
 how much of the memory goes along with a task, and a person changes that there.
 

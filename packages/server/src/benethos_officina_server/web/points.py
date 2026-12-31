@@ -12,6 +12,8 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.points import (
     AgentOfPoint,
+    LineOfEntry,
+    MemoryDirectory,
     Point,
     PointPage,
     PointsByKind,
@@ -22,6 +24,7 @@ from benethos_officina_common.points import (
 )
 from benethos_officina_common.states import PointState
 from benethos_officina_common.texts import Name
+from benethos_officina_server.domain.memory import errors
 from benethos_officina_server.domain.memory.stories import (
     Change,
     Origin,
@@ -130,6 +133,36 @@ def add_point_routes(
         wanted = WantedPoints(**fields)
         page = await stories.of_project(project_id, wanted, after=after, most=most)
         return _page(page)
+
+    @app.get(
+        "/api/projects/{project_id}/memory/directory",
+        responses={404: {"description": "Unknown project"}},
+    )
+    async def read_memory_directory(project_id: UUID) -> MemoryDirectory:
+        """Say what an agent gets of the entries of a project right now.
+
+        It is what an agent would get whose type reads the memory of the project. The
+        lines of the points of a thread are not among them.
+        """
+        try:
+            directory = await stories.directory(project_id)
+        except errors.UnknownProjectError:
+            raise unknown_project() from None
+        return MemoryDirectory(
+            lines=[
+                LineOfEntry(
+                    id=one.point.id,
+                    kind=one.point.kind,
+                    outcome=one.point.outcome,
+                    line=one.says,
+                )
+                for one in directory.lines
+            ],
+            size=directory.size,
+            most=directory.most,
+            left_out=len(directory.left_out),
+            whole=len(directory.whole),
+        )
 
     @app.get("/api/points/{number}", responses={404: {"description": "Unknown point"}})
     async def read_point(number: PointId) -> PointWithOriginals:

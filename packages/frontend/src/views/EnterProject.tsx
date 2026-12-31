@@ -207,7 +207,10 @@ export function EnterProject() {
         />
         {begin !== null && (
           <Fold summary="What it begins with, from the settings for all projects">
-            <ValueFields values={typed ?? typedOf(begin)} change={setTyped} withoutBranches />
+            {/* The fold is no part of the grid of the form. Its fields get one of their own. */}
+            <div className="fields">
+              <ValueFields values={typed ?? typedOf(begin)} change={setTyped} withoutBranches />
+            </div>
           </Fold>
         )}
         {wrong !== null && <p role="alert">{wrong}</p>}

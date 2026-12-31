@@ -351,6 +351,46 @@ async def test_a_wish_of_a_person_comes_before_the_limit(folder: Path) -> None:
     assert (data.asked_by, data.keep) == ("person", "The prices.")
 
 
+async def test_every_later_summary_keeps_what_a_person_asked_for(
+    folder: Path,
+) -> None:
+    asked = (_reads(5), _said("done"), _said("Words."))
+    # The first answer behind a mark says how large the history is then.
+    due = (_reads(5), _reads(LIMIT), _said("done"), _said("Words."))
+    gone = ServerConnectionError("gone")
+    server = Server(
+        *(*asked, *due, gone),
+        *(*due, gone),
+        *(*asked, *due, _said("End.")),
+    )
+
+    def wishes(keep: str | None) -> CompactionWish:
+        return CompactionWish(id=uuid4(), keep=keep, time=TIME)
+
+    server.wish = wishes("The prices.")
+    # Another worker knows it from the mark.
+    for _ in range(2):
+        with pytest.raises(ServerConnectionError):
+            await server.turn(folder)
+    # A person who asks once more without any words takes the old ones away.
+    server.wish = wishes(None)
+    await server.turn(folder)
+
+    marks = [one.data for one in server.events if isinstance(one, AgentCompacted)]
+    assert [(one.asked_by, one.keep) for one in marks] == [
+        ("person", "The prices."),
+        ("limit", "The prices."),
+        ("limit", "The prices."),
+        ("person", None),
+        ("limit", None),
+    ]
+    requests = [server.last_said(at) for at in range(len(server.asked))]
+    summaries = [one for one in requests if "Write the summary now" in one]
+    kept = [one.endswith("keep this in it:\nThe prices.") for one in summaries]
+    assert kept == [True, True, True, False, False]
+    assert not any("asks you to keep" in one for one in summaries[3:])
+
+
 async def test_other_tools_wait_until_after_the_summary(folder: Path) -> None:
     server = Server(
         _reads(LIMIT), _reads(5), _said("done"), _said("Words."), _said("End.")

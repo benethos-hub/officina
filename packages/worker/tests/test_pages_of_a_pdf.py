@@ -213,7 +213,7 @@ async def test_an_agent_looks_at_a_page_with_both_tools(
     ):
         about, picture = await read(context, "plan.pdf", page=2)
         assert about.startswith(f"[{name} is drawn here with ")
-        assert about.endswith(" pixels. The PDF has 2 pages.]")
+        assert about.endswith(" pixels. The number of pages is 2.]")
         assert isinstance(picture, BinaryImage)
         with Image.open(BytesIO(picture.data)) as drawn:
             assert drawn.getpixel((10, 10)) == BLUE
@@ -228,8 +228,8 @@ async def test_an_agent_that_gets_no_text_is_told_of_the_pages(context: Any) -> 
         with pytest.raises(ToolFailed) as told:
             await read(context, "plan.pdf")
         assert str(told.value) == (
-            "plan.pdf is a PDF without a text. It has 2 pages. They are pictures, such"
-            " as those of a scanner. Give page to look at one of them."
+            "plan.pdf is a PDF without a text. Each page is a picture, such as one of a"
+            " scanner. The number of pages is 2. Give page to look at one of them."
         )
         with pytest.raises(ToolFailed, match=r"the last one is page 2\."):
             await read(context, "plan.pdf", page=3)

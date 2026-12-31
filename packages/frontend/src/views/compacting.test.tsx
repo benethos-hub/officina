@@ -227,6 +227,31 @@ test("a mark says who asked for it and what stays word for word", async () => {
   expect(inside.getByText(/It had loaded the skill word-document/)).toBeTruthy();
 });
 
+test("a later mark names the words of an earlier wish as such", async () => {
+  await open(
+    started(),
+    compacted(2, { asked_by: "person", keep: "Keep the prices." }),
+    compacted(3, { asked_by: "limit", keep: "Keep the prices." }),
+    compacted(4, { asked_by: "too_large", keep: "Keep the prices." }),
+    // A wish without words took the old ones away.
+    compacted(5, { asked_by: "limit", keep: null }),
+  );
+  const marks = page()
+    .getAllByText(/compacted its history$/)
+    .map((title) => title.closest("details"));
+  const said = marks.map((one) => one?.textContent ?? "");
+  expect(said[0]).toContain("A person asked for it and said what to keep");
+  expect(said[0]).not.toContain("at an earlier compaction");
+  for (const later of [marks[1], marks[2]]) {
+    expect(later?.textContent).toContain(
+      "A person said at an earlier compaction what to keep. That held for this summary too:",
+    );
+    expect(later?.querySelector(".quoted")?.textContent).toBe("Keep the prices.");
+  }
+  expect(said[3]).not.toContain("what to keep");
+  expect(marks[3]?.querySelector(".quoted")).toBeNull();
+});
+
 test("a mark names the results that were too large for the summary", async () => {
   await open(
     started(),

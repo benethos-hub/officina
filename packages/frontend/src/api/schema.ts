@@ -1662,6 +1662,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/memory/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Memory Directory
+         * @description Say what an agent gets of the entries of a project right now.
+         *
+         *     It is what an agent would get whose type reads the memory of the project. The
+         *     lines of the points of a thread are not among them.
+         */
+        get: operations["read_memory_directory_api_projects__project_id__memory_directory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/points/{number}": {
         parameters: {
             query?: never;
@@ -3576,6 +3599,18 @@ export interface components {
             what: "repository" | "link" | "unsafe_name";
         };
         /**
+         * LineOfEntry
+         * @description An entry in the directory that comes with a task.
+         */
+        LineOfEntry: {
+            /** Id */
+            id: number;
+            kind: components["schemas"]["PointKind"];
+            outcome: components["schemas"]["FindingOutcome"] | null;
+            /** Line */
+            line: string;
+        };
+        /**
          * MadeToken
          * @description A token that was made just now.
          */
@@ -3615,6 +3650,22 @@ export interface components {
             full: boolean;
             unreferenced: components["schemas"]["Clearing"];
             with_originals: components["schemas"]["Clearing"];
+        };
+        /**
+         * MemoryDirectory
+         * @description What an agent that reads the memory of a project gets of its entries now.
+         */
+        MemoryDirectory: {
+            /** Lines */
+            lines: components["schemas"]["LineOfEntry"][];
+            /** Size */
+            size: number;
+            /** Most */
+            most: number;
+            /** Left Out */
+            left_out: number;
+            /** Whole */
+            whole: number;
         };
         /** MessageNotTaken */
         MessageNotTaken: {
@@ -10452,6 +10503,44 @@ export interface operations {
             };
             /** @description The words are refused, or too much is pinned */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_memory_directory_api_projects__project_id__memory_directory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryDirectory"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

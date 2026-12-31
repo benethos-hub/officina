@@ -1,5 +1,7 @@
 // The memory of a project: the points that its threads offered to it.
 
+import { directoryPath } from "../api/directory";
+import type { Directory } from "../api/directory";
 import { post } from "../api/post";
 import type {
   EntryChange,
@@ -191,6 +193,17 @@ export function usePinnedCharacters(projectId: string): number | null {
 export function useCountInUse(projectId: string): number | null {
   const path = `${pathOfPoints(projectId)}?state=in_use&most=1`;
   return usePageAt(projectId, path, { keep: true }).data?.by_state.in_use ?? null;
+}
+
+/** What an agent gets as the directory of the memory right now. */
+export function useDirectory(projectId: string): Loaded<Directory> {
+  return useLoaded<Directory>(
+    directoryPath(projectId),
+    // The sizes are settings of the project.
+    (change) =>
+      (change.what === "memory" || change.what === "project") &&
+      change.project_id === projectId,
+  );
 }
 
 function pathOfPage(projectId: string, filter: PointFilter, most: number): string {

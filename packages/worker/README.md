@@ -653,9 +653,10 @@ server, and the pages show them.
 - A worker that is told to stop in the middle of a turn gives the turn back, and another
   one goes on after the last stored step. When the last event of the turn is stored
   already, it confirms the task and gives nothing back.
-- Events that the server has not read when a turn is given back are dropped. So the page
-  can lack the newest lines of that turn. The steps are stored, and the sum of the tokens
-  is right at the end of the agent.
+- The turn is given back once the server has read its events. The worker asks for two
+  seconds. A server that is still behind then drops the events that it reads later, and
+  the page lacks the newest lines of that turn. The steps are stored, and the sum of the
+  tokens is right at the end of the agent.
 
 ## Messages of a person
 
@@ -693,6 +694,8 @@ the worker compacts it:
 - The requests go through the unchanged history, with the same instructions and tools, so
   the cache of the provider holds. A tool outside the memory does nothing until the
   summary is written.
+- What a person asked a summary to keep stands in the mark. The agent is asked to keep it
+  in every later summary too, until a person asks for another compaction.
 - A compaction has at most six requests. They do not count into the limit for the
   requests of a turn, but their tokens count into those of the agent.
 - When no summary comes, the history stays as it was and the agent goes on.

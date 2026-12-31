@@ -67,6 +67,7 @@ DELETE /api/projects/{project_id}/links/{name}
 PUT /api/projects/{project_id}/links/{name}
 GET /api/projects/{project_id}/memory/archive
 POST /api/projects/{project_id}/memory/archive/clearing
+GET /api/projects/{project_id}/memory/directory
 GET /api/projects/{project_id}/notes
 POST /api/projects/{project_id}/notes
 GET /api/projects/{project_id}/points
