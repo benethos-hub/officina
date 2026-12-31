@@ -23,7 +23,7 @@ from anthropic.types.beta import (
     BetaThinkingDelta,
 )
 from pydantic_ai import RunContext
-from pydantic_ai.exceptions import UserError
+from pydantic_ai.exceptions import ModelAPIError, UserError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -264,6 +264,15 @@ def _entry_behind(model: Model) -> ModelEntry | None:
             return model.entry
         model = model.wrapped
     return None
+
+
+def is_spent(error: ModelAPIError) -> bool:
+    """Say whether the gateway refuses since its spending limit is reached.
+
+    LiteLLM can say it with the status of a rate limit.
+    """
+    said = (error.provider_error_type, error.provider_error_code, error.body)
+    return any("budget_exceeded" in str(one) for one in said)
 
 
 def sees(model: Model) -> bool:

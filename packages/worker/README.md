@@ -718,6 +718,23 @@ link as the place.
   are not fetched, and a large file that Git keeps elsewhere is only named.
 - The agent is told to take over ideas and to copy no code. Nothing checks that.
 
+## When a provider is away
+
+An agent does not fail because its provider or the gateway is away for a while.
+
+- A request is repeated after a lost connection, a time that ran out, an overload, an error
+  of the server and a rate limit. The waits are 2, 4, 8 seconds and so on, up to a minute.
+  When the provider names a longer one, that one counts.
+- After ten minutes the agent fails with the last error. The variable
+  `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds.
+- A request that the provider refuses is not repeated. Neither is one for which there is no
+  money left, also when the gateway has reached its spending limit.
+- An answer that broke off is not kept. The request is made again as a whole, and it is
+  paid again.
+- The log names the kind of the error and its status for each attempt.
+- This holds for the requests of an agent. The judge of a command and the search of the web
+  are asked once. A command that has no verdict counts as unsure.
+
 ## Signs of an answer
 
 A model can think for minutes. While it answers the worker sends signs to the
@@ -932,6 +949,7 @@ The modules lie in nine folders.
 | `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
 | `turns/presence` | says to the server that the worker is there and what it can do |
+| `turns/repeating` | asks a model again when its provider was away |
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/talk` | gives an agent the talk of its chat as messages |

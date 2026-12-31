@@ -52,6 +52,7 @@ from benethos_officina_worker.turns.files import files_for
 from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
 from benethos_officina_worker.turns.remote import SignIns, remote_for
+from benethos_officina_worker.turns.repeating import Repeated
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.requests_to_merge import request_for
 from benethos_officina_worker.turns.signs import Signs, Watched
@@ -96,7 +97,8 @@ class Worker:
     names that the server is told of. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests. While a model answers, a sign of it goes out at least every
-    ``sign_interval`` seconds.
+    ``sign_interval`` seconds. While its provider is away it is asked again for up to
+    ``repeat_within`` seconds.
     """
 
     def __init__(
@@ -111,6 +113,7 @@ class Worker:
         models: Collection[str] = (),
         task_wait: float = 2.0,
         sign_interval: float = 3.0,
+        repeat_within: float = 600.0,
     ) -> None:
         self._connection = connection
         self._model_for = model_for
@@ -126,6 +129,7 @@ class Worker:
         self._sources = Sources(copies.folder, copies.containers)
         self._task_wait = task_wait
         self._sign_interval = sign_interval
+        self._repeat_within = repeat_within
         self._presence = Presence(
             sign_of(models, copies, folders, searches=searcher is not None, disk=disk),
             folders_at(copies, folders),
@@ -417,7 +421,8 @@ class Worker:
         )
 
         def build(briefing: Briefing) -> RunnableAgent:
-            model = Watched(model_for(briefing.type.model), signs)
+            asked = Watched(model_for(briefing.type.model), signs)
+            model = Repeated(asked, self._repeat_within)
             place = task.workplace
             counts = place is None or place.keeps_work
             return build_agent(briefing, model, work_counts=counts)

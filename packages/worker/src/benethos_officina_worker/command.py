@@ -183,6 +183,7 @@ async def _work(
             places,
             None if searcher is None else partial(marked, searcher),
             sign_interval=settings.sign_interval,
+            repeat_within=settings.repeat_within,
             models=tuple(settings.models),
         )
         await worker.run(_stop_on_a_signal())
