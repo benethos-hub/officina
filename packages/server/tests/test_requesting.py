@@ -515,6 +515,22 @@ THERE = (
 )
 
 
+async def _notices(yard: Any) -> list[Any]:
+    """Return what the coordinator is told of results without a request."""
+    path = f"/api/projects/{yard.project_id}/threads"
+    console = next(
+        one["id"]
+        for one in (await yard.api.get(path)).json()
+        if one["kind"] == "console"
+    )
+    return [
+        notice
+        for run in await _runs(yard, UUID(console))
+        for notice in run["notices"]
+        if notice["reason"] == "not_requested"
+    ]
+
+
 @pytest.mark.parametrize(
     ("take", "outcome", "text"),
     [
@@ -533,22 +549,57 @@ async def test_the_coordinator_hears_that_there_is_no_request(
     await yard.close(thread, take)
     if take:
         await yard.end(await yard.begin_last(thread), None, outcome, "No answer came.")
-    path = f"/api/projects/{yard.project_id}/threads"
-    console = next(
-        one["id"]
-        for one in (await yard.api.get(path)).json()
-        if one["kind"] == "console"
-    )
-    told = [
-        notice
-        for run in await _runs(yard, UUID(console))
-        for notice in run["notices"]
-        if notice["reason"] == "not_requested"
-    ]
+    told = await _notices(yard)
     assert len(told) == take
     for notice in told:
         assert notice["thread_id"] == str(thread)
         assert notice["text"] == text
+
+
+CAN_ASK = "A person can ask for the request on its page."
+
+
+@pytest.mark.parametrize(
+    ("outcome", "reason"),
+    [
+        (None, "not_finished"),
+        (_none("no_request"), "no_request"),
+        (_none("not_pushed"), "not_pushed"),
+        (_none("remote_silent"), "remote_silent"),
+        (_none("target_refused"), "target_refused"),
+    ],
+)
+@pytest.mark.parametrize("stays", [True, False])
+async def test_a_notice_names_the_way_to_ask_only_where_there_is_one(
+    stays: bool, outcome: Any, reason: str, yard_of: YardOf
+) -> None:
+    """The project can lose its Git server while the agent works."""
+    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    thread = await _confirmed(yard)
+    family = await yard.begin_last(thread)
+    if not stays:
+        await _change(yard, git_server=None)
+    await yard.end(family, None, outcome, "It did not work.")
+    assert (await yard.result(thread))["reason"] == reason
+    (notice,) = await _notices(yard)
+    assert (CAN_ASK in notice["text"]) == stays
+    gone = "The thread stays closed. The project names no Git server any more."
+    assert (gone in notice["text"]) != stays
+    answer = await yard.api.post(f"/api/threads/{thread}/bring-in")
+    assert answer.status_code == (200 if stays else 409)
+
+
+async def test_a_notice_names_the_way_to_the_server_of_today(yard_of: YardOf) -> None:
+    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    thread = await yard.thread("Count")
+    to_close = await yard.run(thread, ONE, closed=False)
+    await yard.close(thread)
+    await _change(yard, remote=OTHER, git_server="gitea")
+    await yard.close_copy(to_close)
+    assert (await yard.result(thread))["reason"] == "confirmed_before"
+    (notice,) = await _notices(yard)
+    assert CAN_ASK in notice["text"]
+    assert (await _again(yard, thread))["state"] == "requesting"
 
 
 class TestWithoutAnAgent:
