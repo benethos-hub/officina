@@ -67,18 +67,16 @@ async def test_the_archive_of_a_project_holds_its_repository(
 
     answer = await api.get(f"{project}/download")
     with ZipFile(BytesIO(answer.content)) as archive:
-        about = archive.read("project.md").decode()
-        inner = archive.read("repository.zip")
-    assert commit in about
-    assert len(inner) == pack["size"]
-    with ZipFile(BytesIO(inner)) as archive:
         assert archive.testzip() is None
-        names = archive.namelist()
-        assert archive.read("large.txt").decode() == large
+        assert commit in archive.read("project.md").decode()
+        assert archive.read("repository/large.txt").decode() == large
+        names = [name for name in archive.namelist() if name != "project.md"]
     tracked = subprocess.run(
         ["git", "ls-files"], cwd=folder, check=True, capture_output=True, text=True
     )
-    assert sorted(names) == sorted(tracked.stdout.split())
+    assert sorted(names) == sorted(
+        f"repository/{path}" for path in tracked.stdout.split()
+    )
 
 
 @pytest.mark.parametrize(
@@ -103,4 +101,4 @@ async def test_a_person_hears_why_there_is_no_repository(
     assert str(folder.parent) not in pack["reason"]
     answer = await api.get(f"{project}/download")
     with ZipFile(BytesIO(answer.content)) as archive:
-        assert "repository.zip" not in archive.namelist()
+        assert archive.namelist() == ["project.md"]

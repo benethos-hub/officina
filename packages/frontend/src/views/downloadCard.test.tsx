@@ -122,7 +122,7 @@ test("a person has the repository packed and sees how far it is", async () => {
 
   server.gives.set(PACK, aPack());
   await tell({ what: "project", project_id: "parking" });
-  expect(state()).toBe("The repository is in it, as the file repository.zip.");
+  expect(state()).toBe("The repository is in it, as the folder repository.");
   expect(card().getByRole("button", { name: "Pack the repository again" })).toBeTruthy();
 });
 

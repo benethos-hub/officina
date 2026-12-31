@@ -45,7 +45,8 @@ def add_pack_routes(app: FastAPI, packs: RepositoryPacks) -> None:
     async def read_pack(project_id: UUID) -> RepositoryPack | None:
         """Tell how it stands with the pack, or `null` when there is none.
 
-        The archive of the project holds it as `repository.zip` when it is ready.
+        The archive of the project holds its files in the folder `repository` when it is
+        ready.
         """
         with _said_to_a_person():
             pack = await packs.of_project(project_id)
