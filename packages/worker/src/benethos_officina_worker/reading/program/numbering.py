@@ -95,17 +95,7 @@ class Numbers:
         return re.sub(r"%([1-9])", shown, levels[level].text).strip() or BULLET
 
     def _read(self, rules: BaseOxmlElement) -> None:
-        shared = {
-            str(one.get(qn("w:abstractNumId"))): {
-                int(level.get(qn("w:ilvl"), "0")): _Level(
-                    start=int(_of(level, "w:start", "1")),
-                    form=_of(level, "w:numFmt", "decimal"),
-                    text=_of(level, "w:lvlText", ""),
-                )
-                for level in one.iterchildren(qn("w:lvl"))
-            }
-            for one in rules.iterchildren(qn("w:abstractNum"))
-        }
+        shared = _definitions(rules)
         for one in rules.iterchildren(qn("w:num")):
             number = str(one.get(qn("w:numId")))
             self._shared[number] = _of(one, "w:abstractNumId", "")
@@ -116,6 +106,35 @@ class Numbers:
                 if start and level in levels:
                     levels[level] = replace(levels[level], start=int(start))
                     self._anew.add((number, level))
+
+
+def _definitions(rules: BaseOxmlElement) -> dict[str, dict[int, _Level]]:
+    """Return the levels of each definition of a list, by its number.
+
+    A list that uses a list style has no levels of its own. They stand in the
+    definition of that style. Word counts the two lists apart.
+    """
+    found: dict[str, dict[int, _Level]] = {}
+    styles: dict[str, str] = {}
+    uses: dict[str, str] = {}
+    for one in rules.iterchildren(qn("w:abstractNum")):
+        number = str(one.get(qn("w:abstractNumId")))
+        found[number] = {
+            int(level.get(qn("w:ilvl"), "0")): _Level(
+                start=int(_of(level, "w:start", "1")),
+                form=_of(level, "w:numFmt", "decimal"),
+                text=_of(level, "w:lvlText", ""),
+            )
+            for level in one.iterchildren(qn("w:lvl"))
+        }
+        if style := _of(one, "w:styleLink", ""):
+            styles[style] = number
+        if style := _of(one, "w:numStyleLink", ""):
+            uses[number] = style
+    for number, style in uses.items():
+        if not found[number] and style in styles:
+            found[number] = found[styles[style]]
+    return found
 
 
 def _of(element: BaseOxmlElement, name: str, without: str) -> str:
