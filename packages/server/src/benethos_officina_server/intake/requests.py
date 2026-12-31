@@ -27,6 +27,11 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.memory import AskMemory
+from benethos_officina_common.messaging.packs import (
+    BeginPack,
+    PackFailed,
+    SavePackPart,
+)
 from benethos_officina_common.messaging.skills import LoadSkill, ReadSkillPart
 from benethos_officina_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from benethos_officina_common.messaging.turns import (
@@ -43,6 +48,7 @@ from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Tree
@@ -71,6 +77,7 @@ async def answer_requests(
     credentials: Credentials,
     files: Files,
     skills: SkillsOfAgents,
+    packs: RepositoryPacks,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
@@ -108,6 +115,11 @@ async def answer_requests(
     await _answer_each(
         client, subjects.read_skill(prefix), ReadSkillPart, skills.read_part
     )
+    await _answer_each(client, subjects.begin_pack(prefix), BeginPack, packs.begin)
+    await _answer_each(
+        client, subjects.save_pack(prefix), SavePackPart, packs.save_part
+    )
+    await _answer_each(client, subjects.pack_failed(prefix), PackFailed, packs.failed)
     # The subscriptions are known to NATS after the second round trip. The
     # client can send the first one before them.
     await client.flush()

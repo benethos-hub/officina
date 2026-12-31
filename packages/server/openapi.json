@@ -2912,6 +2912,151 @@
         }
       }
     },
+    "/api/projects/{project_id}/repository-pack": {
+      "post": {
+        "summary": "Ask For Pack",
+        "description": "Ask a worker to pack the repository of a project.\n\nIt holds the files at which a new thread would start, without their history. One\nthat waits or is made already stays. One that ended is replaced.",
+        "operationId": "ask_for_pack_api_projects__project_id__repository_pack_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryPack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "There is no repository that can be packed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Read Pack",
+        "description": "Tell how it stands with the pack, or `null` when there is none.\n\nThe archive of the project holds it as `repository.zip` when it is ready.",
+        "operationId": "read_pack_api_projects__project_id__repository_pack_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RepositoryPack"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Pack Api Projects  Project Id  Repository Pack Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/download": {
+      "get": {
+        "summary": "Download Project",
+        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. `repository.zip` holds the files of the repository\nwhen a pack of it is ready, and `project.md` says so. The memory is not in it.\n\nThe archive is packed while it is sent, so no header says how large it is.",
+        "operationId": "download_project_api_projects__project_id__download_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The files lie on a disk of the workers"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files/{name}": {
       "post": {
         "summary": "Send File",
@@ -3039,54 +3184,6 @@
           },
           "404": {
             "description": "Unknown file"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/projects/{project_id}/download": {
-      "get": {
-        "summary": "Download Project",
-        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The repository and the memory are not in it.\n\nThe archive is packed while it is sent, so no header says how large it is.",
-        "operationId": "download_project_api_projects__project_id__download_get",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/zip": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Unknown project"
-          },
-          "409": {
-            "description": "The files lie on a disk of the workers"
           },
           "422": {
             "description": "Validation Error",
@@ -9151,6 +9248,30 @@
         "title": "LastRun",
         "description": "The run at the end of the line of a thread."
       },
+      "LeftOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "link",
+              "unsafe_name"
+            ],
+            "title": "What"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "what"
+        ],
+        "title": "LeftOut",
+        "description": "An entry of a repository that is not in the pack of it."
+      },
       "LineOfEntry": {
         "properties": {
           "id": {
@@ -11012,6 +11133,17 @@
         ],
         "title": "OwnUserChange",
         "description": "What users change of themselves."
+      },
+      "PackState": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "packing",
+          "ready",
+          "failed"
+        ],
+        "title": "PackState",
+        "description": "How it stands with the pack of a repository that a person asked for."
       },
       "PasswordChange": {
         "properties": {
@@ -13311,6 +13443,118 @@
         ],
         "title": "RemovedFilePage",
         "description": "Some of the removed files of a project, the one that was removed last first."
+      },
+      "RepositoryPack": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PackState"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "more_left_out": {
+            "type": "integer",
+            "title": "More Left Out"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "gone_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gone At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "asked_at",
+          "changed_at",
+          "commit",
+          "committed_at",
+          "branch",
+          "size",
+          "left_out",
+          "more_left_out",
+          "reason",
+          "gone_at"
+        ],
+        "title": "RepositoryPack",
+        "description": "The files of one commit of the repository of a project, packed for a person."
       },
       "ResultOfThread": {
         "properties": {

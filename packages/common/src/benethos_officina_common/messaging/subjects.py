@@ -78,6 +78,21 @@ def brought_in(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.results.brought_in"
 
 
+def begin_pack(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to begin the pack of a repository."""
+    return f"{_token(prefix)}.server.packs.begin"
+
+
+def save_pack(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject on which a worker hands over a part of a pack."""
+    return f"{_token(prefix)}.server.packs.save"
+
+
+def pack_failed(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request that says why there is no pack."""
+    return f"{_token(prefix)}.server.packs.failed"
+
+
 def start_found(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request that says where a run starts."""
     return f"{_token(prefix)}.server.runs.start_found"

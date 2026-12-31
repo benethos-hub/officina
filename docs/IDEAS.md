@@ -993,8 +993,13 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea, 2026-12-30.** The page of the instructions lists their
   earlier versions. Not ordered.
 - **Decided 2026-12-30.** A person can download a project as an
-  archive. **Built** for its files. The repository of a project is
-  not in the archive yet.
+  archive. **Built** for its files and for its repository. A person
+  asks for the repository as a pack. A worker packs the files of the
+  commit that new threads start from, without the history, and the
+  archive holds the pack for a day. For a project with a remote it is
+  the state that was fetched last. It was tried by hand against a
+  real server with a real worker on 2026-12-31, with repositories
+  made by hand and without a model.
 - **Decided 2026-12-30.** An agent sees the pages of a PDF as
   pictures, so that a scan can be read. **Built.** It asks for one
   page with each call. An agent sees a photo in the format HEIC.
