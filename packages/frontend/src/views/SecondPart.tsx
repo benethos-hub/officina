@@ -22,7 +22,7 @@ interface Props {
 
 /** The fields for the second factor, and the buttons to the other ways. */
 export function SecondPart({ part, refused }: Props) {
-  const { ways, way, take, taken, code, setCode, gaveCode } = part;
+  const { ways, way, take, taken, code, setCode, switched } = part;
   if (way === null) return null;
   return (
     <>
@@ -32,7 +32,7 @@ export function SecondPart({ part, refused }: Props) {
       {way === "code" && (
         <Input
           label="Code from your app"
-          hint={refused && gaveCode ? ONCE : undefined}
+          hint={refused && !switched ? ONCE : undefined}
           autoFocus={taken}
           value={code}
           change={setCode}

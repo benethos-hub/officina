@@ -275,6 +275,8 @@ test("a code that is refused is said to work once, and only there", async () => 
   // A recovery code does not come anew each half a minute.
   await press("Use a recovery code");
   expect(once()).toBeNull();
+  // What failed was the code, not the way that stands there now.
+  expect(screen.queryByRole("alert")).toBeNull();
   write("Your own password", PASSWORD);
   write("Recovery code", "made-up-1");
   await press("Remove it");
