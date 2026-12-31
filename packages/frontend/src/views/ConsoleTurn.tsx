@@ -10,6 +10,7 @@ import { useStoredEvents } from "../live/acts";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { FileCards } from "./FileCards";
+import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { PointsGone } from "./PointsGone";
@@ -60,6 +61,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
       ) : (
         <Notices notices={run.notices} />
       )}
+      <FilesOfText files={run.attachments ?? []} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
         {run.answer !== null && (

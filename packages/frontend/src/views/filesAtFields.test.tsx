@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
+import type { FileOfText } from "../api/types";
 import { FakeServer, aProject, aRunOf, aThread, join, settle } from "../live/fakeServer";
 
 let server: FakeServer;
@@ -48,6 +49,19 @@ function giveThread() {
   server.gives.set("/api/threads/cars/runs", [aRunOf("cars", 1, { state: "finished" })]);
 }
 
+function giveConsole(files: FileOfText[] = []) {
+  const talk = aThread("talk", { kind: "console", title: "Console" });
+  server.gives.set("/api/runs?project=parking", []);
+  server.gives.set("/api/waiting?project=parking", []);
+  server.gives.set("/api/waiting/lines?project=parking", []);
+  server.gives.set("/api/projects/parking/notes", []);
+  server.gives.set("/api/projects/parking/threads", [talk]);
+  server.gives.set("/api/threads/talk", talk);
+  server.gives.set("/api/threads/talk/runs", [
+    aRunOf("talk", 1, { state: "finished", answer: "Done.", attachments: files }),
+  ]);
+}
+
 test("the next task of a thread names the files that go with it", async () => {
   giveThread();
   await open("#/threads/cars");
@@ -71,4 +85,35 @@ test("a thread of a project with its files on a disk takes no file with a task",
   const plus = page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ });
   expect(plus.disabled).toBe(true);
   expect(page().queryByRole("button", { name: "Add files" })).toBeNull();
+});
+
+test("a text to the coordinator names the files that go with it", async () => {
+  giveConsole();
+  await open("#/consoles/parking");
+  await pick(FEES);
+  expect(page().getByText(/The files become attachments of the project\./)).toBeTruthy();
+  await write("To the coordinator", "Have the fees added up.", "Send");
+  expect(server.sent[1]).toEqual({
+    method: "POST",
+    path: "/api/threads/talk/runs",
+    body: { task: "Have the fees added up.", let_line_go_on: true, attachments: ["f1"] },
+  });
+  expect(page().queryByRole("list", { name: "Files that go with the text" })).toBeNull();
+});
+
+test("the console shows the files that went with a text as cards", async () => {
+  const sent = { id: "f1", name: "fees.csv", version: 1, kind: "text/csv", size: 3 };
+  giveConsole([{ ...sent, named_before: null }]);
+  await open("#/consoles/parking");
+  const cards = within(page().getByRole("group", { name: "Files that went with the text" }));
+  expect(cards.getByText("fees.csv")).toBeTruthy();
+});
+
+test("the console of a project with its files on a disk takes no file", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  giveConsole();
+  await open("#/consoles/parking");
+  expect(
+    page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
+  ).toBe(true);
 });
