@@ -34,6 +34,7 @@ _PAGE = 100
 # lost it, or a worker did not understand it. The queue has to have forgotten its id by
 # then.
 _LOST_AFTER = timedelta(minutes=10)
+_NOW = timedelta(0)
 # How often the server looks for such tasks, in seconds.
 _LOOK_EVERY = 60.0
 
@@ -102,6 +103,16 @@ class Tasks:
                 return
             await data.tasks.end_one(stored.id)
         _log.warning("The task %s has nothing to bring in. It ends.", stored.id)
+
+    async def turns_are_lost(self) -> None:
+        """Let each task for a turn that has not ended be published again.
+
+        This is for a queue that has lost everything. A worker can still be at work on
+        such a turn. Another one takes it over then, as from a worker that is gone. The
+        tasks of other kinds come again by themselves, or nobody waits for them.
+        """
+        async with self._database.transaction() as data:
+            await data.tasks.forget_published("turn", _NOW)
 
     async def find_lost(self) -> None:
         """Let some tasks be published again when they count as lost.

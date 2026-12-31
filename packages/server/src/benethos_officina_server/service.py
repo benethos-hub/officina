@@ -128,8 +128,10 @@ async def _serve(
             client, prefix, max_bytes=settings.stream_max_bytes
         )
         queue = TaskQueue(client, prefix)
-        await queue.open(settings.task_confirm_within)
+        is_new = await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
+        if is_new:
+            await tasks.turns_are_lost()
         runs = Runs(database, live, tasks, catalog)
         summaries = SummarySizes(
             run=settings.summary_of_run,

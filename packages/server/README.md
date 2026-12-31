@@ -137,6 +137,10 @@ read it. When the stream has reached the size that `OFFICINA_SERVER_STREAM_MAX_B
 names, it takes no further one, and the workers wait. The server looks at this setting at
 each start.
 
+The tasks for the workers lie in a stream too. When the server finds that stream new at its
+start, NATS has lost what was in it. The server then hands out each turn once more that has
+not ended.
+
 The server stores the events of the workers one after another, so an event that cannot be
 stored holds up all others. It comes again each second. At the tenth failure in a row the
 server drops it, and the agent fails with `EventNotStored` and the name of the error. A

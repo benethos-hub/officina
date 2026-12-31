@@ -210,6 +210,25 @@ async def test_a_task_to_close_a_copy_comes_again_when_it_counts_as_lost(
     assert await look_after(11) == 2
 
 
+async def test_a_queue_that_lost_everything_gets_the_turns_again(
+    database: Database, live: Live, catalog: Catalog, signed_in: Any, tables: str
+) -> None:
+    queue = Queue()
+    tasks = Tasks(database, queue)
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
+    ended, waits = [await begin(f"task {number}") for number in range(2)]
+    await tasks.publish()
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            "UPDATE tasks SET ended = true WHERE agent_id IN"
+            " (SELECT id FROM agents WHERE run_id = %s)",
+            [ended],
+        )
+    await tasks.turns_are_lost()
+    await tasks.publish()
+    assert [task.run_id for task in queue.kept] == [ended, waits, waits]
+
+
 @pytest.mark.parametrize("family", ["engineer"], indirect=True)
 async def test_the_server_looks_for_lost_tasks_when_it_starts(
     family: Any, tasks: Tasks, tables: str, to_close: list[CloseCopy]

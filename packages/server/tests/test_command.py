@@ -196,6 +196,31 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     assert str(from_bytes(Task, message.data).run_id) == answer.json()["runs"][0]["id"]
 
 
+async def test_a_task_that_nats_lost_is_handed_out_at_the_next_start(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,
+    subject_prefix: str,
+    headers: dict[str, str],
+) -> None:
+    jetstream, name = nats_client.jetstream(), tasks_stream(subject_prefix)
+    found = []
+    for turn in range(2):
+        stop = asyncio.Event()
+        async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+            tasks.create_task(serve(Settings(), stop))
+            async with _api(variables["PORT"], headers) as api:
+                if turn == 0:
+                    await api.post("/api/chats", json={"text": "a text"})
+                workers = await jetstream.pull_subscribe_bind(TASK_CONSUMER, name)
+                (message,) = await workers.fetch(1, timeout=5)
+                found.append(from_bytes(Task, message.data))
+                await workers.unsubscribe()
+            stop.set()
+        await jetstream.delete_stream(name)
+    assert found[0] == found[1]
+
+
 async def test_the_command_stops_cleanly_on_a_signal(
     variables: dict[str, str], database: Database, nats_client: Client
 ) -> None:
