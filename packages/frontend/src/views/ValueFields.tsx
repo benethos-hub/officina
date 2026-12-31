@@ -1,5 +1,5 @@
 import type { ProjectDefaults } from "../api/types";
-import type { Mode } from "../api/types";
+import type { MemoryMode, Mode } from "../api/types";
 import { Check, Input, Select } from "../blocks/Form";
 import { MAX_PART_OF_TASK } from "../live/projects";
 
@@ -18,7 +18,7 @@ export const MEGABYTE = 1_000_000;
 export interface ValuesTyped {
   results: Mode;
   questions: Mode;
-  memory: Mode;
+  memory: MemoryMode;
   pinned_size: string;
   directory_size: string;
   thread_points_size: string;

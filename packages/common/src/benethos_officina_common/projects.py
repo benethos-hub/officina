@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from benethos_officina_common.descriptions.skills import AllowedSkills
-from benethos_officina_common.messaging.console import Mode, Papers
+from benethos_officina_common.messaging.console import MemoryMode, Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
 from benethos_officina_common.messaging.packs import WhatIsLeftOut
@@ -84,7 +84,7 @@ class Project(BaseModel):
     results: Mode
     questions: Mode
     # Who decides what enters its memory: a person every time, or its coordinator.
-    memory: Mode
+    memory: MemoryMode
     # How many characters its pinned entries may have together. They come with each
     # task.
     pinned_size: int
@@ -147,7 +147,7 @@ class NewProject(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
-    memory: Mode = Mode.AUTO
+    memory: MemoryMode = MemoryMode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
     directory_size: PartOfTask = 2_000
@@ -192,7 +192,7 @@ class ProjectChange(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
-    memory: Mode = Mode.AUTO
+    memory: MemoryMode = MemoryMode.AUTO
     pinned_size: PartOfTask = 4_000
     thread_points_size: PartOfTask = 2_000
     directory_size: PartOfTask = 2_000

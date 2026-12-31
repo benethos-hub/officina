@@ -660,3 +660,39 @@ def test_what_was_done_before_users_were_kept_names_nobody(
     with engine.connect() as connection:
         rows = connection.execute(text("SELECT entered_by, entered_by_id FROM runs"))
         assert [tuple(one) for one in rows] == [("person", None)]
+
+
+def test_a_memory_that_was_left_to_the_ai_is_on_auto(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0065")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links, memory, pinned_size, thread_points_size, directory_size,"
+                " archive_size, skills) VALUES (gen_random_uuid(), 'cars', '', '',"
+                " false, false, false, true, 3, '[]', 'ai', 'ai', 'server', '[]',"
+                " '[]', 'ai', 4000, 2000, 2000, 1000, '\"all\"')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO settings_for_all (is_only, writing_rules,"
+                " answer_language, new_project, changed_at) VALUES (true, '', '',"
+                ' \'{"memory": "ai", "results": "ai"}\', now())'
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        (project,) = connection.execute(
+            text("SELECT memory, results, questions FROM projects")
+        ).all()
+        kept = connection.scalar(text("SELECT new_project FROM settings_for_all"))
+    # Who confirms and who answers stay as they are.
+    assert tuple(project) == ("auto", "ai", "ai")
+    assert kept == {"memory": "auto", "results": "ai"}
+    _downgrade(engine, "0065")
+    upgrade(empty_postgres_url)

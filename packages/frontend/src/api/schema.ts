@@ -3824,6 +3824,12 @@ export interface components {
             /** Failed Run Id */
             failed_run_id: string | null;
         };
+        /**
+         * MemoryMode
+         * @description Who decides what enters the memory of a project.
+         * @enum {string}
+         */
+        MemoryMode: "manual" | "auto";
         /** MessageNotTaken */
         MessageNotTaken: {
             /** Position */
@@ -4258,7 +4264,7 @@ export interface components {
             /** @default auto */
             questions: components["schemas"]["Mode"];
             /** @default auto */
-            memory: components["schemas"]["Mode"];
+            memory: components["schemas"]["MemoryMode"];
             /**
              * Pinned Size
              * @default 4000
@@ -4926,7 +4932,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
-            memory: components["schemas"]["Mode"];
+            memory: components["schemas"]["MemoryMode"];
             /** Pinned Size */
             pinned_size: number;
             /** Thread Points Size */
@@ -5014,7 +5020,7 @@ export interface components {
             /** @default auto */
             questions: components["schemas"]["Mode"];
             /** @default auto */
-            memory: components["schemas"]["Mode"];
+            memory: components["schemas"]["MemoryMode"];
             /**
              * Pinned Size
              * @default 4000
@@ -5056,7 +5062,7 @@ export interface components {
             /** @default auto */
             questions: components["schemas"]["Mode"];
             /** @default auto */
-            memory: components["schemas"]["Mode"];
+            memory: components["schemas"]["MemoryMode"];
             /**
              * Pinned Size
              * @default 4000
@@ -5225,7 +5231,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
-            memory: components["schemas"]["Mode"];
+            memory: components["schemas"]["MemoryMode"];
             /** Pinned Size */
             pinned_size: number;
             /** Thread Points Size */
