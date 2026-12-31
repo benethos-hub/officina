@@ -617,7 +617,9 @@ has the same button.
 
 An agent is paused while its model gives no answer for long. Its mark in the tree has two
 bars in the place of the dot then. The mark has no colour, since nothing failed and nobody is
-asked.
+asked. The card of the agent says since when the model has given no answer and when the work
+goes on by itself. A button lets it go on now. The page then waits for the server to say how
+the agent stands. When the pause was over before, the page says so, and not as an error.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
