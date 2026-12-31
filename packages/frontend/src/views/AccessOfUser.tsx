@@ -78,8 +78,7 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
         >
           <p>
             {user.name} gets a one-time password. The one that they have holds no longer, and
-            their sessions end. The second factor stays, and so do the tokens. Remove those as
-            well when somebody else got into the account.
+            their sessions and tokens end. The second factor stays.
           </p>
         </ProofForm>
       )}
@@ -101,8 +100,8 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
           send={(proof) => after(takeSecondFactors(user.id, proof))}
         >
           <p>
-            The password alone lets {user.name} in then. Do this when every device and every
-            recovery code is lost.
+            The password alone lets {user.name} in then, and their sessions and tokens end. Do
+            this when every device and every recovery code is lost.
           </p>
         </ProofForm>
       )}
