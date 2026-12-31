@@ -353,6 +353,19 @@ async def test_what_no_text_took_is_removed_after_a_day(
     assert found == [404, 200, 200]
 
 
+async def test_files_that_come_at_once_do_not_pass_the_room(
+    database: Database, monkeypatch: pytest.MonkeyPatch, signed_in: Any
+) -> None:
+    monkeypatch.setattr(module, "MOST_IN_ONE_PLACE", 5)
+    waiting = WaitingFiles(database)
+    answers = await asyncio.gather(
+        *(waiting.take("a.csv", b"1;2", by=signed_in.user_id) for _ in range(5)),
+        return_exceptions=True,
+    )
+    assert [isinstance(one, GivenFile) for one in answers].count(True) == 1
+    assert [isinstance(one, FileRefusedError) for one in answers].count(True) == 4
+
+
 async def test_the_place_for_files_has_an_end(
     sender: Sender,
     project: Project,
