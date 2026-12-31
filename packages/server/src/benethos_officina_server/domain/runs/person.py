@@ -131,6 +131,9 @@ def _words(text: str) -> str:
 _BETWEEN = re.compile(r"[\s<>\"'`|\u00ab\u00bb\u2013\u2014\u2018-\u201f\u2026]+")
 _BEFORE = "([{*"
 _BEHIND = ".,;:!?)]}*"
+# How many marks are taken off the end of an address. Each one costs as much as the
+# address is long.
+_MOST_BEHIND = 20
 
 
 def _addresses_in(text: str) -> set[str]:
@@ -148,12 +151,15 @@ def _addresses_in(text: str) -> set[str]:
 
 
 def _without_what_follows(word: str) -> set[str]:
-    """Return a word, and the word without each mark at its end.
+    """Return a word, and the word without each of the last marks at its end.
 
-    A sentence can end behind an address, and an address can end with such a mark.
+    A sentence can end behind an address, and an address can end with such a mark. With
+    more marks than ``_MOST_BEHIND`` it is not found.
     """
     found = {_plain(word)}
-    while word and word[-1] in _BEHIND:
+    for _ in range(_MOST_BEHIND):
+        if not word or word[-1] not in _BEHIND:
+            break
         word = word[:-1]
         found.add(_plain(word))
     return found
