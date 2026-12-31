@@ -27,6 +27,7 @@ from benethos_officina_common.texts import (
     MAX_NAMES,
     AnyBranch,
     BoundedText,
+    Commit,
     GivenId,
     Name,
     Names,
@@ -55,7 +56,6 @@ def _in_utc(time: datetime) -> datetime:
 UtcTime = Annotated[AwareDatetime, AfterValidator(_in_utc)]
 Count = Annotated[int, Field(ge=0, le=MAX_NUMBER)]
 Number = Annotated[int, Field(ge=1, le=MAX_NUMBER)]
-Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
 
 
 class _Part(BaseModel):

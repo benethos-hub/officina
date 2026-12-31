@@ -19,6 +19,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `messaging/links` | the links that a project names for its agents |
 | `messaging/skills` | the skills that an agent can load, and the requests for them |
 | `messaging/outcomes` | how an agent says that it brought a result in or checked one |
+| `messaging/requests_to_merge` | what an agent asks for at the Git server of a project, and what the worker found there |
 | `messaging/signs` | the signs that a worker sends: while a model answers, and that it is there |
 | `messaging/subjects` | the subjects of NATS that a worker and the server use |
 | `descriptions/agent_types` | what makes an agent of a type |

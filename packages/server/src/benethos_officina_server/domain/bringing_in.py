@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from benethos_officina_common.messaging.events import AgentFinished
-from benethos_officina_common.messaging.outcomes import Checked, Joined
+from benethos_officina_common.messaging.outcomes import Checked, Joined, Outcome
 from benethos_officina_common.messaging.turns import BringIn, Source
 from benethos_officina_common.states import ResultReason, RunPurpose, RunState
 from benethos_officina_server.data.storage.database import Transaction
@@ -64,13 +64,13 @@ async def next_of(data: Transaction, line: list[Run]) -> Next | None:
     return alone
 
 
-async def outcome_of(data: Transaction, run: Run) -> Joined | Checked | None:
+async def outcome_of(data: Transaction, run: Run) -> Outcome | None:
     """Return what the first agent of a run left for the server at its end."""
     end = await data.events.end_of(run.id)
     return end.data.outcome if isinstance(end, AgentFinished) else None
 
 
-def why_not_joined(outcome: Joined | Checked | None) -> ResultReason | None:
+def why_not_joined(outcome: Outcome | None) -> ResultReason | None:
     """Say why the end of a run did not bring both together, or ``None`` when it did."""
     match outcome:
         case Joined(start_is_in=False):

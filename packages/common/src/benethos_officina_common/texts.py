@@ -127,6 +127,8 @@ Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 LanguageName = Annotated[
     str, Field(max_length=60, pattern=r"^[^\r\n]*$"), AfterValidator(_sendable)
 ]
+# The name that Git gives a commit.
+Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
 # A branch as Git names it.
 AnyBranch = Annotated[str, Field(max_length=MAX_BRANCH), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.

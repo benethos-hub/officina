@@ -2360,7 +2360,7 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
             /** Outcome */
-            outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"]) | null;
+            outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"] | components["schemas"]["Requested"]) | null;
         };
         /**
          * AgentOfPoint
@@ -5360,6 +5360,25 @@ export interface components {
             reason: string | null;
             /** Gone At */
             gone_at: string | null;
+        };
+        /**
+         * Requested
+         * @description What a worker found at the remote after the push. No agent says any of it.
+         */
+        Requested: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "request_to_merge";
+            /** Commit */
+            commit: string | null;
+            /** Number */
+            number: number | null;
+            /** Address */
+            address: string | null;
+            /** Missing */
+            missing: ("no_request" | "not_pushed" | "remote_silent") | null;
         };
         /**
          * ResultOfThread

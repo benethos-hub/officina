@@ -6766,13 +6766,17 @@
                   },
                   {
                     "$ref": "#/components/schemas/Checked"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Requested"
                   }
                 ],
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
                     "check": "#/components/schemas/Checked",
-                    "joining": "#/components/schemas/Joined"
+                    "joining": "#/components/schemas/Joined",
+                    "request_to_merge": "#/components/schemas/Requested"
                   }
                 }
               },
@@ -13994,6 +13998,77 @@
         ],
         "title": "RepositoryPack",
         "description": "The files of one commit of the repository of a project, packed for a person."
+      },
+      "Requested": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "request_to_merge",
+            "title": "Kind",
+            "default": "request_to_merge"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_request",
+                  "not_pushed",
+                  "remote_silent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "commit",
+          "number",
+          "address",
+          "missing"
+        ],
+        "title": "Requested",
+        "description": "What a worker found at the remote after the push. No agent says any of it."
       },
       "ResultOfThread": {
         "properties": {
