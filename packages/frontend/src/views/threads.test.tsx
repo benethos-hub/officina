@@ -266,6 +266,14 @@ test("a message that came too late is offered as the next task", async () => {
   expect(server.sent).toEqual([]);
 });
 
+test("a message that came too late goes below the next task that a person began", async () => {
+  await open([{ ...FIRST, messages_not_taken: ["Use euros."] }]);
+  fireEvent.change(nextTask(), { target: { value: "Sort them too.\n" } });
+  await press("Use it as the next task");
+  expect(nextTask().value).toBe("Sort them too.\n\nUse euros.");
+  expect(server.sent).toEqual([]);
+});
+
 test("a closed thread offers no next task for a message that came too late", async () => {
   await open([{ ...FIRST, messages_not_taken: ["Use euros."] }], { state: "closed" });
   expect(turn(1).getByText("Use euros.")).toBeTruthy();

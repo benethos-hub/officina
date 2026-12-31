@@ -92,6 +92,11 @@ function send(name: string) {
   return within(form).getByRole<HTMLButtonElement>("button", { name: "Send" });
 }
 
+/** The button that makes the text the next task. */
+function asNextTask() {
+  return page().queryByRole("button", { name: "Use it as the next task" });
+}
+
 async function press(button: HTMLElement) {
   fireEvent.click(button);
   await settle();
@@ -171,6 +176,8 @@ test("a text at the run of a thread waits when its agent ends, until a person pi
   fireEvent.keyDown(fieldFor("2 builder"), { key: "Enter" });
   await settle();
   expect(server.sent).toEqual([]);
+  // The run goes on, so the text is no next task yet.
+  expect(asNextTask()).toBeNull();
   const agents = page().getByLabelText<HTMLSelectElement>("Agent");
   expect([...agents.options].map((one) => one.text)).toEqual(["2 builder", "1 architect"]);
   expect(agents.value).toBe("b");
@@ -210,4 +217,30 @@ test("a field at the run of a thread in which nothing stands goes away with the 
   write("2 builder", "");
   await endThread();
   expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
+});
+
+test.each([
+  ["becomes the next task", "", TEXT],
+  ["goes below the next task that a person began", "Sort it too.", `Sort it too.\n\n${TEXT}`],
+])("a text that stayed at an ended run %s", async (_, begun, after) => {
+  await openThread();
+  write("2 builder");
+  const next = page().getByLabelText<HTMLTextAreaElement>("The next task");
+  fireEvent.change(next, { target: { value: begun } });
+  await endThread();
+  await press(asNextTask() as HTMLElement);
+  expect(next.value).toBe(after);
+  expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
+  expect(server.sent).toEqual([]);
+});
+
+test("a closed thread offers no next task for a text that stayed", async () => {
+  await openThread();
+  write("2 builder");
+  server.gives.set("/api/threads/cars", aThread("cars", { state: "closed" }));
+  await tell({ what: "thread", thread_id: "cars" });
+  await endThread();
+  expect(page().getByText(/^The thread is closed\./)).toBeTruthy();
+  expect(fieldFor("2 builder").value).toBe(TEXT);
+  expect(asNextTask()).toBeNull();
 });
