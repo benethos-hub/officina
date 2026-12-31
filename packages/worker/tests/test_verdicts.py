@@ -75,7 +75,9 @@ class Place(PlaceOfAgent):
     async def open(self) -> Surroundings:
         return Surroundings(Parts(self._folder), self._tree, self)
 
-    async def check(self, call_id: str, command: str) -> Verdict:
+    async def check(
+        self, call_id: str, command: str, skills: tuple[str, ...] = ()
+    ) -> Verdict:
         self.checked.append(command)
         return Verdict("judge", "allow" if command == "ls" else "unsure", "Who knows?")
 

@@ -44,27 +44,31 @@ async def run_command(context: Context, command: str) -> str:
         )
     if "\x00" in command or not command.isascii() and not _can_be_sent(command):
         raise ToolFailed("The command holds a character that is not valid.")
-    await _restore_skills(context, command)
+    skills = await _restore_skills(context, command)
     if not context.tool_call_approved:
-        await _pass_check(context, commands, command)
+        await _pass_check(context, commands, command, skills)
     ended = await commands.run(context.tool_call_id or "", command)
     return in_words(ended, commands.within)
 
 
-async def _restore_skills(context: Context, command: str) -> None:
+async def _restore_skills(context: Context, command: str) -> tuple[str, ...]:
     """Take back what a command changed in a skill, before one that names a skill.
 
-    Whoever checks the command takes the programs of a skill as they were loaded.
+    Whoever checks the command takes the programs of a skill as they were loaded. Return
+    the names of these skills. What else lies beside them can be of the agent.
     """
     skills, parts = context.deps.skills, context.deps.works_in
     if skills is not None and isinstance(parts, Parts) and SKILLS in command:
-        await skills.restore(parts)
+        return await skills.restore(parts)
+    return ()
 
 
-async def _pass_check(context: Context, commands: Commands, command: str) -> None:
+async def _pass_check(
+    context: Context, commands: Commands, command: str, skills: tuple[str, ...]
+) -> None:
     """Return when a command may run now. Otherwise raise what ends the call."""
     call_id = context.tool_call_id or ""
-    verdict = await commands.check(call_id, command)
+    verdict = await commands.check(call_id, command, skills)
     if verdict.decision == "unsure" and commands.asks_person:
         # The same call comes again in a later turn, once a person allowed it.
         await context.deps.tree.ask_verdict(call_id, command, verdict.reason)

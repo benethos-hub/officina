@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { RepositoryFile, RepositoryFolder, RepositoryPack } from "../api/repositoryPack";
-import type { Project } from "../api/types";
 import { App } from "../App";
 import {
   Content,
@@ -94,11 +93,8 @@ async function press(name: string, where = page()) {
   await settle();
 }
 
-test.each<[string, Partial<Project>]>([
-  ["without a repository", {}],
-  ["whose files lie on a disk of the workers", { repository: "parking", files_at: "disk" }],
-])("a project %s has the row with the saved files alone", async (_, project) => {
-  server.gives.set(PROJECT, aProject("parking", project));
+test("a project without a repository has the row with the saved files alone", async () => {
+  server.gives.set(PROJECT, aProject("parking"));
   server.giveFiles("parking", []);
   await open();
   expect(tabs()).toEqual([["Files", "page"]]);
@@ -129,6 +125,17 @@ test("a project with a repository has a tab for it beside the saved files", asyn
   // The tab of the project stays the one of the results.
   const pages = within(page().getByRole("navigation", { name: "Pages of parking" }));
   expect(pages.getByRole("link", { name: "Results" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("the tab stands there also when the files lie on a disk of the workers", async () => {
+  give(aPack(), aFolder());
+  server.gives.set(PROJECT, aProject("parking", { repository: "parking", files_at: "disk" }));
+  await open();
+  expect(tabs()).toEqual([
+    ["Files", null],
+    ["Repository", "page"],
+  ]);
+  expect(server.asked).toContain(TOP);
 });
 
 test("the tab names the branch and the commit and shows the top of the pack", async () => {

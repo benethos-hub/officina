@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import islice
 from typing import Any
+from urllib.parse import urlsplit
 
 from pydantic_ai.direct import model_request
 from pydantic_ai.exceptions import ModelHTTPError
@@ -103,9 +104,20 @@ def _found(response: ModelResponse) -> Iterable[Found]:
         for result in results if isinstance(results, list) else ():
             address = result.get("url")
             # An event can carry no other address.
-            if is_page_address(address) and address not in seen:
+            if not is_page_address(address) or not _can_be_taken_apart(address):
+                continue
+            if address not in seen:
                 seen.add(address)
                 yield Found(str(result.get("title") or address), address)
+
+
+def _can_be_taken_apart(address: str) -> bool:
+    """Say whether Python can read an address. It refuses a bracket without its end."""
+    try:
+        urlsplit(address)
+    except ValueError:
+        return False
+    return True
 
 
 def _queries(response: ModelResponse) -> Iterable[str]:

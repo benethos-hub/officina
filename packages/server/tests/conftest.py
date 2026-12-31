@@ -109,6 +109,7 @@ from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
@@ -228,8 +229,15 @@ def to_bring_in() -> list[BringIn]:
 
 
 @pytest.fixture
+def told_stopped() -> list[UUID]:
+    """The agents of whose stop a worker was told."""
+    return []
+
+
+@pytest.fixture
 def tasks(
     database: Database,
+    told_stopped: list[UUID],
     published: list[Task],
     to_close: list[CloseCopy],
     to_remove: list[RemoveReadingCopy],
@@ -246,6 +254,9 @@ def tasks(
                     to_remove.append(task)
                 case _:
                     published.append(task)
+
+        async def tell_stopped(self, agent_id: UUID) -> None:
+            told_stopped.append(agent_id)
 
     return Tasks(database, Queue())
 
@@ -883,6 +894,7 @@ async def api(
         PointStories(database),
         MemoryWrittenOut(database),
         Histories(database),
+        EveryFile(database),
         PointQuestions(database),
         MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),

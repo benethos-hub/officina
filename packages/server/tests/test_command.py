@@ -23,9 +23,13 @@ from benethos_officina_common.messages import from_bytes
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
 from benethos_officina_common.messaging.turns import Task
+from benethos_officina_common.users import Happened
+from benethos_officina_server import service
 from benethos_officina_server.command import main
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.domain.users import sessions
+from benethos_officina_server.domain.users.record import Record
 from benethos_officina_server.service import serve
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -178,6 +182,50 @@ async def test_a_proxy_that_is_named_says_for_whom_it_asks(
             other = await try_from(20, "192.0.2.2")
         stop.set()
     assert (found, other) == ([403] * 10 + [429], 403)
+
+
+async def test_the_database_stays_open_until_a_refusal_is_in_the_record(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The entry is written after the answer. Here the end of the server is faster."""
+    stop, waited_for, written = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    note, finish, close = (
+        sessions.note_refused,
+        sessions.Sessions.finish_record,
+        Database.close,
+    )
+    written_at_the_close = []
+
+    async def late(database: Database, key: str, address: str) -> None:
+        await waited_for.wait()
+        await note(database, key, address)
+        written.set()
+
+    async def finishes(all_sessions: sessions.Sessions, within: float) -> None:
+        waited_for.set()
+        await finish(all_sessions, within)
+
+    async def closes(database: Database) -> None:
+        written_at_the_close.append(written.is_set())
+        await close(database)
+
+    monkeypatch.setattr(sessions, "note_refused", late)
+    monkeypatch.setattr(sessions.Sessions, "finish_record", finishes)
+    monkeypatch.setattr(Database, "close", closes)
+    # The machine of the tests can be slow.
+    monkeypatch.setattr(service, "_LAST_ENTRIES_SECONDS", 30)
+    async with asyncio.timeout(60), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            sent = {"name": "nobody", "password": "a wrong password"}
+            assert (await api.post("/api/session", json=sent)).status_code == 403
+        stop.set()
+    assert written_at_the_close == [True]
+    page = await Record(database).page(2)
+    assert [one.kind for one in page.entries] == [Happened.REFUSED]
 
 
 async def test_a_run_that_is_started_becomes_a_task_for_a_worker(

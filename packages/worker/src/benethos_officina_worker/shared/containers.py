@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import logging
 import os
 import posixpath
 import sys
@@ -63,6 +64,8 @@ _MOST_PACKED = 2_000_000_000
 _ATTEMPTS = 50
 # After it was seen so often in a row, nobody is about to start a container any more.
 _NEVER_STARTED = 20
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,24 @@ class Ended:
 # A pipe ends with the code of its last part that failed. Otherwise tests that fail
 # would look well in front of ``tail``. A command can begin with a dash.
 _SHELL = ("sh", "-o", "pipefail", "-c", "--")
+# The variable that marks a command. All that the command starts inherits it.
+_MARK = "COMMAND_ID"
+# Ends each process with the mark ``$1``. One of them can start another one meanwhile,
+# so it looks again until none is left.
+_END_MARKED = """
+found=1
+while [ "$found" ]; do
+    found=
+    for one in /proc/[0-9]*; do
+        if grep -qsF "$1" "$one/environ"; then
+            found=1
+            kill -KILL "${one#/proc/}" 2>/dev/null
+        fi
+    done
+done
+"""
+# How long that may take, in seconds. A worker that is stopped waits for it.
+_END_WITHIN = 5.0
 
 
 class Containers:
@@ -206,22 +227,35 @@ class Containers:
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
 
-        When the caller is cancelled it does not wait any longer. The command can
-        then run on until its time is over.
+        When the caller is cancelled, the command ends, and so does what it started.
         """
-        call = Call()
+        call, mark = Call(), f"{_MARK}={uuid4().hex}"
         try:
-            return await asyncio.to_thread(self._command, box, command, within, call)
+            return await asyncio.to_thread(
+                self._command, box, command, within, call, mark
+            )
         except asyncio.CancelledError:
             call.end()
+            await asyncio.to_thread(self._end_marked, box, mark)
             raise
 
-    def _command(self, box: Box, command: str, within: float, call: Call) -> Ended:
+    def _end_marked(self, box: Box, mark: str) -> None:
+        """End a command in its container. To end the call does not do so."""
+        program = (*limited(_END_WITHIN), "sh", "-c", _END_MARKED, "sh", mark)
+        try:
+            docker("exec", box.full_name, *program, within=2 * _END_WITHIN)
+        except ContainerError as error:
+            _log.warning("A command can run on until its time is over. %s", error)
+
+    def _command(
+        self, box: Box, command: str, within: float, call: Call, mark: str
+    ) -> Ended:
         self.start(box)
         begin = time.monotonic()
         code, output, too_much = call.read(
             [
                 *("exec", "--workdir", box.begins_at, *_set(box.variables)),
+                *("--env", mark),
                 *(box.full_name, *limited(within), *_SHELL, command),
             ],
             within + LEEWAY,

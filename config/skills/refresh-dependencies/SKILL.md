@@ -1,6 +1,7 @@
 ---
 name: refresh-dependencies
 description: Brings what a project depends on up to date. It covers packages, images of containers, the actions of a pipeline and the version of Python. It measures the newest versions and known vulnerabilities, takes over what can be tested here and lists what needs a decision. Use it when a task asks to update dependencies, or asks what is outdated.
+license: MIT
 compatibility: Its program needs a network for commands, to ask the public sources.
 metadata:
   officina-programs: git uv

@@ -20,7 +20,7 @@ from benethos_officina_common.messaging.packs import (
     SavePackPart,
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote, Source
-from benethos_officina_common.states import FilePlace, PackState, ProjectAct
+from benethos_officina_common.states import PackState, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.unpacking import (
@@ -58,10 +58,6 @@ _NO_REPOSITORY: Final = "The project has no repository."
 _NOTHING_YET: Final = (
     "The repository of the project is made with its first run. There is nothing to pack"
     " yet."
-)
-_ON_DISK: Final = (
-    "The files of this project lie on a disk of the workers. The server cannot put them"
-    " into an archive, so it has no place for the repository."
 )
 _NOBODY_CAME: Final = (
     "No worker packed the repository within three hours. It can be asked for again."
@@ -273,8 +269,6 @@ def _at_work(pack: StoredPack) -> bool:
 async def _refuse(data: Transaction, project: Project) -> None:
     if project.repository is None:
         raise PackRefusedError(_NO_REPOSITORY)
-    if project.files_at == FilePlace.DISK:
-        raise PackRefusedError(_ON_DISK)
     if project.makes_repository and not await data.runs.any_started(project.id):
         raise PackRefusedError(_NOTHING_YET)
 

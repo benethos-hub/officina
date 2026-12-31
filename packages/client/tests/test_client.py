@@ -71,6 +71,7 @@ from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
@@ -169,6 +170,7 @@ class Server:
                 PointStories(database),
                 MemoryWrittenOut(database),
                 Histories(database),
+                EveryFile(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live, self._tasks, catalog),
                 SkillLists(database, catalog),
@@ -180,6 +182,9 @@ class Server:
 
     async def publish(self, task: AnyTask) -> None:
         self._published.append(task)
+
+    async def tell_stopped(self, agent_id: UUID) -> None:
+        """Do nothing. No worker listens in these tests."""
 
     async def answer(self, request: httpx.Request) -> httpx.Response:
         self.asked.append((request.method, request.url.path))

@@ -40,8 +40,13 @@ class Commands(Protocol):
     # Whether a person decides when the judge is unsure.
     asks_person: bool
 
-    async def check(self, call_id: str, command: str) -> Verdict:
-        """Return the verdict on a command. It is reported already."""
+    async def check(
+        self, call_id: str, command: str, skills: tuple[str, ...] = ()
+    ) -> Verdict:
+        """Return the verdict on a command. It is reported already.
+
+        ``skills`` lie in the workplace as they were loaded.
+        """
         ...
 
     async def run(self, call_id: str, command: str) -> Ended:
@@ -173,8 +178,11 @@ class Skills(Protocol):
         """Load a skill, and put its files into the workplace when there is one."""
         ...
 
-    async def restore(self, parts: Parts) -> None:
-        """Put each skill of the workplace there anew that is not as it was loaded."""
+    async def restore(self, parts: Parts) -> tuple[str, ...]:
+        """Put each skill of the workplace there anew that is not as it was loaded.
+
+        Return the names of the skills that lie there now as they were loaded.
+        """
         ...
 
     async def read(self, name: str, path: str) -> bytes:

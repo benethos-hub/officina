@@ -139,10 +139,12 @@ The card of the repository takes the credential for the remote of a project. A p
 can set it, replace it and remove it. No request returns it, so the page only says
 whether there is one.
 
-The card of the download hands the project out as one archive, with its memory and the
-histories of its threads and of its console. The repository comes along after a person had
-it packed. A worker does that, so the card says how far it is. It names the branch and the
-commit that the pack holds, what was left out and until when it is there.
+The card of the download hands the project out as one archive, with every version of its
+files, its settings, its memory and the histories of its threads and of its console. When the
+files lie on a disk of the workers, the archive has a list of them alone, and the card says
+so. The repository comes along after a person had it packed. A worker does that, so the card
+says how far it is. It names the branch and the commit that the pack holds, what was left out
+and until when it is there.
 A pack does not follow its branch. So the card says in words that it holds the branch as it
 was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all
@@ -469,9 +471,8 @@ they lie. A removal takes a result out of the list and leaves it on the disk.
 
 The page of the results has a row of tabs below the tabs of the project. The first tab holds
 the saved files. A project with a repository has a second one, which shows the repository in
-a small way. A project without a repository has the row with the first tab alone, and so has
-one whose files lie on a disk, since the server packs no repository there. The address of
-the second tab shows the saved files in such a project.
+a small way. A project without a repository has the row with the first tab alone. The address
+of the second tab shows the saved files in such a project.
 
 The second tab shows the pack that the card of the download uses: the files of one commit,
 as a worker packed them last. It names the branch and the commit and has the button that

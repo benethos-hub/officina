@@ -39,6 +39,8 @@ class Effect:
     others: tuple[UUID, ...] = ()
     # What else a list shows in another way now.
     changes: tuple[Change, ...] = ()
+    # Agents that were stopped while a worker had them.
+    stopped: tuple[UUID, ...] = ()
 
     def with_other(self, other: Effect) -> Effect:
         """Return what changed here and there."""
@@ -48,6 +50,7 @@ class Effect:
             self.task_added or other.task_added,
             self.others + more,
             self.changes + other.changes,
+            self.stopped + other.stopped,
         )
 
 
@@ -190,6 +193,7 @@ async def pass_on(effect: Effect, run_id: UUID, tasks: Tasks, live: Live) -> Non
 
 async def pass_on_the_rest(effect: Effect, tasks: Tasks, live: Live) -> None:
     """Do the same for what changed beside a run."""
+    await tasks.tell_stopped(effect.stopped)
     if effect.task_added:
         tasks.wake()
     for change in effect.changes:

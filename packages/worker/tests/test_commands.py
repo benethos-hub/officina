@@ -42,7 +42,9 @@ class Commands:
         self.ran: list[str] = []
         self._running = 0
 
-    async def check(self, call_id: str, command: str) -> Verdict:
+    async def check(
+        self, call_id: str, command: str, skills: tuple[str, ...] = ()
+    ) -> Verdict:
         self.checked.append(command)
         return Verdict("judge", self._decision, "Because.")
 

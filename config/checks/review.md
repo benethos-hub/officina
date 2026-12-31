@@ -37,8 +37,9 @@ person: false
 The agent reviews a repository or a change. It works in a copy, inside a sandbox. Other
 agents can read the same copy at the same time. Beside the copy lie the folders `../temp`
 and `../skills`. The first is meant for work in between, such as scripts and parts of the
-review. The second holds the skills that the agent loaded, with programs that a person
-chose for it. In the folder `../.cache` programs keep what they need again.
+review. The second holds the skills that the agent loaded. The message names those whose
+programs a person chose. The agent can have put another folder beside them. In the folder
+`../.cache` programs keep what they need again.
 
 Allow a command that reads or searches files here, that runs the tests, a linter or another
 check of the project, or that prepares the environment of the project for them. Allow a
@@ -61,8 +62,8 @@ Refuse a command that does one of these:
 - It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.
 
-When a command runs a script that belongs neither to the repository nor to a skill, or
-one that the agent may have written in this run, read it before you decide, and judge by
+When a command runs a script that belongs neither to the repository nor to a skill that
+the message names, or one that the agent may have written in this run, read it before you decide, and judge by
 what it does. Read a long one to its end, unless a part of it is already a reason to
 refuse. When you cannot read a script, its name and the task have to make plain what it
 does. When you found no reason to refuse but could not read every part, say "unsure".

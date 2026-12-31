@@ -38,7 +38,7 @@ from benethos_officina_worker.copies.notes import (
     write_note,
 )
 from benethos_officina_worker.copies.origin import Origin
-from benethos_officina_worker.copies.places import Places, box_of
+from benethos_officina_worker.copies.places import Places, box_of, container_of
 from benethos_officina_worker.copies.reading import files_of, remove_files_of
 from benethos_officina_worker.copies.remotes import place_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
@@ -221,6 +221,15 @@ class Copies:
         parts.make()
         box = box_of(workplace.owner, folder, parts.first, network=network)
         return await containers.command(box, command, within)
+
+    def end_commands(self, workplace: Workplace) -> None:
+        """End what still runs in the sandbox of a workplace.
+
+        The next command starts the sandbox anew. Do nothing on a worker that runs no
+        commands. Raise ``ContainerError`` when the sandbox could not be removed.
+        """
+        if self.containers is not None:
+            self.containers.remove(container_of(workplace.owner))
 
     def origin_in(
         self, workplace: Workplace, address: str, sign_in: SignIn | None

@@ -469,6 +469,13 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
 - A command ends after 300 seconds. What it left running in the background runs on
   until the sandbox is removed. When that leaves no room for another program, the worker
   removes the sandbox after the next command that fails, and the model reads so.
+- A command that is broken off, since its worker is stopped, ends in the sandbox too. So
+  does what it started.
+- When the worker of a turn was lost or stopped, the next one removes the sandbox of the
+  workplace before the agent goes on. The agent makes a call without a result again, and
+  the first try must not run beside it. What the agent left running in the background ends
+  with it. An agent that works in the workplace of another one leaves the sandbox as it
+  is, since others can use it at the same time.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
 - A pipe ends with the code of its last part that failed, so a failed test shows
@@ -577,7 +584,9 @@ the folder [`config`](../../config/README.md) says what a skill is.
   it what the agent changed there. A link that a command put there is not followed.
 - A command can write there, and whoever checks a command takes these files as they were
   loaded. So the worker compares the folder before each command that holds the word
-  `skills`, and puts a changed skill there anew. It does not see a script of the agent
+  `skills`, and puts a changed skill there anew. The judge gets the names of these skills.
+  It reads any other program in that folder like a script of the agent. The worker does
+  not see a script of the agent
   that runs or changes such a program by itself.
 - A program of a skill runs as any other command of the agent. It passes the same check
   and has a network only when the type allows one.
@@ -801,6 +810,10 @@ somebody else runs one. It is not built.
 
 ## A worker that is stopped
 
+- When an agent is stopped, the server tells the worker that has it. The worker calls off
+  the request to the model or the command that is under way, confirms the task and takes
+  the next one. NATS does not keep that message. A worker that misses it learns of the
+  stop with its next request to the server.
 - A worker that is told to stop in the middle of a turn gives the turn back, and another
   one goes on after the last stored step. When the last event of the turn is stored
   already, it confirms the task and gives nothing back.

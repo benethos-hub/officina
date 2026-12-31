@@ -126,6 +126,15 @@ async def test_a_command_writes_nowhere_but_in_the_workplace(place: Place) -> No
     )
 
 
+async def test_the_system_holds_the_limits_of_a_sandbox(place: Place) -> None:
+    copy, _ = place.copy()
+    asked = "grep NoNewPrivs /proc/self/status | cut -f 2"
+    limits = "cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max"
+    for network in (False, True):
+        ended = await place.run(copy, f"{asked}; {limits}", network=network)
+        assert ended.output.split() == ["1", "1073741824", "256"]
+
+
 async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
     copy, folder = place.copy()
     assert await place.works(copy, "ls ..") == "skills\ntemp\nworking-copy"
@@ -431,6 +440,32 @@ async def test_a_caller_that_is_cancelled_does_not_wait(place: Place) -> None:
             await running
         # The thread is free again too.
         await asyncio.get_running_loop().shutdown_default_executor()
+
+
+@pytest.mark.parametrize("network", [False, True])
+async def test_a_command_ends_in_the_sandbox_when_its_caller_is_cancelled(
+    place: Place, network: bool
+) -> None:
+    copy, folder = place.copy()
+    write = "sh -c 'while true; do date +%N > {0}; sleep 0.05; done'"
+    behind = "setsid " + write.format("behind") + " >/dev/null 2>&1 &"
+    earlier = "setsid " + write.format("earlier") + " >/dev/null 2>&1 &"
+    await place.run(copy, earlier, network=network)
+    command = f"{behind} {write.format('front')}"
+    running = asyncio.create_task(place.run(copy, command, network=network))
+    async with asyncio.timeout(10):
+        while not all((folder / name).exists() for name in ("behind", "front")):
+            await asyncio.sleep(0.05)
+    running.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await running
+    names = ("behind", "front", "earlier")
+    before = [(folder / name).stat().st_mtime_ns for name in names]
+    await asyncio.sleep(0.5)
+    after = [(folder / name).stat().st_mtime_ns for name in names]
+    assert after[:2] == before[:2]
+    # What an earlier command left running is not part of it.
+    assert after[2] != before[2]
 
 
 async def test_a_sandbox_that_is_full_is_started_anew(place: Place) -> None:

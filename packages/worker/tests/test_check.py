@@ -76,13 +76,15 @@ class Judge:
         )
 
 
-async def _verdict(judge: Judge, command: str, **fields: Any) -> Verdict:
+async def _verdict(
+    judge: Judge, command: str, skills: tuple[str, ...] = (), **fields: Any
+) -> Verdict:
     def model_for(name: str) -> Model:
         assert name == "small"
         return FunctionModel(judge)
 
     check = CommandCheck(CHECK, KIND, "Add a function.", model_for, **fields)
-    return await check.verdict_on(command, SCRIPTS)
+    return await check.verdict_on(command, SCRIPTS, skills)
 
 
 @pytest.mark.parametrize(
@@ -206,7 +208,7 @@ async def test_the_judge_decides_with_a_reason_and_its_tokens(decision: Any) -> 
 
 async def test_the_judge_sees_the_command_the_task_and_the_type() -> None:
     judge = Judge({"reason": "Fine.", "verdict": "allow"})
-    await _verdict(judge, 'echo "ü" | sh')
+    await _verdict(judge, 'echo "ü" | sh', ("letter",))
     ((messages, info),) = judge.asked
     (request,) = messages
     assert isinstance(request, ModelRequest)
@@ -220,6 +222,7 @@ async def test_the_judge_sees_the_command_the_task_and_the_type() -> None:
         "description": "Changes files.",
         "network": False,
         "remote": False,
+        "skills": ["letter"],
     }
     assert [tool.name for tool in info.function_tools] == ["read_script"]
     assert "Refuse what leaves the working copy." in str(info.instructions)

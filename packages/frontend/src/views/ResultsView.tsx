@@ -42,10 +42,7 @@ export function ResultsView({ projectId, part }: Props) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   const { id, name } = project;
-  // On a disk of the workers the server packs no repository, so there is none to show.
-  const hasRepository =
-    (project.repository !== null || project.makes_repository) &&
-    project.files_at !== "disk";
+  const hasRepository = project.repository !== null || project.makes_repository;
   // Without a repository the row has one tab, and each address shows the saved files.
   const parts = OF_RESULTS.filter((one) => one === "files" || hasRepository);
   const shown = hasRepository ? part : "files";

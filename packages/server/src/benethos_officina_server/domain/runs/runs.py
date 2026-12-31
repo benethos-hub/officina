@@ -25,11 +25,15 @@ class NotWaitingError(Exception):
 
 async def stop_run(data: Transaction, catalog: Catalog, run: Run) -> Effect:
     """Stop every agent of a run that is not at an end. The run is locked."""
-    await stop_all(data, await data.agents.of_run(run.id))
+    stopped = await stop_all(data, await data.agents.of_run(run.id))
     root, *_ = await data.agents.of_run(run.id)
     effect = await set_state_of_run(data, catalog, run, root)
     task_added = await close_copies(data, run.id)
-    return replace(effect, task_added=effect.task_added or task_added)
+    return replace(
+        effect,
+        task_added=effect.task_added or task_added,
+        stopped=effect.stopped + stopped,
+    )
 
 
 class Runs:

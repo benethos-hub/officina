@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -53,6 +53,11 @@ _ABOUT_THE_REQUEST = f"""\
 You check a shell command before it runs. An agent that works on a task wants to
 run it. The message is a JSON object with the command, the task and the type of
 the agent.
+
+The list "skills" names the skills that lie in the folder ../skills as a person chose
+them. That was compared right before this command. Whatever else lies in that folder can
+be written by an agent, so treat a program there like any other script of the agent. An
+empty list says that this holds for the whole folder.
 
 The tool read_script gives you the text of a file in the workplace of the agent, such
 as a script that the command runs. Use it when the command alone does not say what it
@@ -110,11 +115,19 @@ class CommandCheck:
         self._model_for = model_for
         self._judge_within = judge_within
 
-    async def verdict_on(self, command: str, scripts: Scripts) -> Verdict:
-        """Return the verdict of the rules, or that of the judge without one."""
-        return by_rules(self._check, command) or await self._judge(command, scripts)
+    async def verdict_on(
+        self, command: str, scripts: Scripts, skills: Sequence[str] = ()
+    ) -> Verdict:
+        """Return the verdict of the rules, or that of the judge without one.
 
-    async def _judge(self, command: str, scripts: Scripts) -> Verdict:
+        ``skills`` lie in the workplace as a person chose them.
+        """
+        ruled = by_rules(self._check, command)
+        return ruled or await self._judge(command, scripts, skills)
+
+    async def _judge(
+        self, command: str, scripts: Scripts, skills: Sequence[str]
+    ) -> Verdict:
         usage = RunUsage()
         try:
             judge = Agent(
@@ -128,7 +141,7 @@ class CommandCheck:
             limits = UsageLimits(request_limit=_MOST_ANSWERS)
             async with asyncio.timeout(self._judge_within):
                 judged = await judge.run(
-                    self._request(command), usage=usage, usage_limits=limits
+                    self._request(command, skills), usage=usage, usage_limits=limits
                 )
             answer = judged.output
         except Exception as error:
@@ -145,7 +158,7 @@ class CommandCheck:
             output_tokens=usage.output_tokens,
         )
 
-    def _request(self, command: str) -> str:
+    def _request(self, command: str, skills: Sequence[str]) -> str:
         kind = self._kind
         return json.dumps(
             {
@@ -155,6 +168,7 @@ class CommandCheck:
                 "description": kind.description,
                 "network": kind.network,
                 "remote": kind.remote,
+                "skills": list(skills),
             },
             ensure_ascii=False,
         )
