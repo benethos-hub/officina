@@ -417,6 +417,44 @@ async def test_a_live_connection_ends_with_its_session(
     assert await _code(address, cookie) == 4401
 
 
+@pytest.mark.parametrize("failures", [1, 100])
+async def test_a_failed_look_at_the_session_is_repeated(
+    failures: int,
+    ada: AsyncClient,
+    address: str,
+    entrance: Entrance,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cookie = {"Cookie": f"{COOKIE}={ada.cookies[COOKIE]}"}
+    find, looks = entrance.sessions.find, 0
+
+    async def fails(secret: str, *, used: bool) -> Any:
+        nonlocal looks
+        looks += 1
+        # The first look lets the connection in.
+        if 1 < looks <= 1 + failures:
+            raise ConnectionError("the database is away")
+        return await find(secret, used=used)
+
+    monkeypatch.setattr(entrance.sessions, "find", fails)
+    async with connect(address, additional_headers=cookie) as connection:
+        if failures == 1:
+            with pytest.raises(TimeoutError):
+                async with asyncio.timeout(0.5):
+                    await connection.recv()
+            monkeypatch.setattr(entrance.sessions, "find", find)
+            await ada.delete("/api/session", headers=OWN)
+        with pytest.raises(ConnectionClosed) as closed:
+            async with asyncio.timeout(5):
+                await connection.recv()
+    assert closed.value.rcvd is not None
+    assert closed.value.rcvd.code == 4401
+    failed = [one for one in caplog.messages if "look at a session failed" in one]
+    assert len(failed) == min(failures, 5)
+    assert not any("database is away" in one for one in caplog.messages)
+
+
 async def test_a_live_connection_needs_a_session_and_the_own_page(
     ada: AsyncClient, address: str
 ) -> None:

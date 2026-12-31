@@ -972,7 +972,7 @@ sends a token of a user.
 - A request that changes something and comes with a session has to name the server as its
   `Origin`.
 - A live connection closes with the code 4401 without a session, and within a minute after
-  its session ended.
+  its session ended. It also closes when five looks at the session failed in a row.
 - A token lets a program in for its user. The program sends it in the header
   `Authorization: Bearer`, over a live connection too, and names no origin.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
