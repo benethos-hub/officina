@@ -284,9 +284,14 @@ second factor when there is one:
 - a new password, a second factor that is added or removed, and new
   recovery codes
 - a token
-- a new user, the mark of an administrator and a one-time password for
-  someone else
+- a new user, the mark of an administrator, a one-time password for
+  someone else and taking a second factor from them
+- switching a user on, and a new name of any user, since the name is a
+  part of the sign-in
 - removing a user, since nothing brings one back
+
+So what opens a way in or changes one asks for it. What only closes one
+does not: switching off, ending the sessions and ending the tokens.
 
 The request that does it carries both, and they count for that request
 alone. So somebody who took over an open session cannot make a lasting
@@ -338,7 +343,10 @@ planned here.
   second factor added or removed, recovery code used, token made or
   removed, user made or changed. Each entry has the time, the user and
   the address. None holds a password, a code or a token. An entry is
-  removed after 90 days. A wrong token is not in the record. A name that
+  removed after 90 days. Of what was refused for one user it takes 20
+  entries in an hour, and as many for all names that nobody has. The
+  further ones are left out, so that an attack does not fill the table.
+  A wrong token is not in the record. A name that
   nobody has is not repeated there, since somebody can have typed a
   password into the wrong field.
 - Administrators read the whole record, every other user the own part.

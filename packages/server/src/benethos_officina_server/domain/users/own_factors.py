@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -113,13 +114,21 @@ class FactorsOfUsers:
         await self._proofs.check(user, given)
         async with self._database.transaction() as data:
             _refuse_too_many(await data.factors.apps_of(user.id), "apps")
-        now = datetime.now(UTC)
-        self._begun = {of: one for of, one in self._begun.items() if one.until > now}
         secret = new_secret()
         if session_id is not None:
-            self._begun[session_id] = _Begun(secret, now + _WITHIN)
+            self._keep_begun(session_id, _Begun(secret, datetime.now(UTC) + _WITHIN))
         picture = segno.make(address_for_app(secret, user.name), error="m")
         return NewApp(as_text(secret), picture.svg_data_uri(scale=4, light="white"))
+
+    def _keep_begun(self, session_id: UUID, begun: _Begun) -> None:
+        """Keep a secret until its time is over, also when nobody asks again."""
+        self._begun[session_id] = begun
+
+        def forget() -> None:
+            if self._begun.get(session_id) is begun:
+                del self._begun[session_id]
+
+        asyncio.get_running_loop().call_later(_WITHIN.total_seconds(), forget)
 
     async def add_app(
         self, signed_in: SignedIn, name: str, code: str, address: str

@@ -57,7 +57,7 @@ The class `Client` has one method for each request of the API:
 | `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
 | `own_sign_ins` | reads what happened to the own user |
 | `users`, `make_user` | read every user, and make one with a one-time password |
-| `rename_user`, `mark_administrator`, `switch_user` | change the name of a user, the mark, or whether they can sign in |
+| `rename_user`, `mark_administrator`, `switch_user_off`, `switch_user_on` | change the name of a user, the mark, or whether they can sign in |
 | `give_one_time_password` | gives another user a one-time password |
 | `take_second_factor_of` | takes every second factor of another user away |
 | `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |

@@ -667,13 +667,15 @@ An administrator does this. Everybody else gets 403, and so does a token.
 |---|---|
 | `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
 | `POST /api/users` | makes a user. It needs `proof`. |
-| `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` with `proof`, or `switched_off` |
+| `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` or `switched_off`. All but switching off needs `proof`. |
 | `POST /api/users/{id}/password` | gives a one-time password and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
 | `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
 | `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |
 
+- What opens a way in or changes one needs `proof`. What only closes one does not:
+  switching off, and ending the sessions or the tokens.
 - `domain/users/rights.py` answers whether a user may do something. The mark is read with
   each request, so a change of it counts at once.
 - The answer that makes a one-time password shows it once.

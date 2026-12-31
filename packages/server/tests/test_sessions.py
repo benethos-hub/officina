@@ -14,6 +14,7 @@ import pytest
 import uvicorn
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from httpx import AsyncClient, Response
+from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -21,7 +22,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.users import Users
-from benethos_officina_server.web.who_asks import OPEN, SignIn
+from benethos_officina_server.web.who_asks import OPEN, SignIn, address_of
 
 OWN = {"Origin": "http://127.0.0.1"}
 NEW = "a password of my own"
@@ -152,6 +153,11 @@ async def test_many_tries_at_once_are_not_all_let_through(
         *(_sign_in(_other(api), "a wrong password") for _ in range(30))
     )
     assert [one.status_code for one in answers].count(403) == 10
+
+
+def test_an_address_that_a_proxy_names_is_cut() -> None:
+    scope = {"type": "http", "headers": [], "client": ("x" * 5_000, 0)}
+    assert address_of(HTTPConnection(scope)) == "x" * 64
 
 
 async def test_no_path_answers_without_a_user(api: AsyncClient, one_time: str) -> None:

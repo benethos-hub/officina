@@ -343,7 +343,8 @@ class MadeUser(OneTimePassword):
 class UserChange(BaseModel):
     """One change of a user: another name, the mark, or whether they can sign in.
 
-    The mark needs the proof of the administrator who changes it.
+    What opens a way in, or changes one, needs the proof of the administrator who does
+    it. That is all but switching off.
     """
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
@@ -358,8 +359,8 @@ class UserChange(BaseModel):
         changes = (self.name, self.administrator, self.switched_off)
         if sum(one is not None for one in changes) != 1:
             raise ValueError("a request holds one change")
-        if (self.administrator is not None) != (self.proof is not None):
-            raise ValueError("the mark needs a proof, and nothing else takes one")
+        if (self.switched_off is True) != (self.proof is None):
+            raise ValueError("switching off takes no proof, every other change does")
         return self
 
 

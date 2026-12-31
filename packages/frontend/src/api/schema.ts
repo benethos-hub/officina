@@ -316,8 +316,8 @@ export interface paths {
          * Change User
          * @description Change one thing of a user.
          *
-         *     The mark needs `proof`. A user who is switched off loses the sessions and the
-         *     tokens. The own user takes another name alone.
+         *     Every change but switching off needs `proof`. A user who is switched off loses
+         *     the sessions and the tokens. The own user takes another name alone.
          */
         patch: operations["change_user_api_users__user_id__patch"];
         trace?: never;
@@ -5185,7 +5185,8 @@ export interface components {
          * UserChange
          * @description One change of a user: another name, the mark, or whether they can sign in.
          *
-         *     The mark needs the proof of the administrator who changes it.
+         *     What opens a way in, or changes one, needs the proof of the administrator who does
+         *     it. That is all but switching off.
          */
         UserChange: {
             /** Name */

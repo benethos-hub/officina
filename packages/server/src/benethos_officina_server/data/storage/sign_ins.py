@@ -79,6 +79,19 @@ class SignInTable:
         )
         return found or 0
 
+    async def count_refused(self, since: datetime, user_id: UUID | None) -> int:
+        """Count what was refused for one user, or for the names that nobody has."""
+        found: int | None = await self._connection.scalar(
+            select(func.count())
+            .select_from(sign_ins)
+            .where(
+                sign_ins.c.time >= since,
+                sign_ins.c.kind == Happened.REFUSED.value,
+                sign_ins.c.user_id.is_not_distinct_from(user_id),
+            )
+        )
+        return found or 0
+
     async def remove_before(self, time: datetime) -> None:
         """Remove the entries from before a time.
 

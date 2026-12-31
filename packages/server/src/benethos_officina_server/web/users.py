@@ -72,8 +72,8 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
     ) -> sent.Account:
         """Change one thing of a user.
 
-        The mark needs `proof`. A user who is switched off loses the sessions and the
-        tokens. The own user takes another name alone.
+        Every change but switching off needs `proof`. A user who is switched off loses
+        the sessions and the tokens. The own user takes another name alone.
         """
         with _refuse():
             return _sent(await _change(accounts, asks, request, user_id, change))

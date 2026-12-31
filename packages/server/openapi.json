@@ -761,7 +761,7 @@
     "/api/users/{user_id}": {
       "patch": {
         "summary": "Change User",
-        "description": "Change one thing of a user.\n\nThe mark needs `proof`. A user who is switched off loses the sessions and the\ntokens. The own user takes another name alone.",
+        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens. The own user takes another name alone.",
         "operationId": "change_user_api_users__user_id__patch",
         "parameters": [
           {
@@ -13628,7 +13628,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "UserChange",
-        "description": "One change of a user: another name, the mark, or whether they can sign in.\n\nThe mark needs the proof of the administrator who changes it."
+        "description": "One change of a user: another name, the mark, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
       },
       "ValidationError": {
         "properties": {

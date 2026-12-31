@@ -15,6 +15,8 @@ from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.shared.users import SignInEntry
 
 _KEPT = timedelta(days=90)
+# More of them in an hour say nothing new, and an attack would fill the table.
+_MOST_REFUSED = 20
 # In place of an address, for what a command did.
 AT_THE_SERVER = "the machine of the server"
 
@@ -67,7 +69,14 @@ async def note(
 
 
 async def note_refused(database: Database, name_key: str, address: str) -> None:
-    """Add that a password did not hold."""
+    """Add that a password or a second factor did not hold.
+
+    So many entries are kept in an hour for one user, and as many for all names that
+    nobody has.
+    """
+    an_hour_ago = datetime.now(UTC) - timedelta(hours=1)
     async with database.transaction() as data:
         user_id = await data.users.id_of(name_key)
+        if await data.sign_ins.count_refused(an_hour_ago, user_id) >= _MOST_REFUSED:
+            return
         await note(data, Happened.REFUSED, address, user_id)

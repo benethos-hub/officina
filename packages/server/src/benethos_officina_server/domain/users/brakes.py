@@ -149,7 +149,8 @@ class Brakes:
     def trying(self, address: str, name_key: str) -> Iterator[Try]:
         """Begin a try from an address for a name, whether or not a user has it.
 
-        Raise ``TooManyTriesError`` while one of the two has to wait. That is no try.
+        Raise ``TooManyTriesError`` while one of the two has to wait. That is no try,
+        and neither is one that ends with this error.
         """
         self._addresses.begin(address)
         try:
@@ -161,7 +162,8 @@ class Brakes:
         wrong = True
         try:
             yield one
-        except BusyError:
+        except TooManyTriesError:
+            # Something else has to wait: a code of an app, or the next password.
             wrong = False
             raise
         finally:

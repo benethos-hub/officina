@@ -118,7 +118,7 @@ async def test_the_list_says_what_belongs_to_a_user(
     [
         ("GET", "/api/users", None),
         ("POST", "/api/users", {"name": "Cy", "proof": PROOF}),
-        ("PATCH", "/api/users/{id}", {"name": "Cy"}),
+        ("PATCH", "/api/users/{id}", {"name": "Cy", "proof": PROOF}),
         ("POST", "/api/users/{id}/password", {"proof": PROOF}),
         ("DELETE", "/api/users/{id}/sessions", None),
         ("DELETE", "/api/users/{id}/tokens", None),
@@ -172,6 +172,8 @@ async def test_a_wrong_password_makes_no_way_in(
     for answer in (
         await _make(ada, "Cy", **wrong),
         await ada.patch(path, json={"administrator": True} | wrong),
+        await ada.patch(path, json={"name": "Cy"} | wrong),
+        await ada.patch(path, json={"switched_off": False} | wrong),
         await ada.post(f"{path}/password", json=wrong),
         await ada.request("DELETE", path, json=wrong),
     ):
@@ -193,13 +195,17 @@ async def test_a_name_belongs_to_one_user(ada: AsyncClient, bo: AsyncClient) -> 
     assert (await _make(ada, "BO")).status_code == 409
     assert (await _make(ada, "a\nb")).status_code == 422
     path = f"/api/users/{(await _account(ada))['id']}"
-    assert (await ada.patch(path, json={"name": "ada"})).status_code == 409
-    renamed = await ada.patch(path, json={"name": "BO"})
+    assert (
+        await ada.patch(path, json={"name": "ada", "proof": PROOF})
+    ).status_code == 409
+    renamed = await ada.patch(path, json={"name": "BO", "proof": PROOF})
     assert (renamed.status_code, renamed.json()["name"]) == (200, "BO")
     # The session goes on, and the own user takes another name too.
     assert (await bo.get("/api/session")).json()["user"]["name"] == "BO"
     own = f"/api/users/{(await _account(ada, 'Ada'))['id']}"
-    assert (await ada.patch(own, json={"name": "Ada L"})).status_code == 200
+    assert (
+        await ada.patch(own, json={"name": "Ada L", "proof": PROOF})
+    ).status_code == 200
     assert (await ada.get("/api/session")).json()["user"]["name"] == "Ada L"
 
 
@@ -208,7 +214,9 @@ async def test_a_name_belongs_to_one_user(ada: AsyncClient, bo: AsyncClient) -> 
     [
         {},
         {"name": "Cy", "switched_off": True},
-        {"name": "Cy", "proof": PROOF},
+        {"name": "Cy"},
+        {"switched_off": False},
+        {"switched_off": True, "proof": PROOF},
         {"state": "active"},
     ],
 )
@@ -252,7 +260,7 @@ async def test_a_user_who_is_switched_off_is_out(
     given = await ada.post(f"{path}/password", json={"proof": PROOF})
     assert given.status_code == 409
     # Switched on again, the user signs in anew. Nothing of before comes back.
-    on = await ada.patch(path, json={"switched_off": False})
+    on = await ada.patch(path, json={"switched_off": False, "proof": PROOF})
     assert (on.json()["state"], on.json()["tokens"]) == ("active", [])
     assert await _state(bo) == "nobody"
     assert (await program.get("/api/projects")).status_code == 401

@@ -476,12 +476,13 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     user = made.user
     ids[str(user.id)] = "{user_id}"
     assert [one.name for one in (await client.users()).users] == ["Ada", "Bo"]
-    assert (await client.rename_user(user.id, "Bob")).name == "Bob"
+    assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     marked = await client.mark_administrator(user.id, own, administrator=True)
     assert marked.administrator
     given = await client.give_one_time_password(user.id, own)
     assert given.password != made.password
-    assert (await client.switch_user(user.id, off=True)).state == "switched_off"
+    assert (await client.switch_user_off(user.id)).state == "switched_off"
+    assert (await client.switch_user_on(user.id, own)).state == "password_due"
     await client.end_sessions_of(user.id)
     await client.take_second_factor_of(user.id, own)
     await client.end_tokens_of(user.id)

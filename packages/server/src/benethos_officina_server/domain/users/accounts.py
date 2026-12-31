@@ -111,9 +111,14 @@ class Accounts:
         return Account(user), made
 
     async def rename(self, by: User, given: Given, user_id: UUID, name: str) -> Account:
-        """Give a user another name, the own one included. A bad name raises too."""
+        """Give a user another name, the own one included. A bad name raises too.
+
+        The name is a part of the way in.
+        """
         name = checked_name(name, "a user")
+        stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
+            await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             if not await data.users.rename(user_id, name, name_key(name)):
                 raise UserRefusedError(TAKEN)
@@ -144,10 +149,14 @@ class Accounts:
     ) -> Account:
         """Switch another user off or on.
 
-        Off ends the sessions and the tokens. On brings none of them back.
+        Off ends the sessions and the tokens. It needs no proof, since it closes a way
+        in. On brings none of them back.
         """
         _refuse_the_own(by, user_id)
+        stored = None if off else await self._proofs.check(by, given)
         async with self._managing(by) as data:
+            if stored is not None:
+                await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
             if user.active == off:
                 await data.users.switch(user_id, active=not off)

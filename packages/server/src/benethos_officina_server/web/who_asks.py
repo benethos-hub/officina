@@ -33,6 +33,8 @@ _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
 # reach it. It learns whose token it has all the same.
 _ABOUT_USERS = ("/api/me", "/api/users", "/api/sign-ins")
 _WITH_A_TOKEN = frozenset({("GET", "/api/me")})
+# More than an IPv6 address with the name of its network takes.
+_LONGEST_ADDRESS = 64
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # A page sends it with a request that no person caused. It is no use of the session.
@@ -173,8 +175,13 @@ class WhoAsks:
 
 
 def address_of(connection: HTTPConnection) -> str:
-    """Return the address that a request came from."""
-    return "unknown" if connection.client is None else connection.client.host
+    """Return the address that a request came from.
+
+    A proxy can say it, and then it can be any text. It is stored and kept in memory.
+    """
+    if connection.client is None:
+        return "unknown"
+    return connection.client.host[:_LONGEST_ADDRESS]
 
 
 def _token_in(connection: HTTPConnection) -> str | None:

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from base64 import b32decode
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -232,6 +234,40 @@ async def test_a_proof_holds_the_second_factor_too(
     assert (await make(password=PASSWORD, code=right)).status_code == 201
     assert (await make(password=PASSWORD, code=right)).status_code == 403
     assert (await make(password=PASSWORD, recovery_code=codes[0])).status_code == 201
+
+
+async def test_a_wait_for_codes_is_no_wrong_password(
+    ada: AsyncClient, api: AsyncClient, tables: str
+) -> None:
+    app, codes = await _add(ada, tables)
+    assert codes is not None
+    browser = _browser(api)
+    await _enter(browser)
+    for _ in range(5):
+        assert (await _second(browser, code="12345")).status_code == 403
+
+    async def make(**proof: str) -> int:
+        body = {"name": "a trial", "days": 1, "proof": {"password": PASSWORD} | proof}
+        return (await ada.post("/api/me/tokens", json=body)).status_code
+
+    # The password is right each time. Ten wrong ones would close the address.
+    assert {await make(code=app.code()) for _ in range(12)} == {429}
+    assert await make(recovery_code=codes[0]) == 201
+
+
+async def test_the_secret_of_an_app_that_nobody_added_is_forgotten(
+    ada: AsyncClient, entrance: Entrance, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(own_factors, "_WITHIN", timedelta(seconds=0.5))
+    proof = {"proof": {"password": PASSWORD}}
+    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
+    await asyncio.sleep(0.3)
+    # A second begin has a time of its own. The end of the first leaves it.
+    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
+    assert len(entrance.factors._begun) == 1
+    async with asyncio.timeout(5):
+        while entrance.factors._begun:
+            await asyncio.sleep(0.02)
 
 
 async def test_a_change_ends_the_other_sessions(

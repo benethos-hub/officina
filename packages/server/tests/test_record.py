@@ -8,6 +8,7 @@ import psycopg
 import pytest
 from httpx import AsyncClient
 
+from benethos_officina_server.domain.users import record as module
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
@@ -76,11 +77,11 @@ async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
     path = f"/api/users/{made['user']['id']}"
     given = await ada.post(f"{path}/password", json={"proof": PROOF})
     for body in (
-        {"name": "Bob"},
+        {"name": "Bob", "proof": PROOF},
         {"administrator": True, "proof": PROOF},
         {"administrator": False, "proof": PROOF},
         {"switched_off": True},
-        {"switched_off": False},
+        {"switched_off": False, "proof": PROOF},
     ):
         assert (await ada.patch(path, json=body)).status_code == 200
         # What is so already is no change.
@@ -122,6 +123,28 @@ async def test_a_wrong_password_is_in_the_record(ada: AsyncClient) -> None:
     assert names == ["Ada", None, "Ada"]
     # What was typed there can be a password.
     assert "wrong" not in str(page)
+
+
+async def test_an_attack_does_not_fill_the_record(
+    ada: AsyncClient, monkeypatch: pytest.MonkeyPatch, tables: str
+) -> None:
+    monkeypatch.setattr(module, "_MOST_REFUSED", 2)
+    for name in ("Ada", "nobody"):
+        for _ in range(3):
+            assert await _enter(ada, name, "a wrong password") == 403
+    page = await _record(ada)
+    names = [
+        one["user"] and one["user"]["name"]
+        for one in page["entries"]
+        if one["kind"] == "refused"
+    ]
+    assert names == [None, None, "Ada", "Ada"]
+    # An hour later it goes on.
+    with psycopg.connect(tables) as connection:
+        connection.execute("UPDATE sign_ins SET time = time - interval '61 minutes'")
+    assert await _enter(ada, "Ada", "a wrong password") == 403
+    assert _kinds(await _record(ada, most=1)) == ["refused"]
+    assert (await _record(ada))["total"] == page["total"] + 1
 
 
 async def test_the_record_comes_in_parts(ada: AsyncClient) -> None:

@@ -37,8 +37,8 @@ class AccountRequests(Connection):
         answer = await self._ask("POST", "/api/users", body)
         return MadeUser.model_validate_json(answer)
 
-    async def rename_user(self, user_id: UUID, name: str) -> Account:
-        return await self._change(user_id, body_of(UserChange, name=name))
+    async def rename_user(self, user_id: UUID, name: str, proof: Proof) -> Account:
+        return await self._change(user_id, body_of(UserChange, name=name, proof=proof))
 
     async def mark_administrator(
         self, user_id: UUID, proof: Proof, *, administrator: bool
@@ -47,9 +47,14 @@ class AccountRequests(Connection):
         body = body_of(UserChange, administrator=administrator, proof=proof)
         return await self._change(user_id, body)
 
-    async def switch_user(self, user_id: UUID, *, off: bool) -> Account:
-        """Switch another user off or on. Off ends the sessions and the tokens."""
-        return await self._change(user_id, body_of(UserChange, switched_off=off))
+    async def switch_user_off(self, user_id: UUID) -> Account:
+        """Switch another user off. The sessions and the tokens end."""
+        return await self._change(user_id, body_of(UserChange, switched_off=True))
+
+    async def switch_user_on(self, user_id: UUID, proof: Proof) -> Account:
+        """Let another user sign in again."""
+        body = body_of(UserChange, switched_off=False, proof=proof)
+        return await self._change(user_id, body)
 
     async def _change(self, user_id: UUID, body: bytes) -> Account:
         answer = await self._ask("PATCH", f"/api/users/{user_id}", body)

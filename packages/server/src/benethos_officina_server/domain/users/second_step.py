@@ -52,18 +52,21 @@ class SecondSteps:
             of: one for of, one in self._waiting.items() if one.until > now
         }
         own = [of for of, one in self._waiting.items() if one.user.id == user.id]
-        for old in own[: len(own) - _MOST_OF_A_USER + 1]:
+        for old in own[: max(0, len(own) - _MOST_OF_A_USER + 1)]:
             del self._waiting[old]
         secret = secrets.token_urlsafe(_SECRET_SIZE)
         self._waiting[_hash(secret)] = Waiting(user, stored, now + _WITHIN)
         return secret
 
     def find(self, secret: str) -> Waiting | None:
+        """Return a sign-in that waits and has a try left."""
         found = self._waiting.get(_hash(secret))
-        return None if found is None or found.until <= self._clock() else found
+        if found is None or found.until <= self._clock() or found.tries >= _MOST_TRIES:
+            return None
+        return found
 
     def try_once(self, secret: str) -> Waiting:
-        """Count a try, or raise ``StepOverError``. The last one ends the sign-in.
+        """Count a try, or raise ``StepOverError`` when none is left.
 
         It counts from its begin. So of many at the same time no more are let through.
         """
@@ -71,14 +74,11 @@ class SecondSteps:
         if found is None:
             raise StepOverError
         found.tries += 1
-        if found.tries >= _MOST_TRIES:
-            self.end(secret)
         return found
 
-    def give_back(self, secret: str, waiting: Waiting) -> None:
-        """Take back a try that was none."""
+    def give_back(self, waiting: Waiting) -> None:
+        """Take back a try that was none. A sign-in that ended by now stays so."""
         waiting.tries -= 1
-        self._waiting[_hash(secret)] = waiting
 
     def end(self, secret: str) -> None:
         self._waiting.pop(_hash(secret), None)

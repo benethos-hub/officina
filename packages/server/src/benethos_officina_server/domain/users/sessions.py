@@ -146,7 +146,7 @@ class Sessions:
             right = await self._factors.takes(user.id, second, address, waiting.id)
         except TooManyTriesError:
             # That was no try. Another way can still be right.
-            self._steps.give_back(secret, waiting)
+            self._steps.give_back(waiting)
             raise
         key = name_key(user.name)
         if not right:
