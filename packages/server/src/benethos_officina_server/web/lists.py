@@ -32,6 +32,7 @@ from benethos_officina_server.web.answers import (
     step_page_sent,
     thread_page_sent,
 )
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
 
@@ -51,12 +52,14 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         return project_list_sent(await lists.projects(wanted))
 
     @app.get("/api/search")
-    async def search(text: Annotated[Name, Query()], most: HitsInGroup = 10) -> Found:
-        """Search projects by name and description, threads and chats by title.
+    async def search(
+        by: By, text: Annotated[Name, Query()], most: HitsInGroup = 10
+    ) -> Found:
+        """Search projects by name and description, threads and the own chats by title.
 
         `most` is how many hits a group holds at most. An empty text finds nothing.
         """
-        return found_sent(await lists.search(text.strip(), most))
+        return found_sent(await lists.search(text.strip(), most, by=by))
 
     @app.get(
         "/api/projects/{project_id}/threads/page",

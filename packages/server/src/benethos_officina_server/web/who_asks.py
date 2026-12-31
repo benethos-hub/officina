@@ -61,8 +61,6 @@ class SignIn:
     # The name of the cookie. A browser does not keep the cookies of two ports apart,
     # so the name has to. Over HTTPS it begins with ``_SET_HERE_ALONE``.
     cookie: str
-    # Whether every path asks for a user. It goes away once all of them do.
-    required: bool
     # How often a live connection looks whether its session still counts, in seconds.
     looks_every: float = 30.0
 
@@ -109,7 +107,7 @@ class WhoAsks:
                 connection.state.signed_in = signed_in
                 refusal = self._refusal(connection, signed_in)
             await (refusal or self._app)(scope, receive, send)
-        elif scope["type"] == "websocket" and self._sign_in.required:
+        elif scope["type"] == "websocket":
             await self._follow(scope, receive, send)
         else:
             await self._app(scope, receive, send)
@@ -136,11 +134,10 @@ class WhoAsks:
         self, connection: HTTPConnection, signed_in: SignedIn | None
     ) -> JSONResponse | None:
         method, path = connection.scope["method"], connection.scope["path"]
-        required = self._sign_in.required
         if signed_in is None:
-            if required and (method, path) not in OPEN:
-                return _refused(401, "Nobody is signed in.")
-            return None
+            if (method, path) in OPEN:
+                return None
+            return _refused(401, "Nobody is signed in.")
         if signed_in.session_id is None:
             if _is_closed_to_tokens(method, path):
                 return _refused(403, "A token does not reach this.")
@@ -149,9 +146,7 @@ class WhoAsks:
         # of this server sent it.
         if method not in _READS and not names_own_page(connection):
             return _refused(403, "The request does not name this server as its origin.")
-        # Nothing about the users opens before, also while the other paths ask for none.
-        due = signed_in.password_due and (method, path) not in _WITH_A_PASSWORD_DUE
-        if due and (required or _is_about_users(path)):
+        if signed_in.password_due and (method, path) not in _WITH_A_PASSWORD_DUE:
             return _refused(403, "The one-time password has to be changed first.")
         return None
 

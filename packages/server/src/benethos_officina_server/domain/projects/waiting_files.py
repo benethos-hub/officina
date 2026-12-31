@@ -15,7 +15,7 @@ from benethos_officina_server.domain.projects.files import (
     UnknownFileError,
 )
 from benethos_officina_server.domain.repeating import repeat
-from benethos_officina_server.domain.rights import may_use_waiting
+from benethos_officina_server.domain.rights import may_see, may_use_waiting
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.shared.files import GivenFile
 
@@ -28,7 +28,7 @@ _WAITS_FOR: Final = timedelta(days=1)
 class WaitingFiles:
     """The files that wait for a text, and what a page reads of one at a text.
 
-    ``by`` is the user who acts. Only the one who sent a file may use it.
+    ``by`` is the user who acts or reads. Only the one who sent a file may use it.
     """
 
     def __init__(self, database: Database) -> None:
@@ -68,11 +68,15 @@ class WaitingFiles:
             if not await data.given_files.remove_waiting(file_id):
                 raise UnknownFileError(str(file_id))
 
-    async def one(self, file_id: UUID) -> GivenFile:
-        """Return a file by its id, or raise ``UnknownFileError``."""
+    async def one(self, file_id: UUID, *, by: UUID | None = None) -> GivenFile:
+        """Return a file by its id, or raise ``UnknownFileError``.
+
+        While it waits its sender alone reads it. In a chat it is who sees the chat, and
+        in a project everyone.
+        """
         async with self._database.transaction() as data:
             file = await data.given_files.one(file_id)
-        if file is None:
+        if file is None or not may_see(by, file.private_to):
             raise UnknownFileError(str(file_id))
         return file
 

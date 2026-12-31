@@ -133,22 +133,19 @@ interface.
 PostgreSQL and NATS, the messaging system between the server and the
 agents, run in containers. Docker with Compose and `openssl` are required.
 The first line starts both and creates their passwords. The second line
-creates the tables of the database, and the third starts the server.
+creates the tables of the database. The third makes the first user, an
+administrator. Put a name in the place of `NAME`. The line prints a password
+that holds for one sign-in. The last line starts the server.
 
 ```
 sh containers/development/server/setup.sh
 uv run --env-file containers/development/server/secrets/server.env benethos-officina-server migrate
+uv run --env-file containers/development/server/secrets/server.env benethos-officina-server users create-admin NAME
 uv run --env-file containers/development/server/secrets/server.env benethos-officina-server serve
 ```
 
-Nobody has to sign in for now. With `OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every
-path of the server asks for a user. Then one more line comes after the second and
-before the third. It makes the first user, an administrator, and prints a password
-that holds for one sign-in.
-
-```
-uv run --env-file containers/development/server/secrets/server.env benethos-officina-server users create-admin NAME
-```
+Who is not signed in sees the page to sign in and nothing else. No setting
+takes that away, so make the first user before you use the server.
 
 The web interface runs in a second terminal. It is then at
 <http://127.0.0.1:5173>.
@@ -358,9 +355,9 @@ Do not name a folder or a repository that holds passwords or keys, and add no su
 The root of this repository is one, once `.env` and the folders named `secrets` are
 there.
 
-Nobody has to sign in at the server for now. It listens on the loopback address
-only. The [README of the server](packages/server/README.md) says what it needs
-before another machine reaches it.
+Everybody signs in at the server, also on its own machine. The server listens on the
+loopback address only. The [README of the server](packages/server/README.md) says what
+it needs before another machine reaches it.
 
 ## What reaches other machines
 
@@ -451,9 +448,9 @@ turns each group on:
 | `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
 | `OFFICINA_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
-The tests ask the server as a user who is signed in. With the variable
-`OFFICINA_TESTS_NOBODY_SIGNED_IN=true` the same tests ask without a user, at a server
-that lets everybody in. The tests of the sign-in and of the users do not change with it.
+The tests ask the server as a user who is signed in. The root `conftest.py` writes that
+user and a session into the database of each test. Those of the sign-in and of the users
+begin without one.
 
 The tests of a whole change in a repository and of a thread with several tasks need
 PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs

@@ -27,7 +27,7 @@ PASSWORD = "a password of my own"
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True, looks_every=0.05)
+    return SignIn(entrance, "officina_session", looks_every=0.05)
 
 
 @pytest.fixture

@@ -29,6 +29,10 @@ class NotAllowedError(Exception):
     """The user may not do this."""
 
 
+class UserGoneError(Exception):
+    """The user who acts was removed a moment ago."""
+
+
 def may(user: User, act: Act, project_id: UUID | None = None) -> bool:
     """Say whether a user may do something, in a project when it is about one.
 
@@ -40,6 +44,15 @@ def may(user: User, act: Act, project_id: UUID | None = None) -> bool:
 def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:
     """Say whether a user may put a file that waits at a text, or drop it.
 
-    Only the one who sent it may. One that nobody is known to have sent is open to all.
+    Only the one who sent it may.
     """
-    return sent_by is None or by == sent_by
+    return by == sent_by
+
+
+def may_see(by: UUID | None, private_to: UUID | None) -> bool:
+    """Say whether a user sees a chat, or a run or a file of one, and may work with it.
+
+    Only the user who opened the chat does. An administrator sees no more than others.
+    ``private_to`` is that user. What belongs to a project has none and is open to all.
+    """
+    return private_to is None or by == private_to

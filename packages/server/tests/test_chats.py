@@ -67,13 +67,13 @@ async def test_a_failure_does_not_hold_a_chat(chats: Chats, work: Any) -> None:
 
 
 async def test_the_next_text_begins_after_a_run_was_stopped(
-    chats: Chats, runs: Runs
+    chats: Chats, runs: Runs, signed_in: Any
 ) -> None:
     chat = await chats.begin("One")
     waiting = await chats.write(chat.id, "Two")
-    await runs.stop((await chats.runs(chat.id))[0].id)
+    await runs.stop((await chats.runs(chat.id))[0].id, by=signed_in.user_id)
     assert await _states(chats, chat.id) == [RunState.STOPPED, RunState.OPENED]
-    await runs.stop(waiting)
+    await runs.stop(waiting, by=signed_in.user_id)
     await chats.write(chat.id, "Three")
     assert (await _states(chats, chat.id))[-1] == RunState.OPENED
 

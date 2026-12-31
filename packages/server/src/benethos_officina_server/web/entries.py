@@ -41,8 +41,8 @@ def add_entry_routes(
 ) -> None:
     """Add the requests that change the memory of a project, and what waits there."""
 
-    async def one(number: int) -> Point:
-        return Point(**point_fields((await stories.one(number)).story))
+    async def one(number: int, by: UUID) -> Point:
+        return Point(**point_fields((await stories.one(number, by=by)).story))
 
     @app.get("/api/waiting/points")
     async def list_point_questions(project: UUID | None = None) -> list[PointQuestion]:
@@ -72,7 +72,7 @@ def add_entry_routes(
             await memory.decide(
                 number, by_person.Verdict(**decision.model_dump()), by=by
             )
-        return await one(number)
+        return await one(number, by)
 
     @app.post(
         "/api/projects/{project_id}/points",
@@ -88,7 +88,7 @@ def add_entry_routes(
         fields = {name: getattr(new, name) for name in NewEntry.model_fields}
         with refuse_with_reason():
             number = await memory.write(project_id, by_person.NewEntry(**fields), by=by)
-        return await one(number)
+        return await one(number, by)
 
     @app.patch(
         "/api/points/{number}",
@@ -109,7 +109,7 @@ def add_entry_routes(
             await memory.change(
                 number, why=change.why, by=by, **cast(by_person.EntryFields, fields)
             )
-        return await one(number)
+        return await one(number, by)
 
     @app.post(
         "/api/points/{number}/block",
@@ -123,7 +123,7 @@ def add_entry_routes(
         """
         with refuse_with_reason():
             await memory.block(number, why.reason, by=by)
-        return await one(number)
+        return await one(number, by)
 
     @app.post(
         "/api/points/{number}/use-again",
@@ -140,7 +140,7 @@ def add_entry_routes(
         """
         with refuse_with_reason():
             await memory.use_again(number, how.reason, both_hold=how.both_hold, by=by)
-        return await one(number)
+        return await one(number, by)
 
     @app.post(
         "/api/points/{number}/undo",
@@ -155,7 +155,7 @@ def add_entry_routes(
         """
         with refuse_with_reason():
             await memory.undo(number, why.reason, by=by)
-        return await one(number)
+        return await one(number, by)
 
 
 @contextmanager

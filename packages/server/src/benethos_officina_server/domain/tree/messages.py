@@ -24,6 +24,7 @@ from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_common.states import RunPurpose, ThreadKind
 from benethos_officina_common.texts import MAX_WITH_FILES
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.given_files import (
     give_to_project,
     with_files,
@@ -40,7 +41,7 @@ from benethos_officina_server.shared.records import Agent, Run, StoredCall
 
 
 class UnknownReceiverError(Exception):
-    """There is no agent with this id."""
+    """There is no agent with this id, or the one who asks does not see it."""
 
 
 class MessageRefusedError(Exception):
@@ -97,14 +98,11 @@ class Messages:
         Raise ``UnknownReceiverError``, ``MessageRefusedError`` or ``TextFilesError``.
         """
         async with self._database.transaction() as data:
-            run_id = await data.agents.run_of(message.to)
-            if run_id is None:
-                raise UnknownReceiverError(str(message.to))
-            run = await data.runs.lock(run_id)
+            run = await lock_run_of(data, message.to, by)
             await _count_anew(data, run)
-            told = await _with_their_files(data, run_id, message.text, files, by)
+            told = await _with_their_files(data, run.id, message.text, files, by)
             goes_on = await deliver(data, None, message, told.text, by)
-        await self._tell(run_id, goes_on)
+        await self._tell(run.id, goes_on)
         self._tell_of_files(told.project_id)
 
     async def write(
@@ -123,15 +121,12 @@ class Messages:
         is at its end, works alone or answers in a chat, and ``TextFilesError``.
         """
         async with self._database.transaction() as data:
-            run_id = await data.agents.run_of(agent_id)
-            if run_id is None:
-                raise UnknownReceiverError(str(agent_id))
-            run = await data.runs.lock(run_id)
+            run = await lock_run_of(data, agent_id, by)
             await _refuse_in_chat(data, run)
             await _count_anew(data, run)
-            told = await _with_their_files(data, run_id, text, files, by)
+            told = await _with_their_files(data, run.id, text, files, by)
             await write_to(data, agent_id, told.text, by)
-        await self._live.tell(run_id, run_changed=False)
+        await self._live.tell(run.id, run_changed=False)
         self._tell_of_files(told.project_id)
 
     def _tell_of_files(self, project_id: UUID | None) -> None:
@@ -142,6 +137,18 @@ class Messages:
         if goes_on:
             self._tasks.wake()
         await self._live.tell(run_id, run_changed=False)
+
+
+async def lock_run_of(data: Transaction, agent_id: UUID, by: UUID | None) -> Run:
+    """Hold the run of an agent for what a person does with the agent.
+
+    Raise ``UnknownReceiverError``, also when ``by`` does not see the run.
+    """
+    run_id = await data.agents.run_of(agent_id)
+    run = None if run_id is None else await data.runs.lock(run_id)
+    if run is None or not may_see(by, run.private_to):
+        raise UnknownReceiverError(str(agent_id))
+    return run
 
 
 @dataclass(frozen=True)
@@ -166,17 +173,17 @@ async def _with_their_files(
     return _Told(with_files(text, given), project.id if project else None)
 
 
-async def _refuse_in_chat(data: Transaction, run: Run | None) -> None:
+async def _refuse_in_chat(data: Transaction, run: Run) -> None:
     """Refuse a text beside the line of a chat. The later runs would not learn of it."""
-    if run is None or run.thread_id is None:
+    if run.thread_id is None:
         return
     if await data.chats.one(run.thread_id) is not None:
         raise MessageRefusedError("Write the next text into the chat itself.")
 
 
-async def _count_anew(data: Transaction, run: Run | None) -> None:
+async def _count_anew(data: Transaction, run: Run) -> None:
     """Count the runs that notices began anew, when a person writes to a console."""
-    if run is None or run.thread_id is None:
+    if run.thread_id is None:
         return
     thread = await data.threads.one(run.thread_id)
     if thread is not None and thread.kind == ThreadKind.CONSOLE and not thread.held:

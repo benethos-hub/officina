@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * List Runs
-         * @description List the runs, the newest first.
+         * @description List the runs, the newest first, without those of the chats of others.
          *
          *     `project` leaves those of a project. `at_work` leaves out those that wait in a
          *     line or have ended. A run that writes the directory of a memory is in no list.
@@ -90,7 +90,7 @@ export interface paths {
          * List What Waits
          * @description List every question and every command that waits for a person.
          *
-         *     `project` leaves those of a project.
+         *     Those of the chats of others are left out. `project` leaves those of a project.
          */
         get: operations["list_what_waits_api_waiting_get"];
         put?: never;
@@ -1118,6 +1118,9 @@ export interface paths {
         /**
          * Load File Of Text
          * @description Hand a file out by its id, as a download. A picture says its kind.
+         *
+         *     Until a text takes it along, its sender alone reads it. In a chat it is the user
+         *     whose chat it is.
          */
         get: operations["load_file_of_text_api_files__file_id__content_get"];
         put?: never;
@@ -1366,7 +1369,9 @@ export interface paths {
         };
         /**
          * Page Chats
-         * @description List chats, the one with the newest text of a person first.
+         * @description List the own chats, the one with the newest text of a person first.
+         *
+         *     For the chat of another user every request answers that there is none.
          *
          *     `title` is a part of the title. `day_began` is when the day of the reader
          *     began. `week` holds the last seven days, today included. `after` is the id of
@@ -1481,7 +1486,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search projects by name and description, threads and chats by title.
+         * @description Search projects by name and description, threads and the own chats by title.
          *
          *     `most` is how many hits a group holds at most. An empty text finds nothing.
          */

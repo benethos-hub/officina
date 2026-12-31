@@ -137,11 +137,13 @@ class Lists:
             total = await data.project_steps.count(project_id)
         return ProjectStepPage(steps=found[:most], older=len(found) > most, total=total)
 
-    async def search(self, text: str, most: int = 10) -> Found:
+    async def search(
+        self, text: str, most: int = 10, *, by: UUID | None = None
+    ) -> Found:
         """Return what holds a text, at most so many of each kind.
 
         A project holds it in its name or its description, a thread and a chat in the
-        title.
+        title. A chat that is private to another user than ``by`` is not found.
         Without a text there is nothing to find.
         """
         projects: list[Project] = []
@@ -151,7 +153,7 @@ class Lists:
             async with self._database.transaction() as data:
                 projects = await data.search.projects(text, most + 1)
                 threads = await data.search.threads(text, most + 1)
-                chats = await data.search.chats(text, most + 1)
+                chats = await data.search.chats(text, most + 1, by)
         return Found(
             projects=projects[:most],
             more_projects=len(projects) > most,

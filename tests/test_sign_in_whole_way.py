@@ -83,7 +83,6 @@ def address(
         "STREAM_MAX_BYTES": str(1024 * 1024),
         "CONFIG_FOLDER": str(ROOT / "config"),
         "CREDENTIALS_KEY_FILE": str(key),
-        "SIGN_IN_REQUIRED": "true",
         "PORT": str(port),
     }.items():
         monkeypatch.setenv(f"OFFICINA_SERVER_{name}", value)

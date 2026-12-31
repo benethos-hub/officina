@@ -2,10 +2,9 @@
 
 Written 2026-12-30 and changed on the same day. This file is the design
 of the twelfth slice of Officina: users, the sign-in and the profile of
-a person. It is built. The setting that makes the sign-in required
-is off for now. [IDEAS.md](IDEAS.md)
-holds the ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is
-decided.
+a person. It is built. The sign-in is required, and no setting takes
+that away. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
+[CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
@@ -94,7 +93,8 @@ Directions given that are not decided:
 ## 4. What it leaves out
 
 - Roles, beyond one mark for administrators, and rights for a single
-  project. Every user sees every project and can work in it.
+  project. Every user sees every project and can work in it. A chat is
+  seen by the user who began it alone.
 - OAuth. [Section 10](#10-programs-that-call-the-api) says how it fits
   in later.
 - A passkey in place of the password.
@@ -154,6 +154,8 @@ Some users carry a mark: administrator. There are no other roles.
   tokens end, and switching on again brings none of them back.
 - A user who is removed loses the name, the password, the devices
   and the tokens. What they did stays and names a person who is gone.
+  What works or waits in the chats of that user is stopped in the same
+  step.
 - Nobody switches off or removes the own user, or takes the mark from
   it. The server also holds that one administrator is left when two of
   them change each other at the same time.
@@ -351,7 +353,7 @@ planned here.
 - Two acts leave no trace: another title for a chat, and letting a line
   of runs go on.
 - A file that waits for its text can be used and removed by the user
-  who sent it, and by nobody else.
+  who sent it, and by nobody else. Nobody else reads it either.
 - The page shows the name in place of "a person". For the own acts it
   says "You". What was stored before has no user and reads as today.
 - The name of a user does not go to a model. An agent reads that a
@@ -408,8 +410,6 @@ The server speaks no TLS of its own. A proxy in front of it does.
   starts only with a public address. That one has HTTPS or names the
   own machine, such as `http://localhost:8400`. So no password travels
   through a network in plain text.
-- When others can reach the server, it starts only with the sign-in
-  switched on. This rule goes away with the switch.
 - The server cannot see whether somebody goes around the proxy. The
   network has to keep everybody else away from its port.
 
@@ -468,7 +468,9 @@ parts 6 to 8 can come later than the ones before them.
 
 - Every user sees every project and can let agents run commands. The
   checks for commands hold agents back, and no right holds a user back.
-- Who reads the database reads the work of all projects. Only
+- A chat from the time before the users is seen by nobody, and neither
+  is one of a user who was removed. Both stay in the database.
+- Who reads the database reads the work of all projects and all chats. Only
   passwords, codes, tokens and credentials are protected there.
 - The sign-in protects the API. It does not protect NATS and
   PostgreSQL, which have accesses of their own.
@@ -558,8 +560,8 @@ differently.
    the order type, all projects, project. The proposal is in front of
    the instructions of the project, so that a project counts more.
 5. Whether the chats of the eleventh slice are seen by their user
-   alone. The proposal is yes. That would be the first thing that one
-   user does not see of another.
+   alone. Decided on 2026-12-31: a user sees the own chats alone. An
+   administrator sees no more than others.
 6. Whether a second factor is asked of everyone once other machines
    reach the server. The proposal is no, with a setting for it when it
    is wanted.

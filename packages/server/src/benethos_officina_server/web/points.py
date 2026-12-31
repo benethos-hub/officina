@@ -44,6 +44,7 @@ from benethos_officina_server.domain.projects.projects import (
 )
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.web.answers import user_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.projects import unknown_project
 from benethos_officina_server.web.threads import refuse_with_reason
 
@@ -80,7 +81,7 @@ def add_point_routes(
         "/api/runs/{run_id}/points", responses={404: {"description": "Unknown run"}}
     )
     async def list_points_of_run(
-        run_id: UUID, after: AfterPoint = 0, most: MostPoints = None
+        run_id: UUID, by: By, after: AfterPoint = 0, most: MostPoints = None
     ) -> list[Point]:
         """List the points of all agents of a run, the oldest first.
 
@@ -89,7 +90,7 @@ def add_point_routes(
         When as many come as `most` says, more can follow.
         """
         try:
-            found = await stories.of_run(run_id, after=after, most=most)
+            found = await stories.of_run(run_id, after=after, most=most, by=by)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
         return [Point(**point_fields(one)) for one in found]
@@ -173,10 +174,10 @@ def add_point_routes(
         )
 
     @app.get("/api/points/{number}", responses={404: {"description": "Unknown point"}})
-    async def read_point(number: PointId) -> PointWithOriginals:
+    async def read_point(number: PointId, by: By) -> PointWithOriginals:
         """Read one point and what it was made from, down to the first one."""
         try:
-            whole = await stories.one(number)
+            whole = await stories.one(number, by=by)
         except UnknownPointError:
             raise HTTPException(404, "There is no point with this number.") from None
         return PointWithOriginals(

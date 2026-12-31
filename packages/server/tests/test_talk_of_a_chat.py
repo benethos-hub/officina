@@ -67,7 +67,7 @@ async def test_the_next_agent_gets_the_talk(chats: Chats, work: Any) -> None:
 
 
 async def test_a_later_agent_learns_what_was_used_for_an_answer(
-    chats: Chats, work: Any, events: Events, database: Database
+    chats: Chats, work: Any, events: Events, database: Database, signed_in: Any
 ) -> None:
     async def call(tool: str, succeeded: bool = True, **arguments: Any) -> None:
         one = {"call_id": "a", "tool": tool}
@@ -78,7 +78,10 @@ async def test_a_later_agent_learns_what_was_used_for_an_answer(
         await events.take(ToolReturned(**family._frame(family.root), data=back))
 
     waiting = WaitingFiles(database)
-    sent = [(await waiting.take(name, b"1;2")).id for name in ("a.csv", "b.csv")]
+    sent = [
+        (await waiting.take(name, b"1;2", by=signed_in.user_id)).id
+        for name in ("a.csv", "b.csv")
+    ]
     chat = await chats.begin("One", sent)
     family = await work(await _last(chats, chat.id))
     await call("read_project_file", name="a.csv")
@@ -111,12 +114,12 @@ def test_the_line_on_an_answer_is_short() -> None:
 
 
 async def test_a_text_without_an_answer_stays_in_the_talk(
-    chats: Chats, runs: Runs, work: Any
+    chats: Chats, runs: Runs, work: Any, signed_in: Any
 ) -> None:
     chat = await chats.begin("One")
     taken_out = await chats.write(chat.id, "Not meant")
     await chats.write(chat.id, "Two")
-    await runs.stop(taken_out)
+    await runs.stop(taken_out, by=signed_in.user_id)
     family = await work((await chats.runs(chat.id))[0].id)
     await family.fail(family.root)
     family = await work(await _last(chats, chat.id))
@@ -151,12 +154,12 @@ def test_a_long_talk_begins_later() -> None:
 
 
 async def test_nobody_writes_beside_the_line_of_a_chat(
-    chats: Chats, work: Any, messages: Messages, api: AsyncClient
+    chats: Chats, work: Any, messages: Messages, api: AsyncClient, signed_in: Any
 ) -> None:
     chat = await chats.begin("One")
     family = await work(await _last(chats, chat.id))
     with pytest.raises(MessageRefusedError, match="into the chat"):
-        await messages.write(family.root, "Two")
+        await messages.write(family.root, "Two", by=signed_in.user_id)
     url = f"/api/agents/{family.root}/messages"
     refused = await api.post(url, json={"text": "Two"})
     assert refused.status_code == 409

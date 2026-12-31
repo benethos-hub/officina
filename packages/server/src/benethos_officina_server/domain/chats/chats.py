@@ -17,6 +17,7 @@ from benethos_officina_server.domain.chats.moving import (
     hold_project,
     move_chat,
 )
+from benethos_officina_server.domain.rights import UserGoneError, may_see
 from benethos_officina_server.domain.runs.first_agents import (
     add_run,
     chat_partner,
@@ -56,13 +57,14 @@ __all__ = [
 
 
 class UnknownChatError(Exception):
-    """There is no chat with this id."""
+    """There is no chat with this id, or the one who asks does not see it."""
 
 
 class Chats:
     """What a person does with the chats.
 
-    ``by`` is the user who acts.
+    ``by`` is the user who acts or reads. Each sees the own chats alone. For another
+    user a chat does not exist.
     """
 
     def __init__(
@@ -78,14 +80,16 @@ class Chats:
     ) -> Chat:
         """Begin a chat with its first text, which gives it its title.
 
-        ``files`` are the ids of those that go along. Raise ``TextFilesError``.
+        ``files`` are the ids of those that go along. Raise ``TextFilesError``, or
+        ``UserGoneError``.
         """
         chat_id = uuid4()
         async with self._database.transaction() as data:
+            await _hold(data, by)
             await data.chats.add(chat_id, _title_of(text), by)
-            chat = _known(await data.chats.lock(chat_id), chat_id)
+            chat = _known(await data.chats.lock(chat_id), chat_id, by)
             run_id, begun = await self._enter(data, chat, text, files, by)
-        self._tell(chat_id)
+        self._tell(chat)
         await self._pass_on(run_id, begun)
         return chat
 
@@ -99,19 +103,20 @@ class Chats:
     ) -> UUID:
         """Enter the next text of a person as a run and return its id.
 
-        It waits while another one is at work. Raise ``UnknownChatError``, or
-        ``TextFilesError`` when one of the files cannot go along.
+        It waits while another one is at work. Raise ``UnknownChatError``,
+        ``UserGoneError``, or ``TextFilesError`` when one of the files cannot go along.
         """
         async with self._database.transaction() as data:
-            chat = _known(await data.chats.lock(chat_id), chat_id)
+            await _hold(data, by)
+            chat = _known(await data.chats.lock(chat_id), chat_id, by)
             run_id, begun = await self._enter(data, chat, text, files, by)
         await self._pass_on(run_id, begun)
         return run_id
 
-    async def one(self, chat_id: UUID) -> Chat:
+    async def one(self, chat_id: UUID, *, by: UUID | None = None) -> Chat:
         """Return a chat or raise ``UnknownChatError``."""
         async with self._database.transaction() as data:
-            return _known(await data.chats.one(chat_id), chat_id)
+            return _known(await data.chats.one(chat_id), chat_id, by)
 
     async def page(
         self,
@@ -121,6 +126,7 @@ class Chats:
         day_began: datetime | None = None,
         after: UUID | None = None,
         most: int = 20,
+        by: UUID | None = None,
     ) -> ChatPage:
         """Return at most so many chats, the one with the newest text first.
 
@@ -128,20 +134,20 @@ class Chats:
         that the reader has. Raise ``UnknownChatError`` when there is no such chat.
         """
         wanted = WantedChats(
-            day_began=day_began or _midnight(), age=age, title=title.strip()
+            day_began=day_began or _midnight(), age=age, title=title.strip(), by=by
         )
         async with self._database.transaction() as data:
             if after is not None:
-                _known(await data.chats.one(after), after)
+                _known(await data.chats.one(after), after, by)
             # One more than asked for says whether others follow.
             found = await data.chats.page(wanted, after, most + 1)
             counts = await data.chats.counts(wanted)
         return ChatPage(chats=found[:most], older=len(found) > most, by_age=counts)
 
-    async def runs(self, chat_id: UUID) -> list[RunOfThread]:
+    async def runs(self, chat_id: UUID, *, by: UUID | None = None) -> list[RunOfThread]:
         """Return the runs of a chat with their answers, in the order of its line."""
         async with self._database.transaction() as data:
-            _known(await data.chats.one(chat_id), chat_id)
+            _known(await data.chats.one(chat_id), chat_id, by)
             return await runs_with_files(data, chat_id)
 
     async def rename(
@@ -152,10 +158,10 @@ class Chats:
         Nothing keeps who does it.
         """
         async with self._database.transaction() as data:
-            _known(await data.chats.lock(chat_id), chat_id)
+            _known(await data.chats.lock(chat_id), chat_id, by)
             await data.chats.rename(chat_id, title)
-            chat = _known(await data.chats.one(chat_id), chat_id)
-        self._tell(chat_id)
+            chat = _known(await data.chats.one(chat_id), chat_id, by)
+        self._tell(chat)
         return chat
 
     async def move(
@@ -168,7 +174,7 @@ class Chats:
         """
         async with self._database.transaction() as data:
             project_id = await hold_project(data, to, by)
-            chat = _known(await data.chats.lock(chat_id), chat_id)
+            chat = _known(await data.chats.lock(chat_id), chat_id, by)
             thread = await move_chat(data, chat, project_id, by)
         if isinstance(to, ProjectForChat):
             self._live.put(Change("project", project_id=project_id))
@@ -203,12 +209,23 @@ class Chats:
         effect = Effect(run_changed=True, others=begun)
         await pass_on(effect, run_id, self._tasks, self._live)
 
-    def _tell(self, chat_id: UUID) -> None:
-        self._live.put(Change("thread", thread_id=chat_id))
+    def _tell(self, chat: Chat) -> None:
+        private_to = chat.private_to
+        self._live.put(Change("thread", thread_id=chat.id, private_to=private_to))
 
 
-def _known(chat: Chat | None, chat_id: UUID) -> Chat:
-    if chat is None:
+async def _hold(data: Transaction, by: UUID | None) -> None:
+    """Keep the user who writes from being removed until the text is entered.
+
+    The removal stops what works in the chats. A text after it would work for nobody.
+    The user is held before the chat, as the removal does it.
+    """
+    if by is None or not await data.users.hold(by):
+        raise UserGoneError
+
+
+def _known(chat: Chat | None, chat_id: UUID, by: UUID | None) -> Chat:
+    if chat is None or not may_see(by, chat.private_to):
         raise UnknownChatError(str(chat_id))
     return chat
 

@@ -128,7 +128,7 @@ async def test_a_fold_that_fails_is_tried_again(chats: Chats, work: Any) -> None
 
 
 async def test_nothing_is_folded_while_a_text_waits(
-    chats: Chats, work: Any, runs: Runs
+    chats: Chats, work: Any, runs: Runs, signed_in: Any
 ) -> None:
     chat = await _talk(chats, work, 1, 2)
     third, fourth = [await chats.write(chat, f"question {one}") for one in (3, 4)]
@@ -137,7 +137,7 @@ async def test_nothing_is_folded_while_a_text_waits(
     last = await _last(chats, chat)
     assert (last.id, last.state) == (fourth, RunState.OPENED)
     # One that was stopped folds nothing either.
-    await runs.stop(fourth)
+    await runs.stop(fourth, by=signed_in.user_id)
     assert (await _last(chats, chat)).id == fourth
 
 

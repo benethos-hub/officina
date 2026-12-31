@@ -26,7 +26,7 @@ PROOF = {"password": PASSWORD}
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 def _browser(api: AsyncClient) -> AsyncClient:
@@ -365,25 +365,14 @@ async def test_a_token_is_not_made_for_somebody_who_was_switched_off_meanwhile(
     assert by.name == "Ada"
 
 
-async def test_nothing_about_the_users_opens_with_a_one_time_password(
+async def test_nothing_opens_with_a_one_time_password(
     api: AsyncClient, entrance: Entrance
 ) -> None:
-    # The other paths ask for no user yet.
-    object.__setattr__(_middleware_of(api), "required", False)
     made = await entrance.users.create_administrator("Ada")
     browser = _browser(api)
     await _enter(browser, "Ada", made.password)
-    assert (await browser.get("/api/projects")).status_code == 200
+    assert (await browser.get("/api/projects")).status_code == 403
     assert (await browser.get("/api/users")).status_code == 403
     proof = {"password": made.password}
     new = {"name": "a trial", "days": 1, "proof": proof}
     assert (await browser.post("/api/me/tokens", json=new)).status_code == 403
-
-
-def _middleware_of(api: AsyncClient) -> SignIn:
-    app = api._transport.app  # type: ignore[attr-defined]
-    (found,) = (
-        one.kwargs["sign_in"] for one in app.user_middleware if "sign_in" in one.kwargs
-    )
-    assert isinstance(found, SignIn)
-    return found
