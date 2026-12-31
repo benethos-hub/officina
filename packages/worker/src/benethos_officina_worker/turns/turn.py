@@ -64,13 +64,14 @@ from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOv
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
-from benethos_officina_worker.tools.ways_to_end import Output
+from benethos_officina_worker.tools.ways_to_end import Output, ends_with_text
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.compacting import Compacting
 from benethos_officina_worker.turns.conversation import (
     Conversation,
     instructions_noted_in,
 )
+from benethos_officina_worker.turns.failures import name_of, told_of
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures, with_those_given
 from benethos_officina_worker.turns.reporting import (
@@ -84,6 +85,7 @@ from benethos_officina_worker.turns.reporting import (
 )
 from benethos_officina_worker.turns.results import can_be_reminded, reminder
 from benethos_officina_worker.turns.talk import as_messages
+from benethos_officina_worker.turns.whole import refuse_cut
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 
 BuildAgent = Callable[[Briefing], RunnableAgent]
@@ -112,7 +114,7 @@ async def work_turn(
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
         _refuse_cut(conversation)
-        output: Output | None = conversation.result
+        output: Output | None = await _result_before(briefing, conversation, workplace)
         if output is None:
             try:
                 around = await workplace.open()
@@ -169,21 +171,29 @@ async def work_turn(
     await reporter.add(AgentFinished, finished)
 
 
-def _refuse_cut(conversation: Conversation) -> None:
-    """Raise when the last answer is a text that ends at the largest output.
+async def _result_before(
+    briefing: Briefing, conversation: Conversation, workplace: PlaceOfAgent
+) -> str | None:
+    """Return the result when the agent was at its end before its worker was lost.
 
-    The library would take the text for the whole result. It raises the same error
-    by itself when a call of a tool is cut off.
+    When its workplace was closed it cannot go on. A message that waits comes too late.
     """
-    if (
-        conversation.has_answered
-        and conversation.responses[-1].finish_reason == "length"
-    ):
-        raise OutputTokenLimitExceeded("The answer was cut off.")
+    last = conversation.last_answer
+    if last is None or not ends_with_text(briefing):
+        return None
+    if conversation.result is None and not await workplace.was_closed():
+        return None
+    return last
+
+
+def _refuse_cut(conversation: Conversation) -> None:
+    """Raise when the last answer calls no tool and is not whole."""
+    if conversation.has_answered:
+        refuse_cut(conversation.responses[-1])
 
 
 def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
-    message = str(error)
+    message = told_of(error)
     if isinstance(error, OutputTokenLimitExceeded) and conversation.responses:
         tokens = conversation.responses[-1].usage.output_tokens
         message = (
@@ -192,9 +202,7 @@ def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
             " the worker can name another limit as max_output in the entry of the"
             " model. Without one the limit is that of the framework or the provider."
         )
-    return AgentFailedData(
-        error=cut_name(type(error).__name__), message=cut_text(message)
-    )
+    return AgentFailedData(error=cut_name(name_of(error)), message=cut_text(message))
 
 
 async def _report_begin(
@@ -291,8 +299,11 @@ async def _go_on(
                 # What a call that would have ended the run returned stands in a
                 # request of its own when a person wrote something.
                 await _store_last_request(run.all_messages(), conversation)
+                # The agent was about to end, and now it hears of what is left. The
+                # answer that it gave can be its result, so it stays in view.
+                would_end = conversation.has_answered
                 node.request = await _next_request(node.request, conversation, reporter)
-                if await compacting.when_due():
+                if not would_end and await compacting.when_due():
                     return None
                 number = conversation.requests + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))

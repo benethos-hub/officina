@@ -9,7 +9,10 @@ from nats.js.api import StreamConfig
 from benethos_officina_common.messaging.events import ID_HEADER, Event, event_to_bytes
 from benethos_officina_common.messaging.subjects import events_of_agent
 from benethos_officina_worker.connection.opening import WorkerConnection
-from benethos_officina_worker.shared.errors import ServerConnectionError
+from benethos_officina_worker.shared.errors import (
+    ConnectionGoneError,
+    ServerConnectionError,
+)
 
 
 async def test_a_reported_event_is_in_the_stream(
@@ -58,5 +61,6 @@ async def test_a_closed_connection_ends_in_an_error(
     worker: WorkerConnection, event: Event
 ) -> None:
     await worker._client.close()
-    with pytest.raises(ServerConnectionError, match="ConnectionClosedError"):
+    # Nothing opens it again, so nobody waits for that.
+    with pytest.raises(ConnectionGoneError):
         await worker.report(event)

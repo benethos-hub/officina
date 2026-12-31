@@ -37,7 +37,8 @@ class ModelEntry(BaseModel):
 
     The gateway is asked with the protocol of OpenAI, unless ``protocol`` names that
     of Anthropic. ``model`` is then the real name of the model, since the name at the
-    gateway says nothing about it. ``cache`` is how long the provider keeps a prompt.
+    gateway says nothing about it. ``cache`` is how long the provider of a Claude model
+    keeps a prompt, on both ways.
 
     ``context_window`` is how many tokens the context of the model holds, for a model
     that the library does not know. ``streams`` says that its server can send an
@@ -96,5 +97,8 @@ class Settings(BaseSettings):
     search_model: str = ""
     # The seconds between two signs that a model is at work on an answer.
     sign_interval: Annotated[float, Field(gt=0, le=MAX_SIGN_INTERVAL)] = 3
+    # The seconds in which a model is asked again while its provider is away. The
+    # agent fails after that.
+    repeat_within: Annotated[float, Field(ge=0)] = 600
     # The logical name of each model, as JSON.
     models: dict[str, ModelEntry]

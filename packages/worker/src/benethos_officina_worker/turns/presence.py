@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -95,8 +95,8 @@ class Presence:
             sending.cancel()
             if self._listing is not None:
                 self._listing.cancel()
-            with suppress(asyncio.CancelledError):
-                await sending
+            # What cancels this task itself meanwhile has to come through.
+            await asyncio.gather(sending, return_exceptions=True)
             await self._send(self._sign.model_copy(update={"leaves": True}))
 
     async def _send_signs(self) -> None:

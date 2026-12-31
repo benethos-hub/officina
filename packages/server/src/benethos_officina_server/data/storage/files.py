@@ -131,6 +131,32 @@ class FileTable:
             found.where(_IS_THERE).order_by(files.c.version.desc()).limit(1)
         )
 
+    async def other_case(self, project_id: UUID, name: str) -> str | None:
+        """Return the file whose name differs from a new one in capital letters alone.
+
+        There is none when a file has exactly this name.
+        """
+        found = set(
+            await self._connection.scalars(
+                select(files.c.name).where(
+                    files.c.project_id == project_id,
+                    func.lower(files.c.name) == func.lower(name),
+                    _IS_THERE,
+                )
+            )
+        )
+        return None if name in found else min(found, default=None)
+
+    async def was_removed(self, project_id: UUID, name: str) -> bool:
+        """Say whether a file of this name was removed and is still kept."""
+        found = await self._connection.scalar(
+            select(files.c.id)
+            .where(files.c.project_id == project_id, files.c.name == name)
+            .where(files.c.removed_at.is_not(None))
+            .limit(1)
+        )
+        return found is not None
+
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return every version of a file, the newest first."""
         return await self._all(

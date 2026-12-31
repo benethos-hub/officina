@@ -22,6 +22,7 @@ from benethos_officina_server.domain.points.lines import (
     piece_of,
     what_for,
 )
+from benethos_officina_server.shared import times
 from benethos_officina_server.shared.archives import PartOfArchive, TextFile
 from benethos_officina_server.shared.memory import (
     Change,
@@ -118,7 +119,7 @@ def _about(count: int, with_directory: bool) -> str:
 
 
 def _directory(directory: WrittenDirectory) -> TextFile:
-    day = directory.written_at.date().isoformat()
+    day = times.of_this_machine(directory.written_at).date().isoformat()
     text = (
         "# The directory by subject\n\n"
         f"An agent wrote it on {day} from the entries that were in use then.\n\n"
@@ -176,7 +177,8 @@ def _head(
     if point.state in (PointState.IN_USE, PointState.OFFERED):
         yield from about_its_work(point, origin)
     if steps:
-        yield f"Last change: {steps[-1].time.date().isoformat()}"
+        changed = times.of_this_machine(steps[-1].time)
+        yield f"Last change: {changed.date().isoformat()}"
     if point.original_removed:
         yield "Its original was removed."
     elif point.made_from is not None:

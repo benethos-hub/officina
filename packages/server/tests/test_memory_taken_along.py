@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
 from uuid import UUID
@@ -25,6 +26,7 @@ from benethos_officina_server.domain.memory.by_person import MemoryByPerson, New
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared import times
 from benethos_officina_server.shared.memory import NewPoint, SubjectOfMemory
 
 
@@ -147,6 +149,26 @@ async def test_every_level_and_every_state_goes_along(
     assert '- Belongs to: the thread "Fees"\n' in handed_on
     assert f"- Made from point {kept}\n" in handed_on
     assert "the server: handed on" in handed_on
+
+
+@pytest.fixture
+def on_another_day(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Let every time of this machine be of one day, and return that day."""
+    monkeypatch.setattr(
+        times, "of_this_machine", lambda _: datetime(2001, 2, 3, tzinfo=UTC)
+    )
+    return "2001-02-03"
+
+
+async def test_the_days_are_those_of_the_machine(
+    project_id: UUID,
+    by_person: MemoryByPerson,
+    memory_files: MemoryWrittenOut,
+    on_another_day: str,
+) -> None:
+    await by_person.write(project_id, NewEntry(kind=PointKind.FACT, text="Two gates."))
+    [(_, text)] = (await _written(memory_files, project_id)).items()
+    assert f"\n- Last change: {on_another_day}\n" in text
 
 
 async def test_the_directory_by_subject_goes_along(

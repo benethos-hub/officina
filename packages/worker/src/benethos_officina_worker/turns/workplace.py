@@ -142,6 +142,13 @@ class PlaceOfAgent:
             ask_to_merge=self._ask_to_merge,
         )
 
+    async def was_closed(self) -> bool:
+        """Say whether the work in a workplace of its own was being stored before."""
+        one = self._workplace
+        if one is None or not one.own:
+            return False
+        return await asyncio.to_thread(self._copies.is_closing, one.workplace)
+
     async def close(self) -> None:
         """Take out of the copy what was there for this turn alone."""
         if self._remote is not None:

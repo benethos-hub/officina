@@ -37,12 +37,14 @@ from benethos_officina_common.messaging.console import Done
 from benethos_officina_common.messaging.events import (
     AgentCompacted,
     AgentCompactedData,
+    AgentFinished,
     CompactionFailed,
     Event,
     ModelRequested,
     ModelResponded,
 )
 from benethos_officina_common.messaging.memory import AskMemory
+from benethos_officina_common.messaging.outcomes import Checked
 from benethos_officina_common.messaging.turns import (
     Briefing,
     CompactionWish,
@@ -475,6 +477,53 @@ async def test_an_agent_that_ends_by_a_tool_can_write_a_summary(folder: Path) ->
     assert tools == [["end_check"]] * 4
 
 
+async def test_nothing_is_compacted_between_an_answer_and_its_repetition(
+    folder: Path,
+) -> None:
+    tools = (*READER.tools, "take_in_point")
+    kind = READER.model_copy(update={"tools": tools})
+    server = Server(
+        _reads(10),
+        _said("THE ANSWER", 2 * LIMIT),
+        _said("THE ANSWER again", 2 * LIMIT),
+    )
+    events = await server.turn(folder, type=kind)
+    kinds = [one.kind for one in events]
+    assert "agent_reminded" in kinds
+    assert "agent_compacted" not in kinds
+    last = events[-1]
+    assert isinstance(last, AgentFinished)
+    assert last.data.result.text == "THE ANSWER again"
+    # The model saw both when it was asked for the last time.
+    said = str(server.asked[-1][0])
+    assert "THE ANSWER" in said
+    assert "Point 1 is marked." in said
+
+
+async def test_a_text_is_no_end_for_an_agent_that_ends_by_a_tool(folder: Path) -> None:
+    server = Server(_said("I think it is fine."))
+    server.answers.append(_calls("end_check", verdict="no", reason="A test is gone."))
+    whole = server.turn
+
+    # The worker is lost right after the text was stored.
+    async def lost(step: Step, *_: Any) -> StepStored:
+        if len(server.steps) == 2:
+            raise ServerConnectionError("lost")
+        return await store(step, *_)
+
+    store = server._store
+    server._store = lost  # type: ignore[method-assign]
+    with pytest.raises(ServerConnectionError):
+        await whole(folder, ends="check")
+    assert [one.kind for one in server.events][-1] != "agent_finished"
+    server._store = store  # type: ignore[method-assign]
+    (*_, finished) = await whole(folder, ends="check", went_on="worker_lost", turn=2)
+    assert isinstance(finished, AgentFinished)
+    assert isinstance(finished.data.outcome, Checked)
+    assert finished.data.outcome.verdict == "no"
+    assert len(server.asked) == 2
+
+
 async def test_the_requests_of_a_compaction_do_not_use_up_those_of_a_turn(
     folder: Path,
 ) -> None:
@@ -510,9 +559,12 @@ async def test_a_request_that_was_too_large_is_asked_again_without_its_results(
 async def test_an_agent_fails_when_its_model_refuses_the_summary_too(
     folder: Path,
 ) -> None:
-    server = Server(_reads(5), TOO_LARGE, TOO_LARGE)
+    refused = ModelHTTPError(400, "small", {"message": "made-up-value"})
+    server = Server(_reads(5), TOO_LARGE, refused)
     (*_, last) = await server.turn(folder)
     assert last.kind == "agent_failed"
+    reason = server.failed().data.reason.text
+    assert reason == "The model did not answer. The status was 400 (ModelHTTPError)."
     assert server.failed().data.asked_by == "too_large"
     # There is nothing to compact before the first answer.
     server = Server(TOO_LARGE)

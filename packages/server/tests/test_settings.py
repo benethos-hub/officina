@@ -105,6 +105,12 @@ def test_several_hosts_stand_in_one_setting(
     assert Settings().remotes_without_tls == ("git.test:3000", "127.0.0.1:80")
 
 
+def test_a_summary_of_a_chat_is_no_longer_than_the_record_takes(secret: str) -> None:
+    assert Settings(summary_of_chat=6_000).summary_of_chat == 6_000
+    with pytest.raises(ValidationError):
+        Settings(summary_of_chat=6_001)
+
+
 def test_a_question_is_a_kind_of_point_only_when_it_is_named(
     secret: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

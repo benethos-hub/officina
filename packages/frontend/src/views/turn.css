@@ -140,6 +140,10 @@
   margin-bottom: 8px;
 }
 
+.message > .marks {
+  margin-top: 8px;
+}
+
 /* Small facts side by side, as how far an agent is */
 .meta {
   display: flex;

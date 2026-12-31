@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.turns import (
 from benethos_officina_common.texts import cut_name, cut_names
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
+from benethos_officina_worker.shared.places import kind_and_place
 
 # After so many attempts the work stays in its folder.
 _ATTEMPTS = 3
@@ -41,7 +42,7 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
         if attempt < _ATTEMPTS:
             raise
         kept = await asyncio.to_thread(copies.give_up, workplace)
-        why = error if isinstance(error, CopyError) else type(error).__name__
+        why = _told_of(error)
         _log.error("The copy of agent %s stays in %s. %s", workplace.owner, kept, why)
         if kept is not None:
             _log.error("Do not run Git in there. The README of the worker says why.")
@@ -52,6 +53,11 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
         kept=None if kept is None else CopyKeptData(folder=cut_name(kept.name)),
         left=left,
     )
+
+
+def _told_of(error: Exception) -> str:
+    """Return what the log says of an error. Only an own one is sure to hold no data."""
+    return str(error) if isinstance(error, CopyError) else kind_and_place(error)
 
 
 async def _remove(copies: Copies, workplace: Workplace) -> None:
@@ -66,14 +72,16 @@ async def _remove(copies: Copies, workplace: Workplace) -> None:
 async def bring_result_in(copies: Copies, task: BringIn, attempt: int) -> BroughtIn:
     """Bring a confirmed result into the branch that threads start from.
 
-    Raise ``CopyError`` when the task is to come again.
+    Raise what went wrong when the task is to come again. The later results of the
+    project wait for this one, so it ends whatever goes wrong.
     """
     try:
         brought = await asyncio.to_thread(copies.bring_in, task)
-    except CopyError as error:
+    except Exception as error:
         if attempt < _ATTEMPTS:
             raise
-        _log.error("A result of run %s was not brought in. %s", task.run_id, error)
+        why = _told_of(error)
+        _log.error("A result of run %s was not brought in. %s", task.run_id, why)
         return BroughtIn(task=task.id, state="failed", branch=None)
     return BroughtIn(
         task=task.id,

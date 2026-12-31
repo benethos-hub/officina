@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
@@ -17,6 +18,7 @@ from benethos_officina_common.messaging.packs import (
     PackNoted,
     SavePackPart,
 )
+from benethos_officina_server.domain.projects import unpacking
 from benethos_officina_server.domain.projects.packs import (
     PackGoneError,
     RepositoryPacks,
@@ -117,6 +119,21 @@ async def test_a_person_sees_one_level_of_a_folder(api: AsyncClient, url: str) -
     assert [one["name"] for one in src["files"]] == ["count.py", "Main.py"]
     web = await _folder(api, url, "src/web")
     assert (web["folders"], len(web["files"])) == ([], 2)
+
+
+async def test_the_list_of_a_pack_is_read_beside_the_loop(
+    api: AsyncClient, url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    threads = []
+
+    def noting(*args: Any) -> ZipFile:
+        threads.append(threading.get_ident())
+        return ZipFile(*args)
+
+    monkeypatch.setattr(unpacking, "ZipFile", noting)
+    await _folder(api, url)
+    assert threads
+    assert threading.get_ident() not in threads
 
 
 async def test_no_folder_is_told_that_the_pack_does_not_have(

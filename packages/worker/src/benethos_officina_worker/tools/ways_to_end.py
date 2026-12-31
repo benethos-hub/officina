@@ -31,6 +31,11 @@ _ENDS: dict[Ends, Callable[..., Awaitable[Ended | str]]] = {
 }
 
 
+def ends_with_text(briefing: Briefing) -> bool:
+    """Say whether a plain text is a result of the agent."""
+    return str in ways_to_end(briefing)
+
+
 def ways_to_end(briefing: Briefing) -> list[OutputSpec[Output]]:
     """Return how a turn of the agent can end."""
     if briefing.ends is not None:
