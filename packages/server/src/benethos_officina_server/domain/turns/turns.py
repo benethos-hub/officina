@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    EventsOnTheWay,
     FindPage,
     GiveTurnBack,
     NothingToDo,
@@ -179,10 +180,12 @@ class Turns:
             effect = await _fail(data, self._catalog, run, agent, "TurnNotBegun", why)
         await pass_on(effect, run.id, self._tasks, self._live)
 
-    async def give_back(self, request: GiveTurnBack) -> TurnOver:
+    async def give_back(self, request: GiveTurnBack) -> TurnOver | EventsOnTheWay:
         """End the turn of a worker that is stopped. It does not count as lost.
 
-        The task stays, and its next turn goes on after the last stored step.
+        The task stays, and its next turn goes on after the last stored step. The turn
+        stays open while the last event that the worker names is still on its way. An
+        event that comes after the end of its turn is dropped.
         """
         async with self._database.transaction() as data:
             run_id = await data.agents.run_of(request.agent_id)
@@ -194,6 +197,10 @@ class Turns:
                 return TurnOver()
             if agent.turn_request != request.begun_by:
                 return TurnOver()
+            if request.last_seq is not None:
+                read = await data.events.last_number(run_id, agent.id)
+                if read < request.last_seq:
+                    return EventsOnTheWay()
             await data.agents.change(given_back(agent))
         await self._live.tell(run_id, run_changed=False)
         return TurnOver()

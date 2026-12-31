@@ -6,6 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable, Collection
 from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -65,10 +66,21 @@ _SHORT_INTERVAL = 0.3
 _AFTER_FAILURE = 1.0
 # How long a worker that is stopped waits for the server to end its turn.
 _GIVE_BACK_WITHIN = 3.0
+# A part of that time goes to the events that the server has not read yet.
+_EVENTS_WITHIN = 2.0
+_BETWEEN = 0.05
 # After so many attempts the files that a run was given to read stay.
 _ATTEMPTS = 3
 
 _log = logging.getLogger(__name__)
+
+
+@dataclass
+class _Turn:
+    """How far a turn is, for a worker that is told to stop."""
+
+    ended: bool = False
+    reporter: Reporter | None = None
 
 
 class Worker:
@@ -148,24 +160,24 @@ class Worker:
             await self._remove_files(taken, taken.task.run_id)
             return
         begin = BeginTurn(id=uuid4(), task=taken.task)
-        ended = asyncio.Event()
-        working = asyncio.create_task(self._work(taken, begin, ended))
+        turn = _Turn()
+        working = asyncio.create_task(self._work(taken, begin, turn))
         stopping = asyncio.create_task(stop.wait())
         try:
             await asyncio.wait({working, stopping}, return_when="FIRST_COMPLETED")
             if working.done():
                 return
-            if not ended.is_set():
+            if not turn.ended:
                 working.cancel()
             await asyncio.wait({working})
             if not working.cancelled():
                 return  # It ended at the last moment.
-            await self._give_back(taken, begin)
+            await self._give_back(taken, begin, turn)
         finally:
             stopping.cancel()
             working.cancel()
 
-    async def _give_back(self, taken: TakenTask, begin: BeginTurn) -> None:
+    async def _give_back(self, taken: TakenTask, begin: BeginTurn, turn: _Turn) -> None:
         """Give the turn back and then the task.
 
         The other way round the next worker could begin before the turn is over.
@@ -173,22 +185,34 @@ class Worker:
         agent_id = begin.task.agent_id
         try:
             async with asyncio.timeout(_GIVE_BACK_WITHIN):
-                await self._connection.give_turn_back(
-                    GiveTurnBack(agent_id=agent_id, begun_by=begin.id)
-                )
+                await self._end_turn(begin, turn)
         except (ServerConnectionError, TimeoutError):
             _log.warning("The turn of agent %s counts as lost.", agent_id)
         with suppress(ServerConnectionError):
             await taken.give_back()
         _log.info("Agent %s goes to another worker.", agent_id)
 
-    async def _work(
-        self, taken: TakenTask, begin: BeginTurn, ended: asyncio.Event
-    ) -> None:
+    async def _end_turn(self, begin: BeginTurn, turn: _Turn) -> None:
+        """End a turn before its end, once the server has read its events.
+
+        A server that stays behind drops those that it reads later.
+        """
+        over = GiveTurnBack(agent_id=begin.task.agent_id, begun_by=begin.id)
+        if turn.reporter is not None:
+            last = over.model_copy(update={"last_seq": turn.reporter.last_seq})
+            with suppress(TimeoutError):
+                async with asyncio.timeout(_EVENTS_WITHIN):
+                    while not await self._connection.give_turn_back(last):
+                        await asyncio.sleep(_BETWEEN)
+                    return
+            _log.warning("The server did not read every event in time.")
+        await self._connection.give_turn_back(over)
+
+    async def _work(self, taken: TakenTask, begin: BeginTurn, turn: _Turn) -> None:
         """Work through a turn and confirm its task.
 
-        ``ended`` is set once the last event is stored. From then on nothing is given
-        back. The server can still have that event before it. With the turn given back
+        It has ended once its last event is stored. From then on nothing is given back.
+        The server can still have that event before it. With the turn given back
         it would drop the event, and the confirmed task does not come again.
         """
         agent_id = begin.task.agent_id
@@ -200,8 +224,8 @@ class Worker:
             else:
                 _log.info("Agent %s began turn %s.", agent_id, briefing.turn)
                 async with _in_progress(taken, briefing.confirm_within / 3):
-                    await self._work_turn(begin.task, briefing)
-                    ended.set()
+                    await self._work_turn(begin.task, briefing, turn)
+                    turn.ended = True
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
         except TurnOverError:
@@ -266,7 +290,7 @@ class Worker:
         find_source = sources.of if attachments.has_links else None
         return Folders(self._folders, attachments.folders, find_source)
 
-    async def _work_turn(self, task: Task, briefing: Briefing) -> None:
+    async def _work_turn(self, task: Task, briefing: Briefing, turn: _Turn) -> None:
         async def store(step: Step, takes: Messages, meets: UUID | None) -> StepStored:
             return await self._connection.add_step(
                 AddStep(
@@ -290,6 +314,7 @@ class Worker:
             briefing.last_seq,
             self._connection.report,
         )
+        turn.reporter = reporter
         signs = Signs(
             task.run_id,
             task.agent_id,

@@ -243,6 +243,7 @@ REFUSED = Refused(reason="Not at the moment.")
         ),
         StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT, remote=None),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
+        GiveTurnBack(agent_id=uuid4(), begun_by=uuid4(), last_seq=7),
         CopyClosed(
             task=uuid4(),
             owner=uuid4(),
