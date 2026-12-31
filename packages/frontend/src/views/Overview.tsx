@@ -10,26 +10,21 @@ import { ButtonLink, Link } from "../blocks/Link";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
-import { Row, Rows, Tile, Tiles } from "../blocks/Rows";
+import { Tile, Tiles } from "../blocks/Rows";
 import { useNewestChats } from "../live/chats";
 import { useProjectList } from "../live/projects";
-import { useRunsAlone } from "../live/runs";
 import { isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import {
   NEW_CHAT,
   NEW_PROJECT,
   OVERVIEW,
-  RUNS,
   WAITING,
   projectAddress,
-  runAddress,
 } from "./address";
 import { RecentChats } from "./Chats";
 import { EnterProject } from "./EnterProject";
 import { LastAct } from "./LastAct";
-import { RunChip } from "./RunChip";
-import { shortOf } from "./short";
 import { sayStanding } from "./standing";
 import { Time } from "./Time";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -41,7 +36,7 @@ type State = "all" | ProjectInList["standing"];
 
 /**
  * The first page: what waits for a person, every project with how it stands, and
- * the newest runs without a project.
+ * the newest chats.
  */
 export function Overview({ entering: fromStart }: { entering: boolean }) {
   const [entering, setEntering] = useState(fromStart);
@@ -94,7 +89,6 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
         </Section>
         <Projects waiting={waiting} />
         <RecentChats />
-        <RunsAlone />
       </Sheet>
     </Page>
   );
@@ -225,25 +219,4 @@ function activityOf(project: ProjectInList, everywhere: Waiting[]): ReactNode {
 /** How many results the server did not bring in. A person can have done it by hand. */
 function sayOutside(count: number): string {
   return `${String(count)} ${count === 1 ? "result" : "results"} not brought in by the server`;
-}
-
-/** The newest runs that belong to no project. Without one the part is left out. */
-function RunsAlone() {
-  const runs = useRunsAlone() ?? [];
-  if (runs.length === 0) return null;
-  return (
-    <Section title="Runs without a project" tools={<Link href={RUNS}>All runs</Link>}>
-      <Rows label="The newest runs without a project">
-        {runs.slice(0, FIRST).map((run) => (
-          <Row
-            key={run.id}
-            href={runAddress(run.id)}
-            title={shortOf(run.task)}
-            state={<RunChip state={run.state} />}
-            when={<Time value={run.opened_at} />}
-          />
-        ))}
-      </Rows>
-    </Section>
-  );
 }

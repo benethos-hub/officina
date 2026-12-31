@@ -74,7 +74,7 @@ export function Working() {
                     key={run.id}
                     href={runAddress(run.id)}
                     title={nameOf(run)}
-                    about={run.project ?? "Without a project"}
+                    about={run.project ?? (run.thread_id === null ? "Without a project" : "A chat")}
                     state={
                       asking.has(run.id) ? (
                         <Chip look="wait">asks</Chip>

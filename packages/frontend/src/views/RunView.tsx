@@ -14,7 +14,8 @@ import { useRun } from "../live/runs";
 import { useKindOf } from "../live/threads";
 import {
   OVERVIEW,
-  RUNS,
+  CHATS,
+  chatAddress,
   projectAddress,
   runAddress,
   threadAddress,
@@ -221,8 +222,15 @@ function nameOf(run: Run | null): string {
 /** The way to a run, through its project and its thread when it has them. */
 function stepsTo(run: Run, inConsole: boolean): Step[] {
   const overview = { label: "Overview", address: OVERVIEW };
-  if (run.project_id === null || run.thread_id === null) {
-    return [overview, { label: "Runs", address: RUNS }, { label: "Run" }];
+  if (run.thread_id === null) return [overview, { label: "Run" }];
+  if (run.project_id === null) {
+    // A thread without a project is a chat.
+    return [
+      overview,
+      { label: "Chats", address: CHATS },
+      { label: run.thread ?? "Chat", address: chatAddress(run.thread_id) },
+      { label: nameOf(run) },
+    ];
   }
   const ofProject = projectAddress(run.project_id);
   // The console is in no list of threads. It is the first page of its project.

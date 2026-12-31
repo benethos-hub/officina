@@ -47,6 +47,7 @@ test("the runs at work are listed with their thread, their project and their sta
   server.gives.set("/api/runs?at_work=true", [
     aRun("a", { ...ofThread, state: "running", project_id: "parking", project: "parking" }),
     aRun("b", { state: "running" }),
+    aRun("c", { state: "running", thread_id: "talk", thread: "Fees", place: 1 }),
   ]);
   server.gives.set("/api/waiting", [aQuestion("b")]);
   await open();
@@ -54,21 +55,23 @@ test("the runs at work are listed with their thread, their project and their sta
   expect(rows()).toEqual([
     ["#/runs/a", "Count cars, run 2parking", "running"],
     ["#/runs/b", "task bWithout a project", "asks"],
+    // A thread without a project is a chat.
+    ["#/runs/c", "Fees, run 1A chat", "running"],
   ]);
   const bar = within(screen.getByRole("navigation", { name: "Pages" }));
-  const entry = bar.getByRole("link", { name: "Working now 2" });
+  const entry = bar.getByRole("link", { name: "Working now 3" });
   expect(entry.getAttribute("aria-current")).toBe("page");
 
   const states = within(page().getByRole("group", { name: "State" }));
   expect(states.getAllByRole("button").map((button) => button.textContent)).toEqual([
-    "All 2",
-    "Running 1",
+    "All 3",
+    "Running 2",
     "Asks 1",
   ]);
   fireEvent.click(states.getByRole("button", { name: "Asks 1" }));
   expect(rows().map(([address]) => address)).toEqual(["#/runs/b"]);
-  fireEvent.click(states.getByRole("button", { name: "Running 1" }));
-  expect(rows().map(([address]) => address)).toEqual(["#/runs/a"]);
+  fireEvent.click(states.getByRole("button", { name: "Running 2" }));
+  expect(rows().map(([address]) => address)).toEqual(["#/runs/a", "#/runs/c"]);
 });
 
 test("many runs at work come in parts", async () => {

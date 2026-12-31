@@ -17,7 +17,6 @@ import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
 import { ProfileView } from "./views/ProfileView";
 import { ResultsView } from "./views/ResultsView";
-import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
 import { SkillsView } from "./views/SkillsView";
@@ -146,8 +145,6 @@ function show(page: Page) {
       );
     case "thread":
       return <ThreadView id={page.id} point={page.point} />;
-    case "runs":
-      return <RunList />;
     case "all-settings":
       return <AllSettings />;
     case "chats":
