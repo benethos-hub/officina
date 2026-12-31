@@ -8,7 +8,7 @@
     "/api/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "List the runs, the newest first.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. A run that writes the directory of a memory is in no list.\nIt is read under its own address.",
+        "description": "List the runs, the newest first, without those of the chats of others.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. A run that writes the directory of a memory is in no list.\nIt is read under its own address.",
         "operationId": "list_runs_api_runs_get",
         "parameters": [
           {
@@ -231,7 +231,7 @@
     "/api/waiting": {
       "get": {
         "summary": "List What Waits",
-        "description": "List every question and every command that waits for a person.\n\n`project` leaves those of a project.",
+        "description": "List every question and every command that waits for a person.\n\nThose of the chats of others are left out. `project` leaves those of a project.",
         "operationId": "list_what_waits_api_waiting_get",
         "parameters": [
           {
@@ -3110,7 +3110,7 @@
     "/api/files/{file_id}/content": {
       "get": {
         "summary": "Load File Of Text",
-        "description": "Hand a file out by its id, as a download. A picture says its kind.",
+        "description": "Hand a file out by its id, as a download. A picture says its kind.\n\nUntil a text takes it along, its sender alone reads it. In a chat it is the user\nwhose chat it is.",
         "operationId": "load_file_of_text_api_files__file_id__content_get",
         "parameters": [
           {
@@ -3882,7 +3882,7 @@
     "/api/chats": {
       "get": {
         "summary": "Page Chats",
-        "description": "List chats, the one with the newest text of a person first.\n\n`title` is a part of the title. `day_began` is when the day of the reader\nbegan. `week` holds the last seven days, today included. `after` is the id of\nthe last chat that the reader has.",
+        "description": "List the own chats, the one with the newest text of a person first.\n\nFor the chat of another user every request answers that there is none.\n\n`title` is a part of the title. `day_began` is when the day of the reader\nbegan. `week` holds the last seven days, today included. `after` is the id of\nthe last chat that the reader has.",
         "operationId": "page_chats_api_chats_get",
         "parameters": [
           {
@@ -4296,7 +4296,7 @@
     "/api/search": {
       "get": {
         "summary": "Search",
-        "description": "Search projects by name and description, threads and chats by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
+        "description": "Search projects by name and description, threads and the own chats by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
         "operationId": "search_api_search_get",
         "parameters": [
           {

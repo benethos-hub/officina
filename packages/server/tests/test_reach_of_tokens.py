@@ -145,7 +145,7 @@ DELETE /api/users/{user_id}/tokens
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 async def _token(api: AsyncClient, entrance: Entrance) -> str:

@@ -33,7 +33,7 @@ COOKIE = "officina_session"
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
     """Every path asks for a user, and a live connection looks often."""
-    return SignIn(entrance, COOKIE, required=True, looks_every=0.05)
+    return SignIn(entrance, COOKIE, looks_every=0.05)
 
 
 @pytest.fixture

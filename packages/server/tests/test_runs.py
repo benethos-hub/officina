@@ -79,6 +79,7 @@ async def test_the_list_of_runs_can_be_narrowed(
     chats: Chats,
     runs: Runs,
     begin_run: BeginRun,
+    signed_in: Any,
 ) -> None:
     async def listed(**query: Any) -> list[str]:
         answer = await api.get("/api/runs", params=query)
@@ -93,7 +94,8 @@ async def test_the_list_of_runs_can_be_narrowed(
         ids.append(str(project.id))
     # No console hears of a chat.
     await chats.begin("ended")
-    await runs.stop(UUID((await api.get("/api/runs")).json()[0]["id"]))
+    newest = UUID((await api.get("/api/runs")).json()[0]["id"])
+    await runs.stop(newest, by=signed_in.user_id)
     await begin_run("alone")
     assert await listed(project=ids[0]) == ["second of one", "first of one"]
     # The second run of each thread waits in the line.

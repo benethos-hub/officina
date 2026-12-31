@@ -110,10 +110,11 @@ The twelfth slice is designed in
 has users. A person signs in with a password and can add a second
 factor, a code from an app or a passkey. A program proves who it is
 with a token. A mark makes a user an administrator. The server keeps
-which user did what, and the pages name that user. The setting that
-makes the sign-in required is off for now. The pages were walked
-with two users against a server of its own on 2026-12-31. A passkey
-was not tried with a real device.
+which user did what, and the pages name that user. The sign-in is
+required, and a user sees the own chats alone. The pages were walked
+with two users against a server of its own on 2026-12-31, before
+the sign-in was required. A passkey was not tried with a real
+device.
 
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
@@ -223,11 +224,8 @@ of the user interface and the command line.
   the variable `OFFICINA_CONTAINER_TESTS`. It names the image that
   the folder `containers/commands` describes. They need a container
   runtime on the machine that runs them.
-- The tests ask the server as a user who is signed in. With the
-  variable `OFFICINA_TESTS_NOBODY_SIGNED_IN` set to `true` or `1`
-  the same tests ask without a user. While the sign-in is not
-  required, the tests of the server run in both ways before a
-  commit.
+- The tests ask the server as a user who is signed in. A test with
+  the mark `nobody_signed_in` begins without one.
 - The folder `trial-repository` holds a script that makes one of two
   small repositories. Tests and runs of agents that change files use
   them.

@@ -23,8 +23,8 @@ def add_note_routes(
 ) -> None:
     """Add the requests that list the notes, write one and take one back."""
 
-    async def one(number: int) -> Point:
-        return Point(**point_fields((await stories.one(number)).story))
+    async def one(number: int, by: UUID) -> Point:
+        return Point(**point_fields((await stories.one(number, by=by)).story))
 
     @app.get("/api/projects/{project_id}/notes", responses=UNKNOWN_PROJECT)
     async def list_notes(project_id: UUID) -> list[Point]:
@@ -48,7 +48,7 @@ def add_note_routes(
         """Write a note. The next run of the coordinator finds it."""
         with refuse_with_reason():
             number = await memory.write_note(project_id, note.text, by=by)
-        return await one(number)
+        return await one(number, by)
 
     @app.post(
         "/api/points/{number}/take-back",
@@ -62,4 +62,4 @@ def add_note_routes(
         """Take back a note of a coordinator. It stays stored, and an undo brings it."""
         with refuse_with_reason():
             await memory.take_back(number, why.reason, by=by)
-        return await one(number)
+        return await one(number, by)

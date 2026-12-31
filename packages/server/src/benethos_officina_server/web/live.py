@@ -20,10 +20,12 @@ from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from benethos_officina_common.api import AgentChanged, Change
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.texts import MAX_NUMBER
+from benethos_officina_server.domain.runs import live as live_news
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.web.answers import agent_sent, event_sent, sign_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.origin import is_own_page
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
@@ -34,14 +36,14 @@ UNKNOWN_RUN = 4404
 
 def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
     @app.websocket("/api/live/changes")
-    async def watch_changes(websocket: WebSocket) -> None:
+    async def watch_changes(websocket: WebSocket, by: By) -> None:
         async def send() -> None:
             while True:
                 one = await changes.next()
                 message = (
                     sign_sent(one)
                     if isinstance(one, RequestSign)
-                    else Change(**asdict(one))
+                    else _change_sent(one)
                 )
                 await websocket.send_text(message.model_dump_json())
 
@@ -50,13 +52,15 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
             return
         # Collected before the connection is accepted. The other side can
         # then load the lists and misses no change in between.
-        with live.changes() as changes:
+        with live.changes(by) as changes:
             await changes.begin()
             await websocket.accept()
             await _until_closed(websocket, send())
 
     @app.websocket("/api/live/runs/{run_id}")
-    async def watch_run(websocket: WebSocket, run_id: UUID, after: After = 0) -> None:
+    async def watch_run(
+        websocket: WebSocket, run_id: UUID, by: By, after: After = 0
+    ) -> None:
         async def send() -> None:
             async with aclosing(live.follow(run_id, after)) as news:
                 async for one in news:
@@ -72,11 +76,18 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
             return
         await websocket.accept()
         try:
-            await reader.run(run_id)
+            await reader.run(run_id, by=by)
         except UnknownRunError:
             await websocket.close(UNKNOWN_RUN, "There is no run with this id.")
             return
         await _until_closed(websocket, send())
+
+
+def _change_sent(one: live_news.Change) -> Change:
+    """Return a change without the user who alone is told of it."""
+    fields = asdict(one)
+    del fields["private_to"]
+    return Change(**fields)
 
 
 async def _until_closed(

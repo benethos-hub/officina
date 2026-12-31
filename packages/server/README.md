@@ -38,7 +38,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/chats` | begin a chat, write the next text into it, put together what was said before, and take it into a project | `projects`, `runs` |
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, and stop what works in the chats of a user who is removed | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
@@ -46,7 +46,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
-| `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | none |
+| `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | `chats` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -583,7 +583,7 @@ title. It does not look into tasks or into what agents wrote.
   they mean in a project. The server gives them to none by itself. A project that is
   entered over the API keeps the values of the request, and one that exists its own.
 - Every user reads them, and so does a token. Only an administrator changes them, and no
-  token does. A server that asks for no sign-in lets everybody change them.
+  token does.
 - `by_user` and `changed_at` say who changed them last and when.
 
 ## The chats
@@ -591,6 +591,12 @@ title. It does not look into tasks or into what agents wrote.
 A chat is a talk of a person with one agent, without a project. In the store it is a thread
 of the kind `chat`, and it is the only thread without a project.
 
+- A chat belongs to the user who began it. For every other user it does not exist, and
+  neither do its runs, its files, its points and what waits in it. Each request for one of
+  them answers as for an id that nobody has. An administrator sees no more than others.
+- A list, a count and a search hold the own chats alone. A live connection knows who asks,
+  and it leaves out what is of a chat of somebody else.
+- A chat that moved into a project is open to every user, with all its runs and files.
 - Each text of a person is a run in the line of the chat. A text that comes while the agent
   works waits. The next run begins when the one before it has ended, also when that one
   failed or was stopped. A chat is never held.
@@ -802,10 +808,10 @@ one request each, and the text names their ids in `attachments`.
 - A project whose files lie on a disk takes none, since the server cannot write there. A
   chat with files does not move into such a project.
 - The files of a chat have at most 1000 megabytes together, and so do the files of one user
-  that wait. Those that nobody is known to have sent share one such room.
+  that wait.
   In a project the limit for its files holds.
 - A file that waits belongs to the user who sent it. For everybody else its id is one that
-  nobody has. Only its content can be read by every user who knows the id.
+  nobody has. A file of a chat belongs to the user of the chat in the same way.
 - A file that no text took is deleted after a day. The server looks at its start, once an
   hour and whenever a file comes.
 
@@ -881,13 +887,14 @@ on the machine of the server:
 
 ### The sign-in
 
-While the sign-in is built, the server lets everybody in as before. With
-`OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every path asks for a user. This variable goes
-away as soon as that is so for all.
+Every path asks for a user, except those that a person signs in with. That holds on the
+own machine too, and no setting takes it away. The command above makes the first user
+before the server is used. A script or a trial needs a user as well. It signs in, or it
+sends a token of a user.
 
 | Request | What it does |
 |---|---|
-| `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
+| `GET /api/session` | says who is signed in and whether there is any user. It always answers. Its field `required` is always true, and it goes away when the web interface no longer reads it. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
 | `POST /api/session/second-factor` | takes the second step of a sign-in: `code`, `recovery_code` or `passkey` |
 | `POST /api/session/second-factor/passkey` | returns what the browser asks a device for the second step |
@@ -962,9 +969,6 @@ the loopback address of its machine.
 - The public address has HTTPS, or names the own machine, such as
   `http://localhost:8400`. The server does not start on another address than the loopback
   one without it.
-- Others can reach the server when `OFFICINA_SERVER_HOST` is no loopback address, or when
-  the public address has HTTPS. Then it starts only with
-  `OFFICINA_SERVER_SIGN_IN_REQUIRED=true`. The error names the setting that is missing.
 - The server answers under the public address and under the names of the own machine.
   Every other name gets 400, the public one with another port included.
 - The proxy has to pass on the name that the browser asked for in `Host`, with its port
@@ -1061,6 +1065,12 @@ An administrator does this. Everybody else gets 403, and so does a token.
   over, give a one-time password as well.
 - A user who is switched off or removed loses the sessions and the tokens. Switching on
   brings none of them back.
+- Every run in the chats of a user that works or waits is stopped in the step that removes
+  the user. When one of them cannot be stopped, the user is not removed and nothing is
+  stopped. A text that comes at the same moment is stopped too, or it is refused with 401.
+- A model request or a search that is on its way comes to its end. The worker learns at
+  its next request that the turn is over, and nothing takes the result.
+- The runs that the user started in projects go on. Switching a user off stops no run.
 - The record holds what happened to the users, with the time, the address and who did it.
   It repeats no name that nobody has, since that can be a password in the wrong field. A
   wrong token is not in it. An entry is removed after 90 days. The name of a user goes with
@@ -1106,7 +1116,9 @@ session or the token of the request. No request names one.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an
-  administrator alone. A file that waits for its text belongs to the user who sent it.
+  administrator alone. A chat and a file that waits for its text belong to one user.
+- A chat that began before the server knew users is seen by nobody. The same holds for the
+  chats of a user who was removed. They stay in the store. This is a known limit.
 
 ## The credential for a Git remote
 

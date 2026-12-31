@@ -18,6 +18,7 @@ from benethos_officina_server.data.messaging.stream import create_stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -187,7 +188,7 @@ async def _serve(
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
-            _sign_in(settings, database, seal),
+            _sign_in(settings, database, seal, ChatsLeftBehind(live, tasks, catalog)),
             host=settings.host,
             public_address=settings.public_address,
         )
@@ -244,13 +245,14 @@ async def _serve(
             stop.set()
 
 
-def _sign_in(settings: Settings, database: Database, seal: Seal | None) -> SignIn:
+def _sign_in(
+    settings: Settings, database: Database, seal: Seal | None, chats: ChatsLeftBehind
+) -> SignIn:
     limits = SessionLimits(
         unused=timedelta(hours=settings.session_unused_hours),
         whole=timedelta(hours=settings.session_hours),
     )
     return SignIn(
-        Entrance(database, limits, seal),
+        Entrance(database, limits, seal, chats),
         cookie=f"officina_session_{settings.port}",
-        required=settings.sign_in_required,
     )

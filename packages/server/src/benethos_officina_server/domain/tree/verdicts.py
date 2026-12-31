@@ -15,7 +15,7 @@ from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.domain.tree.messages import UnknownReceiverError
+from benethos_officina_server.domain.tree.messages import lock_run_of
 from benethos_officina_server.domain.tree.waiting import agent_at_work, give_result
 from benethos_officina_server.shared.records import StoredCall
 
@@ -74,10 +74,7 @@ class Verdicts:
         Raise ``UnknownReceiverError`` or ``NoSuchCommandError``.
         """
         async with self._database.transaction() as data:
-            run_id = await data.agents.run_of(agent_id)
-            if run_id is None:
-                raise UnknownReceiverError(str(agent_id))
-            await data.runs.lock(run_id)
+            run = await lock_run_of(data, agent_id, by)
             agent = await data.agents.lock(agent_id)
             call = await data.calls.one(agent_id, step, call_id)
             if (
@@ -92,4 +89,4 @@ class Verdicts:
             goes_on = await give_result(data, call, outcome, by=by)
         if goes_on:
             self._tasks.wake()
-        await self._live.tell(run_id, run_changed=False)
+        await self._live.tell(run.id, run_changed=False)

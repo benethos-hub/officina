@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import Passwords
@@ -63,11 +64,13 @@ class Accounts:
         passwords: Passwords,
         proofs: Proofs,
         sessions: Sessions,
+        chats: ChatsLeftBehind,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._proofs = proofs
         self._sessions = sessions
+        self._chats = chats
 
     async def all(self) -> list[Account]:
         """Return every user, in the order of the names."""
@@ -222,17 +225,20 @@ class Accounts:
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
         """Remove another user. What they did stays, and names nobody any more.
 
-        Nothing brings the user back. So it needs a proof.
+        Nothing brings the user back. So it needs a proof. What works or waits in the
+        chats of the user is stopped in the same step.
         """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
+            stopped = await self._chats.stop(data, user_id, by.id)
             await end_all(data, user_id)
             await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
+        await self._chats.tell(stopped)
 
     @asynccontextmanager
     async def _managing(self, by: User) -> AsyncIterator[Transaction]:

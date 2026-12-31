@@ -94,6 +94,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -358,9 +359,25 @@ def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> T
     return Threads(database, live, tasks, catalog)
 
 
+def _done_by(
+    user: UUID, act: Callable[..., Awaitable[Any]]
+) -> Callable[..., Awaitable[Any]]:
+    async def done(*given: Any, **named: Any) -> Any:
+        return await act(*given, **{"by": user} | named)
+
+    return done
+
+
 @pytest.fixture
-def chats(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Chats:
-    return Chats(database, live, tasks, catalog)
+def chats(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, signed_in: Any
+) -> Chats:
+    """The chats, as the user of the test uses them when the test names no other one."""
+    chats = Chats(database, live, tasks, catalog)
+    user = signed_in.user_id or uuid4()
+    for name in ("begin", "write", "one", "page", "runs", "rename", "move"):
+        setattr(chats, name, _done_by(user, getattr(chats, name)))
+    return chats
 
 
 @pytest.fixture
@@ -775,16 +792,19 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 
 
 @pytest.fixture
-def entrance(database: Database) -> Entrance:
+def entrance(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> Entrance:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Entrance(database, limits, Seal(secrets.token_bytes(32)))
+    chats = ChatsLeftBehind(live, tasks, catalog)
+    return Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
 
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    """How the server of a test knows its users. It asks for none."""
-    return SignIn(entrance, "officina_session", required=False)
+    """How the server of a test knows its users."""
+    return SignIn(entrance, "officina_session")
 
 
 @pytest.fixture

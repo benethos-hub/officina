@@ -575,6 +575,7 @@ async def whole_server(
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     user, password = nats_server
+    signed_in = let_in(empty_postgres_url, port)
     key_file = tmp_path_factory.mktemp("key") / "key"
     key_file.write_text(secrets.token_hex(32))
     settings = ServerSettings.model_validate(
@@ -593,7 +594,6 @@ async def whole_server(
         }
     )
     server = WholeServer(settings)
-    signed_in = let_in(empty_postgres_url, port)
     server.user = signed_in.user
     server.api.headers.update(signed_in.headers)
     await server.start()

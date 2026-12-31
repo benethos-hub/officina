@@ -49,7 +49,7 @@ FLAG = AuthenticatorData.FLAG
 
 @pytest.fixture
 def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session", required=True)
+    return SignIn(entrance, "officina_session")
 
 
 def _browser(api: AsyncClient, page: str = PAGE) -> AsyncClient:

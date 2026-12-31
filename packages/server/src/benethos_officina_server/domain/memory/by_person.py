@@ -403,10 +403,11 @@ async def _of_project(
     of its coordinator too.
     """
     found = await data.points.one(number)
-    if found is None:
+    # One without a project is of a chat. It exists for the user of the chat alone.
+    if found is None or found.project_id is None:
         raise UnknownPointError(str(number))
     fits = found.level == PointLevel.PROJECT or (with_notes and found.is_note)
-    if not fits or found.project_id is None:
+    if not fits:
         raise PointRefusedError(f"Point {number} is not one of a project.")
     if project_id not in (None, found.project_id):
         raise PointRefusedError(f"Point {number} is one of another project.")

@@ -54,7 +54,7 @@ def add_action_routes(
             await runs.stop(run_id, by=by)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
-        return run_sent(await reader.run(run_id))
+        return run_sent(await reader.run(run_id, by=by))
 
     @app.post(
         "/api/runs/{run_id}/take-out",
@@ -72,7 +72,7 @@ def add_action_routes(
             raise HTTPException(404, "There is no run with this id.") from None
         except NotWaitingError:
             raise HTTPException(409, "The run does not wait any more.") from None
-        return run_sent(await reader.run(run_id))
+        return run_sent(await reader.run(run_id, by=by))
 
     _add_routes_to_agents(app, messages, verdicts)
     _add_routes_to_histories(app, wishes)

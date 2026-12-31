@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, case, delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FILE_PART, FileSide
@@ -15,10 +15,9 @@ from benethos_officina_server.data.storage.file_tables import (
     files,
     files_of_texts,
 )
-from benethos_officina_server.data.storage.tables import (
-    runs,
-)
+from benethos_officina_server.data.storage.tables import runs, threads
 from benethos_officina_server.shared.files import GivenFile
+from benethos_officina_server.shared.users import NOBODY
 
 _WAITS = files.c.project_id.is_(None) & files.c.chat_id.is_(None)
 _FILES = select(
@@ -31,10 +30,18 @@ _FILES = select(
     runs.c.place.label("run_place"),
     files_of_texts.c.named_before,
     files.c.by_id,
+    # In a project it is private to nobody.
+    case(
+        (_WAITS, func.coalesce(files.c.by_id, NOBODY)),
+        (
+            files.c.chat_id.is_not(None),
+            func.coalesce(threads.c.opened_by_id, NOBODY),
+        ),
+    ).label("private_to"),
 ).select_from(
-    files.outerjoin(files_of_texts, files_of_texts.c.file_id == files.c.id).outerjoin(
-        runs, runs.c.id == files_of_texts.c.run_id
-    )
+    files.outerjoin(files_of_texts, files_of_texts.c.file_id == files.c.id)
+    .outerjoin(runs, runs.c.id == files_of_texts.c.run_id)
+    .outerjoin(threads, threads.c.id == files.c.chat_id)
 )
 
 
