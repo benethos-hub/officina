@@ -49,7 +49,7 @@ export function WritingRules({ rules, keep }: Props) {
             change={setDraft}
             rows={8}
             maxLength={MAX_RULES}
-            hint={`${draft.length.toLocaleString("en")} of ${MAX_RULES.toLocaleString("en")} characters.`}
+            hint={`${draft.length.toLocaleString()} of ${MAX_RULES.toLocaleString()} characters.`}
           />
           <Buttons>
             <Button look="main" type="submit" disabled={sending}>
