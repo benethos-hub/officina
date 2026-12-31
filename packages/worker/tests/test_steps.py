@@ -12,6 +12,8 @@ from pydantic_ai.exceptions import (
     ModelAuthenticationError,
     ModelConnectionError,
     ModelHTTPError,
+    ModelQuotaExceededError,
+    ModelRateLimitError,
     UnexpectedModelBehavior,
 )
 from pydantic_ai.messages import (
@@ -27,7 +29,12 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from benethos_officina_common.descriptions.agent_types import AgentType
-from benethos_officina_common.messaging.events import AgentFailed, AgentFinished, Event
+from benethos_officina_common.messaging.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentPaused,
+    Event,
+)
 from benethos_officina_common.messaging.turns import (
     MAX_STEP,
     Briefing,
@@ -294,10 +301,44 @@ async def test_what_a_provider_says_of_an_error_is_told_to_nobody(
     server.answers = [error]
     await server.turn(folder)
     failed = server.events[-1]
-    assert isinstance(failed, AgentFailed)
+    away = isinstance(error, ModelConnectionError)
+    assert isinstance(failed, AgentPaused if away else AgentFailed)
     assert failed.data.error == kind
     assert failed.data.message.text.endswith(words)
     assert "made-up-value" not in failed.model_dump_json() + caplog.text
+
+
+async def test_an_agent_goes_on_after_the_pause_from_its_last_step(
+    folder: Path,
+) -> None:
+    server = Server()
+    server.answers = [ANSWERS[0], ModelConnectionError("small", "away")]
+    await server.turn(folder)
+    assert isinstance(server.events[-1], AgentPaused)
+    called = [one.kind for one in server.events].count("tool_called")
+    server.answers = list(ANSWERS)
+    await server.turn(folder, 2)
+    assert isinstance(server.events[-1], AgentFinished)
+    # The same request is made again, and no tool runs twice.
+    assert len(server.asked_with) == 3
+    assert server.asked_with[1] == server.asked_with[2]
+    assert [one.kind for one in server.events].count("tool_called") == called
+
+
+@pytest.mark.parametrize("status", [402, 429])
+async def test_an_agent_without_money_fails_and_does_not_pause(
+    status: int, folder: Path
+) -> None:
+    kind = ModelQuotaExceededError if status == 402 else ModelRateLimitError
+    body = {"error": {"type": "budget_exceeded"}}
+    server = Server()
+    server.answers = [
+        ModelHTTPError.for_category(
+            kind, status_code=status, model_name="small", body=body
+        )
+    ]
+    await server.turn(folder)
+    assert isinstance(server.events[-1], AgentFailed)
 
 
 async def test_an_answer_that_the_provider_stopped_is_no_result(folder: Path) -> None:

@@ -2206,6 +2206,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/{agent_id}/go-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Pause
+         * @description Let a paused agent go on now and not only at its time.
+         */
+        post: operations["end_pause_api_agents__agent_id__go_on_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2285,6 +2305,11 @@ export interface components {
             /** Compacts At */
             compacts_at: number | null;
             compaction_wish: components["schemas"]["CompactionWish"] | null;
+            /** Goes On At */
+            goes_on_at: string | null;
+            /** Paused Since */
+            paused_since: string | null;
+            went_on_by_user: components["schemas"]["NamedUser"] | null;
             /** Question */
             question: string | null;
             /** Commands */
@@ -2500,6 +2525,47 @@ export interface components {
             /** Thread */
             thread: string | null;
         };
+        /** AgentPaused */
+        AgentPaused: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_paused";
+            data: components["schemas"]["AgentFailedData"];
+        };
         /** AgentReminded */
         AgentReminded: {
             /** Position */
@@ -2601,7 +2667,7 @@ export interface components {
          * AgentState
          * @enum {string}
          */
-        AgentState: "ready" | "working" | "waiting" | "finished" | "failed" | "stopped";
+        AgentState: "ready" | "working" | "waiting" | "paused" | "finished" | "failed" | "stopped";
         /** AgentType */
         AgentType: {
             /** Name */
@@ -2754,7 +2820,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "worker_lost" | "worker_stopped" | "results";
+            reason: "worker_lost" | "worker_stopped" | "results" | "provider_away";
         };
         /**
          * Answer
@@ -3404,7 +3470,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentCompacted"] | components["schemas"]["CompactionFailed"] | components["schemas"]["CompactionNotDone"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentCompacted"] | components["schemas"]["CompactionFailed"] | components["schemas"]["CompactionNotDone"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentPaused"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Evidence
          * @description One thing that a point rests on.
@@ -11753,6 +11819,49 @@ export interface operations {
                 content?: never;
             };
             /** @description No wish waits, or the agent has begun with it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_pause_api_agents__agent_id__go_on_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown agent */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The agent is not paused */
             409: {
                 headers: {
                     [name: string]: unknown;

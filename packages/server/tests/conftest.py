@@ -42,6 +42,7 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentPaused,
     AgentStarted,
     AgentStartedData,
     AgentWaits,
@@ -126,6 +127,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.tree.tree import Limits, Tree
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes
@@ -470,6 +472,11 @@ def wishes(database: Database, live: Live, as_user: AsUser) -> Wishes:
 
 
 @pytest.fixture
+def pauses(database: Database, live: Live, tasks: Tasks, as_user: AsUser) -> Pauses:
+    return as_user(Pauses(database, live, tasks))
+
+
+@pytest.fixture
 def verdicts(database: Database, live: Live, tasks: Tasks, as_user: AsUser) -> Verdicts:
     return as_user(Verdicts(database, live, tasks))
 
@@ -761,6 +768,12 @@ class Family:
         data = AgentFailedData(error="Error", message=cut_text("broken"))
         await self._events.take(AgentFailed(**self._frame(agent_id), data=data))
 
+    async def pause(self, agent_id: UUID | None = None) -> None:
+        """End the turn of an agent as its worker does when the provider is away."""
+        data = AgentFailedData(error="ModelServerError", message=cut_text("away"))
+        frame = self._frame(agent_id or self.root)
+        await self._events.take(AgentPaused(**frame, data=data))
+
     async def agents(self) -> list[Agent]:
         return await self._reader.agents(self.run_id)
 
@@ -863,6 +876,7 @@ async def api(
     messages: Messages,
     verdicts: Verdicts,
     wishes: Wishes,
+    pauses: Pauses,
     live: Live,
     database: Database,
     tasks: Tasks,
@@ -890,6 +904,7 @@ async def api(
         messages,
         verdicts,
         wishes,
+        pauses,
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         MemoryWrittenOut(database),

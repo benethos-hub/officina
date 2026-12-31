@@ -105,6 +105,10 @@ class AgentWaits(events.AgentWaits, _Stored):
     pass
 
 
+class AgentPaused(events.AgentPaused, _Stored):
+    pass
+
+
 class AgentFinished(events.AgentFinished, _Stored):
     pass
 
@@ -134,6 +138,7 @@ StoredEvent = (
     | CompactionNotDone
     | AgentReminded
     | AgentWaits
+    | AgentPaused
     | AgentFinished
     | AgentFailed
 )

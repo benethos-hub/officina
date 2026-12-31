@@ -48,7 +48,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
-| `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
+| `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, what an agent waits for, and the end of a pause | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
 | `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | `chats` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
@@ -150,6 +150,29 @@ back. A start of the server begins to count anew.
 For each request without an answer the log names the kind of the request, the error, and
 the module and line of this project where it came through last. It never holds the text
 of the error, since that can hold data. The same holds for each event that was not stored.
+
+## A pause
+
+An agent pauses when the provider of its model is away for longer than its worker repeats
+a request. The worker ends the turn with the event `agent_paused`, which holds the error,
+and is free for other agents.
+
+- The agent has the state `paused`. Its run stays `running` and its thread keeps its place.
+  The agent above goes on waiting. It is in no list of what waits for a person.
+- The server lets it go on by itself, after 10, 20 and 40 minutes and then once an hour. Up
+  to a minute comes on top, so that not all agents come back at once. The server looks once
+  a minute who goes on. The times are stored, so a restart loses none.
+- `POST /api/agents/{agent_id}/go-on` lets it go on now. The server refuses it with the
+  status 409 for an agent that is not paused.
+- The next turn goes on after the last stored step, with `provider_away` as its reason. Its
+  worker repeats a request for one minute only. The whole history is sent once more.
+- When the provider was away for 24 hours, the next pause becomes a failure with the last
+  error. The first answer of the model ends that time. `OFFICINA_SERVER_PAUSE_HOURS`
+  changes it, and with 0 an agent fails at once.
+- A stop, and all else that ends an agent, holds during a pause too. A message is kept for
+  the next request.
+- An agent carries `goes_on_at`, `paused_since` and `went_on_by_user`, the user who last
+  ended a pause.
 
 ## A stop
 
@@ -1225,6 +1248,7 @@ session or the token of the request. No request names one.
 | a run was stopped or taken out | `stopped_by_user` of the run |
 | an agent got a message, an answer or a verdict on a command | `by_user` of the event, and of a message that waits |
 | an agent was asked to compact its history | `by_user` of `compaction_wish` |
+| a pause of an agent was ended | `went_on_by_user` of the agent, for the newest one |
 | a file was saved or removed | `by_user`, `removed_by_user` |
 | an entry of the memory was written, decided on or changed | `by_user` of the step |
 | the credential was set | `credential_by_user` of the project |

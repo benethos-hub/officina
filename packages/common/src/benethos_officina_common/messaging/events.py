@@ -80,7 +80,7 @@ class AgentStartedData(_Part):
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one
 # that was lost did not.
-WentOn = Literal["worker_lost", "worker_stopped", "results"]
+WentOn = Literal["worker_lost", "worker_stopped", "results", "provider_away"]
 
 
 class AgentWentOnData(_Part):
@@ -442,6 +442,11 @@ class AgentWaits(EventFrame):
     data: AgentWaitsData
 
 
+class AgentPaused(EventFrame):
+    kind: Literal["agent_paused"] = "agent_paused"
+    data: AgentFailedData
+
+
 class AgentFinished(EventFrame):
     kind: Literal["agent_finished"] = "agent_finished"
     data: AgentFinishedData
@@ -473,6 +478,7 @@ Event = Annotated[
     | CompactionNotDone
     | AgentReminded
     | AgentWaits
+    | AgentPaused
     | AgentFinished
     | AgentFailed,
     Field(discriminator="kind"),

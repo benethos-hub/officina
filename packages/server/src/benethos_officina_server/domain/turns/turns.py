@@ -45,6 +45,7 @@ from benethos_officina_server.domain.runs.closing import close_again
 from benethos_officina_server.domain.runs.given_files import files_of_task
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.pausing import repeat_within
 from benethos_officina_server.domain.runs.requesting import request_for_run
 from benethos_officina_server.domain.runs.states import (
     MAX_LOST_TURNS,
@@ -331,6 +332,7 @@ class Turns:
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
                 "max_requests": self._max_requests,
+                "repeat_within": repeat_within(agent),
                 "spawns": self._catalog.choices(agent.type.spawns),
                 "skills": () if run.folds_to is not None else in_a_list(skills),
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),

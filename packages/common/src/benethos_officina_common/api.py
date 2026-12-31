@@ -415,6 +415,13 @@ class Agent(BaseModel):
     compacts_at: int | None
     # What a person asked for and the agent did not do yet.
     compaction_wish: CompactionWish | None
+    # When it goes on by itself. Missing unless it is paused.
+    goes_on_at: datetime | None
+    # Since when the provider of its model gave no answer. It stays while the agent
+    # tries again, until there is one.
+    paused_since: datetime | None
+    # The user who last ended a pause of it. The server did it when this is missing.
+    went_on_by_user: NamedUser | None
     # What it asks the level above, until the answer is there. The question of
     # a root waits for a person.
     question: str | None

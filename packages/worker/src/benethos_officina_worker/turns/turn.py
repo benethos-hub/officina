@@ -39,6 +39,7 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentPaused,
     AgentReminded,
     AgentRemindedData,
     AgentStarted,
@@ -74,6 +75,7 @@ from benethos_officina_worker.turns.conversation import (
 from benethos_officina_worker.turns.failures import name_of, told_of
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures, with_those_given
+from benethos_officina_worker.turns.repeating import is_away
 from benethos_officina_worker.turns.reporting import (
     Reporter,
     decided,
@@ -105,7 +107,7 @@ async def work_turn(
     ``attachments`` is what it is told of what persons gave its project, when it begins.
     ``begin_anew`` says what it begins with after its history was compacted. Without it
     that never happens.
-    It ends with a result, with a failure or with calls that wait.
+    It ends with a result, with a failure, with calls that wait or with a pause.
     ``ServerConnectionError`` and ``TurnOverError`` mean that the turn did
     not end here.
     """
@@ -152,7 +154,9 @@ async def work_turn(
     except (ServerConnectionError, TurnOverError):
         raise
     except Exception as error:
-        await reporter.add(AgentFailed, _failure(error, conversation))
+        # The server says when an agent goes on whose provider is away.
+        end = AgentPaused if is_away(error) else AgentFailed
+        await reporter.add(end, _failure(error, conversation))
         return
     if isinstance(output, DeferredToolRequests):
         await reporter.add(AgentWaits, waits(output))

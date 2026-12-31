@@ -37,6 +37,7 @@ from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -105,6 +106,7 @@ def create_app(
     messages: Messages,
     verdicts: Verdicts,
     wishes: Wishes,
+    pauses: Pauses,
     console: ConsoleByPerson,
     points: PointStories,
     written_memory: MemoryWrittenOut,
@@ -189,7 +191,7 @@ def create_app(
     add_clearing_routes(app, points, memory)
     add_skill_routes(app, skills)
     add_system_routes(app, system)
-    add_action_routes(app, reader, runs, messages, verdicts, wishes)
+    add_action_routes(app, reader, runs, messages, verdicts, wishes, pauses)
     add_live_routes(app, reader, live)
     return app
 
@@ -275,6 +277,7 @@ def describe() -> dict[str, Any]:
         cast(Messages, None),
         cast(Verdicts, None),
         cast(Wishes, None),
+        cast(Pauses, None),
         cast(ConsoleByPerson, None),
         cast(PointStories, None),
         cast(MemoryWrittenOut, None),

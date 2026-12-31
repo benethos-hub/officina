@@ -60,6 +60,7 @@ PATHS: dict[str, Any] = {
     "POST /api/agents/{agent_id}/answer": {"answer": "Because."},
     "POST /api/agents/{agent_id}/compaction": {},
     "DELETE /api/agents/{agent_id}/compaction": None,
+    "POST /api/agents/{agent_id}/go-on": None,
     "POST /api/runs/{run_id}/take-out": None,
     "POST /api/runs/{run_id}/stop": None,
     "POST /api/chats/{chat_id}/move": {"new_project": {"name": "pumps"}},

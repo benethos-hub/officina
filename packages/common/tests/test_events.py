@@ -22,6 +22,7 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentPaused,
     AgentReminded,
     AgentRemindedData,
     AgentStarted,
@@ -185,6 +186,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 calls=(WaitingCall(call_id="call-1", tool=name, waits_for="verdict"),)
             ),
         ),
+        AgentPaused(**_frame(), data=AgentFailedData(error=name, message=cut)),
         AgentFinished(
             **_frame(),
             data=AgentFinishedData(

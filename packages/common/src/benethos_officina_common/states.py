@@ -327,6 +327,8 @@ class AgentState(StrEnum):
     READY = "ready"
     WORKING = "working"
     WAITING = "waiting"
+    # The provider of its model is away. It goes on by itself after a while.
+    PAUSED = "paused"
     FINISHED = "finished"
     FAILED = "failed"
     STOPPED = "stopped"

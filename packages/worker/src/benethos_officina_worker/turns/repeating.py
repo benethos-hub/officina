@@ -33,18 +33,30 @@ _LONGEST_WAIT = 60.0
 _log = logging.getLogger(__name__)
 
 
+def is_away(error: Exception) -> bool:
+    """Say whether an error comes from a provider that can answer again later."""
+    return isinstance(error, _PASSES) and not is_spent(error)
+
+
 class Repeated(WrapperModel):
     """A model that is asked again for up to ``within`` seconds after a first error.
+
+    ``at_most`` is what the server allows, when that is less.
 
     An answer that broke off is thrown away. So the whole request is made again, and
     it is paid again. An error that does not pass by itself is raised at once.
     """
 
     def __init__(
-        self, wrapped: Model, within: float, *, first_wait: float = _FIRST_WAIT
+        self,
+        wrapped: Model,
+        within: float,
+        *,
+        at_most: float | None = None,
+        first_wait: float = _FIRST_WAIT,
     ) -> None:
         super().__init__(wrapped)
-        self._within = within
+        self._within = within if at_most is None else min(within, at_most)
         self._first_wait = first_wait
 
     async def request(

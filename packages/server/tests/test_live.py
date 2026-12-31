@@ -44,6 +44,7 @@ from benethos_officina_server.domain.runs.reading import Run, StoredEvent, Store
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
@@ -122,6 +123,7 @@ async def system(
         messages,
         verdicts,
         wishes,
+        Pauses(database, live, tasks),
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         MemoryWrittenOut(database),

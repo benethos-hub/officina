@@ -189,6 +189,9 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
             begun=agent.wish_begun,
             by_user=user_sent(agent.wish_by_user),
         ),
+        goes_on_at=agent.goes_on_at,
+        paused_since=agent.paused_since,
+        went_on_by_user=user_sent(agent.went_on_by_user),
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
         messages=[

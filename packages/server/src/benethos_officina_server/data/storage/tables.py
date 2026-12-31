@@ -287,6 +287,10 @@ agents = Table(
     Column("lost_turns", BigInteger, nullable=False),
     # Why the newest turn began or, between two turns, why the next one will.
     Column("went_on", Text),
+    # Since when its provider gave no answer, when it goes on and who ended its pause.
+    Column("paused_since", DateTime(timezone=True)),
+    Column("goes_on_at", DateTime(timezone=True)),
+    Column("went_on_by_id", Uuid),
     Column("input_tokens", BigInteger, nullable=False),
     Column("output_tokens", BigInteger, nullable=False),
     # The tokens of its newest request, and how many the context of its model holds.

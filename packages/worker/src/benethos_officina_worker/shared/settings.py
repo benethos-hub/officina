@@ -98,7 +98,7 @@ class Settings(BaseSettings):
     # The seconds between two signs that a model is at work on an answer.
     sign_interval: Annotated[float, Field(gt=0, le=MAX_SIGN_INTERVAL)] = 3
     # The seconds in which a model is asked again while its provider is away. The
-    # agent fails after that.
+    # agent pauses after that.
     repeat_within: Annotated[float, Field(ge=0)] = 600
     # The logical name of each model, as JSON.
     models: dict[str, ModelEntry]

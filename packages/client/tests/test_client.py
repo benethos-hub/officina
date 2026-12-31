@@ -88,6 +88,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
@@ -166,6 +167,7 @@ class Server:
                 self._messages,
                 self._verdicts,
                 Wishes(database, live),
+                Pauses(database, live, self._tasks),
                 ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 MemoryWrittenOut(database),
@@ -595,6 +597,8 @@ async def _write_and_ask_to_compact(client: Client, agent_id: UUID) -> None:
         await client.compact_history(agent_id, "The prices.")
     with pytest.raises(RefusedError, match="No wish waits"):
         await client.take_compaction_back(agent_id)
+    with pytest.raises(RefusedError, match="not paused"):
+        await client.end_pause(agent_id)
 
 
 async def _keep_the_own_user(client: Client, ids: dict[str, str]) -> None:

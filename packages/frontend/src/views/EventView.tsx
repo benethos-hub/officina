@@ -68,6 +68,7 @@ const WENT_ON = {
   worker_stopped:
     "Its worker was stopped. Another one goes on after the last stored step.",
   results: "The results it waited for have arrived.",
+  provider_away: "Its pause is over. It goes on after the last stored step.",
 };
 
 const STAGE = { rules: "The rules", judge: "The judge" };
@@ -370,6 +371,11 @@ function describe({
             <Tokens data={event.data} />
           </>
         ),
+      };
+    case "agent_paused":
+      return {
+        title: `The agent paused, since its provider was away: ${event.data.error}`,
+        body: <Block text={event.data.message} />,
       };
     case "agent_failed":
       return {

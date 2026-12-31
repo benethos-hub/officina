@@ -445,7 +445,7 @@ class Worker:
 
         def build(briefing: Briefing) -> RunnableAgent:
             asked = Watched(model_for(briefing.type.model), signs)
-            model = Repeated(asked, self._repeat_within)
+            model = Repeated(asked, self._repeat_within, at_most=briefing.repeat_within)
             place = task.workplace
             counts = place is None or place.keeps_work
             return build_agent(briefing, model, work_counts=counts)

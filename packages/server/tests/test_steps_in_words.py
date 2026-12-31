@@ -242,6 +242,10 @@ TOLD: dict[type, tuple[Any, str]] = {
         kinds.AgentRemindedData(text=cut_text("Save a.md.")),
         "was reminded before it ended:\n\n  > Save a.md.",
     ),
+    kinds.AgentPaused: (
+        kinds.AgentFailedData(error="ModelServerError", message=cut_text("Away.")),
+        "paused, since its provider was away with ModelServerError:\n\n  > Away.",
+    ),
     kinds.AgentFinished: (_finished("Seven."), "finished:\n\n  > Seven."),
     kinds.AgentFailed: (
         kinds.AgentFailedData(error="RunLimitError", message=cut_text("Too many.")),

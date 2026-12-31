@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import TypeGuard
 from uuid import uuid4
 
 from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFinished,
+    AgentPaused,
     AgentWaits,
     BranchStored,
     BranchStoredData,
@@ -29,6 +31,7 @@ from benethos_officina_server.domain.points.offering import offer
 from benethos_officina_server.domain.runs.line import ENDS, Effect, after_end
 from benethos_officina_server.domain.runs.live import Change
 from benethos_officina_server.domain.runs.notices import is_at_rest, tell_of_rest
+from benethos_officina_server.domain.runs.pausing import paused
 from benethos_officina_server.domain.runs.results import after_run_for_result
 from benethos_officina_server.domain.runs.upkeep import write_directory_when_due
 from benethos_officina_server.shared.records import Agent, Run
@@ -58,6 +61,7 @@ def agent_after(agent: Agent, event: Event) -> Agent:
                 context_tokens=data.input_tokens,
                 context_window=data.context_window,
                 compacts_at=data.compacts_at,
+                paused_since=None,
             )
         case CommandChecked(data=data) | WebSearched(data=data):
             return _with_tokens(agent, data)
@@ -68,6 +72,9 @@ def agent_after(agent: Agent, event: Event) -> Agent:
             return replace(agent, wish=None, wish_begun=False)
         case AgentWaits():
             return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
+        case AgentPaused():
+            ended = _turn_ended(agent, AgentState.PAUSED)
+            return paused(ended, datetime.now(UTC))
         case AgentFailed():
             return _turn_ended(agent, AgentState.FAILED)
         case AgentFinished(data=data):
@@ -112,7 +119,12 @@ def given_back(agent: Agent) -> Agent:
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:
     # A question ends with its agent.
     question = None if state in _ENDS else agent.question
-    return replace(agent, state=state, turn_open=False, lost_turns=0, question=question)
+    ended = replace(
+        agent, state=state, turn_open=False, lost_turns=0, question=question
+    )
+    if state == AgentState.PAUSED:
+        return ended
+    return replace(ended, paused_since=None, goes_on_at=None)
 
 
 def state_of_run(root: Agent) -> RunState:

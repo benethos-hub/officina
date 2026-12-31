@@ -756,10 +756,14 @@ An agent does not fail because its provider or the gateway is away for a while.
 - A request is repeated after a lost connection, a time that ran out, an overload, an error
   of the server and a rate limit. The waits are 2, 4, 8 seconds and so on, up to a minute.
   When the provider names a longer one, that one counts.
-- After ten minutes the agent fails with the last error. The variable
-  `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds.
+- After ten minutes the turn ends with a pause, and the worker is free. The variable
+  `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds. When the provider
+  asks for a longer wait than is left, the pause begins at once.
+- The server lets a paused agent go on later, after its last stored step. The README of the
+  server says when, and when the agent fails for good. A turn after a pause repeats a
+  request for one minute at most.
 - A request that the provider refuses is not repeated. Neither is one for which there is no
-  money left, also when the gateway has reached its spending limit.
+  money left, also when the gateway has reached its spending limit. The agent fails then.
 - An answer that broke off is not kept. A server that speaks the protocol of OpenAI can
   end one early without a sign of it, and the worker cannot tell. The request is made again as a whole, and it is
   paid again.
