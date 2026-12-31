@@ -310,7 +310,7 @@ def test_a_worker_that_is_lost_while_it_removes_a_copy_leaves_no_trace(
         raise KeyboardInterrupt
 
     with monkeypatch.context() as patch:
-        patch.setattr("benethos_officina_worker.copies.copies.remove_folder", lost)
+        patch.setattr("benethos_officina_worker.copies.closing.remove_folder", lost)
         with pytest.raises(KeyboardInterrupt):
             copies.remove(copy)
     # What is left of the copy is not taken for the work of the agent.

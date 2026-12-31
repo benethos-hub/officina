@@ -870,7 +870,8 @@ The modules lie in nine folders.
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `commands/scripts` | gives the judge the text of a script or another file of the workplace |
-| `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
+| `copies/copies` | makes and opens the workplaces and runs commands in them |
+| `copies/closing` | stores the work in a copy, and removes or gives up its workplace |
 | `copies/places` | finds the folder of a workplace, and what its commands and its Git run in |
 | `copies/notes` | writes down beside a workplace how it was made, and reads that |
 | `copies/branches` | clones a repository and brings work back as a branch |
@@ -923,7 +924,8 @@ The modules lie in nine folders.
 | `turns/beginning` | asks what an agent begins with now, after a compaction |
 | `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
-| `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/containers` | runs commands and programs of the worker in containers |
+| `shared/runtime` | makes the calls of Docker. The only module that starts it. |
 | `shared/contents` | looks whether the image of the sandbox holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |
 | `shared/parts` | the parts of a workplace, each looked at before it is used |
