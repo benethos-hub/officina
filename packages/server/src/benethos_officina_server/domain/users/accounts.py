@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
@@ -27,8 +27,11 @@ from benethos_officina_server.domain.users.users import (
     TAKEN,
     OneTimePassword,
     UserRefusedError,
+    add_user,
     end_all,
     one_time,
+    replace_password,
+    take_factors,
 )
 from benethos_officina_server.shared.users import User
 
@@ -103,17 +106,14 @@ class Accounts:
         hashed = await self._passwords.hash(made.password)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
-            user = await data.users.add(
-                uuid4(),
-                made.name,
-                name_key(made.name),
+            user = await add_user(
+                data,
+                made,
                 hashed,
-                made.holds_until,
+                given.address,
                 administrator=administrator,
+                by=by.id,
             )
-            if user is None:
-                raise UserRefusedError(TAKEN)
-            await note(data, Happened.USER_MADE, given.address, user.id, by=by.id)
         return Account(user), made
 
     async def rename(self, by: User, given: Given, user_id: UUID, name: str) -> Account:
@@ -185,12 +185,7 @@ class Accounts:
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
-            if not user.active:
-                raise UserRefusedError("This user is switched off.")
-            await data.users.give_password(user_id, hashed, made.holds_until, None)
-            await end_all(data, user_id)
-            kind = Happened.ONE_TIME_PASSWORD_GIVEN
-            await note(data, kind, given.address, user_id, by=by.id)
+            await replace_password(data, user, made, hashed, given.address, by=by.id)
         self._factors.forget_wrong_codes(user_id)
         return replace(made, name=user.name)
 
@@ -221,10 +216,7 @@ class Accounts:
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
-            await data.factors.remove_all(user_id)
-            await end_all(data, user_id)
-            kind = Happened.FACTORS_TAKEN_AWAY
-            await note(data, kind, given.address, user_id, by=by.id)
+            await take_factors(data, user_id, given.address, by=by.id)
         self._factors.forget_wrong_codes(user_id)
 
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
