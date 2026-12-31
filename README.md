@@ -476,3 +476,8 @@ The checks of the Python packages hold these limits:
   most 50 statements.
 - The tests cover at least 80 % of the code.
 - A module has at most 500 lines.
+
+## License
+
+Officina is licensed under the MIT License. The file
+[LICENSE](LICENSE) holds its text.

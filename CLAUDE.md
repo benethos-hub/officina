@@ -665,6 +665,9 @@ Decided 2026-12-28, unless a section names another date.
   two points. The line for Claude names no model in any of them, and
   the earlier name of the project gives way to Officina. The files
   of earlier commits keep the earlier name.
+- The licence of Officina is the MIT License. It names the author
+  as the holder of the copyright. Every Python package carries the
+  text and names the licence in its description.
 
 ## Not decided
 
