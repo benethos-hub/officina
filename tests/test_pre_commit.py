@@ -1,6 +1,6 @@
-"""The hook that Git asks before a commit refuses what has no place in the history.
+"""The hooks that Git asks before a commit refuse what has no place in the history.
 
-Each test stages a file in a repository of its own and lets Git run the hook of this
+Each test stages a file in a repository of its own and lets Git run a hook of this
 repository there. Every secret here is made up and put together while the test runs.
 """
 
@@ -32,12 +32,16 @@ class Yard:
         self.git("config", "core.hooksPath", HOOKS.as_posix())
 
     def ask(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return self.of(self.folder, *arguments)
+
+    @staticmethod
+    def of(folder: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
         """Run Git without the settings of the machine and of an outer Git."""
         given = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         given |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
         return subprocess.run(
             ("git", *AUTHOR, *arguments),
-            cwd=self.folder,
+            cwd=folder,
             env=given,
             capture_output=True,
             encoding="utf-8",
@@ -300,3 +304,51 @@ def test_a_commit_is_stopped(yard: Yard) -> None:
     yard.stage("notes.txt", f"ghp_{MIXED}\n")
     assert yard.ask("commit", "--message", "Go on").returncode == 1
     assert yard.git("log", "--format=%s") == "Begin\n"
+
+
+def test_a_merge_that_brings_a_secret_in_is_stopped(yard: Yard) -> None:
+    yard.stage("notes.txt", "one\n")
+    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("switch", "--quiet", "--create", "other")
+    yard.stage("other.txt", f"ghp_{MIXED}\n")
+    yard.git("commit", "--quiet", "--no-verify", "--message", "Go on")
+    yard.git("switch", "--quiet", "main")
+    merged = yard.ask("merge", "--no-ff", "--no-edit", "other")
+    assert merged.returncode != 0
+    assert "look like a credential" in merged.stderr
+    assert yard.git("log", "--format=%s") == "Begin\n"
+
+
+def test_the_message_of_a_commit_is_read(yard: Yard) -> None:
+    yard.stage("notes.txt", "one\n")
+    address = "ann@" + "mail.de"
+    said = yard.ask("commit", "--message", f"Begin\n\n# Ask {address}.").stderr
+    assert "commit-msg: lines of the message name an address" in said
+    assert f"  {address}\n" in said
+    yard.git("commit", "--quiet", "--message", "Begin\n\nAsk ann@example.org.")
+
+
+def test_the_comments_of_an_editor_are_no_part_of_a_message(yard: Yard) -> None:
+    """Git writes the author into them, and the difference below the scissors."""
+    yard.write(
+        "message",
+        f"""Begin
+
+# Author: Ann <{"ann@" + "mail.de"}>
+# ------------------------ >8 ------------------------
++ghp_{MIXED}
+""",
+    )
+    asked = yard.ask("hook", "run", "commit-msg", "--", "message")
+    assert (asked.returncode, asked.stderr) == (0, "")
+
+
+@pytest.mark.parametrize(
+    "hook", [one.name for one in HOOKS.iterdir() if not one.suffix]
+)
+def test_a_hook_is_kept_as_a_program(hook: str) -> None:
+    """Git on Linux passes a hook over that is none. Windows does not keep the bit."""
+    kept = Yard.of(HOOKS.parent, "ls-files", "--stage", f".githooks/{hook}")
+    if kept.returncode != 0:
+        pytest.skip("the tests do not lie in a repository")
+    assert kept.stdout.startswith("100755 ")
