@@ -335,6 +335,32 @@ test("a thread of an archived project takes no task", async () => {
   expect(page().getByText("The project is archived. It takes no task.")).toBeTruthy();
 });
 
+test("the result of a thread is not taken in an archived project", async () => {
+  const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
+  server.gives.set("/api/projects/parking", archived);
+  await open([FIRST]);
+  await press("Close the thread");
+  const take = page().getByRole<HTMLButtonElement>("button", { name: "Take the result" });
+  expect(take.disabled).toBe(true);
+  const hint = document.getElementById(take.getAttribute("aria-describedby") ?? "");
+  expect(hint?.textContent).toBe(
+    "The project is archived. Take it back in its settings first.",
+  );
+  // The thread can be closed all the same.
+  await press("Give the result up");
+  expect(server.sent.map((one) => one.body)).toEqual([{ take_result: false }]);
+});
+
+test("a result that the server does not take says why", async () => {
+  // Somebody archives the project while the page is open.
+  const detail = "The project is archived. It takes no task.";
+  server.answers.set("/api/threads/cars/close", { status: 409, body: { detail } });
+  await open([FIRST]);
+  await press("Close the thread");
+  await press("Take the result");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+});
+
 test("a thread that the server does not know is said", async () => {
   window.location.hash = "#/threads/other";
   render(<App />);

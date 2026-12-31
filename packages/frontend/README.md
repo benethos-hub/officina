@@ -148,8 +148,9 @@ was when a worker packed it, with that time. The tab of the repository says the 
 For a project with a remote that is the state that was fetched last. The download works all
 the time and comes without the repository until the pack is ready.
 
-The card of the archive puts a project away. An archived project takes no task and
-is left out of the lists, unless the filter of the overview asks for the archive.
+The card of the archive puts a project away. An archived project takes no task, and nobody
+can take the result of a thread there. It is left out of the lists, unless the filter of the
+overview asks for the archive.
 The same card takes it back, under a new name when another project has its name by
 then.
 

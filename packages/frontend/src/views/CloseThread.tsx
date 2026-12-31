@@ -12,7 +12,7 @@ interface Props {
   project: Project | null;
   /** What the project made from the points of the thread. */
   entries: PointPage | null;
-  /** The runs of the thread. The server takes no result while one works or waits. */
+  /** The runs of the thread. */
   runs: RunOfThread[];
   /** The line is held. What waits in it does not begin by itself. */
   held: boolean;
@@ -29,6 +29,7 @@ interface Props {
 export function CloseThread({ thread, project, entries, runs, held, cancel }: Props) {
   const { sending, failed, send } = useSending();
   const atWork = isAtWork(runs);
+  const whyNot = whyNotTaken(project, runs, held);
   const close = (takeResult: boolean) => {
     void send(() => closeThread(thread.id, takeResult));
   };
@@ -37,11 +38,11 @@ export function CloseThread({ thread, project, entries, runs, held, cancel }: Pr
       <h3>Is the result of this thread taken?</h3>
       <HintedButtons>
         <HintedButton
-          disabled={sending || atWork}
+          disabled={sending || whyNot !== null}
           onClick={() => {
             close(true);
           }}
-          hint={atWork ? (held ? HELD_UP : NOT_YET) : onTaking(project, runs)}
+          hint={whyNot ?? onTaking(project, runs)}
         >
           Take the result
         </HintedButton>
@@ -70,11 +71,24 @@ export function CloseThread({ thread, project, entries, runs, held, cancel }: Pr
   );
 }
 
+const ARCHIVED = "The project is archived. Take it back in its settings first.";
+
 const NOT_YET =
   "A run of the thread works or waits. The result can be taken when all are at their end.";
 
 const HELD_UP =
   "A task waits in the line, and the line is held. Let it go on or take the task out first.";
+
+/** Why the server would not take the result now, or null when it would. */
+function whyNotTaken(
+  project: Project | null,
+  runs: RunOfThread[],
+  held: boolean,
+): string | null {
+  if (project?.archived_at != null) return ARCHIVED;
+  if (!isAtWork(runs)) return null;
+  return held ? HELD_UP : NOT_YET;
+}
 
 /** Say whether a run left a commit, also one that did not finish. */
 function hasCommit(runs: RunOfThread[]): boolean {
