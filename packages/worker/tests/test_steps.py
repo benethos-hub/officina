@@ -233,6 +233,25 @@ async def test_a_large_answer_is_stored_without_its_thinking(
     assert "is stored without thinking" in caplog.text
 
 
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        ToolCallPart("read_file", {"file": "a.txt"}),
+        ToolCallPart("open_file", {"path": "a.txt"}),
+        TextPart(""),
+    ],
+)
+@pytest.mark.parametrize(("times", "ends"), [(4, AgentFinished), (5, AgentFailed)])
+async def test_an_agent_gets_several_tries_for_a_call(
+    wrong: ToolCallPart | TextPart, times: int, ends: type[Event], folder: Path
+) -> None:
+    server = Server()
+    server.answers = [ModelResponse([wrong]) for _ in range(times)] + ANSWERS[1:]
+    await server.turn(folder)
+    assert isinstance(server.events[-1], ends)
+    assert len(server.asked_with) == 5
+
+
 async def test_an_answer_that_the_provider_stopped_is_no_result(folder: Path) -> None:
     server = Server()
     half = ModelResponse([TextPart("Half")], finish_reason="content_filter")
