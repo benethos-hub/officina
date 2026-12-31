@@ -471,6 +471,11 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   removes the sandbox after the next command that fails, and the model reads so.
 - A command that is broken off, since its worker is stopped, ends in the sandbox too. So
   does what it started.
+- When the worker of a turn was lost or stopped, the next one removes the sandbox of the
+  workplace before the agent goes on. The agent makes a call without a result again, and
+  the first try must not run beside it. What the agent left running in the background ends
+  with it. An agent that works in the workplace of another one leaves the sandbox as it
+  is, since others can use it at the same time.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
 - A pipe ends with the code of its last part that failed, so a failed test shows

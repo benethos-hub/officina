@@ -368,6 +368,7 @@ class Worker:
                 task.workplace,
                 own=task.workplace.owner == task.agent_id,
                 new=briefing.last_step == 0,
+                broken_off=briefing.went_on in {"worker_lost", "worker_stopped"},
             )
         sign_ins = SignIns(self._connection, task.agent_id, briefing.turn)
         remote = remote_for(
