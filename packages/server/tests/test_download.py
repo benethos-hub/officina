@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta, timezone
 from io import BytesIO
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
@@ -11,15 +12,17 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.files import FILE_PART
-from benethos_officina_common.states import FilePlace
+from benethos_officina_common.states import FilePlace, PackState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.download import described, pack
 from benethos_officina_server.domain.projects.files import Files, UnknownFileError
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared import times
 from benethos_officina_server.shared.archives import PartOfArchive, TextFile
 from benethos_officina_server.shared.files import NewFile
+from benethos_officina_server.shared.packs import StoredPack
 
 # Two whole parts and a little more. Each part looks different.
 LARGE = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
@@ -91,6 +94,42 @@ async def test_the_archive_holds_the_newest_files_of_both_sides(
         "attachments/fees.csv": LARGE,
         "results/report.md": b"report",
     }
+
+
+async def test_days_and_times_are_those_of_the_machine(
+    api: AsyncClient,
+    project: Project,
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    far_east = timezone(timedelta(hours=14))
+    monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(far_east))
+    late = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
+    packed = StoredPack(
+        id=uuid4(),
+        project_id=project.id,
+        state=PackState.READY,
+        attempt=1,
+        asked_at=late,
+        changed_at=late,
+        commit="a" * 40,
+        committed_at=late,
+        branch=None,
+        size=1,
+        left_out=(),
+        more_left_out=0,
+        reason=None,
+    )
+    assert "of 2027-01-01" in described(project, packed)
+    await api.post(f"/api/projects/{project.id}/files/a.txt", content=b"a")
+    async with database.transaction() as data:
+        [saved] = await data.files.newest(project.id)
+    answer = await api.get(f"/api/projects/{project.id}/download")
+    with ZipFile(BytesIO(answer.content)) as archive:
+        entry = archive.getinfo("attachments/a.txt")
+    there = saved.saved_at.astimezone(far_east)
+    # An archive keeps every second one.
+    assert entry.date_time[:5] == there.timetuple()[:5]
 
 
 async def test_what_is_written_about_a_project(

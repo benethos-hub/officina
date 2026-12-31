@@ -32,10 +32,11 @@ OF_THE_COORDINATOR = NotAllowed(
     reason="This file is an attachment of the project. Only the coordinator changes"
     " one, when a person asks for it. Save yours under another name."
 )
-# What an agent hears of one that lies on a disk.
-OF_A_PERSON = NotAllowed(
-    reason="A person gave the project this file, and no agent changes it. Save yours"
-    " under another name."
+# What an agent hears of one that lies on a disk and is not listed.
+ON_THE_DISK = NotAllowed(
+    reason="A file of this name lies on the disk, and the project does not list it. A"
+    " person put it there, or removed it for good. Save yours under another name, or"
+    " ask a person to move that one away on the disk."
 )
 OF_A_COPY = NotAllowed(
     reason="about.md is a copy of docs/about.md in the repository. A change here would"
@@ -287,7 +288,7 @@ async def test_the_server_knows_an_attachment_on_a_disk_by_its_number(
 ) -> None:
     await projects.change(project.id, files_at=FilePlace.DISK)
     # Two versions of this name lie there, and no agent reported one.
-    assert await agent.report("fees.csv", 3) == OF_A_PERSON
+    assert await agent.report("fees.csv", 3) == ON_THE_DISK
     assert await agent.report("report.md", 1) == FileSaved(version=1)
     # A person can lay a version of a result beside it by hand.
     assert await agent.report("report.md", 3) == FileSaved(version=3)

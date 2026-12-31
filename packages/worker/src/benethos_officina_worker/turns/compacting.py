@@ -29,6 +29,7 @@ from benethos_officina_worker.tools.calls import given_id
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.conversation import Conversation
+from benethos_officina_worker.turns.failures import name_of, told_of
 from benethos_officina_worker.turns.marks import mark_with
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.requests import RequestsOfCompaction
@@ -196,7 +197,7 @@ class Compacting:
     ) -> None:
         limit = self._limit
         failed = CompactionFailedData(
-            reason=cut_text(str(error) or type(error).__name__),
+            reason=cut_text(told_of(error) or name_of(error)),
             asked_by=cause,
             next_at=limit and self._conversation.next_size(limit, tried_at=size),
         )

@@ -291,6 +291,18 @@ def test_a_provider_can_be_asked_directly(
     assert searcher.base_url.rstrip("/") == "https://api.anthropic.com"
 
 
+async def test_a_model_that_is_asked_directly_searches_without_a_program(
+    settings: Settings, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = {"way": "direct", "name": "anthropic:claude-sonnet-5-6", "key": "k"}
+    entry |= {"address": provider.address}
+    monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps({"default": entry}))
+    [returned] = await _ask(Settings(), "Which release is the newest?")
+    assert returned.outcome == "success"
+    [(_, _, body)] = provider.requests
+    assert body["tools"][0]["allowed_callers"] == ["direct"]
+
+
 @pytest.fixture
 def fetched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The addresses that were fetched. A page holds as many lines as it needs."""

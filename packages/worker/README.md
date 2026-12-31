@@ -11,6 +11,10 @@ The command `benethos-officina-worker work` starts a worker, the process that ru
 agents. It takes one task after another from the server, until a signal ends
 it. A task that is at hand then goes to another worker.
 
+A worker connects again by itself when NATS was away. When NATS closes the connection for
+good, for example since the password of the worker was changed, the worker ends with the
+exit code 1. Let the service that starts it start it again.
+
 The command turns off the banner of Pydantic AI and its daily check for
 updates, because a worker is to reach only what its settings name.
 
@@ -391,6 +395,8 @@ benethos-officina-worker work --copies path/to/copies
   stays in its folder. An event of the agent names the folder, and
   the log of the worker gives its whole path. A worker without `--copies` leaves the copy
   to another one.
+- A worker tries three times as well to bring a confirmed result in, whatever goes wrong.
+  After that the server hears that it failed, and the next result has its turn.
 - Do not run Git on the machine in such a folder. The settings of Git in there come from an
   agent and can name programs, which would run as you. The files can be read as they are.
   The worker gives the folder `.git` the name `git-of-the-agent` when commands can have run
@@ -592,11 +598,11 @@ as a table in JSON. An entry has one of two ways:
   `model` then gives its real name, since the framework knows by it how long an answer
   can be and what the model does. Without a protocol the gateway is asked with that of
   OpenAI, which suits every model that it offers.
-- With the protocol of Anthropic the provider keeps the prompt in a cache. The next
-  request of the agent reads it from there at a small part of the price. `"cache":
-  "5m"` keeps it for five minutes after its last use and is the default. `"1h"` keeps
-  it for an hour, and writing to the cache then costs twice the price of the input in
-  place of 1.25 times.
+- With the protocol of Anthropic the provider keeps the prompt in a cache, through the
+  gateway and directly. The next request of the agent reads it from there at a small
+  part of the price. `"cache": "5m"` keeps it for five minutes after its last use and is
+  the default. `"1h"` keeps it for an hour, and writing to the cache then costs twice the
+  price of the input in place of 1.25 times.
 - With this protocol the thinking of a model goes back to it with the next request. It
   is stored with the steps of the agent. An answer that is too large for that is
   stored without its thinking, and the log of the worker says so.
@@ -718,6 +724,26 @@ link as the place.
   are not fetched, and a large file that Git keeps elsewhere is only named.
 - The agent is told to take over ideas and to copy no code. Nothing checks that.
 
+## When a provider is away
+
+An agent does not fail because its provider or the gateway is away for a while.
+
+- A request is repeated after a lost connection, a time that ran out, an overload, an error
+  of the server and a rate limit. The waits are 2, 4, 8 seconds and so on, up to a minute.
+  When the provider names a longer one, that one counts.
+- After ten minutes the agent fails with the last error. The variable
+  `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds.
+- A request that the provider refuses is not repeated. Neither is one for which there is no
+  money left, also when the gateway has reached its spending limit.
+- An answer that broke off is not kept. A server that speaks the protocol of OpenAI can
+  end one early without a sign of it, and the worker cannot tell. The request is made again as a whole, and it is
+  paid again.
+- The log names the kind of the error and its status for each attempt.
+- When an agent fails, its page and the agent above read the same two. What the provider
+  or the gateway answered is not passed on, since it can hold a part of a key.
+- This holds for the requests of an agent. The judge of a command and the search of the web
+  are asked once. A command that has no verdict counts as unsure.
+
 ## Signs of an answer
 
 A model can think for minutes. While it answers the worker sends signs to the
@@ -777,7 +803,9 @@ at its end.
 - An agent that waits for another agent or for a person gets the message together
   with the result, the answer or the verdict.
 - An agent that has just given its last answer goes on when a message came with it.
-  A message that comes later is not taken. An event of the agent says so.
+  A message that comes later is not taken. An event of the agent says so. The same holds
+  when its worker was lost after it had begun to store the work. The workplace is closed
+  then, and the last answer stays the result.
 - Several messages keep their order. A worker that is lost loses none of them.
 
 ## A history that has become long
@@ -797,7 +825,9 @@ the worker compacts it:
 
 - That happens before a request, when the history has the size that `compact_at` names.
   See [Models](#models). The size is that of the newest request and its answer. What
-  came since is estimated, a picture with 4,784 tokens.
+  came since is estimated, a picture with 4,784 tokens. An agent that was about to end and
+  hears of something that is left gets that with its whole history. The history is
+  compacted one request later.
 - After a mark the history has to grow by a quarter of that size before the next one, and
   after a failure by a tenth.
 - The requests go through the unchanged history, with the same instructions and tools, so
@@ -932,9 +962,12 @@ The modules lie in nine folders.
 | `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
 | `turns/presence` | says to the server that the worker is there and what it can do |
+| `turns/repeating` | asks a model again when its provider was away |
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/talk` | gives an agent the talk of its chat as messages |
+| `turns/failures` | says what an agent failed with, without the words of a provider |
+| `turns/whole` | refuses an answer that ended before its end |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/requests_to_merge` | pushes a confirmed commit and looks which request to merge came of it |
@@ -967,6 +1000,7 @@ The modules lie in nine folders.
 | `shared/settings` | the settings of a worker, read from environment variables |
 | `shared/marks` | the ids that a request through the gateway carries |
 | `shared/caller` | how this system names itself to those it asks |
+| `shared/places` | says where an error came up, without its text |
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its

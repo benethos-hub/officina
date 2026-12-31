@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
+import { Button } from "../blocks/Button";
 import { TextField } from "../blocks/TextField";
 import { hasEnded, sayEnded } from "./atWork";
 import { useFilesIn } from "./heldFiles";
@@ -26,11 +27,13 @@ interface Props {
    * something stands there, no other agent takes the place of this one by itself.
    */
   hold: (holds: boolean) => void;
+  /** Put the text into the field for the next task. Left out while the run goes on. */
+  offer?: ((text: string) => void) | undefined;
 }
 
 /** The field to write to an agent. A text that its agent cannot take any more stays there. */
 export function MessageField(props: Props) {
-  const { agent, name, projectId, alone = false, others, hold } = props;
+  const { agent, name, projectId, alone = false, others, hold, offer } = props;
   const [text, setText] = useState("");
   const { sending, failed, send } = useSending();
   const files = useFilesIn(projectId);
@@ -90,6 +93,21 @@ export function MessageField(props: Props) {
         files={files.field}
       />
       {barred === undefined && <p className="hint">{hint}</p>}
+      {offer !== undefined && text.trim() !== "" && (
+        <div className="marks">
+          <Button
+            small
+            disabled={sending}
+            onClick={() => {
+              offer(text);
+              setText("");
+            }}
+          >
+            Use it as the next task
+          </Button>
+          {files.field.held.length > 0 && <small>Its files stay here.</small>}
+        </div>
+      )}
     </div>
   );
 }

@@ -237,6 +237,7 @@ class Projects:
         async with self._database.transaction() as data:
             before = await data.projects.lock(project_id)
             if before and fields.get("remote", before.remote) != before.remote:
+                _refuse_remote_of_made(before, fields.get("remote"))
                 # It was given for the other address and must not reach a new one.
                 await data.credentials.remove(project_id)
                 # A wrong product takes a push and says nothing of it.
@@ -286,6 +287,12 @@ class Projects:
                 "The address of a remote begins with https://. The server names no"
                 " other host that is reached without it."
             )
+
+
+def _refuse_remote_of_made(before: Project, address: str | None) -> None:
+    """Refuse a remote for a repository that the system makes, as entering does."""
+    if before.makes_repository and address is not None:
+        raise RemoteRefusedError("A repository that the system makes has no remote.")
 
 
 async def add_project(

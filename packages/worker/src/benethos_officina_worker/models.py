@@ -23,7 +23,7 @@ from anthropic.types.beta import (
     BetaThinkingDelta,
 )
 from pydantic_ai import RunContext
-from pydantic_ai.exceptions import UserError
+from pydantic_ai.exceptions import ModelAPIError, UserError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -266,6 +266,15 @@ def _entry_behind(model: Model) -> ModelEntry | None:
     return None
 
 
+def is_spent(error: ModelAPIError) -> bool:
+    """Say whether the gateway refuses since its spending limit is reached.
+
+    LiteLLM can say it with the status of a rate limit.
+    """
+    said = (error.provider_error_type, error.provider_error_code, error.body)
+    return any("budget_exceeded" in str(one) for one in said)
+
+
 def sees(model: Model) -> bool:
     """Say whether a model takes pictures.
 
@@ -391,13 +400,17 @@ def _claude_behind(entry: ModelEntry, address: str, key: str) -> Model:
         )
     provider = _provider("anthropic", address.removesuffix("/v1"), key)
     known = AnthropicModel(entry.model, provider=provider).profile
-    settings = AnthropicModelSettings(
+    settings = _settings_of_claude(entry)
+    return _Claude(entry.name, provider=provider, profile=known, settings=settings)
+
+
+def _settings_of_claude(entry: ModelEntry) -> AnthropicModelSettings:
+    return AnthropicModelSettings(
         cache=entry.cache or "5m",
         # The newer models would search the web from a program that they write.
         anthropic_web_tools_allowed_callers=["direct"],
         anthropic_betas=[_COUNT_OF_THINKING],
     )
-    return _Claude(entry.name, provider=provider, profile=known, settings=settings)
 
 
 def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
@@ -417,9 +430,9 @@ def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
 
 
 def _direct(entry: ModelEntry) -> Model:
-    if (entry.protocol, entry.model, entry.cache) != (None, None, None):
+    if entry.protocol is not None or entry.model is not None:
         raise ModelNameError(
-            "Only the way gateway takes a protocol, a model and a cache in an entry."
+            "Only the way gateway takes a protocol and a model in an entry."
         )
     kind = entry.name.partition(":")[0]
     if kind not in ADDRESSES:
@@ -427,11 +440,12 @@ def _direct(entry: ModelEntry) -> Model:
             "The way direct needs a name of the form provider:model."
             f" Known providers: {', '.join(sorted(ADDRESSES))}."
         )
+    if entry.cache is not None and kind != "anthropic":
+        raise ModelNameError("Only the provider anthropic takes a cache in an entry.")
     provider = _provider(kind, entry.address or ADDRESSES[kind], _key(kind, entry))
     if kind == "anthropic":
-        settings = AnthropicModelSettings(anthropic_betas=[_COUNT_OF_THINKING])
         name = entry.name.removeprefix("anthropic:")
-        return _Claude(name, provider=provider, settings=settings)
+        return _Claude(name, provider=provider, settings=_settings_of_claude(entry))
     return infer_model(entry.name, provider_factory=lambda _: provider)
 
 

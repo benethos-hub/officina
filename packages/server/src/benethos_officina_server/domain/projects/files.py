@@ -42,6 +42,10 @@ from benethos_officina_server.domain.projects.file_lists import (
     WantedFiles,
     choose,
 )
+from benethos_officina_server.domain.projects.file_names import (
+    why_only_on_disk,
+    why_other_case,
+)
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.told_files import (
     listed,
@@ -72,10 +76,6 @@ _ON_DISK: Final = (
 )
 # What an agent is told that saves under the name of an attachment on a disk. Not even
 # the coordinator changes one there.
-_OF_A_PERSON: Final = (
-    "A person gave the project this file, and no agent changes it. Save yours under"
-    " another name."
-)
 # What an agent is told whose text would become the next version of a copy.
 _OF_A_COPY: Final = (
     "{name} is a copy of {path} in the repository. A change here would not reach it."
@@ -140,6 +140,8 @@ class Files:
                 raise UnknownProjectError(str(project_id))
             _refuse_disk(project)
             await _refuse_other_side(data, new, side)
+            if reason := await why_other_case(data, project_id, name):
+                raise FileRefusedError(reason)
             await _begin(data, new)
             for number in range(1, parts_of(new.size) + 1):
                 part = content[(number - 1) * FILE_PART : number * FILE_PART]
@@ -243,7 +245,7 @@ class Files:
             is_saved = file is not None and file.version is not None
             if not is_saved:
                 # Somebody can save one of this name between two parts.
-                refusal = await _why_not(data, newest, request)
+                refusal = await _why_not(data, newest, request, new)
                 if refusal is not None:
                     return refusal
             if file is None and request.number == 1:
@@ -282,9 +284,14 @@ class Files:
                 request.copy_of,
             )
             known = await data.files.version(project.id, new.name, None)
-            if known is None and request.version > 1:
-                # A person put the versions before it into the folder.
-                return NotAllowed(reason=_OF_A_PERSON)
+            if known is None and (
+                reason := await why_only_on_disk(
+                    data, project.id, new.name, request.version
+                )
+            ):
+                return NotAllowed(reason=reason)
+            if reason := await why_other_case(data, project.id, new.name):
+                return NotAllowed(reason=reason)
             # The version right before it counts. When a person put that one there, the
             # list does not have it.
             before = await data.files.version(project.id, new.name, request.version - 1)
@@ -420,9 +427,11 @@ async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) ->
 
 
 async def _why_not(
-    data: Transaction, newest: StoredFile | None, request: SavePart
+    data: Transaction, newest: StoredFile | None, request: SavePart, new: NewFile
 ) -> NotAllowed | Outdated | None:
     """Say why an agent cannot save a file, or return ``None``."""
+    if reason := await why_other_case(data, new.project_id, new.name):
+        return NotAllowed(reason=reason)
     if (reason := await why_not_there(data, newest, request)) is not None:
         return NotAllowed(reason=reason)
     if (refusal := await _why_no_text(data, newest, request)) is not None:

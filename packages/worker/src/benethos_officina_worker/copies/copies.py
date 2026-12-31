@@ -286,6 +286,10 @@ class Copies:
         """Do as ``Closing.store_from_below`` says."""
         return self._closing.store_from_below(run_id, workplace)
 
+    def is_closing(self, workplace: Workplace) -> bool:
+        """Say whether a workplace is there and cannot be opened any more."""
+        return self._places.is_withdrawn(workplace.owner)
+
     def remove(self, workplace: Workplace) -> None:
         """Do as ``Closing.remove`` says."""
         self._closing.remove(workplace)

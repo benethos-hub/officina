@@ -341,6 +341,24 @@ def test_a_worker_gives_up_after_some_attempts(
     assert brought == BroughtIn(task=task.id, state="brought_in", branch=start)
 
 
+def test_an_unexpected_error_ends_the_attempts_too(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    def fails(*_: Any) -> None:
+        raise OSError("made-up-value")
+
+    copies = Copies(Repositories(tmp_path), None)
+    monkeypatch.setattr(copies, "bring_in", fails)
+    task = BringIn.model_construct(id=uuid4(), run_id=uuid4())
+    for attempt in (1, 2):
+        with pytest.raises(OSError, match="made-up-value"):
+            asyncio.run(bring_result_in(copies, task, attempt))
+    failed = asyncio.run(bring_result_in(copies, task, 3))
+    assert failed == BroughtIn(task=task.id, state="failed", branch=None)
+    assert "OSError in benethos_officina_worker.turns.closing" in caplog.text
+    assert "made-up-value" not in caplog.text
+
+
 def _builds_on_the_first(
     messages: list[ModelMessage], info: AgentInfo
 ) -> ModelResponse:

@@ -23,6 +23,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
+import { useNextText } from "./nextText";
 import { NoPoint } from "./NoPoint";
 import { usePersons } from "./persons";
 import type { Persons } from "./persons";
@@ -82,7 +83,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   // Its own line, when that is held, stands on the page in any case.
   const waiting = useAsked().filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
-  const [task, setTask] = useState("");
+  const [task, setTask, addToTask] = useNextText();
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
   const fromChat = thread.from_chat;
@@ -129,7 +130,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
                   asks={asking.has(run.id)}
                   ofThread={thread.branch}
                   filesOnDisk={project?.files_at === "disk"}
-                  offer={thread.state === "open" && !archived ? setTask : undefined}
+                  offer={thread.state === "open" && !archived ? addToTask : undefined}
                 />,
                 fromChat != null && run.place === fromChat.after_run && (
                   <ChatEnded

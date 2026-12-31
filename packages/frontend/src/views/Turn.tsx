@@ -94,6 +94,7 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
           run={run}
           projectId={run.project_id}
           takesMessages={run.purpose !== "request_to_merge"}
+          offer={offer}
         />
       </div>
     </article>

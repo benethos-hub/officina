@@ -7,7 +7,6 @@ from typing import Any, Final
 from uuid import UUID
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import OutputTokenLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -35,6 +34,7 @@ from benethos_officina_worker.turns.reporting import (
     responded,
     returned,
 )
+from benethos_officina_worker.turns.whole import refuse_cut
 from benethos_officina_worker.turns.wording import NOT_NOW
 
 # The most requests of one compaction.
@@ -154,8 +154,7 @@ class RequestsOfCompaction:
         self._around.tree.step = self._conversation.last_step
         said = responded(answer, self._window, self._compacts_at)
         await self._reporter.add(ModelResponded, said)
-        if answer.finish_reason == "length":
-            raise OutputTokenLimitExceeded("The answer was cut off.")
+        refuse_cut(answer)
 
     async def _refuse(self, answer: ModelResponse) -> None:
         """Say of every call of an answer that it comes after the summary."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import stat
@@ -123,14 +124,15 @@ async def unpacking(size: int, load: LoadPart) -> Unpacking:
     parts = _Parts(size, load)
     while True:
         try:
-            archive = ZipFile(parts)
+            # A thread of its own, since the list of a large pack takes a while.
+            archive = await asyncio.to_thread(ZipFile, parts)
             break
         except _NotHeldError as missing:
             await parts.hold(missing.start, missing.end - missing.start)
         except _UNREADABLE as error:
             raise UnsafePackError("no archive that can be read") from error
     parts.let_go()
-    _check([file.orig_filename for file in archive.infolist()])
+    await asyncio.to_thread(_check, [file.orig_filename for file in archive.infolist()])
     return Unpacking(parts, archive)
 
 

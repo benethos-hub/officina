@@ -121,14 +121,20 @@ class Places:
         parts.make()
         return InContainer(self.with_containers(), box_of(owner, folder))
 
+    def _withdrawn(self, owner: UUID) -> Path:
+        return self.below / f"{owner}.closing"
+
+    def is_withdrawn(self, owner: UUID) -> bool:
+        """Say whether a workplace has its other name already."""
+        return self._withdrawn(owner).is_dir()
+
     def withdrawn(self, owner: UUID) -> Path | None:
         """Give a workplace another name, so that no agent works in it any more.
 
         Return ``None`` when there is none. Raise ``CopyError`` when another
         copy that was made from this one still has to come back to it.
         """
-        folder = self.of(owner)
-        withdrawn = folder.with_name(f"{folder.name}.closing")
+        folder, withdrawn = self.of(owner), self._withdrawn(owner)
         if folder.is_dir():
             if any_made_from(owner, self.below):
                 raise CopyError("A copy that was made from this one is still there.")
