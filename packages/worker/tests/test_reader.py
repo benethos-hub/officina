@@ -181,8 +181,9 @@ async def test_the_image_reads_every_kind_of_file(image_for_commands: str) -> No
         # The image and the tests have the same libraries.
         assert answers[name][0] == prepared(content)[0], name
     assert await reader.prepared(files["photo"]) == answers["photo"]
-    page, data = await reader.prepared(_scan(), 2)
-    assert (page, data) == prepared(_scan(), 2)
+    scan = _scan()
+    page, data = await reader.prepared(scan, 2)
+    assert (page, data) == prepared(scan, 2)
     assert isinstance(page, Picture) and page.pages == 2
 
 
