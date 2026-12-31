@@ -74,7 +74,7 @@ def test_it_says_what_there_is_and_what_moves(
 @pytest.mark.parametrize(
     ("product", "said"),
     [
-        (GitServer.GITEA, "makes a request to merge it into that branch"),
+        (GitServer.GITEA, "with a request to merge it into that branch"),
         (GitServer.GITHUB, "A person makes the request to merge it into that branch"),
     ],
 )

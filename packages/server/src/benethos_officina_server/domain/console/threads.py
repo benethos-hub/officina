@@ -231,9 +231,9 @@ _TAKEN = (
     " became of it. When the result stays out, you get a notice."
 )
 _REQUESTED = (
-    " An agent pushes its result to the Git server of the project, where it can be"
-    " merged. A new thread finds it once somebody did that. The list of threads says"
-    " what the agent did. When it could not do it, you get a notice."
+    " Its result is pushed to the Git server of the project, where it can be merged. A"
+    " new thread finds it once somebody did that. The list of threads says what became"
+    " of the push. When it did not work, you get a notice."
 )
 _NOT_MOVED = (
     " The project does not move the branch that new threads start from. So a new thread"

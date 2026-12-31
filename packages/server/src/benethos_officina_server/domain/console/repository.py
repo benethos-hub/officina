@@ -86,12 +86,13 @@ def _where(project: Project) -> list[str]:
 # What follows from a result at a Git server. The second is for one where Git alone
 # makes no request to merge.
 _AT_SERVER = (
-    "When you close a thread and take its result, an agent pushes it to the remote and"
-    " makes a request to merge it into that branch. Somebody decides on it at the Git"
-    " server. The list of threads says what the agent did.",
-    "When you close a thread and take its result, an agent pushes its branch to the"
-    " remote. A person makes the request to merge it into that branch there. The list"
-    " of threads says what the agent did.",
+    "When you close a thread and take its result, it is pushed to the remote with a"
+    " request to merge it into that branch. An agent writes the text of the request."
+    " Somebody decides on it at the Git server. The list of threads says what became of"
+    " the push.",
+    "When you close a thread and take its result, its branch is pushed to the remote. A"
+    " person makes the request to merge it into that branch there. The list of threads"
+    " says what became of the push.",
 )
 
 

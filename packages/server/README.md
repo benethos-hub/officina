@@ -214,7 +214,7 @@ unless its result stayed out, and for a thread that was closed before the server
 | `in_use` | the branch is checked out where a person works, or files there are changed |
 | `nothing` | the thread left no commit |
 | `failed` | no worker could do it |
-| `requesting` | an agent pushes it to the Git server |
+| `requesting` | an agent writes the text of the request, and the worker pushes the result to the Git server |
 | `requested` | a request to merge was made there |
 | `pushed` | its branch was pushed there, and a person makes the request |
 | `not_requested` | neither of the two could be done |
@@ -300,6 +300,12 @@ commit before, the reason is `made_before`, and `request_to_merge` names that on
 be the request of an earlier run that pushed and was lost before it could say so. With
 `gitea` every later attempt ends as `made_before` then. `forgejo` names the request in its
 answer to the second push, so that attempt ends as `requested`.
+
+A thread can go on after its request was made, and be confirmed a second time. When the
+new commit follows from the first one, the push moves the request that is still open there.
+It keeps its earlier title and text. When it does not follow, the Git server refuses the push
+and the reason is `no_request`. When the first request was merged or closed, the push makes a
+new one. This was tried at Forgejo and Gitea, not at GitLab.
 
 When it does not work, the thread stays closed. The state is `not_requested`, `reason` says
 why, and `said` holds what the agent said. The coordinator gets a notice. `bring-in` tries it

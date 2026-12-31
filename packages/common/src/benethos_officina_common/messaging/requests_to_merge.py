@@ -45,7 +45,7 @@ class RequestToMerge(Message):
     """What an agent is to ask for at the remote of its project."""
 
     git_server: GitServer
-    # What a person confirmed. Nothing else is pushed.
+    # What was confirmed. Nothing else is pushed.
     commit: Commit
     # The branch that it is to be merged into. Missing when nobody knows it. The remote
     # then says which one it names itself. It becomes a part of what is pushed to, so

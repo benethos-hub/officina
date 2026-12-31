@@ -148,7 +148,7 @@ _RESULTS = {
     " start from is in use in the repository.",
     ResultState.NOTHING: "It left nothing to bring in.",
     ResultState.FAILED: "Its result was not brought in, since no worker could do it.",
-    ResultState.REQUESTING: "An agent pushes its result to the Git server.",
+    ResultState.REQUESTING: "Its result is being pushed to the Git server.",
     ResultState.REQUESTED: "A request to merge its result was made at the Git server."
     " What became of it there is not known here.",
     ResultState.PUSHED: "Its result was pushed to the Git server. A person makes the"
