@@ -411,6 +411,8 @@ does not look into tasks or into what agents wrote.
 - `answer_language` is a short text, such as "German", with at most 60 characters. Only an
   agent whose type says `talks_to_person` gets it. An agent keeps the type with which it
   began, so a change of that file counts for later ones.
+  The agent is told that this language comes before what the text of its type says about
+  the language.
 - An agent gets a changed text with its next turn.
 - `new_project` holds the values with which the form of a new project begins: `results`,
   `questions`, `memory`, `pinned_size`, `thread_points_size`, `archive_size`, `skills`,
