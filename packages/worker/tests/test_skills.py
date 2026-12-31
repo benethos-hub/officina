@@ -285,7 +285,9 @@ class Commands(Image):
         self._parts = parts
         self.seen: list[tuple[str, dict[str, bytes | None]]] = []
 
-    async def check(self, call_id: str, command: str) -> Verdict:
+    async def check(
+        self, call_id: str, command: str, skills: tuple[str, ...] = ()
+    ) -> Verdict:
         self.seen.append(("check", _lies_in(self._parts)))
         return Verdict("judge", "allow", "So.")
 
@@ -314,6 +316,35 @@ async def test_a_changed_program_of_a_skill_is_gone_before_a_command_that_names_
         await run_command(agent, "python ../skills/letter/scripts/make.py")
         stages = ["run"] if approved else ["check", "run"]
         assert commands.seen == [(stage, server.files) for stage in stages]
+
+
+async def test_the_folder_of_an_agent_beside_the_skills_counts_as_none(
+    server: Server, parts: Parts
+) -> None:
+    named = []
+
+    class Told(Commands):
+        async def check(
+            self, call_id: str, command: str, skills: tuple[str, ...] = ()
+        ) -> Verdict:
+            named.append(skills)
+            return Verdict("judge", "allow", "So.")
+
+        async def run(self, call_id: str, command: str) -> Ended:
+            return Ended(0, "")
+
+    agent: Any = Agent(server, parts, Told(parts))
+    agent.tool_call_approved = False
+    await tools.load_skill(agent, "letter")
+    own = parts.skills / "own"
+    own.mkdir()
+    (own / "run.py").write_text("print(1)")
+    for command in ("python ../skills/own/run.py", "python ../sk*/own/run.py"):
+        await run_command(agent, command)
+    # Without the word nothing was compared, so no skill is named.
+    assert named == [("letter",), ()]
+    # It stays there, since it can hold work.
+    assert (own / "run.py").read_text() == "print(1)"
 
 
 async def test_a_command_without_that_word_asks_the_server_for_no_skill(

@@ -119,14 +119,16 @@ class SkillsAtServer:
         folder = None if parts is None else f"../{SKILLS}/{name}"
         return LoadedSkill(answer, folder, missing)
 
-    async def restore(self, parts: Parts) -> None:
+    async def restore(self, parts: Parts) -> tuple[str, ...]:
         try:
-            for name in await asyncio.to_thread(_names_in, parts, self._names):
+            names = await asyncio.to_thread(_names_in, parts, self._names)
+            for name in names:
                 if name not in self._files:
                     # An earlier turn loaded it.
                     answer = await self._ask_for(name)
                     self._files[name] = await self._files_of(name, answer)
                 await self._put_into(parts, name)
+            return tuple(names)
         except (ToolFailed, PartGoneError) as error:
             raise ToolFailed(
                 f"The command names the folder ../{SKILLS} and did not run, since a"

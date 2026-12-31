@@ -53,7 +53,7 @@ class Copies:
 class Check:
     """A rule allows the tests, and the judge everything else."""
 
-    async def verdict_on(self, command: str, _: Any) -> Verdict:
+    async def verdict_on(self, command: str, *_: Any) -> Verdict:
         stage: Any = "rules" if command.startswith("pytest") else "judge"
         return Verdict(stage, "allow", "So.")
 

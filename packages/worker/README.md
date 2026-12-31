@@ -584,7 +584,9 @@ the folder [`config`](../../config/README.md) says what a skill is.
   it what the agent changed there. A link that a command put there is not followed.
 - A command can write there, and whoever checks a command takes these files as they were
   loaded. So the worker compares the folder before each command that holds the word
-  `skills`, and puts a changed skill there anew. It does not see a script of the agent
+  `skills`, and puts a changed skill there anew. The judge gets the names of these skills.
+  It reads any other program in that folder like a script of the agent. The worker does
+  not see a script of the agent
   that runs or changes such a program by itself.
 - A program of a skill runs as any other command of the agent. It passes the same check
   and has a network only when the type allows one.
