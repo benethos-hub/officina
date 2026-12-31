@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.opening import (
     ConsoleError,
     ProjectArchivedError,
     known,
+    refuse_upkeep,
 )
 from benethos_officina_server.domain.runs.line import Effect, pass_on_the_rest
 from benethos_officina_server.domain.runs.live import Change, Live
@@ -105,6 +106,7 @@ class Results:
             project = await data.projects.one(thread.project_id)
             if thread.kind == ThreadKind.CONSOLE or project is None:
                 raise ConsoleError("The console of a project has no result.")
+            refuse_upkeep(thread)
             if project.archived_at is not None:
                 raise ProjectArchivedError(str(project.id))
             if not moves_start(project):

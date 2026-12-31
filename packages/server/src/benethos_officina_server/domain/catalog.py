@@ -44,6 +44,8 @@ ROOT_TYPE = "dispatcher"
 COORDINATOR_TYPE = "coordinator"
 # The one that answers in a chat.
 CHAT_TYPE = "chat-partner"
+# The one that writes the directory of a memory by subject. Without it nobody does.
+DIRECTORY_TYPE = "directory-writer"
 
 
 class _TypeHead(BaseModel):

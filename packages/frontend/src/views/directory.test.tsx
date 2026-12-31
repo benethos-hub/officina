@@ -24,7 +24,17 @@ const PATH = "/api/projects/parking";
 const DIRECTORY = `${PATH}/memory/directory`;
 
 function give(changes: Partial<Directory>) {
-  const none: Directory = { lines: [], size: 0, most: 2_000, left_out: 0, whole: 0 };
+  const none: Directory = {
+    lines: [],
+    size: 0,
+    most: 2_000,
+    left_out: 0,
+    whole: 0,
+    by_subject: null,
+    out_of_use: [],
+    being_written: false,
+    failed_run_id: null,
+  };
   server.gives.set(DIRECTORY, { ...none, ...changes });
 }
 

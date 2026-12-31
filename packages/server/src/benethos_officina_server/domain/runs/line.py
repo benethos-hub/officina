@@ -80,8 +80,8 @@ async def begin_waiting(
 
     In each thread that is the first one of the line, when nothing holds the line
     and no other run of it works. The project says how many of its threads work
-    side by side. Its console does not count. The run that waits longest comes
-    first, but a thread that works goes on with its own line: ``before_others``.
+    side by side. Its console and its upkeep do not count. The run that waits longest
+    comes first, but a thread that works goes on with its own line: ``before_others``.
     It does so once the work of its earlier runs is stored, and keeps its place until
     then. Otherwise the next run would begin without that work.
     """
@@ -92,6 +92,7 @@ async def begin_waiting(
     busy = {one.thread_id for one in unfinished if one.state != RunState.WAITING}
     threads = {one.id: one for one in await data.threads.of_project(project.id)}
     consoles = {id for id, one in threads.items() if one.kind == ThreadKind.CONSOLE}
+    work = {id for id, one in threads.items() if one.kind == ThreadKind.WORK}
     firsts = [
         (threads[one.thread_id], one)
         for one in _first_of_each_line(unfinished)
@@ -101,7 +102,7 @@ async def begin_waiting(
         # Whoever closes the last copy of such a thread asks here again.
         unstored = await threads_to_wait_for(data, project.id)
         busy |= unstored & {thread.id for thread, _ in firsts}
-    room = project.threads_at_work - len(busy - consoles)
+    room = project.threads_at_work - len(busy & work)
     begun = []
     for thread, run in sorted(firsts, key=lambda one: one[0].id != before_others):
         if thread.id in busy or (thread.id not in consoles and room <= 0):

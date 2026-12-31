@@ -137,7 +137,8 @@ def create_app(
         """List the runs, the newest first.
 
         `project` leaves those of a project, and `alone` those without one.
-        `at_work` leaves out those that wait in a line or have ended.
+        `at_work` leaves out those that wait in a line or have ended. A run that writes
+        the directory of a memory is in no list. It is read under its own address.
         """
         runs = await reader.runs(project, alone=alone, at_work=at_work)
         return [run_sent(run) for run in runs]

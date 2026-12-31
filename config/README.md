@@ -657,7 +657,13 @@ The writer, the product-owner and the memory-keeper have a copy of the repositor
 from. What changes in it comes into no branch, and their commands have no network. The check
 `review` stands before the commands of the last two.
 
-The server itself uses the workflow `bring-together`, and only by this name. It starts an
+The server itself starts an agent of the type `directory-writer`, and only by this name,
+when the lines of the entries of a project do not fit into the directory that comes with a
+task. It sorts these lines by subject. It has no tool beside the one that ends its run, and
+the server gives it none, whatever its file says. Without this type an agent gets as many
+lines as fit.
+
+The server also uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads
 start from hold different work, and one of the type `reviewer` when that has to be
 checked. Both end with a tool of their own that says how it went. A folder without this

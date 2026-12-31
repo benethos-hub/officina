@@ -50,7 +50,7 @@ class ThreadClosedError(Exception):
 
 
 class ConsoleError(Exception):
-    """The console of a project does not take this. The text says why."""
+    """A console, or the upkeep of a project, does not take this. The text says why."""
 
 
 @dataclass(frozen=True)
@@ -107,10 +107,12 @@ async def enter_run(
     In a console it goes before the notices that wait.
     Return its id and the runs that begin now. It is one of them when it need not
     wait. Raise ``ThreadClosedError`` when the thread is closed, ``ConsoleError``
-    when a type is named for a run of the console, ``ProjectArchivedError``,
+    when a type is named for a run of the console or the thread is for the upkeep,
+    ``ProjectArchivedError``,
     ``TextFilesError``, and what ``first_type`` and ``first_agent`` raise.
     """
     await refuse_archived(data, thread.project_id)
+    refuse_upkeep(thread)
     run_id = uuid4()
     project = await data.projects.one(thread.project_id)
     line = await data.runs.of_thread(thread.id)
@@ -150,6 +152,12 @@ async def refuse_archived(data: Transaction, project_id: UUID) -> None:
     project = await data.projects.one(project_id)
     if project is not None and project.archived_at is not None:
         raise ProjectArchivedError(str(project_id))
+
+
+def refuse_upkeep(thread: Thread) -> None:
+    """Raise ``ConsoleError`` for the thread in which the server alone enters runs."""
+    if thread.kind == ThreadKind.UPKEEP:
+        raise ConsoleError("The server keeps this thread for itself.")
 
 
 async def release_line(data: Transaction, thread: Thread) -> tuple[UUID, ...]:

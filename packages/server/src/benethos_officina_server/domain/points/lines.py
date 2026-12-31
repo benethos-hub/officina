@@ -10,6 +10,7 @@ from benethos_officina_common.messaging.memory import (
     Evidence,
     FindingOutcome,
 )
+from benethos_officina_common.states import PointLevel
 from benethos_officina_server.shared.memory import Origin, Point
 
 
@@ -53,6 +54,20 @@ def came_from(point: Point, origin: Origin | None) -> str:
 def piece_of(evidence: Evidence) -> str:
     said = in_one_line(evidence.text)
     return f'"{said}"' if evidence.sort == "words" else f"{evidence.sort} {said}"
+
+
+def about_its_work(point: Point, origin: Origin | None) -> list[str]:
+    """Say when an entry of a project can speak of work that nobody finds there."""
+    missing = None if origin is None else origin.work_missing
+    if point.level != PointLevel.PROJECT or missing is None:
+        return []
+    return [_WORK_MISSING[missing]]
+
+
+_WORK_MISSING = {
+    "not_in": "The result of its thread is not brought in yet.",
+    "given_up": "Its thread was given up, so its work is not part of the project.",
+}
 
 
 def what_for(point: Point, most: int = MAX_LINE) -> str:

@@ -41,9 +41,9 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/chats` | begin a chat, write the next text into it, put together what was said before, and take it into a project | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
-| `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
+| `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
-| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, and the run that writes the directory of a memory by subject | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
 | `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | none |
@@ -159,7 +159,8 @@ minutes is handed out once more, since the queue can have lost it.
   task and no message, and the same holds for its console.
 - It is refused while a run works or waits in a line, or while something waits for a
   person. A result that a worker or an agent still brings into the start of new threads
-  counts as open work too. The answer counts what is open.
+  counts as open work too. The answer counts what is open. A run that writes the
+  directory of the memory by subject is no open work. It is stopped.
 - `GET /api/projects` leaves archived projects out. With `archived=true` they are among
   the others.
 - The name is free for another project. `POST /api/projects/{id}/take-back` takes the
@@ -363,6 +364,48 @@ single one to a person.
 - `memory/directory` holds the lines of that directory with the `size` they take and the
   `most` they may take. `whole` counts the pinned entries that come in full, and `left_out`
   the entries that did not fit. The points of a thread are not in it.
+
+### The directory by subject
+
+When the lines of the directory do not fit into `directory_size` characters, the server
+lets an agent sort them by subject.
+
+- The server enters a run with the `purpose` `directory` when the entries in use changed,
+  their lines do not fit, and no such run works or waits. It looks after each act of a
+  person on an entry and at the end of each run of the project. What a run changed counts
+  once that run has ended, so ten changes of one run cause one run. A smaller
+  `directory_size` alone enters none.
+- The type of its agent is `directory-writer`. The server takes from it every tool, the
+  network, the workplace, the skills and the memory, whatever the file of the type says.
+  Without that type nobody writes a directory, and the log says so.
+- A run that failed or was stopped is not tried again by itself. The next change enters a
+  new one.
+- The agent gets the lines of all entries and the directory before when it begins, and
+  its task names the size. A change that came until then enters no further run.
+- It ends its run with `subjects`. Each has a name, a sentence and either the numbers of
+  its entries or words that find them. The server refuses numbers that are not in use,
+  words that find nothing, the form of a secret and a text above `directory_size`, and
+  names up to 15 faults in one answer. The agent can try again four times.
+- The server writes the text from the subjects and keeps both. From then on an agent gets
+  this text in place of the lines. Below it stand the lines of the entries that came or
+  changed since, up to `directory_size` characters once more, then the number of the
+  others and the entries of the text that are no longer in use.
+- When the lines fit again, an agent gets the lines. With a `directory_size` of 0 there is
+  no directory, and no run is entered. A smaller size does not shorten a text that is
+  there. It holds from the next one on.
+- `memory/directory` shows it as `by_subject`, with the run that wrote it, its model and
+  its tokens. The server knows no prices. The requests of the run carry the mark of the
+  project, so the gateway counts their costs there. `lines` and `left_out` then speak of
+  what changed since. `out_of_use` names the entries of the text that are gone,
+  `being_written` says that a new one is on its way, and `failed_run_id` names the newest
+  run when it failed or was stopped.
+- The runs stand in a thread of the kind `upkeep`, which the project gets with the first
+  one. No list of threads or runs, no search and no overview shows it, and the counts of a
+  project leave it out. A run is read under its own address. When the project is archived,
+  the server stops the run that waits or works. The directory that was there stays. Nobody
+  enters a run there or closes the thread. It takes no place among the threads at work,
+  its line is never held, the coordinator is not told of its end, and nothing of it is
+  offered to the memory.
 
 ### The archives
 

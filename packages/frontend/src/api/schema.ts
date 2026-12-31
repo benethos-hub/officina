@@ -16,7 +16,8 @@ export interface paths {
          * @description List the runs, the newest first.
          *
          *     `project` leaves those of a project, and `alone` those without one.
-         *     `at_work` leaves out those that wait in a line or have ended.
+         *     `at_work` leaves out those that wait in a line or have ended. A run that writes
+         *     the directory of a memory is in no list. It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
@@ -3222,6 +3223,32 @@ export interface components {
             folder: string;
         };
         /**
+         * DirectoryBySubject
+         * @description The directory of a memory as an agent wrote it last.
+         */
+        DirectoryBySubject: {
+            /** Text */
+            text: string;
+            /** Subjects */
+            subjects: components["schemas"]["SubjectOfMemory"][];
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Model */
+            model: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
          * EntryChange
          * @description What a person changes in an entry in use. A field that is left out stays.
          */
@@ -3654,6 +3681,9 @@ export interface components {
         /**
          * MemoryDirectory
          * @description What an agent that reads the memory of a project gets of its entries now.
+         *
+         *     With `by_subject` the lines are those of the entries that came or changed since that
+         *     was written, and `left_out` counts what of these did not fit.
          */
         MemoryDirectory: {
             /** Lines */
@@ -3666,6 +3696,13 @@ export interface components {
             left_out: number;
             /** Whole */
             whole: number;
+            by_subject: components["schemas"]["DirectoryBySubject"] | null;
+            /** Out Of Use */
+            out_of_use: number[];
+            /** Being Written */
+            being_written: boolean;
+            /** Failed Run Id */
+            failed_run_id: string | null;
         };
         /** MessageNotTaken */
         MessageNotTaken: {
@@ -5460,10 +5497,10 @@ export interface components {
         };
         /**
          * RunPurpose
-         * @description What a run is for that the server enters to bring a result in.
+         * @description What a run is for that the server enters by itself.
          * @enum {string}
          */
-        RunPurpose: "joining" | "check";
+        RunPurpose: "joining" | "check" | "directory";
         /**
          * RunState
          * @enum {string}
@@ -5752,6 +5789,22 @@ export interface components {
             missing: components["schemas"]["MissingNeeds"] | null;
         };
         /**
+         * SubjectOfMemory
+         * @description One subject of a directory that an agent wrote.
+         */
+        SubjectOfMemory: {
+            /** Name */
+            name: string;
+            /** Says */
+            says: string;
+            /** Entries */
+            entries: number[];
+            /** Words */
+            words: string | null;
+            /** Found */
+            found: number | null;
+        };
+        /**
          * Text
          * @description A text and the mark that says whether its end was cut off.
          */
@@ -5926,7 +5979,7 @@ export interface components {
          * ThreadKind
          * @enum {string}
          */
-        ThreadKind: "work" | "console" | "chat";
+        ThreadKind: "work" | "console" | "chat" | "upkeep";
         /**
          * ThreadPage
          * @description Some of the threads of a project, the one that was opened last first.

@@ -60,6 +60,7 @@ def test_an_empty_database_gets_the_tables(
         "events",
         "file_parts",
         "repository_packs",
+        "directories",
         "repository_pack_parts",
         "files",
         "files_of_texts",

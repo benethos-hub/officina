@@ -4,6 +4,8 @@ The coordinator of a project gives its answer and a summary of the run in one ca
 run that folds gives the summary of the conversation. The server keeps both for the
 later runs of the console.
 
+The agent that sorts the memory of a project by subject gives that directory.
+
 An agent that brings a result together with the start of a project says how that went,
 and the one that checks it gives a verdict. The server acts on it.
 """
@@ -15,6 +17,7 @@ from dataclasses import dataclass
 from pydantic_ai import ModelRetry
 from pydantic_ai.exceptions import ToolFailed
 
+from benethos_officina_common.messaging.memory import Subject
 from benethos_officina_common.messaging.outcomes import (
     Checked,
     Joined,
@@ -75,6 +78,23 @@ async def end_fold(context: Context, summary: str) -> str:
             raise ModelRetry(str(refused)) from None
         return f"Nothing was folded. {refused}"
     return "The summary of the conversation is written."
+
+
+async def end_directory(context: Context, subjects: list[Subject]) -> str:
+    """End your run with the directory of the memory by subject.
+
+    The server writes its text from the subjects and checks the size.
+
+    Args:
+        subjects: All subjects, at most 40, in the order in which they are read. The
+            directory before is replaced as a whole.
+    """
+    try:
+        return await context.deps.tree.ask_memory(
+            str(context.tool_call_id), "write_directory", subjects=tuple(subjects)
+        )
+    except ToolFailed as refused:
+        raise ModelRetry(str(refused)) from None
 
 
 async def end_joining(answer: str, start_is_in: bool, tests: Tests) -> Ended:

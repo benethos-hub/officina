@@ -9,8 +9,11 @@ from uuid import UUID
 
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.memory.by_subject import (
+    DirectoryNow,
+    directory_now,
+)
 from benethos_officina_server.domain.memory.clearing import Archive, archive_of
-from benethos_officina_server.domain.memory.directory import Directory, directory_of
 from benethos_officina_server.domain.memory.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.listing import (
     ChosenPoints,
@@ -134,7 +137,7 @@ class PointStories:
                 raise UnknownProjectError(str(project_id))
             return await archive_of(data, project_id, project.archive_size)
 
-    async def directory(self, project_id: UUID) -> Directory:
+    async def directory(self, project_id: UUID) -> DirectoryNow:
         """Return what an agent gets of the entries right now.
 
         Raise ``UnknownProjectError``.
@@ -143,8 +146,7 @@ class PointStories:
             project = await data.projects.one(project_id)
             if project is None:
                 raise UnknownProjectError(str(project_id))
-            entries = await data.points.in_use(project_id=project_id)
-            return await directory_of(data, project, entries)
+            return await directory_now(data, project)
 
     async def of_project(
         self, project_id: UUID, wanted: WantedPoints, *, after: int | None, most: int

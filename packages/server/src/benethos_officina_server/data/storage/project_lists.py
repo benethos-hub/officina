@@ -22,6 +22,7 @@ from benethos_officina_common.states import (
     PointState,
     ProjectFilter,
     RunState,
+    ThreadKind,
 )
 from benethos_officina_server.data.storage.archives import archive_sizes
 from benethos_officina_server.data.storage.memory_tables import points
@@ -87,6 +88,8 @@ def _counted(text: str) -> Subquery:
             func.max(runs.c.opened_at).label("last_run_at"),
         )
         .join(threads, threads.c.id == runs.c.thread_id)
+        # Nobody asked for the upkeep of a project, and no list shows it.
+        .where(threads.c.kind != ThreadKind.UPKEEP)
         .group_by(threads.c.project_id)
         .subquery()
     )

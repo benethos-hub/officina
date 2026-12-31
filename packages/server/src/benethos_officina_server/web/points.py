@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.points import (
     AgentOfPoint,
+    DirectoryBySubject,
     LineOfEntry,
     MemoryDirectory,
     Point,
@@ -21,10 +22,12 @@ from benethos_officina_common.points import (
     PointsInPage,
     PointStep,
     PointWithOriginals,
+    SubjectOfMemory,
 )
 from benethos_officina_common.states import PointState
 from benethos_officina_common.texts import Name
 from benethos_officina_server.domain.memory import errors
+from benethos_officina_server.domain.memory.by_subject import DirectoryNow
 from benethos_officina_server.domain.memory.stories import (
     Change,
     Origin,
@@ -145,9 +148,10 @@ def add_point_routes(
         lines of the points of a thread are not among them.
         """
         try:
-            directory = await stories.directory(project_id)
+            now = await stories.directory(project_id)
         except errors.UnknownProjectError:
             raise unknown_project() from None
+        directory = now.directory
         return MemoryDirectory(
             lines=[
                 LineOfEntry(
@@ -162,6 +166,10 @@ def add_point_routes(
             most=directory.most,
             left_out=len(directory.left_out),
             whole=len(directory.whole),
+            by_subject=_by_subject(now),
+            out_of_use=list(directory.out_of_use),
+            being_written=now.being_written,
+            failed_run_id=now.failed_run_id,
         )
 
     @app.get("/api/points/{number}", responses={404: {"description": "Unknown point"}})
@@ -176,6 +184,21 @@ def add_point_routes(
             originals=[Point(**point_fields(one)) for one in whole.originals],
             entries=[Point(**point_fields(one)) for one in whole.entries],
         )
+
+
+def _by_subject(now: DirectoryNow) -> DirectoryBySubject | None:
+    written, writer = now.directory.by_subject, now.writer
+    if written is None or writer is None:
+        return None
+    return DirectoryBySubject(
+        text=written.text,
+        subjects=[SubjectOfMemory(**asdict(one)) for one in written.subjects],
+        written_at=written.written_at,
+        run_id=written.run_id,
+        model=writer.type.model,
+        input_tokens=writer.input_tokens,
+        output_tokens=writer.output_tokens,
+    )
 
 
 def _page(page: StoryPage) -> PointPage:

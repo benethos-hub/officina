@@ -183,7 +183,7 @@ async def _serve(
             ConsoleByPerson(database, live, tasks, catalog),
             PointStories(database),
             PointQuestions(database),
-            MemoryByPerson(database, live),
+            MemoryByPerson(database, live, tasks, catalog),
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,

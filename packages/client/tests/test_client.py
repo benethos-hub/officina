@@ -161,7 +161,7 @@ class Server:
                 ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 PointQuestions(database),
-                MemoryByPerson(database, live),
+                MemoryByPerson(database, live, self._tasks, catalog),
                 SkillLists(database, catalog),
                 System(database, catalog, Workers(), _NoQueue()),
                 live,

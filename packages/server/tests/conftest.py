@@ -80,18 +80,23 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
-from benethos_officina_common.states import PointLevel, PointState
+from benethos_officina_common.states import (
+    PointLevel,
+    PointState,
+    RunState,
+    ThreadKind,
+)
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
-from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
-from benethos_officina_server.domain.memory.by_person import MemoryByPerson
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
 from benethos_officina_server.domain.memory.own import PointLimits
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
@@ -124,7 +129,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
-from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.shared.records import LinkFields, Run, Thread
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -148,7 +153,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
     with psycopg.connect(tables) as connection:
         connection.execute(
             "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
-            " file_parts, repository_packs, repository_pack_parts,"
+            " file_parts, repository_packs, repository_pack_parts, directories,"
             " threads, runs, agents, steps, tasks, calls, person_messages,"
             " notices, answered_requests, events, points, point_changes, users,"
             " sessions, tokens, sign_ins, apps, recovery_codes, devices,"
@@ -803,7 +808,7 @@ async def api(
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         PointQuestions(database),
-        MemoryByPerson(database, live),
+        MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),
         system_of_api,
         live,
@@ -1045,8 +1050,10 @@ class Marking:
 
 
 @pytest.fixture
-def by_person(database: Database, live: Live) -> MemoryByPerson:
-    return MemoryByPerson(database, live)
+def by_person(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> MemoryByPerson:
+    return MemoryByPerson(database, live, tasks, catalog)
 
 
 @pytest.fixture
@@ -1167,6 +1174,88 @@ async def project(
 ) -> Memories:
     project_id = (await threads.one(console)).project_id
     return Memories(database, threads, work, marking_of, console, project_id)
+
+
+@pytest.fixture
+def writer() -> AgentType:
+    """The type of the writer. It names more than such an agent gets."""
+    return AgentType(
+        name=DIRECTORY_TYPE,
+        description="Writes.",
+        model="small",
+        tools=("search_web", "read_point"),
+        spawns=(),
+        workplace="own",
+        memory="all",
+        instructions="Sort.",
+    )
+
+
+@pytest.fixture
+def types_with_a_writer(
+    console_types: Catalog, memory_types: Any, writer: AgentType
+) -> Catalog:
+    names = [one.name for one in memory_types]
+    types = [console_types.type(name) for name in names]
+    return Catalog([*(one for one in types if one is not None), writer])
+
+
+class Upkeep:
+    """A project whose directory holds two lines."""
+
+    def __init__(self, project: Any, by_person: MemoryByPerson, runs: Runs) -> None:
+        self.project = project
+        self.by_person = by_person
+        self._runs = runs
+
+    async def write(self, *texts: str, **more: Any) -> list[int]:
+        """Let a person write entries."""
+        return [
+            await self.by_person.write(
+                self.project.project_id,
+                NewEntry(kind=PointKind.CONVENTION, text=one, **more),
+            )
+            for one in texts
+        ]
+
+    async def fill(self) -> list[int]:
+        """Write one entry more than fits."""
+        return await self.write(*["a" * 40] * 3)
+
+    async def thread(self) -> Thread | None:
+        async with self.project.database.transaction() as data:
+            threads = await data.threads.of_project(self.project.project_id)
+        return next((one for one in threads if one.kind == ThreadKind.UPKEEP), None)
+
+    async def runs(self) -> list[Run]:
+        thread = await self.thread()
+        if thread is None:
+            return []
+        async with self.project.database.transaction() as data:
+            return list(await data.runs.of_thread(thread.id))
+
+    async def states(self) -> list[RunState]:
+        return [one.state for one in await self.runs()]
+
+    async def begin(self) -> Any:
+        """Begin the newest run."""
+        return await self.project.work((await self.runs())[-1].id)
+
+    async def end(self, *, failed: bool = False) -> None:
+        family = await self.begin()
+        await (family.fail if failed else family.finish)(family.root)
+
+    async def stop(self) -> None:
+        await self._runs.stop((await self.runs())[-1].id)
+
+
+@pytest.fixture
+async def upkeep(
+    project: Any, by_person: MemoryByPerson, projects: Projects, runs: Runs
+) -> Upkeep:
+    # One line of the entries below has 62 characters with its end, so two of them fit.
+    await projects.change(project.project_id, directory_size=130)
+    return Upkeep(project, by_person, runs)
 
 
 class Coordinator:

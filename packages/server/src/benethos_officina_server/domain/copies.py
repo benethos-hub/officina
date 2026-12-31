@@ -13,7 +13,12 @@ from benethos_officina_common.descriptions.agent_types import (
     Tool,
 )
 from benethos_officina_common.messaging.turns import Remote, Source, Workplace
-from benethos_officina_common.states import AgentState, FilePlace, ThreadKind
+from benethos_officina_common.states import (
+    AgentState,
+    FilePlace,
+    RunPurpose,
+    ThreadKind,
+)
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.shared.records import Agent, Project, Run, StoredTask
 
@@ -43,10 +48,13 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
     """Return the repository of a run and where in it the run starts.
 
     Return ``None`` when it has no project, or one without a repository. A run of the
-    console gets none either when the project names no papers.
+    console gets none either when the project names no papers, and neither does one that
+    writes a directory.
     """
     project, run = await data.projects.of_run(run_id), await data.runs.one(run_id)
     if project is None or project.repository is None or run is None:
+        return None
+    if run.purpose == RunPurpose.DIRECTORY:
         return None
     if not project.papers and await is_in_console(data, run):
         return None

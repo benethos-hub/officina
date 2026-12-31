@@ -20,6 +20,7 @@ from benethos_officina_server.domain.projects.opening import (
     enter_run,
     known,
     open_thread,
+    refuse_upkeep,
     release_line,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
@@ -101,11 +102,15 @@ class Threads:
         return thread
 
     async def of_project(self, project_id: UUID) -> list[Thread]:
-        """Return the threads of a project, the newest first."""
+        """Return the threads of a project, the newest first.
+
+        The one for its upkeep is not among them.
+        """
         async with self._database.transaction() as data:
             if await data.projects.one(project_id) is None:
                 raise UnknownProjectError(str(project_id))
-            return await data.threads.of_project(project_id)
+            threads = await data.threads.of_project(project_id)
+            return [one for one in threads if one.kind != ThreadKind.UPKEEP]
 
     async def one(self, thread_id: UUID) -> Thread:
         """Return one thread or raise ``UnknownThreadError``."""
@@ -190,6 +195,7 @@ class Threads:
             thread = await _locked(data, thread_id)
             if thread.kind == ThreadKind.CONSOLE:
                 raise ConsoleError("The console of a project stays open.")
+            refuse_upkeep(thread)
             project = await data.projects.one(thread.project_id)
             if project is None:
                 raise UnknownProjectError(str(thread.project_id))

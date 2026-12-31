@@ -178,7 +178,17 @@ async def test_the_page_shows_the_directory_that_an_agent_gets(
     project: Any, by_person: MemoryByPerson, projects: Projects, api: AsyncClient
 ) -> None:
     url = f"/api/projects/{project.project_id}/memory/directory"
-    empty = {"lines": [], "size": 0, "most": 2_000, "left_out": 0, "whole": 0}
+    empty = {
+        "lines": [],
+        "size": 0,
+        "most": 2_000,
+        "left_out": 0,
+        "whole": 0,
+        "by_subject": None,
+        "out_of_use": [],
+        "being_written": False,
+        "failed_run_id": None,
+    }
     assert (await api.get(url)).json() == empty
     await _write(by_person, project, "Write tests.", pinned=True)
     for text in ("One.", "Two."):

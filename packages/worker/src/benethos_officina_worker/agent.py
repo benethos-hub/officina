@@ -26,6 +26,7 @@ from benethos_officina_worker.tools.ending import (
     MAX_TRIES,
     Ended,
     end_check,
+    end_directory,
     end_fold,
     end_joining,
     end_run,
@@ -115,6 +116,9 @@ def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
         return [by_tool, DeferredToolRequests]
     if briefing.ends == "check":
         by_tool = ToolOutput(end_check, name="end_check", max_retries=MAX_TRIES)
+        return [by_tool, DeferredToolRequests]
+    if briefing.ends == "directory":
+        by_tool = ToolOutput(end_directory, name="end_directory", max_retries=MAX_TRIES)
         return [by_tool, DeferredToolRequests]
     of_console = briefing.console is not None and briefing.console.folds
     of_chat = briefing.talk is not None and briefing.talk.folds_to_size is not None
@@ -378,7 +382,9 @@ def _about_places(briefing: Briefing, *, work_counts: bool) -> list[str]:
     parts = []
     if briefing.type.workplace != "none" and not briefing.lacks_repository:
         parts.append(_about_workplace(briefing, work_counts=work_counts))
-    if briefing.lacks_repository and briefing.console is None:
+    # One that only gives something back has no use for a place.
+    works = briefing.console is None and briefing.ends is None
+    if briefing.lacks_repository and works:
         parts.append(_without_repository(briefing))
     if others := _about_what_others_open(briefing):
         parts.append(others)

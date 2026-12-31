@@ -29,6 +29,7 @@ from benethos_officina_server.domain.runs.line import ENDS, Effect, after_end
 from benethos_officina_server.domain.runs.live import Change
 from benethos_officina_server.domain.runs.notices import is_at_rest, tell_of_rest
 from benethos_officina_server.domain.runs.results import after_joining
+from benethos_officina_server.domain.runs.upkeep import write_directory_when_due
 from benethos_officina_server.shared.records import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
@@ -152,7 +153,10 @@ async def set_state_of_run(
     elif not taken_out:
         rest = await tell_of_rest(data, catalog, run, state)
         effect = effect.with_other(Effect(others=rest))
-    return effect.with_other(await _offer_at_rest(data, run))
+    effect = effect.with_other(await _offer_at_rest(data, run))
+    # What the run changed in the memory of its project counts from now on.
+    due = await write_directory_when_due(data, catalog, run.project_id)
+    return effect.with_other(due)
 
 
 async def _offer_at_rest(data: Transaction, run: Run) -> Effect:
@@ -161,12 +165,13 @@ async def _offer_at_rest(data: Transaction, run: Run) -> Effect:
     project = None if thread is None else await data.projects.one(thread.project_id)
     if thread is None or project is None:
         return Effect()
-    if thread.kind != ThreadKind.CONSOLE:
+    if thread.kind == ThreadKind.WORK:
         if not await is_at_rest(data, thread):
             return Effect()
         if not await offer(data, project, thread, run):
             return Effect()
-    # What the coordinator marked itself is in the memory already.
+    # What the coordinator marked itself is in the memory already, and the upkeep leaves
+    # what it wrote there.
     return Effect(changes=(Change("memory", project_id=project.id),))
 
 

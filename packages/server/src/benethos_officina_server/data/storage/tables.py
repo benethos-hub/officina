@@ -153,7 +153,7 @@ threads = Table(
     Column("title", Text, nullable=False),
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
-    # Work, the console of the project, or a chat.
+    # Work, the console of the project, its upkeep, or a chat.
     Column("kind", Text, nullable=False),
     Column("opened_by", Text, nullable=False),
     # The users who opened and closed it.
@@ -200,6 +200,12 @@ threads = Table(
         unique=True,
         postgresql_where=Column("kind") == "console",
     ),
+    Index(
+        "threads_upkeep_of_project",
+        "project_id",
+        unique=True,
+        postgresql_where=Column("kind") == "upkeep",
+    ),
 )
 
 runs = Table(
@@ -231,7 +237,7 @@ runs = Table(
     Column("folds_to", BigInteger),
     # What a person who asked for it wants to keep.
     Column("keep", Text),
-    # What a run is for that the server entered to bring a result in.
+    # What a run is for that the server entered by itself.
     Column("purpose", Text),
     Column("conversation", Text),
     Column(

@@ -19,10 +19,12 @@ from benethos_officina_common.messaging.memory import (
     SetOutcome,
     TakeBackPoint,
     TakeInPoint,
+    WriteDirectory,
     WriteNote,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.memory.by_subject import write_directory
 from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.from_below import (
     leave,
@@ -107,7 +109,9 @@ class Memory:
         kind = call.request.kind
         # The worker asks this one by itself.
         may = kind in agent.type.tools or isinstance(call.request, ListUndecided)
-        if agent.type.memory == "none" or not may:
+        # What its run is for lets an agent write a directory, and no type does.
+        writes = isinstance(call.request, WriteDirectory)
+        if not writes and (agent.type.memory == "none" or not may):
             return NotAllowed(reason="Your type does not do this with the memory.")
         try:
             return done(await self._do(data, agent, call))
@@ -131,6 +135,8 @@ class Memory:
                 return await leave(data, agent, asked)
             case SetOutcome() as asked:
                 return await set_outcome(data, agent, asked)
+            case WriteDirectory() as asked:
+                return await write_directory(data, agent, asked)
             case ListUndecided():
                 return write_undecided(await undecided(data, agent))
             case _:
@@ -141,6 +147,8 @@ async def _changed(data: Transaction, agent: Agent, call: AskMemory) -> Project 
     """Return the project whose memory or notes a call can have changed."""
     if isinstance(call.request, SetOutcome) and agent.parent_id is None:
         # The offer of a finding of the thread is taken back with it.
+        return await data.projects.of_run(agent.run_id)
+    if isinstance(call.request, WriteDirectory):
         return await data.projects.of_run(agent.run_id)
     if isinstance(call.request, _DECISIONS):
         return await console_of(data, agent)

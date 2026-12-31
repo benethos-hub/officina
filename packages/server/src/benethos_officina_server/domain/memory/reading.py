@@ -49,14 +49,10 @@ async def search(data: Transaction, agent: Agent, asked: SearchMemory) -> str:
         reach.agents_above, reach.thread_id, reach.project_id
     )
     words = words_in(asked.words)
-    hits = [(number, one) for one in above if (number := hits_in(one, words)) > 0]
-    # A point has to hold at least half of the words. Those with the most come first.
-    fitting = sorted(
-        (hit for hit in hits if hit[0] * 2 >= len(words)), key=lambda hit: -hit[0]
-    )
+    fitting = found_in(above, words)
     if not fitting:
         return "No point above you holds these words. Other words may find one."
-    shown = [one for _, one in fitting[:_HITS]]
+    shown = fitting[:_HITS]
     origins = await _origins(data, shown)
     lines = [
         in_a_list(one, reach, origin_in(origins, one), _around(one, words))
@@ -202,6 +198,16 @@ def words_in(text: str) -> list[str]:
     """Return the words of a search, each once. A mark around one does not count."""
     words = (one.strip(".,;:!?\"'`()[]{}") for one in text.casefold().split())
     return list(dict.fromkeys(one for one in words if one))
+
+
+def found_in(points: Sequence[Point], words: Sequence[str]) -> list[Point]:
+    """Return the points that a search finds. Those with the most words come first.
+
+    A point has to hold at least half of the words.
+    """
+    hits = [(number, one) for one in points if (number := hits_in(one, words)) > 0]
+    fitting = [hit for hit in hits if hit[0] * 2 >= len(words)]
+    return [one for _, one in sorted(fitting, key=lambda hit: -hit[0])]
 
 
 def hits_in(point: Point, words: Sequence[str]) -> int:

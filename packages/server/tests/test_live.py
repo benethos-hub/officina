@@ -114,7 +114,7 @@ async def system(
         ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         PointQuestions(database),
-        MemoryByPerson(database, live),
+        MemoryByPerson(database, live, tasks, catalog),
         SkillLists(database, catalog),
         system_of_api,
         live,
