@@ -426,7 +426,7 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 
 @pytest.fixture
 def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
-    return Messages(database, live, tasks)
+    return Messages(database, live, tasks, questions_per_agent=3)
 
 
 @pytest.fixture

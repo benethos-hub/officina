@@ -51,10 +51,13 @@ class MessageRefusedError(Exception):
 class Messages:
     """Takes the messages and lets the agents that waited for one go on."""
 
-    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, questions_per_agent: int
+    ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
+        self._questions_per_agent = questions_per_agent
 
     async def send(self, request: SendMessage) -> Accepted | NotAllowed | TurnOver:
         """Take a message of an agent. The agent waits for what comes back."""
@@ -65,6 +68,11 @@ class Messages:
             if await is_known(data, request):
                 return Accepted()
             message = request.message
+            if isinstance(message, Question) and await self._asked_enough(data, sender):
+                return NotAllowed(
+                    reason="You have asked often enough. End with what you have and say"
+                    " what is missing."
+                )
             try:
                 goes_on = await deliver(data, sender, message)
             except MessageRefusedError as error:
@@ -83,6 +91,15 @@ class Messages:
             )
         await self._tell(sender.run_id, goes_on)
         return Accepted()
+
+    async def _asked_enough(self, data: Transaction, sender: Agent) -> bool:
+        """Say whether an agent may ask the one above it no more.
+
+        Each answer begins a new turn of both. A person answers as often as they want.
+        """
+        if sender.parent_id is None:
+            return False
+        return await data.calls.asked(sender.id) >= self._questions_per_agent
 
     async def send_as_person(
         self,

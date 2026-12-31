@@ -91,6 +91,9 @@ class Settings(BaseSettings):
     # The most agents of one run, and the most levels of its tree.
     agents_per_run: Annotated[int, Field(ge=1)] = 20
     tree_depth: Annotated[int, Field(ge=1)] = 4
+    # The most questions that an agent asks the one above it. Those to a person do not
+    # count.
+    questions_per_agent: Annotated[int, Field(ge=1)] = 10
     # The most requests to a model in one turn of an agent.
     requests_per_turn: Annotated[int, Field(ge=1)] = 50
     # The most characters of the summary that a run of a console leaves of itself.
