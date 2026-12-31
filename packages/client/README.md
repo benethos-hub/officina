@@ -64,11 +64,16 @@ The class `Client` has one method for each request of the API:
 | `sign_ins` | reads the record of what happened to the users |
 
 Those about other users need the session of an administrator. What outlasts a session takes
-a `Proof` with the password, and with a `code`, a `recovery_code` or a `passkey` for a user who
-has a second factor.
+a `Proof` with the password, and with a `code`, a `recovery_code` or a `passkey` for a
+user who has a second factor.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
-session then.
+session then. A user makes the token on their own page, or with `make_token`. It reaches
+what its user may do in the projects, and nothing about users, passwords and tokens.
+
+Once the server asks for a user, each of the examples below needs a token or a sign-in
+first. Without one every method but those of the sign-in raises `RefusedError` with the
+status 401.
 
 The client keeps a session in its memory and sends it with each request. The server then
 changes something only for a request that names the server as its `Origin`. The client

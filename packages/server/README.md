@@ -9,8 +9,8 @@ Officina is a system of AI agents that work together on IT projects and other
 digital projects. The [README of the repository](../../README.md) describes it.
 
 The command `benethos-officina-server` has three parts. `migrate` brings the database
-to the newest revision of the tables. `serve` starts the server. `users` makes a user or
-gives one a new password.
+to the newest revision of the tables. `serve` starts the server. `users` makes the
+first user, and lets one back in who lost the password or the second factor.
 
 The server has three layers. The top one has two folders, one for each side
 it faces.
@@ -46,7 +46,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
-| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, make a token for a program, and slow down who guesses | none |
+| `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -692,8 +692,10 @@ the loopback address of its machine.
 
 - The public address has HTTPS, or names the own machine, such as
   `http://localhost:8400`. The server does not start on another address than the loopback
-  one without it. It does not start either when others can reach it and nobody has to
-  sign in.
+  one without it.
+- Others can reach the server when `OFFICINA_SERVER_HOST` is no loopback address, or when
+  the public address has HTTPS. Then it starts only with
+  `OFFICINA_SERVER_SIGN_IN_REQUIRED=true`. The error names the setting that is missing.
 - The server answers under the public address and under the names of the own machine.
   Every other name gets 400, the public one with another port included.
 - The proxy has to pass on the name that the browser asked for in `Host`, with its port
@@ -708,8 +710,10 @@ the loopback address of its machine.
   was enough.
 - Name no network there that others can ask from. Each of them could choose the address
   that the brakes count.
-- Let nobody but the proxy reach the port of the server. The way from the proxy to the
-  server has no encryption.
+- Let nobody but the proxy reach the port of the server, with a firewall or with a network
+  of the containers. A request that goes around the proxy with the public name in `Host`
+  counts as one over HTTPS, and the server cannot tell. The way from the proxy to the
+  server has no encryption either.
 
 ### The second factor
 
@@ -738,7 +742,10 @@ devices with a passkey, as WebAuthn describes it.
 - `passkey` holds what `toJSON()` of the browser gives for the answer of the device. The
   device has to check its user. An answer counts once and within five minutes, and only
   the newest question of a session has one. A counter that did not grow is refused.
-- With the first app or device come ten recovery codes. Each stands in for the second factor once.
+- Passkeys were tried with the virtual device of a browser on 2026-12-31, and with none of
+  a person so far.
+- With the first app or device come ten recovery codes. Each stands in for the second
+  factor once.
   The database holds a hash of each that nobody can check without the key. They go with
   the last one.
 - A code counts once, and so do the one before and the one after the current one.
