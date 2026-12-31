@@ -25,6 +25,7 @@ from benethos_officina_common.messaging.console import (
     ReadThread,
     ReleaseThread,
 )
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.tree import Answer, NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import AgentState, Author, RunState, ThreadState
@@ -289,15 +290,24 @@ async def test_a_closed_thread_takes_no_task(coordinator: Coordinator) -> None:
 
 
 @pytest.mark.parametrize(
-    ("repository", "told", "listed"),
+    ("fields", "told", "listed"),
     [
-        ("yard", "does not move the branch", True),
+        ({"repository": "yard"}, "does not move the branch", True),
         # Such a project has no start that could lack the result.
-        (None, "stays in the files of the project", False),
+        ({"repository": None}, "stays in the files of the project", False),
+        (
+            {
+                "repository": "yard",
+                "remote": "https://git.example/yard",
+                "git_server": GitServer.FORGEJO,
+            },
+            "Its result is pushed to the Git server",
+            False,
+        ),
     ],
 )
 async def test_a_result_is_taken_when_nothing_of_the_thread_works(
-    repository: str | None,
+    fields: Any,
     told: str,
     listed: bool,
     coordinator: Coordinator,
@@ -305,7 +315,7 @@ async def test_a_result_is_taken_when_nothing_of_the_thread_works(
     threads: Threads,
     work: Work,
 ) -> None:
-    await projects.change(coordinator.project_id, repository=repository)
+    await projects.change(coordinator.project_id, **fields)
     await coordinator.told(OPEN)
     take = CloseThread(thread="count-cars", take_result=True)
     assert "not final" in await coordinator.refused(take)

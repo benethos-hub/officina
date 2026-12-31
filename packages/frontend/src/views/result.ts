@@ -2,6 +2,7 @@
 
 import type { Project, ResultOfThread, RunOfThread, Thread } from "../api/types";
 import type { Look } from "../blocks/Chip";
+import { GIT_SERVERS, requestsAt } from "./gitServer";
 
 type State = ResultOfThread["state"];
 type Reason = NonNullable<ResultOfThread["reason"]>;
@@ -34,8 +35,8 @@ export function isAtWork(runs: Pick<RunOfThread, "state">[]): boolean {
 /**
  * Say whether a taken result moves the start of new threads in a project.
  *
- * With a remote the threads start at the branch there. Nothing is pushed to it,
- * so nothing moves.
+ * With a remote the threads start at the branch there. A result goes to it as a request
+ * to merge at most, so nothing moves.
  */
 export function movesStart(project: Project): boolean {
   return (
@@ -45,13 +46,22 @@ export function movesStart(project: Project): boolean {
   );
 }
 
+/** What follows at the Git server when a result is taken, or null where nothing does. */
+export function whatIsRequested(project: Project): string | null {
+  const at = requestsAt(project);
+  if (at === null) return null;
+  return at === "github"
+    ? "The branch of the thread is pushed to GitHub. A person makes the request to merge there."
+    : `The work is pushed to ${GIT_SERVERS[at]} with a request to merge.`;
+}
+
 /** Why nothing moves in a project, for a person who takes a result there. */
 export function whyNothingMoves(project: Project): string {
   if (project.repository === null) {
     return "This project has no repository, so nothing is moved.";
   }
   if ((project.remote ?? "") !== "") {
-    return "The threads of this project start at its remote. Nothing is pushed there, so nothing is moved. The work stays on the branch of the thread.";
+    return "The threads of this project start at its remote. The project does not name what runs there, so no request to merge is made and nothing is pushed. The work stays on the branch of the thread.";
   }
   return "This project moves nothing. The work stays on the branch of the thread.";
 }
@@ -78,9 +88,23 @@ const WHY: Record<Reason, string> = {
   unsure:
     "An agent brought both together. A second one checked it and could not say whether it is right.",
   moved_again: "Each time an agent had brought both together, more work had come in.",
+  no_request: "The Git server shows no request to merge for this result.",
+  not_pushed: "The branch at the Git server does not hold this result.",
+  remote_silent: "The Git server did not answer.",
+  made_before: "The Git server had a request to merge for this result already. No new one was made.",
+  confirmed_before:
+    "The result was taken before the project named this Git server, so nothing was sent there.",
+  target_refused:
+    "The branch to merge into has a name that the system does not use. The settings of the project can name another one as the branch that threads start at.",
 };
 
-const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {
+/** Two reasons that say something else where a request was to be made. */
+const WHY_NO_REQUEST: Partial<Record<Reason, string>> = {
+  no_agent: "This server has no agent for that.",
+  not_finished: "The agent that was to do it did not finish.",
+};
+
+const WORDS: Record<Exclude<State, "not_asked" | "beside" | "not_requested">, Words> = {
   waiting: {
     look: "run",
     short: "being brought in",
@@ -111,7 +135,86 @@ const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {
     short: "not brought in",
     long: `A worker tried three times and could not bring the result in. ${KEPT}`,
   },
+  requesting: {
+    look: "run",
+    short: "being pushed",
+    long: "The result is on its way to the Git server.",
+  },
+  requested: {
+    look: "ok",
+    short: "request made",
+    long: "A request to merge was made at the Git server. What became of it stands there.",
+  },
+  pushed: {
+    look: "ok",
+    short: "pushed",
+    long: "The branch of the thread was pushed to the Git server. A person makes the request to merge there.",
+  },
 };
+
+/**
+ * Words for two states that say something else where a request is to be made. A result
+ * waits until its work is stored. One failed there only before the server was named.
+ */
+const WITH_REQUEST: Partial<Record<State, Words>> = {
+  waiting: {
+    look: "run",
+    short: "being stored",
+    long: "A worker stores the work of the thread. Then it goes to the Git server.",
+  },
+  failed: {
+    look: "bad",
+    short: "no request",
+    long: `A worker could not bring the result in before this project named its Git server. Nothing went there. ${KEPT}`,
+  },
+};
+
+/** The words for a result that no request to merge was found for. */
+function notRequested(reason: Reason | null, project: Project): Words {
+  if (reason === "made_before") {
+    return {
+      look: "ok",
+      short: "request there",
+      long: "The Git server had a request to merge for this result already, so no new one was made. What became of it stands there.",
+    };
+  }
+  // Nothing went wrong here. A person has to want it for this Git server.
+  if (reason === "confirmed_before") {
+    return { look: "idle", short: "on its branch", long: `${WHY[reason]} ${KEPT}` };
+  }
+  // One can have been made that nobody could look up.
+  const known = reason !== "remote_silent";
+  const missing = requestsAt(project) === "github" ? "not pushed" : "no request";
+  const why = reason === null ? "" : `${WHY_NO_REQUEST[reason] ?? WHY[reason]} `;
+  return {
+    look: "wait",
+    short: known ? missing : "not known",
+    long: known
+      ? `The result did not go to the Git server as it should. ${why}${KEPT}`
+      : `${why}So nobody knows whether the result is there. ${KEPT}`,
+  };
+}
+
+/** Whether the result was taken. A server of an earlier version names at most who did. */
+function isTaken(result: ResultOfThread): boolean {
+  return result.taken ?? result.confirmed_by_user != null;
+}
+
+/** The words for a result that went nowhere, in a project that makes requests to merge. */
+function notAskedYet(taken: boolean): Words {
+  if (taken) {
+    return {
+      look: "idle",
+      short: "on its branch",
+      long: `The result was taken before this project named its Git server. ${KEPT}`,
+    };
+  }
+  return {
+    look: "idle",
+    short: "not taken",
+    long: `The thread was closed without taking its result, so it does not go to the Git server. A person can push the branch by hand. ${KEPT}`,
+  };
+}
 
 /** The words for a thread that was closed before the server kept results. */
 const NOT_KNOWN: Words = {
@@ -138,9 +241,17 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
         : WHY[result.reason];
     return { look: "wait", short: "not brought in", long: `${FIRST} ${why} ${KEPT}` };
   }
-  if (result.state !== "not_asked") return WORDS[result.state];
+  if (result.state === "not_requested") return notRequested(result.reason ?? null, project);
+  const requests = whatIsRequested(project);
+  if (result.state === "requesting" && requests !== null) {
+    return { ...WORDS.requesting, long: `${WORDS.requesting.long} ${requests}` };
+  }
+  if (result.state !== "not_asked") {
+    return (requests !== null ? WITH_REQUEST[result.state] : undefined) ?? WORDS[result.state];
+  }
   if (!left) return WORDS.nothing;
-  if (movesStart(project) && result.confirmed_by_user != null) {
+  if (requests !== null) return notAskedYet(isTaken(result));
+  if (movesStart(project) && isTaken(result)) {
     // The project had a remote then, or moved nothing. Now it would.
     return {
       look: "idle",
@@ -164,10 +275,34 @@ interface Way {
   follows?: string;
 }
 
+const TO_GIT_SERVER = "Take it to the Git server";
+
+/**
+ * The way to a request to merge, for the first time or once more. A result that nobody took
+ * has none, since it would leave the system. One that has a request already needs none.
+ */
+function wayToGitServer(result: ResultOfThread | null, project: Project): Way | null {
+  if (result === null || !isTaken(result) || result.reason === "made_before") return null;
+  const follows = whatIsRequested(project) ?? undefined;
+  switch (result.state) {
+    case "not_asked":
+      return { button: TO_GIT_SERVER, follows };
+    case "not_requested":
+      return result.reason === "confirmed_before"
+        ? { button: TO_GIT_SERVER, follows }
+        : { button: "Try again", follows };
+    case "failed":
+      return { button: "Try again", follows };
+    default:
+      return null;
+  }
+}
+
 /** What a person can do about the result of a thread, or null where nothing is left. */
 export function wayIn({ state, result, left }: Ended, project: Project): Way | null {
-  if (!movesStart(project) || project.archived_at != null) return null;
-  if (!left || result === undefined) return null;
+  if (project.archived_at != null || !left || result === undefined) return null;
+  if (requestsAt(project) !== null) return wayToGitServer(result, project);
+  if (!movesStart(project)) return null;
   if (result === null) {
     if (state !== "closed") return null;
     return {
@@ -178,7 +313,7 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
   switch (result.state) {
     case "not_asked":
       return {
-        button: result.confirmed_by_user == null ? "Take the result" : "Bring it in",
+        button: isTaken(result) ? "Bring it in" : "Take the result",
         follows: "The work comes into the start of the project.",
       };
     case "in_use":

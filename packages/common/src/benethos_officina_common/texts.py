@@ -36,6 +36,8 @@ MAX_FILE_NAME = 100
 MAX_FOLDERS = 20
 MAX_ADDRESS = 2_000
 MAX_REMOTE_ADDRESS = 500
+# The largest whole number that a browser holds exactly.
+MAX_NUMBER = 2**53 - 1
 # What a person or a coordinator writes to an agent that works.
 MAX_MESSAGE = 8_000
 
@@ -127,6 +129,8 @@ Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 LanguageName = Annotated[
     str, Field(max_length=60, pattern=r"^[^\r\n]*$"), AfterValidator(_sendable)
 ]
+# The name that Git gives a commit.
+Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
 # A branch as Git names it.
 AnyBranch = Annotated[str, Field(max_length=MAX_BRANCH), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
@@ -174,6 +178,7 @@ BranchName = Annotated[
     Field(max_length=MAX_BRANCH, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
     AfterValidator(_as_branch),
 ]
+_BRANCH_NAME: TypeAdapter[str] = TypeAdapter(BranchName)
 # The address of a repository at a Git server. It holds no user and no password, so
 # that a text which shows it shows no credential.
 RemoteAddress = Annotated[
@@ -234,6 +239,11 @@ def is_file_name(text: object) -> TypeIs[str]:
 def is_repository_name(text: object) -> TypeIs[str]:
     """Say whether a text can name a repository, or a folder that a person keeps."""
     return _fits(_REPOSITORY_NAME, text)
+
+
+def is_branch_name(text: object) -> TypeIs[str]:
+    """Say whether a text can be the branch that a person names."""
+    return _fits(_BRANCH_NAME, text)
 
 
 def is_given_id(text: object) -> TypeIs[str]:

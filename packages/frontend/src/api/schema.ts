@@ -1280,8 +1280,9 @@ export interface paths {
          * Bring In
          * @description Bring the result of a closed thread into the branch that threads start from.
          *
-         *     It can be asked again when the branch stayed before. A result that waits or is
-         *     brought in stays as it is.
+         *     In a project that names its Git server a request to merge is made there instead.
+         *     Both can be asked again after they failed. A result that waits, is brought in or
+         *     is requested stays as it is.
          */
         post: operations["bring_in_api_threads__thread_id__bring_in_post"];
         delete?: never;
@@ -2359,7 +2360,7 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
             /** Outcome */
-            outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"]) | null;
+            outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"] | components["schemas"]["Requested"]) | null;
         };
         /**
          * AgentOfPoint
@@ -3483,6 +3484,14 @@ export interface components {
              */
             moved_at: string;
         };
+        /**
+         * GitServer
+         * @description Which product the remote of a project is. A person names it.
+         *
+         *     Each takes another push. A push for the wrong product can succeed and open nothing.
+         * @enum {string}
+         */
+        GitServer: "forgejo" | "gitea" | "gitlab" | "github";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3635,6 +3644,16 @@ export interface components {
             outcome: components["schemas"]["FindingOutcome"] | null;
             /** Line */
             line: string;
+        };
+        /**
+         * MadeRequest
+         * @description A request to merge at the Git server of a project.
+         */
+        MadeRequest: {
+            /** Number */
+            number: number;
+            /** Address */
+            address: string;
         };
         /**
          * MadeToken
@@ -4102,6 +4121,7 @@ export interface components {
             start_branch?: string | null;
             /** Remote */
             remote?: string | null;
+            git_server?: components["schemas"]["GitServer"] | null;
             /**
              * Lasting Branches
              * @default false
@@ -4264,7 +4284,7 @@ export interface components {
          * @description Why the server tells the console about a thread.
          * @enum {string}
          */
-        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out";
+        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out" | "not_requested";
         /**
          * OneTimePassword
          * @description A password for another user, who has to choose one of their own with it.
@@ -4785,6 +4805,7 @@ export interface components {
             start_branch: string | null;
             /** Remote */
             remote: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
             /** Has Credential */
             has_credential: boolean;
             /** Lasting Branches */
@@ -4833,7 +4854,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_again";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -4856,6 +4877,7 @@ export interface components {
             start_branch?: string | null;
             /** Remote */
             remote?: string | null;
+            git_server?: components["schemas"]["GitServer"] | null;
             /**
              * Lasting Branches
              * @default false
@@ -5082,6 +5104,7 @@ export interface components {
             start_branch: string | null;
             /** Remote */
             remote: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
             /** Has Credential */
             has_credential: boolean;
             /** Lasting Branches */
@@ -5351,11 +5374,32 @@ export interface components {
             gone_at: string | null;
         };
         /**
+         * Requested
+         * @description What a worker found at the remote after the push. No agent says any of it.
+         */
+        Requested: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "request_to_merge";
+            /** Commit */
+            commit: string | null;
+            /** Number */
+            number: number | null;
+            /** Address */
+            address: string | null;
+            /** Missing */
+            missing: ("no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused") | null;
+        };
+        /**
          * ResultOfThread
          * @description What became of the result of a thread.
          */
         ResultOfThread: {
             state: components["schemas"]["ResultState"];
+            /** Taken */
+            taken?: boolean | null;
             /** Commit */
             commit: string | null;
             /** Start Branch */
@@ -5364,21 +5408,23 @@ export interface components {
             /** Said */
             said?: string | null;
             confirmed_by_user?: components["schemas"]["NamedUser"] | null;
+            request_to_merge?: components["schemas"]["MadeRequest"] | null;
         };
         /**
          * ResultReason
-         * @description Why a result stays beside the branch that the threads start from.
+         * @description Why a result stays beside its branch, or why there is no request to merge.
          * @enum {string}
          */
-        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again";
+        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused" | "confirmed_before";
         /**
          * ResultState
          * @description What became of the confirmed result of a thread.
          *
          *     The threads of a project start at a branch. A confirmed result is brought into it.
+         *     When the project names its Git server, a request to merge is made there instead.
          * @enum {string}
          */
-        ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed";
+        ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed" | "requesting" | "requested" | "pushed" | "not_requested";
         /** Run */
         Run: {
             /**
@@ -5490,7 +5536,7 @@ export interface components {
          * @description What a run is for that the server enters by itself.
          * @enum {string}
          */
-        RunPurpose: "joining" | "check" | "directory";
+        RunPurpose: "joining" | "check" | "directory" | "request_to_merge";
         /**
          * RunState
          * @enum {string}
@@ -11246,7 +11292,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The agent is at its end or answers in a chat, or a file cannot go along */
+            /** @description The agent takes no message, or a file cannot go along */
             409: {
                 headers: {
                     [name: string]: unknown;

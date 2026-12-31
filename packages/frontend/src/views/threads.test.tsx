@@ -496,7 +496,7 @@ test("in a project that moves nothing the question says what taking means", asyn
   giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST]);
   await press("Close the thread");
-  expect(page().getByText(/start at its remote. Nothing is pushed there/)).toBeTruthy();
+  expect(page().getByText(/start at its remote\. The project does not name what runs there/)).toBeTruthy();
 });
 
 /** What stands below a button of the question on closing. */
@@ -884,4 +884,137 @@ test("a closed thread without a word on its result says nothing about it", async
   render(<App />);
   await join();
   expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
+});
+
+const AT_REMOTE = { remote: "https://git.example.org/one/parking.git" };
+
+/** The run in which an agent takes the result to the Git server. */
+const REQUESTING = aRunOf("cars", 2, {
+  entered_by: "server",
+  purpose: "request_to_merge",
+  state: "finished",
+});
+
+test.each([
+  ["forgejo", "The work is pushed to Forgejo with a request to merge."],
+  [
+    "github",
+    "The branch of the thread is pushed to GitHub. A person makes the request to merge there.",
+  ],
+] as const)("the question on closing says what goes to %s", async (git_server, words) => {
+  giveMoving({ ...AT_REMOTE, git_server });
+  await open([FIRST]);
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toBe(words);
+});
+
+function closedWith(result: Partial<NonNullable<Thread["result"]>>): Partial<Thread> {
+  return {
+    state: "closed",
+    result: { state: "not_asked", commit: null, start_branch: null, ...result },
+  };
+}
+
+test("a result becomes a request to merge, and the page leads to it", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "forgejo" });
+  await open([FIRST], closedWith({ state: "waiting" }));
+  expect(theResult().getByText("being stored")).toBeTruthy();
+
+  give([FIRST, { ...REQUESTING, state: "running" }], closedWith({ state: "requesting" }));
+  await tell({ what: "run", run_id: "cars-2", thread_id: "cars" });
+  await tell({ what: "thread", thread_id: "cars", project_id: "parking" });
+  expect(theResult().getByRole("link", { name: "run 2" })).toBeTruthy();
+  expect(page().getByText(/Its result is on its way to the Git server\.$/)).toBeTruthy();
+
+  const address = "https://git.example.org/one/parking/pulls/12";
+  give(
+    [FIRST, REQUESTING],
+    closedWith({ state: "requested", request_to_merge: { number: 12, address } }),
+  );
+  await tell({ what: "thread", thread_id: "cars", project_id: "parking" });
+  const link = theResult().getByRole("link", { name: "Request to merge 12" });
+  expect(link.getAttribute("href")).toBe(address);
+  expect(link.getAttribute("rel")).toContain("noopener");
+  // Nobody looks what became of it.
+  expect(theResult().queryByText(/open/)).toBeNull();
+  expect(theResult().queryByRole("button")).toBeNull();
+  expect(page().queryByText(/^Nothing is pushed/)).toBeNull();
+});
+
+test("an address of another kind is no link", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "forgejo" });
+  const made = { number: 12, address: "javascript:alert(1)" };
+  await open([FIRST], closedWith({ state: "requested", request_to_merge: made }));
+  expect(theResult().getByText("Request to merge 12")).toBeTruthy();
+  expect(theResult().queryByRole("link", { name: "Request to merge 12" })).toBeNull();
+});
+
+test.each([
+  ["no_agent", "no request", /This server has no agent for that\./],
+  ["not_finished", "no request", /The agent that was to do it did not finish\./],
+  ["no_request", "no request", /shows no request to merge for this result/],
+  ["not_pushed", "no request", /does not hold this result/],
+  ["target_refused", "no request", /The settings of the project can name another one/],
+  ["remote_silent", "not known", /did not answer\. So nobody knows whether the result is there/],
+] as const)("a result without a request says why: %s", async (reason, short, why) => {
+  giveMoving({ ...AT_REMOTE, git_server: "gitea" });
+  await open([FIRST, REQUESTING], closedWith({ state: "not_requested", taken: true, reason }));
+  expect(theResult().getByText(short)).toBeTruthy();
+  expect(theResult().getByText(why).textContent).not.toContain("brought both together");
+  await press("Try again");
+  expect(server.sent.at(-1)?.path).toBe("/api/threads/cars/bring-in");
+});
+
+test("at GitHub the page speaks of a push and of no request by the agent", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "github" });
+  await open([FIRST, { ...REQUESTING, state: "running" }], closedWith({ state: "requesting" }));
+  expect(theResult().getByText(/on its way to the Git server\. The branch of the thread is pushed to GitHub\./)).toBeTruthy();
+  cleanup();
+  await open([FIRST, REQUESTING], closedWith({ state: "not_requested", reason: "not_pushed" }));
+  expect(theResult().getByText("not pushed")).toBeTruthy();
+  expect(theResult().queryByText("no request")).toBeNull();
+});
+
+test("a result from before the Git server was named can still go there", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "github" });
+  await open([FIRST], closedWith({ taken: true }));
+  expect(theResult().getByText(/before this project named its Git server/)).toBeTruthy();
+  expect(theResult().getByRole("button", { name: "Take it to the Git server" })).toBeTruthy();
+  cleanup();
+  await open([FIRST], closedWith({}));
+  // Nothing leaves the system that nobody took.
+  expect(theResult().getByText(/^The thread was closed without taking its result/)).toBeTruthy();
+  expect(theResult().queryByRole("button")).toBeNull();
+});
+
+test("a result that waited when the Git server was named goes there when a person asks", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "forgejo" });
+  await open(
+    [FIRST],
+    closedWith({ state: "not_requested", reason: "confirmed_before", taken: true }),
+  );
+  expect(theResult().getByText("on its branch")).toBeTruthy();
+  expect(theResult().getByText(/so nothing was sent there/).textContent).not.toContain(
+    "as it should",
+  );
+  await press("Take it to the Git server");
+  expect(server.sent.at(-1)?.path).toBe("/api/threads/cars/bring-in");
+});
+
+test("a request that was there before is linked and not called one of this run", async () => {
+  giveMoving({ ...AT_REMOTE, git_server: "gitea" });
+  const address = "https://git.example.org/one/parking/pulls/7";
+  await open(
+    [FIRST, REQUESTING],
+    closedWith({
+      state: "not_requested",
+      reason: "made_before",
+      taken: true,
+      request_to_merge: { number: 7, address },
+    }),
+  );
+  expect(theResult().getByText("request there")).toBeTruthy();
+  expect(theResult().getByText(/already, so no new one was made/)).toBeTruthy();
+  expect(theResult().getByRole("link", { name: "Request to merge 7" })).toBeTruthy();
+  expect(theResult().queryByRole("button")).toBeNull();
 });

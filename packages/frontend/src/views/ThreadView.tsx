@@ -249,11 +249,24 @@ function Field({ thread, archived, children }: FieldProps) {
         takes no more tasks.
         {thread.result?.state === "joining" &&
           " An agent still brings its result together with the start of the project."}
+        {thread.result?.state === "requesting" &&
+          " Its result is on its way to the Git server."}
       </NoField>
     );
   }
   if (archived) return <NoField>The project is archived. It takes no task.</NoField>;
   return children;
+}
+
+/** Whether the work can be at the Git server, as far as the server knows. */
+function wentOut({ result }: Thread): boolean {
+  const state = result?.state;
+  return (
+    state === "requesting" ||
+    state === "requested" ||
+    state === "pushed" ||
+    state === "not_requested"
+  );
 }
 
 /** Where the work of the thread stands in the repository. */
@@ -283,7 +296,7 @@ function Work({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
           </Fact>
         )}
       </Facts>
-      {last !== undefined && (
+      {last !== undefined && !wentOut(thread) && (
         <p className="hint">
           Nothing is pushed. Fetch the branch from the repository to look at the work.
         </p>

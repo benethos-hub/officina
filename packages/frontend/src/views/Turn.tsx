@@ -90,7 +90,13 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <Progress runId={run.id} projectId={run.project_id} />}
+        {run.state === "running" && (
+          <Progress
+            runId={run.id}
+            projectId={run.project_id}
+            takesMessages={run.purpose !== "request_to_merge"}
+          />
+        )}
       </div>
     </article>
   );
@@ -119,6 +125,8 @@ const PURPOSES: Record<Purpose, string> = {
     "The server lets an agent bring the result of this thread together with the start of the project.",
   check: "The server lets a second agent check how both were brought together.",
   directory: "The server lets an agent write the directory of the memory by subject.",
+  request_to_merge:
+    "The server lets an agent write what goes to the Git server with the result of this thread.",
 };
 
 /**

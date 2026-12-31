@@ -23,17 +23,21 @@ def _result(
 ) -> dict[str, Any]:
     return {
         "state": state,
+        "taken": True,
         "commit": commit,
         "start_branch": branch,
         "reason": None,
         "said": None,
         "confirmed_by_user": yard.user,
+        "request_to_merge": None,
     }
 
 
 # Nobody confirmed it, so it names no user.
 NOT_TAKEN = {
     "state": "not_asked",
+    "taken": False,
+    "request_to_merge": None,
     "commit": None,
     "start_branch": None,
     "reason": None,

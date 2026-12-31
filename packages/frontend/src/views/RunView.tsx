@@ -114,7 +114,7 @@ export function RunView({ runId, point }: Props) {
             pick={pick}
           />
           <Waiting timeline={timeline} picked={picked} projectId={projectId} />
-          <Field picked={picked} agents={agents} projectId={projectId} chat={chatOf(run)} />
+          <Field picked={picked} agents={agents} projectId={projectId} chat={chatOf(run)} leaves={leaves(run)} />
         </Talk>
         {picked !== undefined && (
           <Sides>
@@ -136,6 +136,7 @@ export function RunView({ runId, point }: Props) {
                 name={known.names.get(picked.id) ?? ""}
                 marks={marksOf(timeline.events, picked.id)}
                 compacts={isCompacting(timeline.events, picked.id)}
+                takesWords={!leaves(run)}
               />
               {point !== undefined && isWhole && !known.points.has(point) && (
                 <NoPoint key={point} number={point} />
@@ -227,10 +228,12 @@ interface FieldProps {
   projectId: string | null;
   /** The id of the chat that the run belongs to, or null. */
   chat: string | null;
+  /** What its agent writes leaves the system. */
+  leaves: boolean;
 }
 
 /** The field to write to the agent that is picked, or the reason why there is none. */
-function Field({ picked, agents, projectId, chat }: FieldProps) {
+function Field({ picked, agents, projectId, chat, leaves }: FieldProps) {
   if (picked === undefined) return null;
   const name = nameAgents(agents).get(picked.id) ?? "";
   if (hasEnded(picked)) {
@@ -245,7 +248,19 @@ function Field({ picked, agents, projectId, chat }: FieldProps) {
       </NoField>
     );
   }
+  if (leaves) {
+    return (
+      <NoField>
+        Nobody can write to this agent. What it writes goes to the Git server of the project.
+      </NoField>
+    );
+  }
   return <MessageField agent={picked} name={name} projectId={projectId} alone />;
+}
+
+/** The agent of a request to merge writes a text that others read outside. */
+function leaves(run: Run | null): boolean {
+  return run?.purpose === "request_to_merge";
 }
 
 /** A thread without a project is a chat. */

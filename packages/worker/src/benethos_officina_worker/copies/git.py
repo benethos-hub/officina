@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
@@ -59,11 +59,12 @@ class GitError(Exception):
 
     def __init__(self, what: str, said: str = "") -> None:
         super().__init__(what)
-        self._said = said
+        # What Git and a remote answered. It holds no credential.
+        self.said = said
 
     def is_about(self, *words: str) -> bool:
         """Say whether Git named one of these as the reason."""
-        return any(one in self._said for one in words)
+        return any(one in self.said for one in words)
 
 
 class Repository(Protocol):
@@ -95,6 +96,26 @@ class OnMachine:
         self, *arguments: str, target: Path | None = None, or_ends_with: int = 0
     ) -> str:
         """Do as the protocol says. ``or_ends_with`` is a code that is no failure."""
+        done = self._run(arguments, or_ends_with)
+        if target is not None:
+            target.write_bytes(done.stdout)
+            return ""
+        return done.stdout.decode(errors="replace").strip()
+
+    def said_beside(self, *arguments: str) -> str:
+        """Run Git and return what it wrote beside its output, or raise ``GitError``.
+
+        The answer of a remote to a push stands there. It holds no credential.
+        """
+        return self._struck(self._run(arguments).stderr)
+
+    def _struck(self, said: bytes) -> str:
+        text = said.decode(errors="replace").strip()
+        return text if self._sign_in is None else self._sign_in.strike(text)
+
+    def _run(
+        self, arguments: Sequence[str], or_ends_with: int = 0
+    ) -> subprocess.CompletedProcess[bytes]:
         try:
             done = subprocess.run(
                 ["git", *_ALWAYS, *arguments],
@@ -107,19 +128,14 @@ class OnMachine:
             )
             if done.returncode != or_ends_with:
                 done.check_returncode()
-            if target is not None:
-                target.write_bytes(done.stdout)
-                return ""
         except subprocess.CalledProcessError as error:
-            reason = error.stderr.decode(errors="replace").strip()
-            if self._sign_in is not None:
-                reason = self._sign_in.strike(reason)
+            reason = self._struck(error.stderr)
             _log.warning("Git failed with %s: %s", error.returncode, reason)
             raise GitError(arguments[0], reason) from None
         except (OSError, subprocess.TimeoutExpired) as error:
             _log.warning("Git did not run: %s", type(error).__name__)
             raise GitError(arguments[0]) from None
-        return done.stdout.decode(errors="replace").strip()
+        return done
 
     @contextmanager
     def objects(self) -> Iterator[Objects]:

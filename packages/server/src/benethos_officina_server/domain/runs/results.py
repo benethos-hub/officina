@@ -1,5 +1,8 @@
 """Bring the confirmed results of a project into the branch that threads start from.
 
+In a project that names its Git server a request to merge is made instead. The module
+``requesting`` does that.
+
 A project brings one result in at a time. A worker moves the branch. When it cannot go
 forward, agents bring both together first, and the other results wait until then.
 """
@@ -11,7 +14,12 @@ from uuid import UUID, uuid4
 from benethos_officina_common.messaging.turns import BroughtIn
 from benethos_officina_common.states import ResultReason, ResultState, RunPurpose
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.bringing_in import next_of, work_of
+from benethos_officina_server.domain.bringing_in import (
+    moves_start,
+    next_of,
+    server_for_requests,
+    work_of,
+)
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.joining import (
     crew_of,
@@ -22,13 +30,19 @@ from benethos_officina_server.domain.runs.joining import (
 from benethos_officina_server.domain.runs.line import ENDS, Effect
 from benethos_officina_server.domain.runs.live import Change
 from benethos_officina_server.domain.runs.notices import tell_of_result
+from benethos_officina_server.domain.runs.requesting import (
+    WHY_NO_REQUEST,
+    after_request,
+    hand_out_requests,
+)
 from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.results import StoredResult
 
 # So often agents bring a result together with the start until it stays out.
 MAX_ROUNDS = 2
 
 # Why a result stayed out, for the coordinator.
-WORDS = {
+_WHY_OUT = {
     ResultReason.NO_AGENT: "The start of new threads holds other work, and there is no"
     " type of agent that brings both together.",
     ResultReason.NOT_FINISHED: "The start of new threads holds other work. The agent"
@@ -48,19 +62,70 @@ WORDS = {
 }
 
 
-async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Effect:
-    """Store a task for the next result. The project is locked.
+def why_in_words(result: StoredResult) -> str | None:
+    """Say why a result stayed out or has no request to merge, if it is so."""
+    if result.reason is None:
+        return None
+    not_requested = result.state == ResultState.NOT_REQUESTED
+    return (WHY_NO_REQUEST if not_requested else _WHY_OUT)[result.reason]
 
-    There is none while another one is out. A thread whose copies are not closed yet
-    can still bring its work, so it is passed over until then.
+
+async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Effect:
+    """Do what is next for the results that wait. The project is locked.
+
+    A thread whose copies are not closed yet can still bring its work, so it is passed
+    over until then.
     """
+    effect = await _settle_with_remote(data, catalog, project_id)
+    return effect.with_other(await _hand_out_next(data, catalog, project_id))
+
+
+async def _settle_with_remote(
+    data: Transaction, catalog: Catalog, project_id: UUID
+) -> Effect:
+    """Let agents make a request for each result, when the project has them made.
+
+    A project can change while a result waits. When it neither moves its start nor names
+    a product any more, nothing follows from that result.
+    """
+    project = await data.projects.one(project_id)
+    if project is None or moves_start(project):
+        return Effect()
+    closing = await _closing(data, project_id)
+    waiting = []
+    for thread in await on_their_way(data, project_id):
+        line = await data.runs.of_thread(thread.id)
+        if _is(thread, ResultState.WAITING) and all(
+            run.id not in closing for run in line
+        ):
+            waiting.append(thread)
+    if (git_server := server_for_requests(project)) is not None:
+        return await hand_out_requests(data, catalog, project, git_server, waiting)
+    effect = Effect()
+    for thread in waiting:
+        await data.threads.end_result(thread.id, ResultState.NOT_ASKED)
+        effect = effect.with_other(_changed(thread))
+    return effect
+
+
+async def _closing(data: Transaction, project_id: UUID) -> set[UUID]:
+    """Return the runs of a project whose copies are not closed yet."""
+    return {one.run_id for one in await data.tasks.unended(project_id, "close_copy")}
+
+
+async def _hand_out_next(
+    data: Transaction, catalog: Catalog, project_id: UUID
+) -> Effect:
+    """Store a task to bring the next result in, unless another one is out."""
     effect = Effect()
     if await data.tasks.unended(project_id, "bring_in"):
         return effect
-    closing = {one.run_id for one in await data.tasks.unended(project_id, "close_copy")}
+    closing = await _closing(data, project_id)
     for thread in await on_their_way(data, project_id):
+        if _is(thread, ResultState.REQUESTING):
+            continue
         line = await data.runs.of_thread(thread.id)
-        joins = _is_joining(thread)
+        joins = _is(thread, ResultState.JOINING)
         if joins and any(one.purpose and one.state not in ENDS for one in line):
             return effect
         if any(run.id in closing for run in line):
@@ -86,18 +151,20 @@ async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Eff
 
 
 async def on_their_way(data: Transaction, project_id: UUID) -> list[Thread]:
-    """Return the threads whose result is being brought in, the next one first."""
+    """Return the threads whose result is on its way, the next one first."""
     asked = [
         (one.result.state != ResultState.JOINING, one.result.asked_at, one)
         for one in await data.threads.of_project(project_id)
-        if one.result is not None
-        and one.result.state in (ResultState.WAITING, ResultState.JOINING)
+        if one.result is not None and one.result.state in _ON_THEIR_WAY
     ]
     return [thread for *_, thread in sorted(asked, key=lambda one: one[:2])]
 
 
-def _is_joining(thread: Thread) -> bool:
-    return thread.result is not None and thread.result.state == ResultState.JOINING
+_ON_THEIR_WAY = (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
+
+
+def _is(thread: Thread, state: ResultState) -> bool:
+    return thread.result is not None and thread.result.state == state
 
 
 def _changed(thread: Thread) -> Effect:
@@ -186,12 +253,16 @@ async def _check(
     )
 
 
-async def after_joining(data: Transaction, catalog: Catalog, run: Run) -> Effect:
-    """Do what follows from the end of a run that brings a result in or checks it."""
+async def after_run_for_result(data: Transaction, catalog: Catalog, run: Run) -> Effect:
+    """Do what follows from the end of a run that the server entered for a result."""
     if run.thread_id is None:
         return Effect()
     thread = await data.threads.one(run.thread_id)
-    if thread is None or not _is_joining(thread):
+    if thread is None:
+        return Effect()
+    if run.purpose == RunPurpose.REQUEST_TO_MERGE:
+        return await after_request(data, catalog, thread, run)
+    if not _is(thread, ResultState.JOINING):
         return Effect()
     effect = _changed(thread)
     if found := await why_not(data, run):
@@ -219,6 +290,6 @@ async def _stay_out(
     state = ResultState.BESIDE
     await data.threads.end_result(thread.id, state, branch, reason, said or None)
     await data.threads.reopen(thread.id)
-    why = f"{WORDS[reason]}\n{said}".strip()
+    why = f"{_WHY_OUT[reason]}\n{said}".strip()
     begun = await tell_of_result(data, catalog, thread, line[-1], why)
     return Effect(others=begun).with_other(_changed(thread))

@@ -76,10 +76,17 @@ async def is_at_rest(data: Transaction, thread: Thread) -> bool:
 
 
 async def tell_of_result(
-    data: Transaction, catalog: Catalog, thread: Thread, run: Run, why: str
+    data: Transaction,
+    catalog: Catalog,
+    thread: Thread,
+    run: Run,
+    why: str,
+    reason: NoticeReason = NoticeReason.STAYED_OUT,
 ) -> tuple[UUID, ...]:
-    """Enter a notice that a result stayed out after a run. Return the same."""
-    reason = NoticeReason.STAYED_OUT
+    """Enter a notice that a result stayed out after a run. Return the same.
+
+    ``reason`` says when there is no request to merge for it instead.
+    """
     return await _enter(data, catalog, thread, run, reason, why)
 
 

@@ -307,7 +307,9 @@ def test_the_files_of_the_repository_can_be_read() -> None:
 def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None:
     """Neither has a remote or a way to spawn others."""
     catalog = read_catalog(SHIPPED)
-    workflow = catalog.workflow("bring-together")
+    # The server begins it by itself, and no agent can name it.
+    assert catalog.workflow("bring-together") is None
+    workflow = catalog.workflow_of_server("bring-together")
     assert workflow is not None
     names = (workflow.lead, workflow.reviewer)
     assert names == ("integrator", "integration-reviewer")
@@ -316,6 +318,16 @@ def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None
         assert kind is not None
         assert (kind.workplace, kind.spawns) == ("own", ())
         assert (kind.network, kind.remote) == (True, False)
+
+
+def test_the_repository_names_who_makes_a_request_to_merge() -> None:
+    catalog = read_catalog(SHIPPED)
+    workflow = catalog.workflow_of_server("request-to-merge")
+    assert workflow is not None
+    kind = catalog.type(workflow.lead)
+    assert kind is not None
+    assert (kind.workplace, kind.network, kind.remote) == ("own", True, True)
+    assert {"run_command", "write_in_temp"} <= set(kind.tools)
 
 
 def test_which_types_of_the_repository_reach_the_network() -> None:

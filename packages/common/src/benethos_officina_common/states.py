@@ -87,9 +87,10 @@ class ResultState(StrEnum):
     """What became of the confirmed result of a thread.
 
     The threads of a project start at a branch. A confirmed result is brought into it.
+    When the project names its Git server, a request to merge is made there instead.
     """
 
-    # Nobody confirmed the result, or the project does not move that branch.
+    # Nobody confirmed the result, or the project does neither of the two.
     NOT_ASKED = "not_asked"
     # A worker is to do it.
     WAITING = "waiting"
@@ -105,12 +106,20 @@ class ResultState(StrEnum):
     NOTHING = "nothing"
     # No worker could do it.
     FAILED = "failed"
+    # An agent writes the text of the request to merge, and a worker pushes the result.
+    REQUESTING = "requesting"
+    # The request was made. What became of it there is not known here.
+    REQUESTED = "requested"
+    # The branch was pushed. A person makes the request.
+    PUSHED = "pushed"
+    # Neither of the two could be done.
+    NOT_REQUESTED = "not_requested"
 
 
 class ResultReason(StrEnum):
-    """Why a result stays beside the branch that the threads start from."""
+    """Why a result stays beside its branch, or why there is no request to merge."""
 
-    # The project moved on, and there is no type of agent to bring both together.
+    # There is no type of agent for it.
     NO_AGENT = "no_agent"
     # The agent failed or was stopped, or it ended without saying how it went.
     NOT_FINISHED = "not_finished"
@@ -124,6 +133,18 @@ class ResultReason(StrEnum):
     UNSURE = "unsure"
     # The branch moved again and again while the agents worked.
     MOVED_AGAIN = "moved_again"
+    # These six are for a request to merge. The Git server shows none for the result.
+    NO_REQUEST = "no_request"
+    # The branch there is not at the commit of the result.
+    NOT_PUSHED = "not_pushed"
+    # The Git server did not answer.
+    REMOTE_SILENT = "remote_silent"
+    # There was a request for the commit already, and the run made none.
+    MADE_BEFORE = "made_before"
+    # The branch to merge into has a name that no command is to hold.
+    TARGET_REFUSED = "target_refused"
+    # Somebody confirmed the result before the project had its remote or its product.
+    CONFIRMED_BEFORE = "confirmed_before"
 
 
 class RunPurpose(StrEnum):
@@ -134,6 +155,8 @@ class RunPurpose(StrEnum):
     CHECK = "check"
     # It writes the directory of the memory by subject.
     DIRECTORY = "directory"
+    # It makes a request to merge at the Git server of the project.
+    REQUEST_TO_MERGE = "request_to_merge"
 
 
 class ChatAge(StrEnum):
@@ -197,6 +220,8 @@ class ProjectAct(StrEnum):
     CHAT_TAKEN_IN = "chat_taken_in"
     # A person asked for the files of the repository. They leave the server with it.
     REPOSITORY_PACKED = "repository_packed"
+    # A person asked once more for what follows from the result of a thread.
+    RESULT_ASKED_AGAIN = "result_asked_again"
 
 
 class NoticeReason(StrEnum):
@@ -210,6 +235,8 @@ class NoticeReason(StrEnum):
     ASKS = "asks"
     # Its confirmed result could not be brought in, and it is open again.
     STAYED_OUT = "stayed_out"
+    # There is no request to merge for its confirmed result. It stays closed.
+    NOT_REQUESTED = "not_requested"
 
 
 class PointLevel(StrEnum):

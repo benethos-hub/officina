@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_server.domain.console.repository import (
     about_places,
     about_repository,
@@ -68,6 +69,22 @@ def test_it_says_what_there_is_and_what_moves(
     assert (NO_REMOTE in text) == ("remote" not in fields)
     assert (MOVES in text) != (STAYS in text)
     assert "You have no Git" in text
+
+
+@pytest.mark.parametrize(
+    ("product", "said"),
+    [
+        (GitServer.GITEA, "with a request to merge it into that branch"),
+        (GitServer.GITHUB, "A person makes the request to merge it into that branch"),
+    ],
+)
+def test_it_says_what_becomes_of_a_result_at_a_git_server(
+    product: GitServer, said: str
+) -> None:
+    text = _about(repository="yard", remote=REMOTE, git_server=product)
+    assert said in text
+    assert MOVES not in text
+    assert STAYS not in text
 
 
 def test_folders_and_links_are_named() -> None:

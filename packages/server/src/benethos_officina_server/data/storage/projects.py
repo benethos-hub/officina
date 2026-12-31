@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import (
@@ -119,6 +120,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "results": Mode(row.results),
         "questions": Mode(row.questions),
         "memory": Mode(row.memory),
+        "git_server": None if row.git_server is None else GitServer(row.git_server),
         "files_at": FilePlace(row.files_at),
         "folders": tuple(row.folders),
         # A link without the word for it does not lead inside.

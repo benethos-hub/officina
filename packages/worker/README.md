@@ -16,7 +16,8 @@ updates, because a worker is to reach only what its settings name.
 
 ## The repository of a run
 
-A worker without options works on chats and on projects that have no repository.
+A worker without options works on chats and on projects that have no repository. An agent
+whose type asks for a workplace fails there and says why. It needs the option `--copies`.
 
 A project can name a repository. The option `--repositories` names a folder, and
 the folder of that name directly below it is the repository of the project:
@@ -209,6 +210,79 @@ This has limits.
 - A push that names an address in place of `origin` is not reported.
 - When two agents share a copy at the same time, the end of one turn takes the
   credential away from the other.
+
+### A request to merge
+
+A project can name the product of its Git server. A request to merge is then opened there
+when a result is confirmed. An agent writes the text of the request, and the worker opens it
+with a push. So it needs no API of the server and no further credential.
+
+| Product | What the push does | How the worker finds the request |
+|---|---|---|
+| `forgejo`, `gitea` | It goes to `refs/for/<target>/<branch>` and opens the request. | `refs/pull/<number>/head` |
+| `gitlab` | It makes the branch, and its options open the request. | `refs/merge-requests/<number>/head` |
+| `github` | It makes the branch. A person opens the request there. | The branch itself |
+
+- The agent ends its run with the text, by the tool `end_request_to_merge`. The worker then
+  pushes the confirmed commit and nothing else. No model writes or sees the command.
+- The push runs in the folder of the project, where no command of an agent ran, and without
+  hooks. The credential is in the environment of this one call.
+- The commands of the agent get neither the credential nor a network in such a run,
+  whatever its type says. A fixed rule refuses `git push`, `git config` and `git -c`.
+- A text that holds the credential or has the form of a password, a token or a key is
+  refused, and so is one with more than 4,000 characters. Nothing is pushed then, and the
+  agent writes it anew.
+- The worker looks at the remote before the push and after it. A request at the confirmed
+  commit counts when it is new or when the remote names it in its answer to this push. It
+  looks three times, one second apart.
+- A request that was there before and that the remote does not name is not claimed. The
+  result then says that it exists and that this run did not make it.
+- The worker makes the address of the page from the address of the remote and the number.
+- When the server knows no branch to merge into, it is the one that the remote names
+  itself. A name with other signs than letters, digits, `.`, `_`, `/`, `+` and `-` is
+  refused.
+- GitLab takes a line that begins with a slash for a command, such as one to merge. The
+  worker puts a backslash in front of it.
+- The title is the one of the thread. When it holds the credential or has the form of a
+  secret, the name of the branch is sent in its place.
+- Signs that nobody sees are taken out of the title and the text before they are checked.
+  What was checked is what is sent.
+- The title and the text leave the system. Everybody who reads the project at its Git
+  server can read them.
+
+Forgejo 15.0.15 and Gitea 29.0.0 were tried. The form for GitLab was read in its
+documentation and not tried. When the result of a thread is confirmed a second time, both
+of the tried servers do the same:
+
+- An open request moves to the new commit when that follows from the one before. It keeps
+  its earlier title and text. The answer of the run says that it can.
+- When the new commit does not follow from it, the server refuses the push. The request
+  stays as it is.
+- When the earlier request is merged or closed, a new one opens.
+
+This has limits.
+
+- Git does not show who made a request or whether it is still open. When somebody opens
+  one at the same commit during the push, and the remote names none in its answer, the
+  worker can take it for its own.
+- Gitea refuses a second push of the same commit. When a worker is lost after its push, the
+  next one finds the request and says that it did not make it.
+- A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
+  every repository of its user. Use a user of its own for it.
+- A result that does not follow from the commit of the request before is refused by the Git
+  server. A person closes the earlier request there or pushes by hand.
+- When the answer to the push names the page of a request at the confirmed commit, that
+  request counts as the one of this run.
+- Up to 1,000 characters of what the Git server answered go into the answer of the run, the
+  result of the thread and the notice to the coordinator, without the signs that nobody
+  sees. The Git server is trusted with that.
+- The text can cite what the copy holds. The copy holds the objects of the whole folder of
+  the project, also work of other threads that nobody confirmed.
+- The settings of Git of the folder of the project count for the push, apart from those
+  that the call takes away.
+- The table of forms does not know every secret. The name of the branch is made from the
+  title of the thread and is not checked.
+- The system does not learn that a request was merged, refused or commented on.
 
 ## Workplaces and working copies
 
@@ -705,6 +779,9 @@ the worker compacts it:
 - A run that folds the talk of a console or of a chat is not compacted.
 - In a chat the talk before the text of the person stays in front as it is, also behind a
   mark. What the agent did for its answer is compacted. The server folds the talk itself.
+- The tool that ends a run refuses an answer a few times before the agent fails. That count
+  begins again after a mark and in each turn. The limit for the requests of a turn still
+  holds.
 - An agent that ends by a tool alone can write its summary in words. That was tried with
   Claude Haiku alone.
 
@@ -783,6 +860,9 @@ The modules lie in nine folders.
 | `tools/notes` | the tool with which the coordinator writes a note |
 | `tools/memory` | the tools for the memory: keep a point, search, list and read |
 | `tools/texts` | refuses a text of a model that cannot be sent |
+| `tools/ending` | the tools that end a run when the server needs more than an answer |
+| `tools/requests_to_merge` | the tool that ends a run with the text of a request to merge |
+| `tools/ways_to_end` | which ways an agent has to end a turn |
 | `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `folders`, `removing`, `notes` and `memory` ask of the server |
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
@@ -799,7 +879,7 @@ The modules lie in nine folders.
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
 | `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
 | `copies/large_files` | leaves files above a limit out when the work is stored |
-| `copies/remotes` | fetches from the remote of a project into its folder |
+| `copies/remotes` | fetches from the remote of a project into its folder, asks it what it has, and pushes one commit |
 | `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
@@ -820,6 +900,7 @@ The modules lie in nine folders.
 | `turns/talk` | gives an agent the talk of its chat as messages |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
+| `turns/requests_to_merge` | pushes a confirmed commit and looks which request to merge came of it |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/attachments` | asks the server what persons gave the project of an agent |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |

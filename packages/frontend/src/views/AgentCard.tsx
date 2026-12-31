@@ -23,10 +23,12 @@ interface Props {
   marks: AgentCompacted[];
   /** Its history is compacted in this moment. */
   compacts: boolean;
+  /** A person can tell it what a summary has to keep. */
+  takesWords?: boolean;
 }
 
 /** What there is to know about one agent of a run. */
-export function AgentCard({ agent, name, marks, compacts }: Props) {
+export function AgentCard({ agent, name, marks, compacts, takesWords = true }: Props) {
   return (
     <section aria-label={`The agent ${name}`}>
       <h2>{name}</h2>
@@ -58,7 +60,7 @@ export function AgentCard({ agent, name, marks, compacts }: Props) {
           </Fact>
         )}
       </Facts>
-      <AskToCompact agent={agent} name={name} under={compacts} />
+      <AskToCompact agent={agent} name={name} under={compacts} takesWords={takesWords} />
     </section>
   );
 }

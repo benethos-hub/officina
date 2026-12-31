@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import (
     FilePlace,
     ProjectAct,
@@ -57,7 +58,7 @@ class ProjectAtWorkError(Exception):
 
 
 class RemoteRefusedError(Exception):
-    """A project cannot have this remote. The text says why to a person."""
+    """A project cannot have this remote or name what runs there. The text says why."""
 
 
 class FilesStayError(Exception):
@@ -80,6 +81,7 @@ class ProjectFields(TypedDict, total=False):
     instructions: str
     start_branch: str | None
     remote: str | None
+    git_server: GitServer | None
     lasting_branches: bool
     moves_start: bool
     coordinator: str | None
@@ -229,13 +231,16 @@ class Projects:
         ``RemoteRefusedError``, ``FilesStayError`` when it has files and they are to lie
         elsewhere, and ``PinnedAlreadyError`` when its pinned entries would not fit.
         What was handed to an agent before stays as it was. A project whose remote
-        changes loses the credential for it.
+        changes loses the credential for it. It loses the product that runs there too,
+        unless one is given with the change.
         """
         async with self._database.transaction() as data:
             before = await data.projects.lock(project_id)
             if before and fields.get("remote", before.remote) != before.remote:
                 # It was given for the other address and must not reach a new one.
                 await data.credentials.remove(project_id)
+                # A wrong product takes a push and says nothing of it.
+                fields.setdefault("git_server", None)
             if before and fields.get("files_at", before.files_at) != before.files_at:
                 if await data.files.any(project_id):
                     raise FilesStayError
@@ -266,6 +271,10 @@ class Projects:
             coordinator_of(self._catalog, found)
         if found.remote is not None:
             self._refuse_remote(found.remote, found.repository)
+        elif found.git_server is not None:
+            raise RemoteRefusedError(
+                "Only a project with a remote names what runs there."
+            )
         return found
 
     def _refuse_remote(self, address: str, repository: str | None) -> None:
@@ -337,7 +346,7 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Questions and commands for a person": len(
             await data.waiting.every(project_id)
         ),
-        "Results that are being brought in": len(await on_their_way(data, project_id)),
+        "Results that are on their way": len(await on_their_way(data, project_id)),
     }
     parts = [f"{what}: {number}." for what, number in counts.items() if number]
     return " ".join(["The project has open work.", *parts]) if parts else None

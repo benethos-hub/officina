@@ -18,6 +18,8 @@ interface Props {
   name: string;
   /** Its history is compacted in this moment. */
   under: boolean;
+  /** A person can say what to keep. */
+  takesWords?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * that waits stands here until the mark is there. It can be taken back until the agent
  * begins with it.
  */
-export function AskToCompact({ agent, name, under }: Props) {
+export function AskToCompact({ agent, name, under, takesWords = true }: Props) {
   const { first, isOther } = usePersons();
   const [asking, setAsking] = useState(false);
   const { sending, failed, send } = useSending();
@@ -78,6 +80,7 @@ export function AskToCompact({ agent, name, under }: Props) {
   }
   return (
     <KeepForm
+      takesWords={takesWords}
       label={`Compact the history of ${name}`}
       when={
         waits

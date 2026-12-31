@@ -12,12 +12,20 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  * A project. The page can be newer than the server. A server that
  * knows no archive leaves the time of the archive out. One that keeps
  * every file itself leaves out where the files lie, and one that knows
- * no folders, no links or no skills leaves them out.
+ * no folders, no links or no skills leaves them out. One that makes no
+ * request to merge leaves out what runs at the remote.
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
 type Later =
-  "archived_at" | "files_at" | "folders" | "links" | "moves_start" | "skills" | OfMemory;
+  | "archived_at"
+  | "files_at"
+  | "folders"
+  | "git_server"
+  | "links"
+  | "moves_start"
+  | "skills"
+  | OfMemory;
 /** How the memory of a project is kept. A server of an earlier version has none. */
 type OfMemory =
   "memory" | "pinned_size" | "thread_points_size" | "directory_size" | "archive_size";
@@ -43,10 +51,13 @@ export type FilePlace = Schemas["FilePlace"];
 export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
   projects: ProjectInList[];
 };
+/** The products at a remote that the server knows. */
+export type GitServer = Schemas["GitServer"];
 /** A server of an earlier version counts no lines that are held, and it has no memory. */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
-type LaterInList = "lines_waiting" | "points_waiting" | "archive_full" | "skills" | OfMemory;
+type LaterInList =
+  "lines_waiting" | "points_waiting" | "archive_full" | "git_server" | "skills" | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** A chat in a list, with the time of its newest text. */

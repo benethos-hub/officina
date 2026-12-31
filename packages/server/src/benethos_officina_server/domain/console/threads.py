@@ -23,6 +23,10 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.states import Author, ThreadState
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.bringing_in import (
+    moves_start,
+    server_for_requests,
+)
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.console.overview import (
@@ -43,7 +47,6 @@ from benethos_officina_server.domain.projects.opening import (
 from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
-    moves_start,
 )
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.domain.tree.messages import (
@@ -213,6 +216,8 @@ def _of_a_result(project: Project) -> str:
     """Say where a new thread finds a result that was taken."""
     if project.repository is None:
         return _NO_REPOSITORY
+    if server_for_requests(project) is not None:
+        return _REQUESTED
     return _TAKEN if moves_start(project) else _NOT_MOVED
 
 
@@ -224,6 +229,11 @@ _TAKEN = (
     " A worker brings its result into the branch that new threads start from. When that"
     " branch has moved, agents bring both together first. The list of threads says what"
     " became of it. When the result stays out, you get a notice."
+)
+_REQUESTED = (
+    " Its result is pushed to the Git server of the project, where it can be merged. A"
+    " new thread finds it once somebody did that. The list of threads says what became"
+    " of the push. When it did not work, you get a notice."
 )
 _NOT_MOVED = (
     " The project does not move the branch that new threads start from. So a new thread"

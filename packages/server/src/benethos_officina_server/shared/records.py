@@ -14,6 +14,7 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.events import Event, WentOn
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import (
     CompactionWish,
     PersonMessage,
@@ -63,6 +64,8 @@ class NewProject:
     start_branch: str | None = None
     # The address of the repository at a Git server.
     remote: str | None = None
+    # The product that runs there.
+    git_server: GitServer | None = None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool = False
     # Whether a confirmed result moves the branch that threads start from.

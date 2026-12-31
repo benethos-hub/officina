@@ -1,11 +1,12 @@
 import { useState } from "react";
 
-import type { Project } from "../api/types";
+import type { GitServer, Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
-import { Check, Form, Input } from "../blocks/Form";
+import { Check, Form, Input, Select } from "../blocks/Form";
 import { changeProject } from "../live/projects";
 import { Credential } from "./Credential";
+import { GIT_SERVERS, ON_NAMING, choicesFor, requestsAt } from "./gitServer";
 import { usePersons } from "./persons";
 import { whyNot } from "./repositoryRule";
 import { useSending } from "./sending";
@@ -73,6 +74,13 @@ export function RepositoryCard({ project }: { project: Project }) {
                 <Fact name="Remote">
                   <code className="branch">{remote}</code>
                 </Fact>
+                {project.git_server !== undefined && (
+                  <Fact name="Git server">
+                    {project.git_server === null
+                      ? "not named, so no request to merge is made"
+                      : GIT_SERVERS[project.git_server]}
+                  </Fact>
+                )}
                 <Fact name="Credential">
                   {project.has_credential
                     ? `stored${project.credential_by_user == null ? "" : ` by ${inside(project.credential_by_user)}`}. Nobody can read it here again.`
@@ -98,6 +106,9 @@ export function RepositoryCard({ project }: { project: Project }) {
 
 /** What a result that is taken does to the start of new threads. */
 function onResults(project: Project, remote: string): string {
+  const at = requestsAt(project);
+  if (at === "github") return "are pushed to GitHub when they are taken";
+  if (at !== null) return `become requests to merge at ${GIT_SERVERS[at]} when they are taken`;
   if (project.moves_start !== true) return "stay on the branches of their threads";
   if (remote !== "") {
     return "would move the start of new threads, but nothing moves with a remote";
@@ -113,6 +124,11 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [remote, setRemote] = useState(before);
   const [lasting, setLasting] = useState(project.lasting_branches);
   const [moves, setMoves] = useState(project.moves_start === true);
+  const [server, setServer] = useState<string>(project.git_server ?? "");
+  // A server of an earlier version makes no request to merge.
+  const canName = project.git_server !== undefined && remote.trim() !== "";
+  const isNamedAnew =
+    remote.trim() !== before || server !== (project.git_server ?? "");
   // The system moves the start of a repository that it made. A server of an
   // earlier version knows no such setting.
   const canMove = project.moves_start !== undefined && !project.makes_repository;
@@ -131,6 +147,8 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         ...(canMove && { moves_start: moves }),
         // An address that stays is not sent. Another one needs its credential anew.
         ...(remote.trim() !== before && { remote: orNull(remote) }),
+        // The server drops the name with the address, unless it comes along.
+        ...(canName && isNamedAnew && { git_server: orNull(server) as GitServer | null }),
       });
       done();
     });
@@ -152,6 +170,15 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         placeholder="none"
         hint="The address of the repository at a Git server, without a name and a password. A run then starts there. Another address needs its credential anew."
       />
+      {canName && (
+        <Select
+          label="What runs at the remote"
+          value={server}
+          change={setServer}
+          choices={choicesFor(project.git_server ?? null)}
+          hint={ON_NAMING}
+        />
+      )}
       <Check
         label="Each thread gets a branch with a lasting name"
         checked={lasting}

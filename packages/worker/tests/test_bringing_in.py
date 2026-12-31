@@ -379,11 +379,13 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
         (run,) = await first.runs()
         assert found == {
             "state": "brought_in",
+            "taken": True,
             "commit": run["commit"],
             "start_branch": "main",
             "reason": None,
             "said": None,
             "confirmed_by_user": whole_server.user,
+            "request_to_merge": None,
         }
         path = f"/api/projects/{closed.json()['project_id']}/threads"
         other = (await api.post(path, json={"title": "Other"})).json()["id"]

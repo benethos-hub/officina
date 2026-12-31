@@ -83,15 +83,14 @@ async def test_a_project_is_not_archived_while_a_result_is_on_its_way(
     url = f"/api/projects/{yard.project_id}/archive"
     refused = await yard.api.post(url)
     assert refused.status_code == 409, "a worker still brings the result in"
-    said = "The project has open work. Results that are being brought in: 1."
+    said = "The project has open work. Results that are on their way: 1."
     assert refused.json()["detail"] == said
 
     # An agent brings it together with the start. Its run counts too.
     await bringing.answer(task, "beside")
     refused = await yard.api.post(url)
     assert refused.json()["detail"] == (
-        "The project has open work. Runs at work: 1. Results that are being brought"
-        " in: 1."
+        "The project has open work. Runs at work: 1. Results that are on their way: 1."
     )
     await yard.end(await yard.begin_last(thread), JOINED, DONE, "Both are in.")
     await bringing.answer(await bringing.task(), "brought_in")
@@ -191,11 +190,13 @@ async def test_a_start_stays_when_the_first_agent_does_not_get_there(
     await yard.end(await yard.begin_last(thread), JOINED, outcome, "They clash.")
     assert await yard.result(thread) == {
         "state": "beside",
+        "taken": True,
         "commit": ONE,
         "start_branch": "main",
         "reason": reason,
         "said": "They clash.",
         "confirmed_by_user": yard.user,
+        "request_to_merge": None,
     }
     # It is open, and nothing holds its line.
     assert await yard.state(thread) == "open"

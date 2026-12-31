@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.console import ChangeInstructions
 from benethos_officina_common.messaging.turns import MAX_INSTRUCTIONS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.memory.forms_of_secrets import secret_in
 from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person
 from benethos_officina_server.shared.records import Project
 

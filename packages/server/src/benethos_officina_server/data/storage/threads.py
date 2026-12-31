@@ -20,7 +20,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import projects, threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
-from benethos_officina_server.shared.results import StoredResult
+from benethos_officina_server.shared.results import MadeRequest, StoredResult
 
 # The users who opened and closed a thread and who confirmed its result, for a query
 # that reads its columns too.
@@ -127,7 +127,7 @@ class ThreadTable:
     ) -> None:
         """Begin anew with the result of a thread. ``taken`` says if it is confirmed.
 
-        ``by`` is the user who confirmed it or asked once more to bring it in.
+        ``by`` is the user who confirmed it.
         """
         await self._change(
             thread_id,
@@ -137,6 +137,7 @@ class ThreadTable:
             result_branch=None,
             result_reason=None,
             result_said=None,
+            result_request_to_merge=None,
             result_asked_at=func.clock_timestamp(),
             result_asked_by_id=by,
         )
@@ -156,14 +157,17 @@ class ThreadTable:
         branch: str | None = None,
         reason: ResultReason | None = None,
         said: str | None = None,
+        request_to_merge: MadeRequest | None = None,
     ) -> None:
-        """Store what became of a result, and why it stays out."""
+        """Store what became of a result, and why it stays out or has no request."""
+        made = None if request_to_merge is None else asdict(request_to_merge)
         await self._change(
             thread_id,
             result_state=state,
             result_branch=branch,
             result_reason=reason,
             result_said=said,
+            result_request_to_merge=made,
         )
 
     async def _change(self, thread_id: UUID, **fields: object) -> None:
@@ -206,4 +210,7 @@ def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
         confirmed_by_user=user_in(row.confirmed_by_user),
         reason=None if row.result_reason is None else ResultReason(row.result_reason),
         said=row.result_said,
+        request_to_merge=None
+        if row.result_request_to_merge is None
+        else MadeRequest(**row.result_request_to_merge),
     )

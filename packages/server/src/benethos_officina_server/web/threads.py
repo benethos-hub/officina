@@ -19,6 +19,7 @@ from benethos_officina_common.api import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.results import (
+    ResultNotTakenError,
     Results,
     StartStaysError,
     ThreadOpenError,
@@ -104,8 +105,9 @@ def add_thread_routes(
     async def bring_in(thread_id: UUID, by: By) -> Thread:
         """Bring the result of a closed thread into the branch that threads start from.
 
-        It can be asked again when the branch stayed before. A result that waits or is
-        brought in stays as it is.
+        In a project that names its Git server a request to merge is made there instead.
+        Both can be asked again after they failed. A result that waits, is brought in or
+        is requested stays as it is.
         """
         with refuse_with_reason():
             return thread_sent(await results.ask_again(thread_id, by=by))
@@ -178,7 +180,9 @@ def refuse_with_reason() -> Iterator[None]:
         ) from None
     except StartStaysError:
         raise HTTPException(
-            409, "The project does not move the branch that its threads start from."
+            409,
+            "The project does not move the branch that its threads start from, and it"
+            " names no Git server for a request to merge.",
         ) from None
-    except ConsoleError as error:
+    except (ConsoleError, ResultNotTakenError) as error:
         raise HTTPException(409, str(error)) from None

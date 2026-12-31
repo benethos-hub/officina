@@ -149,7 +149,8 @@ def _at_rest() -> ColumnElement[bool]:
     """Say whether nothing of the thread of a point goes on any more.
 
     Runs that wait in a closed thread still have their turn, and an agent can bring its
-    result together with the branch that the threads start from.
+    result together with the branch that the threads start from or make a request to
+    merge for it.
     """
     unfinished = (
         select(runs.c.id)
@@ -158,7 +159,10 @@ def _at_rest() -> ColumnElement[bool]:
         .exists()
     )
     on_its_way = func.coalesce(
-        threads.c.result_state.in_((ResultState.WAITING, ResultState.JOINING)), False
+        threads.c.result_state.in_(
+            (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
+        ),
+        False,
     )
     closed = and_(
         threads.c.state == ThreadState.CLOSED,

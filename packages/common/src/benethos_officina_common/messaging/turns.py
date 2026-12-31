@@ -27,7 +27,6 @@ from benethos_officina_common.messaging.console import ConsoleBriefing
 from benethos_officina_common.messaging.events import (
     BranchLeftData,
     BranchStoredData,
-    Commit,
     CopyKeptData,
     Count,
     Keep,
@@ -38,6 +37,7 @@ from benethos_officina_common.messaging.events import (
 from benethos_officina_common.messaging.files import FileOfTask
 from benethos_officina_common.messaging.memory import MarkedKind
 from benethos_officina_common.messaging.outcomes import Ends
+from benethos_officina_common.messaging.requests_to_merge import RequestToMerge
 from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.texts import (
@@ -47,6 +47,7 @@ from benethos_officina_common.texts import (
     AnyBranch,
     BoundedText,
     BranchName,
+    Commit,
     GivenId,
     LanguageName,
     LongText,
@@ -343,6 +344,8 @@ class Briefing(Message):
     talk: Talk | None = None
     # What the agent has to say at its end, when the server acts on it.
     ends: Ends | None = None
+    # What it is to ask for at the remote, when that is what its run is for.
+    request_to_merge: RequestToMerge | None = None
     # What waits to be put before the next request to the model.
     messages: PersonMessages
     # Asked for by a person and not met yet.

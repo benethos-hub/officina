@@ -187,6 +187,7 @@ test("the remote of a project is entered and taken away", async () => {
     lasting_branches: false,
     moves_start: false,
     remote: REMOTE,
+    git_server: null,
   });
 
   giveProject({ repository: "Parking", remote: REMOTE });
@@ -201,6 +202,53 @@ test("the remote of a project is entered and taken away", async () => {
   fill("Address of the remote", "");
   await press("Keep the settings");
   expect(server.sent[2]?.body).toMatchObject({ remote: null });
+});
+
+test("a person names what runs at the remote", async () => {
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await open();
+  expect(card("Repository").getByText(/^not named, so no request to merge/)).toBeTruthy();
+  await press("Change", card("Repository"));
+  const choice = () => page().getByLabelText<HTMLSelectElement>("What runs at the remote");
+  // Nobody tried GitLab yet, so it is not offered.
+  expect([...choice().options].map((one) => one.text)).toEqual([
+    "not named",
+    "Forgejo",
+    "Gitea",
+    "GitHub",
+  ]);
+  expect(page().getByText(/^When a result is taken, it is pushed there/)).toBeTruthy();
+  fireEvent.change(choice(), { target: { value: "forgejo" } });
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).toMatchObject({ git_server: "forgejo" });
+
+  giveProject({ repository: "Parking", remote: REMOTE, git_server: "forgejo" });
+  await tell({ what: "project", project_id: "parking" });
+  expect(card("Repository").getByText("Forgejo")).toBeTruthy();
+  expect(card("Repository").getByText(/^become requests to merge at Forgejo/)).toBeTruthy();
+  await press("Change", card("Repository"));
+  await press("Keep the settings");
+  expect(server.sent[1]?.body).not.toHaveProperty("git_server");
+  // The server drops the name with the address, so it goes along with another one.
+  await press("Change", card("Repository"));
+  fill("Address of the remote", "https://git.example.org/two/parking.git");
+  await press("Keep the settings");
+  expect(server.sent[2]?.body).toMatchObject({ git_server: "forgejo" });
+  // Without a remote there is nothing to name.
+  await press("Change", card("Repository"));
+  fill("Address of the remote", "");
+  expect(page().queryByLabelText("What runs at the remote")).toBeNull();
+  await press("Keep the settings");
+  expect(server.sent[3]?.body).toMatchObject({ remote: null });
+  expect(server.sent[3]?.body).not.toHaveProperty("git_server");
+});
+
+test("a product that is not offered stays when the project names it", async () => {
+  giveProject({ repository: "Parking", remote: REMOTE, git_server: "gitlab" });
+  await open();
+  await press("Change", card("Repository"));
+  const choice = page().getByLabelText<HTMLSelectElement>("What runs at the remote");
+  expect(choice.selectedOptions[0]?.text).toBe("GitLab");
 });
 
 test("the settings say in words what the server would refuse of a branch or a remote", async () => {

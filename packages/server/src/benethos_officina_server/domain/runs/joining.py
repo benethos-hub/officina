@@ -21,7 +21,7 @@ from benethos_officina_server.domain.bringing_in import (
     why_not_joined,
     work_of,
 )
-from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.catalog import JOINING_WORKFLOW, Catalog
 from benethos_officina_server.domain.copies import fitted
 from benethos_officina_server.domain.runs.first_agents import add_run, first_agent
 from benethos_officina_server.domain.runs.line import Effect, begin_waiting
@@ -29,10 +29,8 @@ from benethos_officina_server.domain.runs.notices import last_words
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
 
-# The workflow that names both types.
-_WORKFLOW = "bring-together"
 # How much of the words of an agent stands beside a result.
-_MAX_SAID = 1_000
+MAX_SAID = 1_000
 
 _JOIN = """\
 The start of the project moved after the work of this thread had begun. Bring both \
@@ -72,7 +70,7 @@ class Crew:
 
 def crew_of(catalog: Catalog, project: Project) -> Crew | None:
     """Return the two types, or ``None`` when the folder of the types has none."""
-    workflow = catalog.workflow(_WORKFLOW)
+    workflow = catalog.workflow_of_server(JOINING_WORKFLOW)
     if workflow is None or workflow.reviewer is None:
         return None
     joins, checks = catalog.type(workflow.lead), catalog.type(workflow.reviewer)
@@ -101,7 +99,7 @@ async def why_not(data: Transaction, run: Run) -> tuple[ResultReason, str] | Non
                 reason = ResultReason.NOT_FINISHED
     if reason is None:
         return None
-    return reason, shortened(await last_words(data, run.id), _MAX_SAID)
+    return reason, shortened(await last_words(data, run.id), MAX_SAID)
 
 
 async def enter_joining(

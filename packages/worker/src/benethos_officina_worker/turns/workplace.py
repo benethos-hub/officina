@@ -11,6 +11,7 @@ from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
 from benethos_officina_common.messaging.events import BranchLeftData, BranchStoredData
+from benethos_officina_common.messaging.requests_to_merge import Requested
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
@@ -29,6 +30,8 @@ from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 
 # Says where a run starts and returns the commit that is kept.
 KeepStart = Callable[[Start], Awaitable[str]]
+# Opens a request to merge with a text and says what became of it.
+AskToMerge = Callable[[str], Awaitable[tuple[Requested, str]]]
 
 _log = logging.getLogger(__name__)
 
@@ -72,6 +75,7 @@ class PlaceOfAgent:
         folders: Folders | None = None,
         skills: Skills | None = None,
         reader: Reader | None = None,
+        ask_to_merge: AskToMerge | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -87,6 +91,7 @@ class PlaceOfAgent:
         self._folders = folders
         self._skills = skills
         self._reader = reader
+        self._ask_to_merge = ask_to_merge
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -133,6 +138,7 @@ class PlaceOfAgent:
             reader=self._reader,
             papers=self._papers,
             strike=None if self._remote is None else self._remote.strike,
+            ask_to_merge=self._ask_to_merge,
         )
 
     async def close(self) -> None:

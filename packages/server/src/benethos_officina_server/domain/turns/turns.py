@@ -46,6 +46,7 @@ from benethos_officina_server.domain.projects.record import record_for
 from benethos_officina_server.domain.runs.given_files import files_of_task
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.requesting import request_for_run
 from benethos_officina_server.domain.runs.states import (
     MAX_LOST_TURNS,
     given_back,
@@ -336,6 +337,9 @@ class Turns:
                 "results": await _results(data, agent),
                 "console": console,
                 "talk": talk,
+                "request_to_merge": (
+                    await request_for_run(data, project, run) if is_first else None
+                ),
                 "ends": run.purpose.value if is_first and run.purpose else None,
                 "messages": await _waiting(data, agent),
                 "wish": agent.wish,

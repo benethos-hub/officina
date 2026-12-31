@@ -10,7 +10,7 @@ import json
 import logging
 import subprocess
 from base64 import b64encode
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -50,15 +50,8 @@ def _run(*words: str, folder: Path | None = None) -> str:
 
 
 @pytest.fixture
-def git_remote(
-    image_for_commands: str, git_remote_at: Callable[[str], Any]
-) -> Iterator[Any]:
-    """The remote at an address that this machine and a container both reach."""
-    form = "{{(index .IPAM.Config 0).Gateway}}"
-    with git_remote_at(
-        _run("docker", "network", "inspect", "bridge", "--format", form)
-    ) as remote:
-        yield remote
+def git_remote(remote_for_containers: Any) -> Any:
+    return remote_for_containers
 
 
 @pytest.fixture

@@ -3632,7 +3632,7 @@
     "/api/threads/{thread_id}/bring-in": {
       "post": {
         "summary": "Bring In",
-        "description": "Bring the result of a closed thread into the branch that threads start from.\n\nIt can be asked again when the branch stayed before. A result that waits or is\nbrought in stays as it is.",
+        "description": "Bring the result of a closed thread into the branch that threads start from.\n\nIn a project that names its Git server a request to merge is made there instead.\nBoth can be asked again after they failed. A result that waits, is brought in or\nis requested stays as it is.",
         "operationId": "bring_in_api_threads__thread_id__bring_in_post",
         "parameters": [
           {
@@ -5881,7 +5881,7 @@
             "description": "Unknown agent"
           },
           "409": {
-            "description": "The agent is at its end or answers in a chat, or a file cannot go along"
+            "description": "The agent takes no message, or a file cannot go along"
           },
           "422": {
             "description": "Validation Error",
@@ -6720,13 +6720,17 @@
                   },
                   {
                     "$ref": "#/components/schemas/Checked"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Requested"
                   }
                 ],
                 "discriminator": {
                   "propertyName": "kind",
                   "mapping": {
                     "check": "#/components/schemas/Checked",
-                    "joining": "#/components/schemas/Joined"
+                    "joining": "#/components/schemas/Joined",
+                    "request_to_merge": "#/components/schemas/Requested"
                   }
                 }
               },
@@ -9183,6 +9187,17 @@
         "title": "FromChat",
         "description": "Where a thread stopped being a chat."
       },
+      "GitServer": {
+        "type": "string",
+        "enum": [
+          "forgejo",
+          "gitea",
+          "gitlab",
+          "github"
+        ],
+        "title": "GitServer",
+        "description": "Which product the remote of a project is. A person names it.\n\nEach takes another push. A push for the wrong product can succeed and open nothing."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9479,6 +9494,28 @@
         ],
         "title": "LineOfEntry",
         "description": "An entry in the directory that comes with a task."
+      },
+      "MadeRequest": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Number"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 540,
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "address"
+        ],
+        "title": "MadeRequest",
+        "description": "A request to merge at the Git server of a project."
       },
       "MadeToken": {
         "properties": {
@@ -10543,6 +10580,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches",
@@ -10883,7 +10930,8 @@
           "failed",
           "stopped",
           "asks",
-          "stayed_out"
+          "stayed_out",
+          "not_requested"
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
@@ -12456,6 +12504,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "has_credential": {
             "type": "boolean",
             "title": "Has Credential"
@@ -12600,6 +12658,7 @@
           "makes_repository",
           "start_branch",
           "remote",
+          "git_server",
           "has_credential",
           "lasting_branches",
           "moves_start",
@@ -12645,7 +12704,8 @@
           "file_deleted",
           "archive_cleared",
           "chat_taken_in",
-          "repository_packed"
+          "repository_packed",
+          "result_asked_again"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -12689,6 +12749,16 @@
               }
             ],
             "title": "Remote"
+          },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "lasting_branches": {
             "type": "boolean",
@@ -13177,6 +13247,16 @@
             ],
             "title": "Remote"
           },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "has_credential": {
             "type": "boolean",
             "title": "Has Credential"
@@ -13372,6 +13452,7 @@
           "makes_repository",
           "start_branch",
           "remote",
+          "git_server",
           "has_credential",
           "lasting_branches",
           "moves_start",
@@ -13919,10 +14000,96 @@
         "title": "RepositoryPack",
         "description": "The files of one commit of the repository of a project, packed for a person."
       },
+      "Requested": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "request_to_merge",
+            "title": "Kind",
+            "default": "request_to_merge"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 540
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_request",
+                  "not_pushed",
+                  "remote_silent",
+                  "made_before",
+                  "target_refused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "commit",
+          "number",
+          "address",
+          "missing"
+        ],
+        "title": "Requested",
+        "description": "What a worker found at the remote after the push. No agent says any of it."
+      },
       "ResultOfThread": {
         "properties": {
           "state": {
             "$ref": "#/components/schemas/ResultState"
+          },
+          "taken": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken"
           },
           "commit": {
             "anyOf": [
@@ -13976,6 +14143,16 @@
                 "type": "null"
               }
             ]
+          },
+          "request_to_merge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MadeRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -13997,10 +14174,16 @@
           "work_missing",
           "refused",
           "unsure",
-          "moved_again"
+          "moved_again",
+          "no_request",
+          "not_pushed",
+          "remote_silent",
+          "made_before",
+          "target_refused",
+          "confirmed_before"
         ],
         "title": "ResultReason",
-        "description": "Why a result stays beside the branch that the threads start from."
+        "description": "Why a result stays beside its branch, or why there is no request to merge."
       },
       "ResultState": {
         "type": "string",
@@ -14012,10 +14195,14 @@
           "beside",
           "in_use",
           "nothing",
-          "failed"
+          "failed",
+          "requesting",
+          "requested",
+          "pushed",
+          "not_requested"
         ],
         "title": "ResultState",
-        "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it."
+        "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it.\nWhen the project names its Git server, a request to merge is made there instead."
       },
       "Run": {
         "properties": {
@@ -14526,7 +14713,8 @@
         "enum": [
           "joining",
           "check",
-          "directory"
+          "directory",
+          "request_to_merge"
         ],
         "title": "RunPurpose",
         "description": "What a run is for that the server enters by itself."

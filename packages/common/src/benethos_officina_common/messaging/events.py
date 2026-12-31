@@ -25,8 +25,10 @@ from benethos_officina_common.messages import ContractError
 from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.texts import (
     MAX_NAMES,
+    MAX_NUMBER,
     AnyBranch,
     BoundedText,
+    Commit,
     GivenId,
     Name,
     Names,
@@ -38,8 +40,6 @@ CONTRACT: Final = 6
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
-# The largest whole number that a browser holds exactly.
-MAX_NUMBER = 2**53 - 1
 # The most pages and the most questions of one search.
 MAX_PAGES: Final = 20
 MAX_QUERIES: Final = 5
@@ -55,7 +55,6 @@ def _in_utc(time: datetime) -> datetime:
 UtcTime = Annotated[AwareDatetime, AfterValidator(_in_utc)]
 Count = Annotated[int, Field(ge=0, le=MAX_NUMBER)]
 Number = Annotated[int, Field(ge=1, le=MAX_NUMBER)]
-Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
 
 
 class _Part(BaseModel):
