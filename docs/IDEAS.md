@@ -368,7 +368,8 @@ The directory of the memory:
   and the directory by subject, which an agent of a type of its own
   writes. The pages hold the line and the size of the directory,
   and the page of the memory shows the directory as an agent gets
-  it. The directory by subject was not tried with a real model yet.
+  it. The directory by subject was tried with a real model on
+  2026-12-31. The design holds the numbers.
 
 A run that tidies the memory:
 

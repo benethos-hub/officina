@@ -127,8 +127,8 @@ proposals.
 directory of the memory that an agent gets with its task. It is
 built: an entry of the memory has a line that says what it is for,
 and an agent gets the list of these lines with its task. When the
-lines do not fit, an agent sorts the entries by subject. That part
-was not tried with a real model yet.
+lines do not fit, an agent sorts the entries by subject. Runs of it
+against a real model were made on 2026-12-31.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
