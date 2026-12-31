@@ -19,6 +19,8 @@ class Chat:
     title: str
     opened_at: datetime
     opened_by_user: Named | None = None
+    # The user who alone sees it.
+    private_to: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,8 @@ class WantedChats:
     age: ChatAge | None = None
     # A part of the title.
     title: str = ""
+    # The user who reads.
+    by: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

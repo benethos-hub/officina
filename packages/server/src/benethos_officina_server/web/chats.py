@@ -56,13 +56,16 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
 
     @app.get("/api/chats", responses=_UNKNOWN)
     async def page_chats(
+        by: By,
         age: ChatAge | None = None,
         title: Annotated[Name, Query()] = "",
         day_began: AwareDatetime | None = None,
         after: UUID | None = None,
         most: ChatsInPage = 20,
     ) -> ChatPage:
-        """List chats, the one with the newest text of a person first.
+        """List the own chats, the one with the newest text of a person first.
+
+        For the chat of another user every request answers that there is none.
 
         `title` is a part of the title. `day_began` is when the day of the reader
         began. `week` holds the last seven days, today included. `after` is the id of
@@ -70,7 +73,12 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """
         with _refuse_unknown():
             page = await chats.page(
-                age=age, title=title, day_began=day_began, after=after, most=most
+                age=age,
+                title=title,
+                day_began=day_began,
+                after=after,
+                most=most,
+                by=by,
             )
         return chat_page_sent(page)
 
@@ -79,19 +87,20 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """Begin a chat with its first text. Its first line becomes the title."""
         with refuse_files():
             chat = await chats.begin(new.text, new.attachments, by=by)
-        return chat_sent(chat, await chats.runs(chat.id))
+        return chat_sent(chat, await chats.runs(chat.id, by=by))
 
     @app.get("/api/chats/{chat_id}", responses=_UNKNOWN)
-    async def read_chat(chat_id: UUID) -> Chat:
+    async def read_chat(chat_id: UUID, by: By) -> Chat:
         with _refuse_unknown():
-            return chat_sent(await chats.one(chat_id), await chats.runs(chat_id))
+            chat = await chats.one(chat_id, by=by)
+            return chat_sent(chat, await chats.runs(chat_id, by=by))
 
     @app.patch("/api/chats/{chat_id}", dependencies=_CHANGES, responses=_UNKNOWN)
     async def rename_chat(chat_id: UUID, change: ChatChange, by: By) -> Chat:
         """Give a chat another title."""
         with _refuse_unknown():
             chat = await chats.rename(chat_id, change.title, by=by)
-            return chat_sent(chat, await chats.runs(chat_id))
+            return chat_sent(chat, await chats.runs(chat_id, by=by))
 
     @app.post(
         "/api/chats/{chat_id}/move",
@@ -120,7 +129,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """Enter the next text of a person. It waits while the agent answers."""
         with _refuse_unknown(), refuse_files():
             run_id = await chats.write(chat_id, new.text, new.attachments, by=by)
-        return run_sent(await reader.run(run_id))
+        return run_sent(await reader.run(run_id, by=by))
 
 
 def _goal_of(move: MoveOfChat) -> UUID | ProjectForChat:

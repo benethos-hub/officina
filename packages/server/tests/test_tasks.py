@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -43,9 +43,11 @@ class Queue:
 
 def _begins(chats: Chats) -> Callable[[str], Awaitable[UUID]]:
     """Return what starts a run, which is the first of a new chat."""
+    user = uuid4()
 
     async def begin(text: str) -> UUID:
-        (run,) = await chats.runs((await chats.begin(text)).id)
+        chat = await chats.begin(text, by=user)
+        (run,) = await chats.runs(chat.id, by=user)
         return run.id
 
     return begin

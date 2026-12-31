@@ -252,7 +252,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
     run_id = await working()
 
     class BrokenReader(StoredRuns):
-        async def run(self, run_id: UUID) -> Run:
+        async def run_of_anybody(self, run_id: UUID) -> Run:
             raise RuntimeError("private words")
 
     live = Live(BrokenReader(database))

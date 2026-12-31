@@ -18,6 +18,7 @@ from typing import Literal
 from uuid import UUID
 
 from benethos_officina_common.messaging.signs import SIGN_LASTS, RequestSign
+from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import (
     Agent,
     HeldLine,
@@ -40,6 +41,8 @@ class Change:
     run_id: UUID | None = None
     thread_id: UUID | None = None
     project_id: UUID | None = None
+    # The user who alone is told, since it is about a chat of that user.
+    private_to: UUID | None = None
 
 
 class Live:
@@ -49,8 +52,8 @@ class Live:
         self._reader = reader
         self._followers: dict[UUID, set[asyncio.Event]] = {}
         self._listeners: set[Changes] = set()
-        # The newest sign of each running request, and when it came.
-        self._signs: dict[UUID, tuple[float, RequestSign]] = {}
+        # The newest sign of each running request, when it came and who alone sees it.
+        self._signs: dict[UUID, tuple[float, RequestSign, UUID | None]] = {}
 
     async def tell(self, run_id: UUID, *, run_changed: bool) -> None:
         """Pass on that something about a run is stored.
@@ -70,34 +73,41 @@ class Live:
 
     async def _pass_on(self, run_id: UUID) -> None:
         if self._listeners:
-            run = await self._reader.run(run_id)
-            self.put(Change("run", run.id, run.thread_id, run.project_id))
+            run = await self._reader.run_of_anybody(run_id)
+            thread, project = run.thread_id, run.project_id
+            self.put(Change("run", run.id, thread, project, run.private_to))
 
     def put(self, change: Change) -> None:
         """Pass on that a thread or a project is new or changed."""
         for listener in self._listeners:
             listener.put(change)
 
-    def show(self, sign: RequestSign) -> None:
-        """Pass on how far the answer to an agent is."""
+    def show(self, sign: RequestSign, private_to: UUID | None = None) -> None:
+        """Pass on how far the answer to an agent is.
+
+        ``private_to`` is the user who alone sees its run.
+        """
         if sign.phase is None:
             self._signs.pop(sign.agent_id, None)
         else:
-            self._signs[sign.agent_id] = (time.monotonic(), sign)
+            self._signs[sign.agent_id] = (time.monotonic(), sign, private_to)
         for listener in self._listeners:
-            listener.show(sign)
+            listener.show(sign, private_to)
 
-    def _shown(self) -> list[RequestSign]:
+    def _shown(self) -> list[tuple[RequestSign, UUID | None]]:
         """Return the signs that still count, with the time that went by since."""
         now = time.monotonic()
         self._signs = {
-            agent: (came, sign)
-            for agent, (came, sign) in self._signs.items()
-            if now - came < SIGN_LASTS
+            agent: shown
+            for agent, shown in self._signs.items()
+            if now - shown[0] < SIGN_LASTS
         }
         return [
-            sign.model_copy(update={"seconds": sign.seconds + int(now - came)})
-            for came, sign in self._signs.values()
+            (
+                sign.model_copy(update={"seconds": sign.seconds + int(now - came)}),
+                private_to,
+            )
+            for came, sign, private_to in self._signs.values()
         ]
 
     async def follow(
@@ -106,7 +116,7 @@ class Live:
         """Give what a run holds and then everything new.
 
         These are its events after a position and its agents. An agent comes
-        again each time it changed.
+        again each time it changed. Whether the reader sees the run is asked before.
         """
         sent: dict[UUID, Agent] = {}
         with self._news_of(run_id) as news:
@@ -127,11 +137,11 @@ class Live:
                 await news.wait()
 
     @contextmanager
-    def changes(self) -> Iterator[Changes]:
-        """Collect what changes in the lists from now on."""
-        changes = Changes(self._reader)
-        for sign in self._shown():
-            changes.show(sign)
+    def changes(self, by: UUID | None = None) -> Iterator[Changes]:
+        """Collect what changes from now on in the lists that a user sees."""
+        changes = Changes(self._reader, by)
+        for sign, private_to in self._shown():
+            changes.show(sign, private_to)
         self._listeners.add(changes)
         try:
             yield changes
@@ -156,11 +166,13 @@ class Changes:
 
     A change that comes again before it was taken is given once. What waits for a
     person follows from many events. So the list is read again after each of them,
-    and only a difference counts.
+    and only a difference counts. What is private to another user than ``by`` is no
+    change for this listener.
     """
 
-    def __init__(self, reader: Reader) -> None:
+    def __init__(self, reader: Reader, by: UUID | None = None) -> None:
         self._reader = reader
+        self._by = by
         self._changes: dict[Change, None] = {}
         self._signs: dict[UUID, RequestSign] = {}
         self._waiting: tuple[list[WaitingForPerson], list[HeldLine]] = [], []
@@ -168,11 +180,15 @@ class Changes:
         self._filled = asyncio.Event()
 
     def put(self, change: Change) -> None:
+        if not may_see(self._by, change.private_to):
+            return
         self._changes[change] = None
         self._filled.set()
 
-    def show(self, sign: RequestSign) -> None:
+    def show(self, sign: RequestSign, private_to: UUID | None = None) -> None:
         """Take a sign in place of the one before it."""
+        if not may_see(self._by, private_to):
+            return
         self._signs[sign.agent_id] = sign
         self._filled.set()
 
@@ -186,7 +202,8 @@ class Changes:
         self._waiting = await self._read()
 
     async def _read(self) -> tuple[list[WaitingForPerson], list[HeldLine]]:
-        return await self._reader.waiting(), await self._reader.held_lines()
+        waiting = await self._reader.waiting(by=self._by)
+        return waiting, await self._reader.held_lines()
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""

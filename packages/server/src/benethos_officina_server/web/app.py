@@ -45,6 +45,7 @@ from benethos_officina_server.web.answers import (
     run_sent,
     waiting_sent,
 )
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.chats import add_chat_routes
 from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.console import add_console_routes
@@ -132,44 +133,46 @@ def create_app(
 
     @app.get("/api/runs")
     async def list_runs(
-        project: UUID | None = None, at_work: bool = False
+        by: By, project: UUID | None = None, at_work: bool = False
     ) -> list[Run]:
-        """List the runs, the newest first.
+        """List the runs, the newest first, without those of the chats of others.
 
         `project` leaves those of a project. `at_work` leaves out those that wait in a
         line or have ended. A run that writes the directory of a memory is in no list.
         It is read under its own address.
         """
-        runs = await reader.runs(project, at_work=at_work)
+        runs = await reader.runs(project, at_work=at_work, by=by)
         return [run_sent(run) for run in runs]
 
     @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
-    async def read_run(run_id: UUID) -> Run:
+    async def read_run(run_id: UUID, by: By) -> Run:
         try:
-            return run_sent(await reader.run(run_id))
+            return run_sent(await reader.run(run_id, by=by))
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
 
     @app.get("/api/runs/{run_id}/agents", responses=_UNKNOWN_RUN)
-    async def list_agents(run_id: UUID) -> list[Agent]:
-        await read_run(run_id)
+    async def list_agents(run_id: UUID, by: By) -> list[Agent]:
+        await read_run(run_id, by)
         return [agent_sent(agent) for agent in await reader.agents(run_id)]
 
     @app.get("/api/runs/{run_id}/events", responses=_UNKNOWN_RUN)
     async def list_events(
-        run_id: UUID, after: After = 0, limit: Limit = 100
+        run_id: UUID, by: By, after: After = 0, limit: Limit = 100
     ) -> list[Event]:
-        await read_run(run_id)
+        await read_run(run_id, by)
         stored = await reader.events(run_id, after, limit)
         return [event_sent(one) for one in stored]
 
     @app.get("/api/waiting")
-    async def list_what_waits(project: UUID | None = None) -> list[WaitingForPerson]:
+    async def list_what_waits(
+        by: By, project: UUID | None = None
+    ) -> list[WaitingForPerson]:
         """List every question and every command that waits for a person.
 
-        `project` leaves those of a project.
+        Those of the chats of others are left out. `project` leaves those of a project.
         """
-        return [waiting_sent(one) for one in await reader.waiting(project)]
+        return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
 
     @app.get("/api/waiting/lines")
     async def list_held_lines(project: UUID | None = None) -> list[HeldLine]:

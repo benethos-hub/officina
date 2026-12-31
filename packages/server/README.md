@@ -583,7 +583,7 @@ title. It does not look into tasks or into what agents wrote.
   they mean in a project. The server gives them to none by itself. A project that is
   entered over the API keeps the values of the request, and one that exists its own.
 - Every user reads them, and so does a token. Only an administrator changes them, and no
-  token does. A server that asks for no sign-in lets everybody change them.
+  token does.
 - `by_user` and `changed_at` say who changed them last and when.
 
 ## The chats
@@ -591,6 +591,12 @@ title. It does not look into tasks or into what agents wrote.
 A chat is a talk of a person with one agent, without a project. In the store it is a thread
 of the kind `chat`, and it is the only thread without a project.
 
+- A chat belongs to the user who began it. For every other user it does not exist, and
+  neither do its runs, its files, its points and what waits in it. Each request for one of
+  them answers as for an id that nobody has. An administrator sees no more than others.
+- A list, a count and a search hold the own chats alone. A live connection knows who asks,
+  and it leaves out what is of a chat of somebody else.
+- A chat that moved into a project is open to every user, with all its runs and files.
 - Each text of a person is a run in the line of the chat. A text that comes while the agent
   works waits. The next run begins when the one before it has ended, also when that one
   failed or was stopped. A chat is never held.
@@ -802,10 +808,10 @@ one request each, and the text names their ids in `attachments`.
 - A project whose files lie on a disk takes none, since the server cannot write there. A
   chat with files does not move into such a project.
 - The files of a chat have at most 1000 megabytes together, and so do the files of one user
-  that wait. Those that nobody is known to have sent share one such room.
+  that wait.
   In a project the limit for its files holds.
 - A file that waits belongs to the user who sent it. For everybody else its id is one that
-  nobody has. Only its content can be read by every user who knows the id.
+  nobody has. A file of a chat belongs to the user of the chat in the same way.
 - A file that no text took is deleted after a day. The server looks at its start, once an
   hour and whenever a file comes.
 
@@ -1103,7 +1109,9 @@ session or the token of the request. No request names one.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an
-  administrator alone. A file that waits for its text belongs to the user who sent it.
+  administrator alone. A chat and a file that waits for its text belong to one user.
+- A chat that began before the server knew users is seen by nobody. The same holds for the
+  chats of a user who was removed. They stay in the store. This is a known limit.
 
 ## The credential for a Git remote
 

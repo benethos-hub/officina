@@ -296,6 +296,8 @@ class Run(NewRun):
     # The users who entered it and who stopped it.
     entered_by_user: Named | None = None
     stopped_by_user: Named | None = None
+    # The user who alone sees it, since it belongs to a chat of that user.
+    private_to: UUID | None = None
 
 
 @dataclass(frozen=True)

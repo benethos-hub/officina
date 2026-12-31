@@ -11,6 +11,7 @@ from sqlalchemy import (
     Row,
     Subquery,
     and_,
+    case,
     func,
     insert,
     or_,
@@ -29,12 +30,14 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables import runs, threads
 from benethos_officina_server.shared.chats import Chat, ListedChat, WantedChats
+from benethos_officina_server.shared.users import NOBODY
 
 _CHATS = select(
     threads.c.id,
     threads.c.title,
     threads.c.opened_at,
     named(threads.c.opened_by_id, "opened_by_user"),
+    func.coalesce(threads.c.opened_by_id, NOBODY).label("private_to"),
 ).where(threads.c.kind == ThreadKind.CHAT)
 
 # Today is the last one of them.
@@ -108,7 +111,7 @@ class ChatTable:
 
         With ``after`` they begin behind that chat, whether or not it is wanted.
         """
-        every = _with_newest_text(wanted.title)
+        every = _with_newest_text(wanted)
         query = (
             select(every)
             .where(_of_age(every, wanted, wanted.age))
@@ -128,7 +131,7 @@ class ChatTable:
 
     async def counts(self, wanted: WantedChats) -> dict[str, int]:
         """Count what each filter would show under the title that is given."""
-        every = _with_newest_text(wanted.title)
+        every = _with_newest_text(wanted)
         ages = [None, *ChatAge]
         row = (
             await self._connection.execute(
@@ -138,6 +141,24 @@ class ChatTable:
             )
         ).one()
         return {one or "every": count for one, count in zip(ages, row, strict=True)}
+
+
+def private_to() -> ColumnElement[UUID | None]:
+    """Return the user who alone sees a thread. It has to be in the query.
+
+    A chat has one. It is ``NOBODY`` when no user opened it. A thread of a project has
+    none.
+    """
+    owner = func.coalesce(threads.c.opened_by_id, NOBODY)
+    return case((threads.c.kind == ThreadKind.CHAT, owner))
+
+
+def seen_by(user_id: UUID | None) -> ColumnElement[bool]:
+    """Leave out the chats that are private to another user.
+
+    It says the same as ``may_see`` in ``domain/rights.py``, for a list.
+    """
+    return or_(private_to().is_(None), private_to() == user_id)
 
 
 def _chat(row: Row[*tuple[Any, ...]] | None) -> Chat | None:
@@ -155,12 +176,12 @@ def _newest_text(chat_id: UUID | ColumnElement[UUID]) -> ColumnElement[object]:
     )
 
 
-def _with_newest_text(title: str) -> Subquery:
+def _with_newest_text(wanted: WantedChats) -> Subquery:
     query = select(
         threads.c.id, threads.c.title, _newest_text(threads.c.id).label("last_text_at")
-    ).where(threads.c.kind == ThreadKind.CHAT)
-    if title:
-        query = query.where(threads.c.title.icontains(title, autoescape=True))
+    ).where(threads.c.kind == ThreadKind.CHAT, seen_by(wanted.by))
+    if wanted.title:
+        query = query.where(threads.c.title.icontains(wanted.title, autoescape=True))
     return query.subquery()
 
 

@@ -23,9 +23,7 @@ from benethos_officina_common.states import Author
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects import waiting_files
-from benethos_officina_server.domain.projects.files import FileRefusedError
 from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
@@ -179,13 +177,6 @@ async def test_nobody_fills_the_room_of_another(
         return sent.status_code
 
     assert [await sends(bo), await sends(bo), await sends(ada)] == [201, 409, 201]
-    # Those that nobody is known to have sent share one room.
-    async with database.transaction() as data:
-        await data.files._connection.exec_driver_sql("UPDATE files SET by_id = NULL")
-    files = WaitingFiles(database)
-    with pytest.raises(FileRefusedError):
-        await files.take("plan.csv", b"1")
-    assert [await sends(bo), await sends(ada)] == [201, 201]
 
 
 async def test_a_file_at_a_text_belongs_to_the_one_who_sent_it(
@@ -205,23 +196,14 @@ async def test_a_file_at_a_text_belongs_to_the_one_who_sent_it(
             for answer in (begun, dropped)
         ]
 
-    # She learns no more than of an id that nobody has.
+    # She learns no more than of an id that nobody has, and reads nothing of it.
     of_another = await tries(file_id)
     assert of_another == await tries(str(uuid4()))
     assert {status for status, _ in of_another} <= {404, 409, 422}
-    assert (await ada.browser.get(f"{path}/content")).content == b"1;2"
+    assert (await ada.browser.get(f"{path}/content")).status_code == 404
+    assert (await bo.browser.get(f"{path}/content")).content == b"1;2"
     text = {"text": "Read it.", "attachments": [file_id]}
     assert (await bo.post("/api/chats", text))["opened_by_user"] == bo.user
-
-
-async def test_a_file_without_a_sender_is_open_to_every_user(
-    ada: Person, database: Database
-) -> None:
-    sent = await ada.browser.post("/api/files/plan.csv", content=b"1;2")
-    async with database.transaction() as data:
-        await data.files._connection.exec_driver_sql("UPDATE files SET by_id = NULL")
-    dropped = await ada.browser.delete(f"/api/files/{sent.json()['id']}")
-    assert dropped.status_code == 204
 
 
 async def test_the_first_who_stops_a_run_counts(

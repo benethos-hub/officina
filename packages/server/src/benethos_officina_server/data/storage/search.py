@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ThreadKind, ThreadState
+from benethos_officina_server.data.storage.chats import seen_by
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables import projects, threads
 from benethos_officina_server.shared.chats import ChatHit
@@ -55,11 +58,11 @@ class SearchTable:
             for row in rows
         ]
 
-    async def chats(self, text: str, most: int) -> list[ChatHit]:
-        """Return at most so many chats, the one opened last first."""
+    async def chats(self, text: str, most: int, by: UUID | None) -> list[ChatHit]:
+        """Return at most so many chats that a user sees, the one opened last first."""
         rows = await self._connection.execute(
             select(threads.c.id, threads.c.title)
-            .where(threads.c.kind == ThreadKind.CHAT)
+            .where(threads.c.kind == ThreadKind.CHAT, seen_by(by))
             .where(threads.c.title.icontains(text, autoescape=True))
             .order_by(threads.c.opened_at.desc(), threads.c.id)
             .limit(most)

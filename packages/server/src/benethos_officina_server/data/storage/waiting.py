@@ -5,10 +5,21 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, Select, Subquery, func, null, select, union_all
+from sqlalchemy import (
+    ColumnElement,
+    Row,
+    Select,
+    Subquery,
+    func,
+    null,
+    select,
+    true,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
+from benethos_officina_server.data.storage.chats import seen_by
 from benethos_officina_server.data.storage.tables import (
     agents,
     calls,
@@ -27,12 +38,14 @@ class WaitingTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def every(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
-        """Return all of them or those of a project.
+    async def every(
+        self, project_id: UUID | None = None, *, by: UUID | None = None
+    ) -> list[WaitingForPerson]:
+        """Return all of them that a user sees, or those of a project.
 
         The one that waits longest comes first.
         """
-        every = every_waiting()
+        every = every_waiting(seen_by(by))
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
@@ -50,19 +63,24 @@ class WaitingTable:
         return [_held(row) for row in await self._connection.execute(query)]
 
 
-def every_waiting() -> Subquery:
-    """Select the questions and the commands that wait. A command has no question."""
+def every_waiting(which: ColumnElement[bool] | None = None) -> Subquery:
+    """Select the questions and the commands that wait. A command has no question.
+
+    ``which`` is about their threads.
+    """
+    which = true() if which is None else which
     call = (calls.c.step, calls.c.call_id, calls.c.command, calls.c.reason)
     nothing = [null().cast(one.type).label(one.name) for one in call]
     questions = _with_run(agents.c.question, *nothing).where(
         # The question of any other agent waits for the agent above it.
         agents.c.parent_id.is_(None),
         agents.c.question.is_not(None),
+        which,
     )
     commands = (
         _with_run(null().cast(agents.c.question.type).label("question"), *call)
         .join(calls, calls.c.agent_id == agents.c.id)
-        .where(calls.c.command.is_not(None), calls.c.outcome.is_(None))
+        .where(calls.c.command.is_not(None), calls.c.outcome.is_(None), which)
     )
     return union_all(questions, commands).subquery()
 

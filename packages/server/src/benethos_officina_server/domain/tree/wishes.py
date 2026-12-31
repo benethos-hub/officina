@@ -12,6 +12,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.domain.tree.messages import (
     UnknownReceiverError,
+    lock_run_of,
     works_alone,
 )
 from benethos_officina_server.shared.records import Agent
@@ -40,7 +41,7 @@ class Wishes:
         ``UnknownReceiverError`` or ``WishRefusedError``.
         """
         async with self._database.transaction() as data:
-            agent = await _locked(data, agent_id)
+            agent = await _locked(data, agent_id, by)
             if is_at_end(agent):
                 raise WishRefusedError("The agent is at its end.")
             run = await data.runs.one(agent.run_id)
@@ -66,7 +67,7 @@ class Wishes:
     async def take_back(self, agent_id: UUID, *, by: UUID | None = None) -> None:
         """Take a wish back. Raise ``UnknownReceiverError`` or ``WishRefusedError``."""
         async with self._database.transaction() as data:
-            agent = await _locked(data, agent_id)
+            agent = await _locked(data, agent_id, by)
             if agent.wish is None:
                 raise WishRefusedError("No wish waits at the agent.")
             if agent.wish_begun:
@@ -75,12 +76,10 @@ class Wishes:
         await self._live.tell(agent.run_id, run_changed=False)
 
 
-async def _locked(data: Transaction, agent_id: UUID) -> Agent:
-    """Lock the run of an agent and then the agent."""
-    run_id = await data.agents.run_of(agent_id)
-    if run_id is not None:
-        await data.runs.lock(run_id)
-        agent = await data.agents.lock(agent_id)
-        if agent is not None:
-            return agent
-    raise UnknownReceiverError(str(agent_id))
+async def _locked(data: Transaction, agent_id: UUID, by: UUID | None) -> Agent:
+    """Lock the run of an agent and then the agent. ``by`` has to see the run."""
+    await lock_run_of(data, agent_id, by)
+    agent = await data.agents.lock(agent_id)
+    if agent is None:
+        raise UnknownReceiverError(str(agent_id))
+    return agent

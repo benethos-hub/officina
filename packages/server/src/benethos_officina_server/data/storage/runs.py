@@ -32,6 +32,7 @@ from benethos_officina_common.states import (
     RunState,
     ThreadKind,
 )
+from benethos_officina_server.data.storage.chats import private_to, seen_by
 from benethos_officina_server.data.storage.file_tables import (
     files,
     files_of_texts,
@@ -67,6 +68,7 @@ _RUNS = (
         projects.c.name.label("project"),
         named(runs.c.entered_by_id, "entered_by_user"),
         named(runs.c.stopped_by_id, "stopped_by_user"),
+        private_to().label("private_to"),
     )
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
     .outerjoin(projects, projects.c.id == threads.c.project_id)
@@ -142,18 +144,18 @@ class RunTable:
         )
 
     async def every(
-        self, project_id: UUID | None = None, *, at_work: bool
+        self, project_id: UUID | None = None, *, at_work: bool, by: UUID | None
     ) -> list[Run]:
         """Return every run but those for the upkeep of a project, the newest first.
 
-        A project leaves those of the project, and ``at_work`` those that have begun and
-        not ended, or begin next.
+        Those of a chat that ``by`` does not see are left out. A project leaves those of
+        the project, and ``at_work`` those that have begun and not ended, or begin next.
         """
         # A run without a thread has no kind.
         kind = threads.c.kind
-        query = _RUNS.where(or_(kind.is_(None), kind != ThreadKind.UPKEEP)).order_by(
-            runs.c.opened_at.desc(), runs.c.id
-        )
+        query = _RUNS.where(
+            or_(kind.is_(None), kind != ThreadKind.UPKEEP), seen_by(by)
+        ).order_by(runs.c.opened_at.desc(), runs.c.id)
         if project_id is not None:
             query = query.where(threads.c.project_id == project_id)
         if at_work:

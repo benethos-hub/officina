@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.users import Happened
+
+# No user has this id. A chat from the time before the users is private to it, so nobody
+# sees that chat.
+NOBODY: Final = UUID(int=0)
 
 
 @dataclass(frozen=True)

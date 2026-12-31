@@ -25,6 +25,7 @@ from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
 from benethos_officina_server.domain.points.pins import characters, pinned_in
 from benethos_officina_server.domain.points.places import entries_that_go
+from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.shared.memory import Change, Origin, Point, WorkMissing
@@ -94,14 +95,21 @@ class PointStories:
         self._database = database
 
     async def of_run(
-        self, run_id: UUID, *, after: int = 0, most: int | None = None
+        self,
+        run_id: UUID,
+        *,
+        after: int = 0,
+        most: int | None = None,
+        by: UUID | None = None,
     ) -> list[Story]:
         """Return the points of all agents of a run in the order in which they came.
 
-        They are those behind ``after``, at most so many. Raises ``UnknownRunError``.
+        They are those behind ``after``, at most so many. Raises ``UnknownRunError``,
+        also when ``by`` does not see the run.
         """
         async with self._database.transaction() as data:
-            if await data.runs.one(run_id) is None:
+            run = await data.runs.one(run_id)
+            if run is None or not may_see(by, run.private_to):
                 raise UnknownRunError(str(run_id))
             points = await data.points.of_run(run_id, after=after, most=most)
             return await stories_of(data, points)
@@ -160,11 +168,14 @@ class PointStories:
             stories=tuple(stories), chosen=chosen, pinned_characters=pinned
         )
 
-    async def one(self, number: int) -> WholeStory:
-        """Return a point with its originals. Raise ``UnknownPointError``."""
+    async def one(self, number: int, *, by: UUID | None = None) -> WholeStory:
+        """Return a point with its originals. Raise ``UnknownPointError``.
+
+        One of a chat that ``by`` does not see is unknown.
+        """
         async with self._database.transaction() as data:
             point = await data.points.one(number)
-            if point is None:
+            if point is None or not await _is_seen(data, point, by):
                 raise UnknownPointError(str(number))
             entries = await entries_that_go(data, point)
             chain = [point]
@@ -178,6 +189,15 @@ class PointStories:
                 originals=tuple(originals),
                 entries=tuple(await stories_of(data, entries)),
             )
+
+
+async def _is_seen(data: Transaction, point: Point, by: UUID | None) -> bool:
+    """Say whether a user sees a point. An agent of a chat can have one."""
+    if point.agent_id is None:
+        return True
+    run_id = await data.agents.run_of(point.agent_id)
+    run = None if run_id is None else await data.runs.one(run_id)
+    return run is None or may_see(by, run.private_to)
 
 
 async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:

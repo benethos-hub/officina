@@ -8,6 +8,7 @@ from uuid import UUID
 
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.shared.records import Agent, Run, StoredEvent
 from benethos_officina_server.shared.waiting import HeldLine, WaitingForPerson
 
@@ -27,17 +28,22 @@ __all__ = [
 
 
 class UnknownRunError(Exception):
-    """There is no run with this id."""
+    """There is no run with this id, or the one who asks does not see it."""
 
 
 class Reader(Protocol):
-    """What reads the runs."""
+    """What reads the runs.
+
+    ``by`` is the user who reads. A run of a chat that is private to another user does
+    not exist for them.
+    """
 
     async def runs(
         self,
         project_id: UUID | None = None,
         *,
         at_work: bool = False,
+        by: UUID | None = None,
     ) -> list[Run]:
         """Return every run, the newest first.
 
@@ -46,19 +52,29 @@ class Reader(Protocol):
         """
         ...
 
-    async def run(self, run_id: UUID) -> Run:
+    async def run(self, run_id: UUID, *, by: UUID | None = None) -> Run:
         """Return one run or raise ``UnknownRunError``."""
         ...
 
+    async def run_of_anybody(self, run_id: UUID) -> Run:
+        """Return one run for the server itself, or raise ``UnknownRunError``."""
+        ...
+
     async def agents(self, run_id: UUID) -> list[Agent]:
-        """Return the agents of a run, the oldest first."""
+        """Return the agents of a run, the oldest first.
+
+        Whether the reader sees the run is for ``run`` to say. That holds for the events
+        too.
+        """
         ...
 
     async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
         ...
 
-    async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
+    async def waiting(
+        self, project_id: UUID | None = None, *, by: UUID | None = None
+    ) -> list[WaitingForPerson]:
         """Return the questions and commands that wait for a person, the oldest first.
 
         They come from all runs or from those of a project.
@@ -81,11 +97,18 @@ class StoredRuns:
         project_id: UUID | None = None,
         *,
         at_work: bool = False,
+        by: UUID | None = None,
     ) -> list[Run]:
         async with self._database.transaction() as data:
-            return await data.runs.every(project_id, at_work=at_work)
+            return await data.runs.every(project_id, at_work=at_work, by=by)
 
-    async def run(self, run_id: UUID) -> Run:
+    async def run(self, run_id: UUID, *, by: UUID | None = None) -> Run:
+        run = await self.run_of_anybody(run_id)
+        if not may_see(by, run.private_to):
+            raise UnknownRunError(str(run_id))
+        return run
+
+    async def run_of_anybody(self, run_id: UUID) -> Run:
         async with self._database.transaction() as data:
             run = await data.runs.one(run_id)
         if run is None:
@@ -113,9 +136,11 @@ class StoredRuns:
         async with self._database.transaction() as data:
             return await data.events.of_run(run_id, after, limit)
 
-    async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
+    async def waiting(
+        self, project_id: UUID | None = None, *, by: UUID | None = None
+    ) -> list[WaitingForPerson]:
         async with self._database.transaction() as data:
-            return await data.waiting.every(project_id)
+            return await data.waiting.every(project_id, by=by)
 
     async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
         async with self._database.transaction() as data:

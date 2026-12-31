@@ -1,0 +1,413 @@
+"""A user sees the own chats alone. Another one gets the answer of what is not there."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+import uvicorn
+from fastapi.routing import APIRoute
+from httpx import ASGITransport, AsyncClient, Response
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
+
+from benethos_officina_common.messaging.memory import PointKind
+from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.states import PointLevel
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.runs.signs import Signs
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.shared.memory import NewPoint
+from benethos_officina_server.shared.records import StoredCall
+
+pytestmark = pytest.mark.nobody_signed_in
+OWN = {"Origin": "http://127.0.0.1"}
+COOKIE = "officina_session"
+PASSWORD = "a password of my own"
+PROOF = {"password": PASSWORD}
+WHY = {"reason": "So."}
+
+# Every path that names a chat or something of one, with what is sent there. A new path
+# fails the test below until it stands here.
+PATHS: dict[str, Any] = {
+    "GET /api/chats/{chat_id}": None,
+    "PATCH /api/chats/{chat_id}": {"title": "Pumps"},
+    "POST /api/chats/{chat_id}/runs": {"text": "Two"},
+    "GET /api/runs/{run_id}": None,
+    "GET /api/runs/{run_id}/agents": None,
+    "GET /api/runs/{run_id}/events": None,
+    "GET /api/runs/{run_id}/points": None,
+    "GET /api/points/{number}": None,
+    "GET /api/files/{file_id}/content": None,
+    "DELETE /api/files/{file_id}": None,
+    "POST /api/agents/{agent_id}/messages": {"text": "Hurry."},
+    "POST /api/agents/{agent_id}/verdict": {
+        "step": 1,
+        "call_id": "run",
+        "verdict": "allow",
+    },
+    "POST /api/agents/{agent_id}/answer": {"answer": "Because."},
+    "POST /api/agents/{agent_id}/compaction": {},
+    "DELETE /api/agents/{agent_id}/compaction": None,
+    "POST /api/runs/{run_id}/take-out": None,
+    "POST /api/runs/{run_id}/stop": None,
+    "POST /api/chats/{chat_id}/move": {"new_project": {"name": "pumps"}},
+}
+# These are for the memory of a project. They take no point of a chat from anybody.
+FOR_PROJECTS: dict[str, Any] = {
+    "PATCH /api/points/{number}": {"text": "Other words."},
+    "POST /api/points/{number}/block": WHY,
+    "POST /api/points/{number}/decision": {"answer": "take"},
+    "POST /api/points/{number}/take-back": WHY,
+    "POST /api/points/{number}/undo": WHY,
+    "POST /api/points/{number}/use-again": WHY,
+}
+NAMES = ("{chat_id}", "{run_id}", "{agent_id}", "{file_id}", "{number}")
+# What the owner is told of a file that went along already.
+WENT_ALONG = "DELETE /api/files/{file_id}"
+
+
+class Person:
+    """What the page or a program of a user asks."""
+
+    def __init__(self, api: AsyncClient, **headers: str) -> None:
+        self.browser = AsyncClient(
+            transport=ASGITransport(app=api._transport.app),  # type: ignore[attr-defined]
+            base_url="http://127.0.0.1",
+            headers=headers or OWN,
+        )
+
+    async def enter(self, name: str, password: str) -> Person:
+        given = {"name": name, "password": password}
+        await self.browser.post("/api/session", json=given)
+        new = {"new_password": PASSWORD}
+        assert (await self.browser.put("/api/me/password", json=new)).is_success
+        return self
+
+    async def ask(self, act: str, body: Any = None, **ids: Any) -> Response:
+        method, path = act.split()
+        return await self.browser.request(method, path.format(**ids), json=body)
+
+    async def read(self, path: str, **query: Any) -> Any:
+        answer = await self.browser.get(path, params=query)
+        assert answer.is_success, (path, answer.text)
+        return answer.json()
+
+    async def begin(self, text: str, *files: str) -> str:
+        body = {"text": text, "attachments": files}
+        answer = await self.browser.post("/api/chats", json=body)
+        assert answer.status_code == 201, answer.text
+        return str(answer.json()["id"])
+
+    async def send(self, name: str) -> str:
+        answer = await self.browser.post(f"/api/files/{name}", content=b"1;2")
+        return str(answer.json()["id"])
+
+    @property
+    def signed(self) -> dict[str, str]:
+        """What a live connection sends."""
+        token = self.browser.headers.get("Authorization")
+        if token is not None:
+            return {"Authorization": token}
+        return {"Cookie": f"{COOKIE}={self.browser.cookies[COOKIE]}"}
+
+
+@dataclass
+class People:
+    """Ada manages the users. Bo and Cy do not. A program works for Bo."""
+
+    ada: Person
+    bo: Person
+    cy: Person
+    program: Person
+    ids: dict[str, UUID] = field(default_factory=dict)
+
+
+@pytest.fixture
+async def people(api: AsyncClient, entrance: Entrance) -> AsyncIterator[People]:
+    made = await entrance.users.create_administrator("Ada")
+    ada = await Person(api).enter("Ada", made.password)
+    others, ids = [], {}
+    for name in ("Bo", "Cy"):
+        new = await ada.ask("POST /api/users", {"name": name, "proof": PROOF})
+        others.append(await Person(api).enter(name, new.json()["password"]))
+        ids[name] = UUID(new.json()["user"]["id"])
+    bo, cy = others
+    token = {"name": "a trial", "days": 1, "proof": PROOF}
+    value = (await bo.ask("POST /api/me/tokens", token)).json()["value"]
+    people = People(ada, bo, cy, Person(api, Authorization=f"Bearer {value}"), ids=ids)
+    yield people
+    for one in (ada, bo, cy, people.program):
+        await one.browser.aclose()
+
+
+Work = Callable[[UUID], Awaitable[Any]]
+
+
+@pytest.fixture
+async def chat(people: People, work: Work, database: Database) -> dict[str, Any]:
+    """The ids of a chat of Bo, with a file, a point and an agent that waits."""
+    file_id = await people.bo.send("plan.csv")
+    chat_id = await people.bo.begin("Heat pumps", file_id)
+    (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
+    family = await work(UUID(run["id"]))
+    async with database.transaction() as data:
+        await data.calls.add(
+            StoredCall(
+                agent_id=family.root,
+                step=1,
+                call_id="run",
+                child_id=None,
+                outcome=None,
+                result=None,
+                command="make",
+                reason="Not sure.",
+            )
+        )
+        number = await data.points.add(
+            NewPoint(
+                level=PointLevel.AGENT,
+                project_id=None,
+                thread_id=None,
+                agent_id=family.root,
+                turn=1,
+                kind=PointKind.FACT,
+                text="A pump is loud.",
+                found_by=family.root,
+            )
+        )
+    await family.ask(family.root)
+    await family.wait("ask", "run")
+    return {
+        "chat_id": chat_id,
+        "run_id": run["id"],
+        "agent_id": family.root,
+        "file_id": file_id,
+        "number": number,
+    }
+
+
+def _nowhere() -> dict[str, Any]:
+    """Return ids that nothing has."""
+    ids = {name[1:-1]: uuid4() for name in NAMES}
+    return ids | {"number": 10**12}
+
+
+def _told(answer: Response) -> tuple[int, str]:
+    return answer.status_code, answer.text
+
+
+def test_every_path_to_something_of_a_chat_is_tried(api: AsyncClient) -> None:
+    app = api._transport.app  # type: ignore[attr-defined]
+    found = {
+        f"{method} {route.path}"
+        for route in app.routes
+        if isinstance(route, APIRoute) and any(one in route.path for one in NAMES)
+        for method in route.methods
+    }
+    assert found == PATHS.keys() | FOR_PROJECTS.keys()
+
+
+async def test_for_another_user_a_chat_does_not_exist(
+    people: People, chat: dict[str, Any]
+) -> None:
+    before = await people.bo.read(f"/api/chats/{chat['chat_id']}")
+    for act, body in (PATHS | FOR_PROJECTS).items():
+        for other in (people.ada, people.cy):
+            told = _told(await other.ask(act, body, **chat))
+            assert told == _told(await other.ask(act, body, **_nowhere())), act
+            assert told[0] == 404, act
+    # None of it changed anything.
+    assert await people.bo.read(f"/api/chats/{chat['chat_id']}") == before
+    # The owner reaches it with a token too.
+    for act, body in PATHS.items():
+        answer = await people.program.ask(act, body, **chat)
+        assert (answer.status_code == 404) == (act == WENT_ALONG), (act, answer.text)
+
+
+async def test_no_answer_holds_the_id_of_the_one_who_alone_sees_it(
+    people: People, chat: dict[str, Any]
+) -> None:
+    for act in ("GET /api/chats/{chat_id}", "GET /api/runs/{run_id}"):
+        assert "private_to" not in (await people.bo.ask(act, **chat)).text
+
+
+async def test_the_lists_hold_the_own_chats_alone(
+    people: People, chat: dict[str, Any]
+) -> None:
+    chat_id, run_id = chat["chat_id"], chat["run_id"]
+    of_cy = await people.cy.begin("Heat pumps too")
+
+    async def lists(person: Person) -> list[Any]:
+        page = await person.read("/api/chats")
+        found = await person.read("/api/search", text="heat", most=1)
+        titled = await person.read("/api/chats", title="heat")
+        runs = await person.read("/api/runs")
+        at_work = await person.read("/api/runs", at_work=True)
+        waiting = await person.read("/api/waiting")
+        return [
+            [one["id"] for one in page["chats"]],
+            (page["by_age"]["every"], titled["by_age"]["every"]),
+            ([one["id"] for one in found["chats"]["hits"]], found["chats"]["more"]),
+            [one["thread_id"] for one in runs],
+            [one["thread_id"] for one in at_work],
+            {one["run_id"] for one in waiting},
+        ]
+
+    whole = [[chat_id], (1, 1), ([chat_id], False), [chat_id], [chat_id], {run_id}]
+    assert await lists(people.bo) == whole
+    assert await lists(people.program) == whole
+    cy = [[of_cy], (1, 1), ([of_cy], False), [of_cy], [of_cy], set()]
+    assert await lists(people.cy) == cy
+    assert await lists(people.ada) == [[], (0, 0), ([], False), [], [], set()]
+    # The place after a chat of somebody else is no place.
+    after = await people.cy.browser.get("/api/chats", params={"after": chat_id})
+    nowhere = await people.cy.browser.get("/api/chats", params={"after": str(uuid4())})
+    assert _told(after) == _told(nowhere)
+    assert after.status_code == 404
+
+
+async def test_a_file_that_waits_is_read_by_the_one_who_sent_it(
+    people: People,
+) -> None:
+    path = f"/api/files/{await people.bo.send('plan.csv')}/content"
+    assert (await people.program.browser.get(path)).content == b"1;2"
+    for other in (people.ada, people.cy):
+        assert (await other.browser.get(path)).status_code == 404
+
+
+async def test_a_chat_in_a_project_is_seen_by_everyone(
+    people: People, work: Work
+) -> None:
+    file_id = await people.bo.send("plan.csv")
+    chat_id = await people.bo.begin("Heat pumps", file_id)
+    (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.finish(family.root, "Loud.")
+    move = {"new_project": {"name": "pumps"}}
+    act = "POST /api/chats/{chat_id}/move"
+    assert (await people.bo.ask(act, move, chat_id=chat_id)).is_success
+    for person in (people.ada, people.cy, people.bo):
+        (seen,) = await person.read(f"/api/threads/{chat_id}/runs")
+        assert (seen["id"], seen["answer"]) == (run["id"], "Loud.")
+        assert (await person.read(f"/api/runs/{run['id']}"))["id"] == run["id"]
+        content = await person.browser.get(f"/api/files/{file_id}/content")
+        assert content.content == b"1;2"
+
+
+async def test_a_chat_from_before_the_users_is_seen_by_nobody(
+    people: People, chat: dict[str, Any], database: Database
+) -> None:
+    async with database.transaction() as data:
+        run = "UPDATE threads SET opened_by_id = NULL"
+        await data.files._connection.exec_driver_sql(run)
+    for person in (people.ada, people.bo, people.cy):
+        for act in ("GET /api/chats/{chat_id}", "GET /api/runs/{run_id}"):
+            assert (await person.ask(act, **chat)).status_code == 404
+        file = await person.ask("GET /api/files/{file_id}/content", **chat)
+        assert file.status_code == 404
+        assert (await person.read("/api/chats"))["chats"] == []
+        assert await person.read("/api/runs") == []
+        assert await person.read("/api/waiting") == []
+
+
+@pytest.fixture
+async def address(api: AsyncClient) -> AsyncIterator[str]:
+    """The same application behind a real port, for the live connections."""
+    app = api._transport.app  # type: ignore[attr-defined]
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_config=None))
+    serving = asyncio.create_task(server.serve())
+    async with asyncio.timeout(5):
+        while not server.started:
+            await asyncio.sleep(0.01)
+    yield f"ws://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}/api/live"
+    server.should_exit = True
+    await serving
+
+
+async def _news(connection: Any, last: str) -> list[dict[str, Any]]:
+    """Return what came until the project with this id was told of, without it."""
+    found = []
+    async with asyncio.timeout(10):
+        while (one := json.loads(await connection.recv())).get("project_id") != last:
+            found.append(one)
+    return found
+
+
+async def test_the_news_of_a_chat_reach_its_user_alone(
+    people: People, address: str, work: Work, database: Database, live: Any
+) -> None:
+    def follow(person: Person) -> connect:
+        return connect(f"{address}/changes", additional_headers=person.signed)
+
+    async with (
+        follow(people.bo) as bo,
+        follow(people.program) as program,
+        follow(people.cy) as cy,
+        follow(people.ada) as ada,
+    ):
+        chat_id = await people.bo.begin("Heat pumps")
+        (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
+        family = await work(UUID(run["id"]))
+        sign = RequestSign(
+            run_id=family.run_id,
+            agent_id=family.root,
+            turn=1,
+            phase="thinks",
+            seconds=2,
+            tokens=9,
+        )
+        await Signs(database, live).take(sign)
+        # A page that is opened later learns of the request that runs.
+        async with follow(people.bo) as later, follow(people.cy) as other:
+            async with asyncio.timeout(10):
+                first = json.loads(await later.recv())
+            assert first["kind"] == "request_at_work"
+            await family.ask(family.root)
+            await family.wait("ask")
+            # Everyone hears of a project, so what came before it is all there was.
+            made = await people.ada.ask("POST /api/projects", {"name": "parking"})
+            last = made.json()["id"]
+            assert await _news(other, last) == []
+        for connection in (cy, ada):
+            assert await _news(connection, last) == []
+        for connection in (bo, program):
+            news = await _news(connection, last)
+            assert {one.get("what", one.get("kind")) for one in news} == {
+                "thread",
+                "run",
+                "waiting",
+                "request_at_work",
+            }
+            assert {one["thread_id"] for one in news if one.get("thread_id")} == {
+                chat_id
+            }
+            assert all("private_to" not in one for one in news)
+
+
+async def test_a_run_of_a_chat_is_followed_by_its_user_alone(
+    people: People, address: str, chat: dict[str, Any]
+) -> None:
+    async def closed(person: Person, run_id: Any) -> tuple[int, str]:
+        there = f"{address}/runs/{run_id}"
+        async with connect(there, additional_headers=person.signed) as connection:
+            with pytest.raises(ConnectionClosed) as end:
+                async with asyncio.timeout(5):
+                    await connection.recv()
+        assert end.value.rcvd is not None
+        return end.value.rcvd.code, end.value.rcvd.reason
+
+    for other in (people.ada, people.cy):
+        refused = await closed(other, chat["run_id"])
+        assert refused == await closed(other, uuid4())
+        assert refused[0] == 4404
+    there = f"{address}/runs/{chat['run_id']}"
+    for owner in (people.bo, people.program):
+        async with connect(there, additional_headers=owner.signed) as connection:
+            async with asyncio.timeout(5):
+                assert json.loads(await connection.recv())["run_id"] == chat["run_id"]

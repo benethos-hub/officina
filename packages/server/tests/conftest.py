@@ -358,9 +358,25 @@ def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> T
     return Threads(database, live, tasks, catalog)
 
 
+def _done_by(
+    user: UUID, act: Callable[..., Awaitable[Any]]
+) -> Callable[..., Awaitable[Any]]:
+    async def done(*given: Any, **named: Any) -> Any:
+        return await act(*given, **{"by": user} | named)
+
+    return done
+
+
 @pytest.fixture
-def chats(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Chats:
-    return Chats(database, live, tasks, catalog)
+def chats(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog, signed_in: Any
+) -> Chats:
+    """The chats, as the user of the test uses them when the test names no other one."""
+    chats = Chats(database, live, tasks, catalog)
+    user = signed_in.user_id or uuid4()
+    for name in ("begin", "write", "one", "page", "runs", "rename", "move"):
+        setattr(chats, name, _done_by(user, getattr(chats, name)))
+    return chats
 
 
 @pytest.fixture

@@ -8,6 +8,7 @@ from uuid import UUID
 from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.closing import close_copies
 from benethos_officina_server.domain.runs.line import ENDS, Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
@@ -61,7 +62,7 @@ class Runs:
     async def _stop(self, run_id: UUID, by: UUID | None, *, only_waiting: bool) -> None:
         async with self._database.transaction() as data:
             run = await data.runs.lock(run_id)
-            if run is None:
+            if run is None or not may_see(by, run.private_to):
                 raise UnknownRunError(str(run_id))
             if only_waiting and run.state != RunState.WAITING:
                 raise NotWaitingError(str(run_id))

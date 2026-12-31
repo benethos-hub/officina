@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
+from starlette.requests import HTTPConnection
 
 from benethos_officina_common.users import Proof, SecondFactor
 from benethos_officina_server.domain.rights import Act, NotAllowedError, may
@@ -34,8 +35,9 @@ NO_PASSKEY = "You have no passkey for this address."
 _NOT_ALLOWED = "Only an administrator does this."
 
 
-def _anybody(request: Request) -> SignedIn | None:
-    found: SignedIn | None = request.state.signed_in
+def _anybody(connection: HTTPConnection) -> SignedIn | None:
+    # A live connection has it too.
+    found: SignedIn | None = connection.state.signed_in
     return found
 
 
