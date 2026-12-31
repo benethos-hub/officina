@@ -181,24 +181,43 @@ async def test_nobody_hears_of_the_end_and_nothing_is_offered(
     assert len(entries) == 3
 
 
-async def test_a_project_at_rest_but_for_its_upkeep(
-    upkeep: Any, api: AsyncClient
+@pytest.mark.parametrize("works", [False, True])
+async def test_a_project_that_is_archived_stops_its_upkeep(
+    works: bool, upkeep: Any, api: AsyncClient
 ) -> None:
-    """It shows as one at rest. It is archived once the directory is written."""
+    """It shows as one at rest, so nothing that a person sees holds it."""
     await upkeep.fill()
-    await upkeep.begin()
+    if works:
+        await upkeep.begin()
+    assert await upkeep.states() == [RunState.RUNNING if works else RunState.OPENED]
     (shown,) = (await api.get("/api/overview/projects")).json()["projects"]
     assert (shown["standing"], shown["last_run_at"]) == ("at_rest", None)
     assert (await api.get("/api/runs?at_work=true")).json() == []
+    url = f"/api/projects/{upkeep.project.project_id}"
+    answer = await api.post(f"{url}/archive")
+    assert answer.status_code == 200, answer.text
+    (stopped,) = await upkeep.runs()
+    assert (stopped.stopped_by_user, stopped.entered_by_user) == (None, None)
+    # None follows it, neither now nor when the project comes back.
+    assert await upkeep.states() == [RunState.STOPPED]
+    answer = await api.post(f"{url}/take-back", json={})
+    assert answer.status_code == 200, answer.text
+    assert await upkeep.states() == [RunState.STOPPED]
+    await upkeep.write(TEXT)
+    assert await upkeep.states() == [RunState.STOPPED, RunState.OPENED]
+
+
+async def test_a_project_that_stays_goes_on_with_its_upkeep(
+    upkeep: Any, api: AsyncClient
+) -> None:
+    await upkeep.fill()
+    await upkeep.project.begin(await upkeep.project.thread())
     url = f"/api/projects/{upkeep.project.project_id}/archive"
     refused = await api.post(url)
     assert refused.status_code == 409
-    assert refused.json()["detail"] == (
-        "The project has open work. An agent writes the directory of the memory and"
-        " ends by itself."
-    )
-    await upkeep.end()
-    assert (await api.post(url)).status_code < 300
+    said = "The project has open work. Runs at work: 1."
+    assert refused.json()["detail"] == said
+    assert await upkeep.states() == [RunState.OPENED]
 
 
 async def test_an_archived_project_gets_none(

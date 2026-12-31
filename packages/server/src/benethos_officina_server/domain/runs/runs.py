@@ -6,7 +6,7 @@ from dataclasses import replace
 from uuid import UUID, uuid4
 
 from benethos_officina_common.states import RunState
-from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.closing import close_copies
 from benethos_officina_server.domain.runs.first_agents import (
@@ -20,11 +20,20 @@ from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import set_state_of_run
 from benethos_officina_server.domain.runs.stopping import stop_all
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import NewRun
+from benethos_officina_server.shared.records import NewRun, Run
 
 
 class NotWaitingError(Exception):
     """The run does not wait in a line. It has begun, or it is out of it."""
+
+
+async def stop_run(data: Transaction, catalog: Catalog, run: Run) -> Effect:
+    """Stop every agent of a run that is not at an end. The run is locked."""
+    await stop_all(data, await data.agents.of_run(run.id))
+    root, *_ = await data.agents.of_run(run.id)
+    effect = await set_state_of_run(data, catalog, run, root)
+    task_added = await close_copies(data, run.id)
+    return replace(effect, task_added=effect.task_added or task_added)
 
 
 class Runs:
@@ -79,9 +88,5 @@ class Runs:
                 raise NotWaitingError(str(run_id))
             if run.state not in ENDS:
                 await data.runs.stopped_by(run_id, by)
-            await stop_all(data, await data.agents.of_run(run_id))
-            root, *_ = await data.agents.of_run(run_id)
-            effect = await set_state_of_run(data, self._catalog, run, root)
-            task_added = await close_copies(data, run_id)
-        effect = replace(effect, task_added=effect.task_added or task_added)
+            effect = await stop_run(data, self._catalog, run)
         await pass_on(effect, run_id, self._tasks, self._live)
