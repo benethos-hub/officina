@@ -208,5 +208,5 @@ test("a thread that began as a chat shows where the chat ended", async () => {
   );
   const files = within(within(runs).getByRole("group", { name: "Files that went with the text" }));
   expect(files.getByText("chart-2.png")).toBeTruthy();
-  expect(files.getByText("Named chart.png in the chat")).toBeTruthy();
+  expect(files.getByText("Sent as chart.png")).toBeTruthy();
 });
