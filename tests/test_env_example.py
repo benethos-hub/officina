@@ -61,5 +61,5 @@ def test_the_example_is_valid_and_shows_the_defaults(
             default = settings.model_fields[name.removeprefix(prefix).lower()].default
             if isinstance(default, tuple):
                 default = ",".join(default)
-            assert value == str(default), name
+            assert value == ("" if default is None else str(default)), name
     settings()
