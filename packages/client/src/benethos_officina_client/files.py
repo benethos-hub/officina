@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from urllib.parse import quote
+from collections.abc import AsyncIterator
+from urllib.parse import quote, urlencode
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -11,11 +12,17 @@ from benethos_officina_client.connection import Connection, body_of
 from benethos_officina_common.api import FileTaken
 from benethos_officina_common.lists import FilePage, RemovedFilePage
 from benethos_officina_common.messaging.files import FileGroup, FileSide
-from benethos_officina_common.projects import FileReturn, ProjectFile, RepositoryPack
+from benethos_officina_common.projects import (
+    FileReturn,
+    ProjectFile,
+    RepositoryFolder,
+    RepositoryPack,
+)
 from benethos_officina_common.states import FileOrder
 
 _FILES = TypeAdapter(list[ProjectFile])
 _PACK: TypeAdapter[RepositoryPack | None] = TypeAdapter(RepositoryPack | None)
+_FOLDER: TypeAdapter[RepositoryFolder | None] = TypeAdapter(RepositoryFolder | None)
 
 
 class FileRequests(Connection):
@@ -170,6 +177,23 @@ class FileRequests(Connection):
         """Tell how it stands with the pack, or return ``None`` without one."""
         path = f"/api/projects/{project_id}/repository-pack"
         return _PACK.validate_json(await self._ask("GET", path))
+
+    async def repository_folder(
+        self, project_id: UUID, path: str = ""
+    ) -> RepositoryFolder | None:
+        """Tell what lies in a folder of the pack, or return ``None`` without one.
+
+        Without a ``path`` it is the top of the repository.
+        """
+        asked = f"/api/projects/{project_id}/repository-pack/folder"
+        return _FOLDER.validate_json(await self._ask("GET", asked, path=path))
+
+    def load_file_of_repository(
+        self, project_id: UUID, path: str, commit: str
+    ) -> AsyncIterator[bytes]:
+        """Return a file of the pack, in pieces. The folder names the ``commit``."""
+        query = urlencode({"path": path, "commit": commit})
+        return self._parts(f"/api/projects/{project_id}/repository-pack/file?{query}")
 
 
 def _file(project_id: UUID, name: str) -> str:
