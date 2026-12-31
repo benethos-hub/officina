@@ -39,9 +39,20 @@
   color: var(--run);
 }
 
-.chip.idle {
+.chip.idle,
+.chip.pause {
   background: var(--hover);
   color: var(--soft);
+}
+
+/* Two bars in the place of the dot. It goes on later, and nobody has to do anything. */
+.chip.pause::before {
+  box-sizing: border-box;
+  height: 8px;
+  border: solid currentcolor;
+  border-width: 0 2px;
+  border-radius: 0;
+  background: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

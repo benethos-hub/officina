@@ -615,6 +615,10 @@ stands in it. A button then puts the text into the field for the next task, belo
 there. Files that were to go with it stay behind. A message that came too late for its run
 has the same button.
 
+An agent is paused while its model gives no answer for long. Its mark in the tree has two
+bars in the place of the dot then. The mark has no colour, since nothing failed and nobody is
+asked.
+
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
 tools that agents use most stand there one by one: a command as a command, a path as a
