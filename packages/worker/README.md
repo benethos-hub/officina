@@ -251,8 +251,11 @@ with a push. So it needs no API of the server and no further credential.
   server can read them.
 
 Forgejo 15.0.15 and Gitea 29.0.0 were tried. The form for GitLab was read in its
-documentation and not tried. When the result of a thread is confirmed a second time, both
-of the tried servers do the same:
+documentation and not tried.
+
+A second push of another commit for the same thread was tried with both servers by hand. No
+way of the system leads there today, since a thread stays closed once its request was made.
+Both servers do the same:
 
 - An open request moves to the new commit when that follows from the one before. It keeps
   its earlier title and text. The answer of the run says that it can.
@@ -269,8 +272,7 @@ This has limits.
   next one finds the request and says that it did not make it.
 - A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
   every repository of its user. Use a user of its own for it.
-- A result that does not follow from the commit of the request before is refused by the Git
-  server. A person closes the earlier request there or pushes by hand.
+- Work that goes on after a request needs a new thread. That makes a second request.
 - When the answer to the push names the page of a request at the confirmed commit, that
   request counts as the one of this run.
 - Up to 1,000 characters of what the Git server answered go into the answer of the run, the
