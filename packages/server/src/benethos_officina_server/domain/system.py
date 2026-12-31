@@ -86,7 +86,7 @@ class System:
             return await data.settings_for_all.read()
 
     async def keep_settings(
-        self, settings: SettingsForAll, *, by: UUID | None = None
+        self, settings: SettingsForAll, *, by: UUID
     ) -> SettingsForAll:
         """Store the settings in place of the ones before.
 

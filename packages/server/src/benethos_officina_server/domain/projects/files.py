@@ -123,7 +123,7 @@ class Files:
         content: bytes,
         side: FileSide = FileSide.ATTACHMENTS,
         *,
-        by: UUID | None = None,
+        by: UUID,
     ) -> StoredFile:
         """Save a file that a person gives, as the next version of its name.
 
@@ -204,9 +204,7 @@ class Files:
             raise UnknownFileError(file.name)
         return found
 
-    async def remove(
-        self, project_id: UUID, name: str, *, by: UUID | None = None
-    ) -> None:
+    async def remove(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
         ``RemovedFiles`` can bring it back for some time. One on a disk stays there and

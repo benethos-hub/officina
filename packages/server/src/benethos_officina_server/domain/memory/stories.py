@@ -100,7 +100,7 @@ class PointStories:
         *,
         after: int = 0,
         most: int | None = None,
-        by: UUID | None = None,
+        by: UUID,
     ) -> list[Story]:
         """Return the points of all agents of a run in the order in which they came.
 
@@ -168,7 +168,7 @@ class PointStories:
             stories=tuple(stories), chosen=chosen, pinned_characters=pinned
         )
 
-    async def one(self, number: int, *, by: UUID | None = None) -> WholeStory:
+    async def one(self, number: int, *, by: UUID) -> WholeStory:
         """Return a point with its originals. Raise ``UnknownPointError``.
 
         One of a chat that ``by`` does not see is unknown.

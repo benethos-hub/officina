@@ -54,7 +54,7 @@ class Credentials:
         self._seal = seal
 
     async def keep(
-        self, project_id: UUID, credential: Credential, *, by: UUID | None = None
+        self, project_id: UUID, credential: Credential, *, by: UUID
     ) -> Project:
         """Store the credential for the remote of a project, in place of an older one.
 
@@ -76,7 +76,7 @@ class Credentials:
             await data.project_steps.add(project_id, ProjectAct.CREDENTIAL_SET, by)
         return await self._changed(project_id)
 
-    async def remove(self, project_id: UUID, *, by: UUID | None = None) -> Project:
+    async def remove(self, project_id: UUID, *, by: UUID) -> Project:
         """Forget the credential of a project, or raise ``UnknownProjectError``."""
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)

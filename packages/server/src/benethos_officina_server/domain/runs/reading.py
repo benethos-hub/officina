@@ -43,7 +43,7 @@ class Reader(Protocol):
         project_id: UUID | None = None,
         *,
         at_work: bool = False,
-        by: UUID | None = None,
+        by: UUID,
         after: UUID | None = None,
         most: int | None = None,
     ) -> list[Run]:
@@ -56,7 +56,7 @@ class Reader(Protocol):
         """
         ...
 
-    async def run(self, run_id: UUID, *, by: UUID | None = None) -> Run:
+    async def run(self, run_id: UUID, *, by: UUID) -> Run:
         """Return one run or raise ``UnknownRunError``."""
         ...
 
@@ -77,7 +77,7 @@ class Reader(Protocol):
         ...
 
     async def waiting(
-        self, project_id: UUID | None = None, *, by: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingForPerson]:
         """Return the questions and commands that wait for a person, the oldest first.
 
@@ -101,7 +101,7 @@ class StoredRuns:
         project_id: UUID | None = None,
         *,
         at_work: bool = False,
-        by: UUID | None = None,
+        by: UUID,
         after: UUID | None = None,
         most: int | None = None,
     ) -> list[Run]:
@@ -111,7 +111,7 @@ class StoredRuns:
                 project_id, at_work=at_work, by=by, after=last, most=most
             )
 
-    async def run(self, run_id: UUID, *, by: UUID | None = None) -> Run:
+    async def run(self, run_id: UUID, *, by: UUID) -> Run:
         run = await self.run_of_anybody(run_id)
         if not may_see(by, run.private_to):
             raise UnknownRunError(str(run_id))
@@ -146,7 +146,7 @@ class StoredRuns:
             return await data.events.of_run(run_id, after, limit)
 
     async def waiting(
-        self, project_id: UUID | None = None, *, by: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingForPerson]:
         async with self._database.transaction() as data:
             return await data.waiting.every(project_id, by=by)

@@ -133,7 +133,7 @@ class Projects:
         name: str,
         repository: str | None = None,
         *,
-        by: UUID | None = None,
+        by: UUID,
         makes_repository: bool = False,
         **fields: Unpack[NewProjectFields],
     ) -> Project:
@@ -164,7 +164,7 @@ class Projects:
         async with self._database.transaction() as data:
             return await data.projects.every(archived=archived)
 
-    async def archive(self, project_id: UUID, *, by: UUID | None = None) -> Project:
+    async def archive(self, project_id: UUID, *, by: UUID) -> Project:
         """Put a project into the archive. Everything in it stays and can be read.
 
         One that is there already stays as it is. Raise ``UnknownProjectError``, or
@@ -192,7 +192,7 @@ class Projects:
         return project
 
     async def take_back(
-        self, project_id: UUID, name: str | None = None, *, by: UUID | None = None
+        self, project_id: UUID, name: str | None = None, *, by: UUID
     ) -> Project:
         """Take a project out of the archive, under another name when one is given.
 
@@ -222,7 +222,7 @@ class Projects:
         self,
         project_id: UUID,
         *,
-        by: UUID | None = None,
+        by: UUID,
         **fields: Unpack[ProjectFields],
     ) -> Project:
         """Change a project. Raise ``UnknownProjectError`` when there is none.

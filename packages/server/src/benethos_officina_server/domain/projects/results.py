@@ -126,7 +126,7 @@ class Results:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def ask_again(self, thread_id: UUID, *, by: UUID | None = None) -> Thread:
+    async def ask_again(self, thread_id: UUID, *, by: UUID) -> Thread:
         """Bring the result of a thread in, also when that failed before.
 
         In a project that names its Git server a request to merge is made instead. The

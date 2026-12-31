@@ -138,4 +138,4 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
                 files=new.attachments,
                 by=by,
             )
-        return run_sent(await reader.run(run_id))
+        return run_sent(await reader.run(run_id, by=by))

@@ -118,9 +118,7 @@ class MemoryByPerson:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def decide(
-        self, number: int, verdict: Verdict, *, by: UUID | None = None
-    ) -> None:
+    async def decide(self, number: int, verdict: Verdict, *, by: UUID) -> None:
         """Take an offered point into the memory of its project, or leave it out."""
         refuse_secrets([verdict.text or "", verdict.line or "", verdict.reason])
         async with self._database.transaction() as data:
@@ -139,9 +137,7 @@ class MemoryByPerson:
             due = await self._directory(offer.project_id, data)
         await self._tell(offer, due)
 
-    async def write(
-        self, project_id: UUID, new: NewEntry, *, by: UUID | None = None
-    ) -> int:
+    async def write(self, project_id: UUID, new: NewEntry, *, by: UUID) -> int:
         """Write an entry and return its number. It is in use at once.
 
         Raise ``UnknownProjectError``.
@@ -186,9 +182,7 @@ class MemoryByPerson:
         await self._tell(entry, due)
         return number
 
-    async def write_note(
-        self, project_id: UUID, text: str, *, by: UUID | None = None
-    ) -> int:
+    async def write_note(self, project_id: UUID, text: str, *, by: UUID) -> int:
         """Write a note for the coordinator of a project and return its number.
 
         Raise ``UnknownProjectError``.
@@ -205,9 +199,7 @@ class MemoryByPerson:
         self._live.put(Change("memory", project_id=project_id))
         return number
 
-    async def take_back(
-        self, number: int, reason: str = "", *, by: UUID | None = None
-    ) -> None:
+    async def take_back(self, number: int, reason: str = "", *, by: UUID) -> None:
         """Take back a note of a coordinator. It stays stored."""
         refuse_secrets([reason])
         async with self._database.transaction() as data:
@@ -224,7 +216,7 @@ class MemoryByPerson:
         number: int,
         *,
         why: str = "",
-        by: UUID | None = None,
+        by: UUID,
         **fields: Unpack[EntryFields],
     ) -> None:
         """Change the words of an entry in use, its kind or its pin.
@@ -242,9 +234,7 @@ class MemoryByPerson:
             due = await self._directory(entry.project_id, data)
         await self._tell(entry, due)
 
-    async def block(
-        self, number: int, reason: str = "", *, by: UUID | None = None
-    ) -> None:
+    async def block(self, number: int, reason: str = "", *, by: UUID) -> None:
         """Keep a point of a project from every agent, in whatever state it is."""
         refuse_secrets([reason])
         async with self._database.transaction() as data:
@@ -261,7 +251,7 @@ class MemoryByPerson:
         reason: str = "",
         *,
         both_hold: bool = False,
-        by: UUID | None = None,
+        by: UUID,
     ) -> None:
         """Put a point to use that is out of date or was left out.
 
@@ -279,9 +269,7 @@ class MemoryByPerson:
             due = await self._directory(entry.project_id, data)
         await self._tell(entry, due)
 
-    async def undo(
-        self, number: int, reason: str = "", *, by: UUID | None = None
-    ) -> None:
+    async def undo(self, number: int, reason: str = "", *, by: UUID) -> None:
         """Take back the newest decision on a point of a project or on a note."""
         refuse_secrets([reason])
         async with self._database.transaction() as data:
@@ -296,7 +284,7 @@ class MemoryByPerson:
         await self._tell(point, due)
 
     async def clear(
-        self, project_id: UUID, what: Cleared, seen: str, *, by: UUID | None = None
+        self, project_id: UUID, what: Cleared, seen: str, *, by: UUID
     ) -> None:
         """Remove from the archives of a project what ``Archive`` said. It is gone then.
 

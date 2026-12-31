@@ -100,7 +100,7 @@ class RepositoryPacks:
         self._queue = queue
         self._new = asyncio.Event()
 
-    async def ask(self, project_id: UUID, *, by: UUID | None = None) -> StoredPack:
+    async def ask(self, project_id: UUID, *, by: UUID) -> StoredPack:
         """Ask for a pack, and return the one that waits or is made already.
 
         It takes the place of one that ended. Raise ``UnknownProjectError``, or

@@ -34,9 +34,7 @@ class WaitingFiles:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def take(
-        self, name: str, content: bytes, *, by: UUID | None = None
-    ) -> GivenFile:
+    async def take(self, name: str, content: bytes, *, by: UUID) -> GivenFile:
         """Keep a file until a text names it. Raise ``FileRefusedError``.
 
         Each user has a room of their own, so nobody fills the one of another.
@@ -62,7 +60,7 @@ class WaitingFiles:
             await data.given_files.add(file, content)
         return file
 
-    async def drop(self, file_id: UUID, *, by: UUID | None = None) -> None:
+    async def drop(self, file_id: UUID, *, by: UUID) -> None:
         """Remove a file that waits, or raise ``UnknownFileError``."""
         async with self._database.transaction() as data:
             file = await data.given_files.lock_waiting(file_id)
@@ -71,7 +69,7 @@ class WaitingFiles:
             if not await data.given_files.remove_waiting(file_id):
                 raise UnknownFileError(str(file_id))
 
-    async def one(self, file_id: UUID, *, by: UUID | None = None) -> GivenFile:
+    async def one(self, file_id: UUID, *, by: UUID) -> GivenFile:
         """Return a file by its id, or raise ``UnknownFileError``.
 
         While it waits its sender alone reads it. In a chat it is who sees the chat, and

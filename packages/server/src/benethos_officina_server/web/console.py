@@ -43,4 +43,4 @@ def add_console_routes(app: FastAPI, reader: Reader, console: ConsoleByPerson) -
             raise unknown_project() from None
         except FoldRefusedError as error:
             raise HTTPException(409, str(error)) from None
-        return run_sent(await reader.run(run_id))
+        return run_sent(await reader.run(run_id, by=by))

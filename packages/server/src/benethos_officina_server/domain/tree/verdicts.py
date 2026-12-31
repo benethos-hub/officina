@@ -67,7 +67,7 @@ class Verdicts:
         call_id: str,
         *,
         allowed: bool,
-        by: UUID | None = None,
+        by: UUID,
     ) -> None:
         """Take the verdict of a person on one command. ``by`` is the user.
 

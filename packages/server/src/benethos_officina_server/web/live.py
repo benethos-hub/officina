@@ -48,7 +48,7 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
 
         # Collected before the connection is accepted. The other side can
         # then load the lists and misses no change in between.
-        with live.changes(by) as changes:
+        with live.changes(by=by) as changes:
             await changes.begin()
             await websocket.accept()
             await _until_closed(websocket, send())
