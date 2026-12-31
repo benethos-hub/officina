@@ -477,6 +477,9 @@ lets an agent sort them by subject.
   this text in place of the lines. Below it stand the lines of the entries that came or
   changed since, up to `directory_size` characters once more, then the number of the
   others and the entries of the text that are no longer in use.
+- When a person blocks an entry that the writer was told of, the text counts no more,
+  since it can hold the words of the entry. The agents get the lines until the next text is
+  there, and its writer does not get the one before.
 - When the lines fit again, an agent gets the lines. With a `directory_size` of 0 there is
   no directory, and no run is entered. A smaller size does not shorten a text that is
   there. It holds from the next one on.

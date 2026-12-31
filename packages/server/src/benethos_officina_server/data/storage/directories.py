@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy import ColumnElement, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -117,11 +117,27 @@ class DirectoryTable:
         )
 
     async def written(self, project_id: UUID) -> WrittenDirectory | None:
-        """Return the directory by subject that was written last, if there is one."""
+        """Return the directory by subject that was written last, if one counts.
+
+        It counts no more once an entry was blocked that its writer was told of. The
+        words of the entry can stand in the sentence of a subject.
+        """
+        blocked = (
+            select(point_changes.c.position)
+            .join(points, points.c.id == point_changes.c.point_id)
+            .where(
+                points.c.project_id == directories.c.project_id,
+                points.c.level == PointLevel.PROJECT,
+                point_changes.c.position > directories.c.reaches_to,
+                point_changes.c.what == PointChange.BLOCKED,
+                point_changes.c.before["state"].astext == PointState.IN_USE,
+            )
+        )
         rows = await self._connection.execute(
             select(directories)
             .where(directories.c.project_id == project_id)
             .where(directories.c.text.is_not(None))
+            .where(~exists(blocked))
         )
         row = rows.one_or_none()
         if row is None:
