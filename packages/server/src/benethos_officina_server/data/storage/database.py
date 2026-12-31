@@ -6,7 +6,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import inspect, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import (
+    DataError,
+    IntegrityError,
+    OperationalError,
+    SQLAlchemyError,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from benethos_officina_server.data.storage.address import (
@@ -66,6 +71,17 @@ _AWAY_AFTER = {
     "keepalives_count": 3,
     "tcp_user_timeout": 60_000,
 }
+
+
+def is_of_database(error: Exception) -> bool:
+    """Say whether an error is one of the database itself, such as that it is away.
+
+    What somebody asked for has no part in it then. A value that the database does not
+    take is no such error.
+    """
+    return isinstance(error, SQLAlchemyError) and not isinstance(
+        error, DataError | IntegrityError
+    )
 
 
 class Transaction:

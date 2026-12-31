@@ -12,6 +12,7 @@ import logging
 from contextlib import suppress
 from datetime import timedelta
 from typing import Protocol
+from uuid import UUID
 
 from benethos_officina_common.messaging.turns import (
     AnyTask,
@@ -19,7 +20,11 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
-from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.data.storage.database import (
+    Database,
+    Transaction,
+    is_of_database,
+)
 from benethos_officina_server.domain.bringing_in import bring_in_for
 from benethos_officina_server.domain.copies import source_for
 from benethos_officina_server.shared.records import StoredTask
@@ -56,13 +61,31 @@ class Tasks:
         self._new.set()
 
     async def publish(self) -> None:
-        """Publish every task that was not published yet."""
+        """Publish every task that was not published yet.
+
+        One that cannot be described waits for the next time and holds up no other.
+        """
+        failed: set[UUID] = set()
         while True:
             async with self._database.transaction() as data:
-                stored = await data.tasks.unpublished(_PAGE)
-                ready = {one.id: await _for_worker(data, one) for one in stored}
+                stored = await data.tasks.unpublished(_PAGE, but=failed)
             for one in stored:
-                if (task := ready[one.id]) is None:
+                try:
+                    async with self._database.transaction() as data:
+                        task = await _for_worker(data, one)
+                except Exception as error:
+                    if is_of_database(error):
+                        raise
+                    failed.add(one.id)
+                    # Never the text of the error, since that can hold data.
+                    _log.error(
+                        "The task %s of the kind %s cannot be described: %s",
+                        one.id,
+                        one.kind,
+                        type(error).__name__,
+                    )
+                    continue
+                if task is None:
                     await self._end_empty(one)
                     continue
                 await self._queue.publish(task)

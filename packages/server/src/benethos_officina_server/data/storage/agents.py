@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
@@ -257,10 +258,16 @@ class TaskTable:
         )
         return [_task(row) for row in rows]
 
-    async def unpublished(self, limit: int) -> list[StoredTask]:
-        """Return tasks that were never published, the oldest first."""
+    async def unpublished(
+        self, limit: int, but: Collection[UUID] = ()
+    ) -> list[StoredTask]:
+        """Return tasks that were never published, the oldest first.
+
+        Those in ``but`` are left out.
+        """
         rows = await self._connection.execute(
             _TASKS.where(tasks.c.published_at.is_(None), tasks.c.ended.is_(False))
+            .where(tasks.c.id.not_in(but))
             .order_by(tasks.c.created_at)
             .limit(limit)
         )

@@ -65,6 +65,7 @@ from benethos_officina_common.messaging.events import (
 )
 from benethos_officina_common.texts import (
     MAX_ADDRESS,
+    MAX_BRANCH,
     MAX_NAME,
     MAX_NAMES,
     MAX_TEXT,
@@ -73,6 +74,8 @@ from benethos_officina_common.texts import (
 
 # As long as an address may be, of the character that takes the most room.
 ADDRESS = "https://".ljust(MAX_ADDRESS, '"')
+# As long as the name of a branch of the project may be.
+BRANCH = "b" * MAX_BRANCH
 
 
 def _frame() -> dict[str, Any]:
@@ -154,15 +157,15 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         BranchStored(
             **_frame(),
             data=BranchStoredData(
-                branch=name,
+                branch=BRANCH,
                 commit="0a" * 20,
                 origin=uuid4(),
-                thread=ThreadBranchData(branch=name, outcome="beside"),
+                thread=ThreadBranchData(branch=BRANCH, outcome="beside"),
             ),
         ),
         BranchLeft(
             **_frame(),
-            data=BranchLeftData(branch=name, commit="0a" * 20, origin=uuid4()),
+            data=BranchLeftData(branch=BRANCH, commit="0a" * 20, origin=uuid4()),
         ),
         BranchPushed(
             **_frame(),
@@ -266,6 +269,18 @@ def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
 def test_a_commit_is_named_by_its_whole_number(commit: str) -> None:
     with pytest.raises(ValidationError):
         BranchStoredData(branch="work", commit=commit, origin=None, thread=None)
+
+
+@pytest.mark.parametrize("branch", ["a b", "-a", "a..b", "a/", ""])
+def test_a_branch_of_the_project_has_a_name_that_a_task_can_give(branch: str) -> None:
+    commit = "0a" * 20
+    ThreadBranchData(branch="officina/parking_1/count-cars_2", outcome="moved")
+    with pytest.raises(ValidationError):
+        ThreadBranchData(branch=branch, outcome="moved")
+    with pytest.raises(ValidationError):
+        BranchStoredData(branch=branch, commit=commit, origin=None, thread=None)
+    with pytest.raises(ValidationError):
+        BranchLeftData(branch=branch, commit=commit, origin=None)
 
 
 @pytest.mark.parametrize("message", [b"", b"{", b"\xff", b"[]"])

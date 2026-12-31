@@ -28,6 +28,7 @@ from benethos_officina_common.texts import (
     MAX_NUMBER,
     AnyBranch,
     BoundedText,
+    BranchName,
     Commit,
     GivenId,
     Name,
@@ -192,7 +193,7 @@ class WebSearchedData(_Part):
 class ThreadBranchData(_Part):
     """What became of the branch of a thread when an agent left its work."""
 
-    branch: AnyBranch
+    branch: BranchName
     # It points to the work now, or it stays where it was. Then it holds something
     # that the work does not, or it is checked out in the repository.
     outcome: Literal["moved", "beside", "in_use"]
@@ -201,7 +202,7 @@ class ThreadBranchData(_Part):
 class BranchStoredData(_Part):
     """Where the work of an agent in its working copy went."""
 
-    branch: AnyBranch
+    branch: BranchName
     commit: Commit
     # The owner of the working copy that took the branch. Without one it went
     # into the repository of the run.
@@ -213,7 +214,7 @@ class BranchStoredData(_Part):
 class BranchLeftData(_Part):
     """Where work of an agent below went that is not in the work of this one."""
 
-    branch: AnyBranch
+    branch: BranchName
     commit: Commit
     # As for the work of the agent itself.
     origin: UUID | None
