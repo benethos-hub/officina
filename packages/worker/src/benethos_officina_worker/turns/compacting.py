@@ -161,7 +161,8 @@ class Compacting:
             await requests.ask(ask_for_points(notes=notes), "points", _FOR_POINTS)
         # It is asked for behind the points, since it names them.
         beginning = await begin()
-        new, keep = beginning.new, None if wish is None else wish.keep
+        # A new wish takes the place of the last one, also when it names nothing.
+        new, keep = beginning.new, conversation.keep if wish is None else wish.keep
         summary = await _summary(
             requests, ask_for_summary(keep, new.left_out, first=not keeps)
         )
@@ -169,7 +170,7 @@ class Compacting:
         message = beginning_after(
             beginning.prompt, new, summary, known.skills, left_out
         )
-        await conversation.begin_anew(mark_with(message, summary, known))
+        await conversation.begin_anew(mark_with(message, summary, known, keep))
         # The agent can open each of them again.
         self._around.pictures.count = 0
         used = [one.usage for one in requests.answers]
