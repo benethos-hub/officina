@@ -1,4 +1,4 @@
-// What a person begins for one agent goes to no other one.
+// What a person begins for one agent goes to no other one, and it is not lost.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -14,6 +14,7 @@ import {
   anAgent,
   join,
   settle,
+  tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
@@ -55,6 +56,15 @@ async function openThread() {
   render(<App />);
   await join();
   change("cars-1", architect(WAITS), builder(AT_WORK));
+}
+
+/** The run of the thread ends together with its agents. */
+async function endThread() {
+  change("cars-1", builder({ state: "finished" }), architect({ state: "finished" }));
+  const ended = aRunOf("cars", 1, { state: "finished", answer: "Nine cars." });
+  server.gives.set("/api/threads/cars/runs", [ended]);
+  await tell({ what: "run", run_id: "cars-1", thread_id: "cars" });
+  expect(page().getByText("Nine cars.")).toBeTruthy();
 }
 
 function change(run: string, ...agents: Agent[]) {
@@ -179,4 +189,25 @@ test("a text at the run of a thread goes to its agent while that one waits for o
   expect(server.sent).toEqual([toAgent("b")]);
   // The field is empty and belongs to the one at work again.
   expect(fieldFor("3 reader").value).toBe("");
+});
+
+test("a text at the run of a thread stays when the run ends, until the field is empty", async () => {
+  await openThread();
+  write("2 builder");
+  await endThread();
+  expect(fieldFor("2 builder").value).toBe(TEXT);
+  const said = "The agent 2 builder is at its end. It takes no message.";
+  expect(page().getByText(said).getAttribute("role")).toBe("status");
+  expect(send("2 builder").disabled).toBe(true);
+  write("2 builder", "");
+  expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
+  expect(page().queryByText(said)).toBeNull();
+});
+
+test("a field at the run of a thread in which nothing stands goes away with the run", async () => {
+  await openThread();
+  write("2 builder");
+  write("2 builder", "");
+  await endThread();
+  expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
 });

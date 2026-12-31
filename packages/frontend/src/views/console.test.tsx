@@ -632,6 +632,27 @@ test("a coordinator at work shows its acts as they come and takes a message", as
   ]);
 });
 
+test("a message to the coordinator stays in its field when the run ends", async () => {
+  const message = "The flat rate is 6 euros.";
+  give([aRunOf("talk", 1, { state: "running" })]);
+  await open();
+  const socket = FakeSocket.to("/api/live/runs/talk-1?after=0");
+  const coordinator = anAgent("one", null, { type: "coordinator" });
+  act(() => {
+    socket.send({ kind: "agent_changed", agent: coordinator });
+  });
+  fill("Message to 1 coordinator", message);
+  act(() => {
+    socket.send({ kind: "agent_changed", agent: { ...coordinator, state: "finished" } });
+  });
+  server.gives.set(LINE, [aRunOf("talk", 1, { state: "finished", answer: "Done." })]);
+  await tell({ what: "run", run_id: "talk-1", thread_id: "talk", project_id: "parking" });
+  expect(turn(1).getByText("Done.")).toBeTruthy();
+  expect(field("Message to 1 coordinator").value).toBe(message);
+  expect(turn(1).getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
+  expect(server.sent).toEqual([]);
+});
+
 test("a text to the coordinator lets a held console go on", async () => {
   give([aRunOf("talk", 1, { state: "finished" })], {
     held_by: "talk-1",

@@ -90,13 +90,11 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && (
-          <Progress
-            runId={run.id}
-            projectId={run.project_id}
-            takesMessages={run.purpose !== "request_to_merge"}
-          />
-        )}
+        <Progress
+          run={run}
+          projectId={run.project_id}
+          takesMessages={run.purpose !== "request_to_merge"}
+        />
       </div>
     </article>
   );
