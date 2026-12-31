@@ -26,7 +26,8 @@ export function DownloadCard({ project }: { project: Project }) {
           <p>
             You get a ZIP archive with the newest version of each attachment and each result,
             the description, the links, the names of the folders, the instructions and the
-            memory with the notes of the coordinator.
+            memory with the notes of the coordinator. It holds what happened in the threads
+            and in the console too. What has the form of a password or a key is struck there.
             {hasRepository && said === null && " The repository is not in it."}
           </p>
           {said === null ? (
