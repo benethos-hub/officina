@@ -375,7 +375,7 @@ def test_the_largest_step_fits_into_a_message_of_nats() -> None:
     ("fields", "too_much"),
     [
         ({"instructions": "a" * MAX_INSTRUCTIONS}, {"instructions": "a" * 4_001}),
-        ({"record": "a" * MAX_RECORD}, {"record": "a" * 6_001}),
+        ({"record": "a" * MAX_RECORD}, {"record": "a" * 12_001}),
         ({"messages": (MESSAGE,)}, {"messages": (MESSAGE,) * 101}),
     ],
     ids=["instructions", "record", "messages"],
