@@ -203,6 +203,27 @@ test("the remote of a project is entered and taken away", async () => {
   expect(server.sent[2]?.body).toMatchObject({ remote: null });
 });
 
+test("the settings say in words what the server would refuse of a branch or a remote", async () => {
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await open();
+  await press("Change", card("Repository"));
+  const keep = () => page().getByRole<HTMLButtonElement>("button", { name: "Keep the settings" });
+  fill("Threads start at the branch", "next.lock");
+  expect(page().getByRole("alert").textContent).toMatch(
+    /^Git takes no branch with the name "next\.lock"\./,
+  );
+  expect(keep().disabled).toBe(true);
+  fill("Threads start at the branch", "next");
+  fill("Address of the remote", "https://git.example.org/");
+  expect(page().getByRole("alert").textContent).toMatch(
+    /^The address names a host and the path of the repository/,
+  );
+  // The address that the project has is not looked at again.
+  fill("Address of the remote", REMOTE);
+  expect(page().queryByRole("alert")).toBeNull();
+  expect(keep().disabled).toBe(false);
+});
+
 test("the credential for the remote is set and never shown", async () => {
   giveProject({ repository: "Parking", remote: REMOTE });
   await open();

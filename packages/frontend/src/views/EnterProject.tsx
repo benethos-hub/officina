@@ -10,6 +10,7 @@ import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { useSettings } from "../live/settings";
 import { projectAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
+import { whyNot } from "./repositoryRule";
 import { MOVES_WHEN, startsAt } from "./startsAt";
 import { useSending } from "./sending";
 import { ValueFields, typedOf, valuesOf } from "./ValueFields";
@@ -46,7 +47,7 @@ function projectOf(fields: Fields): NewProject {
   } else if (fields.repository !== "") {
     project.repository = fields.repository;
     project.lasting_branches = fields.lasting_branches;
-    if (fields.start_branch !== "") project.start_branch = fields.start_branch;
+    if (fields.start_branch.trim() !== "") project.start_branch = fields.start_branch.trim();
     if (fields.remote !== "") project.remote = fields.remote.trim();
     if (fields.moves_start) project.moves_start = true;
   }
@@ -105,6 +106,15 @@ export function EnterProject() {
   }
 
   const named = fields.repository !== "";
+  // A branch and a remote go along with a repository that a person named, and only then.
+  const wrong =
+    named && !fields.makes_repository
+      ? whyNot({
+          repository: fields.repository,
+          branch: fields.start_branch.trim(),
+          remote: fields.remote.trim(),
+        })
+      : null;
   return (
     <Card title="New project">
       <Form label="New project" send={enter}>
@@ -199,8 +209,13 @@ export function EnterProject() {
             <ValueFields values={typed ?? typedOf(begin)} change={setTyped} withoutBranches />
           </Fold>
         )}
+        {wrong !== null && <p role="alert">{wrong}</p>}
         <Buttons>
-          <Button look="main" type="submit" disabled={sending || fields.name === ""}>
+          <Button
+            look="main"
+            type="submit"
+            disabled={sending || fields.name === "" || wrong !== null}
+          >
             Enter the project
           </Button>
         </Buttons>
