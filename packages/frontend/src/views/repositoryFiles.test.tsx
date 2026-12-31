@@ -133,9 +133,16 @@ test("the tab names the branch and the commit and shows the top of the pack", as
   give(aPack(), aFolder({ folders: ["docs", "src"], files }));
   await open();
   const shown = within(page().getByRole("region", { name: "What is shown" }));
-  expect(shown.getByText("main")).toBeTruthy();
+  // The branch stands in the sentence and among the facts.
+  expect(shown.getAllByText("main")).toHaveLength(2);
   expect(shown.getByText("0123456")).toBeTruthy();
-  expect(state()).toBe("The files below are those of this state.");
+  // The words say which state it is, since a pack does not follow its branch.
+  expect(state()).toMatch(
+    /^These are the files of the branch main as it was when a worker packed it, at .+\. What changed after that is not among them\. Pack the repository again to see it\.$/,
+  );
+  expect(page().getByRole("status").querySelector("time")?.dateTime).toBe(
+    "2026-01-02T03:05:05Z",
+  );
   expect(rows()).toEqual(["docs", "src", "MD", "PY"]);
   expect(tree().getByText("README.md")).toBeTruthy();
   expect(server.asked.filter((path) => path.startsWith(TOP))).toEqual([TOP]);

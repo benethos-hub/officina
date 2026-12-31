@@ -15,7 +15,7 @@ import { previewOf } from "./fileKind";
 import { showHidden } from "./hidden";
 import { Preview } from "./Preview";
 import { PreviewButton } from "./PreviewButton";
-import { Contents } from "./RepositoryPack";
+import { Contents, Held } from "./RepositoryPack";
 import { useSending } from "./sending";
 import { SignOfFile } from "./SignOfFile";
 import { saySize } from "./size";
@@ -44,8 +44,8 @@ export function RepositoryFiles({ project }: { project: Project }) {
     <Sheet slim>
       <Section title="Repository" bare>
         <p className="hint onpage">
-          This is the repository as a worker packed it last, so it can be older than the
-          work of the agents. Pack it again to see the newest state.
+          This page shows the files of the repository as a worker packed them. It does not
+          follow the work of the agents by itself.
         </p>
         {said === null ? (
           <None>The repository is loading.</None>
@@ -97,7 +97,12 @@ function sayState(pack: Pack | null): ReactNode {
         </>
       );
     case "ready":
-      return "The files below are those of this state.";
+      return (
+        <>
+          These are the files of <Held pack={pack} />. What changed after that is not among
+          them. Pack the repository again to see it.
+        </>
+      );
     case "failed":
       return (
         <>

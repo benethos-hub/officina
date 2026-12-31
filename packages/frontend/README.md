@@ -142,6 +142,8 @@ whether there is one.
 The card of the download hands the project out as one archive. The repository comes along
 after a person had it packed. A worker does that, so the card says how far it is. It names
 the branch and the commit that the pack holds, what was left out and until when it is there.
+A pack does not follow its branch. So the card says in words that it holds the branch as it
+was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all
 the time and comes without the repository until the pack is ready.
 
