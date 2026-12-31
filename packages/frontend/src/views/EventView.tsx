@@ -1,6 +1,7 @@
 import { memo } from "react";
 import type { ReactNode } from "react";
 
+import type { NamedUser } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import { LongText } from "../blocks/LongText";
 import type { Entry, Purpose } from "../live/compaction";
@@ -42,6 +43,8 @@ interface Props {
   purpose?: Purpose | undefined;
   /** The text of this answer is a summary that stands in a mark. */
   inMark?: boolean;
+  /** The person who ended the pause before the agent went on. */
+  endedBy?: NamedUser | undefined;
 }
 
 /** What an agent does with a request of a compaction. */
@@ -108,6 +111,7 @@ function describe({
   handed = null,
   purpose,
   inMark = false,
+  endedBy,
 }: Props, persons: Persons): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started": {
@@ -146,7 +150,13 @@ function describe({
     case "agent_went_on":
       return {
         title: "The agent goes on",
-        body: <p>{WENT_ON[event.data.reason]}</p>,
+        body: (
+          <p>
+            {endedBy === undefined
+              ? WENT_ON[event.data.reason]
+              : `${persons.first(endedBy)} ended its pause. It goes on after the last stored step.`}
+          </p>
+        ),
       };
     case "model_requested":
       return {
@@ -374,8 +384,13 @@ function describe({
       };
     case "agent_paused":
       return {
-        title: `The agent paused, since its provider was away: ${event.data.error}`,
-        body: <Block text={event.data.message} />,
+        title: "The agent paused, since the provider of its model was away",
+        body: (
+          <>
+            <p>The last error was {event.data.error}. The agent goes on later by itself.</p>
+            <Block text={event.data.message} />
+          </>
+        ),
       };
     case "agent_failed":
       return {

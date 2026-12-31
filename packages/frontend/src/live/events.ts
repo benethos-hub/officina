@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Agent, AgentChanged, Event } from "../api/types";
+import type { Agent, AgentChanged, Event, NamedUser } from "../api/types";
 import { connect } from "./live";
 
 export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;
@@ -89,6 +89,31 @@ export function answersAtEnd(events: Event[]): Set<number> {
     }
   }
   return found;
+}
+
+/**
+ * Find the person who ended the newest pause of each agent, by the position of the event with
+ * which the agent went on. Nothing is found when the server ended it. The server does not say
+ * who ended an older one.
+ */
+export function whoEndedPauses(events: Event[], agents: Agent[]): Map<number, NamedUser> {
+  const found = new Map<number, NamedUser>();
+  for (const agent of agents) {
+    const person = agent.went_on_by_user;
+    if (person === null) continue;
+    const own = events.filter((event) => event.agent_id === agent.id && isOfPause(event));
+    // The agent names the person before its event is there. Until then no event has the name.
+    if (own.at(-1)?.kind === "agent_paused" && agent.state !== "paused") continue;
+    const end = own.findLast((event) => event.kind === "agent_went_on");
+    if (end !== undefined) found.set(end.position, person);
+  }
+  return found;
+}
+
+/** Whether a pause begins or ends with an event. */
+function isOfPause(event: Event): boolean {
+  if (event.kind === "agent_went_on") return event.data.reason === "provider_away";
+  return event.kind === "agent_paused";
 }
 
 /** Put a changed agent into the list. A new one goes to the end. */
