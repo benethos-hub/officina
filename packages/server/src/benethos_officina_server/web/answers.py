@@ -14,6 +14,7 @@ from benethos_officina_common.stored_events import Event
 from benethos_officina_server.domain.chats import chats
 from benethos_officina_server.domain.projects import files, listing, projects, threads
 from benethos_officina_server.domain.runs import reading
+from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.records import StoredCall
 
 
@@ -45,8 +46,21 @@ def run_of_thread_sent(run: threads.RunOfThread) -> api.RunOfThread:
     lists = {
         "notices": [_notice(one) for one in run.notices],
         "files": [file_sent(one) for one in run.files],
+        "attachments": [_file_of_text(one) for one in run.attachments],
     }
-    return api.RunOfThread(**asdict(replace(run, notices=(), files=())) | lists)
+    bare = replace(run, notices=(), files=(), attachments=())
+    return api.RunOfThread(**asdict(bare) | lists)
+
+
+def _file_of_text(file: GivenFile) -> api.FileOfText:
+    return api.FileOfText(
+        id=file.id,
+        name=file.name,
+        version=file.version or 1,
+        kind=kind_of(file.name),
+        size=file.size,
+        named_before=file.named_before,
+    )
 
 
 def _notice(notice: threads.Notice) -> api.Notice:

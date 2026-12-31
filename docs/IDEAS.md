@@ -993,11 +993,14 @@ documentation calls each of them a filter, not a security boundary.
   archive. **Built** for its files. The repository of a project is
   not in the archive yet.
 - **Decided 2026-12-30.** An agent sees the pages of a PDF as
-  pictures, so that a scan can be read. It is built after the
-  compacting. An agent sees a photo in the format HEIC. **Built.**
+  pictures, so that a scan can be read. **Built.** It asks for one
+  page with each call. An agent sees a photo in the format HEIC.
+  **Built.**
 - **Decided 2026-12-30.** An agent may fetch public source code from
   an address that a project names as a link. It looks something up
-  there and copies no code. Not built yet.
+  there and copies no code. **Built.** The worker fetches the newest
+  state without its history, in a container of its own and without
+  a credential.
 - **Idea, 2026-12-30.** A search over a repository that an agent
   fetched in that way. Not ordered.
 - **Decided 2026-12-30.** The console shows a file that a thread saved

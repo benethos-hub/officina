@@ -86,8 +86,10 @@ class OpenedHere(Containers):
 
     def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
         self.opened += 1
-        # The program stands in front of the file. Its length is the last argument.
-        answer, data = prepared(content[int(arguments[-1]) :])
+        # The program stands in front of the file. Its length comes behind the program,
+        # and then the page that is asked for.
+        length, *page = map(int, arguments[arguments.index("-c") + 2 :])
+        answer, data = prepared(content[length:], *page)
         return 0, json.dumps(asdict(answer)).encode() + b"\n" + data
 
 
@@ -509,9 +511,10 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ("lead", "[reader, engineer]"),
         ("chat-partner", "[]"),
     ):
+        reads = ", read_project_file" if name == "chat-partner" else ""
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
-            f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
+            f"tools: [read_file{reads}]\nspawns: {spawns}\n---\nYou are the {name}."
         )
     (folder / "agent-types" / "coordinator.md").write_text(
         "---\nname: coordinator\ndescription: Leads a project.\nmodel: strong\n"

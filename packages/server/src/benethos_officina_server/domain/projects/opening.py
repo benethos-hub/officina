@@ -21,6 +21,11 @@ from benethos_officina_server.domain.runs.first_agents import (
     first_type,
     reads_earlier_runs,
 )
+from benethos_officina_server.domain.runs.given_files import (
+    give_to_project,
+    put_at_text,
+    with_files,
+)
 from benethos_officina_server.domain.runs.line import begin_waiting, place_for_text
 from benethos_officina_server.shared.records import NewRun, NewThread, Project, Thread
 
@@ -58,6 +63,8 @@ class NewTask:
     kind: str | None = None
     # Whether a line that is held goes on with it.
     go_on: bool = False
+    # The ids of the files that a person sent for it.
+    files: tuple[UUID, ...] = ()
 
 
 async def open_thread(
@@ -95,8 +102,8 @@ async def enter_run(
     In a console it goes before the notices that wait.
     Return its id and the runs that begin now. It is one of them when it need not
     wait. Raise ``ThreadClosedError`` when the thread is closed, ``ConsoleError``
-    when a type is named for a run of the console, ``ProjectArchivedError``, and what
-    ``first_type`` and ``first_agent`` raise.
+    when a type is named for a run of the console, ``ProjectArchivedError``,
+    ``TextFilesError``, and what ``first_type`` and ``first_agent`` raise.
     """
     await refuse_archived(data, thread.project_id)
     run_id = uuid4()
@@ -105,9 +112,11 @@ async def enter_run(
     kind = _type(catalog, thread, project, task.kind)
     if line and thread.kind == ThreadKind.WORK:
         kind = reads_earlier_runs(kind)
-    root = first_agent(catalog, run_id, task.text, kind, project)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
+    given = await give_to_project(data, project, task.files)
+    told = with_files(task.text, given)
+    root = first_agent(catalog, run_id, told, kind, project)
     if thread.result is not None:
         # It stayed out, and the thread goes on from there.
         await data.threads.forget_result(thread.id)
@@ -126,6 +135,7 @@ async def enter_run(
         place=place,
     )
     await add_run(data, run, root)
+    await put_at_text(data, run_id, given)
     return run_id, await begin_waiting(data, thread.project_id)
 
 

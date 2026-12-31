@@ -18,7 +18,9 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.shared.records import NewNotice
+from benethos_officina_server.shared.notices import (
+    NewNotice,
+)
 
 Work = Callable[[UUID], Awaitable[Any]]
 

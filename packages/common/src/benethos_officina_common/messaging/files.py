@@ -18,6 +18,8 @@ from benethos_officina_common.messaging.links import ProjectLinks
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.texts import BoundedText, FileName, FolderNames, Name
 
+# So many files go along with one text of a person.
+MAX_FILES_OF_TEXT: Final = 10
 # In bytes.
 MAX_FILE: Final = 20_000_000
 # NATS carries messages of up to 1 MiB. A part travels as base64, which is a third
@@ -86,6 +88,19 @@ def kind_of(name: str) -> str:
     return _KINDS.get(_ending_of(name), "application/octet-stream")
 
 
+def file_in_words(name: str, size: int) -> str:
+    """Return the name of a file with its kind and its size, for a model."""
+    return f"{name} ({kind_of(name)}, {_size_in_words(size)})"
+
+
+def _size_in_words(size: int) -> str:
+    if size < 1_000:
+        return f"{size} bytes"
+    if size < 1_000_000:
+        return f"{size / 1_000:.0f} kB"
+    return f"{size / 1_000_000:.1f} MB"
+
+
 # These know more endings than the kinds. A person gives files that nothing here reads.
 _GROUPS: Final = (
     dict.fromkeys(
@@ -125,6 +140,12 @@ def can_be_text(name: str) -> bool:
     return _ending_of(name) not in _NO_TEXT
 
 
+def is_picture(name: str) -> bool:
+    """Say whether a model can be shown a file as a picture, as its ending says."""
+    # An SVG is a text that draws one.
+    return group_of(name) == FileGroup.PICTURE and _ending_of(name) != "svg"
+
+
 def parts_of(size: int) -> int:
     """Return in how many parts a file travels. An empty one has a part too."""
     return max(1, -(-size // FILE_PART))
@@ -146,6 +167,13 @@ class ProjectFile(Message):
     # The file in the repository, when an agent saved a copy of it. Neither follows the
     # other.
     copy_of: PathOfCopy | None
+
+
+class FileOfTask(Message):
+    """A file that came with the task of an agent. The task names it too."""
+
+    name: FileName
+    version: Number
 
 
 class _FileOfAgent(Message):

@@ -35,11 +35,13 @@ from benethos_officina_common.messaging.events import (
     UtcTime,
     WentOn,
 )
+from benethos_officina_common.messaging.files import FileOfTask
 from benethos_officina_common.messaging.memory import MarkedKind
 from benethos_officina_common.messaging.outcomes import Ends
 from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.texts import (
+    MAX_FILES_IN_WORDS,
     MAX_MESSAGE,
     MAX_NAMES,
     AnyBranch,
@@ -52,6 +54,7 @@ from benethos_officina_common.texts import (
     PageAddress,
     RemoteAddress,
     RepositoryName,
+    TextWithFiles,
 )
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
@@ -189,7 +192,8 @@ class PersonMessage(Message):
     """What a person writes to an agent while its run goes on."""
 
     id: UUID
-    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_MESSAGE)]
+    # The files that came with it stand behind the text.
+    text: Annotated[TextWithFiles, Field(max_length=MAX_MESSAGE + MAX_FILES_IN_WORDS)]
     time: UtcTime
 
 
@@ -261,7 +265,9 @@ class Briefing(Message):
     memory: Annotated[BoundedText, Field(min_length=1)] | None = None
     # The kinds of points that are in use. Empty when the agent marks none.
     point_kinds: tuple[MarkedKind, ...] = ()
-    task: Annotated[BoundedText, Field(min_length=1)]
+    task: TextWithFiles
+    # What a person sent with it. Missing once the first step is stored.
+    files: tuple[FileOfTask, ...] = ()
     # The day on which the agent begins, with its zone. Missing once the first step is
     # stored. In a chat it comes with every turn.
     today: Annotated[BoundedText, Field(min_length=1)] | None = None

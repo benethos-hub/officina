@@ -54,8 +54,15 @@ export type ChatInList = Schemas["ChatInList"];
 export type ChatAge = Schemas["ChatAge"];
 /** One page of chats, and how many each filter would show. */
 export type ChatPage = Schemas["ChatPage"];
-/** One chat with its runs, as the description gives it. */
-export type ChatRead = Schemas["Chat"];
+/**
+ * One chat with the line of its runs, the oldest first. Each text of a person is a run,
+ * and the run names the files that went with the text.
+ */
+export type Chat = Omit<Schemas["Chat"], "runs"> & { runs: RunOfThread[] };
+/** A file that the server took and that waits for its text. */
+export type FileTaken = Schemas["FileTaken"];
+/** A file that went with a text. The server hands its content out under its id. */
+export type FileOfText = Schemas["FileOfText"];
 /** Where a chat goes on: a project that is there, or a new one. It names one of them. */
 export type MoveOfChat = Schemas["MoveOfChat"];
 /** What changes in a project. The rest stays as it is. */
@@ -74,7 +81,8 @@ export type RunOfThread = Omit<Schemas["RunOfThread"], New | "files" | "notices"
     files?: ProjectFile[];
     notices: Notice[];
   };
-type New = "summary" | "folds_to" | "conversation" | "keep" | "purpose";
+type New =
+  "summary" | "folds_to" | "conversation" | "keep" | "purpose" | "attachments";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */

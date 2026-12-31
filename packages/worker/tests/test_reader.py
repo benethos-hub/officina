@@ -131,9 +131,9 @@ async def test_a_file_that_was_refused_is_opened_again() -> None:
     assert fake.count == 2
 
 
-def _made(document: Any, *arguments: Any) -> bytes:
+def _made(document: Any, *arguments: Any, **more: Any) -> bytes:
     written = BytesIO()
-    document.save(written, *arguments)
+    document.save(written, *arguments, **more)
     return written.getvalue()
 
 
@@ -143,6 +143,11 @@ def _empty_pdf() -> bytes:
     made.encrypt("a word", algorithm="AES-256")
     made.write(written)
     return written.getvalue()
+
+
+def _scan() -> bytes:
+    pages = [Image.effect_noise((200, 300), one) for one in (5, 50)]
+    return _made(pages[0], "PDF", save_all=True, append_images=pages[1:])
 
 
 async def test_the_image_reads_every_kind_of_file(image_for_commands: str) -> None:
@@ -176,6 +181,10 @@ async def test_the_image_reads_every_kind_of_file(image_for_commands: str) -> No
         # The image and the tests have the same libraries.
         assert answers[name][0] == prepared(content)[0], name
     assert await reader.prepared(files["photo"]) == answers["photo"]
+    scan = _scan()
+    page, data = await reader.prepared(scan, 2)
+    assert (page, data) == prepared(scan, 2)
+    assert isinstance(page, Picture) and page.pages == 2
 
 
 SEES = """

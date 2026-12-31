@@ -220,6 +220,7 @@ test("what a user has open is ended, and the second factor needs the password", 
   await press("Remove all tokens");
   await press("Remove the tokens");
   await press("Take the second factor away");
+  expect(card("Access").getByText(/^The password stays as it is\./)).toBeDefined();
   await prove("Take it away");
   expect(server.sent).toEqual([
     { method: "DELETE", path: "/api/users/u2/sessions", body: undefined },

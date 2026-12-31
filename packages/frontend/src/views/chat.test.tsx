@@ -1,8 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat } from "../api/ahead";
-import type { RunOfThread } from "../api/types";
+import type { Chat, RunOfThread } from "../api/types";
 import { App } from "../App";
 import { FakeServer, aChatPage, aRunOf, aThread, join, settle, tell } from "../live/fakeServer";
 import { CHATS, NEW_CHAT, chatAddress, threadAddress } from "./address";

@@ -37,7 +37,12 @@ from benethos_officina_worker.tools.files import (
     inside,
     piece_of_text,
 )
-from benethos_officina_worker.tools.opening import about_document, opened, shown
+from benethos_officina_worker.tools.opening import (
+    about_document,
+    opened,
+    opened_picture,
+    shown,
+)
 from benethos_officina_worker.tools.passages import encoded, replace_passage
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.saving import (
@@ -116,6 +121,7 @@ async def read_project_file(
     first_line: int = 1,
     most_lines: int | None = None,
     version: int | None = None,
+    page: int | None = None,
 ) -> str | list[str | BinaryImage]:
     """Read a file of the project, whole or in parts.
 
@@ -129,10 +135,15 @@ async def read_project_file(
         first_line: The first line to read. The file begins with line 1.
         most_lines: The most lines to read. Without it as many as one answer holds.
         version: The version to read. Without it that is the newest.
+        page: The page of a PDF to look at as a picture. The first one is page 1.
+            Without it you get the text of the PDF.
     """
     _refuse_version(version)
     file = await files_of(context.deps).read(name, version)
-    content = await _content(context.deps, file, first_line, most_lines)
+    if page is None:
+        content = await _content(context.deps, file, first_line, most_lines)
+    else:
+        content = await _page(context.deps, file, page)
     await note(context.deps, file, version)
     return content
 
@@ -260,6 +271,16 @@ async def fetch_project_file(
         f"{name}, version {file.version}, lies in the part {TEMP} now. It has"
         f" {len(file.content)} bytes."
     )
+
+
+async def _page(
+    around: Surroundings, file: FileContent, page: int
+) -> list[str | BinaryImage]:
+    """Show a page of a PDF, or raise ``ToolFailed``."""
+    picture, data = await opened_picture(around, file.name, file.content, page)
+    made_from, made = checksum_of(file.content), checksum_of(data)
+    origin = Origin(file.name, file.version, made_from, made, page=page)
+    return shown(around, picture, data, origin)
 
 
 async def _content(

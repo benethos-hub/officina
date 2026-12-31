@@ -1,8 +1,7 @@
 // What the events of a run say about the compacting of a history.
 
 import { post } from "../api/post";
-import type { RunWithKeep } from "../api/ahead";
-import type { Event, Text } from "../api/types";
+import type { Event, RunOfThread, Text } from "../api/types";
 import { resultOf } from "./acts";
 
 /** The most characters of what a person asks a summary to keep. */
@@ -36,7 +35,7 @@ const UNFINISHED = new Set(["waiting", "opened", "running"]);
  * that is no fold lies behind the newest fold. The server alone knows of a run that was
  * stopped before its agent began, and refuses then.
  */
-export function canFold(runs: RunWithKeep[]): boolean {
+export function canFold(runs: RunOfThread[]): boolean {
   // A server of an earlier version folds by itself alone.
   if (!runs.some((run) => run.keep !== undefined)) return false;
   if (runs.some((run) => UNFINISHED.has(run.state))) return false;

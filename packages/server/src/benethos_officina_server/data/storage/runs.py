@@ -32,10 +32,13 @@ from benethos_officina_common.states import (
     RunState,
     ThreadKind,
 )
+from benethos_officina_server.data.storage.file_tables import (
+    files,
+    files_of_texts,
+)
 from benethos_officina_server.data.storage.tables import (
     agents,
     events,
-    files,
     projects,
     runs,
     threads,
@@ -211,6 +214,7 @@ class RunTable:
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
         """Return the runs before a place that began, in the order of the line."""
         below = agents.alias()
+        given_files = files.alias()
         ended = (AgentState.FAILED, AgentState.STOPPED)
         unfinished = (
             select(
@@ -227,6 +231,17 @@ class RunTable:
             .where(files.c.removed_at.is_(None))
             .scalar_subquery()
         )
+        given = (
+            select(
+                func.array_agg(
+                    aggregate_order_by(given_files.c.name, files_of_texts.c.place)
+                )
+            )
+            .join(files_of_texts, files_of_texts.c.file_id == given_files.c.id)
+            .where(files_of_texts.c.run_id == runs.c.id)
+            .where(given_files.c.removed_at.is_(None))
+            .scalar_subquery()
+        )
         rows = await self._connection.execute(
             select(
                 runs.c.place,
@@ -236,6 +251,7 @@ class RunTable:
                 events.c.data["result"]["text"].astext.label("answer"),
                 unfinished.label("unfinished"),
                 saved.label("saved"),
+                given.label("given"),
             )
             .join(agents, agents.c.run_id == runs.c.id)
             .outerjoin(
@@ -262,6 +278,7 @@ class RunTable:
                 tuple(row.unfinished or ()),
                 Author(row.entered_by),
                 tuple(row.saved or ()),
+                tuple(row.given or ()),
             )
             for row in rows
         ]

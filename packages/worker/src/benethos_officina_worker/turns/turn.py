@@ -27,6 +27,7 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     OutputToolResultEvent,
+    UserContent,
     UserPromptPart,
 )
 from pydantic_ai.models import Model
@@ -70,7 +71,7 @@ from benethos_officina_worker.turns.conversation import (
     instructions_noted_in,
 )
 from benethos_officina_worker.turns.known import reminder_in
-from benethos_officina_worker.turns.pictures import with_pictures
+from benethos_officina_worker.turns.pictures import with_pictures, with_those_given
 from benethos_officina_worker.turns.reporting import (
     Reporter,
     decided,
@@ -116,7 +117,10 @@ async def work_turn(
                 around = await workplace.open()
                 agent = build(briefing)
                 await _take_up(agent, conversation, around)
-                begins_with = first_prompt(briefing, attachments)
+                begins_with: str | list[UserContent] = ""
+                if not conversation.messages:
+                    text = first_prompt(briefing, attachments)
+                    begins_with = await with_those_given(text, briefing, around)
                 compacting = Compacting(
                     agent,
                     briefing.type.tools,
@@ -228,7 +232,7 @@ async def _take_up(
 async def _run(
     agent: RunnableAgent,
     briefing: Briefing,
-    begins_with: str,
+    begins_with: str | list[UserContent],
     conversation: Conversation,
     surroundings: Surroundings,
     reporter: Reporter,
@@ -257,7 +261,7 @@ async def _run(
 async def _go_on(
     agent: RunnableAgent,
     briefing: Briefing,
-    begins_with: str,
+    begins_with: str | list[UserContent],
     conversation: Conversation,
     surroundings: Surroundings,
     reporter: Reporter,

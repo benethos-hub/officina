@@ -7,7 +7,7 @@ from typing import Annotated, Final, Literal
 from pydantic import Field
 
 from benethos_officina_common.messages import Message
-from benethos_officina_common.texts import BoundedText
+from benethos_officina_common.texts import BoundedText, TextWithFiles
 
 # The most texts and the most characters of a talk that go to an agent. Without the
 # second one a message can be larger than NATS carries.
@@ -19,7 +19,7 @@ class Said(Message):
     """One text of a chat."""
 
     by: Literal["person", "agent"]
-    text: Annotated[BoundedText, Field(min_length=1)]
+    text: TextWithFiles
 
 
 class Talk(Message):

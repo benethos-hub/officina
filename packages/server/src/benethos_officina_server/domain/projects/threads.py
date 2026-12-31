@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Final
 from uuid import UUID
@@ -26,6 +27,7 @@ from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
 )
+from benethos_officina_server.domain.runs.given_files import runs_with_files
 from benethos_officina_server.domain.runs.line import (
     Effect,
     pass_on,
@@ -35,7 +37,13 @@ from benethos_officina_server.domain.runs.line import (
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.files import StoredFile
-from benethos_officina_server.shared.records import Notice, RunOfThread, Thread
+from benethos_officina_server.shared.notices import (
+    Notice,
+)
+from benethos_officina_server.shared.records import (
+    RunOfThread,
+    Thread,
+)
 
 # The layers above take this from here and not from the data.
 __all__ = [
@@ -108,7 +116,7 @@ class Threads:
                     notices=tuple(told.get(run.id, ())),
                     files=tuple(file for file in saved if file.run_id == run.id),
                 )
-                for run in await data.runs.read_in_thread(thread_id)
+                for run in await runs_with_files(data, thread_id)
             ]
 
     async def enter(
@@ -118,6 +126,7 @@ class Threads:
         kind: str | None = None,
         *,
         go_on: bool = False,
+        files: Sequence[UUID] = (),
     ) -> UUID:
         """Enter a run at the end of the line and return its id.
 
@@ -127,18 +136,21 @@ class Threads:
         it still come before the new one. The console always goes on with a text of
         a person.
 
-        Raise what ``enter_run`` raises.
+        ``files`` are the ids of those that go along with the task. They become
+        attachments of the project. Raise what ``enter_run`` raises.
         """
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
             # A person who writes to the console wants an answer.
             go_on = go_on or thread.kind == ThreadKind.CONSOLE
-            new = NewTask(task, kind=kind, go_on=go_on)
+            new = NewTask(task, kind=kind, go_on=go_on, files=tuple(files))
             run_id, begun = await enter_run(data, self._catalog, thread, new)
         effect = Effect(run_changed=True, others=begun)
         await pass_on(effect, run_id, self._tasks, self._live)
         if thread.held and go_on:
             self._tell(thread)
+        if files:
+            self._live.put(Change("project", project_id=thread.project_id))
         return run_id
 
     async def go_on(self, thread_id: UUID) -> Thread:
