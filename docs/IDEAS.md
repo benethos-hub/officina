@@ -1597,8 +1597,8 @@ Accepted as a direction, not decided in detail.
     says from which message on the history was kept as it was.
     It names a store that keeps the whole conversation as a use
     of that. Read in its code, not tried.
-  - [NINTH_SLICE.md](NINTH_SLICE.md) proposes how the history of
-    an agent is compacted along these lines.
+  - **Built.** [NINTH_SLICE.md](NINTH_SLICE.md) is the design by
+    which the history of an agent is compacted along these lines.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.
