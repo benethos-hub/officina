@@ -8,7 +8,14 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # A browser keeps no answer. What it stored would stay there after the sign-out.
-_HEADERS: Final = {"Cache-Control": "no-store"}
+_HEADERS: Final = {
+    "Cache-Control": "no-store",
+    # An answer is what it says it is. It is no page, and no page shows it in a frame.
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    # Another site does not learn which address a link was on.
+    "Referrer-Policy": "same-origin",
+}
 
 
 class OwnHeaders:

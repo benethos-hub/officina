@@ -952,7 +952,8 @@ sends a token of a user.
   megabytes. A larger one gets 413, and the server reads no more of it. A request that
   sends a file has the limit of a file.
 - Every answer carries `Cache-Control: no-store`, so that a browser keeps none of them
-  after the sign-out.
+  after the sign-out. It also carries `X-Content-Type-Options`, `Referrer-Policy` and a
+  `Content-Security-Policy` that lets nothing in it run. A file has a policy of its own.
 - At most 60 passwords are checked or wait for it at the same time, from all addresses
   together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that

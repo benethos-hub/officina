@@ -25,6 +25,20 @@ async def test_no_browser_keeps_an_answer(api: AsyncClient) -> None:
     assert {one.headers["cache-control"] for one in answers} == {"no-store"}
 
 
+async def test_an_answer_is_no_page(api: AsyncClient) -> None:
+    file = (await api.post("/api/files/plan.svg", content=b"<svg/>")).json()["id"]
+    told = (await api.get("/api/projects")).headers
+    assert told["x-content-type-options"] == "nosniff"
+    assert told["referrer-policy"] == "same-origin"
+    policy = "content-security-policy"
+    assert told.get_list(policy) == ["default-src 'none'; frame-ancestors 'none'"]
+    # A file has a policy of its own.
+    download = (await api.get(f"/api/files/{file}/content")).headers
+    assert download.get_list(policy) == ["sandbox; default-src 'none'"]
+    assert download.get_list("x-content-type-options") == ["nosniff"]
+    assert download["referrer-policy"] == "same-origin"
+
+
 async def test_a_route_can_say_something_else() -> None:
     app = FastAPI()
     app.add_middleware(OwnHeaders)
