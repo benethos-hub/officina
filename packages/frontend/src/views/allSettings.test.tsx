@@ -98,7 +98,8 @@ test("the writing rules are changed, and the other text goes along as it is", as
   await press(rules, "Edit");
   const field = rules.getByRole<HTMLTextAreaElement>("textbox", { name: "Writing rules" });
   expect([field.value, field.maxLength]).toEqual([RULES, 4000]);
-  expect(rules.getByText("52 of 4,000 characters.")).toBeTruthy();
+  // A number stands in the form of the browser, as everywhere on the pages.
+  expect(rules.getByText(`52 of ${(4_000).toLocaleString()} characters.`)).toBeTruthy();
   fireEvent.change(field, { target: { value: "  Write plainly.\n" } });
   give({ writing_rules: "Write plainly." });
   await press(rules, "Keep");
@@ -170,7 +171,7 @@ test("the page shows what a new project begins with", async () => {
     "the coordinator hears of each thread",
     "up to 3 threads",
     "each run gets one of its own",
-    "4,000 characters of pinned entries, 2,000 of the points of a thread, an archive of 10 MB",
+    `${(4_000).toLocaleString()} characters of pinned entries, ${(2_000).toLocaleString()} of the points of a thread, an archive of 10 MB`,
     "word-document, review",
   ]);
   expect(values.getByText(/A project that exists keeps its own/)).toBeTruthy();
