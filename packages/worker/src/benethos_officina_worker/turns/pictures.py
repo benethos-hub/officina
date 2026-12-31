@@ -62,7 +62,7 @@ async def _again(
         content = await _content_of(origin, around)
         if checksum_of(content) != origin.file_checksum:
             raise ToolFailed(f"Another file has the name {origin.file} now.")
-        made, data = await opened_picture(around, origin.file, content)
+        made, data = await opened_picture(around, origin.file, content, origin.page)
     except ToolFailed as error:
         return f"[A picture stood here. {error.message}]"
     if checksum_of(data) != origin.checksum:

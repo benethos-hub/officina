@@ -40,6 +40,7 @@ dev = [
     # runs in the image for commands, and its tests and the check of its types here.
     "pillow>=13.0.0",
     "pypdf[crypto]>=7.4.2",
+    "pypdfium2>=5.16.1",
     "python-docx>=1.2.0",
     "openpyxl>=3.1.5",
     "types-openpyxl>=3.1.5.20261230",
@@ -123,3 +124,8 @@ files = [
 strict = true
 # Knows that settings are read from the environment.
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# The library has no types that a check could read.
+module = "pypdfium2.*"
+ignore_missing_imports = true

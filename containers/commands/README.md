@@ -52,16 +52,17 @@ its next container, without a restart.
 | matplotlib 3.11.2 | draws charts as `.png`, `.svg` or `.pdf` |
 | pillow 13.0.0 | reads and writes pictures |
 | pypdf 7.4.2 | reads the text of a `.pdf` |
+| pypdfium2 5.16.1 | draws the pages of a `.pdf` as pictures |
 
 - These were the newest versions at the package index of Python, `pypi.org`, on
-  2026-12-30. With what they need they are 20 packages. `libraries.txt` holds each in a
+  2026-12-30. With what they need they are 21 packages. `libraries.txt` holds each in a
   fixed version with its hashes, and the build takes nothing else.
 - `pypdf` comes with `cryptography`. A `.pdf` can be encrypted although it asks for no
   password, and the newer ones of that kind need it.
 - `openpyxl` calculates no formula. An office program does so when it opens the file.
 - They belong to the Python of the image. The environment of a repository does not see
   them, so they do not stand in the place of a package that is missing there.
-- The image has 697 megabytes by the count of `docker image ls`, 303 of them for the
+- The image has 712 megabytes by the count of `docker image ls`, 318 of them for the
   libraries. The first chart in a container takes about 0.8 seconds.
 - `libraries.txt` was made for Linux on an x86 processor. For newer versions run this in
   the folder and build the image again:
@@ -69,6 +70,42 @@ its next container, without a restart.
 ```
 uv pip compile --upgrade --generate-hashes --only-binary :all: --python-version 3.15 --python-platform x86_64-manylinux_2_28 --custom-compile-command "see README.md" libraries.in -o libraries.txt
 ```
+
+## The pages of a PDF
+
+The library `pypdfium2` draws a page of a PDF. It holds PDFium, which the browser Chrome
+uses for the same purpose, and what PDFium is made of. All of it comes in one package of
+about 9 megabytes. No other program is needed.
+
+| Part | Licence |
+|---|---|
+| pypdfium2 | Apache 2.0, or BSD with 3 clauses |
+| PDFium | BSD with 3 clauses, and Apache 2.0 |
+| the build of PDFium, simdutf, fast_float, FP16, LittleCMS, Brotli, HarfBuzz, musl | MIT, HarfBuzz in its older form |
+| FreeType | FreeType Project License |
+| V8 with the parts that it took over, Catapult, libyuv | BSD with 3 clauses |
+| fdlibm | a licence of its own that asks for the notice alone |
+| the C++ Big Integer Library | public domain |
+| OpenJPEG | BSD with 2 clauses |
+| Abseil, Highway, cpu_features | Apache 2.0, some files of the last one BSD with 2 clauses |
+| LLVM libc, libunwind | Apache 2.0 with the exceptions of LLVM |
+| Dragonbox | Apache 2.0 with the exceptions of LLVM, or Boost 1.0 |
+| Anti-Grain Geometry 2.3 | a licence of its own that asks for the notice alone |
+| libjpeg-turbo | IJG, and BSD with 3 clauses |
+| libpng | libpng 2 |
+| libtiff | libtiff |
+| zlib | zlib |
+| ICU | Unicode 3, with parts under BSD, MIT and similar ones |
+| libgcc and libstdc++ | GPL 3 with the exception for the runtime of GCC |
+| files of data beside the source | CC BY 4.0 |
+
+- This is what the package says in its folder `licenses`, read on 2026-12-31. It lists the
+  parts of every build, also of those for Android and for musl, which this image does not
+  use. The package brings the texts along, and they stay in the image.
+- The file for ICU also holds text of the GPL. It is there for scripts that configure the
+  build of ICU, which have an exception for that use and are no part of the library.
+- The file for libgcc and libstdc++ holds the GPL as a whole. It belongs to the builds for
+  musl, and this image has the one for glibc, which holds neither of the two.
 
 ## The photos of a phone
 

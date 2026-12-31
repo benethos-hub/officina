@@ -306,6 +306,9 @@ on 2026-12-30:
   tables.
 - The text holds no picture and little of the layout. A PDF that is a
   scan gives none, and the answer says so.
+- An agent looks at one page of a PDF as a picture when it names the
+  page. So it reads a scan. Such a page counts as one of its pictures.
+  A library draws it in the container that opens the file.
 - The worker keeps the last 20 files that it opened, for all its
   agents. The next part needs no second container.
 - A Claude model also takes a PDF itself. It then gets the text and a
@@ -508,7 +511,8 @@ differently.
    person and folders when a person asks for it. That is an idea of
    2026-12-30. A change is a new version. A file that is removed is
    gone, so a way to bring one back would belong to it.
-2. Whether a model gets the pages of a scan as pictures.
+2. Whether a text is made of the pages of a scan, for an agent whose
+   model takes no pictures.
 3. Whether an agent can search through the source code behind a link.
    It lists the folders there and reads the files. No command sees
    them, so it finds a word only by reading.
