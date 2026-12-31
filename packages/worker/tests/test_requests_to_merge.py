@@ -89,6 +89,9 @@ class Remote:
     async def own_branch(self) -> str | None:
         return _given(self._names)
 
+    def strike(self, text: str) -> str:
+        return text.replace("the-credential", "[credential]")
+
 
 def _given[T](answer: T | Exception) -> T:
     if isinstance(answer, Exception):
@@ -120,6 +123,35 @@ async def test_a_push_to_a_place_for_requests_opens_one(product: str) -> None:
         commit=COMMIT, number=7, address=f"{PAGES}/7", missing=None
     )
     assert text in words
+
+
+@pytest.mark.parametrize(
+    ("title", "sent"),
+    [
+        ("{base64}{base64} {base64}Q291bnQ=", "Q291bnQ="),
+        ("Count {base64}", "Count {base64}"),
+        # Nothing of these goes to the remote.
+        ("Use the-credential", None),
+        ("The password is hunter22", None),
+        ("The pass\u200bword is hunter22", None),
+        ("Use " + "\u200b".join("the-credential"), None),
+        ("{base64}", None),
+    ],
+)
+@pytest.mark.parametrize("product", ["forgejo", "gitlab"])
+async def test_a_title_that_must_not_leave_gives_way_to_the_branch(
+    title: str, sent: str | None, product: str
+) -> None:
+    there = {"refs/pull/7/head": COMMIT, "refs/merge-requests/7/head": COMMIT}
+    remote = Remote({}, there)
+    found, words = await _opened(remote, title=title, git_server=product)
+    assert found.number == 7
+    ((_, options),) = remote.pushed
+    (option,) = [one for one in options if "title=" in one]
+    assert option.partition("title=")[2] == (sent or BRANCH)
+    assert ("The title of the thread was not sent" in words) is (sent is None)
+    for secret in ("the-credential", "hunter22"):
+        assert secret not in words
 
 
 async def test_gitlab_gets_a_branch_and_options() -> None:
@@ -264,7 +296,10 @@ def _context(remote: Any, strike: Any = None) -> Any:
         (" ", "is empty"),
         ("a" * (MAX_REQUEST + 1), "longer than 4000"),
         ("The password is hunter22", "seems to hold a password"),
+        ("The pass\u200bword is hunter22", "seems to hold a password"),
+        ("The pass\rword is hunter22", "seems to hold a password"),
         ("See the-credential here", "holds the credential"),
+        ("See " + "\u200b".join("the-credential"), "holds the credential"),
     ],
 )
 async def test_a_text_that_must_not_leave_is_written_anew(text: str, why: str) -> None:
@@ -275,7 +310,9 @@ async def test_a_text_that_must_not_leave_is_written_anew(text: str, why: str) -
     with pytest.raises(ModelRetry, match=why):
         await end_request_to_merge(_context(remote, strike), text)
     assert remote.pushed == []
-    ended = await end_request_to_merge(_context(remote, strike), TEXT)
+    ended = await end_request_to_merge(_context(remote, strike), f"{TEXT}\u200b\x07")
+    ((_, (_, sent)),) = remote.pushed
+    assert sent == f"description={{base64}}{base64.b64encode(TEXT.encode()).decode()}"
     assert isinstance(ended.outcome, Requested)
     assert ended.outcome.number == 7
 

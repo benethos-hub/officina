@@ -130,8 +130,9 @@ class RemoteOfAgent:
     async def push(self, what: str, options: Sequence[str]) -> str:
         """Push from the folder of the project and return the answer of the remote.
 
-        The credential is in the environment of this one call. Raise ``CopyError`` or
-        ``GitError``.
+        The credential is in the environment of this one call. The place of the agent
+        asks for it when it opens, with ``begin``, before any tool runs. Raise
+        ``CopyError`` or ``GitError``.
         """
         return await asyncio.to_thread(self._push, what, options)
 

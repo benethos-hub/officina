@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ModelRetry
 
+from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.requests_to_merge import (
     GitServer,
     Missing,
@@ -28,6 +29,7 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.texts import MAX_NUMBER, BranchName
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.git import GitError
+from benethos_officina_worker.tools.texts import seen_of
 from benethos_officina_worker.turns.remote import RemoteOfAgent
 
 # How each product names the reference of a request.
@@ -44,6 +46,8 @@ _MOST_SAID: Final = 1_000
 _PAGE = re.compile(r"https?://[!-~]+")
 # The beginning of a line in the form of GitLab, with a slash behind it.
 _COMMAND = re.compile(r"((?:^|\\n)[ \t]*)/")
+# It says that base64 follows. A title is sent as it is.
+_MARK = re.compile(r"^(?:\{base64\}\s*)+")
 _BRANCH: Final[TypeAdapter[str]] = TypeAdapter(BranchName)
 _WHY: Final[dict[Missing, str]] = {
     "no_request": "The Git server shows no request to merge at the confirmed commit.",
@@ -53,6 +57,11 @@ _WHY: Final[dict[Missing, str]] = {
     "target_refused": "The name of the branch to merge into holds a sign that is not"
     " taken. So nothing was pushed.",
 }
+
+_NO_TITLE: Final = (
+    " The title of the thread was not sent, because it is empty or seems to hold a"
+    " secret. The name of the branch was sent in its place."
+)
 
 _log = logging.getLogger(__name__)
 
@@ -90,7 +99,10 @@ class RequestAtRemote:
         return briefing.model_copy(update={"request_to_merge": self._request})
 
     async def open(self, text: str) -> tuple[Requested, str]:
-        """Push once and return what came of it, for the server and in words."""
+        """Push once and return what came of it, for the server and in words.
+
+        The text goes out as it is. Who calls this has checked it.
+        """
         if self._hindered is not None:
             return _nothing(self._hindered)
         if self._opens_one and not text:
@@ -126,8 +138,11 @@ class RequestAtRemote:
 
     async def _push_request(self, text: str) -> tuple[Requested, str]:
         before = await self._numbers()
+        title = self._title()
         try:
-            said = await self._remote.push(*_push_for(self._request, text))
+            said = await self._remote.push(
+                *_push_for(self._request, title or self._request.branch, text)
+            )
         except GitError as error:
             # A push can arrive although its answer is lost. Nobody knows then whose
             # request it is.
@@ -143,12 +158,20 @@ class RequestAtRemote:
             if mine := (there & named) or (there - before):
                 number = max(mine)
                 return self._found(number), (
-                    f"The request to merge {number} stands at the confirmed commit. It"
-                    f" was sent with this text:\n\n{text}"
+                    f"The request to merge {number} stands at the confirmed commit."
+                    f"{'' if title else _NO_TITLE} It was sent with this text:"
+                    f"\n\n{text}"
                 )
         if there:
             return self._made_before(max(there), said)
         return _nothing("no_request", said)
+
+    def _title(self) -> str | None:
+        """Return the title of the thread, or ``None`` when it is not to be sent."""
+        title = _MARK.sub("", seen_of(" ".join(self._request.title.split())))
+        if self._remote.strike(title) != title or secret_in(title) is not None:
+            return None
+        return title or None
 
     async def _numbers(self) -> set[int]:
         """Return the requests at the confirmed commit, or raise ``GitError``."""
@@ -198,11 +221,11 @@ class RequestAtRemote:
         )
 
 
-def _push_for(request: RequestToMerge, text: str) -> tuple[str, list[str]]:
-    """Return what is pushed to where, and the options for the product."""
-    text = _seen_of(text)
-    # The mark says that base64 follows. A title is sent as it is.
-    title = _seen_of(" ".join(request.title.split())).removeprefix("{base64}")
+def _push_for(request: RequestToMerge, title: str, text: str) -> tuple[str, list[str]]:
+    """Return what is pushed to where, and the options for the product.
+
+    The title and the text are checked, so no sign is taken out of them here.
+    """
     # An option holds no new line. Each product has a form for it.
     if request.git_server == GitServer.GITLAB:
         # A line that begins with a slash is a command there, such as one to merge.
@@ -227,14 +250,9 @@ def _nothing(missing: Missing, said: str = "") -> tuple[Requested, str]:
 
 def _with(why: str, said: str) -> str:
     """Add what the remote answered, without signs that nobody sees."""
-    if not (seen := _seen_of(said)):
+    if not (seen := seen_of(said)):
         return why
     return f"{why} It answered:\n\n{seen[-_MOST_SAID:]}"
-
-
-def _seen_of(text: str) -> str:
-    """Return a text without the signs that nobody sees."""
-    return "".join(one for one in text if one.isprintable() or one in "\n\t").strip()
 
 
 def request_for(

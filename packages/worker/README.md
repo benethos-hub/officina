@@ -243,11 +243,24 @@ with a push. So it needs no API of the server and no further credential.
   refused.
 - GitLab takes a line that begins with a slash for a command, such as one to merge. The
   worker puts a backslash in front of it.
-- The title is the one of the thread. The title and the text leave the system. Everybody
-  who reads the project at its Git server can read them.
+- The title is the one of the thread. When it holds the credential or has the form of a
+  secret, the name of the branch is sent in its place.
+- Signs that nobody sees are taken out of the title and the text before they are checked.
+  What was checked is what is sent.
+- The title and the text leave the system. Everybody who reads the project at its Git
+  server can read them.
 
 Forgejo 15.0.15 and Gitea 29.0.0 were tried. The form for GitLab was read in its
-documentation and not tried. This has limits.
+documentation and not tried. When the result of a thread is confirmed a second time, both
+of the tried servers do the same:
+
+- An open request moves to the new commit when that follows from the one before. It keeps
+  its earlier title and text.
+- When the new commit does not follow from it, the server refuses the push. The request
+  stays as it is.
+- When the earlier request is merged or closed, a new one opens.
+
+This has limits.
 
 - Git does not show who made a request or whether it is still open. When somebody opens
   one at the same commit during the push, and the remote names none in its answer, the
@@ -256,7 +269,17 @@ documentation and not tried. This has limits.
   next one finds the request and says that it did not make it.
 - A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
   every repository of its user. Use a user of its own for it.
-- The table of forms does not know every secret.
+- When the answer to the push names the page of a request at the confirmed commit, that
+  request counts as the one of this run.
+- Up to 1,000 characters of what the Git server answered go into the answer of the run, the
+  result of the thread and the notice to the coordinator, without the signs that nobody
+  sees. The Git server is trusted with that.
+- The text can cite what the copy holds. The copy holds the objects of the whole folder of
+  the project, also work of other threads that nobody confirmed.
+- The settings of Git of the folder of the project count for the push, apart from those
+  that the call takes away.
+- The table of forms does not know every secret. The name of the branch is made from the
+  title of the thread and is not checked.
 - The system does not learn that a request was merged, refused or commented on.
 
 ## Workplaces and working copies

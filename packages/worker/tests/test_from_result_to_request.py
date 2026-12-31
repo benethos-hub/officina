@@ -161,6 +161,8 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
         "description={base64}SXQgYWRkcyB3b3Jkcy4KCk5vIG1vcmUu",
         "2",
     ]
+    # The server named the branch to merge into, and the push was signed in as well.
+    assert "into the branch main." in engineer.told
     assert runs[-1]["answer"].endswith("It adds words.\n\nNo more.")
     _, log, settings, reached, pushed, refused = engineer.given
     assert "Add" in log

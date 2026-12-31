@@ -20,7 +20,7 @@ from benethos_officina_common.messaging.requests_to_merge import (
 )
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Context
-from benethos_officina_worker.tools.texts import refuse_unfit
+from benethos_officina_worker.tools.texts import refuse_unfit, seen_of
 
 # In characters. The text is an argument of a command, and Windows limits these.
 MAX_REQUEST: Final = 4_000
@@ -64,9 +64,11 @@ async def end_request_to_merge(context: Context, text: str) -> Ended:
     """
     if context.deps.ask_to_merge is None:
         return Ended(_NO_PLACE, _NOTHING)
-    if text.strip():
+    # A sign that nobody sees can hide a secret from the check. So it goes first, and
+    # what is checked is what is sent.
+    if text := seen_of(text):
         _refuse(context, text)
-    outcome, answer = await context.deps.ask_to_merge(text.strip())
+    outcome, answer = await context.deps.ask_to_merge(text)
     return Ended(answer, outcome)
 
 
