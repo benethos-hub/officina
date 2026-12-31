@@ -140,7 +140,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
         for folder in copies.iterdir():
             containers.remove(f"officina-{folder.stem.replace('-', '')}")
     page = git_remote.address.removesuffix(".git") + "/pulls/4"
-    assert found["state"] == "requested", (found, runs[-1])
+    assert found["state"] == "requested", (runs[-1]["failure"], found)
     assert found["request_to_merge"] == {"number": 4, "address": page}
     assert found["commit"] == runs[0]["commit"]
     assert git_remote.git("rev-parse", "refs/pull/4/head") == found["commit"]
@@ -156,7 +156,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     assert f"git log origin/main..{found['commit']}" in engineer.told
     assert "Change no file and make no commit." in engineer.told
     # The judge sees the command and a task that asks for it.
-    assert "make a request to merge" in engineer.judged[-1]
+    assert "open a request to merge" in engineer.judged[-1]
     events = str(await line.events())
     for text in (engineer.told, *engineer.judged, events, str(found), caplog.text):
         assert git_remote.secret not in text

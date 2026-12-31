@@ -56,21 +56,18 @@ WHY_NO_REQUEST = {
     ResultReason.REMOTE_SILENT: "The Git server did not answer.",
 }
 
+# The judge of its commands reads it too. It lets a push through that the task asks for.
 _TASK = """\
 The result of this thread is confirmed. {what}
 
-- The result is the commit {commit}. You have it checked out.
-- The branch that you push it to is {branch}.
+- The result is the commit {commit}. You have it checked out. Push this commit and no \
+other.
+- The branch for it at origin is {branch}.
 - {target}
 
-The result stays as it is, so change nothing."""
-_REQUEST = (
-    "Push it to the Git server of the project and make a request to merge it there."
-)
-_PUSH = (
-    "Push it to the Git server of the project. A person makes the request to merge it"
-    " there."
-)
+Change no file and commit nothing."""
+_REQUEST = "Push it to origin, and open a request to merge there with the push."
+_PUSH = "Push its branch to origin. A person opens the request to merge there."
 
 
 async def hand_out_requests(
@@ -252,7 +249,7 @@ async def _enter(
 ) -> Effect:
     run_id = uuid4()
     if request.target is None:
-        target = "The Git server says which branch it is to come into."
+        target = "It is to come into the branch that origin names as its own."
     else:
         target = f"It is to come into the branch {request.target}."
     task = _TASK.format(

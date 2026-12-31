@@ -307,6 +307,8 @@ def test_the_files_of_the_repository_can_be_read() -> None:
 def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None:
     """Neither has a remote or a way to spawn others."""
     catalog = read_catalog(SHIPPED)
+    # The server begins it by itself, and no agent can name it.
+    assert catalog.workflow("bring-together") is None
     workflow = catalog.workflow_of_server("bring-together")
     assert workflow is not None
     names = (workflow.lead, workflow.reviewer)
