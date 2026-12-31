@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import timedelta
-from typing import Any
+from typing import Any, Final
 from uuid import UUID, uuid4
 
 from sqlalchemy import Select, delete, func, insert, select, update
@@ -14,17 +14,21 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import ThreadKind
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.file_tables import (
     file_parts,
     files,
+)
+from benethos_officina_server.data.storage.tables import (
     runs,
     threads,
 )
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
+# What a file of a project says nothing of.
+_NOT_TOLD: Final = {"removed_at", "removal", "chat_id"}
 _FILES = (
     select(
-        *(one for one in files.c if one.name not in ("removed_at", "removal")),
+        *(one for one in files.c if one.name not in _NOT_TOLD),
         runs.c.thread_id,
         runs.c.place,
         threads.c.title.label("thread"),

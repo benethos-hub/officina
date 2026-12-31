@@ -1,4 +1,3 @@
-import type { ChatRun } from "../api/ahead";
 import type { RunOfThread } from "../api/types";
 import { Said } from "../blocks/History";
 import { HistoryMark } from "../blocks/HistoryMark";
@@ -15,7 +14,7 @@ import { RunHead, TooLate, WhyFailed } from "./Turn";
 import "./turn.css";
 
 interface Props {
-  run: ChatRun;
+  run: RunOfThread;
   /** Put a text into the field. */
   offer: (text: string) => void;
 }

@@ -396,6 +396,10 @@ that begins neither as a picture nor as a document takes no container.
 - A Claude model from 4.7 on leaves a picture of this size as it is. The answer of the
   tool says how large the picture is and with what size the agent gets it. An older
   Claude model makes it smaller by itself.
+- A picture that a person sent with a task or with a text of a chat stands right behind that
+  text, so the agent need not open it. This holds for the first agent of the run and when
+  its type names `read_project_file`. A picture that came with a message or with an answer
+  the agent opens with the tool. When one cannot be shown, a sentence says why.
 - An agent gets at most 20 pictures over all its turns, since each request to its model
   holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
   number. A request with 20 pictures and 61 megabytes passed the gateway on 2026-12-30.
@@ -703,6 +707,9 @@ this agent, so nothing of them is stored again. A text that got no
 answer is followed by a note that says so. The prompt is the text of the person and nothing
 else. The request of a later run then begins with the same messages, and the cache of a
 provider can hold.
+
+The pictures that came with the newest text go along with it. Those of an earlier text do
+not. Its files are named there, and the agent opens them with `read_project_file`.
 
 ## The code
 

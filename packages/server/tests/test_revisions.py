@@ -60,6 +60,7 @@ def test_an_empty_database_gets_the_tables(
         "events",
         "file_parts",
         "files",
+        "files_of_texts",
         "notices",
         "person_messages",
         "point_changes",

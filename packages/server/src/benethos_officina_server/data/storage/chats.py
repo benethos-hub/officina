@@ -61,6 +61,13 @@ class ChatTable:
         row = rows.one_or_none()
         return None if row is None else Chat(**row._mapping)
 
+    async def of_run(self, run_id: UUID) -> Chat | None:
+        """Return the chat that a run belongs to, if it is one."""
+        chat_id = await self._connection.scalar(
+            select(runs.c.thread_id).where(runs.c.id == run_id)
+        )
+        return None if chat_id is None else await self.one(chat_id)
+
     async def lock(self, chat_id: UUID) -> Chat | None:
         """Return a chat and hold back other writers of its line until the end."""
         rows = await self._connection.execute(

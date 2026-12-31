@@ -6,7 +6,8 @@ run is a person.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -21,8 +22,13 @@ from benethos_officina_common.messaging.tree import (
 )
 from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_common.states import ThreadKind
+from benethos_officina_common.texts import MAX_WITH_FILES
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.given_files import (
+    give_to_project,
+    with_files,
+)
+from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.waiting import (
@@ -77,10 +83,10 @@ class Messages:
         await self._tell(sender.run_id, goes_on)
         return Accepted()
 
-    async def send_as_person(self, message: Answer) -> None:
-        """Take a message of a person.
+    async def send_as_person(self, message: Answer, files: Sequence[UUID] = ()) -> None:
+        """Take a message of a person, with the files that go along.
 
-        Raise ``UnknownReceiverError`` or ``MessageRefusedError``.
+        Raise ``UnknownReceiverError``, ``MessageRefusedError`` or ``TextFilesError``.
         """
         async with self._database.transaction() as data:
             run_id = await data.agents.run_of(message.to)
@@ -88,14 +94,18 @@ class Messages:
                 raise UnknownReceiverError(str(message.to))
             run = await data.runs.lock(run_id)
             await _count_anew(data, run)
-            goes_on = await deliver(data, None, message)
+            told = await _with_their_files(data, run_id, message.text, files)
+            goes_on = await deliver(data, None, message, told.text)
         await self._tell(run_id, goes_on)
+        self._tell_of_files(told.project_id)
 
-    async def write(self, agent_id: UUID, text: str) -> None:
+    async def write(
+        self, agent_id: UUID, text: str, files: Sequence[UUID] = ()
+    ) -> None:
         """Store what a person writes to an agent. It waits for the next request.
 
         Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
-        is at its end or answers in a chat.
+        is at its end or answers in a chat, and ``TextFilesError``.
         """
         async with self._database.transaction() as data:
             run_id = await data.agents.run_of(agent_id)
@@ -104,13 +114,37 @@ class Messages:
             run = await data.runs.lock(run_id)
             await _refuse_in_chat(data, run)
             await _count_anew(data, run)
-            await write_to(data, agent_id, text)
+            told = await _with_their_files(data, run_id, text, files)
+            await write_to(data, agent_id, told.text)
         await self._live.tell(run_id, run_changed=False)
+        self._tell_of_files(told.project_id)
+
+    def _tell_of_files(self, project_id: UUID | None) -> None:
+        if project_id is not None:
+            self._live.put(Change("project", project_id=project_id))
 
     async def _tell(self, run_id: UUID, goes_on: bool) -> None:
         if goes_on:
             self._tasks.wake()
         await self._live.tell(run_id, run_changed=False)
+
+
+@dataclass(frozen=True)
+class _Told:
+    """A text as the agent gets it, and the project that got its files, if any."""
+
+    text: str
+    project_id: UUID | None = None
+
+
+async def _with_their_files(
+    data: Transaction, run_id: UUID, text: str, files: Sequence[UUID]
+) -> _Told:
+    if not files:
+        return _Told(text)
+    project = await data.projects.of_run(run_id)
+    given = await give_to_project(data, project, files)
+    return _Told(with_files(text, given), project.id if project else None)
 
 
 async def _refuse_in_chat(data: Transaction, run: Run | None) -> None:
@@ -147,10 +181,14 @@ async def write_to(data: Transaction, agent_id: UUID, text: str) -> None:
 
 
 async def deliver(
-    data: Transaction, sender: Agent | None, message: AgentMessage
+    data: Transaction,
+    sender: Agent | None,
+    message: AgentMessage,
+    told: str | None = None,
 ) -> bool:
     """Check who writes to whom and store what the message means.
 
+    ``told`` takes the place of the text of an answer, when files came with it.
     ``sender`` is ``None`` for a person. The run is locked. Return whether the
     receiver goes on now. Raise ``MessageRefusedError``.
     """
@@ -177,5 +215,5 @@ async def deliver(
             call = await data.calls.question_of(receiver.id)
             await data.agents.change(replace(receiver, question=None))
             return call is not None and await give_result(
-                data, call, "answered", message.text
+                data, call, "answered", told or message.text, MAX_WITH_FILES
             )

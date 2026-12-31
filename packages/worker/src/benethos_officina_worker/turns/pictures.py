@@ -7,7 +7,7 @@ A later turn has the picture made ready again.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -18,10 +18,14 @@ from pydantic_ai.messages import (
     ModelRequest,
     ModelRequestPart,
     ToolReturnPart,
+    UserContent,
+    UserPromptPart,
 )
 
+from benethos_officina_common.messaging.files import FileOfTask, is_picture
+from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.tools.files import content_at
-from benethos_officina_worker.tools.opening import opened_picture
+from benethos_officina_worker.tools.opening import opened_picture, shown
 from benethos_officina_worker.tools.pictures import Origin, checksum_of, origin_of
 from benethos_officina_worker.tools.saving import files_of
 from benethos_officina_worker.tools.surroundings import Surroundings
@@ -35,6 +39,34 @@ Change = Callable[[BinaryImage, Origin], BinaryImage | str]
 def without_pictures(message: ModelMessage) -> ModelMessage:
     """Return a message as a step stores it. Its pictures are empty and named."""
     return _changed(message, lambda picture, _: replace(picture, data=b""))
+
+
+async def with_those_given(
+    text: str, briefing: Briefing, around: Surroundings
+) -> str | list[UserContent]:
+    """Return what an agent begins with, and behind it the pictures of its task.
+
+    An agent whose type reads no file of the project gets the names alone. Where a
+    picture cannot be shown, a sentence says why.
+    """
+    if "read_project_file" not in briefing.type.tools:
+        return text
+    shown_too: list[UserContent] = []
+    for one in briefing.files:
+        if is_picture(one.name):
+            shown_too += await _shown(one, around)
+    return [text, *shown_too] if shown_too else text
+
+
+async def _shown(file: FileOfTask, around: Surroundings) -> Sequence[UserContent]:
+    try:
+        content = (await files_of(around).read(file.name, file.version)).content
+        made, data = await opened_picture(around, file.name, content)
+        made_from = checksum_of(content), checksum_of(data)
+        origin = Origin(file.name, file.version, *made_from)
+        return shown(around, made, data, origin)
+    except ToolFailed as error:
+        return [f"[{error.message}]"]
 
 
 async def with_pictures(
@@ -80,10 +112,18 @@ async def _content_of(origin: Origin, around: Surroundings) -> bytes:
 def _pictures_in(messages: list[ModelMessage]) -> Iterator[tuple[BinaryImage, Origin]]:
     for message in messages:
         for part in message.parts:
-            for item in part.files if isinstance(part, ToolReturnPart) else ():
+            for item in _files_in(part):
                 origin = origin_of(item)
                 if isinstance(item, BinaryImage) and origin is not None:
                     yield item, origin
+
+
+def _files_in(part: object) -> Sequence[object]:
+    if isinstance(part, ToolReturnPart):
+        return part.files
+    if isinstance(part, UserPromptPart) and not isinstance(part.content, str):
+        return part.content
+    return ()
 
 
 def _changed(message: ModelMessage, change: Change) -> ModelMessage:
@@ -98,7 +138,9 @@ def _changed(message: ModelMessage, change: Change) -> ModelMessage:
         return one
 
     def part(one: ModelRequestPart) -> ModelRequestPart:
-        if isinstance(one, ToolReturnPart) and isinstance(one.content, list):
+        if isinstance(one, ToolReturnPart | UserPromptPart) and isinstance(
+            one.content, list
+        ):
             content: Any = [item(each) for each in one.content]
             return replace(one, content=content)
         return one

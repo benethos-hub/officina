@@ -210,6 +210,8 @@ def _part(run: EarlierRun, sizes: _Sizes, newest: _Newest) -> str:
     # A record is of a thread, and there only a person stops a run.
     by = " by a person" if run.state == RunState.STOPPED else ""
     text = f"Run {run.place}, {run.state}{by}.\nIts task: {task}"
+    if run.given:
+        text += f"\nThese files came with it: {_named(run.given, _MAX_FILES)}"
     if run.answer is not None:
         if run.place == newest.answer:
             answer = without_middle(run.answer, sizes.newest_answer)

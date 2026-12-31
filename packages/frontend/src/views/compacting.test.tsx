@@ -385,7 +385,10 @@ test("a person asks an agent to compact its history and says what to keep", asyn
   await settle();
   expect(server.sent[1]).toEqual({ method: "DELETE", path: WISH, body: undefined });
 
-  // Once the agent is at it, nobody takes the wish back.
+  // Once the agent has begun, nobody takes the wish back. The wish says so first.
+  follow(anAgent("a", null, { ...SIZES, compaction_wish: { ...wish, begun: true } }));
+  expect(card().getByText(/The agent is at it/)).toBeTruthy();
+  expect(card().queryByRole("button", { name: "Take it back" })).toBeNull();
   follow(asked(2, 1, "points"));
   expect(card().getByText(/The agent is at it/)).toBeTruthy();
   expect(card().queryByRole("button", { name: "Take it back" })).toBeNull();

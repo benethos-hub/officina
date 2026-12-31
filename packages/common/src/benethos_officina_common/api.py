@@ -19,6 +19,7 @@ from pydantic import (
 )
 
 from benethos_officina_common.messaging.events import MAX_KEEP, Number
+from benethos_officina_common.messaging.files import MAX_FILES_OF_TEXT
 from benethos_officina_common.messaging.signs import Phase
 from benethos_officina_common.projects import ProjectFile
 from benethos_officina_common.results import ResultOfThread
@@ -104,12 +105,28 @@ class NewThread(BaseModel):
     short: PlainName | None = None
 
 
+def _no_file_twice(ids: tuple[UUID, ...]) -> tuple[UUID, ...]:
+    if len(set(ids)) < len(ids):
+        raise ValueError("A file goes along once.")
+    return ids
+
+
+# The ids of the files that go along with a text. The server gave them when it took the
+# files.
+FilesOfText = Annotated[
+    tuple[UUID, ...],
+    Field(max_length=MAX_FILES_OF_TEXT),
+    AfterValidator(_no_file_twice),
+]
+
+
 class NewMessage(BaseModel):
     """What a person writes to an agent while its run goes on."""
 
     model_config = ConfigDict(extra="forbid")
 
     text: Annotated[GivenText, Field(max_length=MAX_MESSAGE)]
+    attachments: FilesOfText = ()
 
 
 class NewCompaction(BaseModel):
@@ -174,6 +191,31 @@ class Failure(BaseModel):
     message: str
 
 
+class FileTaken(BaseModel):
+    """A file that the server took and that waits for its text."""
+
+    id: UUID
+    name: str
+    kind: str
+    # In bytes.
+    size: int
+
+
+class FileOfText(BaseModel):
+    """A file that went along with a text. Its id names this version for good."""
+
+    id: UUID
+    # As it is called now.
+    name: str
+    version: int
+    # The media type that the ending of the name stands for. Nobody looked inside.
+    kind: str
+    # In bytes.
+    size: int
+    # The name that the text knows it by, when it has another one now.
+    named_before: str | None
+
+
 class RunOfThread(Run):
     """A run with what a person reads of it in its thread."""
 
@@ -195,6 +237,8 @@ class RunOfThread(Run):
     notices: list[Notice]
     # The files of the project that its agents saved, in the order in which they did.
     files: list[ProjectFile]
+    # The files that went along with its task, in the order of the text.
+    attachments: list[FileOfText]
 
 
 class NewRun(BaseModel):
@@ -213,6 +257,7 @@ class TextForChat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: GivenText
+    attachments: FilesOfText = ()
 
 
 class ProjectForChat(BaseModel):
@@ -265,6 +310,7 @@ class NewRunOfThread(NewRun):
 
     # A line that is held goes on in the same step. Without it the run waits.
     let_line_go_on: bool = False
+    attachments: FilesOfText = ()
 
 
 class Answer(BaseModel):
@@ -273,6 +319,7 @@ class Answer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     answer: GivenText
+    attachments: FilesOfText = ()
 
 
 class Verdict(BaseModel):

@@ -33,8 +33,8 @@ from benethos_officina_server.web.answers import file_sent
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
-_PLAIN_BYTES = "application/octet-stream"
-_BYTES = {_PLAIN_BYTES: {"schema": {"type": "string", "format": "binary"}}}
+PLAIN_BYTES = "application/octet-stream"
+BYTES = {PLAIN_BYTES: {"schema": {"type": "string", "format": "binary"}}}
 # A page can show a file of these kinds as a picture. A script in an SVG does not run
 # there.
 _PICTURES = frozenset(
@@ -111,7 +111,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
             },
             413: {"description": "The file is too large"},
         },
-        openapi_extra={"requestBody": {"required": True, "content": _BYTES}},
+        openapi_extra={"requestBody": {"required": True, "content": BYTES}},
     )
     async def save_file(
         project_id: UUID,
@@ -124,7 +124,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         `belongs_to` says where the person means to save it. A new file is an
         attachment. A result can only get a new version.
         """
-        content = await _body_of(request)
+        content = await body_of(request)
         with said_to_a_person():
             return file_sent(await files.save(project_id, name, content, belongs_to))
 
@@ -137,7 +137,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get(
         "/api/projects/{project_id}/files/{name}/content",
         response_class=StreamingResponse,
-        responses=UNKNOWN_FILE | _ON_DISK | {200: {"content": _BYTES}},
+        responses=UNKNOWN_FILE | _ON_DISK | {200: {"content": BYTES}},
     )
     async def load_file(
         project_id: UUID, name: FileName, version: Version = None
@@ -156,17 +156,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
             for number in range(2, parts_of(file.size) + 1):
                 yield await files.part(file, number)
 
-        # The name holds nothing that a header would have to escape.
-        told = {
-            "Content-Disposition": f'attachment; filename="{file.name}"',
-            "Content-Length": str(file.size),
-        }
-        kind = kind_of(file.name)
-        return StreamingResponse(
-            parts(),
-            media_type=kind if kind in _PICTURES else _PLAIN_BYTES,
-            headers=AS_DOWNLOAD | told,
-        )
+        return handed_out(file.name, file.size, parts())
 
     @app.delete(
         "/api/projects/{project_id}/files/{name}",
@@ -181,6 +171,23 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         """
         with said_to_a_person():
             await files.remove(project_id, name)
+
+
+def handed_out(
+    name: str, size: int, content: AsyncIterator[bytes]
+) -> StreamingResponse:
+    """Return a file as a download. A picture says its kind."""
+    # The name holds nothing that a header would have to escape.
+    told = {
+        "Content-Disposition": f'attachment; filename="{name}"',
+        "Content-Length": str(size),
+    }
+    kind = kind_of(name)
+    return StreamingResponse(
+        content,
+        media_type=kind if kind in _PICTURES else PLAIN_BYTES,
+        headers=AS_DOWNLOAD | told,
+    )
 
 
 async def _page(
@@ -199,7 +206,7 @@ async def _page(
     )
 
 
-async def _body_of(request: Request) -> bytes:
+async def body_of(request: Request) -> bytes:
     """Return the body of a request that is not larger than a file may be."""
     content = bytearray()
     async for part in request.stream():

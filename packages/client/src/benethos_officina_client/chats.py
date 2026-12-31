@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -45,9 +46,12 @@ class ChatRequests(Connection):
             await self._ask("GET", "/api/chats", None, **query)
         )
 
-    async def begin_chat(self, text: str) -> Chat:
-        """Begin a chat with its first text, which gives it its title."""
-        body = body_of(TextForChat, text=text)
+    async def begin_chat(self, text: str, attachments: Sequence[UUID] = ()) -> Chat:
+        """Begin a chat with its first text, which gives it its title.
+
+        ``attachments`` are ids that ``send_file`` returned.
+        """
+        body = body_of(TextForChat, text=text, attachments=tuple(attachments))
         return Chat.model_validate_json(await self._ask("POST", "/api/chats", body))
 
     async def chat(self, chat_id: UUID) -> Chat:
@@ -59,9 +63,11 @@ class ChatRequests(Connection):
         answer = await self._ask("PATCH", f"/api/chats/{chat_id}", body)
         return Chat.model_validate_json(answer)
 
-    async def write_into_chat(self, chat_id: UUID, text: str) -> Run:
+    async def write_into_chat(
+        self, chat_id: UUID, text: str, attachments: Sequence[UUID] = ()
+    ) -> Run:
         """Enter the next text. It waits while the agent answers."""
-        body = body_of(TextForChat, text=text)
+        body = body_of(TextForChat, text=text, attachments=tuple(attachments))
         answer = await self._ask("POST", f"/api/chats/{chat_id}/runs", body)
         return Run.model_validate_json(answer)
 

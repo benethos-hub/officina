@@ -73,7 +73,9 @@ def reads_earlier_runs(kind: AgentType) -> AgentType:
 
 
 # What the agent of a chat can use of the tools that its type names. It changes nothing.
-_FOR_A_CHAT: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
+_FOR_A_CHAT: Final[frozenset[Tool]] = frozenset(
+    {"search_web", "read_page", "read_project_file"}
+)
 
 
 def chat_partner(catalog: Catalog) -> AgentType:

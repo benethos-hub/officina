@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Chat } from "../api/ahead";
+import type { Chat } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Form, Input } from "../blocks/Form";

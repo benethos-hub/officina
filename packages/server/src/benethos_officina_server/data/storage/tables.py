@@ -382,64 +382,6 @@ notices = Table(
     Index("notices_of_run", "run_id", "position"),
 )
 
-files = Table(
-    "files",
-    metadata,
-    Column("id", Uuid, primary_key=True),
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="files_project"),
-        nullable=False,
-    ),
-    Column("name", Text, nullable=False),
-    # Among the attachments or the results. The same for every version of a name.
-    Column("belongs_to", Text, nullable=False),
-    # Missing until all parts are there.
-    Column("version", BigInteger),
-    Column("size", BigInteger, nullable=False),
-    # The run whose agent saved it. Without one a person did.
-    Column("run_id", Uuid, ForeignKey("runs.id", name="files_run")),
-    # The path in the repository of what an agent copied from there.
-    Column("copy_of", Text),
-    # Until all parts are there it says when the first one came.
-    Column(
-        "saved_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    ),
-    # When the file was removed, and one id for all versions that went together. They
-    # are missing on a file that is there.
-    Column("removed_at", DateTime(timezone=True)),
-    Column("removal", Uuid),
-    CheckConstraint(
-        "(removed_at IS NULL) = (removal IS NULL)", name="files_removed_together"
-    ),
-    # A name that was removed is free for another file.
-    Index(
-        "files_version",
-        "project_id",
-        "name",
-        "version",
-        unique=True,
-        postgresql_where=text("removed_at IS NULL"),
-    ),
-)
-
-file_parts = Table(
-    "file_parts",
-    metadata,
-    Column(
-        "file_id",
-        Uuid,
-        ForeignKey("files.id", name="file_parts_file", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-    Column("number", BigInteger, primary_key=True, autoincrement=False),
-    Column("content", LargeBinary, nullable=False),
-)
-
 answered_requests = Table(
     "answered_requests",
     metadata,

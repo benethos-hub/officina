@@ -1012,6 +1012,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send File
+         * @description Keep the body as a file until a text names its id, for a day at most.
+         */
+        post: operations["send_file_api_files__name__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Drop File
+         * @description Remove a file that waits for its text. One that went along stays.
+         */
+        delete: operations["drop_file_api_files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load File Of Text
+         * @description Hand a file out by its id, as a download. A picture says its kind.
+         */
+        get: operations["load_file_of_text_api_files__file_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/download": {
         parameters: {
             query?: never;
@@ -2510,6 +2570,11 @@ export interface components {
         Answer: {
             /** Answer */
             answer: string;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: string[];
         };
         /**
          * Author
@@ -3163,6 +3228,27 @@ export interface components {
          */
         FileGroup: "picture" | "document" | "table" | "text" | "other";
         /**
+         * FileOfText
+         * @description A file that went along with a text. Its id names this version for good.
+         */
+        FileOfText: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /** Kind */
+            kind: string;
+            /** Size */
+            size: number;
+            /** Named Before */
+            named_before: string | null;
+        };
+        /**
          * FileOrder
          * @description In which order a list holds files.
          * @enum {string}
@@ -3201,6 +3287,23 @@ export interface components {
          * @enum {string}
          */
         FileSide: "attachments" | "results";
+        /**
+         * FileTaken
+         * @description A file that the server took and that waits for its text.
+         */
+        FileTaken: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Size */
+            size: number;
+        };
         /**
          * FilesByGroup
          * @description How many files each filter for the group would show.
@@ -3752,6 +3855,11 @@ export interface components {
         NewMessage: {
             /** Text */
             text: string;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: string[];
         };
         /**
          * NewNote
@@ -3881,6 +3989,11 @@ export interface components {
              * @default false
              */
             let_line_go_on: boolean;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: string[];
         };
         /**
          * NewThread
@@ -5062,6 +5175,8 @@ export interface components {
             notices: components["schemas"]["Notice"][];
             /** Files */
             files: components["schemas"]["ProjectFile"][];
+            /** Attachments */
+            attachments: components["schemas"]["FileOfText"][];
         };
         /**
          * RunPurpose
@@ -5372,6 +5487,11 @@ export interface components {
         TextForChat: {
             /** Text */
             text: string;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: string[];
         };
         /**
          * Thread
@@ -8524,6 +8644,129 @@ export interface operations {
             };
         };
     };
+    send_file_api_files__name__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileTaken"];
+                };
+            };
+            /** @description Too many files wait */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_file_api_files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_file_of_text_api_files__file_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unknown file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_project_api_projects__project_id__download_get: {
         parameters: {
             query?: never;
@@ -9248,6 +9491,13 @@ export interface operations {
                     "application/json": components["schemas"]["Chat"];
                 };
             };
+            /** @description A file cannot go along */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -9414,6 +9664,13 @@ export interface operations {
             };
             /** @description Unknown chat */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A file cannot go along */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10477,7 +10734,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No question waits for a person */
+            /** @description No question waits, or a file cannot go along */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10524,7 +10781,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The agent is at its end */
+            /** @description The agent is at its end, or a file cannot go along */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -26,6 +26,7 @@ from benethos_officina_server.data.storage.conversations import ConversationTabl
 from benethos_officina_server.data.storage.credentials import CredentialTable
 from benethos_officina_server.data.storage.factors import FactorTable
 from benethos_officina_server.data.storage.files import FileTable
+from benethos_officina_server.data.storage.given_files import GivenFileTable
 from benethos_officina_server.data.storage.memory import PointTable
 from benethos_officina_server.data.storage.messages import PersonMessageTable
 from benethos_officina_server.data.storage.project_lists import ProjectListTable
@@ -57,6 +58,7 @@ class Transaction:
         self.settings_for_all = SettingsForAllTable(connection)
         self.credentials = CredentialTable(connection)
         self.files = FileTable(connection)
+        self.given_files = GivenFileTable(connection)
         self.threads = ThreadTable(connection)
         self.chats = ChatTable(connection)
         self.thread_lists = ThreadListTable(connection)
