@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import cast
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.points import (
     EntryChange,
@@ -25,11 +25,9 @@ from benethos_officina_server.domain.memory.stories import (
     UnknownPointError,
 )
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.points import PointId, point_fields
 from benethos_officina_server.web.projects import unknown_project
 
-_CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN = {"description": "Unknown point"}
 
 
@@ -54,7 +52,6 @@ def add_entry_routes(
 
     @app.post(
         "/api/points/{number}/decision",
-        dependencies=_CHANGES,
         responses={
             404: _UNKNOWN,
             409: {"description": "It was decided already, or the words are refused"},
@@ -77,7 +74,6 @@ def add_entry_routes(
     @app.post(
         "/api/projects/{project_id}/points",
         status_code=201,
-        dependencies=_CHANGES,
         responses={
             404: {"description": "Unknown project or point"},
             409: {"description": "The words are refused, or too much is pinned"},
@@ -92,7 +88,6 @@ def add_entry_routes(
 
     @app.patch(
         "/api/points/{number}",
-        dependencies=_CHANGES,
         responses={
             404: _UNKNOWN,
             409: {"description": "It is not in use, or what is to change is refused"},
@@ -113,7 +108,6 @@ def add_entry_routes(
 
     @app.post(
         "/api/points/{number}/block",
-        dependencies=_CHANGES,
         responses={404: _UNKNOWN, 409: {"description": "It is blocked already"}},
     )
     async def block_point(number: PointId, why: PointReason, by: By) -> Point:
@@ -127,7 +121,6 @@ def add_entry_routes(
 
     @app.post(
         "/api/points/{number}/use-again",
-        dependencies=_CHANGES,
         responses={
             404: _UNKNOWN,
             409: {"description": "It is not out of date and was not left out"},
@@ -144,7 +137,6 @@ def add_entry_routes(
 
     @app.post(
         "/api/points/{number}/undo",
-        dependencies=_CHANGES,
         responses={404: _UNKNOWN, 409: {"description": "Nothing can be taken back"}},
     )
     async def undo_decision(number: PointId, why: PointReason, by: By) -> Point:

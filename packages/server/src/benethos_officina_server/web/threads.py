@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.api import (
     NewRunOfThread,
@@ -41,11 +41,9 @@ from benethos_officina_server.web.answers import (
     thread_sent,
 )
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 from benethos_officina_server.web.refusals import refuse_files
 
-_CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown thread"}}
 
 
@@ -62,7 +60,6 @@ def add_thread_routes(
     @app.post(
         "/api/projects/{project_id}/threads",
         status_code=201,
-        dependencies=_CHANGES,
         responses=UNKNOWN_PROJECT
         | {409: {"description": "The project takes no such thread"}},
     )
@@ -79,7 +76,6 @@ def add_thread_routes(
 
     @app.post(
         "/api/threads/{thread_id}/close",
-        dependencies=_CHANGES,
         responses=_UNKNOWN
         | {
             409: {
@@ -104,7 +100,6 @@ def add_thread_routes(
 
     @app.post(
         "/api/threads/{thread_id}/bring-in",
-        dependencies=_CHANGES,
         responses=_UNKNOWN | {409: {"description": "The result cannot be brought in"}},
     )
     async def bring_in(thread_id: UUID, by: By) -> Thread:
@@ -117,9 +112,7 @@ def add_thread_routes(
         with refuse_with_reason():
             return thread_sent(await results.ask_again(thread_id, by=by))
 
-    @app.post(
-        "/api/threads/{thread_id}/go-on", dependencies=_CHANGES, responses=_UNKNOWN
-    )
+    @app.post("/api/threads/{thread_id}/go-on", responses=_UNKNOWN)
     async def let_line_go_on(thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""
         with refuse_with_reason():
@@ -137,7 +130,6 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
     @app.post(
         "/api/threads/{thread_id}/runs",
         status_code=201,
-        dependencies=_CHANGES,
         responses=_UNKNOWN | {409: {"description": "The thread takes no such run"}},
     )
     async def enter_run(thread_id: UUID, new: NewRunOfThread, by: By) -> Run:

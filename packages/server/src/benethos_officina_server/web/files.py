@@ -33,7 +33,6 @@ from benethos_officina_server.domain.projects.files import (
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.answers import file_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
 PLAIN_BYTES = "application/octet-stream"
@@ -108,7 +107,6 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         "/api/projects/{project_id}/files/{name}",
         max_body_size=COUNTED_BY_BODY_OF,
         status_code=201,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown project, or no result has this name"},
             409: {
@@ -170,7 +168,6 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.delete(
         "/api/projects/{project_id}/files/{name}",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE,
     )
     async def remove_file(project_id: UUID, name: FileName, by: By) -> None:

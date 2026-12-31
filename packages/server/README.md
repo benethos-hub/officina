@@ -1030,8 +1030,9 @@ sends a token of a user.
   live connection. The web interface sends the header when no person caused a request.
 - A user has at most ten sessions. A new one ends the one whose last use is the longest
   ago. A new password ends all of them and begins a new one.
-- A request that changes something and comes with a session has to name the server as its
-  `Origin`.
+- A request that changes something is refused when its `Origin` names another site. That
+  holds for the sign-in too, and for every other path. One that comes with a session has to
+  name the server as its `Origin`.
 - A live connection closes with the code 4401 without a session, and within a minute after
   its session ended. It also closes when five looks at the session failed in a row.
 - A token lets a program in for its user. The program sends it in the header

@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.projects import ProjectFolder
@@ -19,10 +19,8 @@ from benethos_officina_server.domain.projects.folders_and_links import (
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
-_CHANGES = [Depends(refuse_other_sites)]
 _FULL: dict[int | str, dict[str, Any]] = {
     409: {"description": "The name is taken, or the project has the most it can have"}
 }
@@ -40,7 +38,6 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     @app.post(
         "/api/projects/{project_id}/folders",
         status_code=201,
-        dependencies=_CHANGES,
         responses=UNKNOWN_PROJECT | _FULL,
     )
     async def add_folder(
@@ -54,7 +51,6 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     @app.delete(
         "/api/projects/{project_id}/folders/{name}",
         status_code=204,
-        dependencies=_CHANGES,
         responses=_UNKNOWN_FOLDER,
     )
     async def remove_folder(project_id: UUID, name: str, by: By) -> None:
@@ -65,7 +61,6 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     @app.post(
         "/api/projects/{project_id}/links",
         status_code=201,
-        dependencies=_CHANGES,
         responses=UNKNOWN_PROJECT | _FULL,
     )
     async def add_link(project_id: UUID, link: ProjectLink, by: By) -> ProjectLink:
@@ -74,11 +69,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
             await both.add_link(project_id, _fields_of(link), by=by)
         return link
 
-    @app.put(
-        "/api/projects/{project_id}/links/{name}",
-        dependencies=_CHANGES,
-        responses=_UNKNOWN_LINK | _FULL,
-    )
+    @app.put("/api/projects/{project_id}/links/{name}", responses=_UNKNOWN_LINK | _FULL)
     async def change_link(
         project_id: UUID, name: str, link: ProjectLink, by: By
     ) -> ProjectLink:
@@ -90,7 +81,6 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     @app.delete(
         "/api/projects/{project_id}/links/{name}",
         status_code=204,
-        dependencies=_CHANGES,
         responses=_UNKNOWN_LINK,
     )
     async def remove_link(project_id: UUID, name: str, by: By) -> None:

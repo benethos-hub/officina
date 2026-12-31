@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.api import (
     Answer,
@@ -29,7 +29,6 @@ from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Ve
 from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.refusals import refuse_files
 
 
@@ -44,9 +43,7 @@ def add_action_routes(
     """Add the requests that change something."""
 
     @app.post(
-        "/api/runs/{run_id}/stop",
-        dependencies=[Depends(refuse_other_sites)],
-        responses={404: {"description": "Unknown run"}},
+        "/api/runs/{run_id}/stop", responses={404: {"description": "Unknown run"}}
     )
     async def stop_run(run_id: UUID, by: By) -> Run:
         """Stop a run. One that has ended stays as it is."""
@@ -58,7 +55,6 @@ def add_action_routes(
 
     @app.post(
         "/api/runs/{run_id}/take-out",
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown run"},
             409: {"description": "The run does not wait"},
@@ -95,7 +91,6 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     @app.post(
         "/api/agents/{agent_id}/answer",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No question waits, or a file cannot go along"},
@@ -116,7 +111,6 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     @app.post(
         "/api/agents/{agent_id}/messages",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {
@@ -137,7 +131,6 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
     @app.post(
         "/api/agents/{agent_id}/verdict",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No such command waits for a person"},
@@ -165,7 +158,6 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
     @app.post(
         "/api/agents/{agent_id}/compaction",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "There is nothing to compact"},
@@ -182,7 +174,6 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
     @app.delete(
         "/api/agents/{agent_id}/compaction",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown agent"},
             409: {"description": "No wish waits, or the agent has begun with it"},

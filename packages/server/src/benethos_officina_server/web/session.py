@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 
 from benethos_officina_common.users import (
     PasswordChange,
@@ -36,7 +36,7 @@ from benethos_officina_server.web.asking import (
     refuse_what_does_not_hold,
     second_in,
 )
-from benethos_officina_server.web.origin import over_tls, refuse_other_sites
+from benethos_officina_server.web.origin import over_tls
 from benethos_officina_server.web.who_asks import SignIn, address_of
 
 # A sign-in takes a name and a password, or the answer of a passkey. Anybody can
@@ -59,9 +59,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         exist = found is not None or await sessions.users_exist()
         return _sent(found, users_exist=exist)
 
-    @app.delete(
-        "/api/session", status_code=204, dependencies=[Depends(refuse_other_sites)]
-    )
+    @app.delete("/api/session", status_code=204)
     async def end_session(request: Request, response: Response) -> None:
         """Sign out. It is no error when nobody is signed in."""
         await _end(sign_in, request)
@@ -101,7 +99,6 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
     @app.post(
         "/api/session",
         max_body_size=MOST_IN_A_SIGN_IN,
-        dependencies=[Depends(refuse_other_sites)],
         responses=TOO_MANY
         | {403: {"description": "The name and the password do not hold together"}},
     )
@@ -135,7 +132,6 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
     @app.post(
         "/api/session/second-factor",
         max_body_size=MOST_IN_A_SIGN_IN,
-        dependencies=[Depends(refuse_other_sites)],
         responses=TOO_MANY
         | {
             401: {"description": "No sign-in waits for a second factor any more"},
@@ -169,7 +165,6 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
     @app.post(
         "/api/session/second-factor/passkey",
         max_body_size=MOST_IN_A_SIGN_IN,
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             401: {"description": "No sign-in waits for a second factor any more"},
             409: {"description": "The user has no passkey for this address"},

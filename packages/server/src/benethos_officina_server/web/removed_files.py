@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Query
+from fastapi import FastAPI, Query
 
 from benethos_officina_common import lists
 from benethos_officina_common.messaging.files import FileSide, kind_of
@@ -15,7 +15,6 @@ from benethos_officina_server.domain.projects import removed_files
 from benethos_officina_server.web.answers import file_sent, user_sent
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import UNKNOWN_FILE, said_to_a_person
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
 
 
@@ -45,7 +44,6 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
 
     @app.post(
         "/api/projects/{project_id}/removed-files/{removed_id}/bring-back",
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE
         | {409: {"description": "The name is taken, or it cannot change on a disk"}},
     )
@@ -65,7 +63,6 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
     @app.delete(
         "/api/projects/{project_id}/removed-files/{removed_id}",
         status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_FILE,
     )
     async def delete_for_good(project_id: UUID, removed_id: UUID, by: By) -> None:

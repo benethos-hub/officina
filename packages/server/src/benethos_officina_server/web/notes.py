@@ -4,18 +4,15 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 
 from benethos_officina_common.points import NewNote, Point, PointReason
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.entries import refuse_with_reason
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.points import PointId, point_fields
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
-
-_CHANGES = [Depends(refuse_other_sites)]
 
 
 def add_note_routes(
@@ -40,7 +37,6 @@ def add_note_routes(
     @app.post(
         "/api/projects/{project_id}/notes",
         status_code=201,
-        dependencies=_CHANGES,
         responses=UNKNOWN_PROJECT
         | {409: {"description": "There is no room for it, or the words are refused"}},
     )
@@ -52,7 +48,6 @@ def add_note_routes(
 
     @app.post(
         "/api/points/{number}/take-back",
-        dependencies=_CHANGES,
         responses={
             404: {"description": "Unknown point"},
             409: {"description": "It is no note, or it is not in use"},

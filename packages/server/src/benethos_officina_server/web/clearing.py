@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 
 from benethos_officina_common.points import ClearArchive, Clearing, MemoryArchive
 from benethos_officina_server.domain.memory import clearing
@@ -12,7 +12,6 @@ from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.entries import refuse_with_reason
-from benethos_officina_server.web.origin import refuse_other_sites
 
 
 def add_clearing_routes(
@@ -42,7 +41,6 @@ def add_clearing_routes(
 
     @app.post(
         "/api/projects/{project_id}/memory/archive/clearing",
-        dependencies=[Depends(refuse_other_sites)],
         responses={
             404: {"description": "Unknown project"},
             409: {"description": "Something else would be removed by now"},

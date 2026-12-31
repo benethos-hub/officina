@@ -7,7 +7,6 @@ page change or follow anything.
 
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
 from starlette.requests import HTTPConnection
 
 
@@ -34,9 +33,3 @@ def is_own_page(connection: HTTPConnection) -> bool:
 def names_own_page(connection: HTTPConnection) -> bool:
     """Say whether the page that asks is one of this server and says so."""
     return "origin" in connection.headers and is_own_page(connection)
-
-
-async def refuse_other_sites(request: Request) -> None:
-    """Refuse a request that the page of another site sent."""
-    if not is_own_page(request):
-        raise HTTPException(403, "The page of another site cannot do this.")

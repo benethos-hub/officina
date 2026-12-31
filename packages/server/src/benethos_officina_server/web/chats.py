@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import AwareDatetime
 
 from benethos_officina_common.api import (
@@ -42,11 +42,9 @@ from benethos_officina_server.web.answers import (
     thread_sent,
 )
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import unknown_project
 from benethos_officina_server.web.refusals import refuse_files
 
-_CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
 _REFUSED: dict[int | str, dict[str, Any]] = {
     409: {"description": "A file cannot go along"}
@@ -91,7 +89,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             )
         return chat_page_sent(page)
 
-    @app.post("/api/chats", status_code=201, dependencies=_CHANGES, responses=_REFUSED)
+    @app.post("/api/chats", status_code=201, responses=_REFUSED)
     async def begin_chat(new: TextForChat, by: By) -> Chat:
         """Begin a chat with its first text. Its first line becomes the title."""
         with _refuse_gone(), refuse_files():
@@ -104,7 +102,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             chat = await chats.one(chat_id, by=by)
             return chat_sent(chat, await chats.runs(chat_id, by=by))
 
-    @app.patch("/api/chats/{chat_id}", dependencies=_CHANGES, responses=_UNKNOWN)
+    @app.patch("/api/chats/{chat_id}", responses=_UNKNOWN)
     async def rename_chat(chat_id: UUID, change: ChatChange, by: By) -> Chat:
         """Give a chat another title."""
         with _refuse_unknown():
@@ -113,7 +111,6 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
 
     @app.post(
         "/api/chats/{chat_id}/move",
-        dependencies=_CHANGES,
         responses={
             404: {"description": "Unknown chat or project"},
             409: {"description": "The chat cannot go into this project now"},
@@ -129,10 +126,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             return thread_sent(await chats.move(chat_id, _goal_of(move), by=by))
 
     @app.post(
-        "/api/chats/{chat_id}/runs",
-        status_code=201,
-        dependencies=_CHANGES,
-        responses=_UNKNOWN | _REFUSED,
+        "/api/chats/{chat_id}/runs", status_code=201, responses=_UNKNOWN | _REFUSED
     )
     async def write_into_chat(chat_id: UUID, new: TextForChat, by: By) -> Run:
         """Enter the next text of a person. It waits while the agent answers."""
