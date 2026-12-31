@@ -622,6 +622,10 @@ Decided 2026-12-28, unless a section names another date.
   thread as well, as in a chat. In a project such a file becomes an
   attachment of the project.
 - The task of a person stays shown as it was typed.
+- The sign-in is required. The server gets no way to run without
+  it. Data from the time before can be deleted.
+- Before a user is removed, the runs in the chats of that user are
+  stopped.
 
 ## Not decided
 
