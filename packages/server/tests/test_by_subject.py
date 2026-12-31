@@ -252,8 +252,11 @@ async def test_an_entry_without_a_subject_is_named_once(
     assert refused[0].startswith(
         f"2 entries belong to no subject: {fees + 2}, {gates}."
     )
-    assert "169 characters and may have 130. That is 39 too many." in refused[1]
-    assert refused[1].endswith("The subjects have: 1: 169.")
+    # The number of the entry is a part of the text.
+    size = 167 + len(str(fees))
+    too_many = f"{size} characters and may have 130. That is {size - 130} too many."
+    assert too_many in refused[1]
+    assert refused[1].endswith(f"The subjects have: 1: {size}.")
     # Beside another fault they are named again. Alone they are no reason twice.
     again = (await run.refused(_directory(too_long))).splitlines()
     assert again == refused
