@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
+from pathlib import Path
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
@@ -18,6 +19,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Start
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.folders import Folders
+from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.surroundings import (
     Commands,
@@ -102,19 +104,13 @@ class PlaceOfAgent:
         if start is not None and self._keep_start is not None:
             self._copies = self._copies.started_at(await self._keep_start(start))
         one = self._workplace
+        if one is not None and await self.was_closed():
+            # The agent was at its end. What it ends with needs no workplace.
+            return replace(self._around(None), ask_to_merge=self._ask_to_merge)
         # A clone of a large repository takes a while.
         if one is None:
             folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
-            return Surroundings(
-                folder,
-                self._tree,
-                web=self._web,
-                files=self._files,
-                folders=self._folders,
-                skills=self._skills,
-                reader=self._reader,
-                papers=self._papers,
-            )
+            return self._around(folder)
         parts = await asyncio.to_thread(
             self._copies.open, self._run_id, one.workplace, new=one.own and one.new
         )
@@ -125,21 +121,27 @@ class PlaceOfAgent:
             in_repository = partial(self._copies.in_repository, one.workplace)
         if one.workplace.has_copy and one.workplace.keeps_work and one.own:
             not_merged = partial(self._copies.not_merged, self._run_id, one.workplace)
-        return Surroundings(
-            parts,
-            self._tree,
+        return replace(
+            self._around(parts),
             commands=self._commands,
             in_repository=in_repository,
             not_merged=not_merged,
+            strike=None if self._remote is None else self._remote.strike,
+            holds=None if self._remote is None else self._remote.holds,
+            ask_to_merge=self._ask_to_merge,
+        )
+
+    def _around(self, place: Path | Parts | None) -> Surroundings:
+        """Return what every agent works with, with a workplace or without one."""
+        return Surroundings(
+            place,
+            self._tree,
             web=self._web,
             files=self._files,
             folders=self._folders,
             skills=self._skills,
             reader=self._reader,
             papers=self._papers,
-            strike=None if self._remote is None else self._remote.strike,
-            holds=None if self._remote is None else self._remote.holds,
-            ask_to_merge=self._ask_to_merge,
         )
 
     async def was_closed(self) -> bool:

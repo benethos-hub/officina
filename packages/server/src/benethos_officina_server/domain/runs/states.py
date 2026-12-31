@@ -142,7 +142,7 @@ async def set_state_of_run(
         return Effect(run_changed=True)
     await hand_on(data, run, agent.id, finished=state == RunState.FINISHED)
     # A run that never began was given nothing to read.
-    task_added = agent.turn > 0 and await _remove_files(data, agent)
+    task_added = agent.turn > 0 and await remove_files(data, agent)
     others = await after_end(data, run, state)
     effect = Effect(run_changed=True, task_added=task_added, others=others)
     # One that was taken out of the line changed nothing in its thread.
@@ -175,12 +175,15 @@ async def _offer_at_rest(data: Transaction, run: Run) -> Effect:
     return Effect(changes=(Change("memory", project_id=project.id),))
 
 
-async def _remove_files(data: Transaction, root: Agent) -> bool:
-    """Store a task to remove what a run was given to read, when it was."""
-    project = await data.projects.of_run(root.run_id)
+async def remove_files(data: Transaction, agent: Agent) -> bool:
+    """Store a task to remove what a run was given to read, when it was.
+
+    The agent is one of that run.
+    """
+    project = await data.projects.of_run(agent.run_id)
     if project is None or project.repository is None:
         return False
-    await data.tasks.add(uuid4(), root.id, "remove_reading_copy")
+    await data.tasks.add(uuid4(), agent.id, "remove_reading_copy")
     return True
 
 

@@ -26,6 +26,24 @@ _START = "refs/remotes/officina/start"
 # The log of a clone would name the folder that it was made from.
 _WITHOUT_LOG = ("-c", "core.logAllRefUpdates=false")
 
+# Small faults that old programs left in a history. None of them leads to a place or to
+# a program. Everything else that Git finds is refused.
+_HARMLESS = (
+    "zeroPaddedFilemode",
+    "zeroPaddedDate",
+    "missingSpaceBeforeDate",
+    "missingSpaceBeforeEmail",
+    "badTimezone",
+    "missingEmail",
+    "missingNameBeforeEmail",
+    "badEmail",
+    "badName",
+    "multipleAuthors",
+)
+_OLD_HISTORY = tuple(
+    word for one in _HARMLESS for word in ("-c", f"fetch.fsck.{one}=ignore")
+)
+
 _log = logging.getLogger(__name__)
 
 
@@ -145,7 +163,8 @@ def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
         origin.git("bundle", "create", "--quiet", "-", *crosses, target=packed)
         same = (f"+{one}:{one}" for one in ("refs/tags/*", "refs/remotes/origin/*"))
         # A log would name the machine and its folder, and the agent can read it.
-        copy.take(packed, "+HEAD:refs/heads/begin", *same, settings=_WITHOUT_LOG)
+        settings = (*_WITHOUT_LOG, *_OLD_HISTORY)
+        copy.take(packed, "+HEAD:refs/heads/begin", *same, settings=settings)
     finally:
         packed.unlink(missing_ok=True)
     start = _begin(copy, branch, "begin", owner)

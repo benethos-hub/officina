@@ -337,17 +337,24 @@ benethos-officina-worker work --copies path/to/copies
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
 
+- An agent below another one gets a copy of the copy above, and Git looks at every object
+  that crosses. Small faults that old programs left in a history count for nothing there.
+  That needs Git 2.48 or newer on the machine of the worker. With an older one an old
+  history can keep the agent from getting a copy.
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
   from what the agent above has committed.
 - The files of the repository itself are never changed.
 - All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
+- A worker that is killed while it makes a workplace leaves a folder that is half made. A
+  worker that starts removes those that nobody changed for a day.
 - Git runs without the settings of the person who started the worker. A
   repository that keeps files with Git LFS gives a copy with their placeholders.
 - When the agent that a copy was made for has finished, its work is a branch in
   the repository that the copy came from. What it did not commit is committed
-  first. The name of the branch begins with `officina/`. The worker pushes nothing, and
+  first. A lock that a killed Git left in the copy is removed before that. The name of the
+  branch begins with `officina/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
 - A commit in a copy names the agent that the copy was made for. The name is `An agent of
   Officina`, and the address holds the first eight characters of the id of the agent. That
@@ -460,7 +467,8 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   container of an agent. Expect that it reaches the local network of the machine too.
   This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
-  until the sandbox is removed.
+  until the sandbox is removed. When that leaves no room for another program, the worker
+  removes the sandbox after the next command that fails, and the model reads so.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
 - A pipe ends with the code of its last part that failed, so a failed test shows
@@ -813,7 +821,8 @@ at its end.
 - An agent that has just given its last answer goes on when a message came with it.
   A message that comes later is not taken. An event of the agent says so. The same holds
   when its worker was lost after it had begun to store the work. The workplace is closed
-  then, and the last answer stays the result.
+  then, and the last answer stays the result. An agent that ends with a tool makes that
+  call once more, and its model is not asked.
 - Several messages keep their order. A worker that is lost loses none of them.
 
 ## A history that has become long
@@ -960,7 +969,7 @@ The modules lie in nine folders.
 | `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
-| `copies/folders` | removes a folder with everything in it |
+| `copies/folders` | removes a folder with everything in it, what is half made, and the locks that a killed Git left |
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `files/disk` | keeps the files of a project in a folder of the machine |
 | `reading/reader` | hands a file to the program below and reads its answer |
@@ -1001,6 +1010,7 @@ The modules lie in nine folders.
 | `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands and programs of the worker in containers |
+| `shared/networks` | makes and removes the networks of the sandboxes |
 | `shared/runtime` | makes the calls of Docker. The only module that starts it. |
 | `shared/contents` | looks whether the image of the sandbox holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |
