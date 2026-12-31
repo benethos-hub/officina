@@ -112,7 +112,7 @@ def _about(picture: Picture, origin: Origin) -> str:
     width, height = picture.original
     if picture.pages is not None:
         about = f"{name} is drawn here with {width} x {height} pixels."
-        return f"[{about} The PDF has {picture.pages} pages.]"
+        return f"[{about} The number of pages is {picture.pages}.]"
     about = f"{name} is a picture of {width} x {height} pixels."
     if picture.turned:
         about += " It was turned upright, as the camera had noted."
