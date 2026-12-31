@@ -13,6 +13,7 @@ import { Link } from "../blocks/Link";
 import { bringIn } from "../live/threads";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
+import { usePersons } from "./persons";
 import { leftWork, wayIn, wordsOf } from "./result";
 import { useSending } from "./sending";
 import { StillInUse } from "./StillInUse";
@@ -46,10 +47,13 @@ interface Props {
  * unless its result stayed out.
  */
 export function ThreadResult({ thread, project, runs, entries }: Props) {
+  const { first } = usePersons();
   const left = leftWork(runs);
   const words = wordsOf({ ...thread, left }, project);
   if (words === null) return null;
   const { result } = thread;
+  // Null when the coordinator took it, and when nobody knows who did.
+  const taker = result?.confirmed_by_user ?? null;
   const way = wayIn({ ...thread, left }, project);
   // The last one that the server entered to bring the result in.
   const run = runs.findLast((one) => one.purpose != null);
@@ -60,6 +64,7 @@ export function ThreadResult({ thread, project, runs, entries }: Props) {
         <ResultChip thread={thread} project={project} left={left} />
       </p>
       <p className="resultwords">{words.long}</p>
+      {taker !== null && <p className="hint">{first(taker)} took the result.</p>}
       {/* The server says it at each entry of such a thread. */}
       {entries?.points.some((one) => one.work_missing === "given_up") === true && (
         <p className="hint">
