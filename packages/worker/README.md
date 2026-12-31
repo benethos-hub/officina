@@ -388,6 +388,18 @@ benethos-officina-worker work --copies path/to/copies
   stays in its folder. An event of the agent names the folder, and
   the log of the worker gives its whole path. A worker without `--copies` leaves the copy
   to another one.
+- Do not run Git on the machine in such a folder. The settings of Git in there come from an
+  agent and can name programs, which would run as you. The files can be read as they are.
+  The worker gives the folder `.git` the name `git-of-the-agent` when commands can have run
+  in the workplace, so Git finds no repository there. An agent can have made another one in
+  a folder below. Read the history in a container without a network:
+
+  ```
+  docker run --rm --network none --user "$(id -u):$(id -g)" \
+      --mount type=bind,source=<folder>,target=/workplace \
+      --workdir /workplace/working-copy benethos-officina-sandbox \
+      git --git-dir=git-of-the-agent --work-tree=. log --stat
+  ```
 
 ## Commands
 

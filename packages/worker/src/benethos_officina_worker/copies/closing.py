@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.events import (
     BranchLeftData,
@@ -28,9 +28,12 @@ from benethos_officina_worker.copies.git import GitError, Repository
 from benethos_officina_worker.copies.notes import forget, read_note
 from benethos_officina_worker.copies.origin import SETTINGS, take_out
 from benethos_officina_worker.copies.places import Places, box_of, container_of
-from benethos_officina_worker.shared.below import remove
+from benethos_officina_worker.shared.below import move, remove
 from benethos_officina_worker.shared.containers import Box, ContainerError
-from benethos_officina_worker.shared.parts import PartGoneError, Parts
+from benethos_officina_worker.shared.parts import WORKING_COPY, PartGoneError, Parts
+
+# The name that the folder ``.git`` gets in a workplace that is given up.
+PUT_AWAY = "git-of-the-agent"
 
 
 class Closing:
@@ -184,9 +187,11 @@ class Closing:
     def give_up(self, workplace: Workplace) -> Path | None:
         """Leave the workplace of a copy that cannot be closed and let it go.
 
-        Return the folder in which it stays, if there is one. A worker that has no
-        folder for workplaces cannot say so and raises ``CopyError``.
+        Return the folder in which it stays, if there is one. Where commands can have
+        run, Git finds no repository in it any more. A worker that has no folder for
+        workplaces cannot say so and raises ``CopyError``.
         """
+        untouched = self._places.untouched(workplace.owner)
         if self._places.containers is not None:
             with suppress(ContainerError):
                 self._places.containers.remove(container_of(workplace.owner))
@@ -202,8 +207,24 @@ class Closing:
                 copy = Parts(kept).working_copy
                 # A command can have put a link in the place of the folder .git.
                 remove(copy, copy / ".git" / SETTINGS)
+            if not untouched:
+                _put_git_away(kept)
         return kept
 
     def let_go(self, workplace: Workplace) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""
         forget(self._places.of(workplace.owner))
+
+
+def _put_git_away(kept: Path) -> None:
+    """Give the folders ``.git`` of a workplace a name that Git does not look for.
+
+    A person can call Git in the workplace. It would run the programs that the settings
+    of an agent name.
+    """
+    for folder in (kept, kept / WORKING_COPY):
+        away = folder / PUT_AWAY
+        if away.is_symlink() or away.exists():
+            away = folder / f"{PUT_AWAY}-{uuid4().hex}"
+        with suppress(OSError):
+            move(kept.parent, folder / ".git", away)

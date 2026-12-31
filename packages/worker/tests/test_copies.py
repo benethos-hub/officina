@@ -13,6 +13,7 @@ import pytest
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies import copies as making
 from benethos_officina_worker.copies.branches import branch_of
+from benethos_officina_worker.copies.closing import PUT_AWAY
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
@@ -218,6 +219,35 @@ def test_git_never_runs_here_when_the_worker_has_a_sandbox(
     copies.remove(copy)
     assert containers.removed == [container_of(copy.owner)] * 2
     assert not mark.exists()
+
+
+@pytest.mark.parametrize("taken", [False, True])
+def test_git_finds_no_repository_in_a_workplace_that_is_given_up(
+    trial_repository: Path, folder: Path, tmp_path: Path, *, taken: bool
+) -> None:
+    """A person who wants the work goes there and calls Git."""
+    copy, mark = _copy(), tmp_path / "ran-here"
+    copies = copies_of(trial_repository, folder, Noted())
+    opened = copies.open(RUN, copy, new=True)
+    _leaves_a_program(opened.working_copy, mark)
+    _git(opened.folder, "init", "--quiet")
+    if taken:
+        (opened.working_copy / PUT_AWAY).mkdir()
+        (opened.working_copy / PUT_AWAY / "words.txt").write_text("words")
+    with pytest.raises(CopyError):
+        copies.store(RUN, copy)
+    kept = copies.give_up(copy)
+    assert kept is not None
+    for place in (kept, kept / "working-copy"):
+        with pytest.raises(subprocess.CalledProcessError):
+            _git(place, "add", "--all")
+        assert not (place / ".git").exists()
+    assert not mark.exists()
+    # Nothing is lost.
+    assert (kept / "working-copy" / "new.txt").read_text() == "words"
+    names = [one.name for one in (kept / "working-copy").glob(f"{PUT_AWAY}*")]
+    assert len(names) == 1 + taken
+    assert any((kept / "working-copy" / name / "HEAD").is_file() for name in names)
 
 
 def test_a_workplace_without_a_note_is_closed(copies: Copies, folder: Path) -> None:

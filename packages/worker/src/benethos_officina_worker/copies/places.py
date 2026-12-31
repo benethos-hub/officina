@@ -77,6 +77,15 @@ class Places:
         except (OSError, ValueError):
             return False
 
+    def untouched(self, owner: UUID) -> bool:
+        """Say whether it is certain that no command ran in a workplace."""
+        if self.containers is not None:
+            return False
+        try:
+            return not read_note(self.of(owner)).container
+        except (OSError, ValueError):
+            return False
+
     def started_for(self, owner: UUID) -> Containers | None:
         """Return what runs commands, when a container can be there for a workplace."""
         if self.containers is not None:
