@@ -14,7 +14,6 @@ from benethos_officina_common.messaging.memory import (
     TakeInPoint,
 )
 from benethos_officina_common.states import (
-    PointAuthor,
     PointChange,
     PointLevel,
     PointState,
@@ -26,7 +25,10 @@ from benethos_officina_server.domain.memory.decided import (
 )
 from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.own import refuse_long_text, refuse_secrets
-from benethos_officina_server.domain.memory.reading import is_open_offer
+from benethos_officina_server.domain.memory.reading import (
+    found_in_thread,
+    is_open_offer,
+)
 from benethos_officina_server.domain.memory.wording import (
     as_many,
     how_many_fit,
@@ -35,7 +37,7 @@ from benethos_officina_server.domain.memory.wording import (
     write_verdicts,
 )
 from benethos_officina_server.domain.points.decisions import (
-    Decision,
+    by_coordinator,
     lose_place,
     put_to_use,
     set_fields,
@@ -94,7 +96,7 @@ async def _take_in(
     if asked.replaces is not None:
         entry = await entry_in_use(data, project, asked.replaces)
         replaced[entry.id] = entry
-    decision = _by(agent, asked.reason)
+    decision = by_coordinator(agent, asked.reason)
     await put_to_use(
         data,
         decision,
@@ -115,7 +117,7 @@ async def _leave_out(
     refuse_secrets([asked.reason])
     numbers = dict.fromkeys(asked.points)
     offers = [await _offered(data, project, number) for number in numbers]
-    decision = _by(agent, asked.reason)
+    decision = by_coordinator(agent, asked.reason)
     for one in offers:
         new = {"state": PointState.LEFT_OUT}
         await set_fields(data, decision, one, PointChange.LEFT_OUT, **new)
@@ -131,7 +133,7 @@ async def _mark_out_of_date(
         )
     refuse_secrets([asked.reason])
     entry = await entry_in_use(data, project, asked.point)
-    await lose_place(data, _by(agent, asked.reason), entry)
+    await lose_place(data, by_coordinator(agent, asked.reason), entry)
     return f"Point {entry.id} is out of date. No agent reads it any more."
 
 
@@ -149,7 +151,7 @@ async def _ask(
         "against": asked.against,
         "against_instructions": asked.against_instructions,
     }
-    decision = _by(agent, asked.text)
+    decision = by_coordinator(agent, asked.text)
     await set_fields(data, decision, offer, PointChange.ASKED, **new)
     return f"A person decides on point {offer.id}. Go on. A later run is told of it."
 
@@ -184,15 +186,6 @@ async def _of_project(data: Transaction, project: Project, number: int) -> Point
     return point if point.project_id == project.id else None
 
 
-def _by(agent: Agent, reason: str) -> Decision:
-    return Decision(
-        by=PointAuthor.COORDINATOR,
-        agent_id=agent.id,
-        run_id=agent.run_id,
-        reason=reason,
-    )
-
-
 async def news_of_points(data: Transaction, project: Project, run: Run) -> str | None:
     """Write what a run of the console is told of the memory, and keep that it was.
 
@@ -215,8 +208,7 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     )
     parts = []
     if offers:
-        ids = {one.found_by for one in offers if one.found_by is not None}
-        origins = await data.points.origins(ids)
+        origins = await data.points.origins_of(offers)
         corrected = {one.id: await entries_corrected(data, one) for one in offers}
         lines = write_offered(offers, origins, corrected)
         parts.append(as_many(_OFFERS, lines, _OFFERED, _READ_THEM))
@@ -274,10 +266,4 @@ async def entries_of(
 ) -> list[Point]:
     """Return the entries in use that came from a thread."""
     entries = await data.points.in_use(project_id=project.id)
-    ids = {one.found_by for one in entries if one.found_by is not None}
-    origins = await data.points.origins(ids)
-    return [
-        one
-        for one in entries
-        if one.found_by in origins and origins[one.found_by].thread_id == thread_id
-    ]
+    return await found_in_thread(data, entries, thread_id)

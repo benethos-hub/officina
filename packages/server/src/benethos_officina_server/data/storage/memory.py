@@ -260,6 +260,12 @@ class PointTable:
         )
         return set(rows.scalars())
 
+    async def origins_of(self, points: Collection[Point]) -> dict[UUID, Origin]:
+        """Return where the points come from, by the agent that found each."""
+        return await self.origins(
+            {one.found_by for one in points if one.found_by is not None}
+        )
+
     async def origins(self, agent_ids: Collection[UUID]) -> dict[UUID, Origin]:
         """Return where the points come from that these agents found."""
         rows = await self._connection.execute(
