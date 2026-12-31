@@ -78,8 +78,9 @@ async def test_the_writer_gets_every_line_and_the_size(
     memory_by_subject: Sorted,
 ) -> None:
     numbers = await memory_by_subject.upkeep.write(FEES, GATES, FEES)
+    (run,) = await memory_by_subject.upkeep.runs()
+    assert "at most 130 characters" in run.task
     _, told = await memory_by_subject.begin()
-    assert "at most 130 characters" in told
     for number, text in zip(numbers, (FEES, GATES, FEES), strict=True):
         assert f"- {number}, convention: {text}" in told
     assert "the directory before" not in told
@@ -188,7 +189,7 @@ async def test_a_failed_run_leaves_the_one_before_and_is_named(
     [
         ([], "has 0 subjects. It needs at least 1"),
         ([_subject(words="fees")] * 41, "has 41 subjects"),
-        ([_subject("a" * 61, words="fees")], "has 61 characters and may have 60"),
+        ([_subject("a" * 61, words="fees")], "a name of 61 characters. It may have 60"),
         ([_subject(says="a" * 201, words="fees")], "a sentence of 201 characters"),
         ([_subject(says=" ", words="fees")], "needs a name and a sentence"),
         ([_subject()], "has neither numbers nor words"),
@@ -214,6 +215,27 @@ async def test_a_directory_that_does_not_hold_is_refused(
     assert "hunter22x" not in refused
     # It can try again.
     await run.told(_directory(_subject(words="fees")))
+
+
+async def test_an_answer_names_every_fault(memory_by_subject: Sorted) -> None:
+    await memory_by_subject.upkeep.write(FEES, GATES, FEES)
+    run, _ = await memory_by_subject.begin()
+    subjects = [
+        _subject("Cars", words="cars"),
+        _subject("Bicycles", words="bicycles", says="b" * 201),
+        _subject("Gates", entries=(999_999,)),
+    ]
+    lines = (await run.refused(_directory(*subjects))).splitlines()
+    assert [one[:9] for one in lines] == [
+        "Subject 1",
+        *["Subject 2"] * 2,
+        "Subject 3",
+        "The direc",
+    ]
+    # Not all of them fit into one answer, and the size stands there all the same.
+    lines = (await run.refused(_directory(*subjects * 13))).splitlines()
+    assert lines[-2].startswith("The directory has")
+    assert lines[-1] == "There are 38 more faults, in the subjects before these."
 
 
 async def test_no_other_agent_writes_a_directory(memory_by_subject: Sorted) -> None:

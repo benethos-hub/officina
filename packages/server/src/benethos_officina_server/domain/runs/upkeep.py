@@ -21,8 +21,8 @@ from benethos_officina_server.shared.records import NewRun, NewThread, Run
 # No person can give a thread this short form, since it is no plain name.
 _SHORT: Final = "_upkeep"
 _TASK: Final = (
-    "Write the directory of the memory of this project by subject. End your run with"
-    " end_directory."
+    "Write the directory of the memory of this project by subject. It may have at most"
+    " {size} characters. End your run with end_directory."
 )
 
 _log = logging.getLogger(__name__)
@@ -68,9 +68,11 @@ async def write_directory_when_due(
             "skills": (),
         }
     )
+    # The size is read once more when the directory is given.
+    task = _TASK.format(size=directory.most)
     run = NewRun(
         id=uuid4(),
-        task=_TASK,
+        task=task,
         state=RunState.OPENED,
         entered_by=Author.SERVER,
         thread_id=await _thread_of(data, project.id),
@@ -78,7 +80,7 @@ async def write_directory_when_due(
         purpose=RunPurpose.DIRECTORY,
     )
     await data.directories.ask(project.id, news.newest)
-    await add_run(data, run, first_agent(catalog, run.id, _TASK, kind))
+    await add_run(data, run, first_agent(catalog, run.id, task, kind))
     return Effect(others=(run.id,), changes=(Change("memory", project_id=project.id),))
 
 

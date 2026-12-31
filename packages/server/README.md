@@ -379,12 +379,12 @@ lets an agent sort them by subject.
   Without that type nobody writes a directory, and the log says so.
 - A run that failed or was stopped is not tried again by itself. The next change enters a
   new one.
-- The agent gets the lines of all entries, the directory before and the size when it
-  begins. A change that came until then enters no further run.
+- The agent gets the lines of all entries and the directory before when it begins, and
+  its task names the size. A change that came until then enters no further run.
 - It ends its run with `subjects`. Each has a name, a sentence and either the numbers of
   its entries or words that find them. The server refuses numbers that are not in use,
   words that find nothing, the form of a secret and a text above `directory_size`, and
-  says which limit was passed. The agent can try again four times.
+  names up to 15 faults in one answer. The agent can try again four times.
 - The server writes the text from the subjects and keeps both. From then on an agent gets
   this text in place of the lines. Below it stand the lines of the entries that came or
   changed since, up to `directory_size` characters once more, then the number of the

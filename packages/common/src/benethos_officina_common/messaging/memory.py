@@ -14,7 +14,7 @@ from enum import StrEnum
 from typing import Annotated, Final, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from benethos_officina_common.messages import Message
 from benethos_officina_common.messaging.tree import TreeCall
@@ -259,6 +259,8 @@ class Subject(Message):
     # A model can give a list, which is no tuple.
     entries: Annotated[
         tuple[PointNumber, ...],
+        # One that gives words can say so with a null here.
+        BeforeValidator(lambda given: () if given is None else given),
         Field(
             strict=False,
             description=f"The numbers of its entries, at most {MAX_ENTRIES}. Leave it"

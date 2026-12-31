@@ -22,12 +22,18 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.console import Done
-from benethos_officina_common.messaging.memory import AskMemory, Subject, WriteDirectory
+from benethos_officina_common.messaging.memory import (
+    MAX_SUBJECTS,
+    AskMemory,
+    Subject,
+    WriteDirectory,
+)
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.tools.ending import end_directory
 from benethos_officina_worker.tools.surroundings import Surroundings
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -37,7 +43,13 @@ Play = Generator[list[Call] | str, str]
 MakeCast = Callable[[list[Callable[[str], Play]]], Any]
 
 TASK = "End your run with end_directory."
-FEES = {"name": "Fees", "says": "How they are rounded.", "words": "fees"}
+# A model can say of what it leaves out that it is null.
+FEES = {
+    "name": "Fees",
+    "says": "How they are rounded.",
+    "words": "fees",
+    "entries": None,
+}
 
 
 class Server:
@@ -59,6 +71,7 @@ async def _sort(server: Any, *answers: dict[str, Any]) -> tuple[str, set[str]]:
     tools: set[str] = set()
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert "repository" not in str(info.instructions)
         tools.update(one.name for one in (*info.function_tools, *info.output_tools))
         done = sum(isinstance(one, ModelResponse) for one in messages)
         return ModelResponse([ToolCallPart("end_directory", answers[done], f"c{done}")])
@@ -75,7 +88,7 @@ async def _sort(server: Any, *answers: dict[str, Any]) -> tuple[str, set[str]]:
         ),
         instructions=None,
         thread_branch=None,
-        lacks_repository=False,
+        lacks_repository=True,
         project_id=None,
         spawns=(),
         workflows=(),
@@ -117,6 +130,10 @@ async def test_a_directory_that_is_refused_is_written_anew() -> None:
 async def test_a_run_fails_when_no_directory_holds() -> None:
     with pytest.raises(UnexpectedModelBehavior):
         await _sort(Server(), *[{"subjects": [FEES, FEES]}] * 9)
+
+
+def test_the_tool_names_the_limit_of_the_subjects() -> None:
+    assert f"at most {MAX_SUBJECTS}," in str(end_directory.__doc__)
 
 
 @pytest.fixture

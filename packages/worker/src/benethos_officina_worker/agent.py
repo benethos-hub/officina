@@ -382,7 +382,9 @@ def _about_places(briefing: Briefing, *, work_counts: bool) -> list[str]:
     parts = []
     if briefing.type.workplace != "none" and not briefing.lacks_repository:
         parts.append(_about_workplace(briefing, work_counts=work_counts))
-    if briefing.lacks_repository and briefing.console is None:
+    # One that only gives something back has no use for a place.
+    works = briefing.console is None and briefing.ends is None
+    if briefing.lacks_repository and works:
         parts.append(_without_repository(briefing))
     if others := _about_what_others_open(briefing):
         parts.append(others)

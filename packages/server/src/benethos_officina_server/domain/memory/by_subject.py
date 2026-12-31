@@ -35,6 +35,8 @@ from benethos_officina_server.shared.records import Agent, Project, Run
 # How many characters the lines of the entries have that the writer gets. With the
 # directory before, all of it fits into what comes from the memory.
 _LINES: Final = 70_000
+# How many faults of a directory one answer names.
+_FAULTS: Final = 15
 
 
 async def given_from_memory(data: Transaction, run: Run, agent: Agent) -> str | None:
@@ -55,7 +57,6 @@ async def given_from_memory(data: Transaction, run: Run, agent: Agent) -> str | 
     others = (await directory_of(data, project, entries)).others
     lines = listed(others, _LINES)
     parts = [
-        f"The directory may have at most {project.directory_size} characters.",
         "These entries are in use, the newest first. Each has its number, its kind and"
         " what it is for:",
         *(one.written for one in lines),
@@ -88,14 +89,25 @@ async def write_directory(
             f" may have {MAX_SUBJECTS}."
         )
     entries = await data.points.in_use(project_id=project.id)
-    subjects = [_subject(one, entries) for one in asked.subjects]
+    subjects, faults = [], []
+    for number, one in enumerate(asked.subjects, start=1):
+        subject = _subject(one, entries)
+        subjects.append(subject)
+        faults += _faults(number, one, subject, entries)
     text = "\n".join(one.written for one in subjects)
     if len(text) > project.directory_size:
-        raise PointRefusedError(
+        faults.append(
             f"The directory has {len(text)} characters and may have"
             f" {project.directory_size}. The name of each subject, its sentence and its"
             " numbers or words all count."
         )
+    if faults:
+        more = len(faults) - _FAULTS
+        shown = faults[-_FAULTS:] if more > 0 else faults
+        # The size stands last, so it is always among them.
+        where = "in the subjects before these"
+        last = [f"There are {more} more faults, {where}."] if more > 0 else []
+        raise PointRefusedError("\n".join([*shown, *last]))
     await data.directories.write(project.id, run.id, text, subjects)
     return (
         f"The directory is written. It has {len(subjects)} subjects and"
@@ -104,62 +116,73 @@ async def write_directory(
 
 
 def _subject(given: Subject, entries: Sequence[Point]) -> SubjectOfMemory:
-    """Check one subject and say how many entries its words find."""
-    name, says = " ".join(given.name.split()), " ".join(given.says.split())
-    words = " ".join(words_in(given.words or ""))
-    if not name or not says:
-        raise PointRefusedError("Each subject needs a name and a sentence.")
-    refuse_secrets([name, says, words])
-    if len(name) > MAX_SUBJECT:
-        raise PointRefusedError(
-            f'The name "{name[:MAX_SUBJECT]}…" has {len(name)} characters and may have'
-            f" {MAX_SUBJECT}."
-        )
-    of_it = f'The subject "{name}"'
-    if len(says) > MAX_SAYS:
-        raise PointRefusedError(
-            f"{of_it} has a sentence of {len(says)} characters. It may have {MAX_SAYS}."
-        )
-    if bool(words) == bool(given.entries):
-        has = "both numbers and words" if words else "neither numbers nor words"
-        raise PointRefusedError(f"{of_it} has {has}. Give one of the two.")
-    if not says.endswith((".", "!", "?")):
+    """Bring one subject into its form and count what its words find."""
+    says = " ".join(given.says.split())
+    if says and not says.endswith((".", "!", "?")):
         says += "."
-    if words:
-        found = _found(of_it, words, entries)
-        return SubjectOfMemory(
-            name=name, says=says, entries=(), words=words, found=found
-        )
-    numbers = tuple(dict.fromkeys(given.entries))
-    if len(numbers) > MAX_ENTRIES:
-        raise PointRefusedError(
-            f"{of_it} names {len(numbers)} entries and may name {MAX_ENTRIES}. Give"
-            " words that find them, or make two subjects of it."
-        )
-    unknown = sorted(set(numbers) - {one.id for one in entries})
-    if unknown:
-        listed_ones = ", ".join(map(str, unknown))
-        raise PointRefusedError(
-            f"{of_it} names entries that are not in use: {listed_ones}."
-        )
+    words = words_in(given.words or "")
     return SubjectOfMemory(
-        name=name, says=says, entries=numbers, words=None, found=None
+        name=" ".join(given.name.split()),
+        says=says,
+        entries=() if words else tuple(dict.fromkeys(given.entries)),
+        words=" ".join(words) or None,
+        found=len(found_in(entries, words)) if words else None,
     )
 
 
-def _found(of_it: str, words: str, entries: Sequence[Point]) -> int:
-    """Return how many entries words find, or refuse them."""
-    each = words.split()
-    if len(each) > MAX_WORDS:
-        raise PointRefusedError(
-            f"{of_it} has {len(each)} words to search for and may have {MAX_WORDS}."
+def _faults(
+    number: int, given: Subject, subject: SubjectOfMemory, entries: Sequence[Point]
+) -> list[str]:
+    """Say everything that is wrong with one subject.
+
+    An agent hears of all faults at once, since it can try only a few times.
+    """
+    name, says, words = subject.name, subject.says, subject.words
+    try:
+        refuse_secrets([name, says, words or ""])
+    except PointRefusedError as error:
+        # Nothing else is said of it, so that no other sentence repeats the secret.
+        return [f"Subject {number}: {error}"]
+    of_it = f'Subject {number}, "{name[:MAX_SUBJECT]}",'
+    faults = []
+    if not name or not says:
+        faults.append(f"Subject {number} needs a name and a sentence.")
+    if len(name) > MAX_SUBJECT:
+        faults.append(
+            f"{of_it} has a name of {len(name)} characters. It may have {MAX_SUBJECT}."
         )
-    found = len(found_in(entries, each))
-    if not found:
-        raise PointRefusedError(
-            f'{of_it} has the words "{words}", and they find no entry.'
+    # The full stop that the server adds does not count.
+    if (length := len(" ".join(given.says.split()))) > MAX_SAYS:
+        faults.append(
+            f"{of_it} has a sentence of {length} characters. It may have {MAX_SAYS}."
         )
-    return found
+    if words is None and not given.entries:
+        faults.append(f"{of_it} has neither numbers nor words. Give one of the two.")
+    if words is not None and given.entries:
+        faults.append(f"{of_it} has both numbers and words. Give one of the two.")
+    if words is not None and len(words.split()) > MAX_WORDS:
+        faults.append(
+            f"{of_it} has {len(words.split())} words to search for and may have"
+            f" {MAX_WORDS}."
+        )
+    if subject.found == 0:
+        faults.append(f'{of_it} has the words "{words}", and they find no entry.')
+    return [*faults, *_faults_of_numbers(of_it, subject.entries, entries)]
+
+
+def _faults_of_numbers(
+    of_it: str, numbers: Sequence[int], entries: Sequence[Point]
+) -> list[str]:
+    if len(numbers) > MAX_ENTRIES:
+        return [
+            f"{of_it} names {len(numbers)} entries and may name {MAX_ENTRIES}. Give"
+            " words that find them, or make two subjects of it."
+        ]
+    unknown = sorted(set(numbers) - {one.id for one in entries})
+    if not unknown:
+        return []
+    gone = ", ".join(map(str, unknown))
+    return [f"{of_it} names entries that are not in use: {gone}."]
 
 
 @dataclass(frozen=True, kw_only=True)
