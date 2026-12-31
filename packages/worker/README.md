@@ -11,6 +11,10 @@ The command `benethos-officina-worker work` starts a worker, the process that ru
 agents. It takes one task after another from the server, until a signal ends
 it. A task that is at hand then goes to another worker.
 
+A worker connects again by itself when NATS was away. When NATS closes the connection for
+good, for example since the password of the worker was changed, the worker ends with the
+exit code 1. Let the service that starts it start it again.
+
 The command turns off the banner of Pydantic AI and its daily check for
 updates, because a worker is to reach only what its settings name.
 

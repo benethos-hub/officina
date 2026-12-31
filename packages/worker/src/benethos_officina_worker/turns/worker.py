@@ -39,7 +39,11 @@ from benethos_officina_worker.copies.sources import Sources
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.contents import Contents
-from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+from benethos_officina_worker.shared.errors import (
+    ConnectionGoneError,
+    ServerConnectionError,
+    TurnOverError,
+)
 from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.tools.calls import Tree
@@ -148,6 +152,9 @@ class Worker:
         while not stop.is_set():
             try:
                 taken = await self._connection.next_task(self._task_wait)
+            except ConnectionGoneError:
+                # Whatever starts the worker can start it again.
+                raise
             except ServerConnectionError as error:
                 _log.warning("No task could be asked for. %s", error)
                 await asyncio.sleep(_AFTER_FAILURE)

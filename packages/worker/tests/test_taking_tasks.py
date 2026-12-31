@@ -1,0 +1,60 @@
+"""A worker takes its tasks, also when NATS goes away while it does so."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+
+import pytest
+from nats.errors import ConnectionClosedError, ConnectionReconnectingError
+
+from benethos_officina_worker.connection.errors import ServerAwayError, broken
+from benethos_officina_worker.shared.errors import ConnectionGoneError
+from benethos_officina_worker.turns import worker as module
+from benethos_officina_worker.turns.worker import Worker
+from given_copies import reading_of
+
+
+class Connection:
+    """Raises these errors for the first tasks. After that it stops the worker."""
+
+    def __init__(self, *errors: Exception) -> None:
+        self._errors = list(errors)
+        self.asked = 0
+        self.stop = asyncio.Event()
+
+    async def next_task(self, wait: float) -> Any:
+        self.asked += 1
+        if self._errors:
+            raise self._errors.pop(0)
+        self.stop.set()
+
+    async def send_worker_sign(self, sign: Any) -> None:
+        return None
+
+
+async def _run(connection: Any, folder: Path) -> None:
+    model_for: Any = None
+    async with asyncio.timeout(20):
+        await Worker(connection, model_for, reading_of(folder)).run(connection.stop)
+
+
+async def test_a_worker_ends_when_its_connection_is_closed_for_good(
+    tmp_path: Path,
+) -> None:
+    connection = Connection(broken(ConnectionClosedError()))
+    with pytest.raises(ConnectionGoneError, match="for good"):
+        await _run(connection, tmp_path)
+    assert connection.asked == 1
+
+
+async def test_a_worker_goes_on_while_its_connection_is_opened_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "_AFTER_FAILURE", 0)
+    away = broken(ConnectionReconnectingError())
+    assert isinstance(away, ServerAwayError)
+    connection = Connection(away, away)
+    await _run(connection, tmp_path)
+    assert connection.asked == 3
