@@ -983,7 +983,7 @@ documentation calls each of them a filter, not a security boundary.
   removes the files and folders among the attachments of a project
   when a person asks for it, as it does with the links. **Built.**
 - **Decided 2026-12-30.** A removed file of a project can be brought
-  back for 30 days. It is being built.
+  back for 30 days. **Built.**
 - **Decided 2026-12-30.** The coordinator changes the instructions of
   a project when a person asks for it. **Built.** The answer of its
   tool holds the text as it was before.
