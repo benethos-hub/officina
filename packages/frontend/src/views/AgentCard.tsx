@@ -5,13 +5,14 @@ import { sayTokens } from "./answers";
 import { AskToCompact } from "./AskToCompact";
 import { ContextUsed } from "./ContextUsed";
 import { markId } from "./MarkOfAgent";
+import { Paused } from "./Paused";
 import "./compact.css";
 
 const MEANING: Record<Agent["state"], string> = {
   ready: "waits for a worker",
   working: "is working",
   waiting: "waits for a result",
-  paused: "is paused, since the provider of its model is away",
+  paused: "is paused",
   finished: "has finished",
   failed: "has failed",
   stopped: "was stopped",
@@ -36,6 +37,7 @@ export function AgentCard(props: Props) {
   return (
     <section aria-label={`The agent ${name}`}>
       <h2>{name}</h2>
+      <Paused agent={agent} name={name} />
       <Facts>
         <Fact name="State">{compacts ? "compacts its history" : meaningOf(agent)}</Fact>
         <Fact name="Model">{agent.model}</Fact>

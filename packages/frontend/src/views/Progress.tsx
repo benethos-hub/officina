@@ -8,6 +8,7 @@ import { sayAnswer } from "./answers";
 import { atWork } from "./atWork";
 import { ContextUsed } from "./ContextUsed";
 import { MessageToRun } from "./MessageToRun";
+import { Paused } from "./Paused";
 import { isAtWork } from "./result";
 
 interface Props {
@@ -66,17 +67,20 @@ function OfRun({ runId, projectId, takesMessages, hold, offer }: OfRunProps) {
 function OfAgent({ agent, name }: { agent: Agent; name: string }) {
   const answer = useAnswer(agent.id);
   const known = agent.context_tokens != null;
-  if (answer === null && !known) return null;
+  if (answer === null && !known && agent.state !== "paused") return null;
   return (
-    // It changes each second. The history around it would read that aloud.
-    <p className="meta" role="note" aria-label={`Progress of ${name}`} aria-live="off">
-      <span>{name}</span>
-      {answer !== null && <span>{sayAnswer(answer)}</span>}
-      {known && (
-        <span>
-          Context: <ContextUsed agent={agent} inLine />
-        </span>
-      )}
-    </p>
+    <>
+      {/* It changes each second. The history around it would read that aloud. */}
+      <p className="meta" role="note" aria-label={`Progress of ${name}`} aria-live="off">
+        <span>{name}</span>
+        {answer !== null && <span>{sayAnswer(answer)}</span>}
+        {known && (
+          <span>
+            Context: <ContextUsed agent={agent} inLine />
+          </span>
+        )}
+      </p>
+      <Paused agent={agent} name={name} />
+    </>
   );
 }

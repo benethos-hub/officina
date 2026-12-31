@@ -1,0 +1,12 @@
+/* Why an agent is paused, and the button that ends the pause */
+.paused {
+  margin: 8px 0;
+}
+
+.paused > p {
+  margin: 0;
+}
+
+.paused > .btn {
+  margin-top: 8px;
+}

@@ -663,6 +663,20 @@ export function anAgent(
   };
 }
 
+/** An agent whose model gives no answer. The server lets it go on after ten minutes. */
+export function aPausedAgent(
+  id: string,
+  parent: string | null,
+  changes: Partial<Agent> = {},
+): Agent {
+  return anAgent(id, parent, {
+    state: "paused",
+    paused_since: "2026-01-02T03:14:05Z",
+    goes_on_at: "2026-01-02T03:24:35Z",
+    ...changes,
+  });
+}
+
 /** The settings for all projects as a server gives them before anybody changed one. */
 export function someSettings(changes: Partial<KeptSettings> = {}): KeptSettings {
   return {

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import "./chip.css";
 
-export type Look = "ok" | "bad" | "wait" | "run" | "idle";
+export type Look = "ok" | "bad" | "wait" | "run" | "idle" | "pause";
 
 /**
  * A small mark that says how something stands.

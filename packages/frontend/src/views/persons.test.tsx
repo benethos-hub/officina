@@ -136,6 +136,16 @@ test.each([
   );
 });
 
+test("the end of a pause names who ended it, and nobody when the server did", () => {
+  const event: Entry = { ...frame, kind: "agent_went_on", data: { reason: "provider_away" } };
+  const view = (user?: NamedUser) =>
+    shown(<EventView event={event} endedBy={user} last={false} />);
+  expect(view(KIM)).toContain("Kim ended its pause. It goes on after");
+  expect(view(OWN)).toContain("You ended its pause.");
+  expect(view(REMOVED)).toContain("A removed user ended its pause.");
+  expect(view()).toContain("Its pause is over. It goes on after");
+});
+
 test("an answer names who gave it, and an old one stays as it was", () => {
   const answer = (by_user: NamedUser | null) => ({
     ...frame,
