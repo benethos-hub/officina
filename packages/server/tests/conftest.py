@@ -540,9 +540,7 @@ async def nats_client(
 @pytest.fixture
 async def stream(nats_client: Client, subject_prefix: str) -> str:
     """The name of the stream of the test."""
-    return await create_stream(
-        nats_client, subject_prefix, max_age=600, max_bytes=1024 * 1024
-    )
+    return await create_stream(nats_client, subject_prefix, max_bytes=1024 * 1024)
 
 
 @pytest.fixture

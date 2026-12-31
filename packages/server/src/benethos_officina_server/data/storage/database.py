@@ -6,10 +6,19 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import inspect, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import (
+    DataError,
+    IntegrityError,
+    OperationalError,
+    SQLAlchemyError,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
-from benethos_officina_server.data.storage.address import StorageError, with_driver
+from benethos_officina_server.data.storage.address import (
+    StorageError,
+    options_of,
+    with_driver,
+)
 from benethos_officina_server.data.storage.agents import (
     AgentTable,
     StepTable,
@@ -49,6 +58,30 @@ from benethos_officina_server.data.storage.threads import ThreadTable
 from benethos_officina_server.data.storage.tokens import TokenTable
 from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
+
+# A transaction that asks nothing for so many milliseconds is ended by the database. An
+# option of the address counts more.
+_IDLE_LIMIT = "-c idle_in_transaction_session_timeout=60000"
+# When a database counts as away that does not answer: in seconds, and the last one in
+# milliseconds. Without them the server would wait for as long as the system does.
+_AWAY_AFTER = {
+    "connect_timeout": 10,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 60_000,
+}
+
+
+def is_of_database(error: Exception) -> bool:
+    """Say whether an error is one of the database itself, such as that it is away.
+
+    What somebody asked for has no part in it then. A value that the database does not
+    take is no such error.
+    """
+    return isinstance(error, SQLAlchemyError) and not isinstance(
+        error, DataError | IntegrityError
+    )
 
 
 class Transaction:
@@ -94,14 +127,22 @@ class Database:
     """The open database. ``close`` ends its connections."""
 
     def __init__(self, url: str) -> None:
+        address = with_driver(url)
         # The text of an error would hold tasks and results without
         # hide_parameters.
         self._engine = create_async_engine(
-            with_driver(url),
+            address,
             hide_parameters=True,
-            # In another zone the first and the last times do not fit into
-            # the type of Python.
-            connect_args={"options": "-c timezone=UTC"},
+            # A connection that ended while nobody used it is replaced.
+            pool_pre_ping=True,
+            connect_args={
+                "options": f"{_IDLE_LIMIT} {options_of(address)}",
+                **{
+                    name: value
+                    for name, value in _AWAY_AFTER.items()
+                    if name not in address.query
+                },
+            },
         )
 
     async def close(self) -> None:

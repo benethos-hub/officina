@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from traceback import walk_tb
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
@@ -56,6 +55,7 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.intake.places import place_of
 
 # Servers with the same group share the requests. One of them answers each.
 _GROUP = "server"
@@ -153,22 +153,9 @@ async def _answer_each[Request: BaseModel](
                 "A request was not answered: %s, %s in %s",
                 kind.__name__,
                 type(error).__name__,
-                _place_of(error),
+                place_of(error),
             )
             return
         await client.publish(message.reply, data)
 
     await client.subscribe(subject, queue=_GROUP, cb=answer)
-
-
-def _place_of(error: Exception) -> str:
-    """Name the module and the line of this project where an error came through last.
-
-    Never its text, since that can hold data.
-    """
-    place = "no module of this project"
-    for frame, line in walk_tb(error.__traceback__):
-        module = frame.f_globals.get("__name__", "")
-        if module.startswith("benethos_officina_"):
-            place = f"{module}, line {line}"
-    return place

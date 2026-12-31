@@ -196,6 +196,31 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     assert str(from_bytes(Task, message.data).run_id) == answer.json()["runs"][0]["id"]
 
 
+async def test_a_task_that_nats_lost_is_handed_out_at_the_next_start(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,
+    subject_prefix: str,
+    headers: dict[str, str],
+) -> None:
+    jetstream, name = nats_client.jetstream(), tasks_stream(subject_prefix)
+    found = []
+    for turn in range(2):
+        stop = asyncio.Event()
+        async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+            tasks.create_task(serve(Settings(), stop))
+            async with _api(variables["PORT"], headers) as api:
+                if turn == 0:
+                    await api.post("/api/chats", json={"text": "a text"})
+                workers = await jetstream.pull_subscribe_bind(TASK_CONSUMER, name)
+                (message,) = await workers.fetch(1, timeout=5)
+                found.append(from_bytes(Task, message.data))
+                await workers.unsubscribe()
+            stop.set()
+        await jetstream.delete_stream(name)
+    assert found[0] == found[1]
+
+
 async def test_the_command_stops_cleanly_on_a_signal(
     variables: dict[str, str], database: Database, nats_client: Client
 ) -> None:
@@ -357,6 +382,7 @@ def test_a_missing_variable_is_named(
     ("command", "name", "value", "sentence"),
     [
         ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
+        ("serve", "HOST", "0.0.0.0", "has to name the address of the page"),
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
         ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
         ("serve", "CREDENTIALS_KEY_FILE", "no-such-file", "key file no-such-file"),
@@ -369,7 +395,15 @@ def test_a_missing_variable_is_named(
         ),
     ],
     # One value is made up anew in every process, so it cannot name its case.
-    ids=["port", "nats-password", "config-folder", "key-file", "address", "database"],
+    ids=[
+        "port",
+        "host",
+        "nats-password",
+        "config-folder",
+        "key-file",
+        "address",
+        "database",
+    ],
 )
 def test_a_wrong_variable_gives_one_plain_sentence(
     command: str,
@@ -380,6 +414,7 @@ def test_a_wrong_variable_gives_one_plain_sentence(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    monkeypatch.delenv(f"{PREFIX}PUBLIC_ADDRESS", raising=False)
     monkeypatch.setenv(PREFIX + name, value)
     assert main([command]) != 0
     text = capsys.readouterr().err

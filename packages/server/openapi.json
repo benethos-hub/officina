@@ -7795,6 +7795,7 @@
           "branch": {
             "type": "string",
             "maxLength": 250,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./+-]*$",
             "title": "Branch"
           },
           "commit": {
@@ -7999,6 +8000,7 @@
           "branch": {
             "type": "string",
             "maxLength": 250,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./+-]*$",
             "title": "Branch"
           },
           "commit": {
@@ -15994,6 +15996,7 @@
           "branch": {
             "type": "string",
             "maxLength": 250,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./+-]*$",
             "title": "Branch"
           },
           "outcome": {

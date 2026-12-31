@@ -107,6 +107,20 @@ async def test_a_second_start_keeps_the_tasks_and_takes_a_new_time(
     assert info.num_pending == 1
 
 
+async def test_a_queue_says_that_it_never_held_a_task(
+    nats_client: Client, subject_prefix: str
+) -> None:
+    queue = TaskQueue(nats_client, subject_prefix)
+    # The second time the server ended before it published anything.
+    assert await queue.open(confirm_within=1)
+    assert await queue.open(confirm_within=1)
+    await queue.publish(_task())
+    assert not await queue.open(confirm_within=1)
+    await nats_client.jetstream().purge_stream(tasks_stream(subject_prefix))
+    # The tasks were taken. None is lost.
+    assert not await queue.open(confirm_within=1)
+
+
 async def test_the_queue_says_how_many_tasks_there_are(
     queue: TaskQueue, workers: list[Pull]
 ) -> None:

@@ -132,9 +132,24 @@ end the agent fails. A person reads which of the two it was, `WorkerLost` or
 `TurnNotBegun`, and for the second the name of the error. While the database is away
 nothing is counted.
 
+A worker hands its events to a stream of NATS, which keeps each one until the server has
+read it. When the stream has reached the size that `OFFICINA_SERVER_STREAM_MAX_BYTES`
+names, it takes no further one, and the workers wait. The server looks at this setting at
+each start.
+
+The tasks for the workers lie in a stream too. When the server finds that stream new at its
+start, NATS has lost what was in it. The server then hands out each turn once more that has
+not ended.
+
+The server stores the events of the workers one after another, so an event that cannot be
+stored holds up all others. It comes again each second. At the tenth failure in a row the
+server drops it, and the agent fails with `EventNotStored` and the name of the error. A
+failure of the database itself does not count, and the event waits until the database is
+back. A start of the server begins to count anew.
+
 For each request without an answer the log names the kind of the request, the error, and
 the module and line of this project where it came through last. It never holds the text
-of the error, since that can hold data.
+of the error, since that can hold data. The same holds for each event that was not stored.
 
 ## Work that still lies in a copy
 
