@@ -54,6 +54,19 @@ from benethos_officina_server.data.storage.tokens import TokenTable
 from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
 
+# A transaction that asks nothing for so many milliseconds is ended by the database. An
+# option of the address counts more.
+_IDLE_LIMIT = "-c idle_in_transaction_session_timeout=60000"
+# When a database counts as away that does not answer: in seconds, and the last one in
+# milliseconds. Without them the server would wait for as long as the system does.
+_AWAY_AFTER = {
+    "connect_timeout": 10,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 60_000,
+}
+
 
 class Transaction:
     """The tables inside one transaction."""
@@ -104,7 +117,16 @@ class Database:
         self._engine = create_async_engine(
             address,
             hide_parameters=True,
-            connect_args={"options": options_of(address)},
+            # A connection that ended while nobody used it is replaced.
+            pool_pre_ping=True,
+            connect_args={
+                "options": f"{_IDLE_LIMIT} {options_of(address)}",
+                **{
+                    name: value
+                    for name, value in _AWAY_AFTER.items()
+                    if name not in address.query
+                },
+            },
         )
 
     async def close(self) -> None:
