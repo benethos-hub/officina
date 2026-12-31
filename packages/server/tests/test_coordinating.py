@@ -404,6 +404,29 @@ async def test_the_task_of_a_person_can_confirm_a_result(
     await later.told(CloseThread(thread="paint", take_result=False))
 
 
+async def test_a_title_that_two_threads_share_confirms_neither(
+    coordinator: Coordinator,
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    console: UUID,
+    console_requests: Console,
+) -> None:
+    await projects.change(coordinator.project_id, results=Mode.MANUAL)
+    for title, short in (("Count cars", "count-cars"), ("count  Cars", "count-cars-2")):
+        await coordinator.told(OpenThread(title=title, task="Do it."))
+        thread = await coordinator.thread(short)
+        family = await work((await threads.runs(thread.id))[0].id)
+        await family.finish(family.root)
+    await coordinator.finish()
+    task = "Take what Count cars made. I mean count-cars-2."
+    family = await _after_the_notice(threads, work, console, "done", task)
+    later = Coordinator(console_requests, threads, family, coordinator.project_id)
+    first = CloseThread(thread="count-cars", take_result=True)
+    assert "a person confirms every result" in await later.refused(first)
+    await later.told(CloseThread(thread="count-cars-2", take_result=True))
+
+
 async def test_a_coordinator_reaches_its_project_alone(
     coordinator: Coordinator, projects: Projects, threads: Threads
 ) -> None:
