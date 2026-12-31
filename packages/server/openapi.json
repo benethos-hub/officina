@@ -4937,6 +4937,50 @@
         }
       }
     },
+    "/api/projects/{project_id}/memory/directory": {
+      "get": {
+        "summary": "Read Memory Directory",
+        "description": "Say what an agent gets of the entries of a project right now.\n\nIt is what an agent would get whose type reads the memory of the project. The\nlines of the points of a thread are not among them.",
+        "operationId": "read_memory_directory_api_projects__project_id__memory_directory_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryDirectory"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/points/{number}": {
       "get": {
         "summary": "Read Point",
@@ -9107,6 +9151,40 @@
         "title": "LastRun",
         "description": "The run at the end of the line of a thread."
       },
+      "LineOfEntry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PointKind"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "outcome",
+          "line"
+        ],
+        "title": "LineOfEntry",
+        "description": "An entry in the directory that comes with a task."
+      },
       "MadeToken": {
         "properties": {
           "token": {
@@ -9185,6 +9263,43 @@
         ],
         "title": "MemoryArchive",
         "description": "What the memory of a project keeps below its entries.\n\nThat is every point of an agent that ended, and the points of closed threads."
+      },
+      "MemoryDirectory": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineOfEntry"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "most": {
+            "type": "integer",
+            "title": "Most"
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out"
+          },
+          "whole": {
+            "type": "integer",
+            "title": "Whole"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "size",
+          "most",
+          "left_out",
+          "whole"
+        ],
+        "title": "MemoryDirectory",
+        "description": "What an agent that reads the memory of a project gets of its entries now."
       },
       "MessageNotTaken": {
         "properties": {
