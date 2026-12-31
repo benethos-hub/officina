@@ -292,7 +292,9 @@ test("a project goes into the archive, and the server says what is still open", 
 
   giveProject({ archived_at: "2026-01-03T03:04:05Z" });
   await tell({ what: "project", project_id: "parking" });
-  expect(card("Archive").getByText(/is in the archive since/)).toBeTruthy();
+  expect(card("Archive").getByText(/is in the archive since/).textContent).toMatch(
+    /Its settings, its instructions, its attachments and its skills can still be changed\.$/,
+  );
   expect(page().getByText("archived").className).toBe("chip idle");
   // Its settings can still be changed.
   expect(card("Project").getByRole("button", { name: "Change" })).toBeTruthy();
