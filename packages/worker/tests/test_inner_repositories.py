@@ -390,7 +390,7 @@ def test_an_agent_is_not_reminded_of_what_it_put_away(copy: Copy) -> None:
     briefing = Briefing.model_construct(
         type=kind, max_requests=50, largest_file=None, console=None
     )
-    text = reminder(briefing, copy.parts, Known(answers=1))
+    text = reminder(briefing, copy.parts, Known(answers=1), 1)
     assert text is not None
     names = [one for one in text.splitlines() if one.startswith("- ")]
     assert names == ["- temp: report.md"]
