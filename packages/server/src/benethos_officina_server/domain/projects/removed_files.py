@@ -107,6 +107,10 @@ class RemovedFiles:
                 raise FileRefusedError(_NAME_ON_DISK)
             if await data.files.version(project_id, name, None) is not None:
                 raise FileRefusedError(f"The project has a file {name} already.")
+            if name != file.name:
+                # A text goes on naming the file as before. It is found by the
+                # removal, which bringing back takes away.
+                await data.given_files.name_before_of_removal(removal, file.name)
             await data.removed_files.bring_back(removal, name)
             what = ProjectAct.FILE_BROUGHT_BACK
             await data.project_steps.add(project_id, what, by, name)
