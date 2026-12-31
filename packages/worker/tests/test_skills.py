@@ -31,10 +31,16 @@ from benethos_officina_common.messaging.skills import (
     SkillPartRead,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_worker.shared.containers import ContainerError, Containers
+from benethos_officina_worker.commands.check import Verdict
+from benethos_officina_worker.shared.containers import (
+    ContainerError,
+    Containers,
+    Ended,
+)
 from benethos_officina_worker.shared.contents import Contents
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools import skills as tools
+from benethos_officina_worker.tools.commands import run_command
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.turns import skills as turns
 from benethos_officina_worker.turns.reporting import Reporter
@@ -266,6 +272,62 @@ async def test_a_skill_stays_in_its_place_when_another_agent_loads_it(
     before = places()
     await tools.load_skill(second, "letter")  # type: ignore[arg-type]
     assert places() == before
+
+
+class Commands(Image):
+    """Notes what lies in the workplace when a command is checked and when it runs."""
+
+    within = 300.0
+    asks_person = False
+
+    def __init__(self, parts: Parts) -> None:
+        super().__init__()
+        self._parts = parts
+        self.seen: list[tuple[str, dict[str, bytes | None]]] = []
+
+    async def check(self, call_id: str, command: str) -> Verdict:
+        self.seen.append(("check", _lies_in(self._parts)))
+        return Verdict("judge", "allow", "So.")
+
+    async def run(self, call_id: str, command: str) -> Ended:
+        self.seen.append(("run", _lies_in(self._parts)))
+        return Ended(0, "")
+
+
+async def test_a_changed_program_of_a_skill_is_gone_before_a_command_that_names_it(
+    server: Server, parts: Parts
+) -> None:
+    server.files["scripts/make.py"] = b"print(1)"
+    program = parts.skills / "letter" / "scripts" / "make.py"
+    commands = Commands(parts)
+    agent: Any = Agent(server, parts, commands)
+    # A person allowed the call of the second one. The third is one of a later turn.
+    for loads, approved in ((True, False), (False, True), (False, False)):
+        if loads:
+            await tools.load_skill(agent, "letter")
+        elif not approved:
+            agent = Agent(server, parts, commands)
+        agent.tool_call_approved = approved
+        program.write_bytes(b"print(2)")
+        (program.parent / "more.py").write_bytes(b"")
+        commands.seen.clear()
+        await run_command(agent, "python ../skills/letter/scripts/make.py")
+        stages = ["run"] if approved else ["check", "run"]
+        assert commands.seen == [(stage, server.files) for stage in stages]
+
+
+async def test_a_command_without_that_word_asks_the_server_for_no_skill(
+    server: Server, parts: Parts
+) -> None:
+    agent: Any = Agent(server, parts, Commands(parts))
+    agent.tool_call_approved = True
+    (parts.skills / "letter").mkdir()
+    await run_command(agent, "make")
+    assert server.asked == []
+    # What cannot be compared is not run.
+    server.refuses = True
+    with pytest.raises(ToolFailed, match="did not run, since a skill there"):
+        await run_command(agent, "ls ../skills")
 
 
 @pytest.mark.parametrize(
