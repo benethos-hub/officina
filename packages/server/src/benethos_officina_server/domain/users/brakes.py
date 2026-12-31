@@ -16,12 +16,19 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from uuid import UUID
 
 _MOST_WRONG = 10
 _WITHIN = 15 * 60.0
 # How long an address is closed, and how long a name waits.
 _ADDRESS_WAITS = 15 * 60.0
 _NAME_WAITS = 60.0
+# How many wrong codes of an app make a user wait, and how long at first.
+_ROUND = 5
+_FIRST_WAIT = 60.0
+_A_DAY = 24 * 60 * 60.0
+# By then the wait is a day. More are not counted, so they take no longer to age.
+_MOST_ROUNDS = 12
 # More are forgotten, the least recent first, so that made-up names fill no memory.
 _MOST_KEPT = 10_000
 
@@ -36,10 +43,19 @@ class TooManyTriesError(Exception):
         self.seconds = seconds
 
 
+class BusyError(TooManyTriesError):
+    """Too many passwords are being checked, whoever sent them. That is no try."""
+
+    def __init__(self, seconds: int) -> None:
+        super().__init__(seconds)
+        self.args = (f"Many sign in at the moment. Try again in {seconds} seconds.",)
+
+
 class Try:
     """One try. It counts as wrong until somebody says that it was right."""
 
-    right = False
+    def __init__(self) -> None:
+        self.right = False
 
 
 @dataclass
@@ -133,7 +149,8 @@ class Brakes:
     def trying(self, address: str, name_key: str) -> Iterator[Try]:
         """Begin a try from an address for a name, whether or not a user has it.
 
-        Raise ``TooManyTriesError`` while one of the two has to wait. That is no try.
+        Raise ``TooManyTriesError`` while one of the two has to wait. That is no try,
+        and neither is one that ends with this error.
         """
         self._addresses.begin(address)
         try:
@@ -142,8 +159,60 @@ class Brakes:
             self._addresses.end(address, wrong=False)
             raise
         one = Try()
+        wrong = True
+        try:
+            yield one
+        except TooManyTriesError:
+            # Something else has to wait: a code of an app, or the next password.
+            wrong = False
+            raise
+        finally:
+            wrong = wrong and not one.right
+            self._addresses.end(address, wrong=wrong)
+            self._names.end(name_key, wrong=wrong)
+
+
+class CodeBrake:
+    """Makes a user wait after wrong codes of an app, twice as long after each round.
+
+    Whoever tries codes knows the password and can come from many addresses. So this
+    counts for the user, and a right code clears nothing. The count ages by one round
+    for each day without a wrong code.
+    """
+
+    def __init__(self, clock: Clock = time.monotonic) -> None:
+        self._clock = clock
+        # Each of them took a right password. So made-up users do not fill this.
+        self._kept: dict[UUID, _WrongCodes] = {}
+
+    @contextmanager
+    def trying(self, user_id: UUID) -> Iterator[Try]:
+        """Begin to try a code, or raise ``TooManyTriesError`` while the user waits."""
+        now = self._clock()
+        kept = self._kept.setdefault(user_id, _WrongCodes(last=now))
+        if kept.closed_until > now:
+            raise TooManyTriesError(math.ceil(kept.closed_until - now))
+        aged = int((now - kept.last) // _A_DAY) * _ROUND
+        kept.count, kept.last = max(kept.count - aged, 0) + 1, now
+        if kept.count % _ROUND == 0:
+            rounds = min(kept.count // _ROUND, _MOST_ROUNDS)
+            kept.count = rounds * _ROUND
+            wait = min(_FIRST_WAIT * 2 ** (rounds - 1), _A_DAY)
+            kept.closed_until = now + wait
+        one = Try()
         try:
             yield one
         finally:
-            self._addresses.end(address, wrong=not one.right)
-            self._names.end(name_key, wrong=not one.right)
+            if one.right:
+                kept.count -= 1
+                kept.closed_until = 0.0
+
+    def forget(self, user_id: UUID) -> None:
+        self._kept.pop(user_id, None)
+
+
+@dataclass
+class _WrongCodes:
+    last: float
+    count: int = 0
+    closed_until: float = 0.0

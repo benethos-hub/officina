@@ -398,7 +398,7 @@
       },
       "post": {
         "summary": "Begin Session",
-        "description": "Sign in. The answer sets a cookie that a script cannot read.\n\nA name that nobody has, a wrong password, a user who is switched off and a\none-time password that does not hold any more get the same answer.",
+        "description": "Sign in. The answer sets a cookie that a script cannot read.\n\nWith `second_factor_due` the user shows the second factor next.\n\nA name that nobody has, a wrong password, a user who is switched off and a\none-time password that does not hold any more get the same answer.",
         "operationId": "begin_session_api_session_post",
         "requestBody": {
           "content": {
@@ -446,6 +446,81 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/session/second-factor": {
+      "post": {
+        "summary": "Show Second Factor",
+        "description": "Take the second step of a sign-in, with one of the ways that it named.\n\nThe sign-in ends after five minutes or five wrong tries. With 429 another way\ncan still be open, since codes of an app alone make the user wait.",
+        "operationId": "show_second_factor_api_session_second_factor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "401": {
+            "description": "No sign-in waits for a second factor any more"
+          },
+          "403": {
+            "description": "The second factor is wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session/second-factor/passkey": {
+      "post": {
+        "summary": "Ask Device",
+        "description": "Return what the browser asks a device for the second step.\n\nThe answer counts once and within five minutes. A new question takes the place\nof the one before.",
+        "operationId": "ask_device_api_session_second_factor_passkey_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ask Device Api Session Second Factor Passkey Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No sign-in waits for a second factor any more"
+          },
+          "409": {
+            "description": "The user has no passkey for this address"
           }
         }
       }
@@ -501,7 +576,7 @@
     "/api/me/tokens": {
       "get": {
         "summary": "List Tokens",
-        "description": "List the tokens of the own user, the newest first, also those that ended.",
+        "description": "List the tokens of the own user, the newest first.\n\nOne that ended is listed for 30 days more.",
         "operationId": "list_tokens_api_me_tokens_get",
         "responses": {
           "200": {
@@ -553,6 +628,9 @@
           "403": {
             "description": "The proof does not hold"
           },
+          "409": {
+            "description": "The user has too many tokens"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -592,6 +670,1113 @@
           },
           "404": {
             "description": "Unknown token"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "List Users",
+        "description": "List every user, in the order of their names.",
+        "operationId": "list_users_api_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          }
+        }
+      },
+      "post": {
+        "summary": "Make User",
+        "description": "Make a user with a one-time password. No later answer holds it.",
+        "operationId": "make_user_api_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}": {
+      "patch": {
+        "summary": "Change User",
+        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens. The own user takes another name alone.",
+        "operationId": "change_user_api_users__user_id__patch",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove User",
+        "description": "Remove another user. What they did stays. Nothing brings the user back.",
+        "operationId": "remove_user_api_users__user_id__delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/password": {
+      "post": {
+        "summary": "Give One Time Password",
+        "description": "Give another user a one-time password. Their sessions and tokens end.\n\nNo later answer holds it. A user who is switched off gets none.",
+        "operationId": "give_one_time_password_api_users__user_id__password_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneTimePassword"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/sessions": {
+      "delete": {
+        "summary": "End Sessions",
+        "description": "End every session of another user.",
+        "operationId": "end_sessions_api_users__user_id__sessions_delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/tokens": {
+      "delete": {
+        "summary": "End Tokens",
+        "description": "End every token of another user.",
+        "operationId": "end_tokens_api_users__user_id__tokens_delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/second-factor": {
+      "delete": {
+        "summary": "Take Second Factor",
+        "description": "Take every second factor of another user away. Their sessions and tokens end.\n\nTheir password lets them in alone then.",
+        "operationId": "take_second_factor_api_users__user_id__second_factor_delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-ins": {
+      "get": {
+        "summary": "Read Sign Ins",
+        "description": "Read what happened to the users, the newest first.\n\n`after` is the number of an entry. Those that are older than it follow.\n`user` is the id of a user. An entry is kept for 90 days.",
+        "operationId": "read_sign_ins_api_sign_ins_get",
+        "parameters": [
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Most"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Read Own User",
+        "description": "Read the own user. A program with a token learns here whose it is.",
+        "operationId": "read_own_user_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change Own User",
+        "description": "Change the text for the own agents.",
+        "operationId": "change_own_user_api_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnUserChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/sessions": {
+      "get": {
+        "summary": "List Own Sessions",
+        "description": "List where the own user is signed in, the one that was used last first.",
+        "operationId": "list_own_sessions_api_me_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Other Sessions",
+        "description": "End every session of the own user but this one.",
+        "operationId": "end_other_sessions_api_me_sessions_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      }
+    },
+    "/api/me/sessions/{session_id}": {
+      "delete": {
+        "summary": "End Own Session",
+        "description": "End a session of the own user.",
+        "operationId": "end_own_session_api_me_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "404": {
+            "description": "Unknown session"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/sign-ins": {
+      "get": {
+        "summary": "Read Own Sign Ins",
+        "description": "Read what happened to the own user, the newest first.\n\n`after` is the number of an entry. Those that are older than it follow.",
+        "operationId": "read_own_sign_ins_api_me_sign_ins_get",
+        "parameters": [
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Most"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor": {
+      "get": {
+        "summary": "Read Second Factor",
+        "description": "Read what the own user has as a second factor.",
+        "operationId": "read_second_factor_api_me_second_factor_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSecondFactor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/passkey": {
+      "post": {
+        "summary": "Ask Device For Proof",
+        "description": "Return what the browser asks a device whose answer goes into a `proof`.\n\nThe answer counts once and within five minutes. A new question takes the place\nof the one before.",
+        "operationId": "ask_device_for_proof_api_me_second_factor_passkey_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ask Device For Proof Api Me Second Factor Passkey Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/recovery-codes": {
+      "post": {
+        "summary": "Make Recovery Codes",
+        "description": "Make recovery codes in place of the old ones. No later answer holds them.",
+        "operationId": "make_recovery_codes_api_me_second_factor_recovery_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices/begin": {
+      "post": {
+        "summary": "Begin Device",
+        "description": "Return what the browser asks a device to make a passkey.\n\nBrowsers make one under a name with HTTPS or under `localhost`. The device is\nstored with its answer, within five minutes.",
+        "operationId": "begin_device_api_me_second_factor_devices_begin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Begin Device Api Me Second Factor Devices Begin Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices": {
+      "post": {
+        "summary": "Add Device",
+        "description": "Add the device that was asked. The other sessions of the user end.\n\nWith the first second factor come recovery codes. No later answer holds them.",
+        "operationId": "add_device_api_me_second_factor_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "403": {
+            "description": "The device did not answer as it was asked"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/devices/{device_id}": {
+      "delete": {
+        "summary": "Remove Device",
+        "description": "Remove a device. The other sessions of the user end.\n\nThe recovery codes go with the last second factor.",
+        "operationId": "remove_device_api_me_second_factor_devices__device_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "404": {
+            "description": "Unknown device"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/apps/begin": {
+      "post": {
+        "summary": "Begin App",
+        "description": "Begin to add an app that shows codes. No later answer holds its secret.\n\nThe app is stored with its first code, within 15 minutes.",
+        "operationId": "begin_app_api_me_second_factor_apps_begin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewApp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/apps": {
+      "post": {
+        "summary": "Add App",
+        "description": "Add the app that was begun. The other sessions of the user end.\n\nWith the first second factor come recovery codes. No later answer holds them.",
+        "operationId": "add_app_api_me_second_factor_apps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "409": {
+            "description": "It cannot be added. The answer says why."
+          },
+          "403": {
+            "description": "The code is wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/second-factor/apps/{app_id}": {
+      "delete": {
+        "summary": "Remove App",
+        "description": "Remove an app. The other sessions of the user end.\n\nThe recovery codes go with the last second factor.",
+        "operationId": "remove_app_api_me_second_factor_apps__app_id__delete",
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "404": {
+            "description": "Unknown app"
           },
           "422": {
             "description": "Validation Error",
@@ -4548,6 +5733,118 @@
         "title": "Ability",
         "description": "What an agent or a project can need of a worker."
       },
+      "Account": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "password_due",
+              "switched_off"
+            ],
+            "title": "State"
+          },
+          "one_time_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Time Until"
+          },
+          "password_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Set At"
+          },
+          "last_sign_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "tokens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tokens"
+          },
+          "second_factors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Second Factors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "administrator",
+          "state",
+          "one_time_until",
+          "password_set_at",
+          "last_sign_in",
+          "sessions",
+          "tokens",
+          "second_factors"
+        ],
+        "title": "Account",
+        "description": "A user, as an administrator sees them."
+      },
+      "AccountList": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            },
+            "type": "array",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "title": "AccountList",
+        "description": "Every user, in the order of their names."
+      },
       "Agent": {
         "properties": {
           "id": {
@@ -7111,6 +8408,45 @@
         "title": "Evidence",
         "description": "One thing that a point rests on."
       },
+      "Factor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "added": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "added",
+          "last_used"
+        ],
+        "title": "Factor",
+        "description": "A second factor of the own user."
+      },
       "Failure": {
         "properties": {
           "error": {
@@ -7265,6 +8601,32 @@
         "title": "FindingOutcome",
         "description": "What became of a finding. The one who got it says so."
       },
+      "FirstCode": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "format": "password",
+            "title": "Code",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "FirstCode",
+        "description": "The first code of an app that is being added. The app is stored with it."
+      },
       "Found": {
         "properties": {
           "projects": {
@@ -7341,6 +8703,33 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Happened": {
+        "type": "string",
+        "enum": [
+          "signed_in",
+          "refused",
+          "password_changed",
+          "one_time_password_given",
+          "factor_added",
+          "factor_removed",
+          "factors_taken_away",
+          "recovery_code_used",
+          "recovery_codes_made",
+          "token_made",
+          "token_removed",
+          "user_made",
+          "renamed",
+          "made_administrator",
+          "mark_taken",
+          "switched_off",
+          "switched_on",
+          "sessions_ended",
+          "tokens_ended",
+          "user_removed"
+        ],
+        "title": "Happened",
+        "description": "What can happen to a user."
       },
       "HeldFor": {
         "type": "string",
@@ -7495,6 +8884,30 @@
         ],
         "title": "MadeToken",
         "description": "A token that was made just now."
+      },
+      "MadeUser": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "until",
+          "user"
+        ],
+        "title": "MadeUser",
+        "description": "A user that was made just now, with the password to hand on."
       },
       "MemoryArchive": {
         "properties": {
@@ -8138,6 +9551,52 @@
         ],
         "title": "NamedProject"
       },
+      "NamedUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedUser",
+        "description": "A user in the record. The name is missing once the user is removed."
+      },
+      "NewApp": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "picture"
+        ],
+        "title": "NewApp",
+        "description": "What an app needs to show codes. No other answer holds it."
+      },
       "NewCompaction": {
         "properties": {
           "keep": {
@@ -8185,6 +9644,29 @@
         ],
         "title": "NewCredential",
         "description": "What a person gives so that workers can sign in at the remote of a project."
+      },
+      "NewDevice": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "passkey": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Passkey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "passkey"
+        ],
+        "title": "NewDevice",
+        "description": "A device that is being added, with the passkey that it made."
       },
       "NewEntry": {
         "properties": {
@@ -8603,6 +10085,32 @@
         "title": "NewToken",
         "description": "A token that is to be made for the own user."
       },
+      "NewUser": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator",
+            "default": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "proof"
+        ],
+        "title": "NewUser",
+        "description": "A user that is to be made."
+      },
       "Notice": {
         "properties": {
           "thread_id": {
@@ -8667,6 +10175,26 @@
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
+      },
+      "OneTimePassword": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "until"
+        ],
+        "title": "OneTimePassword",
+        "description": "A password for another user, who has to choose one of their own with it."
       },
       "OpenPoint": {
         "properties": {
@@ -8943,6 +10471,154 @@
         ],
         "title": "OpenPoint",
         "description": "A point that a person decides on."
+      },
+      "OwnSecondFactor": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Devices"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Apps"
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "title": "Recovery Codes Left"
+          },
+          "possible": {
+            "type": "boolean",
+            "title": "Possible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "devices",
+          "apps",
+          "recovery_codes_left",
+          "possible"
+        ],
+        "title": "OwnSecondFactor",
+        "description": "What the own user has as a second factor."
+      },
+      "OwnSession": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "browser": {
+            "type": "string",
+            "title": "Browser"
+          },
+          "began": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Began"
+          },
+          "last_used": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "browser",
+          "began",
+          "last_used",
+          "own"
+        ],
+        "title": "OwnSession",
+        "description": "A place where the own user is signed in."
+      },
+      "OwnSessionList": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/OwnSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "OwnSessionList",
+        "description": "The sessions of the own user, the one that was used last first."
+      },
+      "OwnUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "password_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Set At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "administrator",
+          "text",
+          "password_set_at"
+        ],
+        "title": "OwnUser",
+        "description": "The own user."
+      },
+      "OwnUserChange": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "OwnUserChange",
+        "description": "What users change of themselves."
       },
       "PasswordChange": {
         "properties": {
@@ -10998,6 +12674,48 @@
       },
       "Proof": {
         "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passkey"
+          },
           "password": {
             "type": "string",
             "maxLength": 256,
@@ -11013,7 +12731,45 @@
           "password"
         ],
         "title": "Proof",
-        "description": "Shows once more who asks, for a request whose effect outlasts the session."
+        "description": "Shows once more who asks, for a request whose effect outlasts the session.\n\nA user with a second factor shows that too."
+      },
+      "ProofOfAsker": {
+        "properties": {
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proof"
+        ],
+        "title": "ProofOfAsker",
+        "description": "What a request holds that needs a proof and nothing else."
+      },
+      "RecoveryCodes": {
+        "properties": {
+          "codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codes"
+        ],
+        "title": "RecoveryCodes",
+        "description": "Codes that each stand in for the second factor once. No other answer holds them.\n\nThey are missing when the user has some already."
       },
       "RefusedSkill": {
         "properties": {
@@ -11678,6 +13434,56 @@
         ],
         "title": "RunState"
       },
+      "SecondStep": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passkey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SecondStep",
+        "description": "The second step of a sign-in."
+      },
       "SeenWorker": {
         "properties": {
           "id": {
@@ -11810,10 +13616,18 @@
             "type": "string",
             "enum": [
               "nobody",
+              "second_factor_due",
               "password_due",
               "signed_in"
             ],
             "title": "State"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/Way"
+            },
+            "type": "array",
+            "title": "Ways"
           },
           "user": {
             "anyOf": [
@@ -11837,12 +13651,13 @@
         "type": "object",
         "required": [
           "state",
+          "ways",
           "user",
           "users_exist",
           "required"
         ],
         "title": "Session",
-        "description": "Who is signed in.\n\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore there is a new one."
+        "description": "Who is signed in.\n\nWith ``second_factor_due`` the password was right, and the second step is missing.\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore the one or the other."
       },
       "SettingsForAll": {
         "properties": {
@@ -11879,6 +13694,96 @@
         "type": "object",
         "title": "SettingsForAll",
         "description": "What a person sets for all projects. Empty texts reach no agent."
+      },
+      "SignInEntry": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Happened"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "time",
+          "kind",
+          "user",
+          "by",
+          "address",
+          "about"
+        ],
+        "title": "SignInEntry",
+        "description": "One thing that happened to a user."
+      },
+      "SignInPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SignInEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "older",
+          "total"
+        ],
+        "title": "SignInPage",
+        "description": "Some of the record, the newest first."
       },
       "SignInWithPassword": {
         "properties": {
@@ -13008,6 +14913,59 @@
         "title": "UnmetNeeds",
         "description": "What the image for commands did not hold when an agent loaded a skill."
       },
+      "UserChange": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "administrator": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrator"
+          },
+          "switched_off": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switched Off"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UserChange",
+        "description": "One change of a user: another name, the mark, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -13289,6 +15247,16 @@
         ],
         "title": "WaitingMessage",
         "description": "What a person wrote to an agent that did not take it yet."
+      },
+      "Way": {
+        "type": "string",
+        "enum": [
+          "passkey",
+          "code",
+          "recovery_code"
+        ],
+        "title": "Way",
+        "description": "A way to show the second factor."
       },
       "WebSearched": {
         "properties": {

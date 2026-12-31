@@ -24,6 +24,7 @@ from benethos_officina_server.data.storage.console import (
 )
 from benethos_officina_server.data.storage.conversations import ConversationTable
 from benethos_officina_server.data.storage.credentials import CredentialTable
+from benethos_officina_server.data.storage.factors import FactorTable
 from benethos_officina_server.data.storage.files import FileTable
 from benethos_officina_server.data.storage.memory import PointTable
 from benethos_officina_server.data.storage.messages import PersonMessageTable
@@ -36,6 +37,7 @@ from benethos_officina_server.data.storage.sessions import SessionTable
 from benethos_officina_server.data.storage.settings_for_all import (
     SettingsForAllTable,
 )
+from benethos_officina_server.data.storage.sign_ins import SignInTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
@@ -76,6 +78,8 @@ class Transaction:
         self.users = UserTable(connection)
         self.sessions = SessionTable(connection)
         self.tokens = TokenTable(connection)
+        self.factors = FactorTable(connection)
+        self.sign_ins = SignInTable(connection)
 
 
 class Database:

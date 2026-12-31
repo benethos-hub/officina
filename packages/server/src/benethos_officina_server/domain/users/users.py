@@ -1,19 +1,25 @@
-"""Make users and give them one-time passwords."""
+"""Make users and give them one-time passwords, for the commands of the server.
+
+The text that a user writes for their own agents is here as well.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from benethos_officina_server.data.storage.database import Database
+from benethos_officina_common.users import Happened
+from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
     one_time_password,
 )
+from benethos_officina_server.domain.users.record import AT_THE_SERVER, note
 
 _ONE_TIME_HOLDS = timedelta(days=7)
+TAKEN = "There is a user with this name already."
 
 
 class UserRefusedError(Exception):
@@ -42,10 +48,10 @@ class Users:
 
         Raise ``UserRefusedError`` when the name is taken, or ``NameRefusedError``.
         """
-        made = _one_time(checked_name(name, "a user"))
+        made = one_time(checked_name(name, "a user"))
         hashed = await self._passwords.hash(made.password)
         async with self._database.transaction() as data:
-            added = await data.users.add(
+            user = await data.users.add(
                 uuid4(),
                 made.name,
                 name_key(made.name),
@@ -53,18 +59,29 @@ class Users:
                 made.holds_until,
                 administrator=True,
             )
-        if not added:
-            raise UserRefusedError("There is a user with this name already.")
+            if user is None:
+                raise UserRefusedError(TAKEN)
+            await note(data, Happened.USER_MADE, AT_THE_SERVER, user.id)
         return made
+
+    async def text_of(self, user_id: UUID) -> str:
+        """Return what the agents of a user are to be told. No agent gets it so far."""
+        async with self._database.transaction() as data:
+            return await data.users.text_of(user_id) or ""
+
+    async def write_text(self, user_id: UUID, text: str) -> None:
+        """Store what the agents of a user are to be told."""
+        async with self._database.transaction() as data:
+            await data.users.write_text(user_id, text)
 
     async def give_one_time_password(self, name: str) -> OneTimePassword:
         """Put a one-time password in place of the password of a user.
 
-        The sessions of the user end.
+        The sessions and the tokens of the user end, since somebody else can have them.
 
         Raise ``UserRefusedError`` when there is no such user or it is switched off.
         """
-        given = _one_time(name)
+        given = one_time(name)
         hashed = await self._passwords.hash(given.password)
         async with self._database.transaction() as data:
             user = await data.users.lock(name_key(name))
@@ -72,11 +89,34 @@ class Users:
                 raise UserRefusedError("There is no user with this name.")
             if not user.active:
                 raise UserRefusedError("This user is switched off.")
-            await data.users.give_password(user.id, hashed, given.holds_until)
-            await data.sessions.end_of_user(user.id)
+            await data.users.give_password(user.id, hashed, given.holds_until, None)
+            await end_all(data, user.id)
+            await note(data, Happened.ONE_TIME_PASSWORD_GIVEN, AT_THE_SERVER, user.id)
         return OneTimePassword(user.name, given.password, given.holds_until)
 
+    async def reset_second_factor(self, name: str) -> str:
+        """Take every second factor of a user away, and return the name of the user.
 
-def _one_time(name: str) -> OneTimePassword:
+        The sessions and the tokens of the user end. Raise ``UserRefusedError`` when
+        there is none.
+        """
+        async with self._database.transaction() as data:
+            user = await data.users.lock(name_key(name))
+            if user is None:
+                raise UserRefusedError("There is no user with this name.")
+            await data.factors.remove_all(user.id)
+            await end_all(data, user.id)
+            await note(data, Happened.FACTORS_TAKEN_AWAY, AT_THE_SERVER, user.id)
+        return user.name
+
+
+async def end_all(data: Transaction, user_id: UUID) -> None:
+    """End every session and every token of a user."""
+    await data.sessions.end_of_user(user_id)
+    await data.tokens.end_of_user(user_id)
+
+
+def one_time(name: str) -> OneTimePassword:
+    """Return a new one-time password for a user."""
     holds_until = datetime.now(UTC) + _ONE_TIME_HOLDS
     return OneTimePassword(name, one_time_password(), holds_until)

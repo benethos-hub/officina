@@ -8,16 +8,21 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.users.brakes import Brakes
 from benethos_officina_server.domain.users.names import checked_name
 from benethos_officina_server.domain.users.proofs import Given, Proofs
+from benethos_officina_server.domain.users.record import note
 from benethos_officina_server.shared.users import Token, User
 
 # A search for secrets finds a token that was left in a file by its first letters. The
 # hook of the repository and the memory of the agents know them.
 BEGINS_WITH = "ofct_"
 _SECRET_SIZE = 32
+# How many a user has that did not end, and how long one that ended is still listed.
+_MOST_OF_A_USER = 50
+_LISTED_AFTER_ITS_END = timedelta(days=30)
 MOST_DAYS = 365
 # A use is stored once in this time, so that not every request writes.
 _USE_COUNTS_FOR = timedelta(minutes=1)
@@ -25,6 +30,15 @@ _USE_COUNTS_FOR = timedelta(minutes=1)
 
 class TokenRefusedError(Exception):
     """A token does not count. The answer does not say why."""
+
+
+class TooManyTokensError(Exception):
+    """The user has as many tokens as they may have. The text says it to a person."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            f"A user has at most {_MOST_OF_A_USER} tokens. Remove one that is not used."
+        )
 
 
 class UnknownTokenError(LookupError):
@@ -50,15 +64,24 @@ class Tokens:
     async def make(self, user: User, name: str, days: int, given: Given) -> NewToken:
         """Make a token that ends after some days.
 
-        Raise ``NameRefusedError``, ``ProofRefusedError`` or ``TooManyTriesError``.
+        Raise ``NameRefusedError``, ``TooManyTokensError``, ``ProofRefusedError`` or
+        ``TooManyTriesError``.
         """
         name = checked_name(name, "a token")
-        await self._proofs.check(user, given)
+        stored = await self._proofs.check(user, given)
         now = datetime.now(UTC)
         value = BEGINS_WITH + secrets.token_urlsafe(_SECRET_SIZE)
         token = Token(uuid4(), user.id, name, now, now + timedelta(days=days), None)
         async with self._database.transaction() as data:
+            await self._proofs.still_holds(data, user, stored)
+            await data.tokens.remove_ended(now - _LISTED_AFTER_ITS_END)
+            going_on = [
+                one for one in await data.tokens.of_user(user.id) if one.ends_at > now
+            ]
+            if len(going_on) >= _MOST_OF_A_USER:
+                raise TooManyTokensError
             await data.tokens.add(token, _hash(value))
+            await note(data, Happened.TOKEN_MADE, given.address, user.id, about=name)
         return NewToken(token, value)
 
     async def of_user(self, user_id: UUID) -> list[Token]:
@@ -66,11 +89,13 @@ class Tokens:
         async with self._database.transaction() as data:
             return await data.tokens.of_user(user_id)
 
-    async def remove(self, user_id: UUID, token_id: UUID) -> None:
+    async def remove(self, user_id: UUID, token_id: UUID, address: str) -> None:
         """End a token of a user, or raise ``UnknownTokenError``."""
         async with self._database.transaction() as data:
-            if not await data.tokens.remove(user_id, token_id):
+            name = await data.tokens.remove(user_id, token_id)
+            if name is None:
                 raise UnknownTokenError(str(token_id))
+            await note(data, Happened.TOKEN_REMOVED, address, user_id, about=name)
 
     async def user_behind(self, value: str, address: str) -> User:
         """Return the user behind a token that a request came with.

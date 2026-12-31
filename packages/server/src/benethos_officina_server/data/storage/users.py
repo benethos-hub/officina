@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_server.data.storage.user_tables import users
@@ -19,6 +20,7 @@ _USER = (
     users.c.administrator,
     users.c.active,
     users.c.one_time_until,
+    users.c.password_set_at,
     users.c.created_at,
     users.c.last_sign_in_at,
 )
@@ -39,12 +41,12 @@ class UserTable:
         one_time_until: datetime,
         *,
         administrator: bool,
-    ) -> bool:
+    ) -> User | None:
         """Store a user with the hash of a one-time password.
 
-        Return ``False`` when the name is taken.
+        Return ``None`` when the name is taken.
         """
-        added = await self._connection.scalar(
+        rows = await self._connection.execute(
             insert_or_skip(users)
             .values(
                 id=user_id,
@@ -56,9 +58,10 @@ class UserTable:
                 one_time_until=one_time_until,
             )
             .on_conflict_do_nothing(index_elements=["name_key"])
-            .returning(users.c.id)
+            .returning(*_USER)
         )
-        return added is not None
+        row = rows.one_or_none()
+        return None if row is None else User(**row._mapping)
 
     async def exist(self) -> bool:
         """Say whether there is any user."""
@@ -70,6 +73,18 @@ class UserTable:
         )
         row = rows.one_or_none()
         return None if row is None else User(**row._mapping)
+
+    async def all(self) -> list[User]:
+        """Return every user, in the order of the names."""
+        rows = await self._connection.execute(select(*_USER).order_by(users.c.name_key))
+        return [User(**row._mapping) for row in rows]
+
+    async def id_of(self, name_key: str) -> UUID | None:
+        """Return the id of the user with a name."""
+        found: UUID | None = await self._connection.scalar(
+            select(users.c.id).where(users.c.name_key == name_key)
+        )
+        return found
 
     async def password_of(self, name_key: str) -> str | None:
         """Return the hash of the password of the user with a name."""
@@ -86,14 +101,91 @@ class UserTable:
         row = rows.one_or_none()
         return None if row is None else User(**row._mapping)
 
-    async def give_password(
-        self, user_id: UUID, password: str, one_time_until: datetime | None
-    ) -> None:
-        """Store the hash of a password in place of the one before."""
+    async def lock_administrators(self) -> set[UUID]:
+        """Return the active administrators and hold back other writers of them.
+
+        They are locked in one order. So two who do that at once do not block each other
+        for good.
+        """
+        rows = await self._connection.execute(
+            select(users.c.id)
+            .where(users.c.administrator, users.c.active)
+            .order_by(users.c.id)
+            .with_for_update()
+        )
+        return {row.id for row in rows}
+
+    async def lock_one(self, user_id: UUID) -> User | None:
+        """Return the user with an id and hold back other writers of it."""
+        rows = await self._connection.execute(
+            select(*_USER).where(users.c.id == user_id).with_for_update()
+        )
+        row = rows.one_or_none()
+        return None if row is None else User(**row._mapping)
+
+    async def rename(self, user_id: UUID, name: str, name_key: str) -> bool:
+        """Give a user another name. Return ``False`` when it is taken."""
+        try:
+            async with self._connection.begin_nested():
+                await self._connection.execute(
+                    update(users)
+                    .where(users.c.id == user_id)
+                    .values(name=name, name_key=name_key)
+                )
+        except IntegrityError:
+            return False
+        return True
+
+    async def mark(self, user_id: UUID, *, administrator: bool) -> None:
+        """Give a user the mark of an administrator, or take it."""
         await self._connection.execute(
             update(users)
             .where(users.c.id == user_id)
-            .values(password=password, one_time_until=one_time_until)
+            .values(administrator=administrator)
+        )
+
+    async def switch(self, user_id: UUID, *, active: bool) -> None:
+        """Switch a user on or off."""
+        await self._connection.execute(
+            update(users).where(users.c.id == user_id).values(active=active)
+        )
+
+    async def remove(self, user_id: UUID) -> None:
+        """Remove a user, who has no session and no token any more."""
+        await self._connection.execute(delete(users).where(users.c.id == user_id))
+
+    async def give_password(
+        self,
+        user_id: UUID,
+        password: str,
+        one_time_until: datetime | None,
+        set_at: datetime | None,
+    ) -> None:
+        """Store the hash of a password in place of the one before.
+
+        A one-time password has an end, and one of the own choice a time it was set at.
+        """
+        await self._connection.execute(
+            update(users)
+            .where(users.c.id == user_id)
+            .values(
+                password=password,
+                one_time_until=one_time_until,
+                password_set_at=set_at,
+            )
+        )
+
+    async def text_of(self, user_id: UUID) -> str | None:
+        """Return what the agents of a user are to be told."""
+        found: str | None = await self._connection.scalar(
+            select(users.c.text).where(users.c.id == user_id)
+        )
+        return found
+
+    async def write_text(self, user_id: UUID, text: str) -> None:
+        """Store what the agents of a user are to be told."""
+        await self._connection.execute(
+            update(users).where(users.c.id == user_id).values(text=text)
         )
 
     async def signed_in(self, user_id: UUID, time: datetime) -> None:

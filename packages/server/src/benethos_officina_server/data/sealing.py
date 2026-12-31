@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 import secrets
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.hashes import SHA256
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 _KEY = re.compile("[0-9a-fA-F]{64}")
 _NONCE_SIZE = 12
@@ -25,6 +29,7 @@ class Seal:
     """Seals and opens texts with one key of 32 bytes, with AES-GCM."""
 
     def __init__(self, key: bytes) -> None:
+        self._key = key
         self._cipher = AESGCM(key)
 
     def close(self, text: str, purpose: str) -> bytes:
@@ -39,6 +44,14 @@ class Seal:
             return self._cipher.decrypt(nonce, encrypted, purpose.encode()).decode()
         except (InvalidTag, ValueError):
             raise SealError("the sealed text does not open") from None
+
+    def digest(self, text: str, purpose: str) -> bytes:
+        """Hash a text so that nobody can check a guess without the key.
+
+        Each purpose has a key of its own, which is made from the one of the seal.
+        """
+        made = HKDF(SHA256(), 32, salt=None, info=purpose.encode()).derive(self._key)
+        return hmac.digest(made, text.encode(), hashlib.sha256)
 
 
 def read_seal(file: Path) -> Seal:

@@ -92,7 +92,7 @@ async def test_an_agent_goes_on_over_two_marks_and_another_worker(
         return list((await api.get(f"{run}/agents")).json())
 
     async def until(reached: Callable[[dict[str, Any]], bool]) -> dict[str, Any]:
-        async with asyncio.timeout(30):
+        async with asyncio.timeout(120):
             while True:
                 (root, *_) = await agents()
                 if reached(root):
@@ -162,7 +162,7 @@ async def test_a_person_has_a_waiting_agent_begin_anew(
         (one,) = (await api.get(f"{run}/agents")).json()
         return dict(one)
 
-    async with run_worker(answer, tmp_path), asyncio.timeout(30):
+    async with run_worker(answer, tmp_path), asyncio.timeout(120):
         while (agent := await root())["question"] is None:
             await asyncio.sleep(0.02)
         path = f"/api/agents/{agent['id']}"

@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
 
-from benethos_officina_common.users import Proof
+from benethos_officina_common.users import Proof, SecondFactor
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
+from benethos_officina_server.domain.users.factors import Second
 from benethos_officina_server.domain.users.names import NameRefusedError
+from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
-from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.rights import Act, NotAllowedError, may
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.web.who_asks import address_of
 
 NOBODY: dict[int | str, dict[str, Any]] = {401: {"description": "Nobody is signed in"}}
@@ -22,6 +25,8 @@ TOO_MANY: dict[int | str, dict[str, Any]] = {
 WITH_A_PROOF: dict[int | str, dict[str, Any]] = (
     NOBODY | TOO_MANY | {403: {"description": "The proof does not hold"}}
 )
+NO_PASSKEY = "You have no passkey for this address."
+_NOT_ALLOWED = "Only an administrator does this."
 
 
 def _anybody(request: Request) -> SignedIn | None:
@@ -40,19 +45,66 @@ Anybody = Annotated[SignedIn | None, Depends(_anybody)]
 Somebody = Annotated[SignedIn, Depends(_somebody)]
 
 
+def _who_may(act: Act) -> Callable[[SignedIn], SignedIn]:
+    def check(asks: Somebody) -> SignedIn:
+        if not may(asks.user, act):
+            raise HTTPException(403, _NOT_ALLOWED)
+        return asks
+
+    return check
+
+
+# Who asks and may do it, or a refusal.
+Managing = Annotated[SignedIn, Depends(_who_may(Act.MANAGE_USERS))]
+ReadingAll = Annotated[SignedIn, Depends(_who_may(Act.READ_EVERY_SIGN_IN))]
+
+
 def given_with(request: Request, proof: Proof | None) -> Given:
     """Return what a request brings to show who it is."""
-    password = None if proof is None else proof.password.get_secret_value()
-    return Given(address_of(request), password)
+    if proof is None:
+        return Given(address_of(request))
+    password = proof.password.get_secret_value()
+    asks: SignedIn | None = request.state.signed_in
+    return Given(
+        address_of(request),
+        password,
+        second_in(request, proof),
+        None if asks is None else asks.session_id,
+    )
+
+
+def second_in(request: Request, sent: SecondFactor) -> Second:
+    """Return the second factor that a request holds, if any."""
+    code, recovery_code = sent.code, sent.recovery_code
+    return Second(
+        code=None if code is None else code.get_secret_value(),
+        recovery_code=(
+            None if recovery_code is None else recovery_code.get_secret_value()
+        ),
+        passkey=None if sent.passkey is None else answer_of(request, sent.passkey),
+    )
+
+
+def answer_of(request: Request, passkey: dict[str, Any]) -> Answer:
+    """Return what a device answered, with the page that sent it."""
+    return Answer(place_of(request), request.headers.get("origin", ""), passkey)
+
+
+def place_of(request: Request) -> str:
+    """Return the name of this server in the address of the page."""
+    return request.url.hostname or ""
 
 
 @contextmanager
 def refuse_what_does_not_hold() -> Iterator[None]:
-    """Answer a proof or a name that is refused."""
+    """Answer a proof, a name or an act that is refused."""
     try:
         yield
-    except ProofRefusedError:
-        raise HTTPException(403, "The proof does not hold.") from None
+    except ProofRefusedError as error:
+        parts = "password or the second factor" if error.with_a_factor else "password"
+        raise HTTPException(403, f"The {parts} is wrong.") from None
+    except NotAllowedError:
+        raise HTTPException(403, _NOT_ALLOWED) from None
     except NameRefusedError as error:
         raise HTTPException(422, str(error)) from None
     except TooManyTriesError as error:

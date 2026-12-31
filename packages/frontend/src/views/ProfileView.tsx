@@ -53,7 +53,7 @@ function Profile({ name, administrator }: { name: string; administrator: boolean
               : "An administrator can change it."}
           </p>
         </Card>
-        {me?.text !== undefined && <OwnText text={me.text} changed={changed} />}
+        {me !== null && <OwnText text={me.text} changed={changed} />}
         <OwnPassword setAt={me?.password_set_at ?? null} changed={changed} />
         <OwnSecondFactor stand={stand} changed={changed} />
         <OwnSessions stand={stand} changed={changed} />
