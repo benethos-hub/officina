@@ -185,6 +185,22 @@ class RemoveReadingCopy(Message):
     run_id: UUID
 
 
+class PackRepository(Message):
+    """The server asks a worker to pack the files of a repository for a person.
+
+    It is about the commit at which a new thread would start now. For a project with a
+    remote that is what was fetched last, since the worker gets no credential here. The
+    task is no turn and asks no model. It belongs to no run.
+    """
+
+    kind: Literal["pack_repository"] = "pack_repository"
+    id: UUID
+    # It names no commit. The worker looks up where it is, as for a new run.
+    source: Source
+    # A larger pack is not sent.
+    most_bytes: Number
+
+
 class PersonMessage(Message):
     """What a person writes to an agent while its run goes on."""
 
@@ -449,7 +465,8 @@ class PageLookedUp(Message):
 
 
 AnyTask = Annotated[
-    Task | CloseCopy | BringIn | RemoveReadingCopy, Field(discriminator="kind")
+    Task | CloseCopy | BringIn | RemoveReadingCopy | PackRepository,
+    Field(discriminator="kind"),
 ]
 # What reads a message of the queue.
 ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
