@@ -110,7 +110,7 @@ export function RunView({ runId, point }: Props) {
             picked={picked}
             pick={pick}
           />
-          <Waiting timeline={timeline} picked={picked} />
+          <Waiting timeline={timeline} picked={picked} projectId={projectId} />
           <Field picked={picked} agents={agents} projectId={projectId} />
         </Talk>
         {picked !== undefined && (
@@ -178,10 +178,13 @@ function Began({ run }: { run: Run }) {
 interface WaitingProps {
   timeline: Followed;
   picked: Agent | undefined;
+  /** The project of the run, or null in a chat. */
+  projectId: string | null;
 }
 
 /** What waits for a person in this run. It stands above the field. */
-function Waiting({ timeline: { agents, events, connected }, picked }: WaitingProps) {
+function Waiting({ timeline, picked, projectId }: WaitingProps) {
+  const { agents, events, connected } = timeline;
   const names = nameAgents(agents);
   const root = agents.find((agent) => agent.parent_id === null);
   const asks = agents.some(asksAPerson);
@@ -193,7 +196,12 @@ function Waiting({ timeline: { agents, events, connected }, picked }: WaitingPro
         <Pinned label="Waiting for you">
           {root !== undefined && root.question !== null && (
             // The key empties the field for the next question.
-            <Question key={root.question} agentId={root.id} question={root.question} />
+            <Question
+              key={root.question}
+              agentId={root.id}
+              question={root.question}
+              projectId={projectId}
+            />
           )}
           {agents.map((agent) => (
             <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />

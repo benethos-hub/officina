@@ -160,3 +160,21 @@ test("an agent of a project with its files on a disk takes no file with a messag
     page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
   ).toBe(true);
 });
+
+test("an answer to a question names the files that go with it", async () => {
+  await openRun(anAgent("a", null, { state: "waiting", question: "Which table?" }));
+  const asks = within(page().getByRole("region", { name: "Waiting for you" }));
+  fireEvent.change(asks.getByLabelText("Files to add"), { target: { files: [FEES] } });
+  await settle();
+  expect(asks.getByText("The files become attachments of the project.")).toBeTruthy();
+  fireEvent.change(asks.getByRole("textbox", { name: "Answer" }), {
+    target: { value: "This one." },
+  });
+  fireEvent.click(asks.getByRole("button", { name: "Send the answer" }));
+  await settle();
+  expect(server.sent[1]).toEqual({
+    method: "POST",
+    path: "/api/agents/a/answer",
+    body: { answer: "This one.", attachments: ["f1"] },
+  });
+});
