@@ -776,6 +776,16 @@ person asks for it. The server keeps both in PostgreSQL.
   newest version of each file, in the folders `attachments` and `results`. The file
   `project.md` in it holds the description, the links, the names of the folders at the
   workers and the instructions.
+  - The earlier versions of a file are in `older-versions`, in the folder of its side and
+    in one of its name, as `version-<number>` with the ending of the file. A file that was
+    removed is in `removed/<number>-<name>` with all its versions, as long as it can be
+    brought back. `files.md` lists every version with its size, who saved it, when, and its
+    place in the archive. Of a removed file it says who removed it and until when it can
+    come back. A file goes along as it is, and nothing in it is struck.
+  - `project.json` holds every setting of the project, in the form of
+    `GET /api/projects/{id}`. It says whether there is a credential for the remote and who
+    set it. The credential itself is in no file. `changes.md` tells what persons did with
+    the project itself, as `GET /api/projects/{id}/changes` does, the first change first.
   - The memory is in the folder `memory`, with a Markdown file for each point. These are
     the entries of the project and the points of its threads and of single agents, in every
     state, and the notes of the coordinator. A file says at its top whose the point is and
@@ -794,8 +804,9 @@ person asks for it. The server keeps both in PostgreSQL.
     for word, is not in the archive.
   - Nothing looks for a secret in an event when the server stores it. What has the form of
     a password, a token or a key is struck in the histories on their way into the archive,
-    and a mark stands in its place. What is stored stays as it was. A secret of another
-    form is not known and goes along.
+    and a mark stands in its place. `project.md`, `project.json` and `changes.md` are
+    treated in the same way. What is stored stays as it was. A secret of another form is
+    not known and goes along.
   - The files of the repository are in the folder `repository` when a pack of it is ready.
     A link stays a link, and a file that can be run stays one. `project.md` names the
     branch, the commit and its day then. Otherwise it says that the repository is not in
@@ -804,8 +815,9 @@ person asks for it. The server keeps both in PostgreSQL.
     a time, and no header says how large the archive is.
   - Of the histories the server holds a hundred events at a time, and the steps of one run
     in words. In a trial with 120,000 events in 200 runs, about 150 megabytes, that took
-    about 6 megabytes of memory and a minute. One run with 24,000 events took about 25
-    megabytes.
+    about 6 megabytes of memory and a minute. With 900 megabytes of files beside them it
+    took about 14 megabytes and a minute and a half. One run with 24,000 events took about
+    25 megabytes.
   - The days and the times of the files are in the zone of the machine of the server. In a
     container that is the zone of `TZ`. The files of the repository keep the times of the
     pack, and a time with `UTC` behind it is in UTC. A time in the histories names its zone,
@@ -815,10 +827,13 @@ person asks for it. The server keeps both in PostgreSQL.
   - A file that is removed during a download is still in the archive. When one is deleted
     for good, the download breaks off. The archive then lacks its end with the list of its
     files.
-  - An archived project can be downloaded too. The answer is 409 when the files lie on a
-    disk.
+  - When the files of a project lie on a disk, the archive comes without them. `files.md`
+    lists what agents saved there, and `project.md` says that the files are missing and
+    where they are.
+  - An archived project can be downloaded too.
 - `GET /api/projects/{id}/results/download` hands out the results alone as a ZIP archive, in
   the folder `results`. It is packed while it is sent as well. Without results it is empty.
+  The answer is 409 when the files lie on a disk.
 - `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
   project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
   `ready` or `failed` with a `reason`. Without a pack the answer is `null`.
@@ -830,8 +845,8 @@ person asks for it. The server keeps both in PostgreSQL.
   - The server reads the names in a pack when its last part arrives. With a name that would
     not land in the folder `repository` the whole pack is `failed`, and also when it cannot
     be read. A worker leaves out such names before, so then something is wrong with the pack.
-  - The answer is 409 without a repository, when the files of the project lie on a disk, and
-    when the system makes the repository and no run has started yet.
+  - The answer is 409 without a repository, and when the system makes the repository and no
+    run has started yet.
   - A project has one pack. A new one takes the place of one that ended. A download of the
     one before breaks off then.
   - A pack has at most 200 megabytes, and its files at most 2 gigabytes before they are

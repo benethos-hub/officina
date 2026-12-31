@@ -9,23 +9,30 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Sequence
-from typing import Any, Final
+from typing import Final
 from uuid import UUID
 
 from pydantic import BaseModel
 
-from benethos_officina_common.forms_of_secrets import STRUCK, strike_secrets
+from benethos_officina_common.forms_of_secrets import STRUCK
 from benethos_officina_common.states import ThreadKind
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.steps_in_words import Steps
 from benethos_officina_server.domain.projects.thread_in_words import (
     about_run,
     about_thread,
+    in_one_line,
+    in_words,
+    listed,
+    name_of,
+    when,
 )
 from benethos_officina_server.domain.projects.threads import runs_in
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile
+from benethos_officina_server.shared.archives import PartOfArchive, TextFile, struck
+from benethos_officina_server.shared.project_steps import ProjectStep
 from benethos_officina_server.shared.records import (
     MessageOfRun,
+    Project,
     RunOfThread,
     StoredEvent,
     Thread,
@@ -34,6 +41,8 @@ from benethos_officina_server.shared.records import (
 # So many events are held at a time.
 _AT_ONCE: Final = 100
 _ABOUT: Final = (
+    "`changes.md` tells what persons did with the project itself. It names what they"
+    " changed, without the values.\n\n"
     "The folder `threads` holds a folder for each thread. `thread.md` in it holds the"
     " tasks, the messages of persons and the answers. Each run has two more files."
     " `run-<number>.md` tells what happened, step by step. `run-<number>.jsonl` holds"
@@ -52,23 +61,26 @@ type Sent = Callable[[StoredEvent], BaseModel]
 
 
 class Histories:
-    """Gives what happened in the threads of a project."""
+    """Gives what happened with a project and in its threads."""
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def of_project(self, project_id: UUID, sent: Sent) -> PartOfArchive:
+    async def of_project(self, project: Project, sent: Sent) -> PartOfArchive:
         """Return every thread of a project, its console and its upkeep included.
 
-        What an agent reports after this can be missing.
+        What persons did with the project itself comes first. What an agent reports
+        after this can be missing.
         """
         async with self._database.transaction() as data:
-            threads = await data.threads.of_project(project_id)
-        return PartOfArchive("Histories", _ABOUT, self._files(threads, sent))
+            threads = await data.threads.of_project(project.id)
+        return PartOfArchive("Histories", _ABOUT, self._files(project, threads, sent))
 
     async def _files(
-        self, threads: Sequence[Thread], sent: Sent
+        self, project: Project, threads: Sequence[Thread], sent: Sent
     ) -> AsyncIterator[TextFile]:
+        told = _about_changes(project, await self._changes(project.id))
+        yield TextFile("changes.md", project.created_at, told)
         # The oldest first.
         for thread in reversed(threads):
             async with self._database.transaction() as data:
@@ -87,6 +99,17 @@ class Histories:
                 yield TextFile(f"{path}.jsonl", run.opened_at, events)
                 yield TextFile(f"{path}.md", run.opened_at, steps.ended())
 
+    async def _changes(self, project_id: UUID) -> list[ProjectStep]:
+        """Return what persons did with a project, the first step first."""
+        steps: list[ProjectStep] = []
+        while True:
+            after = steps[-1].number if steps else None
+            async with self._database.transaction() as data:
+                some = await data.project_steps.some(project_id, after, _AT_ONCE)
+            if not some:
+                return steps[::-1]
+            steps += some
+
     async def _events(
         self, run_id: UUID, steps: Steps, sent: Sent
     ) -> AsyncIterator[str]:
@@ -99,6 +122,15 @@ class Histories:
             after = some[-1].position
             # That takes a while, and the server answers others meanwhile.
             yield await asyncio.to_thread(_written, some, steps, sent)
+
+
+def _about_changes(project: Project, steps: Sequence[ProjectStep]) -> str:
+    lines = []
+    for one in steps:
+        about = f": {in_one_line(', '.join(one.about))}" if one.about else ""
+        did = f"{name_of(one.by_user)}: {in_words(one.what)}{about}"
+        lines.append(f"{when(one.time)}, {did}")
+    return f"# What persons did with {project.name}\n\n{listed(lines)}\n"
 
 
 def _place(thread: Thread) -> tuple[str, str]:
@@ -122,18 +154,7 @@ def _written(some: Sequence[StoredEvent], steps: Steps, sent: Sent) -> str:
     lines = []
     for one in some:
         fields = sent(one).model_dump(mode="json")
-        fields["data"] = _struck(fields["data"])
+        fields["data"] = struck(fields["data"])
         steps.add(one, fields["data"])
         lines.append(json.dumps(fields, ensure_ascii=False) + "\n")
     return "".join(lines)
-
-
-def _struck(value: Any) -> Any:
-    """Strike the secrets in every text of an event, however deep it lies."""
-    if isinstance(value, str):
-        return strike_secrets(value)
-    if isinstance(value, dict):
-        return {name: _struck(one) for name, one in value.items()}
-    if isinstance(value, list):
-        return [_struck(one) for one in value]
-    return value

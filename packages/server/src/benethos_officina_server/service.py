@@ -34,6 +34,7 @@ from benethos_officina_server.domain.projects.credentials import (
     read_seal,
 )
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
@@ -189,6 +190,7 @@ async def _serve(
             PointStories(database),
             MemoryWrittenOut(database),
             Histories(database),
+            EveryFile(database),
             PointQuestions(database),
             MemoryByPerson(database, live, tasks, catalog),
             SkillLists(database, catalog),

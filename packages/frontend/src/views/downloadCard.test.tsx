@@ -71,34 +71,43 @@ test("a project is taken along as one archive", async () => {
   expect(link.hasAttribute("download")).toBe(true);
 });
 
-test("a project whose files lie on a disk of the workers has no archive", async () => {
+test("the archive comes without the files that lie on a disk of the workers", async () => {
   giveProject({ files_at: "disk" });
   await open();
-  expect(card().getByText(/so it makes no archive\.$/)).toBeTruthy();
-  expect(card().queryByRole("link")).toBeNull();
+  const told = card().getByText(/^You get a ZIP archive without the files of the project\./);
+  expect(told.textContent).toMatch(/They lie on a disk of the workers, and the server does/);
+  expect(told.textContent).toMatch(/The archive lists what agents saved there\./);
+  expect(told.textContent).not.toMatch(/every version of the attachments/);
+  expect(told.textContent).toMatch(/and what happened in the threads and in the console\./);
+  expect(canDownload()).toBe(true);
 });
 
 test("a project without a repository says nothing about one", async () => {
   giveProject();
   await open();
-  const told = card().getByText(/and the memory with the notes of the coordinator\./);
-  expect(told.textContent).toMatch(/happened in the threads and in the console too\./);
-  expect(told.textContent).toMatch(/of a password or a key is struck there\.$/);
+  const told = card().getByText(/the settings without the credential, the instructions, the/);
+  expect(told.textContent).toMatch(/with every version of the attachments and the results\./);
+  expect(told.textContent).toMatch(/A removed file is in it as long as it can be brought back\./);
+  expect(told.textContent).toMatch(/The files stay as they are\./);
+  expect(told.textContent).toMatch(/the memory with the notes of the coordinator, and what/);
+  expect(told.textContent).toMatch(/happened in the threads and in the console\./);
+  expect(told.textContent).toMatch(/of a password or a key is struck in these texts\.$/);
   expect(card().queryByRole("status")).toBeNull();
   expect(server.asked).not.toContain(PACK);
 });
 
-test("nothing is packed for files on a disk of the workers", async () => {
+test("the repository is packed also when the files lie on a disk of the workers", async () => {
   givePack(null, { files_at: "disk" });
   await open();
-  expect(card().queryByRole("button")).toBeNull();
-  expect(server.asked).not.toContain(PACK);
+  expect(state()).toMatch(/^The repository is not in it yet\./);
+  expect(card().getByRole("button", { name: "Pack the repository" })).toBeTruthy();
+  expect(canDownload()).toBe(true);
 });
 
 test("a server that packs no repository gets no button for it", async () => {
   giveProject({ repository: "parking" });
   await open();
-  expect(card().getByText(/is struck there\. The repository is not in it\.$/)).toBeTruthy();
+  expect(card().getByText(/in these texts\. The repository is not in it\.$/)).toBeTruthy();
   expect(card().queryByRole("button")).toBeNull();
   expect(canDownload()).toBe(true);
 });
