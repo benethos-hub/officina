@@ -6,12 +6,14 @@ import { Card, Fact, Facts } from "../blocks/Card";
 import { Check, Form, Input } from "../blocks/Form";
 import { changeProject } from "../live/projects";
 import { Credential } from "./Credential";
+import { usePersons } from "./persons";
 import { whyNot } from "./repositoryRule";
 import { useSending } from "./sending";
 import { MOVES_WHEN, startsAt } from "./startsAt";
 
 /** Where the work of the project lies, with a way to change it. */
 export function RepositoryCard({ project }: { project: Project }) {
+  const { inside } = usePersons();
   const [changing, setChanging] = useState(false);
   // A server of an earlier version says nothing about a remote.
   const remote = project.remote ?? "";
@@ -73,7 +75,7 @@ export function RepositoryCard({ project }: { project: Project }) {
                 </Fact>
                 <Fact name="Credential">
                   {project.has_credential
-                    ? "stored. Nobody can read it here again."
+                    ? `stored${project.credential_by_user == null ? "" : ` by ${inside(project.credential_by_user)}`}. Nobody can read it here again.`
                     : "none"}
                 </Fact>
               </>

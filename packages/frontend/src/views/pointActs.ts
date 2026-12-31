@@ -35,7 +35,7 @@ export function pointActsIn(events: Event[]): PointAct[] {
   for (const event of events) {
     if (event.kind !== "tool_called") continue;
     const given = read(event.data.arguments.text);
-    const result = resultOf(event.position, event.data.call_id, events);
+    const result = resultOf(event.position, event.data.call_id, events)?.data;
     if (given === null || result?.succeeded !== true) continue;
     const number = numberIn(given, "point");
     const text = textIn(given, "text");

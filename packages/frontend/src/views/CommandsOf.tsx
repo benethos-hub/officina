@@ -6,6 +6,7 @@ import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { showHidden } from "./hidden";
 import { inParts } from "./parts";
+import { usePersons } from "./persons";
 
 const LOOK: Record<CommandChecked["data"]["verdict"], [Look, string]> = {
   allow: ["ok", "allowed"],
@@ -13,7 +14,7 @@ const LOOK: Record<CommandChecked["data"]["verdict"], [Look, string]> = {
   unsure: ["wait", "asks"],
 };
 
-const BY = { rules: "by the rules", judge: "by the judge", person: "by a person" };
+const BY = { rules: "the rules", judge: "the judge" };
 
 type ToolCalled = Extract<Event, { kind: "tool_called" }>;
 
@@ -52,11 +53,14 @@ const Command = memo(function Command({ call, check }: CommandProps) {
 });
 
 function Verdict({ check }: { check: CommandChecked | undefined }) {
+  const { inside } = usePersons();
   if (check === undefined) return <Chip look="idle">not checked yet</Chip>;
   const [look, words] = LOOK[check.data.verdict];
+  const { stage, verdict } = check.data;
   // The judge is unsure, so a person is asked.
-  const by = check.data.verdict === "unsure" ? "a person" : BY[check.data.stage];
-  return <Chip look={look}>{`${words} ${by}`}</Chip>;
+  if (verdict === "unsure") return <Chip look={look}>{`${words} a person`}</Chip>;
+  const by = stage === "person" ? inside(check.by_user) : BY[stage];
+  return <Chip look={look}>{`${words} by ${by}`}</Chip>;
 }
 
 /**

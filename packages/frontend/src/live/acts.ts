@@ -1,6 +1,6 @@
 // What a coordinator did in a run of the console.
 
-import type { Event } from "../api/types";
+import type { Event, NamedUser } from "../api/types";
 import type { ToolReturned } from "./events";
 import { useLoaded } from "./loaded";
 import { noteIn } from "./notes";
@@ -67,6 +67,8 @@ export interface Act {
   reason: string;
   /** What a person answered to its question. */
   answer: string | null;
+  /** The user who answered, when the server knows one. */
+  answeredBy: NamedUser | null;
   /** Why it was not done, or null. */
   refused: string | null;
 }
@@ -76,8 +78,9 @@ export function actsIn(events: Event[]): Act[] {
   return events.flatMap((event) => {
     if (event.kind !== "tool_called") return [];
     const { tool, call_id: call } = event.data;
-    const result = resultOf(event.position, call, events);
-    if (result === undefined) return [];
+    const returned = resultOf(event.position, call, events);
+    if (returned === undefined) return [];
+    const result = returned.data;
     // The answer of a person can begin like that too. So the tool counts first.
     const note =
       isForNotes(tool) && result.succeeded ? noteIn(result.result.text) : null;
@@ -119,6 +122,7 @@ export function actsIn(events: Event[]): Act[] {
           : null,
       reason: did === "took_note_back" ? (given("reason") ?? "") : "",
       answer: tool === "ask_above" && result.succeeded ? result.result.text : null,
+      answeredBy: returned.by_user,
       refused: result.succeeded ? null : result.result.text,
     };
   });
@@ -183,11 +187,11 @@ export function resultOf(
   call: number,
   id: string,
   events: Event[],
-): ToolReturned["data"] | undefined {
+): ToolReturned | undefined {
   for (const event of events) {
     if (event.position <= call) continue;
     if (event.kind === "tool_called" && event.data.call_id === id) return undefined;
-    if (event.kind === "tool_returned" && event.data.call_id === id) return event.data;
+    if (event.kind === "tool_returned" && event.data.call_id === id) return event;
   }
   return undefined;
 }

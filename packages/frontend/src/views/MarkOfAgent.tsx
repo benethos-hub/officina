@@ -5,6 +5,7 @@ import { HistoryMark } from "../blocks/HistoryMark";
 import type { AgentCompacted, Kept } from "../live/compaction";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
+import { usePersons } from "./persons";
 import { shortOf } from "./short";
 import { Cut } from "./TextOfRun";
 import { Time } from "./Time";
@@ -152,6 +153,7 @@ function FromEarlierWish({ keep }: { keep: string | null }) {
 
 /** What stays word for word beside the instructions and the task. */
 function WordForWord({ mark, kept }: Pick<Props, "mark" | "kept">) {
+  const { first } = usePersons();
   const { messages, answers } = mark.data;
   return (
     <Fold summary={sayKept(messages.length, answers.length)}>
@@ -163,7 +165,7 @@ function WordForWord({ mark, kept }: Pick<Props, "mark" | "kept">) {
         <div key={one.position} className="kept">
           <p className="quoted">{showHidden(one.text.text)}</p>
           <small>
-            A person wrote it, <Time value={one.time} />
+            {first(one.by)} wrote it, <Time value={one.time} />
           </small>
         </div>
       ))}

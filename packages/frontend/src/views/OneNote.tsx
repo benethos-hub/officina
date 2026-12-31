@@ -11,6 +11,7 @@ import { showHidden } from "./hidden";
 import "./memory.css";
 import { NoteForm } from "./NoteForm";
 import { knownOf } from "./ofPoints";
+import { usePersons } from "./persons";
 import { sayPoint } from "./sayPoint";
 import { shortOf } from "./short";
 import { StoryOf } from "./StoryOf";
@@ -44,13 +45,14 @@ export function OneNote({ open = false, ...props }: Props) {
 
 /** Who changed a note last, and when. */
 function LastChange({ note: { state, steps } }: { note: Point }) {
+  const { inside } = usePersons();
   const last = steps.at(-1);
   if (last === undefined) return null;
   const did =
     state === "taken_back" ? "Taken back" : last.what === "written" ? "Written" : "Changed";
   return (
     <>
-      {did} by {last.by === "person" ? "a person" : "the coordinator"},{" "}
+      {did} by {last.by === "person" ? inside(last.by_user) : "the coordinator"},{" "}
       <Time value={last.time} />
     </>
   );

@@ -13,6 +13,8 @@ import { showHidden } from "./hidden";
 import { sayMemoryCall } from "./memoryCalls";
 import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { Lacked, sayLoaded, saySkillCall } from "./skillCalls";
 import { Block, Cut, Result, withLines } from "./TextOfRun";
 import { Time } from "./Time";
@@ -68,11 +70,7 @@ const WENT_ON = {
   results: "The results it waited for have arrived.",
 };
 
-const STAGE = {
-  rules: "The rules",
-  judge: "The judge",
-  person: "A person",
-};
+const STAGE = { rules: "The rules", judge: "The judge" };
 
 const VERDICT = {
   allow: "allowed the command",
@@ -86,7 +84,7 @@ const VERDICT = {
  */
 export const EventView = memo(function EventView(props: Props) {
   const { event, agent } = props;
-  const { title, body } = describe(props);
+  const { title, body } = describe(props, usePersons());
   return (
     <li className={`event ${event.kind}`}>
       <header>
@@ -109,7 +107,7 @@ function describe({
   handed = null,
   purpose,
   inMark = false,
-}: Props): { title: string; body: ReactNode } {
+}: Props, persons: Persons): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started": {
       const { task } = event.data;
@@ -201,6 +199,7 @@ function describe({
           <>
             <Called call={event} />
             {check !== undefined && <Check event={check} />}
+            {result?.by_user != null && <p>{persons.first(result.by_user)} answered.</p>}
             {result !== undefined && !isSaid(check, result) && <Result event={result} />}
             {result === undefined && last && (
               <p className="waiting">Waiting for the result.</p>
@@ -216,7 +215,7 @@ function describe({
       };
     case "command_checked":
       return {
-        title: `${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}`,
+        title: sayCheck(event, persons),
         body: <Reason event={event} />,
       };
     case "web_searched":
@@ -299,12 +298,12 @@ function describe({
       };
     case "message_taken":
       return {
-        title: "A person wrote to the agent",
+        title: `${persons.first(event.by_user)} wrote to the agent`,
         body: <Block text={event.data.text} />,
       };
     case "message_not_taken":
       return {
-        title: "A message of a person came too late",
+        title: `A message of ${persons.inside(event.by_user)} came too late`,
         body: <Block text={event.data.text} />,
       };
     case "compaction_failed":
@@ -400,10 +399,17 @@ function isSaid(check: CommandChecked | undefined, { data }: ToolReturned): bool
   return data.result.text === `The command was refused and did not run. ${reason}`;
 }
 
+/** Who decided on a command, and how. */
+function sayCheck({ data, by_user }: CommandChecked, { first }: Persons): string {
+  const who = data.stage === "person" ? first(by_user) : STAGE[data.stage];
+  return `${who} ${VERDICT[data.verdict]}`;
+}
+
 function Check({ event }: { event: CommandChecked }) {
+  const persons = usePersons();
   return (
     <div className={`check ${event.data.verdict}`}>
-      <p>{`${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}.`}</p>
+      <p>{`${sayCheck(event, persons)}.`}</p>
       <Reason event={event} />
     </div>
   );

@@ -67,6 +67,13 @@ server closes a live connection. A picture and a download are plain addresses th
 `src/api/ask.ts`. Between the end of a session and the cover a picture can therefore be
 missing, and a download can fail. The live connection brings the cover soon after.
 
+A page names the user who did something: who opened a thread, wrote a task or a message,
+answered, decided on a command, stopped a run, saved or removed a file, or changed the
+memory. `views/persons.ts` holds the one form for all of these places. The own user is
+"you", and a user who was removed is "a removed user". Where the server knows nobody, the
+page says "a person", as it does when nobody has to sign in. A text of another user stands
+on the other side of a talk.
+
 `src/api/session.ts` holds the requests of the sign-in and their form, since the description
 of the API does not have them yet. A server of an earlier version, or one whose sign-in is not
 in use yet, asks nobody to sign in. The pages open at once then, and the menu of the account

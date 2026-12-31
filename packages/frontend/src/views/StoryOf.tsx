@@ -9,6 +9,7 @@ import { pointAddress, pointOfThread, runAddress } from "./address";
 import { showHidden } from "./hidden";
 import { sayAbove, storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
+import { usePersons } from "./persons";
 import { isLong, withLines } from "./TextOfRun";
 import { Time } from "./Time";
 
@@ -39,9 +40,8 @@ const OUTCOMES: Record<NonNullable<Point["outcome"]>, string> = {
   dropped: "dropped it",
 };
 
-const BY: Record<Exclude<PointStep["by"], "agent">, string> = {
+const BY: Record<Exclude<PointStep["by"], "agent" | "person">, string> = {
   coordinator: "The coordinator",
-  person: "A person",
   server: "The server",
 };
 
@@ -96,9 +96,11 @@ interface WhoProps {
  * coordinator to the run in which it decided.
  */
 function Who({ one: { step, point }, known, agent }: WhoProps) {
+  const { first } = usePersons();
   if (step.by === "coordinator" && step.run_id !== null) {
     return <Link href={runAddress(step.run_id)}>{BY.coordinator}</Link>;
   }
+  if (step.by === "person") return first(step.by_user);
   if (step.by !== "agent") return BY[step.by];
   if (step.agent === null) return "An agent";
   const { id, type, run_id: run } = step.agent;

@@ -21,6 +21,7 @@ import { sayHanded } from "./ofPoints";
 import type { Known } from "./ofPoints";
 import { MarkOfAgent, markId } from "./MarkOfAgent";
 import { inParts } from "./parts";
+import { usePersons } from "./persons";
 import { Time } from "./Time";
 
 interface Props {
@@ -168,13 +169,15 @@ interface TaskProps {
 
 /** The task of a run that has not begun. Later the timeline holds it. */
 function Task({ run, isRead }: TaskProps) {
+  const { inside, isOther } = usePersons();
+  const byOther = isOther(run.entered_by_user);
   return (
     <>
       <Said
-        side="mine"
+        side={byOther ? "theirs" : "mine"}
         who={
           <>
-            Task, <Time value={run.opened_at} />
+            Task{byOther && ` from ${inside(run.entered_by_user)}`}, <Time value={run.opened_at} />
           </>
         }
       >

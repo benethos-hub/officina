@@ -1,7 +1,7 @@
 // What the events of a run say about the compacting of a history.
 
 import { post } from "../api/post";
-import type { Event, RunOfThread, Text } from "../api/types";
+import type { Event, NamedUser, RunOfThread, Text } from "../api/types";
 import { resultOf } from "./acts";
 
 /** The most characters of what a person asks a summary to keep. */
@@ -153,7 +153,7 @@ export function isCompacting(events: Event[], agentId: string): boolean {
 /** What a mark keeps word for word, as the events before it hold it. */
 export interface Kept {
   /** What persons wrote to the agent. */
-  messages: { position: number; text: Text; time: string }[];
+  messages: { position: number; text: Text; time: string; by: NamedUser | null }[];
   /** What the agent asked the level above, each with the answer that it got. */
   answers: { position: number; question: string | null; answer: Text | null }[];
   /** The calls whose results the summary was written without, each with its tool. */
@@ -170,14 +170,15 @@ export function keptBy(mark: AgentCompacted, events: Event[]): Kept {
   const kept: Kept = { messages: [], answers: [], leftOut: [] };
   for (const event of before) {
     if (event.kind === "message_taken" && messages.includes(event.data.id)) {
-      kept.messages.push({ position: event.position, text: event.data.text, time: event.time });
+      const { position, time, by_user: by } = event;
+      kept.messages.push({ position, text: event.data.text, time, by });
     } else if (event.kind === "tool_called") {
       tools.set(event.data.call_id, event.data.tool);
       if (answers.includes(event.data.call_id)) {
         kept.answers.push({
           position: event.position,
           question: questionIn(event.data.arguments.text),
-          answer: resultOf(event.position, event.data.call_id, before)?.result ?? null,
+          answer: resultOf(event.position, event.data.call_id, before)?.data.result ?? null,
         });
       }
     }

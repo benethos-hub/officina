@@ -15,6 +15,7 @@ import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { showHidden } from "./hidden";
+import { usePersons } from "./persons";
 import { PointsGone } from "./PointsGone";
 import { shortOf } from "./short";
 import "./turn.css";
@@ -109,6 +110,7 @@ interface OneProps {
 }
 
 function One({ act, thread, project }: OneProps) {
+  const { first } = usePersons();
   const [look, word] = WORDS[act.did];
   return (
     <li>
@@ -158,6 +160,9 @@ function One({ act, thread, project }: OneProps) {
         <Fold summary="All the instructions as they were before">
           <p className="quoted">{showHidden(act.earlier)}</p>
         </Fold>
+      )}
+      {act.answer !== null && act.answeredBy != null && (
+        <p className="hint">{first(act.answeredBy)} answered:</p>
       )}
       {act.answer !== null && <p className="quoted">{act.answer}</p>}
     </li>

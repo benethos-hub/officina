@@ -12,6 +12,8 @@ import { Entry, Rows } from "../blocks/Rows";
 import { useRemovedFiles } from "../live/removedFiles";
 import { sayKind } from "./fileKind";
 import { NewName } from "./NewName";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { Removing } from "./Removing";
 import { useSending } from "./sending";
 import { saySize } from "./size";
@@ -68,6 +70,7 @@ interface EntryProps {
 function RemovedEntry({ projectId, file, onDisk }: EntryProps) {
   const [open, setOpen] = useState<"naming" | "removing" | null>(null);
   const { sending, failed, send } = useSending();
+  const persons = usePersons();
   const { id, name } = file;
   // The name of a file on a disk is the one it has there, so it comes back under that alone.
   const needsName = file.name_taken && !onDisk;
@@ -89,7 +92,7 @@ function RemovedEntry({ projectId, file, onDisk }: EntryProps) {
       title={<span className="filename">{name}</span>}
       about={
         <>
-          {sayWhat(file)} <Time value={file.removed_at} />, gone for good{" "}
+          {sayWhat(file, persons)} <Time value={file.removed_at} />, gone for good{" "}
           <Time value={file.gone_at} />
         </>
       }
@@ -138,11 +141,22 @@ function RemovedEntry({ projectId, file, onDisk }: EntryProps) {
   );
 }
 
-/** The first words on a file, up to the time: "3 versions, CSV table, removed". */
-function sayWhat({ versions, kind }: RemovedFile): string {
-  const words = [versions > 1 ? `${String(versions)} versions` : null, sayKind(kind), "removed"];
+/** The first words on a file, up to the time: "3 versions, CSV table, removed by you". */
+function sayWhat(file: RemovedFile, persons: Persons): string {
+  const { versions, kind } = file;
+  const words = [
+    versions > 1 ? `${String(versions)} versions` : null,
+    sayKind(kind),
+    `removed${byWhom(file, persons)}`,
+  ];
   const said = words.filter((word) => word !== null).join(", ");
   return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** Who removed it. The server knows nobody for a file that went before it stored that. */
+function byWhom({ removed_by: by, removed_by_user: user }: RemovedFile, { inside }: Persons) {
+  if (by === "coordinator") return " by the coordinator";
+  return by === "person" ? ` by ${inside(user)}` : "";
 }
 
 function wordsOnVersions(versions: number): string {
