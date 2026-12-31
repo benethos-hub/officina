@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,11 @@ from benethos_officina_common.descriptions.agent_types import (
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_server.domain.catalog import DescriptionError, read_catalog
-from benethos_officina_server.domain.runs.first_agents import reads_earlier_runs
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.runs.first_agents import (
+    coordinator_of,
+    reads_earlier_runs,
+)
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 READER = """\
@@ -367,6 +372,12 @@ def test_a_larger_model_is_spawned_in_three_places_alone() -> None:
         ("dispatcher", "repository-reviewer"),
         ("engineer", "adviser"),
     }
+
+
+async def test_a_coordinator_works_with_no_remote(projects: Projects) -> None:
+    project = replace(await projects.enter("parking"), coordinator="engineer")
+    kind = coordinator_of(read_catalog(SHIPPED), project)
+    assert (kind.name, kind.workplace, kind.remote) == ("engineer", "none", False)
 
 
 def test_the_coordinator_of_the_repository_changes_no_repository() -> None:

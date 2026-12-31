@@ -92,6 +92,15 @@ async def put_to_use(
     await set_fields(data, decision, entry, PointChange.PUT_TO_USE, **new)
 
 
+async def question_is_gone(data: Transaction, point: Point) -> None:
+    """Let the next run of the console hear that a question of it is settled.
+
+    ``point`` is as it was before. The question of an open offer ends with the offer.
+    """
+    if point.question is not None and point.state == PointState.OFFERED:
+        await data.points.tell([point.id], None)
+
+
 async def lose_place(
     data: Transaction, decision: Decision, entry: Point, replaced_by: int | None = None
 ) -> None:
@@ -105,6 +114,7 @@ async def lose_place(
     new = {"state": PointState.OUT_OF_DATE, "replaced_by": replaced_by}
     fields: dict[str, Any] = {**new, "pinned": False, "for_person": False}
     await set_fields(data, decision, entry, what, **fields)
+    await question_is_gone(data, entry)
     if (below := await _in_its_thread(data, entry)) is not None:
         await set_fields(data, decision, below, what, **new)
 
@@ -115,6 +125,7 @@ async def block(data: Transaction, decision: Decision, entry: Point) -> None:
     what = PointChange.BLOCKED
     fields: dict[str, Any] = {**new, "pinned": False, "for_person": False}
     await set_fields(data, decision, entry, what, **fields)
+    await question_is_gone(data, entry)
     if (below := await _in_its_thread(data, entry)) is not None:
         await set_fields(data, decision, below, what, **new)
 

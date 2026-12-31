@@ -9,6 +9,7 @@ thread that the server enters. Nobody confirms them.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Final
 from uuid import uuid4
 
 from benethos_officina_common.descriptions.agent_types import AgentType
@@ -31,6 +32,10 @@ from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
 
 # How much of the words of an agent stands beside a result.
 MAX_SAID = 1_000
+# The names of the files in the task of a check stop here, so that the task fits into a
+# briefing.
+_MAX_NAMED: Final = 8_000
+_MORE_FILES: Final = "  - and more files. Compare with Git."
 
 _JOIN = """\
 The start of the project moved after the work of this thread had begun. Bring both \
@@ -69,14 +74,20 @@ class Crew:
 
 
 def crew_of(catalog: Catalog, project: Project) -> Crew | None:
-    """Return the two types, or ``None`` when the folder of the types has none."""
+    """Return the two types, or ``None`` when the folder of the types has none.
+
+    Both need a workplace of their own, since their run is under no other agent.
+    """
     workflow = catalog.workflow_of_server(JOINING_WORKFLOW)
     if workflow is None or workflow.reviewer is None:
         return None
     joins, checks = catalog.type(workflow.lead), catalog.type(workflow.reviewer)
     if joins is None or checks is None:
         return None
-    return Crew(catalog, workflow, fitted(joins, project), fitted(checks, project))
+    joins, checks = fitted(joins, project), fitted(checks, project)
+    if joins.workplace != "own" or checks.workplace != "own":
+        return None
+    return Crew(catalog, workflow, joins, checks)
 
 
 async def why_not(data: Transaction, run: Run) -> tuple[ResultReason, str] | None:
@@ -116,6 +127,35 @@ async def enter_joining(
     )
 
 
+def check_task(
+    joined: str,
+    work: str,
+    start: str,
+    files: tuple[str, ...],
+    *,
+    more: bool,
+    in_doubt: bool,
+) -> str:
+    """Write the task of the run that checks. ``more`` says that ``files`` is cut."""
+    what = [_NOT_RUN] if in_doubt else []
+    if files:
+        what.append(_ON_ITS_OWN.format(files=_named(files, more=more)))
+    return _CHECK.format(joined=joined, work=work, start=start, what="\n".join(what))
+
+
+def _named(files: tuple[str, ...], *, more: bool) -> str:
+    lines: list[str] = []
+    size = 0
+    for name in files:
+        line = f"  - {name}"
+        size += len(line) + 1
+        if size > _MAX_NAMED:
+            more = True
+            break
+        lines.append(line)
+    return "\n".join([*lines, _MORE_FILES] if more else lines)
+
+
 async def enter_check(
     data: Transaction,
     crew: Crew,
@@ -125,18 +165,18 @@ async def enter_check(
     start: str,
     files: tuple[str, ...],
     *,
+    more: bool,
     in_doubt: bool,
 ) -> Effect:
     """Enter the run that checks what an agent made of the work and the start."""
     work = work_of(line)
-    what = [_NOT_RUN] if in_doubt else []
-    if files:
-        what.append(_ON_ITS_OWN.format(files="\n".join(f"  - {one}" for one in files)))
-    task = _CHECK.format(
-        joined=joined,
-        work=joined if work is None else work.commit,
-        start=start,
-        what="\n".join(what),
+    task = check_task(
+        joined,
+        (None if work is None else work.commit) or joined,
+        start,
+        files,
+        more=more,
+        in_doubt=in_doubt,
     )
     return await _enter(
         data, crew, thread, line, RunPurpose.CHECK, task=task, begins_at=joined

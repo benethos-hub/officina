@@ -83,6 +83,7 @@ export type NewCredential = Pick<Schemas["NewCredential"], "secret"> &
 export type ProjectChange = Partial<Schemas["ProjectChange"]>;
 /** Who decides on a matter of a project. */
 export type Mode = Schemas["Mode"];
+export type MemoryMode = Schemas["MemoryMode"];
 /** What the server told a console. One of an earlier version leaves the files out. */
 export type Notice = Omit<Schemas["Notice"], "files"> & { files?: ProjectFile[] };
 /** The page can be newer than the server. What a server left out counts as null. */

@@ -63,3 +63,18 @@ def test_a_sign_in_that_ended_is_not_put_back(steps: SecondSteps, user: User) ->
     steps.end(secret)
     steps.give_back(second)
     assert steps.find(secret) is None
+
+
+def test_a_sign_in_waits_for_five_minutes(user: User) -> None:
+    times = [1000.0]
+    steps = SecondSteps(lambda: times[-1])
+    secret = steps.begin(user, "a hash")
+    times.append(1299.0)
+    assert steps.find(secret) is not None
+    times.append(1300.0)
+    assert steps.find(secret) is None
+    with pytest.raises(StepOverError):
+        steps.try_once(secret)
+    # The next one takes the old one out of the memory.
+    steps.begin(user, "a hash")
+    assert len(steps._waiting) == 1

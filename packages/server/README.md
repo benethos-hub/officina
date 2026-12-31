@@ -42,7 +42,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, and stop what works in the chats of a user who is removed | `projects`, `runs` |
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, and stop what works in the chats of a user who is removed or switched off | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, and the directory of the lines | none |
@@ -433,8 +433,9 @@ single one to a person.
 - `took_place_of` holds the numbers of the points of its level whose place a point took.
 - What is blocked or out of date in the project is so in its thread too.
 - An undo takes back everything that the decision did. It is refused when one of the
-  points changed once more since. A point that is offered again waits for a person. An
-  entry that a person wrote is left out then.
+  points changed once more since. What became of a finding in its thread does not count,
+  and it stays. A point that is offered again waits for a person. An entry that a person
+  wrote is left out then.
 - `characters` is what an entry takes of the `pinned_size` of its project, and
   `pinned_characters` of the list what all pinned ones take. A pin or a change beyond that
   is refused, and so is a smaller `pinned_size`. An entry that takes the place of a pinned
@@ -1102,7 +1103,9 @@ devices with a passkey, as WebAuthn describes it.
   `recovery_code` or `passkey`. A wrong password uses none of them up.
 - Five wrong codes let the user wait for a minute, and each further five twice as long, up
   to a day. A passkey and a recovery code work meanwhile. A new password of the user ends
-  the wait.
+  the wait, the own choice and the one that an administrator gives. The command that puts a
+  new password in place cannot end it, since the running server keeps the count. A restart
+  of the server clears it.
 - Adding or removing an app or a device ends the other sessions of the user.
 - The answers that show a secret, a picture or recovery codes show them once.
 
@@ -1135,11 +1138,11 @@ An administrator does this. Everybody else gets 403, and so does a token.
 - A user who is switched off or removed loses the sessions and the tokens. Switching on
   brings none of them back.
 - Every run in the chats of a user that works or waits is stopped in the step that removes
-  the user. When one of them cannot be stopped, the user is not removed and nothing is
-  stopped. A text that comes at the same moment is stopped too, or it is refused with 401.
+  the user or switches the user off. When one of them cannot be stopped, the user stays as
+  before and nothing is stopped. A text that comes at the same moment is stopped too, or it is refused with 401.
 - A model request or a search that is on its way comes to its end. The worker learns at
   its next request that the turn is over, and nothing takes the result.
-- The runs that the user started in projects go on. Switching a user off stops no run.
+- The runs that the user started in projects go on.
 - The record holds what happened to the users, with the time, the address and who did it.
   It repeats no name that nobody has, since that can be a password in the wrong field. A
   wrong token is not in it. An entry is removed after 90 days. The name of a user goes with

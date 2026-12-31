@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from base64 import b32decode
-from datetime import timedelta
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -23,7 +25,11 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users import own_factors
 from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.own_factors import FactorRefusedError
+from benethos_officina_server.domain.users.passkeys import Answer
+from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.web.who_asks import SignIn
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -263,19 +269,48 @@ async def test_a_wait_for_codes_is_no_wrong_password(
     assert await make(recovery_code=codes[0]) == 201
 
 
+class _Loop:
+    """Stands in for the loop, and keeps what it is to call later."""
+
+    def __init__(self) -> None:
+        self.later: list[tuple[float, Callable[[], None]]] = []
+
+    def call_later(self, seconds: float, call: Callable[[], None]) -> None:
+        self.later.append((seconds, call))
+
+
 async def test_the_secret_of_an_app_that_nobody_added_is_forgotten(
     ada: AsyncClient, entrance: Entrance, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(own_factors, "_WITHIN", timedelta(seconds=0.5))
+    loop = _Loop()
+    stand_in = SimpleNamespace(get_running_loop=lambda: loop)
+    monkeypatch.setattr(own_factors, "asyncio", stand_in)
     proof = {"proof": {"password": PASSWORD}}
-    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
-    await asyncio.sleep(0.3)
+    begun = entrance.factors._begun
+    kept = []
+    for _ in range(2):
+        assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
+        kept += begun.values()
+    assert [seconds for seconds, _ in loop.later] == [900, 900]
+    first, second = (call for _, call in loop.later)
     # A second begin has a time of its own. The end of the first leaves it.
-    assert (await ada.post(f"{PATH}/apps/begin", json=proof)).status_code == 200
-    assert len(entrance.factors._begun) == 1
-    async with asyncio.timeout(5):
-        while entrance.factors._begun:
-            await asyncio.sleep(0.02)
+    first()
+    assert list(begun.values()) == kept[1:]
+    second()
+    assert begun == {}
+
+
+async def test_a_code_that_comes_after_the_time_is_refused(
+    ada: AsyncClient, entrance: Entrance, tables: str
+) -> None:
+    """The loop can be late with forgetting the secret."""
+    proof = {"proof": {"password": PASSWORD}}
+    made = (await ada.post(f"{PATH}/apps/begin", json=proof)).json()
+    ((session_id, begun),) = entrance.factors._begun.items()
+    entrance.factors._begun[session_id] = replace(begun, until=datetime.now(UTC))
+    body = {"name": "a phone", "code": App(made["secret"], tables).code_of_now()}
+    late = await ada.post(f"{PATH}/apps", json=body)
+    assert (late.status_code, "Begin again" in late.json()["detail"]) == (409, True)
 
 
 async def test_a_change_ends_the_other_sessions(
@@ -341,6 +376,27 @@ async def test_an_app_that_cannot_be_added_says_why(
     assert (full.status_code, "at most 1" in full.json()["detail"]) == (409, True)
 
 
+async def test_a_second_factor_needs_a_session(
+    ada: AsyncClient, entrance: Entrance, database: Database
+) -> None:
+    """A token has none. No path of the server lets one come this far."""
+    async with database.transaction() as data:
+        (user,) = await data.users.all()
+    asks = SignedIn(None, user, password_due=False)
+    given = Given("127.0.0.1", PASSWORD)
+    answer = Answer("localhost", "http://localhost", {})
+    factors = entrance.factors
+    for asked in (
+        factors.begin_app(asks, given),
+        factors.add_app(asks, "a phone", "123456", given.address),
+        factors.begin_device(asks, given, "localhost"),
+        factors.add_device(asks, "a key", answer, given.address),
+        factors.ask_for_proof(asks, "localhost"),
+    ):
+        with pytest.raises(FactorRefusedError, match="needs a session"):
+            await asked
+
+
 async def test_nobody_removes_the_app_of_another_user(
     ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
 ) -> None:
@@ -371,6 +427,27 @@ async def test_a_one_time_password_does_not_get_around_the_second_factor(
     assert (await browser.put("/api/me/password", json=new)).status_code == 200
     again = {"name": "Ada", "password": given.password}
     assert (await browser.post("/api/session", json=again)).status_code == 403
+
+
+async def test_a_password_from_an_administrator_ends_the_wait_for_codes(
+    ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
+) -> None:
+    """Somebody else knew the password and tried codes until the user had to wait."""
+    bo = await _new_user(api, entrance, "Bo")
+    app, _ = await _add(bo, tables)
+    thief = _browser(api)
+    await _enter(thief, "Bo")
+    for _ in range(5):
+        assert (await _second(thief, code="12345")).status_code == 403
+    await _enter(thief, "Bo")
+    assert (await _second(thief, code=app.code())).status_code == 429
+    users = (await ada.get("/api/users")).json()["users"]
+    path = f"/api/users/{next(one['id'] for one in users if one['name'] == 'Bo')}"
+    proof = {"proof": {"password": PASSWORD}}
+    given = await ada.post(f"{path}/password", json=proof)
+    new = given.json()["password"]
+    assert (await _enter(bo, "Bo", new))["state"] == "second_factor_due"
+    assert (await _second(bo, code=app.code())).status_code == 200
 
 
 async def test_a_new_password_ends_a_sign_in_that_waits(

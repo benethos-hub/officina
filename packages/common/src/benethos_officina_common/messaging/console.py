@@ -53,6 +53,15 @@ class Mode(StrEnum):
     AI = "ai"
 
 
+class MemoryMode(StrEnum):
+    """Who decides what enters the memory of a project."""
+
+    # A person, in every case.
+    MANUAL = "manual"
+    # The coordinator. It asks a person when it is unsure.
+    AUTO = "auto"
+
+
 Papers = Annotated[tuple[PaperPath, ...], Field(max_length=MAX_PAPERS)]
 
 

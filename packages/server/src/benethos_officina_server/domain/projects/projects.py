@@ -7,7 +7,7 @@ from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
 from benethos_officina_common.descriptions.skills import AllowedSkills
-from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import (
     FilePlace,
@@ -91,7 +91,7 @@ class ProjectFields(TypedDict, total=False):
     papers: tuple[str, ...]
     results: Mode
     questions: Mode
-    memory: Mode
+    memory: MemoryMode
     pinned_size: int
     thread_points_size: int
     directory_size: int
@@ -254,7 +254,9 @@ class Projects:
             decides = fields.get("memory")
             other_decides = before and decides not in (None, before.memory)
             if other_decides:
-                await hand_over(data, project_id, to_person=decides == Mode.MANUAL)
+                await hand_over(
+                    data, project_id, to_person=decides == MemoryMode.MANUAL
+                )
             project = self._usable(await data.projects.one(project_id), project_id)
             await _keep_change(data, before, project, fields, by)
             # More of its threads can work side by side now.

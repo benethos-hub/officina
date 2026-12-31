@@ -753,7 +753,7 @@
     "/api/users/{user_id}": {
       "patch": {
         "summary": "Change User",
-        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens. The own user takes another name alone.",
+        "description": "Change one thing of a user.\n\nEvery change but switching off needs `proof`. A user who is switched off loses\nthe sessions and the tokens, and what works or waits in the chats of the user is\nstopped. The own user takes another name alone.",
         "operationId": "change_user_api_users__user_id__patch",
         "parameters": [
           {
@@ -9940,6 +9940,15 @@
         "title": "MemoryDirectory",
         "description": "What an agent that reads the memory of a project gets of its entries now.\n\nWith `by_subject` the lines are those of the entries that came or changed since that\nwas written, and `left_out` counts what of these did not fit."
       },
+      "MemoryMode": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "auto"
+        ],
+        "title": "MemoryMode",
+        "description": "Who decides what enters the memory of a project."
+      },
       "MessageNotTaken": {
         "properties": {
           "position": {
@@ -10928,7 +10937,7 @@
             "default": "auto"
           },
           "memory": {
-            "$ref": "#/components/schemas/Mode",
+            "$ref": "#/components/schemas/MemoryMode",
             "default": "auto"
           },
           "pinned_size": {
@@ -12840,7 +12849,7 @@
             "$ref": "#/components/schemas/Mode"
           },
           "memory": {
-            "$ref": "#/components/schemas/Mode"
+            "$ref": "#/components/schemas/MemoryMode"
           },
           "pinned_size": {
             "type": "integer",
@@ -13098,7 +13107,7 @@
             "default": "auto"
           },
           "memory": {
-            "$ref": "#/components/schemas/Mode",
+            "$ref": "#/components/schemas/MemoryMode",
             "default": "auto"
           },
           "pinned_size": {
@@ -13169,7 +13178,7 @@
             "default": "auto"
           },
           "memory": {
-            "$ref": "#/components/schemas/Mode",
+            "$ref": "#/components/schemas/MemoryMode",
             "default": "auto"
           },
           "pinned_size": {
@@ -13583,7 +13592,7 @@
             "$ref": "#/components/schemas/Mode"
           },
           "memory": {
-            "$ref": "#/components/schemas/Mode"
+            "$ref": "#/components/schemas/MemoryMode"
           },
           "pinned_size": {
             "type": "integer",

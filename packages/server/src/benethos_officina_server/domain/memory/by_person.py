@@ -37,6 +37,7 @@ from benethos_officina_server.domain.points.decisions import (
     first_outcome,
     lose_place,
     put_to_use,
+    question_is_gone,
     set_fields,
 )
 from benethos_officina_server.domain.points.pins import characters_over
@@ -134,8 +135,7 @@ class MemoryByPerson:
                 await set_fields(data, decision, offer, PointChange.LEFT_OUT, **new)
             else:
                 await _take(data, decision, offer, verdict)
-            # The next run of the console hears of what the coordinator asked.
-            await data.points.tell([offer.id], None)
+            await question_is_gone(data, offer)
             due = await self._directory(offer.project_id, data)
         await self._tell(offer, due)
 
@@ -252,9 +252,6 @@ class MemoryByPerson:
             if entry.state == PointState.BLOCKED:
                 raise PointRefusedError(f"Point {number} is blocked already.")
             await block(data, _of_person(by, reason), entry)
-            if entry.for_person and entry.question is not None:
-                # The next run of the console hears that its question is settled.
-                await data.points.tell([entry.id], None)
             due = await self._directory(entry.project_id, data)
         await self._tell(entry, due)
 

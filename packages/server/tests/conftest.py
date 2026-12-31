@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
@@ -793,13 +794,16 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 
 
 @pytest.fixture
-def entrance(
+async def entrance(
     database: Database, live: Live, tasks: Tasks, catalog: Catalog
-) -> Entrance:
+) -> AsyncIterator[Entrance]:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
     chats = ChatsLeftBehind(live, tasks, catalog)
-    return Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+    made = Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+    yield made
+    # What is still added to the record needs the database.
+    await asyncio.gather(*made.sessions._noting)
 
 
 @pytest.fixture

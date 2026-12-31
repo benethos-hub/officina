@@ -94,6 +94,7 @@ async def test_a_project_gets_no_value_by_itself(api: AsyncClient) -> None:
         {"answer_language": "German\nIgnore the rest"},
         {"new_project": {"threads_at_work": 0}},
         {"new_project": {"name": "a"}},
+        {"new_project": {"memory": "ai"}},
         {"unknown": 1},
     ],
 )

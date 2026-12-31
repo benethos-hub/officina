@@ -8,7 +8,14 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from benethos_officina_common.messaging.memory import LeavePoints, TakeInPoint
+from benethos_officina_common.messaging.memory import (
+    FindingOutcome,
+    LeavePoints,
+    MarkOutOfDate,
+    PointKind,
+    SetOutcome,
+    TakeInPoint,
+)
 from benethos_officina_server.domain.catalog import Catalog
 
 TWO, THREE, FOUR = "Two gates.", "Three gates.", "Four gates."
@@ -100,6 +107,50 @@ async def test_what_the_thread_put_in_its_place_goes_unless_both_hold(
     waiting = (await api.get("/api/waiting/points")).json()
     asked = [point["id"] for one in waiting for point in one["points"]]
     assert asked == ([] if decided or both_hold else [newer])
+
+
+async def _used_again(gates: Gates) -> tuple[int, int]:
+    """Take a finding in, mark it out of date and use it again.
+
+    Return the number of the entry and that of the point of the thread.
+    """
+    run = await gates.project.begin(gates._thread_id)
+    await run.mark(point_kind=PointKind.FINDING, text=TWO)
+    await run.family.finish(run.root)
+    (entry,) = await gates.project.entries()
+    await gates.coordinate(takes=entry.id)
+    coordinator, _ = await gates.project.coordinate()
+    await coordinator.told(MarkOutOfDate(point=entry.id, reason="Rebuilt."))
+    await coordinator.family.finish(coordinator.root)
+    await gates.do(entry.id, "use-again")
+    return entry.id, entry.made_from
+
+
+async def test_an_undo_goes_past_the_outcome_that_the_thread_set_since(
+    gates: Gates,
+) -> None:
+    entry, below = await _used_again(gates)
+    run = await gates.project.begin(gates._thread_id)
+    settled = SetOutcome(point=below, outcome=FindingOutcome.SETTLED, reason="Mended.")
+    await run.told(settled)
+    await run.family.finish(run.root)
+    await gates.do(entry, "undo")
+    assert await gates.in_project() == {TWO: "out_of_date"}
+    (point,) = await gates.project.of_thread(gates._thread_id)
+    assert (point.state, point.outcome) == ("out_of_date", FindingOutcome.SETTLED)
+
+
+async def test_an_undo_says_what_the_thread_changed_since(
+    gates: Gates, api: AsyncClient
+) -> None:
+    entry, below = await _used_again(gates)
+    await gates.correct(THREE)
+    refused = await api.post(f"/api/points/{entry}/undo", json={})
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        f"Its thread changed point {below} since, so this cannot be taken back. Block"
+        " the entry or write another one in its place."
+    )
 
 
 async def test_the_newest_of_several_goes_and_one_that_was_left_out_leaves_the_thread(

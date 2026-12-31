@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -29,6 +31,7 @@ from benethos_officina_server.domain.users.signed_in import (
 )
 from benethos_officina_server.shared.users import Session, User
 
+_log = logging.getLogger(__name__)
 _MOST_OF_A_USER = 10
 _SECRET_SIZE = 32
 _LONGEST_BROWSER = 300
@@ -79,6 +82,8 @@ class Sessions:
         self._factors = factors
         self._steps = SecondSteps()
         self._limits = limits
+        # What is being added to the record. Nothing else would hold these tasks.
+        self._noting: set[asyncio.Task[None]] = set()
 
     async def users_exist(self) -> bool:
         async with self._database.transaction() as data:
@@ -97,8 +102,26 @@ class Sessions:
         try:
             return await self._let_in(name_key(name), password, address, browser, place)
         except SignInRefusedError:
-            await note_refused(self._database, name_key(name), address)
+            self._note_refused(name_key(name), address)
             raise
+
+    def _note_refused(self, key: str, address: str) -> None:
+        """Add a refusal to the record without a wait.
+
+        The record takes longer for some names than for others, and the time of the
+        answer would tell which ones.
+        """
+        noting = asyncio.create_task(note_refused(self._database, key, address))
+        self._noting.add(noting)
+        noting.add_done_callback(self._noted)
+
+    def _noted(self, noting: asyncio.Task[None]) -> None:
+        self._noting.discard(noting)
+        error = None if noting.cancelled() else noting.exception()
+        if error is not None:
+            _log.warning(
+                "A refused sign-in is not in the record: %s", type(error).__name__
+            )
 
     async def _let_in(
         self, key: str, password: str, address: str, browser: str, place: str

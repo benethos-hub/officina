@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from benethos_officina_common.states import PointAuthor, PointChange, PointState
+from benethos_officina_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.points.decisions import Decision, set_fields
 from benethos_officina_server.domain.points.pins import characters_over
@@ -43,12 +48,9 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
     changed: list[tuple[Point, dict[str, Any]]] = []
     for number, before in sorted(fields.items()):
         steps = await _decided(data, number)
-        if steps[-1].decision != newest.decision:
-            raise NothingToUndoError(
-                f"Point {number} was changed with it and once more since. Take that"
-                " back first."
-            )
         one = await data.points.lock(number)
+        if steps[-1].decision != newest.decision:
+            raise NothingToUndoError(_changed_since(number, one))
         if one is not None and before:
             changed.append((one, before))
     # What takes a pin comes last. By then all that gives one up has done so.
@@ -56,12 +58,28 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
         await _restore(data, decision, one, before)
 
 
+def _changed_since(number: int, point: Point | None) -> str:
+    """Say why a point that a decision changed with its own cannot be taken back."""
+    if point is not None and point.level == PointLevel.THREAD:
+        # A person decides on no point of a thread, so it cannot take that back first.
+        return (
+            f"Its thread changed point {number} since, so this cannot be taken back."
+            " Block the entry or write another one in its place."
+        )
+    return (
+        f"Point {number} was changed with it and once more since. Take that back first."
+    )
+
+
 async def _decided(data: Transaction, number: int) -> list[Change]:
-    """Return what was done with a point. No undo brings a removed original back."""
+    """Return what was done with a point that an undo has to keep to.
+
+    None brings a removed original back. No decision on an entry changes the outcome of
+    a point of a thread, so one that was set since stays.
+    """
+    aside = (PointChange.ORIGINAL_REMOVED, PointChange.OUTCOME_SET)
     return [
-        one
-        for one in await data.points.changes_of(number)
-        if one.what != PointChange.ORIGINAL_REMOVED
+        one for one in await data.points.changes_of(number) if one.what not in aside
     ]
 
 

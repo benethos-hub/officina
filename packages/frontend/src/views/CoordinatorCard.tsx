@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Mode, Project } from "../api/types";
+import type { MemoryMode, Mode, Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Area, Check, Form, Input, Select } from "../blocks/Form";
@@ -16,7 +16,7 @@ const MODES = (["manual", "auto", "ai"] as const).map((one) => [one, WHO[one]] a
 /** Of a point for the memory the coordinator can ask a person in any case. */
 const MODES_OF_MEMORY = MODES.filter(([mode]) => mode !== "ai");
 
-function ofMemory(mode: Mode): Mode {
+function ofMemory(mode: MemoryMode): MemoryMode {
   return mode === "manual" ? "manual" : "auto";
 }
 
@@ -148,7 +148,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
           label="Who takes a point into the memory"
           value={memory}
           change={(value) => {
-            setMemory(value as Mode);
+            setMemory(value as MemoryMode);
           }}
           choices={MODES_OF_MEMORY}
           hint="With a person, the points of each thread wait for you as one question, also those that are open now."

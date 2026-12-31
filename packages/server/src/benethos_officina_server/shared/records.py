@@ -12,7 +12,7 @@ from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.events import Event, WentOn
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import (
@@ -84,7 +84,7 @@ class NewProject:
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
     # Who decides what enters its memory, and how much of it comes with a task.
-    memory: Mode = Mode.AUTO
+    memory: MemoryMode = MemoryMode.AUTO
     pinned_size: int = 4_000
     thread_points_size: int = 2_000
     directory_size: int = 2_000

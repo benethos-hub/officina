@@ -406,9 +406,10 @@ class BroughtIn(Message):
     # The branch that threads start from. Missing when it was not found.
     branch: AnyBranch | None
     # Only with "to_check": where that branch is, and the files that differ from what
-    # Git does by itself. A long list is cut.
+    # Git does by itself. A long list is cut, and ``more`` says so.
     start: Commit | None = None
     files: Names = ()
+    more: bool = False
 
 
 class Noted(Message):

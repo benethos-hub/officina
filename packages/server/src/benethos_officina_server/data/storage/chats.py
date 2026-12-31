@@ -69,6 +69,18 @@ class ChatTable:
         rows = await self._connection.execute(_CHATS.where(threads.c.id == chat_id))
         return _chat(rows.one_or_none())
 
+    async def owner_of_place(self, chat_id: UUID) -> UUID | None:
+        """Return who alone sees a chat, also one that moved into a project since."""
+        was_one = or_(
+            threads.c.kind == ThreadKind.CHAT, threads.c.from_chat_at.is_not(None)
+        )
+        found: UUID | None = await self._connection.scalar(
+            select(func.coalesce(threads.c.opened_by_id, NOBODY)).where(
+                threads.c.id == chat_id, was_one
+            )
+        )
+        return found
+
     async def of_run(self, run_id: UUID) -> Chat | None:
         """Return the chat that a run belongs to, if it is one."""
         chat_id = await self._connection.scalar(

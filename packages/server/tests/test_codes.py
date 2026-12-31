@@ -122,3 +122,37 @@ def test_a_right_code_clears_nothing() -> None:
     assert _wait(brake, user) == 60
     brake.forget(user)
     _wrong(brake, user, 4)
+
+
+def _right(brake: CodeBrake, user: object) -> None:
+    with brake.trying(user) as one:  # type: ignore[arg-type]
+        one.right = True
+
+
+def test_the_count_ages_for_a_user_who_shows_right_codes_each_day() -> None:
+    clock, user = Time(), uuid4()
+    brake = CodeBrake(clock)
+    _wrong(brake, user, 4)
+    for _ in range(3):
+        clock.now += 19 * 60 * 60
+        _right(brake, user)
+        clock.now += 5 * 60 * 60
+        _right(brake, user)
+    _wrong(brake, user, 4)
+    # Another one is still taken.
+    _right(brake, user)
+
+
+def test_a_right_code_leaves_the_day_of_a_wrong_one_that_began_meanwhile() -> None:
+    clock, user = Time(), uuid4()
+    brake = CodeBrake(clock)
+    _wrong(brake, user, 3)
+    clock.now += 23 * 60 * 60
+    with brake.trying(user) as one:
+        one.right = True
+        clock.now += 1
+        _wrong(brake, user, 1)
+    # That is a day after the first three, and an hour after the last one.
+    clock.now += 60 * 60
+    _wrong(brake, user, 1)
+    assert _wait(brake, user) == 60

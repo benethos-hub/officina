@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -11,11 +13,16 @@ from httpx import AsyncClient
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
 from benethos_officina_common.messaging.turns import BeginTurn, Briefing, Source, Task
 from benethos_officina_common.states import RunState, ThreadKind
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
+from benethos_officina_server.domain.console.folding import FoldRefusedError
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import (
     ConsoleError,
     Threads,
 )
+from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.turns import Turns
@@ -138,3 +145,26 @@ async def test_another_thread_does_not_take_the_name_of_the_console(
     project = (await threads.one(console)).project_id
     other = await threads.open(project, "Console", None)
     assert (other.short, other.kind) == ("console-2", ThreadKind.WORK)
+
+
+async def test_a_console_is_not_summed_up_in_a_project_archived_meanwhile(
+    console: UUID,
+    threads: Threads,
+    work: Any,
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+) -> None:
+    family = await work(await threads.enter(console, "Hello."))
+    await family.finish(family.root, "Hello to you.")
+    project_id = (await threads.one(console)).project_id
+    folding = ConsoleByPerson(database, live, tasks, catalog)
+    async with database.transaction() as data:
+        await data.projects.lock(project_id)
+        await data.projects.archive(project_id)
+        asked = asyncio.create_task(folding.fold(project_id, None))
+        await asyncio.sleep(0.5)
+    with pytest.raises(FoldRefusedError, match="The project is archived"):
+        await asked
+    assert len(await threads.runs(console)) == 1

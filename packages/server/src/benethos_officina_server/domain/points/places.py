@@ -83,10 +83,13 @@ async def _from_its_thread(data: Transaction, entry: Point) -> list[Point]:
 
 
 async def _below(data: Transaction, entry: Point) -> Point | None:
-    """Return the point of a thread that an entry was made from, and lock it."""
+    """Return the point of a thread that an entry was made from.
+
+    It takes no lock. Who writes holds the project, and who reads holds up nobody.
+    """
     if entry.made_from is None:
         return None
-    below = await data.points.lock(entry.made_from)
+    below = await data.points.one(entry.made_from)
     return None if below is None or below.level != PointLevel.THREAD else below
 
 
@@ -95,7 +98,7 @@ async def _after_in_thread(data: Transaction, point: Point) -> Point | None:
     newest, seen = None, {point.id}
     while point.replaced_by is not None and point.replaced_by not in seen:
         seen.add(point.replaced_by)
-        after = await data.points.lock(point.replaced_by)
+        after = await data.points.one(point.replaced_by)
         if after is None or after.level != PointLevel.THREAD:
             break
         newest = point = after

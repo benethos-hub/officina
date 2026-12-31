@@ -158,7 +158,7 @@ def about_its_place(corrected: Sequence[Point]) -> str:
 
 
 def write_verdicts(points: Sequence[Point], reasons: Mapping[int, str]) -> list[str]:
-    """Write what a person decided on points that the coordinator asked about.
+    """Write what became of points that the coordinator asked a person about.
 
     ``reasons`` holds why, by the number of the point. Of a point that the person
     blocked the coordinator gets no words. Each line has a limit, so that one fits.
