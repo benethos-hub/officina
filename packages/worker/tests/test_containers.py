@@ -126,6 +126,15 @@ async def test_a_command_writes_nowhere_but_in_the_workplace(place: Place) -> No
     )
 
 
+async def test_the_system_holds_the_limits_of_a_sandbox(place: Place) -> None:
+    copy, _ = place.copy()
+    asked = "grep NoNewPrivs /proc/self/status | cut -f 2"
+    limits = "cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max"
+    for network in (False, True):
+        ended = await place.run(copy, f"{asked}; {limits}", network=network)
+        assert ended.output.split() == ["1", "1073741824", "256"]
+
+
 async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
     copy, folder = place.copy()
     assert await place.works(copy, "ls ..") == "skills\ntemp\nworking-copy"
