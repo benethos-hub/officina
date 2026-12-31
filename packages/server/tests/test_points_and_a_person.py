@@ -12,11 +12,13 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.memory import (
     AskAboutPoint,
+    FindingOutcome,
     LeavePoints,
     ListPoints,
     ListUndecided,
     MarkOutOfDate,
     PointKind,
+    SetOutcome,
     TakeInPoint,
 )
 from benethos_officina_common.states import PointState
@@ -119,6 +121,35 @@ async def test_the_coordinator_asks_and_a_person_takes_the_new_one(
     assert "It is in the memory now. The reason: I counted them." in told
     assert "It was left out." in told
     assert "by a person" in await coordinator.refused(_take(new))
+    await coordinator.family.finish(coordinator.root)
+    # It is told once.
+    assert (await project.coordinate())[1] == ""
+
+
+async def test_the_coordinator_hears_that_its_question_went_away(
+    project: Any,
+) -> None:
+    thread = await project.thread()
+    run = await project.begin(thread)
+    await run.mark(point_kind=PointKind.FINDING, text="It fails.")
+    await run.family.finish(run.root)
+    (offer,) = await project.entries()
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_ask(offer.id))
+    await coordinator.family.finish(coordinator.root)
+    later = await project.begin(thread)
+    settled = SetOutcome(
+        point=offer.made_from, outcome=FindingOutcome.SETTLED, reason="Mended."
+    )
+    await later.told(settled)
+    await later.family.finish(later.root)
+
+    coordinator, told = await project.coordinate()
+    assert told.startswith(
+        "You asked a person about these points. This became of them:"
+    )
+    assert f"- {offer.id}, finding" in told
+    assert told.endswith("It is out of date. The reason: Mended.")
     await coordinator.family.finish(coordinator.root)
     # It is told once.
     assert (await project.coordinate())[1] == ""

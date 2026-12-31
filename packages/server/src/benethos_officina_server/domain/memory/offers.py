@@ -266,7 +266,7 @@ _LATER_ON = "They come with a later run, once these are out of date."
 _OFFERS = "These points are offered to the memory of the project:"
 _READ_THEM = "list_points and read_point show them."
 _LATER = "They come with your next run."
-_VERDICTS = "You asked a person about these points. The person decided:"
+_VERDICTS = "You asked a person about these points. This became of them:"
 
 
 async def entries_of(

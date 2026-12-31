@@ -16,7 +16,11 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.points.decisions import Decision, set_fields
+from benethos_officina_server.domain.points.decisions import (
+    Decision,
+    question_is_gone,
+    set_fields,
+)
 from benethos_officina_server.domain.points.offering import enter_own
 from benethos_officina_server.shared.memory import NewPoint, Point
 from benethos_officina_server.shared.records import Run
@@ -107,3 +111,4 @@ async def withdraw(data: Transaction, decision: Decision, point: Point) -> None:
         if one.level == PointLevel.PROJECT and one.state == PointState.OFFERED:
             new = {"state": PointState.OUT_OF_DATE, "for_person": False}
             await set_fields(data, decision, one, PointChange.OUT_OF_DATE, **new)
+            await question_is_gone(data, one)
