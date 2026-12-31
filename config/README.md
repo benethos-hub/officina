@@ -672,5 +672,12 @@ checked. Both end with a tool of their own that says how it went. A folder witho
 workflow or without its types is fine. Such a result then stays beside the branch. The
 README of the server says what follows from each end.
 
+The workflow `request-to-merge` is used in the same way, for a project that names the
+product of its Git server. The server starts an agent of the type `lead` when a result is
+confirmed. The agent pushes the confirmed commit, and at the products that take it so the
+push opens a request to merge. The worker gives the agent the exact command and asks the
+remote at the end what it has. The type needs `remote: true` and the tools `run_command`
+and `write_in_temp`. A folder without this workflow opens no request. No agent merges one.
+
 The copy of an agent in a project without a remote names that branch `officina/start`. The
 check `careful` lets `git merge officina/start` pass without its judge, and no other merge.

@@ -341,6 +341,18 @@ def git_remote(git_remote_at: Callable[[str], GitRemote]) -> Iterator[GitRemote]
 
 
 @pytest.fixture
+def remote_for_containers(
+    image_for_commands: str, git_remote_at: Callable[[str], GitRemote]
+) -> Iterator[GitRemote]:
+    """The same at an address that this machine and a container both reach."""
+    form = "{{(index .IPAM.Config 0).Gateway}}"
+    words = ["docker", "network", "inspect", "bridge", "--format", form]
+    found = subprocess.run(words, check=True, capture_output=True, text=True)
+    with git_remote_at(found.stdout.strip()) as remote:
+        yield remote
+
+
+@pytest.fixture
 def git_remote_at(tmp_path: Path) -> Callable[..., GitRemote]:
     """Make such a server at another address of this machine."""
 
