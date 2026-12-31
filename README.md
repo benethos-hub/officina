@@ -1,12 +1,14 @@
-# Officina
+# <img src="assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Officina
 
-**State: pre-alpha.** Everything can still change, also the form of the
-stored data. From the alpha at the earliest, and maybe only from the beta,
-data is carried over to a new version. Until then a new version can start
-with empty data.
+[![License](https://img.shields.io/github/license/benethos-hub/officina?logo=opensourceinitiative&logoColor=white)](https://github.com/benethos-hub/officina/blob/main/LICENSE)
 
 Officina is a system of AI agents that work together on a task. The name is
 Latin for workshop.
+
+> **Status: pre-alpha.** Everything can still change, also the form of the
+> stored data. From the alpha at the earliest, and maybe only from the beta,
+> data is carried over to a new version. Until then a new version can start
+> with empty data.
 
 A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
