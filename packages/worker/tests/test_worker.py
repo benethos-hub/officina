@@ -249,6 +249,9 @@ async def test_a_worker_that_stops_after_the_last_event_gives_nothing_back(
     run_id = await begin_on(folder, "Read notes.txt.")
     async with asyncio.timeout(20), run_worker(_reads_and_answers, folder):
         await arrived.wait()
+    async with asyncio.timeout(10):
+        while not behind.held:
+            await asyncio.sleep(0.01)
     assert (behind.held, behind.asked) == (1, [])
     behind.gate.set()
     await _wait_for(api, run_id, "agent_finished", 1)
@@ -385,5 +388,8 @@ async def test_a_task_of_an_agent_at_its_end_is_dropped(
     run_id = await begin_on(folder, "Read notes.txt.")
     async with run_worker(_reads_and_answers, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
-    # Its worker confirmed the task, so it does not come again.
-    assert await worker.next_task(1.5) is None
+    # Its worker confirmed the task, so it does not come again. The one that removes the
+    # copy in which the agent read can come after the end of that worker.
+    while (taken := await worker.next_task(1.5)) is not None:
+        assert taken.task.kind == "remove_reading_copy"
+        await taken.confirm()
