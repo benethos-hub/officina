@@ -142,12 +142,12 @@ class RunTable:
         )
 
     async def every(
-        self, project_id: UUID | None = None, *, alone: bool, at_work: bool
+        self, project_id: UUID | None = None, *, at_work: bool
     ) -> list[Run]:
         """Return every run but those for the upkeep of a project, the newest first.
 
-        A project leaves those of the project, ``alone`` those without one and
-        ``at_work`` those that have begun and not ended, or begin next.
+        A project leaves those of the project, and ``at_work`` those that have begun and
+        not ended, or begin next.
         """
         # A run without a thread has no kind.
         kind = threads.c.kind
@@ -156,8 +156,6 @@ class RunTable:
         )
         if project_id is not None:
             query = query.where(threads.c.project_id == project_id)
-        if alone:
-            query = query.where(runs.c.thread_id.is_(None))
         if at_work:
             query = query.where(runs.c.state.in_(_AT_WORK))
         rows = await self._connection.execute(query)

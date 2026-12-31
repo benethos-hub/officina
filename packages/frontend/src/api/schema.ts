@@ -15,14 +15,13 @@ export interface paths {
          * List Runs
          * @description List the runs, the newest first.
          *
-         *     `project` leaves those of a project, and `alone` those without one.
-         *     `at_work` leaves out those that wait in a line or have ended. A run that writes
-         *     the directory of a memory is in no list. It is read under its own address.
+         *     `project` leaves those of a project. `at_work` leaves out those that wait in a
+         *     line or have ended. A run that writes the directory of a memory is in no list.
+         *     It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
-        /** Start Run */
-        post: operations["start_run_api_runs_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4177,16 +4176,6 @@ export interface components {
             skills: "all" | string[];
         };
         /**
-         * NewRun
-         * @description What a person gives to start a run.
-         */
-        NewRun: {
-            /** Task */
-            task: string;
-            /** Type */
-            type?: string | null;
-        };
-        /**
          * NewRunOfThread
          * @description What a person gives to enter a run in the line of a thread.
          */
@@ -6395,7 +6384,6 @@ export interface operations {
         parameters: {
             query?: {
                 project?: string | null;
-                alone?: boolean;
                 at_work?: boolean;
             };
             header?: never;
@@ -6411,39 +6399,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Run"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_run_api_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewRun"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Run"];
                 };
             };
             /** @description Validation Error */

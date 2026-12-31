@@ -21,7 +21,6 @@ from benethos_officina_common.api import (
     Answer,
     NewCompaction,
     NewMessage,
-    NewRun,
     NewRunOfThread,
     NewThread,
     Run,
@@ -332,27 +331,18 @@ class Client(
         answer = await self._ask("POST", f"/api/runs/{run_id}/take-out")
         return Run.model_validate_json(answer)
 
-    async def start_run(self, task: str, type: str | None = None) -> Run:
-        """Start a run without a thread. ``type`` is the type of its first agent.
-
-        Without a type the server takes its own choice.
-        """
-        body = body_of(NewRun, task=task, type=type)
-        return Run.model_validate_json(await self._ask("POST", "/api/runs", body))
-
     async def runs(
         self,
         project_id: UUID | None = None,
         *,
-        alone: bool = False,
         at_work: bool = False,
     ) -> list[Run]:
         """Return every run, the newest first.
 
-        A project leaves those of the project, and ``alone`` those without one.
-        ``at_work`` leaves out those that wait in a line or have ended.
+        A project leaves those of the project. ``at_work`` leaves out those that
+        wait in a line or have ended.
         """
-        query: dict[str, str | bool] = {"alone": alone, "at_work": at_work}
+        query: dict[str, str | bool] = {"at_work": at_work}
         if project_id is not None:
             query["project"] = str(project_id)
         return _RUNS.validate_json(await self._ask("GET", "/api/runs", None, **query))

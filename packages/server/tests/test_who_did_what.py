@@ -433,8 +433,6 @@ async def _talk_in_the_console(yard: Yard, console: Console) -> None:
 
 
 async def _do_what_belongs_to_no_project(person: Person) -> None:
-    run = await person.do("POST /api/runs", {"task": "a task"})
-    assert run["entered_by_user"] == person.user
     taken = await person.do("POST /api/files/{name}", b"1;2", name="plan.csv")
     await person.do("DELETE /api/files/{file_id}", file_id=taken["id"])
     kept = await person.do("PUT /api/settings", {"writing_rules": "Be brief."})

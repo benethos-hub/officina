@@ -83,7 +83,6 @@ GET /api/projects/{project_id}/threads
 POST /api/projects/{project_id}/threads
 GET /api/projects/{project_id}/threads/page
 GET /api/runs
-POST /api/runs
 GET /api/runs/{run_id}
 GET /api/runs/{run_id}/agents
 GET /api/runs/{run_id}/events

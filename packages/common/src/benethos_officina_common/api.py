@@ -250,16 +250,6 @@ class RunOfThread(Run):
     attachments: list[FileOfText]
 
 
-class NewRun(BaseModel):
-    """What a person gives to start a run."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    task: GivenText
-    # The type of the first agent. Without it the server takes its own choice.
-    type: GivenId | None = None
-
-
 class TextForChat(BaseModel):
     """What a person writes into a chat, also to begin one."""
 
@@ -315,9 +305,14 @@ class Chat(BaseModel):
     runs: list[RunOfThread]
 
 
-class NewRunOfThread(NewRun):
+class NewRunOfThread(BaseModel):
     """What a person gives to enter a run in the line of a thread."""
 
+    model_config = ConfigDict(extra="forbid")
+
+    task: GivenText
+    # The type of the first agent. Without it the server takes its own choice.
+    type: GivenId | None = None
     # A line that is held goes on in the same step. Without it the run waits.
     let_line_go_on: bool = False
     attachments: FilesOfText = ()

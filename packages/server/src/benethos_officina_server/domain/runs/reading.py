@@ -37,13 +37,12 @@ class Reader(Protocol):
         self,
         project_id: UUID | None = None,
         *,
-        alone: bool = False,
         at_work: bool = False,
     ) -> list[Run]:
         """Return every run, the newest first.
 
-        A project leaves those of the project, ``alone`` those without one and
-        ``at_work`` those that have begun and not ended, or begin next.
+        A project leaves those of the project, and ``at_work`` those that have begun and
+        not ended, or begin next.
         """
         ...
 
@@ -81,11 +80,10 @@ class StoredRuns:
         self,
         project_id: UUID | None = None,
         *,
-        alone: bool = False,
         at_work: bool = False,
     ) -> list[Run]:
         async with self._database.transaction() as data:
-            return await data.runs.every(project_id, alone=alone, at_work=at_work)
+            return await data.runs.every(project_id, at_work=at_work)
 
     async def run(self, run_id: UUID) -> Run:
         async with self._database.transaction() as data:

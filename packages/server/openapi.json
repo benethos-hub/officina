@@ -8,7 +8,7 @@
     "/api/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "List the runs, the newest first.\n\n`project` leaves those of a project, and `alone` those without one.\n`at_work` leaves out those that wait in a line or have ended. A run that writes\nthe directory of a memory is in no list. It is read under its own address.",
+        "description": "List the runs, the newest first.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. A run that writes the directory of a memory is in no list.\nIt is read under its own address.",
         "operationId": "list_runs_api_runs_get",
         "parameters": [
           {
@@ -26,16 +26,6 @@
                 }
               ],
               "title": "Project"
-            }
-          },
-          {
-            "name": "alone",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Alone"
             }
           },
           {
@@ -60,42 +50,6 @@
                     "$ref": "#/components/schemas/Run"
                   },
                   "title": "Response List Runs Api Runs Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "summary": "Start Run",
-        "operationId": "start_run_api_runs_post",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewRun"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Run"
                 }
               }
             }
@@ -10739,36 +10693,6 @@
         ],
         "title": "NewProject",
         "description": "What a person gives to enter a project."
-      },
-      "NewRun": {
-        "properties": {
-          "task": {
-            "type": "string",
-            "maxLength": 16000,
-            "minLength": 1,
-            "title": "Task"
-          },
-          "type": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Type"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "task"
-        ],
-        "title": "NewRun",
-        "description": "What a person gives to start a run."
       },
       "NewRunOfThread": {
         "properties": {

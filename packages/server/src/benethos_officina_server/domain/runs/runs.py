@@ -1,26 +1,21 @@
-"""Start a run, stop it and take it out of its line."""
+"""Stop a run and take it out of its line."""
 
 from __future__ import annotations
 
 from dataclasses import replace
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.closing import close_copies
-from benethos_officina_server.domain.runs.first_agents import (
-    add_run,
-    first_agent,
-    first_type,
-)
 from benethos_officina_server.domain.runs.line import ENDS, Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import set_state_of_run
 from benethos_officina_server.domain.runs.stopping import stop_all
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import NewRun, Run
+from benethos_officina_server.shared.records import Run
 
 
 class NotWaitingError(Exception):
@@ -46,22 +41,6 @@ class Runs:
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
-
-    async def start(
-        self, task: str, kind: str | None = None, *, by: UUID | None = None
-    ) -> UUID:
-        """Start a run that belongs to no thread and return its id.
-
-        Raise what ``first_type`` and ``first_agent`` raise.
-        """
-        run_id = uuid4()
-        root = first_agent(self._catalog, run_id, task, first_type(self._catalog, kind))
-        async with self._database.transaction() as data:
-            new = NewRun(id=run_id, task=task, state=RunState.OPENED, entered_by_id=by)
-            await add_run(data, new, root)
-        effect = Effect(run_changed=True, task_added=True)
-        await pass_on(effect, run_id, self._tasks, self._live)
-        return run_id
 
     async def stop(self, run_id: UUID, *, by: UUID | None = None) -> None:
         """Stop every agent of a run that is not at an end.
