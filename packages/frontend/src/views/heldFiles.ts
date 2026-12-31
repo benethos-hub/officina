@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefusedError } from "../api/post";
 import type { HeldFile } from "../blocks/FileAtField";
 import type { FilesOfField } from "../blocks/TextField";
-import { useProjectIfAny } from "../live/projects";
+import { useFilePlace } from "../live/filePlaces";
 import { MOST_FILES, dropFile, sendFile } from "../live/textFiles";
 import { endingOf, fittingName, whyNot } from "./fileName";
 import { saySize, whyTooLarge } from "./size";
@@ -41,8 +41,8 @@ const ON_DISK =
  * project with its files on a disk takes none.
  */
 export function useFilesIn(projectId: string | null): FilesInProject {
-  const { data: project } = useProjectIfAny(projectId);
-  const files = useFilesOfText(project?.files_at === "disk" ? ON_DISK : undefined);
+  const place = useFilePlace(projectId);
+  const files = useFilesOfText(place === "disk" ? ON_DISK : undefined);
   const some = projectId !== null && files.field.held.length > 0;
   return { ...files, about: some ? "The files become attachments of the project." : undefined };
 }
