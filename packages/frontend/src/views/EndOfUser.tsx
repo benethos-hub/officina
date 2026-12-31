@@ -64,9 +64,7 @@ export function EndOfUser({ user, changed }: OfUser) {
             close();
             changed();
           }}
-        >
-          <p>{user.name} can sign in then as before.</p>
-        </ProofForm>
+        />
       )}
       {asking === "remove" && (
         <ProofForm
