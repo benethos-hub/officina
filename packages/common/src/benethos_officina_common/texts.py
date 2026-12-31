@@ -36,6 +36,8 @@ MAX_FILE_NAME = 100
 MAX_FOLDERS = 20
 MAX_ADDRESS = 2_000
 MAX_REMOTE_ADDRESS = 500
+# The largest whole number that a browser holds exactly.
+MAX_NUMBER = 2**53 - 1
 # What a person or a coordinator writes to an agent that works.
 MAX_MESSAGE = 8_000
 

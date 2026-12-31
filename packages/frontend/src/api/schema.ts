@@ -5390,7 +5390,7 @@ export interface components {
             /** Address */
             address: string | null;
             /** Missing */
-            missing: ("no_request" | "not_pushed" | "remote_silent") | null;
+            missing: ("no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused") | null;
         };
         /**
          * ResultOfThread

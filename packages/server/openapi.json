@@ -14020,6 +14020,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 9007199254740991.0,
                 "minimum": 1.0
               },
               {
@@ -14031,7 +14032,8 @@
           "address": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 540
               },
               {
                 "type": "null"
@@ -14046,7 +14048,9 @@
                 "enum": [
                   "no_request",
                   "not_pushed",
-                  "remote_silent"
+                  "remote_silent",
+                  "made_before",
+                  "target_refused"
                 ]
               },
               {

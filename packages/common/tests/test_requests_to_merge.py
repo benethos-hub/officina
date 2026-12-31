@@ -12,7 +12,7 @@ from benethos_officina_common.messaging.requests_to_merge import (
     RequestToMerge,
     address_of_request,
 )
-from benethos_officina_common.texts import cut_text
+from benethos_officina_common.texts import MAX_NUMBER, MAX_REMOTE_ADDRESS, cut_text
 
 COMMIT = "a" * 40
 CARS = "https://git.example.org/trial/cars"
@@ -51,12 +51,48 @@ def test_the_end_of_an_agent_says_what_was_found() -> None:
     assert AgentFinishedData.model_validate_json(data.model_dump_json()) == data
 
 
-def test_a_branch_that_could_be_an_option_is_refused() -> None:
+def test_the_longest_address_of_a_request_fits() -> None:
+    remote = "https://git.example.org/".ljust(MAX_REMOTE_ADDRESS, "a")
+    address = address_of_request(GitServer.GITLAB, remote, MAX_NUMBER)
+    found = Requested(commit=COMMIT, number=MAX_NUMBER, address=address, missing=None)
+    assert found.address == address
+
+
+@pytest.mark.parametrize(
+    ("commit", "number", "address", "missing"),
+    [
+        (COMMIT, 12, None, None),
+        (COMMIT, None, CARS, None),
+        (None, 12, CARS, "no_request"),
+        (COMMIT, None, None, "made_before"),
+        (None, 12, CARS, "made_before"),
+        (None, None, None, None),
+        (COMMIT, None, None, "remote_silent"),
+        (COMMIT, MAX_NUMBER + 1, CARS, None),
+        (COMMIT, 12, CARS * 20, None),
+    ],
+)
+def test_what_does_not_fit_together_is_refused(
+    commit: str | None, number: int | None, address: str | None, missing: str | None
+) -> None:
+    given = {"commit": commit, "number": number, "address": address, "missing": missing}
     with pytest.raises(ValidationError):
-        RequestToMerge(
-            git_server=GitServer.FORGEJO,
-            commit=COMMIT,
-            target="main",
-            branch="--mirror",
-            title="Cars",
-        )
+        Requested.model_validate(given)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"branch": "--mirror"},
+        {"target": "--mirror"},
+        {"target": "x;env>../temp/e;git${IFS}push"},
+        {"target": "main other"},
+    ],
+)
+def test_a_name_that_could_be_more_than_a_branch_is_refused(
+    fields: dict[str, str],
+) -> None:
+    known = {"commit": COMMIT, "target": "main", "branch": "cars", "title": "Cars"}
+    RequestToMerge.model_validate(known | {"git_server": GitServer.FORGEJO})
+    with pytest.raises(ValidationError):
+        RequestToMerge.model_validate(known | fields | {"git_server": "forgejo"})

@@ -25,6 +25,7 @@ from benethos_officina_common.messages import ContractError
 from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.texts import (
     MAX_NAMES,
+    MAX_NUMBER,
     AnyBranch,
     BoundedText,
     Commit,
@@ -39,8 +40,6 @@ CONTRACT: Final = 6
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
-# The largest whole number that a browser holds exactly.
-MAX_NUMBER = 2**53 - 1
 # The most pages and the most questions of one search.
 MAX_PAGES: Final = 20
 MAX_QUERIES: Final = 5

@@ -18,8 +18,8 @@ from uuid import UUID
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from benethos_officina_common.api import AgentChanged, Change
-from benethos_officina_common.messaging.events import MAX_NUMBER
 from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.texts import MAX_NUMBER
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
