@@ -81,7 +81,8 @@ test("a project whose files lie on a disk of the workers has no archive", async 
 test("a project without a repository says nothing about one", async () => {
   giveProject();
   await open();
-  const told = card().getByText(/and the memory with the notes of the coordinator\./);
+  const told = card().getByText(/the settings without the credential, the instructions and/);
+  expect(told.textContent).toMatch(/and the memory with the notes of the coordinator\./);
   expect(told.textContent).toMatch(/happened in the threads and in the console too\./);
   expect(told.textContent).toMatch(/of a password or a key is struck there\.$/);
   expect(card().queryByRole("status")).toBeNull();

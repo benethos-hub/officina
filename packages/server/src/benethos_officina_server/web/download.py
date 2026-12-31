@@ -14,12 +14,13 @@ from benethos_officina_server.domain.projects.download import (
     files_to_pack,
     pack,
     pack_results,
+    settings_of,
 )
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.web.answers import event_sent
+from benethos_officina_server.web.answers import event_sent, project_sent
 from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
 from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_routes
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
@@ -51,12 +52,14 @@ def add_download_routes(
 
         It holds the newest version of each file, in the folders `attachments` and
         `results`. `project.md` holds the description, the links, the names of the
-        folders and the instructions. The folder `repository` holds the files of the
-        repository when a pack of it is ready, and `project.md` says so. The folder
-        `memory` holds each point of the memory with everything that was done with it.
-        The folders `threads`, `console` and `upkeep` hold what happened there. Each run
-        has its steps in words and a file with every event. What has the form of a
-        password, a token or a key is struck in these.
+        folders and the instructions. `project.json` holds every setting, and no
+        credential. `changes.md` tells what persons did with the project itself. The
+        folder `repository` holds the files of the repository when a pack of it is
+        ready, and `project.md` says so. The folder `memory` holds each point of the
+        memory with everything that was done with it. The folders `threads`, `console`
+        and `upkeep` hold what happened there. Each run has its steps in words and a
+        file with every event. What has the form of a password, a token or a key is
+        struck in the histories and in what is said about the project.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
@@ -65,8 +68,9 @@ def add_download_routes(
             chosen = await files_to_pack(project, files)
             repository = await packs.ready(project_id)
             parts = (
+                settings_of(project, project_sent(project).model_dump(mode="json")),
                 await memory.of_project(project_id),
-                await histories.of_project(project_id, event_sent),
+                await histories.of_project(project, event_sent),
             )
         archive = pack(project, chosen, files, packs, repository, parts)
         return _sent(project.name, archive)

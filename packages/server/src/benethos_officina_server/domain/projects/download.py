@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Collection
 from datetime import datetime
-from typing import IO, Final, cast
+from typing import IO, Any, Final, cast
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from benethos_officina_common.forms_of_secrets import strike_secrets
 from benethos_officina_common.messaging.files import FileSide, parts_of
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.projects.files import FileRefusedError, Files
@@ -15,7 +17,7 @@ from benethos_officina_server.domain.projects.packs import (
     StoredPack,
 )
 from benethos_officina_server.shared import times
-from benethos_officina_server.shared.archives import PartOfArchive
+from benethos_officina_server.shared.archives import PartOfArchive, TextFile, struck
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
 
@@ -38,6 +40,11 @@ _REPOSITORY: Final = (
 _FETCHED: Final = (
     "That is the state when an agent fetched from the remote last. It can be older than"
     " what the remote has."
+)
+_SETTINGS: Final = (
+    "`project.json` holds every setting of the project, in the form of the API of the"
+    " server. Of the credential for its remote it says whether there is one and who set"
+    " it."
 )
 _KINDS: Final = {
     "repository": "a repository inside of this one",
@@ -73,6 +80,16 @@ async def files_to_pack(project: Project, files: Files) -> list[StoredFile]:
     if project.files_at == FilePlace.DISK:
         raise FileRefusedError(_ON_DISK)
     return await files.of_project(project.id)
+
+
+def settings_of(project: Project, fields: dict[str, Any]) -> PartOfArchive:
+    """Return the settings of a project as a file. ``fields`` is what the API sends."""
+
+    async def files() -> AsyncIterator[TextFile]:
+        text = json.dumps(struck(fields), ensure_ascii=False, indent=2)
+        yield TextFile("project.json", project.created_at, f"{text}\n")
+
+    return PartOfArchive("Settings", _SETTINGS, files())
 
 
 def pack(
@@ -126,7 +143,7 @@ async def _of_project(
     repository: StoredPack | None,
     parts: Collection[PartOfArchive],
 ) -> _Entries:
-    text = described(project, repository, parts)
+    text = strike_secrets(described(project, repository, parts))
     yield _entry("project.md", project.created_at), _in_bytes(text)
     async for entry in _of_files(chosen, files):
         yield entry

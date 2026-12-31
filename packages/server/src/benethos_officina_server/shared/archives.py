@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
+
+from benethos_officina_common.forms_of_secrets import strike_secrets
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,17 @@ class PartOfArchive:
     # What the description of the project says about it, as Markdown.
     about: str
     files: AsyncIterator[TextFile]
+
+
+def struck(value: Any) -> Any:
+    """Strike the secrets in every text of a value, however deep it lies."""
+    if isinstance(value, str):
+        return strike_secrets(value)
+    if isinstance(value, dict):
+        return {name: struck(one) for name, one in value.items()}
+    if isinstance(value, list):
+        return [struck(one) for one in value]
+    return value
 
 
 def quoted(text: str, indent: str = "") -> str:

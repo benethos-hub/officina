@@ -91,6 +91,8 @@ async def test_a_thread_and_the_console_go_along(
     at = f"threads/count-the-fees_{thread.id}"
     assert list(found) == [
         "project.md",
+        "project.json",
+        "changes.md",
         "console/console.md",
         "console/run-1.jsonl",
         "console/run-1.md",
@@ -130,7 +132,28 @@ async def test_a_thread_and_the_console_go_along(
     # Nothing has begun there.
     assert found["console/run-1.jsonl"] == ""
     assert found["console/run-1.md"].endswith("\n\nNothing has happened in it.\n")
-    assert "\n## Histories\n\nThe folder `threads` holds" in found["project.md"]
+    assert "\n\nThe folder `threads` holds a folder for each" in found["project.md"]
+
+
+@pytest.mark.usefixtures("one_time")
+async def test_what_persons_did_with_the_project_goes_along(
+    api: AsyncClient, signed_in: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(histories, "_AT_ONCE", 2)
+    made = await api.post("/api/projects", json={"name": "parking"})
+    path = f"/api/projects/{made.json()['id']}"
+    link = {"name": "docs", "address": "https://docs.example/a"}
+    assert (await api.post(f"{path}/links", json=link)).is_success
+    changed = {"description": "Counts.", "notices": False}
+    assert (await api.patch(path, json=changed)).is_success
+    found = await _archive(api, UUID(made.json()["id"]))
+    by = f"{THEN}, {signed_in.user['name']}"
+    assert found["changes.md"] == (
+        "# What persons did with parking\n\n"
+        f"- {by}: entered\n"
+        f"- {by}: link added: docs\n"
+        f"- {by}: changed: description, notices\n"
+    )
 
 
 async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
@@ -174,7 +197,7 @@ async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
         await data.conversations.summarize(run_id, said)
 
     found = await _archive(api, project.id)
-    assert len(found) == 7
+    assert len(found) == 9
     for name, text in found.items():
         assert key not in text, name
         assert word not in text, name
@@ -284,4 +307,6 @@ async def test_the_threads_of_another_project_stay_out(
 ) -> None:
     other = await projects.enter("other")
     await threads.enter((await threads.open(other.id, "Secret", None)).id, "A plan.")
-    assert list(await _archive(api, project.id)) == ["project.md", "console/console.md"]
+    found = await _archive(api, project.id)
+    assert not [one for one in found if one.startswith("threads/")]
+    assert "A plan." not in "".join(found.values())
