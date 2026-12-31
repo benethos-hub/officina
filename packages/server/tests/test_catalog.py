@@ -118,6 +118,9 @@ HEAD = ["name: other", "description: Another one.", "model: default"]
         (HEAD, " ", "has a body that cannot be used"),
         (["name: [", *HEAD[1:]], "x", "is no YAML"),
         (["only words"], "x", "holds no fields"),
+        (["1: x"], "x", "holds no fields"),
+        ([*HEAD, "tools: [read_file]", "tools: []"], "x", "the field tools stands"),
+        (["? [a, b]\n: c"], "x", "no plain name"),
         (["!!python/object/apply:os.getcwd []"], "x", "is no YAML"),
     ],
 )
@@ -134,8 +137,19 @@ def test_a_file_that_is_wrong_is_named(
 
 def test_a_file_without_a_head_is_named(folder: Path) -> None:
     (folder / "agent-types" / "other.md").write_text("Do it.", encoding="utf-8")
-    with pytest.raises(DescriptionError, match="other.md has no head"):
+    with pytest.raises(DescriptionError, match="other.md does not begin"):
         read_catalog(folder)
+
+
+@pytest.mark.parametrize(
+    "begin", ["\ufeff---", "--- "], ids=["mark of the encoding", "space"]
+)
+def test_a_file_of_another_editor_is_read(begin: str, folder: Path) -> None:
+    text = "\n".join([begin, *HEAD, "network: true", "--- ", "Do it."])
+    (folder / "agent-types" / "other.md").write_text(text, encoding="utf-8")
+    kind = read_catalog(folder).type("other")
+    assert kind is not None
+    assert (kind.instructions, kind.network) == ("Do it.", True)
 
 
 def test_a_folder_without_the_first_type_is_refused(tmp_path: Path) -> None:
@@ -487,7 +501,7 @@ def test_the_text_on_the_system_may_be_missing(folder: Path) -> None:
 @pytest.mark.parametrize(
     ("text", "sentence"),
     [
-        ("So.", "has no head"),
+        ("So.", "does not begin"),
         ("---\ndescription: x\nmodel: x\n---\nSo.", "The field model of the file"),
         ("---\ndescription: x\n---\n \n", "a body that cannot be used"),
         (f"---\ndescription: x\n---\n{'a' * 16_001}", "a body that cannot be used"),

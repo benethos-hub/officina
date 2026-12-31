@@ -9,9 +9,12 @@ from typing import Any
 
 import yaml
 
-from benethos_officina_server.data.description_files import DescriptionError
+from benethos_officina_server.data.description_files import (
+    DescriptionError,
+    parted,
+    refuse_unclear_fields,
+)
 
-_LINE = "---"
 _LEFT_OUT = frozenset({".git", "__pycache__"})
 
 
@@ -62,7 +65,7 @@ def read_skill_folder(
         raise DescriptionError(
             f"{described_in} has more than {most_characters} characters."
         )
-    head, body = _parted(text, described_in)
+    head, body = parted(text, described_in, _Texts)
     return SkillFolder(head, body, files)
 
 
@@ -97,22 +100,6 @@ def _text(content: bytes, name: str) -> str:
         raise DescriptionError(f"{name} is no text in UTF-8.") from None
 
 
-def _parted(text: str, name: str) -> tuple[dict[str, Any], str]:
-    lines = text.splitlines()
-    if not lines or lines[0].rstrip() != _LINE:
-        raise DescriptionError(f"{name} does not begin with a line {_LINE}.")
-    ends = [number for number, line in enumerate(lines) if line.rstrip() == _LINE]
-    if len(ends) < 2:
-        raise DescriptionError(f"The head of {name} has no end.")
-    try:
-        head = yaml.load("\n".join(lines[1 : ends[1]]), Loader=_Texts)
-    except yaml.YAMLError:
-        raise DescriptionError(f"The head of {name} is no YAML.") from None
-    if not isinstance(head, dict):
-        raise DescriptionError(f"The head of {name} holds no fields.")
-    return head, "\n".join(lines[ends[1] + 1 :]).strip()
-
-
 class _Texts(yaml.BaseLoader):
     """Reads every value as the text that stands there and refuses a field twice.
 
@@ -122,10 +109,5 @@ class _Texts(yaml.BaseLoader):
     def construct_mapping(
         self, node: yaml.MappingNode, deep: bool = False
     ) -> dict[Any, Any]:
-        names = [self.construct_object(key, deep=True) for key, _ in node.value]
-        for name in names:
-            if not isinstance(name, str):
-                raise DescriptionError("A field of the head has no plain name.")
-            if names.count(name) > 1:
-                raise DescriptionError(f"The field {name} stands in the head twice.")
+        refuse_unclear_fields(node)
         return super().construct_mapping(node, deep=True)

@@ -96,7 +96,7 @@ def test_a_folder_of_skills_can_be_missing(tmp_path: Path) -> None:
         ("description: x", "field name is wrong"),
         ("name: letter", "field description is wrong"),
         (f"name: letter\ndescription: {'x' * 1025}", "field description is wrong"),
-        (f"{HEAD}\nname: letter", "The field name stands in the head twice."),
+        (f"{HEAD}\nname: letter", "the field name stands twice."),
         (f"{HEAD}\nmetadata: words", "field metadata is wrong"),
         (
             f"{HEAD}\nmetadata:\n  officina-programs: --help",
