@@ -131,7 +131,8 @@ its summary. Each case ran once.
 - The way of the provider passed the gateway. A readable summary came
   back, together with the newest answer and its results.
 
-**The framework.** The installed version was read and not tried.
+**The framework.** The installed version was read. Only the last of
+these ways was tried, with a stand-in for a model.
 
 - A hook takes a way of compacting. One ready part uses the way of
   the provider.
@@ -142,7 +143,9 @@ its summary. Each case ran once.
 - A part of the instructions can be marked so that a change of it is
   added behind the history. The first text stays at the front. The
   history itself holds what stood there, so this works after a
-  history was stored and read again.
+  history was stored and read again. The framework notes the first
+  text and each change in the request while it sends it. So the
+  worker stores them together with the answer.
 
 ## 3. What the slice does
 

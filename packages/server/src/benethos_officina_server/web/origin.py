@@ -7,8 +7,6 @@ page change or follow anything.
 
 from __future__ import annotations
 
-from urllib.parse import urlsplit
-
 from fastapi import HTTPException, Request
 from starlette.requests import HTTPConnection
 
@@ -19,7 +17,9 @@ def is_own_page(connection: HTTPConnection) -> bool:
     A client that is no browser names no origin.
     """
     origin = connection.headers.get("origin")
-    return origin is None or urlsplit(origin).netloc == connection.headers.get("host")
+    scheme = {"ws": "http", "wss": "https"}.get(connection.url.scheme)
+    own = f"{scheme or connection.url.scheme}://{connection.headers.get('host')}"
+    return origin is None or origin == own
 
 
 def names_own_page(connection: HTTPConnection) -> bool:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import uuid4
@@ -9,6 +10,8 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from benethos_officina_common.messaging.events import (
+    CompactionNotDone,
+    CompactionNotDoneData,
     Event,
     EventFrame,
     MessageNotTaken,
@@ -39,12 +42,16 @@ async def add_event(
     await data.events.add(cast(Event, kind(**fields)))
 
 
-async def return_messages(data: Transaction, agent: Agent) -> None:
-    """Say which messages of a person an agent did not take before its end."""
+async def return_what_waits(data: Transaction, agent: Agent) -> None:
+    """Say what a person wrote to an agent, or asked it for, that came too late."""
     waiting = await data.person_messages.waiting(agent.id)
     for one in waiting:
-        content = PersonMessageData(id=one.id, text=cut_text(one.text))
-        await add_event(data, agent, MessageNotTaken, content)
+        message = PersonMessageData(id=one.id, text=cut_text(one.text))
+        await add_event(data, agent, MessageNotTaken, message)
     if waiting:
         ids = [one.id for one in waiting]
         await data.person_messages.end(agent.id, ids, "returned")
+    if agent.wish is not None:
+        content = CompactionNotDoneData(keep=agent.wish.keep)
+        await add_event(data, agent, CompactionNotDone, content)
+        await data.agents.change(replace(agent, wish=None, wish_begun=False))

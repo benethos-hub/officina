@@ -8,7 +8,14 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from benethos_officina_common.api import Answer, NewMessage, NewRun, Run, Verdict
+from benethos_officina_common.api import (
+    Answer,
+    NewCompaction,
+    NewMessage,
+    NewRun,
+    Run,
+    Verdict,
+)
 from benethos_officina_common.messaging.tree import Answer as AnswerToAgent
 from benethos_officina_server.domain.copies import NoWorkplaceAboveError
 from benethos_officina_server.domain.runs.first_agents import UnknownTypeError
@@ -20,12 +27,18 @@ from benethos_officina_server.domain.tree.messages import (
     UnknownReceiverError,
 )
 from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes, WishRefusedError
 from benethos_officina_server.web.answers import run_sent
 from benethos_officina_server.web.origin import refuse_other_sites
 
 
 def add_action_routes(
-    app: FastAPI, reader: Reader, runs: Runs, messages: Messages, verdicts: Verdicts
+    app: FastAPI,
+    reader: Reader,
+    runs: Runs,
+    messages: Messages,
+    verdicts: Verdicts,
+    wishes: Wishes,
 ) -> None:
     """Add the requests that change something."""
 
@@ -67,6 +80,7 @@ def add_action_routes(
         return run_sent(await reader.run(run_id))
 
     _add_routes_to_agents(app, messages, verdicts)
+    _add_routes_to_histories(app, wishes)
 
 
 @contextmanager
@@ -148,3 +162,46 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
             raise HTTPException(
                 409, "No such command waits for a person any more."
             ) from None
+
+
+def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
+    @app.post(
+        "/api/agents/{agent_id}/compaction",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "There is nothing to compact"},
+        },
+    )
+    async def compact_history(agent_id: UUID, wish: NewCompaction) -> None:
+        """Ask an agent to compact its history before its next request.
+
+        A second wish takes the place of the first. It wakes no agent that waits.
+        """
+        with _refuse_wish():
+            await wishes.ask(agent_id, wish.keep)
+
+    @app.delete(
+        "/api/agents/{agent_id}/compaction",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "No wish waits, or the agent has begun with it"},
+        },
+    )
+    async def take_compaction_back(agent_id: UUID) -> None:
+        """Take a wish back that the agent has not begun with."""
+        with _refuse_wish():
+            await wishes.take_back(agent_id)
+
+
+@contextmanager
+def _refuse_wish() -> Iterator[None]:
+    try:
+        yield
+    except UnknownReceiverError:
+        raise HTTPException(404, "There is no agent with this id.") from None
+    except WishRefusedError as error:
+        raise HTTPException(409, str(error)) from None

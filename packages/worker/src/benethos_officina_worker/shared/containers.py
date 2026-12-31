@@ -162,32 +162,37 @@ class Containers:
         """
         name = f"officina-{uuid4().hex}"
         words = ("--name", name, *_alone(self._image, _ASK_ABOUT_WITHIN), *arguments)
+        written = io.BytesIO()
         with tempfile.TemporaryFile() as file:
             file.write(content)
             file.seek(0)
             try:
-                process = subprocess.Popen(
-                    ["docker", "run", "--interactive", *words],
-                    env=_environment(),
-                    stdin=file,
-                    stdout=subprocess.PIPE,
-                    # What went wrong in the program can hold a part of the file.
-                    stderr=subprocess.DEVNULL,
-                )
-            except OSError:
-                raise ContainerError("The command docker does not run.") from None
-        timer = threading.Timer(_ASK_ABOUT_WITHIN + _LEEWAY, process.kill)
-        timer.start()
-        with process, cast(IO[bytes], process.stdout) as output:
-            written = output.read(_MOST_READ + 1)
-            if len(written) > _MOST_READ:
-                process.kill()
-        timer.cancel()
-        if process.returncode < 0:
-            # The container does not end with the call.
+                code = _run_alone(words, file, written, _MOST_READ, _ASK_ABOUT_WITHIN)
+            except ContainerError:
+                # The container does not end with the call.
+                _docker("rm", "--force", name)
+                raise
+        return code, written.getvalue()
+
+    def fetch(
+        self, target: IO[bytes], most_bytes: int, within: float, *arguments: str
+    ) -> int:
+        """Run a program of the worker that fetches something from the network.
+
+        What it writes goes into ``target``. Return its exit code. The container sees no
+        folder of this machine and no other container, and it is gone afterwards. Raise
+        ``ContainerError`` when it does not end or writes more than ``most_bytes``.
+        """
+        name = f"officina-{uuid4().hex}"
+        made = _docker("network", "create", name)
+        if made.returncode:
+            raise _failed("No network could be made", made)
+        words = ("--name", name, *_alone(self._image, within, name), *arguments)
+        try:
+            return _run_alone(words, None, target, most_bytes, within)
+        finally:
             _docker("rm", "--force", name)
-            raise ContainerError("The program for a file did not come to an end.")
-        return process.returncode, written
+            _docker("network", "rm", name)
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -369,15 +374,52 @@ def _inside() -> tuple[str, ...]:
     )
 
 
-def _alone(image: str, within: float) -> tuple[str, ...]:
-    """Return the words for one program in a container that sees nothing."""
+def _alone(image: str, within: float, network: str = "none") -> tuple[str, ...]:
+    """Return the words for one program in a container that sees no folder."""
     return (
         *("--rm", "--init", "--pull", "never", "--label", "officina=commands"),
         # Docker would keep what the program writes in a file on this machine.
-        *("--network", "none", "--log-driver", "none"),
+        *("--network", network, "--log-driver", "none"),
         *_inside(),
         *("--entrypoint", "timeout", image, *_limited(within)[1:]),
     )
+
+
+def _run_alone(
+    words: tuple[str, ...],
+    source: IO[bytes] | None,
+    target: IO[bytes],
+    most_bytes: int,
+    within: float,
+) -> int:
+    """Run one program with ``docker run`` and return its exit code.
+
+    What it writes goes into ``target``. What it says about an error is not read, since
+    a file or another machine can bring it to say anything.
+    """
+    try:
+        process = subprocess.Popen(
+            ["docker", "run", *(("--interactive",) if source else ()), *words],
+            env=_environment(),
+            stdin=source or subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        raise ContainerError("The command docker does not run.") from None
+    timer = threading.Timer(within + _LEEWAY, process.kill)
+    timer.start()
+    left = most_bytes
+    with process, cast(IO[bytes], process.stdout) as output:
+        while left >= 0 and (part := output.read(min(1 << 20, left + 1))):
+            target.write(part)
+            left -= len(part)
+        if left < 0:
+            process.kill()
+    timer.cancel()
+    if left < 0 or process.returncode < 0:
+        raise ContainerError("The program wrote too much or did not come to an end.")
+    return process.returncode
 
 
 def _set(variables: Mapping[str, str]) -> list[str]:

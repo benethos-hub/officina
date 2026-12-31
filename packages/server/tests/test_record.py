@@ -1,195 +1,173 @@
-"""A run of a thread gets a record of the runs before it."""
+"""The record says what happened to the users, and holds no secret."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import UUID
 
+import psycopg
 import pytest
+from httpx import AsyncClient
 
-from benethos_officina_common.messaging.turns import MAX_RECORD, Briefing
-from benethos_officina_common.states import Author, RunState
-from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.domain.projects.record import (
-    RECORD_OF_A_RUN,
-    write_record,
-)
-from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.runs.runs import Runs
-from benethos_officina_server.shared.records import EarlierRun
+from benethos_officina_server.domain.users import record as module
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.web.who_asks import SignIn
 
-Work = Callable[[UUID], Awaitable[Any]]
+PASSWORD = "a password of my own"
+PROOF = {"password": PASSWORD}
 
 
 @pytest.fixture
-async def thread(projects: Projects, threads: Threads) -> UUID:
-    project = await projects.enter("parking", instructions="Write English.")
-    return (await threads.open(project.id, "Count cars", None)).id
+def sign_in(entrance: Entrance) -> SignIn:
+    return SignIn(entrance, "officina_session", required=True)
 
 
-async def _briefing(family: Any, agent_id: UUID | None = None) -> Briefing:
-    briefing = await family.begin(agent_id or family.root)
-    assert isinstance(briefing, Briefing)
-    return briefing
+@pytest.fixture
+async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
+    """The browser of an administrator."""
+    made = await entrance.users.create_administrator("Ada")
+    api.headers["Origin"] = "http://127.0.0.1"
+    await _enter(api, "Ada", made.password)
+    await api.put("/api/me/password", json={"new_password": PASSWORD})
+    return api
 
 
-async def test_the_record_holds_the_runs_that_began(
-    thread: UUID, threads: Threads, runs: Runs, work: Work
-) -> None:
-    tasks = ("How many?", "Taken out.", "Which ones?", "Where?")
-    first, second, third, fourth = [await threads.enter(thread, one) for one in tasks]
-    family = await work(first)
-    assert (await _briefing(family)).record is None
-    await runs.take_out(second)
-    await family.finish(family.root, "Seven.")
-    family = await work(third)
-    await family.fail(family.root)
-    await threads.go_on(thread)
-    record = (await _briefing(await work(fourth))).record
-    assert record == (
-        "The thread has the title: Count cars\n\n"
-        "Run 1, finished.\nIts task: How many?\nIts answer: Seven.\n\n"
-        "Run 3, failed.\nIts task: Which ones?"
-    )
+async def _enter(api: AsyncClient, name: str, password: str) -> int:
+    body = {"name": name, "password": password}
+    return (await api.post("/api/session", json=body)).status_code
 
 
-async def test_the_files_that_a_run_saved_are_named_in_its_record() -> None:
-    names = tuple(f"list-{number}.csv" for number in range(12))
-    runs = [
-        EarlierRun(1, "a", RunState.FINISHED, "Done.", files=names),
-        EarlierRun(2, "b", RunState.FINISHED, "Done.", files=("fees.csv",)),
+async def _record(ada: AsyncClient, **asked: Any) -> dict[str, Any]:
+    answer = await ada.get("/api/sign-ins", params=asked)
+    assert answer.status_code == 200
+    return dict(answer.json())
+
+
+def _kinds(page: dict[str, Any]) -> list[str]:
+    return [one["kind"] for one in page["entries"]]
+
+
+async def test_the_record_tells_what_happened_to_a_user(ada: AsyncClient) -> None:
+    new = {"name": "a trial", "days": 1, "proof": PROOF}
+    token = (await ada.post("/api/me/tokens", json=new)).json()
+    await ada.delete(f"/api/me/tokens/{token['token']['id']}")
+    page = await _record(ada)
+    assert _kinds(page) == [
+        "token_removed",
+        "token_made",
+        "password_changed",
+        "signed_in",
+        "user_made",
     ]
-    first, second = write_record("t", runs).split("\n\n")[1:]
-    assert first.endswith(
-        "It saved these files of the project: " + ", ".join(names[:10]) + " and 2 more"
+    assert (page["total"], page["older"]) == (5, False)
+    made, begun = page["entries"][1], page["entries"][-1]
+    assert made["user"]["name"] == "Ada"
+    assert (made["about"], made["by"], made["address"]) == (
+        "a trial",
+        None,
+        "127.0.0.1",
     )
-    assert second.endswith("It saved these files of the project: fees.csv")
+    # A command made the first user.
+    assert (begun["address"], begun["by"]) == ("the machine of the server", None)
+    assert token["value"] not in str(page)
 
 
-async def test_a_child_gets_the_instructions_and_no_record(
-    thread: UUID, threads: Threads, work: Work
-) -> None:
-    first, second = [await threads.enter(thread, one) for one in ("a", "b")]
-    family = await work(first)
-    await family.spawn("one")
-    (child,) = await family.children()
-    await _briefing(family, child)
-    # The answer of the first agent counts and not that of its child.
-    await family.finish(child, "of the child")
-    await family.finish(family.root, "of the first agent")
-    family = await work(second)
-    await family.spawn("one")
-    (child,) = await family.children()
-    of_root, of_child = await _briefing(family), await _briefing(family, child)
-    assert of_root.record is not None
-    assert "of the first agent" in of_root.record
-    assert "of the child" not in of_root.record
-    assert of_child.record is None
-    assert [of_root.instructions, of_child.instructions] == ["Write English."] * 2
-
-
-async def test_without_a_thread_there_is_neither(runs: Runs, work: Work) -> None:
-    briefing = await _briefing(await work(await runs.start("a")))
-    assert (briefing.record, briefing.instructions) == (None, None)
-
-
-async def test_a_project_without_instructions_gives_none(
-    projects: Projects, threads: Threads, work: Work
-) -> None:
-    project = await projects.enter("reading")
-    thread = await threads.open(project.id, "Read", None)
-    briefing = await _briefing(await work(await threads.enter(thread.id, "a")))
-    assert briefing.instructions is None
-
-
-async def test_the_next_run_gets_the_end_of_a_long_answer(
-    thread: UUID, threads: Threads, work: Work
-) -> None:
-    asked = "Look at the code. " + "x" * 1_500 + " Then tell me."
-    answer = "Four files. " + "y" * 1_700 + " Shall I open a thread for the whole code?"
-    family = await work(await threads.enter(thread, asked))
-    await family.begin(family.root)
-    await family.finish(family.root, answer)
-    record = (await _briefing(await work(await threads.enter(thread, "Yes.")))).record
-    assert record is not None
-    assert f"Its task: {asked}\nIts answer: {answer}" in record
-
-
-def test_the_newest_answer_and_text_of_a_person_stay_when_others_go() -> None:
-    server = [
-        EarlierRun(place, "Told.", RunState.FAILED, None, (), Author.SERVER)
-        for place in range(4, 60)
+async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
+    new = {"name": "Bo", "proof": PROOF}
+    made = (await ada.post("/api/users", json=new)).json()
+    path = f"/api/users/{made['user']['id']}"
+    given = await ada.post(f"{path}/password", json={"proof": PROOF})
+    for body in (
+        {"name": "Bob", "proof": PROOF},
+        {"administrator": True, "proof": PROOF},
+        {"administrator": False, "proof": PROOF},
+        {"switched_off": True},
+        {"switched_off": False, "proof": PROOF},
+    ):
+        assert (await ada.patch(path, json=body)).status_code == 200
+        # What is so already is no change.
+        if "name" not in body:
+            assert (await ada.patch(path, json=body)).status_code == 200
+    for what in ("/sessions", "/tokens", ""):
+        body = {} if what else {"json": {"proof": PROOF}}
+        done = await ada.request("DELETE", path + what, **body)
+        assert done.status_code == 204
+    page = await _record(ada, user=made["user"]["id"])
+    assert _kinds(page) == [
+        "user_removed",
+        "tokens_ended",
+        "sessions_ended",
+        "switched_on",
+        "switched_off",
+        "mark_taken",
+        "made_administrator",
+        "renamed",
+        "one_time_password_given",
+        "user_made",
     ]
-    spoken = EarlierRun(3, "p" * 2_000 + " Go on?", RunState.FAILED, None)
-    answered = EarlierRun(2, "b", RunState.FINISHED, "c" * 3_000 + " Shall I?")
-    earlier = [EarlierRun(1, "a", RunState.FINISHED, "b"), answered, spoken, *server]
-    record = _with_newest(earlier)
-    assert len(record) <= MAX_RECORD
-    assert answered.answer is not None
-    assert answered.answer in record
-    assert spoken.task in record
-    assert [f"Run {place}," in record for place in (1, 4, 59)] == [False, False, True]
+    for entry in page["entries"]:
+        assert entry["by"]["name"] == "Ada"
+        # The name went with the user.
+        assert entry["user"] == {"id": made["user"]["id"], "name": None}
+    for secret in (made["password"], given.json()["password"], PASSWORD, "Bob"):
+        assert secret not in str(page)
 
 
-@pytest.mark.parametrize("branches", [0, 10])
-@pytest.mark.parametrize("size", [3_900, 16_000])
-def test_a_record_of_the_longest_texts_fits_and_keeps_the_ends(
-    size: int, branches: int
+async def test_a_wrong_password_is_in_the_record(ada: AsyncClient) -> None:
+    assert await _enter(ada, "ADA", "a wrong password") == 403
+    assert await _enter(ada, "typed in the wrong field", PASSWORD) == 403
+    wrong = {"name": "a trial", "days": 1, "proof": {"password": "another wrong one"}}
+    assert (await ada.post("/api/me/tokens", json=wrong)).status_code == 403
+    page = await _record(ada, most=3)
+    assert _kinds(page) == ["refused"] * 3
+    names = [one["user"] and one["user"]["name"] for one in page["entries"]]
+    assert names == ["Ada", None, "Ada"]
+    # What was typed there can be a password.
+    assert "wrong" not in str(page)
+
+
+async def test_an_attack_does_not_fill_the_record(
+    ada: AsyncClient, monkeypatch: pytest.MonkeyPatch, tables: str
 ) -> None:
-    names = tuple("n" * 200 for _ in range(branches))
-    answered = EarlierRun(
-        1, "t" * size, RunState.FINISHED, "a" * size + " Shall I?", names
-    )
-    spoken = EarlierRun(2, "t" * size + " Go on?", RunState.FAILED, None, names)
-    for earlier in ([answered], [answered, spoken]):
-        record = _with_newest(earlier)
-        assert len(record) <= MAX_RECORD
-        # Many long names of branches leave room for the newest run alone.
-        if branches == 0:
-            assert " Shall I?" in record
-        assert earlier[-1] is answered or " Go on?" in record
-    if branches == 0 and size == 3_900:
-        assert answered.answer is not None
-        assert answered.answer in _with_newest([answered])
-
-
-def _with_newest(earlier: list[EarlierRun]) -> str:
-    # A name of a branch has at most 200 characters, and the text around it fewer.
-    return write_record("t" * 200, earlier, "w" * 500, sizes=RECORD_OF_A_RUN)
-
-
-def _earlier(count: int, size: int) -> list[EarlierRun]:
-    return [
-        EarlierRun(number, "t" * size, RunState.FINISHED, "a" * size)
-        for number in range(1, count + 1)
+    monkeypatch.setattr(module, "_MOST_REFUSED", 2)
+    for name in ("Ada", "nobody"):
+        for _ in range(3):
+            assert await _enter(ada, name, "a wrong password") == 403
+    page = await _record(ada)
+    names = [
+        one["user"] and one["user"]["name"]
+        for one in page["entries"]
+        if one["kind"] == "refused"
     ]
+    assert names == [None, None, "Ada", "Ada"]
+    # An hour later it goes on.
+    with psycopg.connect(tables) as connection:
+        connection.execute("UPDATE sign_ins SET time = time - interval '61 minutes'")
+    assert await _enter(ada, "Ada", "a wrong password") == 403
+    assert _kinds(await _record(ada, most=1)) == ["refused"]
+    assert (await _record(ada))["total"] == page["total"] + 1
 
 
-def test_a_long_task_and_a_long_answer_are_cut() -> None:
-    record = write_record("t", _earlier(1, 16_000))
-    assert record.count("[The middle is missing. The text was too long.]") == 2
-    assert record.count("t") < 1_050 < record.count("a") < 1_550
+async def test_the_record_comes_in_parts(ada: AsyncClient) -> None:
+    first = await _record(ada, most=2)
+    assert (len(first["entries"]), first["older"], first["total"]) == (2, True, 3)
+    rest = await _record(ada, most=2, after=first["entries"][-1]["number"])
+    assert (_kinds(rest), rest["older"]) == (["user_made"], False)
+    for most in (0, 501):
+        answer = await ada.get("/api/sign-ins", params={"most": most})
+        assert answer.status_code == 422
 
 
-def test_the_oldest_runs_are_left_out_of_a_long_record() -> None:
-    record = write_record("t" * 200, _earlier(9, 16_000))
-    assert len(record) <= MAX_RECORD
-    assert "7 runs are left out." in record
-    assert [f"Run {number}," in record for number in (1, 7, 8, 9)] == [
-        False,
-        False,
-        True,
-        True,
-    ]
-    # Six of these fit, and a seventh does not.
-    assert "left out" not in write_record("t", _earlier(6, 450))
-    assert "One run is left out." in write_record("t", _earlier(7, 450))
-
-
-def test_the_branches_of_unfinished_work_are_named_up_to_a_number() -> None:
-    names = tuple(f"branch-{number}" for number in range(12))
-    record = write_record("t", [EarlierRun(1, "a", RunState.FAILED, None, names)])
-    assert record.endswith(
-        "did not finish lies in: " + ", ".join(names[:10]) + " and 2 more"
-    )
+async def test_an_entry_goes_after_90_days(ada: AsyncClient, tables: str) -> None:
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            "UPDATE sign_ins SET time = time - interval '91 days'"
+            " WHERE kind = 'user_made'"
+        )
+    page = await _record(ada)
+    assert (_kinds(page), page["total"]) == (["password_changed", "signed_in"], 2)
+    # The next entry removes it from the database.
+    await _enter(ada, "Ada", PASSWORD)
+    with psycopg.connect(tables) as connection:
+        kinds = connection.execute("SELECT kind FROM sign_ins").fetchall()
+    assert ("user_made",) not in kinds
+    assert len(kinds) == 3

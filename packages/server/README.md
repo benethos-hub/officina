@@ -9,8 +9,8 @@ Officina is a system of AI agents that work together on IT projects and other
 digital projects. The [README of the repository](../../README.md) describes it.
 
 The command `benethos-officina-server` has three parts. `migrate` brings the database
-to the newest revision of the tables. `serve` starts the server. `users` makes a user or
-gives one a new password.
+to the newest revision of the tables. `serve` starts the server. `users` makes the
+first user, and lets one back in who lost the password or the second factor.
 
 The server has three layers. The top one has two folders, one for each side
 it faces.
@@ -46,7 +46,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
-| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, make a token for a program, and slow down who guesses | none |
+| `domain/users` | make, change and remove a user, give one a one-time password, hash a password and compare one, begin and end a session, check a second factor and a proof, make a token for a program, keep the record of the sign-ins, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -264,6 +264,30 @@ the lists sends one change, `waiting`, for the first two, and `memory` for the t
 The line of a console counts too, also when it is held since too many runs began with
 notices. A line that is held with no run behind it is in no list, since it holds nobody
 up.
+
+## A long history of an agent
+
+A worker compacts the history of an agent when it has become long. The README of the
+worker package says how. A person can ask for it earlier:
+
+- `POST /api/agents/{agent_id}/compaction` asks the agent. The field `keep` says in at
+  most 1,000 characters what the summary has to hold. It can be left out.
+- `DELETE /api/agents/{agent_id}/compaction` takes that back.
+- The agent does it before its next request to its model. The wish wakes no agent that
+  waits. A second wish takes the place of the first.
+- The server refuses it with the status 409 for an agent at its end, for a run that folds
+  the talk of a console, and for an agent that did nothing since its beginning or since
+  its history was compacted. It refuses to take a wish back that the agent has begun with.
+- An agent carries the wish as `compaction_wish`. Its field `begun` says whether the agent
+  is at it. `compacts_at` is the size of the context at which it compacts by itself.
+- When the agent ends before, the event `compaction_not_done` says so.
+
+The coordinator folds the summaries of a console by itself when they have become long.
+`POST /api/projects/{project_id}/console/fold` has it done now, also when they are short.
+It takes the same field `keep` and answers with the run that folds. That run carries
+`entered_by` as `person` and the field `keep`. The server refuses it with the status 409
+while a run of the console works or waits, for a project in the archive, and when no run
+is left that was not folded. A line that a failed run holds goes on with it.
 
 ## The points of the memory
 
@@ -630,22 +654,26 @@ start. The README of the folder `config` says what a skill is.
 
 ## The users
 
-A user has a name, a password and maybe the mark of an administrator. Two commands work
+A user has a name, a password and maybe the mark of an administrator. Three commands work
 on the machine of the server:
 
 | Command | What it does |
 |---|---|
 | `benethos-officina-server users create-admin NAME` | makes an administrator |
 | `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
+| `benethos-officina-server users reset-second-factor NAME` | takes every second factor of a user away |
 
-- Both print a one-time password. It is the only thing on the standard output, and it is
+- The first two print a one-time password. It is the only thing on the standard output, and it is
   shown once. It holds for one sign-in and for seven days.
 - A name has up to 60 characters. Upper and lower case make no second name, and neither
   does another way to store the same letter.
 - The database holds a password as a hash made with Argon2id, with 64 MiB of memory and
   two passes. The server works on two of them at a time at most.
 - A user who is switched off gets no password.
-- A new password from the command ends the sessions of that user.
+- The last two end the sessions and the tokens of that user, since somebody else can have
+  them. A change of the own password leaves the tokens.
+- In a container run the commands with `--rm`. The output of a container that stays is kept
+  in its log, and with it the password.
 
 ### The sign-in
 
@@ -657,18 +685,30 @@ away as soon as that is so for all.
 |---|---|
 | `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
+| `POST /api/session/second-factor` | takes the second step of a sign-in: `code`, `recovery_code` or `passkey` |
+| `POST /api/session/second-factor/passkey` | returns what the browser asks a device for the second step |
 | `DELETE /api/session` | signs out |
 | `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
 | `DELETE /api/me/tokens/{id}` | ends a token at once |
+| `GET /api/me` | reads the own user. A token reaches it too. |
+| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters. No agent gets it so far. |
+| `GET /api/me/sessions` | lists where the own user is signed in |
+| `DELETE /api/me/sessions/{id}`, or without an id | ends one, or all but the one that asks |
+| `GET /api/me/sign-ins` | reads the own part of the record |
 | `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
 
+- With a second factor the state after the password is `second_factor_due`, and `ways`
+  names what the user can show. Nothing else opens before. The sign-in ends after five
+  minutes or five wrong tries, and the answer is 401 then.
 - After a one-time password the state is `password_due`. Nothing else opens before a new
   password was chosen, and `proof` is left out for it. The one-time password is used up by
   then. Whoever closes the browser before choosing needs another one.
 - One place in front of all paths looks who asks. Without a session every path but those
   of `/api/session` answers 401, and nothing else gives that status. What a user may not
   do gets 403. The server serves no page. The files of one would have to be open.
+- At most 60 passwords are checked or wait for it at the same time, from all addresses
+  together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that
   is over get the same answer after the same work.
 - Ten wrong tries from one address within 15 minutes close the sign-in for that address,
@@ -692,12 +732,125 @@ away as soon as that is so for all.
   it shows it once. The database holds its SHA-256. That is enough for a value that nobody
   can guess, and so it is for a session.
 - A token does not reach the users, the record of the sign-ins, or what lies below
-  `/api/me`. Only `GET /api/me` is open to it.
+  `/api/me`. Only `GET /api/me` is open to it. It reads the settings for all projects and
+  does not change them.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.
+- A user has at most 50 tokens that have not ended. One that ended is listed for 30 days
+  more.
 - The name of the cookie holds the port of the server, since a browser does not keep the
   cookies of two ports apart.
+
+### When another machine reaches the server
+
+The server speaks no TLS. A proxy in front of it does. Without one the server stays on
+the loopback address of its machine.
+
+| Variable | What it holds |
+|---|---|
+| `OFFICINA_SERVER_PUBLIC_ADDRESS` | the address of the page, such as `https://agents.example.org` |
+| `OFFICINA_SERVER_PROXIES` | the addresses or networks of the proxy, with a comma between two |
+| `OFFICINA_SERVER_HOST` | the address that the server listens on, `127.0.0.1` without it |
+
+- The public address has HTTPS, or names the own machine, such as
+  `http://localhost:8400`. The server does not start on another address than the loopback
+  one without it.
+- Others can reach the server when `OFFICINA_SERVER_HOST` is no loopback address, or when
+  the public address has HTTPS. Then it starts only with
+  `OFFICINA_SERVER_SIGN_IN_REQUIRED=true`. The error names the setting that is missing.
+- The server answers under the public address and under the names of the own machine.
+  Every other name gets 400, the public one with another port included.
+- The proxy has to pass on the name that the browser asked for in `Host`, with its port
+  when there is one. From that name follow the origin of the page, the passkeys, and that
+  the browser sends the cookie over HTTPS alone.
+- The proxy has to add the address of the browser to `X-Forwarded-For`, and to let
+  WebSockets through. The server believes this header from the addresses in
+  `OFFICINA_SERVER_PROXIES` alone. Without that variable everybody counts as the proxy, and
+  ten wrong tries of one person close the sign-in for all.
+- Caddy does all of this by itself. The whole way through it was tried on 2026-12-31, in a
+  container with a certificate of its own: `reverse_proxy` with the address of the server
+  was enough.
+- Name no network there that others can ask from. Each of them could choose the address
+  that the brakes count.
+- Let nobody but the proxy reach the port of the server, with a firewall or with a network
+  of the containers. A request that goes around the proxy with the public name in `Host`
+  counts as one over HTTPS, and the server cannot tell. The way from the proxy to the
+  server has no encryption either.
+
+### The second factor
+
+A user can have up to ten apps that show codes, as RFC 6238 describes them, and up to ten
+devices with a passkey, as WebAuthn describes it.
+
+| Request | What it does |
+|---|---|
+| `GET /api/me/second-factor` | reads the devices, the apps, how many recovery codes are left, and whether the server can keep a second factor |
+| `POST /api/me/second-factor/apps/begin` | makes a secret for an app and a picture of it. It needs `proof`. |
+| `POST /api/me/second-factor/apps` | stores the app under a `name` with its first `code`, within 15 minutes and in the same session |
+| `DELETE /api/me/second-factor/apps/{id}` | removes an app. It needs `proof`. |
+| `POST /api/me/second-factor/devices/begin` | returns what the browser asks a device to make a passkey. It needs `proof`. |
+| `POST /api/me/second-factor/devices` | stores the device under a `name` with the `passkey` it made, within five minutes and in the same session |
+| `DELETE /api/me/second-factor/devices/{id}` | removes a device. It needs `proof`. |
+| `POST /api/me/second-factor/passkey` | returns what the browser asks a device whose answer goes into a `proof` |
+| `POST /api/me/second-factor/recovery-codes` | makes new recovery codes. It needs `proof`. |
+
+- The key for credentials seals the secret of an app. Without `OFFICINA_SERVER_CREDENTIALS_KEY_FILE`
+  nobody can add an app or a device. When the key is lost, the codes no longer work and
+  the passkeys do. A user without a passkey cannot sign in then before the command took
+  the second factor away.
+- A passkey belongs to the name of the server in the address of the page. `ways` names it
+  only there. Browsers make one under a name with HTTPS and under `localhost`, and none
+  under an address in numbers such as `127.0.0.1`. The status is 409 there.
+- `passkey` holds what `toJSON()` of the browser gives for the answer of the device. The
+  device has to check its user. An answer counts once and within five minutes, and only
+  the newest question of a session has one. A counter that did not grow is refused.
+- Passkeys were tried with the virtual device of a browser on 2026-12-31, and with none of
+  a person so far.
+- With the first app or device come ten recovery codes. Each stands in for the second
+  factor once.
+  The database holds a hash of each that nobody can check without the key. They go with
+  the last one.
+- A code counts once, and so do the one before and the one after the current one.
+- A `proof` of a user with a second factor holds the password and `code`,
+  `recovery_code` or `passkey`. A wrong password uses none of them up.
+- Five wrong codes let the user wait for a minute, and each further five twice as long, up
+  to a day. A passkey and a recovery code work meanwhile. A new password of the user ends
+  the wait.
+- Adding or removing an app or a device ends the other sessions of the user.
+- The answers that show a secret, a picture or recovery codes show them once.
+
+### Managing the users
+
+An administrator does this. Everybody else gets 403, and so does a token.
+
+| Request | What it does |
+|---|---|
+| `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
+| `POST /api/users` | makes a user. It needs `proof`. |
+| `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` or `switched_off`. All but switching off needs `proof`. |
+| `POST /api/users/{id}/password` | gives a one-time password and ends the sessions and the tokens. It needs `proof`. |
+| `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions and the tokens. It needs `proof`. |
+| `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
+| `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
+| `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |
+
+- What opens a way in or changes one needs `proof`. What only closes one does not:
+  switching off, and ending the sessions or the tokens.
+- `domain/users/rights.py` answers whether a user may do something. The mark is read with
+  each request, so a change of it counts at once.
+- The answer that makes a one-time password shows it once.
+- Nobody changes the own user this way, except for the name. An administrator is looked up
+  once more while all of them are held. So one is left, also when two take the mark from
+  each other at the same time.
+- A one-time password ends the sessions of the user and leaves the tokens. After somebody
+  took over an account, end the tokens as well.
+- A user who is switched off or removed loses the sessions and the tokens. Switching on
+  brings none of them back.
+- The record holds what happened to the users, with the time, the address and who did it.
+  It repeats no name that nobody has, since that can be a password in the wrong field. A
+  wrong token is not in it. An entry is removed after 90 days. The name of a user goes with
+  the user, and the id stays.
 
 ## The credential for a Git remote
 

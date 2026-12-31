@@ -48,9 +48,33 @@ The class `Client` has one method for each request of the API:
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
 | `change_password` | chooses a new password for the own user |
 | `tokens`, `make_token`, `remove_token` | read the tokens of the own user, make one for a program and end one |
+| `show_second_factor` | takes the second step of a sign-in |
+| `second_factor` | reads what the own user has as a second factor |
+| `begin_app`, `add_app`, `remove_app` | add an app that shows codes, and remove one |
+| `begin_device`, `add_device`, `remove_device` | add a device with a passkey, and remove one |
+| `ask_device_for_sign_in`, `ask_device_for_proof` | read what a device has to sign for the second step, or for a `Proof` |
+| `make_recovery_codes` | makes recovery codes in place of the old ones |
+| `own_user`, `write_own_text` | read the own user, and change the text for the own agents |
+| `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
+| `own_sign_ins` | reads what happened to the own user |
+| `users`, `make_user` | read every user, and make one with a one-time password |
+| `rename_user`, `mark_administrator`, `switch_user_off`, `switch_user_on` | change the name of a user, the mark, or whether they can sign in |
+| `give_one_time_password` | gives another user a one-time password |
+| `take_second_factor_of` | takes every second factor of another user away |
+| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |
+| `sign_ins` | reads the record of what happened to the users |
+
+Those about other users need the session of an administrator. What outlasts a session takes
+a `Proof` with the password, and with a `code`, a `recovery_code` or a `passkey` for a
+user who has a second factor.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
-session then.
+session then. A user makes the token on their own page, or with `make_token`. It reaches
+what its user may do in the projects, and nothing about users, passwords and tokens.
+
+Once the server asks for a user, each of the examples below needs a token or a sign-in
+first. Without one every method but those of the sign-in raises `RefusedError` with the
+status 401.
 
 The client keeps a session in its memory and sends it with each request. The server then
 changes something only for a request that names the server as its `Origin`. The client

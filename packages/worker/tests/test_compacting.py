@@ -544,3 +544,101 @@ async def test_a_run_that_folds_begins_nothing_anew() -> None:
     nobody: Callable[..., Any] | Any = None
     for folds in (console, chat):
         assert beginning_for(folds, nobody, uuid4(), nobody) is None
+
+
+def _told(server: Server, number: int) -> str:
+    """Return the instructions that a request had in front."""
+    return str(server.asked[number][1].instructions)
+
+
+def _behind(server: Server, number: int) -> str:
+    """Return every text of a person or of the system in a request."""
+    return "\n".join(
+        str(part.content)
+        for message in server.asked[number][0]
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+        if isinstance(part, UserPromptPart)
+    )
+
+
+async def test_changed_instructions_are_told_behind_the_history(folder: Path) -> None:
+    waits = _calls("read_file", path="a.txt")
+    server = Server(waits, _said("One."), _said("Two."), _said("Three."))
+    await server.turn(folder, instructions="Write English.")
+    assert len(server.steps) == 4
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    server.waiting = ()
+    for turn, project in ((2, "Write German."), (3, "Write German.")):
+        given: dict[str, Any] = {"instructions": project, "messages": (asks,)}
+        await server.turn(folder, turn=turn, **given)
+        asks = asks.model_copy(update={"id": uuid4(), "text": "And then?"})
+    # What stands in front is the same each time, so the thinking and the cache hold.
+    assert len({_told(server, number) for number in range(4)}) == 1
+    assert "Write English." in _told(server, 0)
+    assert "Write German." not in _behind(server, 1)
+    # The later turn reads it in the history. It is not told again.
+    for number in (2, 3):
+        assert _behind(server, number).count("Write German.") == 1
+
+
+async def test_changed_rules_for_all_projects_are_told_alone(folder: Path) -> None:
+    server = Server(_said("One."), _said("Two."))
+    held: dict[str, Any] = {"instructions": "Write English.", "writing_rules": "Brief."}
+    await server.turn(folder, **held)
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    changed = held | {"writing_rules": "Be thorough.", "answer_language": "German"}
+    await server.turn(folder, turn=2, messages=(asks,), **changed)
+    assert _told(server, 1) == _told(server, 0)
+    assert "Brief." in _told(server, 0)
+    told = _behind(server, 1)
+    assert "Be thorough." in told and "in this language" in told
+    # What did not change is not told again.
+    assert "Write English." not in told
+
+
+async def test_instructions_that_are_taken_away_no_longer_hold(folder: Path) -> None:
+    server = Server(_said("One."), _said("Two."))
+    await server.turn(folder, instructions="Write English.")
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    await server.turn(folder, turn=2, messages=(asks,))
+    assert _told(server, 1) == _told(server, 0)
+    assert "withdrawn" in _behind(server, 1)
+
+
+async def test_a_lost_worker_does_not_lose_the_change(folder: Path) -> None:
+    lost = ServerConnectionError("gone")
+    server = Server(_said("One."), lost, _said("Two."))
+    await server.turn(folder, instructions="Write English.")
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    with pytest.raises(ServerConnectionError):
+        await server.turn(
+            folder, turn=2, instructions="Write German.", messages=(asks,)
+        )
+    await server.turn(
+        folder, turn=3, went_on="worker_lost", instructions="Write German."
+    )
+    assert _told(server, 2) == _told(server, 0)
+    assert _behind(server, 2).count("Write German.") == 1
+
+
+async def test_behind_a_mark_the_new_instructions_stand_in_front(folder: Path) -> None:
+    server = Server(_reads(LIMIT), ServerConnectionError("gone"))
+    with pytest.raises(ServerConnectionError):
+        await server.turn(folder, instructions="Write English.")
+    server.answers = [_said("done"), _said("It says words."), _said("One.", 400)]
+    server.answers.append(_said("Two.", 400))
+    await server.turn(
+        folder, turn=2, went_on="worker_lost", instructions="Write German."
+    )
+    # The requests of the compaction keep the old ones in front.
+    assert _told(server, 2) == _told(server, 3) == _told(server, 0)
+    assert "Write German." in _behind(server, 3)
+    assert "Write German." in _told(server, 4)
+    assert "Write English." not in _told(server, 4) + _behind(server, 4)
+    # The next turn reads the same from its steps.
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    given: dict[str, Any] = {"instructions": "Write German.", "messages": (asks,)}
+    await server.turn(folder, turn=3, **given)
+    assert _told(server, 5) == _told(server, 4)
+    assert "Write German." not in _behind(server, 5)

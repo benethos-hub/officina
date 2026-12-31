@@ -6,10 +6,12 @@ in capital letters.
 
 from __future__ import annotations
 
+import ipaddress
+import re
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import AfterValidator, BeforeValidator, Field, SecretStr
+from pydantic import AfterValidator, BeforeValidator, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from benethos_officina_common.messaging.memory import PointKind
@@ -23,9 +25,45 @@ def _in_parts(text: object) -> object:
     return text
 
 
+def _none_when_empty(text: object) -> object:
+    return None if text == "" else text
+
+
 def _is_token(prefix: str) -> str:
     all_events(prefix)  # Refuses a prefix that is no token of a subject.
     return prefix
+
+
+_ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]{1,5})?/?")
+
+
+def _is_an_address(text: str) -> str:
+    """Return the address as a browser names it in ``Origin``."""
+    parts = _ADDRESS.fullmatch(text.lower())
+    if parts is None:
+        raise ValueError("write it like https://agents.example.org, without a path")
+    scheme, name, port = parts.groups()
+    if scheme == "http" and not is_own_machine(name):
+        raise ValueError("another machine reaches the server over https alone")
+    if port in (None, {"http": ":80", "https": ":443"}[scheme]):
+        port = ""
+    return f"{scheme}://{name}{port}"
+
+
+def _are_networks(texts: tuple[str, ...]) -> tuple[str, ...]:
+    for text in texts:
+        ipaddress.ip_network(text)  # Refuses a name. Nothing would match it.
+    return texts
+
+
+def is_own_machine(name: str) -> bool:
+    """Say whether only this machine reaches a name or an address."""
+    if name == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(name.strip("[]")).is_loopback
+    except ValueError:
+        return False
 
 
 class Settings(BaseSettings):
@@ -88,3 +126,33 @@ class Settings(BaseSettings):
     session_hours: Annotated[int, Field(ge=1)] = 24
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400
+    # What a person types to reach the page, when a proxy stands in front of it.
+    public_address: Annotated[
+        Annotated[str, AfterValidator(_is_an_address)] | None,
+        BeforeValidator(_none_when_empty),
+    ] = None
+    # The addresses or networks of that proxy, with a comma between two. The server
+    # believes them alone for whom they ask.
+    proxies: Annotated[
+        tuple[str, ...],
+        NoDecode,
+        BeforeValidator(_in_parts),
+        AfterValidator(_are_networks),
+    ] = ()
+
+    @model_validator(mode="after")
+    def _keeps_passwords_off_the_network(self) -> Self:
+        """The server speaks no TLS itself. So somebody has to say who does."""
+        alone = is_own_machine(self.host)
+        if not alone and self.public_address is None:
+            raise ValueError(
+                "OFFICINA_SERVER_HOST lets other machines in. Then"
+                " OFFICINA_SERVER_PUBLIC_ADDRESS has to name the address of the page."
+            )
+        public = (self.public_address or "").startswith("https:")
+        if (public or not alone) and not self.sign_in_required:
+            raise ValueError(
+                "Other machines can reach the server. Then"
+                " OFFICINA_SERVER_SIGN_IN_REQUIRED has to be true."
+            )
+        return self

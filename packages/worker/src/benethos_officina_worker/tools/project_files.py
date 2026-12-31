@@ -21,8 +21,7 @@ from benethos_officina_common.texts import (
     cut_name,
     is_file_name,
 )
-from benethos_officina_worker.reading.program.answers import Document, Picture
-from benethos_officina_worker.reading.reader import BY_COMMAND
+from benethos_officina_worker.reading.program.answers import Picture
 from benethos_officina_worker.shared.below import root_of
 from benethos_officina_worker.shared.parts import TEMP, WORKING_COPY, Place
 from benethos_officina_worker.tools.changes import (
@@ -38,7 +37,7 @@ from benethos_officina_worker.tools.files import (
     inside,
     piece_of_text,
 )
-from benethos_officina_worker.tools.opening import opened, shown
+from benethos_officina_worker.tools.opening import about_document, opened, shown
 from benethos_officina_worker.tools.passages import encoded, replace_passage
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.saving import (
@@ -61,11 +60,6 @@ from benethos_officina_worker.tools.texts import refuse_unfit
 # The room for the names in one answer. The rest is for the note at its end.
 _ROOM: Final = MAX_TEXT - 300
 _MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
-_WHAT_IT_IS: Final = {
-    "pdf": "a PDF",
-    "word": "a Word document",
-    "excel": "an Excel table",
-}
 
 
 async def list_project_files(context: Context) -> str:
@@ -279,7 +273,7 @@ async def _content(
             made_from, made = checksum_of(file.content), checksum_of(data)
             origin = Origin(file.name, file.version, made_from, made)
             return shown(around, answer, data, origin)
-        found = _about_document(answer), data.decode()
+        found = about_document(answer), data.decode()
     about, text = found
     piece = await asyncio.to_thread(
         piece_of_text, text, file.name, first_line, most_lines
@@ -302,13 +296,6 @@ async def _plain_text(file: FileContent) -> tuple[str, str] | None:
     if encoding == UTF_8:
         return "", text
     return f"This file is not in UTF-8. It was read as {encoding}.", text
-
-
-def _about_document(document: Document) -> str:
-    about = f"This is the text of {_WHAT_IT_IS[document.kind]}, without its layout."
-    if document.cut:
-        about += f" The document is longer than this text. {BY_COMMAND}"
-    return about
 
 
 async def _in_repository(

@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import secrets
+from base64 import b32decode
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
+from time import time
 from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.hashes import SHA1
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
+from pydantic import SecretStr
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
 from benethos_officina_common.api import ProjectForChat, Thread
@@ -48,10 +53,12 @@ from benethos_officina_common.states import (
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.system import SettingsForAll
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.users import Proof
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -72,6 +79,7 @@ from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -127,7 +135,7 @@ class Server:
         )
         runs = Runs(database, live, self._tasks, catalog)
         limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-        entrance = Entrance(database, limits)
+        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)))
         self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
@@ -144,6 +152,8 @@ class Server:
                 runs,
                 self._messages,
                 self._verdicts,
+                Wishes(database, live),
+                ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live),
@@ -413,6 +423,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     removed = await _use_files(client, project.id)
     await _use_folders_and_links(client, project.id)
     await _use_notes(client, project.id)
+    with pytest.raises(RefusedError, match="no run that is not summed up"):
+        await client.fold_console(project.id, "The prices.")
     thread = await client.open_thread(project.id, "Count cars")
     first, console = await client.threads(project.id)
     assert (first, console.kind) == (thread, "console")
@@ -480,9 +492,10 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (await client.sign_in("Ada", made.password)).state == "password_due"
     first, second = "a password of my own", "another one of my own"
     assert (await client.change_password(first)).state == "signed_in"
+    own = Proof(password=SecretStr(first))
     # A request that changes something goes through with a session.
     await client.start_run("a task")
-    made_token = await client.make_token("a trial", 30, first)
+    made_token = await client.make_token("a trial", 30, own)
     async with Client(
         transport=httpx.MockTransport(server.answer), token=made_token.value
     ) as program:
@@ -491,11 +504,97 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (token.id, token.name) == (made_token.token.id, "a trial")
     await client.remove_token(token.id)
     ids[str(token.id)] = "{token_id}"
-    session = await client.change_password(second, first)
+    await _manage_the_users(client, own, ids)
+    await _keep_the_own_user(client, ids)
+    await _use_a_second_factor(client, own, ids)
+    session = await client.change_password(second, own)
     assert session == await client.session()
     assert session.user is not None and session.user.name == "Ada"
     await client.sign_out()
     assert (await client.session()).state == "nobody"
+
+
+async def _write_and_ask_to_compact(client: Client, agent_id: UUID) -> None:
+    await client.write_to_agent(agent_id, "Look at b.txt.")
+    with pytest.raises(RefusedError, match="did nothing yet"):
+        await client.compact_history(agent_id, "The prices.")
+    with pytest.raises(RefusedError, match="No wish waits"):
+        await client.take_compaction_back(agent_id)
+
+
+async def _keep_the_own_user(client: Client, ids: dict[str, str]) -> None:
+    assert (await client.write_own_text("Answer in short.")).name == "Ada"
+    assert (await client.own_user()).text == "Answer in short."
+    await client.end_other_sessions()
+    (session,) = (await client.own_sessions()).sessions
+    assert session.own
+    unknown = uuid4()
+    with pytest.raises(RefusedError, match="no session"):
+        await client.end_own_session(unknown)
+    ids[str(unknown)] = "{session_id}"
+    newest = (await client.own_sign_ins(most=1)).entries[0]
+    assert (await client.own_sign_ins(after=newest.number)).entries
+
+
+async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> None:
+    """Make a user, change everything about them and remove them."""
+    made = await client.make_user("Bo", own)
+    user = made.user
+    ids[str(user.id)] = "{user_id}"
+    assert [one.name for one in (await client.users()).users] == ["Ada", "Bo"]
+    assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
+    marked = await client.mark_administrator(user.id, own, administrator=True)
+    assert marked.administrator
+    given = await client.give_one_time_password(user.id, own)
+    assert given.password != made.password
+    assert (await client.switch_user_off(user.id)).state == "switched_off"
+    assert (await client.switch_user_on(user.id, own)).state == "password_due"
+    await client.end_sessions_of(user.id)
+    await client.take_second_factor_of(user.id, own)
+    await client.end_tokens_of(user.id)
+    await client.remove_user(user.id, own)
+    newest = await client.sign_ins(most=1, user_id=user.id)
+    assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
+    after = await client.sign_ins(after=newest.entries[0].number)
+    assert after.entries[0].kind == "tokens_ended"
+
+
+async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) -> None:
+    """Add an app, sign in with a recovery code and remove the app."""
+    begun = await client.begin_app(own)
+    maker = TOTP(b32decode(begun.secret), 6, SHA1(), 30)
+    codes = (await client.add_app("a phone", maker.generate(time()).decode())).codes
+    assert codes is not None
+    (app,) = (await client.second_factor()).apps
+    ids[str(app.id)] = "{app_id}"
+    password = own.password.get_secret_value()
+    begun_only = await client.sign_in("Ada", password)
+    assert (begun_only.state, begun_only.ways) == (
+        "second_factor_due",
+        ["code", "recovery_code"],
+    )
+    with pytest.raises(RefusedError, match="no passkey"):
+        await client.ask_device_for_sign_in()
+    done = await client.show_second_factor(recovery_code=codes[0])
+    assert done.state == "signed_in"
+    more = own.model_copy(update={"recovery_code": SecretStr(codes[1])})
+    made = (await client.make_recovery_codes(more)).codes
+    assert made is not None and len(made) == 10
+    with pytest.raises(RefusedError, match="no passkey"):
+        await client.ask_device_for_proof()
+    # The address of this server is in numbers, so no device makes a passkey for it.
+    with pytest.raises(RefusedError, match="needs a name"):
+        await client.begin_device(own)
+    with pytest.raises(RefusedError, match="Begin again"):
+        await client.add_device("a key", {})
+    device_id = uuid4()
+    ids[str(device_id)] = "{device_id}"
+    one = own.model_copy(update={"recovery_code": SecretStr(made[1])})
+    with pytest.raises(RefusedError, match="no second factor"):
+        await client.remove_device(device_id, one)
+    last = own.model_copy(update={"recovery_code": SecretStr(made[0])})
+    await client.remove_app(app.id, last)
+    assert (await client.second_factor()).apps == []
 
 
 async def test_the_client_has_a_method_for_each_request_of_the_api(
@@ -546,7 +645,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (agent.commands, agent.state) == ([], AgentState.READY)
     with pytest.raises(RefusedError, match="No such command"):
         await client.decide_on_command(agent_id, command, "refuse")
-    await client.write_to_agent(agent_id, "Look at b.txt.")
+    await _write_and_ask_to_compact(client, agent_id)
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
     with pytest.raises(RefusedError, match="at its end"):
         await client.write_to_agent(agent_id, "Look at c.txt.")

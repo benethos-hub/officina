@@ -360,11 +360,11 @@ test("each kind of entry has words, and an unknown one stands there as it is", (
     "made the token editor",
   );
   const by = { id: "u1", name: "Robin" };
-  const said = (kind: string) => sayWhat(anEntry(1, { kind, by }));
+  const said = (kind: SignInEntry["kind"]) => sayWhat(anEntry(1, { kind, by }));
   expect(said("one_time_password_given")).toBe("was given a one-time password by Robin");
   expect(said("mark_taken")).toBe("was removed as an administrator by Robin");
   expect(said("sessions_ended")).toBe("was signed out everywhere by Robin");
-  expect(sayWhat(anEntry(1, { kind: "passkey_renamed" }))).toBe("passkey renamed");
+  expect(sayWhat({ ...anEntry(1), kind: "passkey_renamed" as "renamed" })).toBe("passkey renamed");
 });
 
 test.each(["#/users", "#/users/u2", "#/sign-ins"])(

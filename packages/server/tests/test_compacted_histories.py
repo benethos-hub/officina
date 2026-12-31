@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.beginnings import (
@@ -19,6 +20,7 @@ from benethos_officina_common.messaging.beginnings import (
 from benethos_officina_common.messaging.events import (
     CompactionFailed,
     CompactionFailedData,
+    CompactionNotDone,
 )
 from benethos_officina_common.messaging.turns import (
     AddStep,
@@ -33,6 +35,8 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_common.texts import MAX_NAMES, cut_text
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.runs.states import agent_after
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns import beginning as module
@@ -230,3 +234,77 @@ async def test_the_newest_words_of_persons_stay_when_not_all_fit(
     assert isinstance(beginning, NewBeginning)
     assert beginning.messages == tuple(wrote[-2:])
     assert beginning.left_out == MAX_NAMES + 3
+
+
+async def test_a_person_asks_an_agent_to_compact_its_history(
+    api: AsyncClient, start: Start, turns: Turns
+) -> None:
+    task = await start()
+    path = f"/api/agents/{task.agent_id}/compaction"
+    await _begin(turns, task)
+    assert (await api.post(path, json={})).status_code == 409
+    await _add(turns, task.agent_id, 1)
+    # Its first request alone is nothing to compact.
+    answer = await api.post(path, json={})
+    assert answer.status_code == 409
+    assert "did nothing yet" in answer.json()["detail"]
+    await _add(turns, task.agent_id, 2)
+    assert (await api.post(path, json={"keep": "The prices."})).status_code == 204
+    assert (await api.post(path, json={"keep": "The names."})).status_code == 204
+    wish = (await _add(turns, task.agent_id, 3)).wish
+    assert wish is not None
+    assert wish.keep == "The names."
+    (agent,) = (await api.get(f"/api/runs/{task.run_id}/agents")).json()
+    shown = agent["compaction_wish"]
+    assert (shown["keep"], shown["begun"]) == ("The names.", False)
+    assert (await api.delete(path)).status_code == 204
+    assert (await api.delete(path)).status_code == 409
+    assert (await api.post(path, json={})).status_code == 204
+    wish = (await _add(turns, task.agent_id, 4)).wish
+    assert wish is not None
+    await _add(turns, task.agent_id, 5, "compaction", meets=wish.id)
+    refused = await api.delete(path)
+    assert refused.status_code == 409
+    assert "has begun" in refused.json()["detail"]
+    await _add(turns, task.agent_id, 6, "mark")
+    # Behind a mark one step is enough, since the mark is the first message.
+    assert (await api.post(path, json={})).status_code == 409
+    await _add(turns, task.agent_id, 7)
+    assert (await api.post(path, json={})).status_code == 204
+
+
+async def test_a_wish_is_refused_when_nobody_can_meet_it(
+    api: AsyncClient, start: Start, runs: Runs
+) -> None:
+    unknown = f"/api/agents/{uuid4()}/compaction"
+    assert (await api.post(unknown, json={})).status_code == 404
+    assert (await api.delete(unknown)).status_code == 404
+    task = await start()
+    path = f"/api/agents/{task.agent_id}/compaction"
+    for keep in ("", " ", "a" * 1_001):
+        assert (await api.post(path, json={"keep": keep})).status_code == 422
+    await runs.stop(task.run_id)
+    assert "at its end" in (await api.post(path, json={})).json()["detail"]
+
+
+async def test_the_end_of_an_agent_says_that_a_wish_was_not_met(
+    api: AsyncClient,
+    start: Start,
+    turns: Turns,
+    runs: Runs,
+    stored_runs: StoredRuns,
+) -> None:
+    task = await start()
+    await _begin(turns, task)
+    for number in (1, 2):
+        await _add(turns, task.agent_id, number)
+    path = f"/api/agents/{task.agent_id}/compaction"
+    assert (await api.post(path, json={"keep": "The prices."})).status_code == 204
+    # Nothing is said twice.
+    for _ in range(2):
+        await runs.stop(task.run_id)
+    events = [one.event for one in await stored_runs.events(task.run_id, 0, 100)]
+    told = [one.data for one in events if isinstance(one, CompactionNotDone)]
+    assert [one.keep for one in told] == ["The prices."]
+    (agent,) = (await api.get(f"/api/runs/{task.run_id}/agents")).json()
+    assert agent["compaction_wish"] is None

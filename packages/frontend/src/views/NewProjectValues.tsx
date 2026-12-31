@@ -75,8 +75,8 @@ function Shown({ values }: { values: ProjectDefaults }) {
           : "each run gets one of its own"}
       </Fact>
       <Fact name="Memory">
-        {values.pinned_size.toLocaleString("en")} characters of pinned entries,{" "}
-        {values.thread_points_size.toLocaleString("en")} of the points of a thread, an archive
+        {values.pinned_size.toLocaleString()} characters of pinned entries,{" "}
+        {values.thread_points_size.toLocaleString()} of the points of a thread, an archive
         of {saySize(values.archive_size)}
       </Fact>
       <Fact name="Skills">

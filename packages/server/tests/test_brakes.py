@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 
 from benethos_officina_server.domain.users import brakes as module
-from benethos_officina_server.domain.users.brakes import Brakes, TooManyTriesError
+from benethos_officina_server.domain.users.brakes import (
+    Brakes,
+    BusyError,
+    TooManyTriesError,
+)
 
 MINUTE = 60.0
 
@@ -96,6 +100,13 @@ def test_a_try_that_ends_in_an_error_counts_as_wrong(brakes: Brakes) -> None:
         with pytest.raises(OSError), brakes.trying("one", f"name {number}"):
             raise OSError
     assert _seconds(brakes, "one", "ada") == 15 * MINUTE
+
+
+def test_a_try_that_found_no_place_is_none(brakes: Brakes) -> None:
+    for _ in range(20):
+        with pytest.raises(BusyError), brakes.trying("one", "ada"):
+            raise BusyError(5)
+    _try(brakes, "one", "ada", right=True)
 
 
 def test_what_is_refused_counts_for_neither_side(brakes: Brakes) -> None:

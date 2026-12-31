@@ -9,14 +9,17 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
+from benethos_officina_client.accounts import AccountRequests
 from benethos_officina_client.chats import ChatRequests
 from benethos_officina_client.connection import body_of, sent
+from benethos_officina_client.factors import FactorRequests
 from benethos_officina_client.files import FileRequests
 from benethos_officina_client.memory import MemoryRequests
 from benethos_officina_client.sign_in import SignInRequests
 from benethos_officina_common.api import (
     Agent,
     Answer,
+    NewCompaction,
     NewMessage,
     NewRun,
     NewRunOfThread,
@@ -60,7 +63,14 @@ _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
 
-class Client(ChatRequests, FileRequests, MemoryRequests, SignInRequests):
+class Client(
+    ChatRequests,
+    FileRequests,
+    MemoryRequests,
+    SignInRequests,
+    FactorRequests,
+    AccountRequests,
+):
     """Asks the server. It has a method for each request of the API.
 
     Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.
@@ -369,6 +379,21 @@ class Client(ChatRequests, FileRequests, MemoryRequests, SignInRequests):
         """Give an agent a message that it takes before its next request."""
         body = body_of(NewMessage, text=text)
         await self._ask("POST", f"/api/agents/{agent_id}/messages", body)
+
+    async def fold_console(self, project_id: UUID, keep: str | None = None) -> Run:
+        """Have the conversation of a console summed up. ``keep`` says what stays."""
+        body = body_of(NewCompaction, keep=keep)
+        path = f"/api/projects/{project_id}/console/fold"
+        return Run.model_validate_json(await self._ask("POST", path, body))
+
+    async def compact_history(self, agent_id: UUID, keep: str | None = None) -> None:
+        """Ask an agent to compact its history. ``keep`` says what has to stay."""
+        body = body_of(NewCompaction, keep=keep)
+        await self._ask("POST", f"/api/agents/{agent_id}/compaction", body)
+
+    async def take_compaction_back(self, agent_id: UUID) -> None:
+        """Take that wish back, as long as the agent has not begun with it."""
+        await self._ask("DELETE", f"/api/agents/{agent_id}/compaction", None)
 
     async def decide_on_command(
         self,

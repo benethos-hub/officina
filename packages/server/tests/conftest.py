@@ -87,6 +87,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -111,6 +112,7 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
@@ -145,7 +147,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
             "TRUNCATE settings_for_all, projects, credentials, files, file_parts,"
             " threads, runs, agents, steps, tasks, calls, person_messages, notices,"
             " answered_requests, events, points, point_changes,"
-            " users, sessions, tokens"
+            " users, sessions, tokens, sign_ins, apps, recovery_codes, devices"
         )
     database = Database(tables)
     yield database
@@ -371,6 +373,11 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 @pytest.fixture
 def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
     return Messages(database, live, tasks)
+
+
+@pytest.fixture
+def wishes(database: Database, live: Live) -> Wishes:
+    return Wishes(database, live)
 
 
 @pytest.fixture
@@ -714,7 +721,7 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 def entrance(database: Database) -> Entrance:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Entrance(database, limits)
+    return Entrance(database, limits, Seal(secrets.token_bytes(32)))
 
 
 @pytest.fixture
@@ -737,11 +744,14 @@ async def api(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    wishes: Wishes,
     live: Live,
     database: Database,
+    tasks: Tasks,
     catalog: Catalog,
     system_of_api: System,
     sign_in: SignIn,
+    public_address: str | None,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -757,6 +767,8 @@ async def api(
         runs,
         messages,
         verdicts,
+        wishes,
+        ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),
@@ -764,10 +776,17 @@ async def api(
         system_of_api,
         live,
         sign_in,
+        public_address=public_address,
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
+
+
+@pytest.fixture
+def public_address() -> str | None:
+    """The address behind a proxy. A test that needs one says so in its place."""
+    return None
 
 
 class Yard:

@@ -141,6 +141,15 @@ uv run --env-file containers/development/server/secrets/server.env benethos-offi
 uv run --env-file containers/development/server/secrets/server.env benethos-officina-server serve
 ```
 
+Nobody has to sign in for now. With `OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every
+path of the server asks for a user. Then one more line comes after the second and
+before the third. It makes the first user, an administrator, and prints a password
+that holds for one sign-in.
+
+```
+uv run --env-file containers/development/server/secrets/server.env benethos-officina-server users create-admin NAME
+```
+
 The web interface runs in a second terminal. It is then at
 <http://127.0.0.1:5173>.
 
@@ -167,17 +176,16 @@ The second file holds the way to NATS and its password. It comes last, so
 its values replace the examples in `.env`. The worker takes tasks from the
 server until it is stopped with Ctrl+C.
 
-A run starts in the web interface. The entry "Runs" in the bar at the side leads to the
-page "Runs without a project". Enter a task there, such as "Read IDEAS.md and say what
-this project is about." The page of the run shows its agents as a tree, their events,
-and the agent that is picked. A field below the events sends a message to that agent.
-The button "Stop the run" stops every agent of the run. A request to a model that is
-under way still ends and is paid for.
+A first run starts in the web interface as a chat. The part "Chats" in the bar at the
+side has a button "New chat". Write a question there. One agent answers. It belongs to
+no project and changes no file. The button "Stop the run" beside an answer that is under
+way stops it. A request to a model that is under way still ends and is paid for.
 
-A run of the example uses several agents, and each of them asks the model
-more than once. The settings of the server limit the agents of a run, the
-depth of their tree and the requests of one turn. The file `.env.example`
-names them.
+Work on files and with several agents happens in a project, which the sections below
+describe. The page of a run shows its agents as a tree, their events, and the agent
+that is picked. A field below the events sends a message to that agent. The settings
+of the server limit the agents of a run, the depth of their tree and the requests of
+one turn. The file `.env.example` names them.
 
 A program can use the API too. The package
 [packages/client](packages/client/README.md) is a client for Python.

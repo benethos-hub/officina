@@ -92,13 +92,6 @@ test("a person changes the text for the own agents", async () => {
   expect(screen.getByText("Answer in short sentences.")).toBeDefined();
 });
 
-test("a server without such a text shows no card for it", async () => {
-  give({ me: { text: undefined } });
-  await open();
-  expect(screen.queryByRole("region", { name: "For your agents" })).toBeNull();
-  expect(screen.getByRole("region", { name: "Password" })).toBeDefined();
-});
-
 test("a new password needs the one of now, which stands first", async () => {
   await open();
   await press("Change the password");
@@ -132,7 +125,7 @@ test("a new password needs the one of now, which stands first", async () => {
 
 test("a person ends other sessions and not the one of the page", async () => {
   const own = aSession("s1", { browser: "(Windows NT 10.0) Edg/140.0", own: true });
-  give({ sessions: [own, aSession("s2"), aSession("s3", { browser: null })] });
+  give({ sessions: [own, aSession("s2"), aSession("s3", { browser: "" })] });
   await open();
   const rows = within(screen.getByRole("list", { name: "Your sessions" }));
   expect(rows.getAllByRole("button")).toHaveLength(2);

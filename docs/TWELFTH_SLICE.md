@@ -137,10 +137,17 @@ Some users carry a mark: administrator. There are no other roles.
 - **A new user** gets a one-time password. The administrator sees it
   once and hands it on. It holds for one sign-in and for seven days.
 - An administrator can give another user a new one-time password. It
-  ends the sessions of that user and leaves the second factor. The
-  command below does the same. A user who is switched off gets none.
-- An administrator can take away the second factor of another user and
-  end the sessions and the tokens of that user.
+  ends the sessions and the tokens of that user and leaves the second
+  factor. The command below does the same. A user who is switched off
+  gets none.
+- An administrator can take away the second factor of another user.
+  That ends the sessions and the tokens too, and so does the command.
+- These acts are the way back in after somebody else got hold of a
+  user. A token that they made would go on for up to a year otherwise.
+  A user who changes the own password keeps the tokens, and sees and
+  removes them on the same page.
+- An administrator can also end the sessions of another user, or the
+  tokens, and leave the rest.
 - A user who is switched off cannot sign in. Their sessions and
   tokens end, and switching on again brings none of them back.
 - A user who is removed loses the name, the password, the devices
@@ -185,7 +192,10 @@ check took 74 milliseconds on the machine of the development. The
 minimum that OWASP names is 19 MiB. The other common way, scrypt from
 the standard library, took more than ten times as long there with half
 of the memory. The stored text holds the numbers, so they can be raised
-later. At most two checks run at a time, because of the memory.
+later. At most two checks run at a time, because of the memory. At most
+60 are at work or wait for it, from all addresses together. The next
+one is told to come back in five seconds, and that is no wrong try. So
+the last of them waits for about three seconds.
 
 **Brakes:** a right sign-in does not clear the wrong tries before it.
 Whoever has a user could otherwise guess the password of another one
@@ -202,7 +212,8 @@ without an end.
   for a minute. After each five more the wait is twice as long, up to a
   day. A right sign-in does not shorten it, since whoever tries codes
   knows the password already. A passkey and a recovery code work
-  meanwhile.
+  meanwhile. The count goes back by five for each day without a wrong
+  code, and a new password of the user ends it.
 
 ## 8. The second factor
 
@@ -226,7 +237,8 @@ that works.
 
 **Both:**
 
-- A user can have up to ten of each, with names of their own.
+- A user can have up to ten of each, with names of their own. Every
+  passkey is stored once in the whole server.
 - Adding or removing one ends the other sessions of the user.
 - With the first one come ten recovery codes of fifteen characters,
   shown once. Each counts once in place of a second factor. The page
@@ -240,7 +252,8 @@ that works.
 - The server draws the picture for the app from the secret. It asks no
   service for that.
 - An administrator can take the second factor of another user away
-  and cannot add one.
+  and cannot add one. That ends the sessions and the tokens of the
+  user.
 
 ## 9. Sessions
 
@@ -271,8 +284,14 @@ second factor when there is one:
 - a new password, a second factor that is added or removed, and new
   recovery codes
 - a token
-- a new user, the mark of an administrator and a one-time password for
-  someone else
+- a new user, the mark of an administrator, a one-time password for
+  someone else and taking a second factor from them
+- switching a user on, and a new name of any user, since the name is a
+  part of the sign-in
+- removing a user, since nothing brings one back
+
+So what opens a way in or changes one asks for it. What only closes one
+does not: switching off, ending the sessions and ending the tokens.
 
 The request that does it carries both, and they count for that request
 alone. So somebody who took over an open session cannot make a lasting
@@ -287,7 +306,8 @@ holds its hash.
 - A program sends it in the header `Authorization: Bearer`. A token
   is not taken from an address, since addresses end up in logs.
 - It may do what its user may. It does not reach users, passwords,
-  second factors or other tokens.
+  second factors or other tokens. It reads the settings for all
+  projects and does not change them.
 - The Python client takes a token. A command line tool and an
   extension of an editor use the same way later.
 - It begins with a fixed word, so that a search for secrets finds
@@ -295,6 +315,8 @@ holds its hash.
   the word.
 - The page shows when a token was last used. A token ends with its
   user.
+- A user has at most 50 tokens that have not ended. One that ended is
+  listed for 30 days more.
 - A worker needs none. It reaches the system through NATS alone.
 - A test or a trial signs in like everyone else. Its script makes a
   user with the command and goes on through the API.
@@ -322,7 +344,12 @@ planned here.
   second factor added or removed, recovery code used, token made or
   removed, user made or changed. Each entry has the time, the user and
   the address. None holds a password, a code or a token. An entry is
-  removed after 90 days.
+  removed after 90 days. Of what was refused for one user it takes 20
+  entries in an hour, and as many for all names that nobody has. The
+  further ones are left out, so that an attack does not fill the table.
+  A wrong token is not in the record. A name that
+  nobody has is not repeated there, since somebody can have typed a
+  password into the wrong field.
 - Administrators read the whole record, every other user the own part.
 
 ## 12. The pages
@@ -354,8 +381,10 @@ The server speaks no TLS of its own. A proxy in front of it does.
   `https://agents.example.org`. The names that the server answers
   under, the origin of its page, the kind of the cookie and the
   address of the passkeys follow from it. With an address that has
-  HTTPS the browser sends the cookie over HTTPS alone. Until this
-  setting exists the cookie does not ask for that.
+  HTTPS the browser sends the cookie over HTTPS alone. The names of the
+  own machine go on beside it, without that.
+- The proxy passes on the name that the browser asked for. The server
+  does not look for it in another header.
 - A second setting names the proxy. Only from there the server
   believes which address a request came from. Without it every visitor
   counts as the proxy, and the brakes of section 7 hit all at once.
@@ -363,6 +392,10 @@ The server speaks no TLS of its own. A proxy in front of it does.
   starts only with a public address. That one has HTTPS or names the
   own machine, such as `http://localhost:8400`. So no password travels
   through a network in plain text.
+- When others can reach the server, it starts only with the sign-in
+  switched on. This rule goes away with the switch.
+- The server cannot see whether somebody goes around the proxy. The
+  network has to keep everybody else away from its port.
 
 These points do not belong to this slice. They have to be settled
 before a machine from outside reaches the system:
@@ -379,7 +412,7 @@ before a machine from outside reaches the system:
 | `GET /api/session` | says who is signed in |
 | `POST /api/session` | the name and the password |
 | `POST /api/session/second-factor` | the second step: a code, a passkey or a recovery code |
-| `POST /api/session/challenge` | what a passkey answers to |
+| `POST /api/session/second-factor/passkey` | what a passkey answers to |
 | `DELETE /api/session` | signs out |
 | `GET /api/me`, `PATCH` | the own user with the text for the own agents |
 | `PUT /api/me/password` | a new password |
@@ -393,7 +426,9 @@ before a machine from outside reaches the system:
 The check for a user stands in front of all paths, in one place. The
 paths of the sign-in itself are listed there as open. A test goes
 through every path of the application and holds that nothing else
-answers without a user.
+answers without a user. Another test holds a list of all paths that
+says for each whether a token reaches it. A new path fails it until
+that was decided.
 
 1. Users, passwords, sessions, the brakes, the three commands, the
    check in front of all paths, and the page for the sign-in. Until the
@@ -423,9 +458,17 @@ parts 6 to 8 can come later than the ones before them.
 - Whoever tries wrong passwords for a name makes its user wait too, for
   a minute at a time.
 - The counts of the brakes are kept in memory. A restart clears them.
-- The brake for an address takes the one of the connection until the
-  settings of section 13 exist. Behind a proxy ten wrong tries of one
-  person close the sign-in for everybody.
+- The brake for an address takes the one of the connection. What a
+  header says about it is believed from the proxy of section 13 alone.
+  Behind a proxy that no setting names, ten wrong tries of one person
+  close the sign-in for everybody.
+- That brake counts each IPv6 address apart. One machine can have very
+  many of them. It matters once the server listens on such an address.
+- Tries from many addresses at the same time can take all 60 places
+  for a check. Real sign-ins are told to come back meanwhile.
+- When the numbers of the hash are raised, a name with an old hash
+  answers faster than a name that nobody has, until its user chose a
+  new password.
 - Both brakes, for passwords and for tokens, go by the address. All
   browsers of one machine share one, and so do all behind one router.
   Ten wrong passwords there close the sign-in for each of them. A

@@ -1,4 +1,4 @@
-"""Tells a picture by the first bytes of a file. The worker asks this too."""
+"""Tells files apart by their first bytes. The worker asks this too."""
 
 from __future__ import annotations
 
@@ -9,6 +9,20 @@ _PICTURES: Final = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a")
 _HEIC: Final = frozenset({b"heic", b"heix"})
 # How far they are looked for. A file has a few of them right at its beginning.
 _MARKS_END: Final = 200
+# A newer document of Office is an archive of several files.
+ARCHIVE: Final = b"PK\x03\x04"
+# An older one, and the shell around a newer one with a password.
+OLDER: Final = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
+def is_pdf(content: bytes) -> bool:
+    """Say whether a file is a PDF. Something else can stand before its beginning."""
+    return b"%PDF-" in content[:1024]
+
+
+def can_be_document(content: bytes) -> bool:
+    """Say whether it is worth to look into a file for the text of a document."""
+    return content.startswith((ARCHIVE, OLDER)) or is_pdf(content)
 
 
 def is_picture(content: bytes) -> bool:

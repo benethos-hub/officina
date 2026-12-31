@@ -18,6 +18,7 @@ from benethos_officina_server.data.messaging.stream import create_stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -47,6 +48,7 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
@@ -171,14 +173,17 @@ async def _serve(
             runs,
             messages,
             verdicts,
+            Wishes(database, live),
+            ConsoleByPerson(database, live, tasks, catalog),
             PointStories(database),
             PointQuestions(database),
             MemoryByPerson(database, live),
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
-            _sign_in(settings, database),
+            _sign_in(settings, database, seal),
             host=settings.host,
+            public_address=settings.public_address,
         )
         web = _WebServer(
             uvicorn.Config(
@@ -186,6 +191,10 @@ async def _serve(
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
+                # The brakes of the sign-in count for the address. Whoever is believed
+                # here can name any. Without a list it would be this machine.
+                proxy_headers=bool(settings.proxies),
+                forwarded_allow_ips=list(settings.proxies),
                 timeout_graceful_shutdown=_LAST_SECONDS,
             )
         )
@@ -227,13 +236,13 @@ async def _serve(
             stop.set()
 
 
-def _sign_in(settings: Settings, database: Database) -> SignIn:
+def _sign_in(settings: Settings, database: Database, seal: Seal | None) -> SignIn:
     limits = SessionLimits(
         unused=timedelta(hours=settings.session_unused_hours),
         whole=timedelta(hours=settings.session_hours),
     )
     return SignIn(
-        Entrance(database, limits),
+        Entrance(database, limits, seal),
         cookie=f"officina_session_{settings.port}",
         required=settings.sign_in_required,
     )

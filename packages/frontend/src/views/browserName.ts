@@ -19,9 +19,8 @@ const SYSTEMS = [
 ] as const;
 
 /** Say it as "Firefox on Linux". What is not known is left out or called unknown. */
-export function nameOfBrowser(sent: string | null): string {
-  const text = sent ?? "";
-  const browser = BROWSERS.find(([sign]) => sign.test(text))?.[1] ?? "An unknown browser";
-  const system = SYSTEMS.find(([sign]) => sign.test(text))?.[1];
+export function nameOfBrowser(sent: string): string {
+  const browser = BROWSERS.find(([sign]) => sign.test(sent))?.[1] ?? "An unknown browser";
+  const system = SYSTEMS.find(([sign]) => sign.test(sent))?.[1];
   return system === undefined ? browser : `${browser} on ${system}`;
 }
