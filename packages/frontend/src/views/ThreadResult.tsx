@@ -9,10 +9,11 @@ import { Button } from "../blocks/Button";
 import { Fact, Facts } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
-import { Link } from "../blocks/Link";
+import { Link, LinkOutside } from "../blocks/Link";
 import { bringIn } from "../live/threads";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
+import { showHidden } from "./hidden";
 import { usePersons } from "./persons";
 import { leftWork, wayIn, wordsOf } from "./result";
 import { useSending } from "./sending";
@@ -71,7 +72,8 @@ export function ThreadResult({ thread, project, runs, entries }: Props) {
           <StillInUse thread={thread} entries={entries} />
         </p>
       )}
-      {result?.state === "joining" && run !== undefined && (
+      {result?.request_to_merge != null && <ToRequest made={result.request_to_merge} />}
+      {(result?.state === "joining" || result?.state === "requesting") && run !== undefined && (
         <p className="hint">
           {run.purpose === "check"
             ? "A second agent checks the work in "
@@ -85,6 +87,27 @@ export function ThreadResult({ thread, project, runs, entries }: Props) {
         <Ask threadId={thread.id} button={way.button} follows={way.follows} />
       )}
     </section>
+  );
+}
+
+type Made = NonNullable<ResultOfThread["request_to_merge"]>;
+
+/**
+ * The way to a request to merge. Nobody looks what became of it there, so the page does
+ * not say that it is open.
+ */
+function ToRequest({ made: { number, address } }: { made: Made }) {
+  const words = `Request to merge ${String(number)}`;
+  return (
+    <p className="resultwords">
+      {/^https?:\/\//i.test(address) ? (
+        <LinkOutside href={address} title={showHidden(address)}>
+          {words}
+        </LinkOutside>
+      ) : (
+        words
+      )}
+    </p>
   );
 }
 

@@ -51,6 +51,8 @@ export type FilePlace = Schemas["FilePlace"];
 export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
   projects: ProjectInList[];
 };
+/** The products at a remote that the server knows. */
+export type GitServer = Schemas["GitServer"];
 /** A server of an earlier version counts no lines that are held, and it has no memory. */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;

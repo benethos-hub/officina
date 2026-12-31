@@ -2,7 +2,7 @@ import type { PointPage, Project, RunOfThread, Thread } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, HintedButton, HintedButtons } from "../blocks/Button";
 import { closeThread } from "../live/threads";
-import { isAtWork, leftWork, movesStart, whyNothingMoves } from "./result";
+import { isAtWork, leftWork, movesStart, whatIsRequested, whyNothingMoves } from "./result";
 import { useSending } from "./sending";
 import { StillInUse } from "./StillInUse";
 
@@ -107,5 +107,5 @@ function onTaking(project: Project | null, runs: RunOfThread[]): string {
   if (movesStart(project)) {
     return "The work comes into the start of the project. New threads then start with it.";
   }
-  return `The result is confirmed. ${whyNothingMoves(project)}`;
+  return whatIsRequested(project) ?? `The result is confirmed. ${whyNothingMoves(project)}`;
 }

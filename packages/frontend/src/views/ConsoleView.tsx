@@ -203,11 +203,14 @@ const MOST_AT_WORK = 10;
 function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
   const listed = threads
-    // A thread can be closed while an agent still brings its result in, or while a
+    // A thread can be closed while an agent still works on its result, or while a
     // task waits in its line.
     .filter(
       (one) =>
-        one.state === "open" || one.result?.state === "joining" || held.has(one.id),
+        one.state === "open" ||
+        one.result?.state === "joining" ||
+        one.result?.state === "requesting" ||
+        held.has(one.id),
     )
     .map((thread) => {
       const own = runs.filter((run) => run.thread_id === thread.id);

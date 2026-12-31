@@ -12,12 +12,14 @@ interface Props {
   when: string;
   /** Ask for it. Throws `RefusedError` when the server does not take the wish. */
   ask: (keep: string) => Promise<void>;
+  /** The server takes words on what to keep. */
+  takesWords?: boolean;
   /** Put the form away. */
   done: () => void;
 }
 
 /** The form with a few words on what a summary has to keep. It can stay empty. */
-export function KeepForm({ label, when, ask, done }: Props) {
+export function KeepForm({ label, when, ask, takesWords = true, done }: Props) {
   const [words, setWords] = useState("");
   const { sending, failed, send } = useSending();
   return (
@@ -30,14 +32,16 @@ export function KeepForm({ label, when, ask, done }: Props) {
         });
       }}
     >
-      <Area
-        label="What to keep"
-        hint="A few words for the summary. You can leave it empty."
-        value={words}
-        change={setWords}
-        rows={3}
-        maxLength={MAX_KEEP}
-      />
+      {takesWords && (
+        <Area
+          label="What to keep"
+          hint="A few words for the summary. You can leave it empty."
+          value={words}
+          change={setWords}
+          rows={3}
+          maxLength={MAX_KEEP}
+        />
+      )}
       <Buttons>
         <Button look="main" small type="submit" disabled={sending}>
           Compact

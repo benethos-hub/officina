@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
@@ -270,4 +270,25 @@ test("a run that the server does not know is said", async () => {
     FakeSocket.to("/api/live/runs/one?after=0").end(4404);
   });
   expect(page().getByRole("alert").textContent).toContain("no run with this id");
+});
+
+test("nobody writes to the agent whose text goes to the Git server", async () => {
+  const run = aRun("one", {
+    project_id: "parking",
+    project: "parking",
+    thread_id: "cars",
+    thread: "Count cars",
+    place: 2,
+    purpose: "request_to_merge",
+    state: "running",
+  });
+  server.gives.set("/api/runs/one", run);
+  await open();
+  follow(anAgent("a", null, { state: "working", turn: 1, compaction_wish: null }));
+  expect(page().getByText(/^Nobody can write to this agent\./)).toBeTruthy();
+  expect(page().queryByRole("textbox")).toBeNull();
+  // It can be compacted, without words on what to keep.
+  fireEvent.click(page().getByRole("button", { name: /^Compact the history of/ }));
+  expect(page().getByRole("button", { name: "Compact" })).toBeTruthy();
+  expect(page().queryByLabelText("What to keep")).toBeNull();
 });

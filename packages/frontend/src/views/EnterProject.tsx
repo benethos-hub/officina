@@ -170,7 +170,7 @@ export function EnterProject() {
               {...text("remote")}
               disabled={!named}
               placeholder="none"
-              hint="The address of the repository at a Git server, without a name and a password. A run then starts there. The settings of the project take the credential."
+              hint="The address of the repository at a Git server, without a name and a password. A run then starts there. The settings of the project take the credential and the name of the Git server."
             />
           </>
         )}

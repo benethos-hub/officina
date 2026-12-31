@@ -261,6 +261,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     instructions: "",
     start_branch: null,
     remote: null,
+    git_server: null,
     has_credential: false,
     credential_by_user: null,
     lasting_branches: false,

@@ -27,7 +27,7 @@ const MISSING: Record<NonNullable<Requested["missing"]>, string> = {
   not_pushed: "The branch is not at the remote with this work.",
   remote_silent: "The remote did not say whether it has the work.",
   made_before: "The remote had a request to merge for this work already. This run made none.",
-  target_refused: "The branch to merge into has a name that is not used in a command.",
+  target_refused: "The branch to merge into has a name that the system does not use.",
 };
 
 /** Say what the server acts on. The words of the agent stand beside it. */
