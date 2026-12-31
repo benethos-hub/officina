@@ -18,7 +18,9 @@
   font-size: 14px;
 }
 
+/* A person decides on it. So it stands there as a whole, and no line hides below an edge. */
 .ask pre {
+  max-height: none;
   margin: 6px 0;
 }
 

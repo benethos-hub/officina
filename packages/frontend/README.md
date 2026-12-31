@@ -594,6 +594,9 @@ What waits for a person there stands above the field for the next text. The cons
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.
 
+A command on which a person decides is shown as a whole on every page. One with more than
+20 lines says how many it has.
+
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
 person come first, then those that work. The line below them says how many more are open and
 leads to the page of the threads.
