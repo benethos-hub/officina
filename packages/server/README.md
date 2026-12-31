@@ -749,6 +749,12 @@ person asks for it. The server keeps both in PostgreSQL.
   newest version of each file, in the folders `attachments` and `results`. The file
   `project.md` in it holds the description, the links, the names of the folders at the
   workers and the instructions.
+  - The earlier versions of a file are in `older-versions`, in the folder of its side and
+    in one of its name, as `version-<number>` with the ending of the file. A file that was
+    removed is in `removed/<number>-<name>` with all its versions, as long as it can be
+    brought back. `files.md` lists every version with its size, who saved it, when, and its
+    place in the archive. Of a removed file it says who removed it and until when it can
+    come back. A file goes along as it is, and nothing in it is struck.
   - `project.json` holds every setting of the project, in the form of
     `GET /api/projects/{id}`. It says whether there is a credential for the remote and who
     set it. The credential itself is in no file. `changes.md` tells what persons did with
@@ -782,8 +788,9 @@ person asks for it. The server keeps both in PostgreSQL.
     a time, and no header says how large the archive is.
   - Of the histories the server holds a hundred events at a time, and the steps of one run
     in words. In a trial with 120,000 events in 200 runs, about 150 megabytes, that took
-    about 6 megabytes of memory and a minute. One run with 24,000 events took about 25
-    megabytes.
+    about 6 megabytes of memory and a minute. With 900 megabytes of files beside them it
+    took about 14 megabytes and a minute and a half. One run with 24,000 events took about
+    25 megabytes.
   - The days and the times of the files are in the zone of the machine of the server. In a
     container that is the zone of `TZ`. The files of the repository keep the times of the
     pack, and a time with `UTC` behind it is in UTC. A time in the histories names its zone,

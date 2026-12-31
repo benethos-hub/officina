@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Collection
+from collections.abc import AsyncIterator, Collection, Sequence
 from datetime import datetime
 from typing import IO, Any, Final, cast
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -12,6 +12,10 @@ from benethos_officina_common.forms_of_secrets import strike_secrets
 from benethos_officina_common.messaging.files import FileSide, parts_of
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.projects.files import FileRefusedError, Files
+from benethos_officina_server.domain.projects.files_in_archive import (
+    FILES_ON_DISK,
+    Placed,
+)
 from benethos_officina_server.domain.projects.packs import (
     RepositoryPacks,
     StoredPack,
@@ -25,10 +29,6 @@ from benethos_officina_server.shared.records import Project
 _Entries = AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]
 # What a person may do with an unpacked file: read and write it.
 _RIGHTS: Final = 0o644 << 16
-_ON_DISK: Final = (
-    "The files of this project lie on a disk of the workers. The server cannot put them"
-    " into an archive."
-)
 _NO_REPOSITORY: Final = (
     "The project has the repository `{name}`. It is not in this archive."
 )
@@ -78,7 +78,7 @@ async def files_to_pack(project: Project, files: Files) -> list[StoredFile]:
     Raise ``FileRefusedError`` when they lie on a disk, and ``UnknownProjectError``.
     """
     if project.files_at == FilePlace.DISK:
-        raise FileRefusedError(_ON_DISK)
+        raise FileRefusedError(FILES_ON_DISK)
     return await files.of_project(project.id)
 
 
@@ -94,7 +94,7 @@ def settings_of(project: Project, fields: dict[str, Any]) -> PartOfArchive:
 
 def pack(
     project: Project,
-    chosen: Collection[StoredFile],
+    chosen: Placed,
     files: Files,
     packs: RepositoryPacks | None = None,
     repository: StoredPack | None = None,
@@ -102,7 +102,8 @@ def pack(
 ) -> AsyncIterator[bytes]:
     """Return the whole project as an archive, in pieces.
 
-    No more than a part of a file or a piece of a text is held at a time.
+    ``chosen`` has the files with their paths in the archive. No more than a part of a
+    file or a piece of a text is held at a time.
     ``repository`` is what ``packs`` has of the repository, and ``parts`` go along as
     texts.
 
@@ -113,10 +114,11 @@ def pack(
     return _archived(_of_project(project, chosen, files, packs, repository, parts))
 
 
-def pack_results(chosen: Collection[StoredFile], files: Files) -> AsyncIterator[bytes]:
+def pack_results(newest: Sequence[StoredFile], files: Files) -> AsyncIterator[bytes]:
     """Return those of the files that are results as an archive, as ``pack`` does."""
-    results = [file for file in chosen if file.belongs_to == FileSide.RESULTS]
-    return _archived(_of_files(results, files))
+    results = [file for file in newest if file.belongs_to == FileSide.RESULTS]
+    placed = {f"{file.belongs_to}/{file.name}": file for file in results}
+    return _archived(_of_files(placed, files))
 
 
 async def _archived(entries: _Entries) -> AsyncIterator[bytes]:
@@ -137,7 +139,7 @@ async def _archived(entries: _Entries) -> AsyncIterator[bytes]:
 
 async def _of_project(
     project: Project,
-    chosen: Collection[StoredFile],
+    chosen: Placed,
     files: Files,
     packs: RepositoryPacks | None,
     repository: StoredPack | None,
@@ -156,10 +158,9 @@ async def _of_project(
             yield _moved(packed), pack.content(packed)
 
 
-async def _of_files(chosen: Collection[StoredFile], files: Files) -> _Entries:
-    for file in chosen:
-        entry = _entry(f"{file.belongs_to}/{file.name}", file.saved_at, file.size)
-        yield entry, _content(file, files)
+async def _of_files(chosen: Placed, files: Files) -> _Entries:
+    for path, file in chosen.items():
+        yield _entry(path, file.saved_at, file.size), _content(file, files)
 
 
 async def _in_bytes(text: str | AsyncIterator[str]) -> AsyncIterator[bytes]:

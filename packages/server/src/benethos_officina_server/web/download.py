@@ -17,6 +17,7 @@ from benethos_officina_server.domain.projects.download import (
     settings_of,
 )
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -38,6 +39,7 @@ def add_download_routes(
     packs: RepositoryPacks,
     memory: MemoryWrittenOut,
     histories: Histories,
+    every_file: EveryFile,
 ) -> None:
     """Add the requests that pack a project, and those for its repository."""
     add_pack_routes(app, projects, packs)
@@ -51,9 +53,11 @@ def add_download_routes(
         """Hand out a project as a ZIP archive.
 
         It holds the newest version of each file, in the folders `attachments` and
-        `results`. `project.md` holds the description, the links, the names of the
-        folders and the instructions. `project.json` holds every setting, and no
-        credential. `changes.md` tells what persons did with the project itself. The
+        `results`, and the earlier ones in `older-versions`. A file that was removed is
+        in `removed` as long as it can be brought back. `files.md` lists every version.
+        `project.md` holds the description, the links, the names of the folders and the
+        instructions. `project.json` holds every setting, and no credential.
+        `changes.md` tells what persons did with the project itself. The
         folder `repository` holds the files of the repository when a pack of it is
         ready, and `project.md` says so. The folder `memory` holds each point of the
         memory with everything that was done with it. The folders `threads`, `console`
@@ -65,14 +69,15 @@ def add_download_routes(
         """
         with said_to_a_person():
             project = await projects.one(project_id)
-            chosen = await files_to_pack(project, files)
+            chosen = await every_file.of_project(project)
             repository = await packs.ready(project_id)
             parts = (
+                chosen.told,
                 settings_of(project, project_sent(project).model_dump(mode="json")),
                 await memory.of_project(project_id),
                 await histories.of_project(project, event_sent),
             )
-        archive = pack(project, chosen, files, packs, repository, parts)
+        archive = pack(project, chosen.placed, files, packs, repository, parts)
         return _sent(project.name, archive)
 
     @app.get(

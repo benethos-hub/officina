@@ -91,6 +91,7 @@ async def test_a_thread_and_the_console_go_along(
     at = f"threads/count-the-fees_{thread.id}"
     assert list(found) == [
         "project.md",
+        "files.md",
         "project.json",
         "changes.md",
         "console/console.md",
@@ -197,7 +198,7 @@ async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
         await data.conversations.summarize(run_id, said)
 
     found = await _archive(api, project.id)
-    assert len(found) == 9
+    assert len(found) == 10
     for name, text in found.items():
         assert key not in text, name
         assert word not in text, name

@@ -294,7 +294,7 @@ async def test_no_name_of_such_a_pack_leaves_the_folder(
     await packs.ask(project.id)
     await worker.store_unseen(zipped({"../outside": (PLAIN, b"")}))
     with pytest.raises(UnsafePackError):
-        async for _ in pack(project, [], files, packs, await packs.ready(project.id)):
+        async for _ in pack(project, {}, files, packs, await packs.ready(project.id)):
             pass
 
 
@@ -574,7 +574,7 @@ async def test_a_new_pack_ends_the_download_of_the_one_before(
 ) -> None:
     await packs.ask(project.id)
     await worker.pack()
-    pieces = pack(project, [], files, packs, await packs.ready(project.id))
+    pieces = pack(project, {}, files, packs, await packs.ready(project.id))
     await anext(pieces)
     await anext(pieces)
     await packs.ask(project.id)

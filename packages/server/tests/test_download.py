@@ -17,6 +17,7 @@ from benethos_officina_common.states import FilePlace, PackState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.download import described, pack
 from benethos_officina_server.domain.projects.files import Files, UnknownFileError
+from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
@@ -161,7 +162,7 @@ async def test_a_part_of_texts_is_named_and_packed(project: Project) -> None:
 
     part = PartOfArchive("Plans", "What is planned.", files())
     assert "\n\n## Plans\n\nWhat is planned.\n\n" in described(project, None, [part])
-    pieces = pack(project, [], cast(Files, None), parts=[part])
+    pieces = pack(project, {}, cast(Files, None), parts=[part])
     with ZipFile(BytesIO(b"".join([piece async for piece in pieces]))) as archive:
         assert archive.testzip() is None
         found = {one: archive.read(one).decode() for one in archive.namelist()}
@@ -197,11 +198,12 @@ async def test_what_cannot_be_downloaded(api: AsyncClient, projects: Projects) -
 
 
 async def test_a_file_that_is_removed_meanwhile_is_still_packed(
-    project: Project, files: Files
+    project: Project, files: Files, database: Database
 ) -> None:
     for name in ("a.txt", "b.txt"):
         await files.save(project.id, name, b"a")
-    pieces = pack(project, await files.of_project(project.id), files)
+    chosen = await EveryFile(database).of_project(project)
+    pieces = pack(project, chosen.placed, files)
     received = [await anext(pieces)]
     await files.remove(project.id, "b.txt")
     async for piece in pieces:
@@ -211,11 +213,12 @@ async def test_a_file_that_is_removed_meanwhile_is_still_packed(
 
 
 async def test_an_archive_that_broke_off_is_no_archive(
-    project: Project, files: Files, removed_files: RemovedFiles
+    project: Project, files: Files, removed_files: RemovedFiles, database: Database
 ) -> None:
     for name in ("a.txt", "b.txt"):
         await files.save(project.id, name, b"a")
-    pieces = pack(project, await files.of_project(project.id), files)
+    chosen = await EveryFile(database).of_project(project)
+    pieces = pack(project, chosen.placed, files)
     received = [await anext(pieces), await anext(pieces)]
     await files.remove(project.id, "b.txt")
     [gone] = (await removed_files.page(project.id)).files
@@ -227,9 +230,12 @@ async def test_an_archive_that_broke_off_is_no_archive(
         ZipFile(BytesIO(b"".join(received)))
 
 
-async def test_a_download_can_end_early(project: Project, files: Files) -> None:
+async def test_a_download_can_end_early(
+    project: Project, files: Files, database: Database
+) -> None:
     await files.save(project.id, "a.bin", LARGE)
-    pieces = pack(project, await files.of_project(project.id), files)
+    chosen = await EveryFile(database).of_project(project)
+    pieces = pack(project, chosen.placed, files)
     await anext(pieces)
     await anext(pieces)
     await pieces.aclose()  # type: ignore[attr-defined]

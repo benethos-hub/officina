@@ -81,10 +81,13 @@ test("a project whose files lie on a disk of the workers has no archive", async 
 test("a project without a repository says nothing about one", async () => {
   giveProject();
   await open();
-  const told = card().getByText(/the settings without the credential, the instructions and/);
-  expect(told.textContent).toMatch(/and the memory with the notes of the coordinator\./);
-  expect(told.textContent).toMatch(/happened in the threads and in the console too\./);
-  expect(told.textContent).toMatch(/of a password or a key is struck there\.$/);
+  const told = card().getByText(/the settings without the credential, the instructions, the/);
+  expect(told.textContent).toMatch(/with every version of the attachments and the results\./);
+  expect(told.textContent).toMatch(/A removed file is in it as long as it can be brought back\./);
+  expect(told.textContent).toMatch(/The files stay as they are\./);
+  expect(told.textContent).toMatch(/the memory with the notes of the coordinator, and what/);
+  expect(told.textContent).toMatch(/happened in the threads and in the console\./);
+  expect(told.textContent).toMatch(/of a password or a key is struck in these texts\.$/);
   expect(card().queryByRole("status")).toBeNull();
   expect(server.asked).not.toContain(PACK);
 });
@@ -99,7 +102,7 @@ test("nothing is packed for files on a disk of the workers", async () => {
 test("a server that packs no repository gets no button for it", async () => {
   giveProject({ repository: "parking" });
   await open();
-  expect(card().getByText(/is struck there\. The repository is not in it\.$/)).toBeTruthy();
+  expect(card().getByText(/in these texts\. The repository is not in it\.$/)).toBeTruthy();
   expect(card().queryByRole("button")).toBeNull();
   expect(canDownload()).toBe(true);
 });

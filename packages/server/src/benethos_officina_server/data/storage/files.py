@@ -185,6 +185,20 @@ class FileTable:
             .order_by(files.c.version.desc())
         )
 
+    async def every_version(self, project_id: UUID) -> list[StoredFile]:
+        """Return all versions in the order of the names, the newest of each first."""
+        return await self._all(
+            _FILES.where(files.c.project_id == project_id, _IS_THERE).order_by(
+                files.c.name, files.c.version.desc()
+            )
+        )
+
+    async def removed_together(self, removal: UUID) -> list[StoredFile]:
+        """Return the versions of a file that went together, the newest first."""
+        return await self._all(
+            _FILES.where(files.c.removal == removal).order_by(files.c.version.desc())
+        )
+
     async def of_threads(self, *thread_ids: UUID) -> list[StoredFile]:
         """Return what the runs of threads saved, in the order in which they did."""
         return await self._all(

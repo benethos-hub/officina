@@ -1127,9 +1127,11 @@ export interface paths {
          * @description Hand out a project as a ZIP archive.
          *
          *     It holds the newest version of each file, in the folders `attachments` and
-         *     `results`. `project.md` holds the description, the links, the names of the
-         *     folders and the instructions. `project.json` holds every setting, and no
-         *     credential. `changes.md` tells what persons did with the project itself. The
+         *     `results`, and the earlier ones in `older-versions`. A file that was removed is
+         *     in `removed` as long as it can be brought back. `files.md` lists every version.
+         *     `project.md` holds the description, the links, the names of the folders and the
+         *     instructions. `project.json` holds every setting, and no credential.
+         *     `changes.md` tells what persons did with the project itself. The
          *     folder `repository` holds the files of the repository when a pack of it is
          *     ready, and `project.md` says so. The folder `memory` holds each point of the
          *     memory with everything that was done with it. The folders `threads`, `console`

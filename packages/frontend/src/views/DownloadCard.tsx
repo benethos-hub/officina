@@ -24,10 +24,11 @@ export function DownloadCard({ project }: { project: Project }) {
       ) : (
         <>
           <p>
-            You get a ZIP archive with the newest version of each attachment and each result,
-            the settings without the credential, the instructions and the memory with the
-            notes of the coordinator. It holds what happened in the threads and in the console
-            too. What has the form of a password or a key is struck there.
+            You get a ZIP archive with every version of the attachments and the results. A
+            removed file is in it as long as it can be brought back. The files stay as they are.
+            The archive also holds the settings without the credential, the instructions, the
+            memory with the notes of the coordinator, and what happened in the threads and in
+            the console. What has the form of a password or a key is struck in these texts.
             {hasRepository && said === null && " The repository is not in it."}
           </p>
           {said === null ? (
