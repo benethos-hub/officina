@@ -35,7 +35,7 @@ interface Props {
  */
 export function ProofForm(props: Props) {
   const { label, button, send, cancel, risk = false, asksFirst, children } = props;
-  const { password, setPassword, failed, wait, busy, submit } = usePasswordTry();
+  const { password, setPassword, failed, refused, wait, busy, submit } = usePasswordTry();
   const second = useSecondPart(waysOf(useSecondFactor().data), CHALLENGE_OF_PROOF);
   const own = (
     <Password
@@ -58,7 +58,7 @@ export function ProofForm(props: Props) {
       {asksFirst !== undefined && own}
       {children}
       {asksFirst === undefined && own}
-      <SecondPart part={second} />
+      <SecondPart part={second} refused={refused} />
       {failed !== null && <p role="alert">{failed}</p>}
       <NextTry wait={wait} />
       <Buttons>

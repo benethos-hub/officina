@@ -272,6 +272,29 @@ test("whoever has a second factor shows it with the password", async () => {
   expect(card().queryByText("phone")).toBeNull();
 });
 
+test("a code that is refused is said to work once, and only there", async () => {
+  give({ apps: [aFactor("a1", "phone")], recovery_codes_left: 3 });
+  await openProfile();
+  await press("Remove phone");
+  const once = () => card().queryByText(/^A code works once/);
+  write("Your own password", PASSWORD);
+  write("Code from your app", "123456");
+  expect(once()).toBeNull();
+  const detail = "The password or the second factor is wrong.";
+  server.answers.set(`${OWN}/apps/a1`, { status: 403, body: { detail } });
+  await press("Remove it");
+  expect(screen.getByRole("alert").textContent).toBe(detail);
+  expect(once()).not.toBeNull();
+  // A recovery code does not come anew each half a minute.
+  await press("Use a recovery code");
+  expect(once()).toBeNull();
+  write("Your own password", PASSWORD);
+  write("Recovery code", "made-up-1");
+  await press("Remove it");
+  await press("Use a code from an app");
+  expect(once()).toBeNull();
+});
+
 test("new recovery codes take the place of the old ones", async () => {
   give({ apps: [aFactor("a1", "phone")], recovery_codes_left: 0 });
   await openProfile();

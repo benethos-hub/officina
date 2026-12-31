@@ -19,7 +19,7 @@ interface Props {
 /** The second step of the sign-in, for a user with a second factor. */
 export function SecondStep({ ways, done }: Props) {
   const part = useSecondPart(ways, CHALLENGE_OF_SIGN_IN);
-  const { failed, wait, busy, submit } = usePasswordTry();
+  const { failed, refused, wait, busy, submit } = usePasswordTry();
   return (
     <Form
       label="Show the second factor"
@@ -36,7 +36,7 @@ export function SecondStep({ ways, done }: Props) {
           the page under the address where you added it.
         </p>
       )}
-      <SecondPart part={part} />
+      <SecondPart part={part} refused={refused} />
       {failed !== null && <p role="alert">{failed}</p>}
       <NextTry wait={wait} />
       <Buttons>
