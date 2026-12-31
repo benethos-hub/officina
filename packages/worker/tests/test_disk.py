@@ -7,17 +7,28 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.files import MAX_FILE, FileSaved, ReportFile
+from benethos_officina_common.messaging.files import (
+    MAX_FILE,
+    FileSaved,
+    FileSide,
+    ReportFile,
+)
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_worker.files.disk import Disk, DiskError, FilesOnDisk
+from benethos_officina_worker.files.disk import (
+    Disk,
+    DiskError,
+    FileOnDisk,
+    FilesOnDisk,
+)
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
-from benethos_officina_worker.tools.surroundings import NewVersion
-from benethos_officina_worker.turns.files import save_on_disk
+from benethos_officina_worker.tools.surroundings import FileInList, Listed, NewVersion
+from benethos_officina_worker.turns.files import on_disk, save_on_disk
 
 PROJECT = uuid4()
 
@@ -302,3 +313,24 @@ async def test_a_file_is_removed_when_the_turn_is_cancelled_during_the_write(
     assert await asyncio.to_thread(saved.wait, 10)
     assert _names(folder) == []
     assert server.reported == []
+
+
+@pytest.mark.parametrize(("left_out", "given"), [(10, 0), (4, 6)])
+def test_what_the_server_left_out_of_its_list_is_nobodys_attachment(
+    left_out: int, given: int
+) -> None:
+    when = datetime(2026, 12, 30, tzinfo=UTC)
+    found = [FileOnDisk(f"f{number}.txt", 1, 1, when) for number in range(510)]
+    named = tuple(
+        FileInList(one.name, 1, 1, when, "Count", False) for one in found[:500]
+    )
+    listed = on_disk(found, Listed(named, results_left_out=left_out))
+    assert [one.side for one in listed.files] == [FileSide.RESULTS] * 500
+    assert listed.results_left_out == 10 - given
+    assert listed.attachments_left_out == given
+
+
+def test_a_file_beside_a_whole_list_is_an_attachment() -> None:
+    when = datetime(2026, 12, 30, tzinfo=UTC)
+    listed = on_disk([FileOnDisk("mine.txt", 1, 1, when)], Listed(()))
+    assert [one.side for one in listed.files] == [FileSide.ATTACHMENTS]

@@ -863,6 +863,7 @@ class Server:
         self.copy_of: str | None = None
         self.side = FileSide.RESULTS
         self.saved_at = WHEN
+        self.left_out = 2
 
     async def save_part(
         self, request: SavePart
@@ -890,7 +891,7 @@ class Server:
         if request.name is not None:
             is_there = request.name == "a.bin"
             return FilesListed(files=(self._file(),) if is_there else ())
-        return FilesListed(files=(self._file(),), results_left_out=2)
+        return FilesListed(files=(self._file(),), results_left_out=self.left_out)
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed:
         if self._refuses is not None:
@@ -1022,8 +1023,11 @@ async def test_the_disk_says_what_it_has_and_the_server_from_whom(
     tmp_path: Path,
 ) -> None:
     project_id = uuid4()
+    server = Server()
+    # The list of the server is whole, so what it does not name is from a person.
+    server.left_out = 0
     files = FilesAtDisk(
-        Disk(tmp_path), "parking", project_id, FilesAtServer(Server(), uuid4(), 1, ())
+        Disk(tmp_path), "parking", project_id, FilesAtServer(server, uuid4(), 1, ())
     )
     assert await files.save(NewVersion("a.bin", b"a")) == 1
     (tmp_path / "parking" / "paper.txt").write_text("words")

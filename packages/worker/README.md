@@ -128,6 +128,9 @@ benethos-officina-worker work --files path/to/files
 - A paper that a person puts into the folder counts as a file of the project, when its
   name is one word with an ending. Every agent of the project whose type has the tools for
   these files can read it.
+- The server names the 500 results that were saved last. With more of them the list of an
+  agent leaves out every file that the server does not name, since it can be a result
+  or one of a person. The agent is told how many, and reads them by name.
 - A name leads to no other folder. A link in the folder is no file of the project.
 - Two names that differ in small and large letters alone are refused, since some disks
   take them for one file.

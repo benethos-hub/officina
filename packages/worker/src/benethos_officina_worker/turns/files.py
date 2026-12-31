@@ -266,12 +266,17 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
     """Return what lies on a disk, with what the server knows of it.
 
     The server lists what agents saved there. A file of which it knows no version is
-    from a person. So is a version that it does not know.
+    from a person. So is a version that it does not know. When the server left results
+    out of its list, a file that it does not name can be either. Such a file is counted
+    and not listed.
     """
     names = {one.name for one in listed.files}
     known = {(one.name, one.version): one for one in listed.files}
-    files = []
+    files, unsure = [], 0
     for one in found:
+        if listed.results_left_out and one.name not in names:
+            unsure += 1
+            continue
         saved = known.get((one.name, one.version))
         files.append(
             FileInList(
@@ -285,8 +290,12 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
                 None if saved is None else saved.copy_of,
             )
         )
+    results = min(listed.results_left_out, unsure)
     return replace(
-        listed, files=tuple(files), attachments_left_out=0, results_left_out=0
+        listed,
+        files=tuple(files),
+        attachments_left_out=unsure - results,
+        results_left_out=results,
     )
 
 
