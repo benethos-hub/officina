@@ -355,28 +355,6 @@ class NothingToDo(Message):
     outcome: Literal["nothing"] = "nothing"
 
 
-class GiveTurnBack(Message):
-    """A worker that is stopped ends its turn, so that another goes on.
-
-    The answer is that the turn is over, also when it was so before, or that the server
-    has not read every event of the turn yet.
-    """
-
-    agent_id: UUID
-    # The id of the request that began the turn. The worker can be stopped
-    # before it knows the number.
-    begun_by: UUID
-    # The number of the last event that the worker reported. Without it the turn is over
-    # at once, and the server drops the events that it reads later.
-    last_seq: Count | None = None
-
-
-class EventsOnTheWay(Message):
-    """The turn is still open, since not every event of it is read. Ask again."""
-
-    outcome: Literal["on_the_way"] = "on_the_way"
-
-
 class StartFound(Message):
     """A worker has looked up where a run starts, before it makes a copy."""
 
@@ -489,7 +467,6 @@ ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
 
 _BY_OUTCOME = Field(discriminator="outcome")
 BeginTurnAnswer = Annotated[Briefing | NothingToDo | Refused, _BY_OUTCOME]
-GiveTurnBackAnswer = Annotated[TurnOver | EventsOnTheWay | Refused, _BY_OUTCOME]
 StartFoundAnswer = Annotated[StartKept | TurnOver | Refused, _BY_OUTCOME]
 CopyClosedAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
 BroughtInAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
@@ -499,7 +476,6 @@ FindPageAnswer = Annotated[PageLookedUp | TurnOver | Refused, _BY_OUTCOME]
 
 # What reads the answers to each request.
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
-GIVE_TURN_BACK_ANSWER: TypeAdapter[GiveTurnBackAnswer] = TypeAdapter(GiveTurnBackAnswer)
 START_FOUND_ANSWER: TypeAdapter[StartFoundAnswer] = TypeAdapter(StartFoundAnswer)
 COPY_CLOSED_ANSWER: TypeAdapter[CopyClosedAnswer] = TypeAdapter(CopyClosedAnswer)
 BROUGHT_IN_ANSWER: TypeAdapter[BroughtInAnswer] = TypeAdapter(BroughtInAnswer)

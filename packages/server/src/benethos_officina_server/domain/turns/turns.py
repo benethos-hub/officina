@@ -12,6 +12,7 @@ from uuid import uuid4
 from benethos_officina_common.messages import Refused, TurnOver
 from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.events import AgentFailed, AgentFailedData
+from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.tree import CallResult, CallResults
 from benethos_officina_common.messaging.turns import (
@@ -19,9 +20,7 @@ from benethos_officina_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
-    EventsOnTheWay,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     PageLookedUp,
     PersonMessage,

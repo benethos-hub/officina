@@ -48,6 +48,10 @@ from benethos_officina_common.messaging.files import (
     ReportFile,
     SavePart,
 )
+from benethos_officina_common.messaging.giving_back import (
+    GIVE_TURN_BACK_ANSWER,
+    GiveTurnBack,
+)
 from benethos_officina_common.messaging.memory import AskMemory
 from benethos_officina_common.messaging.packs import (
     PACK_ANSWER,
@@ -80,7 +84,6 @@ from benethos_officina_common.messaging.turns import (
     BROUGHT_IN_ANSWER,
     COPY_CLOSED_ANSWER,
     FIND_PAGE_ANSWER,
-    GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
     START_FOUND_ANSWER,
     AddStep,
@@ -89,7 +92,6 @@ from benethos_officina_common.messaging.turns import (
     BroughtIn,
     CopyClosed,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     StartFound,

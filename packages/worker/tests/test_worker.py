@@ -26,12 +26,8 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.events import Event
-from benethos_officina_common.messaging.turns import (
-    BeginTurn,
-    Briefing,
-    EventsOnTheWay,
-    GiveTurnBack,
-)
+from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
+from benethos_officina_common.messaging.turns import BeginTurn, Briefing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection

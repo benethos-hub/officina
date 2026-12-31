@@ -16,14 +16,13 @@ from benethos_officina_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
+from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.turns import (
     MAX_STEP,
     AddStep,
     BeginTurn,
     Briefing,
-    EventsOnTheWay,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     PageLookedUp,
     ReadSteps,

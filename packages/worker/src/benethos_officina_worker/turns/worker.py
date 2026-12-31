@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 from pydantic_ai.models import Model
 
+from benethos_officina_common.messaging.giving_back import GiveTurnBack
 from benethos_officina_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -19,7 +20,6 @@ from benethos_officina_common.messaging.turns import (
     BringIn,
     CloseCopy,
     FindPage,
-    GiveTurnBack,
     NothingToDo,
     PackRepository,
     ReadSteps,
