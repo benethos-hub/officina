@@ -21,7 +21,11 @@ from benethos_officina_common.messaging.credentials import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.projects.credentials import Credentials, Seal
+from benethos_officina_server.domain.projects.credentials import (
+    CredentialRefusedError,
+    Credentials,
+    Seal,
+)
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
@@ -208,7 +212,7 @@ async def test_what_cannot_have_a_credential_is_refused(
 async def test_a_server_without_a_key_stores_none(
     database: Database, live: Live, project: Project, credential: Credential
 ) -> None:
-    with pytest.raises(Exception, match="no key to encrypt"):
+    with pytest.raises(CredentialRefusedError, match="no key to encrypt"):
         await Credentials(database, live, None).keep(project.id, credential)
 
 
