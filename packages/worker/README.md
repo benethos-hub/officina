@@ -800,8 +800,9 @@ the worker compacts it:
 An agent keeps the instructions of its first turn in front of its history. When a person
 changes those of the project, the agent is told the new ones behind the history at its
 next turn. The same holds for the writing rules and the language that a person sets for all
-projects, and for what the agent is told about its run, its thread and its workplace. So the thinking of the model so far still counts, and the cache of the
-provider holds. The changed text is a part of the history, so it is told once.
+projects, for the text that a user wrote for the own agents, and for what the agent is told
+about its run, its thread and its workplace. So the thinking of the model so far still
+counts, and the cache of the provider holds. The changed text is a part of the history, so it is told once.
 
 - After a mark the newest instructions stand in front.
 - What the files of the configuration say changes only with the server. That text stands

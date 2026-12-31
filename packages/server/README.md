@@ -583,6 +583,10 @@ title. It does not look into tasks or into what agents wrote.
   The agent is told that this language comes before what the text of its type says about
   the language.
 - An agent gets a changed text with its next turn.
+- A user can write a text for the own agents, see [the sign-in](#the-sign-in). It stands
+  behind the writing rules and in front of the instructions of the project, which count
+  where the two differ. Every agent of a run gets it that this user started. A run that the
+  coordinator or the server started has none, and no name of a user goes to a worker.
 - `new_project` holds the values with which the form of a new project begins: `results`,
   `questions`, `memory`, `pinned_size`, `thread_points_size`, `directory_size`, `archive_size`, `skills`,
   `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what
@@ -933,7 +937,7 @@ sends a token of a user.
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
 | `DELETE /api/me/tokens/{id}` | ends a token at once |
 | `GET /api/me` | reads the own user. A token reaches it too. |
-| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters. No agent gets it so far. |
+| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters |
 | `GET /api/me/sessions` | lists where the own user is signed in |
 | `DELETE /api/me/sessions/{id}`, or without an id | ends one, or all but the one that asks |
 | `GET /api/me/sign-ins` | reads the own part of the record |

@@ -636,6 +636,19 @@ async def test_changed_rules_for_all_projects_are_told_alone(folder: Path) -> No
     assert "Write English." not in told
 
 
+async def test_a_changed_text_of_the_user_is_told_alone(folder: Path) -> None:
+    server = Server(_said("One."), _said("Two."))
+    held: dict[str, Any] = {"instructions": "Write English.", "own_text": "No tables."}
+    await server.turn(folder, **held)
+    asks = PersonMessage(id=uuid4(), text="And now?", time=TIME)
+    changed = held | {"own_text": "Use tables."}
+    await server.turn(folder, turn=2, messages=(asks,), **changed)
+    assert _told(server, 1) == _told(server, 0)
+    told = _behind(server, 1)
+    assert "Use tables." in told
+    assert "Write English." not in told
+
+
 async def test_instructions_that_are_taken_away_no_longer_hold(folder: Path) -> None:
     server = Server(_said("One."), _said("Two."))
     await server.turn(folder, instructions="Write English.")

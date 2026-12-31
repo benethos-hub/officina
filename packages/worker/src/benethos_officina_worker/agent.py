@@ -66,6 +66,12 @@ def build_agent(
     # stays in front. Else the thinking of the agent so far and the cache would be lost.
     if everywhere := "\n\n".join(_for_all_projects(briefing)):
         agent.instructions(name="all_projects", on_change="append")(_says(everywhere))
+    if briefing.own_text is not None:
+        own = (
+            "The person who started this run wants this. Where the text of your project"
+            f" says something else, the project counts:\n\n{briefing.own_text}"
+        )
+        agent.instructions(name="own_text", on_change="append")(_says(own))
     if briefing.instructions is not None:
         project = f"This holds in the whole project:\n\n{briefing.instructions}"
         agent.instructions(name="project", on_change="append")(_says(project))
