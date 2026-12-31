@@ -120,6 +120,9 @@ class Ended:
     too_long: bool = False
     # Whether it wrote so much that the rest was not read.
     too_much: bool = False
+    # Whether the sandbox took no command any more and was removed. The next command
+    # starts a new one.
+    was_full: bool = False
 
 
 # A pipe ends with the code of its last part that failed. Otherwise tests that fail
@@ -224,7 +227,21 @@ class Containers:
             within + LEEWAY,
         )
         too_long = not too_much and time.monotonic() - begin >= within and code != 0
-        return Ended(code, output, too_long, too_much)
+        was_full = code != 0 and self._remove_when_full(box)
+        return Ended(code, output, too_long, too_much, was_full)
+
+    def _remove_when_full(self, box: Box) -> bool:
+        """Remove a container that takes no command any more. Say whether it was one.
+
+        What a command left running can hold every process or the whole memory. Nobody
+        inside can end it then.
+        """
+        # A pipe needs a few processes, as most commands do.
+        words = (box.full_name, *limited(_ASK_WITHIN), *_SHELL, "true | true")
+        if docker("exec", *words).returncode == 0:
+            return False
+        docker("rm", "--force", box.full_name)
+        return True
 
     def run(
         self,

@@ -457,7 +457,8 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   container of an agent. Expect that it reaches the local network of the machine too.
   This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
-  until the sandbox is removed.
+  until the sandbox is removed. When that leaves no room for another program, the worker
+  removes the sandbox after the next command that fails, and the model reads so.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
 - A pipe ends with the code of its last part that failed, so a failed test shows

@@ -95,5 +95,10 @@ def in_words(ended: Ended, within: float) -> str:
         )
     else:
         what = f"The command ended with exit code {ended.code}."
+    if ended.was_full:
+        what += (
+            " The sandbox had no room for another program, so it is started anew with"
+            " the next command. What ran in the background has ended."
+        )
     output = ended.output.replace("\x00", "\ufffd").rstrip()
     return f"{what}\n{output}" if output else f"{what} It wrote nothing."
