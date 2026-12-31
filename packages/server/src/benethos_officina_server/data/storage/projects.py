@@ -83,9 +83,15 @@ class ProjectTable:
         return await self._one(project_id, lock=True)
 
     async def _one(self, project_id: UUID, *, lock: bool) -> Project | None:
-        query = PROJECTS.where(projects.c.id == project_id)
+        if lock:
+            # A query that waits for the lock sees other tables as they were before.
+            await self._connection.execute(
+                select(projects.c.id)
+                .where(projects.c.id == project_id)
+                .with_for_update()
+            )
         rows = await self._connection.execute(
-            query.with_for_update(of=projects) if lock else query
+            PROJECTS.where(projects.c.id == project_id)
         )
         row = rows.one_or_none()
         return None if row is None else project_of(row)

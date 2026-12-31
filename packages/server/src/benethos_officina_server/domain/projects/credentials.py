@@ -82,8 +82,7 @@ class Credentials:
             project = await data.projects.lock(project_id)
             if project is None:
                 raise UnknownProjectError(str(project_id))
-            if project.has_credential:
-                await data.credentials.remove(project_id)
+            if await data.credentials.remove(project_id):
                 await data.project_steps.add(
                     project_id, ProjectAct.CREDENTIAL_REMOVED, by
                 )
