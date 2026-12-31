@@ -47,6 +47,20 @@ def _spaced(data: bytes) -> str:
         SECRET.encode().hex().upper(),
         "\n".join(SECRET),
     ],
+    # The secret is made up anew in every process, so it cannot name its case.
+    ids=[
+        "as-it-is",
+        "with-the-user",
+        "base64",
+        "base64-for-addresses",
+        "base64-after-one",
+        "base64-after-two",
+        "base64-after-three",
+        "in-an-address",
+        "hex",
+        "hex-in-capitals",
+        "one-a-line",
+    ],
 )
 def test_every_usual_form_is_struck(form: str) -> None:
     assert SIGN_IN.holds(f"before {form} after".encode())

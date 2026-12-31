@@ -368,6 +368,8 @@ def test_a_missing_variable_is_named(
             "database cannot be reached",
         ),
     ],
+    # One value is made up anew in every process, so it cannot name its case.
+    ids=["port", "nats-password", "config-folder", "key-file", "address", "database"],
 )
 def test_a_wrong_variable_gives_one_plain_sentence(
     command: str,
