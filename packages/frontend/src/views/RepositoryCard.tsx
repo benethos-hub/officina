@@ -97,6 +97,11 @@ export function RepositoryCard({ project }: { project: Project }) {
               {remote === "" && " It has no remote, so the work lies in that folder alone."}
             </p>
           )}
+          {requestsAt(project) !== null && !project.has_credential && (
+            <p className="hint">
+              The push of a result needs a credential, and none is stored.
+            </p>
+          )}
           {remote !== "" && <Credential key={remote} project={project} />}
         </>
       )}
@@ -172,7 +177,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
       />
       {canName && (
         <Select
-          label="What runs at the remote"
+          label="Git server"
           value={server}
           change={setServer}
           choices={choicesFor(project.git_server ?? null)}

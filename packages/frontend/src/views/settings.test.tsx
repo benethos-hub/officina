@@ -208,8 +208,10 @@ test("a person names what runs at the remote", async () => {
   giveProject({ repository: "Parking", remote: REMOTE });
   await open();
   expect(card("Repository").getByText(/^not named, so no request to merge/)).toBeTruthy();
+  // Nothing is pushed for a result here, so nothing is missing.
+  expect(card("Repository").queryByText(/^The push of a result needs/)).toBeNull();
   await press("Change", card("Repository"));
-  const choice = () => page().getByLabelText<HTMLSelectElement>("What runs at the remote");
+  const choice = () => page().getByLabelText<HTMLSelectElement>("Git server");
   // Nobody tried GitLab yet, so it is not offered.
   expect([...choice().options].map((one) => one.text)).toEqual([
     "not named",
@@ -226,6 +228,18 @@ test("a person names what runs at the remote", async () => {
   await tell({ what: "project", project_id: "parking" });
   expect(card("Repository").getByText("Forgejo")).toBeTruthy();
   expect(card("Repository").getByText(/^become requests to merge at Forgejo/)).toBeTruthy();
+  const noCredential = /^The push of a result needs a credential, and none is stored\./;
+  expect(card("Repository").getByText(noCredential)).toBeTruthy();
+  giveProject({
+    repository: "Parking",
+    remote: REMOTE,
+    git_server: "forgejo",
+    has_credential: true,
+  });
+  await tell({ what: "project", project_id: "parking" });
+  expect(card("Repository").queryByText(noCredential)).toBeNull();
+  giveProject({ repository: "Parking", remote: REMOTE, git_server: "forgejo" });
+  await tell({ what: "project", project_id: "parking" });
   await press("Change", card("Repository"));
   await press("Keep the settings");
   expect(server.sent[1]?.body).not.toHaveProperty("git_server");
@@ -237,7 +251,7 @@ test("a person names what runs at the remote", async () => {
   // Without a remote there is nothing to name.
   await press("Change", card("Repository"));
   fill("Address of the remote", "");
-  expect(page().queryByLabelText("What runs at the remote")).toBeNull();
+  expect(page().queryByLabelText("Git server")).toBeNull();
   await press("Keep the settings");
   expect(server.sent[3]?.body).toMatchObject({ remote: null });
   expect(server.sent[3]?.body).not.toHaveProperty("git_server");
@@ -247,7 +261,7 @@ test("a product that is not offered stays when the project names it", async () =
   giveProject({ repository: "Parking", remote: REMOTE, git_server: "gitlab" });
   await open();
   await press("Change", card("Repository"));
-  const choice = page().getByLabelText<HTMLSelectElement>("What runs at the remote");
+  const choice = page().getByLabelText<HTMLSelectElement>("Git server");
   expect(choice.selectedOptions[0]?.text).toBe("GitLab");
 });
 
