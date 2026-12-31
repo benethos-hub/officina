@@ -8,12 +8,26 @@
   min-height: 27px;
 }
 
-/* The name of such a fact stands at the height of its line. */
+/* The name of such a fact stands at the height of its first line. */
 .facts:has(.factline) {
-  align-items: center;
+  align-items: baseline;
 }
 
-/* A list that stands in a card keeps a distance from the text above it. */
-.card > p + .card.lines {
+/* A list that stands in a card keeps a distance from what is above it. */
+.card > :is(p, form, .buttons) + .card.lines {
+  margin-top: 10px;
+}
+
+/* The secret for an app as a picture. A camera needs it dark on light, whatever the colours. */
+.secret {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 10px 0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.card > .card.lines + .factline {
   margin-top: 10px;
 }

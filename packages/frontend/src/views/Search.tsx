@@ -3,8 +3,9 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Chip } from "../blocks/Chip";
 import { None } from "../blocks/Page";
 import { Hit, HitGroup, Hits, Palette, PaletteField } from "../blocks/Palette";
+import { useNewestChats } from "../live/chats";
 import { useFound } from "../live/search";
-import { projectAddress, threadAddress } from "./address";
+import { chatAddress, projectAddress, threadAddress } from "./address";
 
 /** Open the search with Ctrl and K, on a Mac with the command key and K. */
 export function useSearchKeys(open: () => void) {
@@ -25,15 +26,17 @@ export function useSearchKeys(open: () => void) {
   }, []);
 }
 
-/** The search over all projects and threads, in a small window above the page. */
+/** The search over all projects, threads and chats, in a small window above the page. */
 export function Search({ close }: { close: () => void }) {
   const [words, setWords] = useState("");
   const text = words.trim();
+  // A server of an earlier version knows no chats.
+  const withChats = useNewestChats() !== null;
   return (
     <Palette label="Search" close={close}>
       <PaletteField
         label="Search"
-        placeholder="Find a project or a thread"
+        placeholder={withChats ? "Find a project, a thread or a chat" : "Find a project or a thread"}
         words={words}
         change={setWords}
       />
@@ -52,12 +55,11 @@ const MORE = "More fit. A longer text narrows them.";
 function FoundFor({ text, pick }: { text: string; pick: () => void }) {
   const found = useFound(text);
   if (found === null) return null;
-  const { projects, threads } = found;
+  const { projects, threads, chats } = found;
+  const all = projects.hits.length + threads.hits.length + chats.hits.length;
   return (
     <Hits>
-      {projects.hits.length === 0 && threads.hits.length === 0 && (
-        <None>Nothing fits.</None>
-      )}
+      {all === 0 && <None>Nothing fits.</None>}
       {projects.hits.length > 0 && (
         <HitGroup title="Projects" below={projects.more ? MORE : undefined}>
           {projects.hits.map((hit) => (
@@ -90,6 +92,19 @@ function FoundFor({ text, pick }: { text: string; pick: () => void }) {
                   )}
                 </>
               }
+              pick={pick}
+            />
+          ))}
+        </HitGroup>
+      )}
+      {chats.hits.length > 0 && (
+        <HitGroup title="Chats" below={chats.more ? MORE : undefined}>
+          {chats.hits.map((hit) => (
+            <Hit
+              key={hit.id}
+              href={chatAddress(hit.id)}
+              icon="chat"
+              title={hit.title}
               pick={pick}
             />
           ))}

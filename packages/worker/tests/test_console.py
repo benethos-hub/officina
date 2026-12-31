@@ -83,7 +83,8 @@ async def yard(api: httpx.AsyncClient) -> Yard:
 
 
 async def _until(true: Callable[[], Awaitable[Any]]) -> None:
-    async with asyncio.timeout(30):
+    # It takes longer while all the checks run.
+    async with asyncio.timeout(120):
         while not await true():
             await asyncio.sleep(0.02)
 

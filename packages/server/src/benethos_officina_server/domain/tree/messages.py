@@ -95,13 +95,14 @@ class Messages:
         """Store what a person writes to an agent. It waits for the next request.
 
         Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
-        is at its end.
+        is at its end or answers in a chat.
         """
         async with self._database.transaction() as data:
             run_id = await data.agents.run_of(agent_id)
             if run_id is None:
                 raise UnknownReceiverError(str(agent_id))
             run = await data.runs.lock(run_id)
+            await _refuse_in_chat(data, run)
             await _count_anew(data, run)
             await write_to(data, agent_id, text)
         await self._live.tell(run_id, run_changed=False)
@@ -110,6 +111,14 @@ class Messages:
         if goes_on:
             self._tasks.wake()
         await self._live.tell(run_id, run_changed=False)
+
+
+async def _refuse_in_chat(data: Transaction, run: Run | None) -> None:
+    """Refuse a text beside the line of a chat. The later runs would not learn of it."""
+    if run is None or run.thread_id is None:
+        return
+    if await data.chats.one(run.thread_id) is not None:
+        raise MessageRefusedError("Write the next text into the chat itself.")
 
 
 async def _count_anew(data: Transaction, run: Run | None) -> None:

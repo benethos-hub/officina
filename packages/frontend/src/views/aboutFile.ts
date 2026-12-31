@@ -1,4 +1,4 @@
-import type { ProjectFile } from "../api/types";
+import type { ShownFile } from "../live/files";
 import { sayKind } from "./fileKind";
 import { saySize } from "./size";
 
@@ -10,7 +10,7 @@ interface More {
 }
 
 /** A line about a version of a file: "Word document, 43 kB, version 2". */
-export function sayAbout(file: ProjectFile, more: More = {}): string {
+export function sayAbout(file: ShownFile, more: More = {}): string {
   const { everyVersion = false, behind = null } = more;
   const words = [
     sayKind(file.kind),

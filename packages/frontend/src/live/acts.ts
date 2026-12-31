@@ -18,6 +18,10 @@ const TOOLS = [
   "add_link",
   "remove_link",
   "remove_result",
+  "save_attachment",
+  "remove_attachment",
+  "add_folder",
+  "remove_folder",
   "save_text",
   "change_project_file",
   "ask_above",
@@ -42,7 +46,7 @@ export interface Act {
   thread: { short: string } | { title: string } | null;
   /** The number of a note. */
   note: number | null;
-  /** The name of a link or of a file, or that of a note from the time when it had one. */
+  /** The name of a link, a file or a folder, or that of a note from the time when it had one. */
   name: string | null;
   /** The address of a link. */
   address: string | null;
@@ -50,7 +54,7 @@ export interface Act {
   before: string | null;
   /** With its new address the link may not lead inside the network of the workers. */
   lostInside: boolean;
-  /** What the server said of a file that it removed: what went and what stays. */
+  /** What the server said of a file or a folder that it removed: what went and what stays. */
   gone: string | null;
   /** What it wrote. */
   text: string | null;
@@ -81,6 +85,7 @@ export function actsIn(events: Event[]): Act[] {
           : TOOLS.find((one) => one === tool);
     if (did === undefined || (WITH_FILES.has(did) && result.succeeded)) return [];
     const given = read(event.data.arguments.text);
+    const removed = REMOVED[did];
     const short = given("thread");
     const title = given("title")?.trim();
     const name = given("name");
@@ -95,8 +100,8 @@ export function actsIn(events: Event[]): Act[] {
       before: did === "changed_link" ? old : null,
       lostInside: did === "changed_link" && result.result.text.includes(LOST_INSIDE),
       gone:
-        did === "remove_result" && result.succeeded
-          ? behindFirst(result.result.text, name)
+        removed !== undefined && result.succeeded
+          ? behindFirst(result.result.text, removed, name)
           : null,
       text: given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null,
       reason: did === "took_note_back" ? (given("reason") ?? "") : "",
@@ -122,8 +127,16 @@ function addressIn(answer: string): string | null {
  * What an answer says behind its first sentence, which says no more than that the file is
  * removed. An answer with other words stays whole.
  */
-function behindFirst(answer: string, name = ""): string {
-  const first = `The result ${name} is removed. `;
+/** What the server calls the thing that each of these tools removes. */
+const REMOVED: Partial<Record<Act["did"], string>> = {
+  remove_result: "result",
+  remove_attachment: "attachment",
+  remove_folder: "folder",
+};
+
+/** What follows the first sentence of an answer, which says what the chip says already. */
+function behindFirst(answer: string, what: string, name = ""): string {
+  const first = `The ${what} ${name} is removed. `;
   return answer.startsWith(first) ? answer.slice(first.length) : answer;
 }
 

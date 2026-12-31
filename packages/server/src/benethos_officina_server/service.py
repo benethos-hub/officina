@@ -7,6 +7,7 @@ import logging
 import signal
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 
 import uvicorn
 from uvicorn.server import HANDLED_SIGNALS
@@ -16,6 +17,7 @@ from benethos_officina_server.data.messaging.queue import TaskQueue
 from benethos_officina_server.data.messaging.stream import create_stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -49,12 +51,15 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
 from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
@@ -126,6 +131,8 @@ async def _serve(
             run=settings.summary_of_run,
             runs=settings.summaries_of_runs,
             conversation=settings.summary_of_conversation,
+            texts_of_chat=settings.texts_of_chat,
+            chat=settings.summary_of_chat,
         )
         points = PointLimits(settings.points_per_turn, settings.point_kinds)
         turns = Turns(
@@ -158,6 +165,7 @@ async def _serve(
             removed_files,
             FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
+            Chats(database, live, tasks, catalog),
             results,
             Lists(database),
             runs,
@@ -169,6 +177,7 @@ async def _serve(
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
+            _sign_in(settings, database),
             host=settings.host,
         )
         web = _WebServer(
@@ -216,3 +225,15 @@ async def _serve(
             )
             await web.serve()
             stop.set()
+
+
+def _sign_in(settings: Settings, database: Database) -> SignIn:
+    limits = SessionLimits(
+        unused=timedelta(hours=settings.session_unused_hours),
+        whole=timedelta(hours=settings.session_hours),
+    )
+    return SignIn(
+        Entrance(database, limits),
+        cookie=f"officina_session_{settings.port}",
+        required=settings.sign_in_required,
+    )

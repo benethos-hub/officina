@@ -4,10 +4,14 @@
 // alone until it does.
 
 import { post } from "./post";
+import type { Second } from "./secondFactor";
 import type { User } from "./session";
 
-/** What shows that the person at the page is the one who signed in. */
-export interface Proof {
+/**
+ * What shows that the person at the page is the one who signed in. A user with a second factor
+ * shows both.
+ */
+export interface Proof extends Second {
   password: string;
 }
 
@@ -31,8 +35,11 @@ export interface OneTime {
   until: string;
 }
 
-/** Somebody in the record. */
-export type Named = Pick<User, "id" | "name">;
+/** Somebody in the record. The name goes when the user is removed. */
+export interface Named {
+  id: string;
+  name: string | null;
+}
 
 /** One thing that happened to an account. */
 export interface SignInEntry {

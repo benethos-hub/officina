@@ -6,6 +6,7 @@ import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { Fact, Facts } from "../blocks/Card";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
+import { HistoryMark } from "../blocks/HistoryMark";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
@@ -28,6 +29,7 @@ import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip, ThreadResult } from "./ThreadResult";
+import { Time } from "./Time";
 import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -36,6 +38,18 @@ interface Props {
   id: string;
   /** The number of a point that a link led to. It stands open. */
   point?: number | undefined;
+}
+
+/** The mark where a chat became this thread. What stands above it was said in the chat. */
+function ChatEnded({ project, at }: { project: string; at: string }) {
+  return (
+    <HistoryMark title={`Here a chat became a thread of ${project}`} about={<Time value={at} />}>
+      <p>
+        Above this line a person talked with one agent, without a project. From here on the
+        agents of the project work, with its instructions and with what it gives them.
+      </p>
+    </HistoryMark>
+  );
 }
 
 /** One thread: its runs in their order and a field for the next task. */
@@ -61,6 +75,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   const [task, setTask] = useState("");
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
+  const fromChat = thread.from_chat;
   const steps = [
     { label: "Overview", address: OVERVIEW },
     { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },
@@ -97,7 +112,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
             {runs === null && <None>The runs are loading.</None>}
             {runs?.length === 0 && <None>No task was entered yet.</None>}
             <LongList soFar={soFar} shown={shown.length} of={runs?.length ?? 0} upwards>
-              {shown.map((run) => (
+              {shown.map((run) => [
                 <Turn
                   key={run.id}
                   run={run}
@@ -105,8 +120,15 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
                   ofThread={thread.branch}
                   filesOnDisk={project?.files_at === "disk"}
                   offer={thread.state === "open" && !archived ? setTask : undefined}
-                />
-              ))}
+                />,
+                fromChat != null && run.place === fromChat.after_run && (
+                  <ChatEnded
+                    key="chat-ended"
+                    project={project?.name ?? "the project"}
+                    at={fromChat.moved_at}
+                  />
+                ),
+              ])}
             </LongList>
           </History>
           {waiting.length > 0 && (

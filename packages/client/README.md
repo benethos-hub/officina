@@ -44,6 +44,18 @@ The class `Client` has one method for each request of the API:
 | `answer_agent` | answers the question of the first agent of a run |
 | `write_to_agent` | gives an agent a message that it takes before its next request |
 | `decide_on_command` | allows or refuses a command that waits for a person |
+| `session` | says who is signed in |
+| `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
+| `change_password` | chooses a new password for the own user |
+| `tokens`, `make_token`, `remove_token` | read the tokens of the own user, make one for a program and end one |
+
+A program takes a token of a user, as in `Client(address, token=value)`. It needs no
+session then.
+
+The client keeps a session in its memory and sends it with each request. The server then
+changes something only for a request that names the server as its `Origin`. The client
+does so by itself. A program without it has to send this header, such as
+`Origin: http://127.0.0.1:8400`.
 
 ```python
 import asyncio

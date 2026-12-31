@@ -124,6 +124,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Session
+         * @description Say who is signed in. It answers when nobody is, too.
+         */
+        get: operations["read_session_api_session_get"];
+        put?: never;
+        /**
+         * Begin Session
+         * @description Sign in. The answer sets a cookie that a script cannot read.
+         *
+         *     A name that nobody has, a wrong password, a user who is switched off and a
+         *     one-time password that does not hold any more get the same answer.
+         */
+        post: operations["begin_session_api_session_post"];
+        /**
+         * End Session
+         * @description Sign out. It is no error when nobody is signed in.
+         */
+        delete: operations["end_session_api_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Password
+         * @description Take a new password. All other sessions of the user end.
+         *
+         *     `proof` is left out after a sign-in with a one-time password.
+         */
+        put: operations["change_password_api_me_password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description List the tokens of the own user, the newest first, also those that ended.
+         */
+        get: operations["list_tokens_api_me_tokens_get"];
+        put?: never;
+        /**
+         * Make Token
+         * @description Make a token for a program. No later answer holds its value.
+         */
+        post: operations["make_token_api_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Token
+         * @description End a token at once.
+         */
+        delete: operations["remove_token_api_me_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -653,6 +750,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Chats
+         * @description List chats, the one with the newest text of a person first.
+         *
+         *     `title` is a part of the title. `day_began` is when the day of the reader
+         *     began. `week` holds the last seven days, today included. `after` is the id of
+         *     the last chat that the reader has.
+         */
+        get: operations["page_chats_api_chats_get"];
+        put?: never;
+        /**
+         * Begin Chat
+         * @description Begin a chat with its first text. Its first line becomes the title.
+         */
+        post: operations["begin_chat_api_chats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Chat */
+        get: operations["read_chat_api_chats__chat_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Chat
+         * @description Give a chat another title.
+         */
+        patch: operations["rename_chat_api_chats__chat_id__patch"];
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Chat
+         * @description Take a chat into a project. It is a thread there, with the same id.
+         *
+         *     There is no way back. The server refuses it while a run of the chat works or
+         *     waits.
+         */
+        post: operations["move_chat_api_chats__chat_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Into Chat
+         * @description Enter the next text of a person. It waits while the agent answers.
+         */
+        post: operations["write_into_chat_api_chats__chat_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview/projects": {
         parameters: {
             query?: never;
@@ -685,7 +874,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search projects by name and description, and threads by title.
+         * @description Search projects by name and description, threads and chats by title.
          *
          *     `most` is how many hits a group holds at most. An empty text finds nothing.
          */
@@ -1906,6 +2095,103 @@ export interface components {
             origin: string | null;
             thread: components["schemas"]["ThreadBranchData"] | null;
         };
+        /**
+         * Chat
+         * @description A talk of a person with one agent, without a project.
+         */
+        Chat: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Runs */
+            runs: components["schemas"]["RunOfThread"][];
+        };
+        /**
+         * ChatAge
+         * @description The filters for a list of chats, by the time of the newest text of a person.
+         * @enum {string}
+         */
+        ChatAge: "today" | "week" | "older";
+        /**
+         * ChatChange
+         * @description Another title for a chat.
+         */
+        ChatChange: {
+            /** Title */
+            title: string;
+        };
+        /**
+         * ChatHit
+         * @description A chat that the search found.
+         */
+        ChatHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** ChatHits */
+        ChatHits: {
+            /** Hits */
+            hits: components["schemas"]["ChatHit"][];
+            /** More */
+            more: boolean;
+        };
+        /**
+         * ChatInList
+         * @description A chat with what a list says about it.
+         */
+        ChatInList: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Last Text At
+             * Format: date-time
+             */
+            last_text_at: string;
+        };
+        /**
+         * ChatPage
+         * @description Some of the chats, the one with the newest text first.
+         */
+        ChatPage: {
+            /** Chats */
+            chats: components["schemas"]["ChatInList"][];
+            /** Older */
+            older: boolean;
+            by_age: components["schemas"]["ChatsByAge"];
+        };
+        /**
+         * ChatsByAge
+         * @description How many chats each filter would show under the title that was given.
+         */
+        ChatsByAge: {
+            /** Every */
+            every: number;
+            /** Today */
+            today: number;
+            /** Week */
+            week: number;
+            /** Older */
+            older: number;
+        };
         /** Check */
         Check: {
             /** Name */
@@ -2340,6 +2626,7 @@ export interface components {
         Found: {
             projects: components["schemas"]["ProjectHits"];
             threads: components["schemas"]["ThreadHits"];
+            chats: components["schemas"]["ChatHits"];
         };
         /**
          * FoundPage
@@ -2350,6 +2637,19 @@ export interface components {
             title: string;
             /** Address */
             address: string;
+        };
+        /**
+         * FromChat
+         * @description Where a thread stopped being a chat.
+         */
+        FromChat: {
+            /** After Run */
+            after_run: number;
+            /**
+             * Moved At
+             * Format: date-time
+             */
+            moved_at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2437,6 +2737,15 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+        };
+        /**
+         * MadeToken
+         * @description A token that was made just now.
+         */
+        MadeToken: {
+            token: components["schemas"]["Token"];
+            /** Value */
+            value: string;
         };
         /**
          * MemoryArchive
@@ -2692,6 +3001,15 @@ export interface components {
             /** Compacts At */
             compacts_at?: number | null;
         };
+        /**
+         * MoveOfChat
+         * @description Names the project that a chat goes into. It is one that is there or a new one.
+         */
+        MoveOfChat: {
+            /** Project Id */
+            project_id?: string | null;
+            new_project?: components["schemas"]["ProjectForChat"] | null;
+        };
         /** NamedProject */
         NamedProject: {
             /**
@@ -2895,6 +3213,17 @@ export interface components {
             short?: string | null;
         };
         /**
+         * NewToken
+         * @description A token that is to be made for the own user.
+         */
+        NewToken: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+            proof: components["schemas"]["Proof"];
+        };
+        /**
          * Notice
          * @description What the server tells the console about a thread of the project.
          */
@@ -2991,6 +3320,21 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Entries */
             entries: components["schemas"]["Point"][];
+        };
+        /**
+         * PasswordChange
+         * @description A new password for the own user.
+         *
+         *     ``proof`` holds the one until now. It is left out after a sign-in with a one-time
+         *     password.
+         */
+        PasswordChange: {
+            proof?: components["schemas"]["Proof"] | null;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
         };
         /**
          * PersonMessageData
@@ -3549,6 +3893,19 @@ export interface components {
             name: string;
         };
         /**
+         * ProjectForChat
+         * @description A project that is entered together with the chat that goes into it.
+         */
+        ProjectForChat: {
+            /** Name */
+            name: string;
+            /**
+             * Makes Repository
+             * @default false
+             */
+            makes_repository: boolean;
+        };
+        /**
          * ProjectHit
          * @description A project that the search found.
          */
@@ -3704,6 +4061,17 @@ export interface components {
             at_rest: number;
             /** Archived */
             archived: number;
+        };
+        /**
+         * Proof
+         * @description Shows once more who asks, for a request whose effect outlasts the session.
+         */
+        Proof: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
         };
         /**
          * RefusedSkill
@@ -3944,6 +4312,25 @@ export interface components {
             missing: components["schemas"]["Missing"][] | null;
         };
         /**
+         * Session
+         * @description Who is signed in.
+         *
+         *     With ``password_due`` the user came with a one-time password. Nothing else opens
+         *     before there is a new one.
+         */
+        Session: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "nobody" | "password_due" | "signed_in";
+            user: components["schemas"]["SignedInUser"] | null;
+            /** Users Exist */
+            users_exist: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /**
          * SettingsForAll
          * @description What a person sets for all projects. Empty texts reach no agent.
          */
@@ -3973,6 +4360,31 @@ export interface components {
              *     }
              */
             new_project: components["schemas"]["ProjectDefaults"];
+        };
+        /**
+         * SignInWithPassword
+         * @description The name and the password of a user.
+         */
+        SignInWithPassword: {
+            /** Name */
+            name: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /** SignedInUser */
+        SignedInUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Administrator */
+            administrator: boolean;
         };
         /**
          * Skill
@@ -4095,6 +4507,14 @@ export interface components {
             cut: boolean;
         };
         /**
+         * TextForChat
+         * @description What a person writes into a chat, also to begin one.
+         */
+        TextForChat: {
+            /** Text */
+            text: string;
+        };
+        /**
          * Thread
          * @description Runs towards one aim, one after another.
          */
@@ -4127,6 +4547,7 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            from_chat?: components["schemas"]["FromChat"] | null;
         };
         /**
          * ThreadBranchData
@@ -4221,6 +4642,7 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            from_chat?: components["schemas"]["FromChat"] | null;
             standing: components["schemas"]["ThreadStanding"];
             /** Runs */
             runs: number;
@@ -4240,7 +4662,7 @@ export interface components {
          * ThreadKind
          * @enum {string}
          */
-        ThreadKind: "work" | "console";
+        ThreadKind: "work" | "console" | "chat";
         /**
          * ThreadPage
          * @description Some of the threads of a project, the one that was opened last first.
@@ -4293,6 +4715,34 @@ export interface components {
             waiting: number;
             /** Outside */
             outside: number;
+        };
+        /**
+         * Token
+         * @description What lets a program in for a user. Its value is not part of it.
+         */
+        Token: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ends
+             * Format: date-time
+             */
+            ends: string;
+            /** Last Used */
+            last_used: string | null;
+        };
+        /**
+         * TokenList
+         * @description The tokens of the own user, the newest first, also those that ended.
+         */
+        TokenList: {
+            /** Tokens */
+            tokens: components["schemas"]["Token"][];
         };
         /** ToolCalled */
         ToolCalled: {
@@ -4832,6 +5282,269 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HeldLine"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_session_api_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    begin_session_api_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInWithPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The name and the password do not hold together */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_session_api_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_password_api_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_tokens_api_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    make_token_api_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeToken"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_token_api_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6217,6 +6930,252 @@ export interface operations {
             };
             /** @description The thread takes no such run */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_chats_api_chats_get: {
+        parameters: {
+            query?: {
+                age?: components["schemas"]["ChatAge"] | null;
+                title?: string;
+                day_began?: string | null;
+                after?: string | null;
+                most?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPage"];
+                };
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    begin_chat_api_chats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextForChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_chat_api_chats__chat_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_chat_api_chats__chat_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_chat_api_chats__chat_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOfChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown chat or project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The chat cannot go into this project now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_into_chat_api_chats__chat_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextForChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+            /** @description Unknown chat */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

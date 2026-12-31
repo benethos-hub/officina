@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import type { ProjectFile } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
@@ -7,7 +8,8 @@ import { Exhibit, Exhibits, PictureLook, SignLook, TextLook } from "../blocks/Ex
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { useBeginning } from "../live/beginning";
-import { contentAddress, lookAddress } from "../live/files";
+import { addressesOf } from "../live/files";
+import type { FileAddresses, ShownFile } from "../live/files";
 import { sayAbout } from "./aboutFile";
 import { threadAddress } from "./address";
 import { lookOf } from "./fileKind";
@@ -54,9 +56,10 @@ export function FileCards({ label, projectId, files, onDisk, withThread = false 
               {group.map((file) => (
                 <FileCard
                   key={file.name}
-                  projectId={handedOut}
                   file={file}
-                  withThread={withThread}
+                  at={handedOut === null ? null : addressesOf(handedOut, file)}
+                  from={withThread ? fromThread(file) : undefined}
+                  behind="on the disk of the project"
                 />
               ))}
             </Exhibits>
@@ -76,29 +79,34 @@ export function FileCards({ label, projectId, files, onDisk, withThread = false 
   );
 }
 
-interface CardProps {
-  /** The project that hands the file out, or null when it lies on a disk. */
-  projectId: string | null;
-  file: ProjectFile;
-  withThread: boolean;
+/** The thread that saved a file. The coordinator saves without one. */
+function fromThread(file: ProjectFile): ReactNode {
+  const ofThread = file.by_coordinator !== true ? file.thread_id : null;
+  if (ofThread === null) return undefined;
+  return (
+    <>
+      From the thread <Link href={threadAddress(ofThread)}>{file.thread}</Link>
+    </>
+  );
 }
 
-function FileCard({ projectId, file, withThread }: CardProps) {
+interface CardProps {
+  file: ShownFile;
+  /** Where the server hands the file out, or null when it does not. */
+  at: FileAddresses | null;
+  /** Who saved it, where the page does not say that already. */
+  from?: ReactNode;
+  /** Words behind the line about a file that is not handed out. */
+  behind?: string;
+}
+
+/** One file as a card, with its look, the preview and the download. */
+export function FileCard({ file, at, from, behind }: CardProps) {
   const [isOpen, setOpen] = useState(false);
   const { name, kind } = file;
-  const ofThread = withThread && file.by_coordinator !== true ? file.thread_id : null;
-  const card = {
-    name,
-    from:
-      ofThread === null ? undefined : (
-        <>
-          From the thread <Link href={threadAddress(ofThread)}>{file.thread}</Link>
-        </>
-      ),
-    sign: <SignOfFile file={file} />,
-  };
-  if (projectId === null) {
-    return <Exhibit {...card} about={sayAbout(file, { behind: "on the disk of the project" })} />;
+  const card = { name, from, sign: <SignOfFile file={file} /> };
+  if (at === null) {
+    return <Exhibit {...card} about={sayAbout(file, { behind })} />;
   }
   const open = () => {
     setOpen(true);
@@ -110,21 +118,21 @@ function FileCard({ projectId, file, withThread }: CardProps) {
         about={sayAbout(file)}
         look={
           lookOf(kind) === null ? undefined : (
-            <LookOf file={file} address={lookAddress(projectId, file)} />
+            <LookOf file={file} address={at.look} />
           )
         }
         open={open}
         tools={
           <>
             <PreviewButton file={file} open={open} />
-            <DownloadButton href={contentAddress(projectId, file)} what={name} />
+            <DownloadButton href={at.content} what={name} />
           </>
         }
       />
       {isOpen && (
         <Preview
-          projectId={projectId}
           file={file}
+          at={at}
           close={() => {
             setOpen(false);
           }}
@@ -135,7 +143,7 @@ function FileCard({ projectId, file, withThread }: CardProps) {
 }
 
 interface LookProps {
-  file: ProjectFile;
+  file: ShownFile;
   address: string;
 }
 

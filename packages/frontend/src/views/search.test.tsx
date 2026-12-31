@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Found } from "../api/types";
 import { App } from "../App";
-import { FakeServer, join, settle } from "../live/fakeServer";
+import { FakeServer, aChatPage, join, settle } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -26,6 +26,7 @@ function found(changes: Partial<Found> = {}): Found {
   return {
     projects: { hits: [], more: false },
     threads: { hits: [], more: false },
+    chats: { hits: [], more: false },
     ...changes,
   };
 }
@@ -127,4 +128,21 @@ test("the search says when nothing fits", async () => {
   await ask("none");
   expect(dialog.getByText("Nothing fits.")).toBeTruthy();
   expect(dialog.queryByRole("region")).toBeNull();
+});
+
+test("the search shows the chats whose titles fit in a group of their own", async () => {
+  server.gives.set("/api/chats", aChatPage([]));
+  const chats = { hits: [{ id: "c1", title: "Which libraries write a table file?" }], more: true };
+  server.gives.set("/api/search?text=table", { ...found(), chats });
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: /^Search/ }));
+  const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search" });
+  expect(field.placeholder).toBe("Find a project, a thread or a chat");
+  await ask("table");
+  const window = within(screen.getByRole("dialog", { name: "Search" }));
+  const group = within(window.getByRole("region", { name: "Chats" }));
+  const hit = group.getByRole("link", { name: /Which libraries/ });
+  expect(hit.getAttribute("href")).toBe("#/chats/c1");
+  expect(group.getByText("More fit. A longer text narrows them.")).toBeTruthy();
+  expect(screen.queryByText("Nothing fits.")).toBeNull();
 });

@@ -64,10 +64,13 @@ def test_an_empty_database_gets_the_tables(
         "points",
         "projects",
         "runs",
+        "sessions",
         "settings_for_all",
         "steps",
         "tasks",
         "threads",
+        "tokens",
+        "users",
     }
     with engine.connect() as connection:
         difference = compare_metadata(

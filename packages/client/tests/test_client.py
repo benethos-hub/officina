@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from uuid import UUID, uuid4
 from zipfile import ZipFile
@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
-from benethos_officina_common.api import Thread
+from benethos_officina_common.api import ProjectForChat, Thread
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.messaging.events import AgentStarted as Reported
@@ -37,6 +37,7 @@ from benethos_officina_common.points import (
 from benethos_officina_common.projects import NewProject, ProjectChange
 from benethos_officina_common.states import (
     AgentState,
+    ChatAge,
     FileOrder,
     PointState,
     ProjectFilter,
@@ -50,6 +51,7 @@ from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -72,8 +74,11 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app, describe
+from benethos_officina_server.web.who_asks import SignIn
 
 
 class Server:
@@ -96,7 +101,7 @@ class Server:
                 checks="careful",
                 instructions="Read.",
             )
-            for name in ("dispatcher", "reader")
+            for name in ("dispatcher", "reader", "chat-partner")
         ]
         check = Check(
             name="careful",
@@ -121,6 +126,9 @@ class Server:
             summaries=SummarySizes(),
         )
         runs = Runs(database, live, self._tasks, catalog)
+        limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
+        entrance = Entrance(database, limits)
+        self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
@@ -130,6 +138,7 @@ class Server:
                 RemovedFiles(database, live),
                 FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
+                Chats(database, live, self._tasks, catalog),
                 Results(database, live, self._tasks, catalog),
                 Lists(database),
                 runs,
@@ -141,6 +150,11 @@ class Server:
                 SkillLists(database, catalog),
                 System(database, catalog, Workers(), _NoQueue()),
                 live,
+                SignIn(
+                    entrance,
+                    "officina_session",
+                    required=False,
+                ),
             )
         )
 
@@ -349,6 +363,33 @@ async def _use_lists(client: Client, thread: Thread) -> None:
     assert page.threads == []
 
 
+async def _use_the_chats(client: Client) -> dict[str, str]:
+    """Do everything that belongs to a chat. Return its id and what it is."""
+    chat = await client.begin_chat("Count sheep")
+    assert (await client.write_into_chat(chat.id, "And goats?")).place == 2
+    assert (await client.rename_chat(chat.id, "Animals")).title == "Animals"
+    runs = (await client.chat(chat.id)).runs
+    assert [one.task for one in runs] == ["Count sheep", "And goats?"]
+    page = await client.chats(
+        age=ChatAge.TODAY, title="anim", day_began=chat.opened_at, most=1
+    )
+    assert ([one.id for one in page.chats], page.older) == ([chat.id], False)
+    assert (await client.chats(after=chat.id)).chats == []
+    hits = await client.search("animals")
+    assert [one.id for one in hits.chats.hits] == [chat.id]
+    for run in reversed(runs):
+        await client.stop_run(run.id)
+    moved = await client.move_chat(chat.id, ProjectForChat(name="zoo"))
+    assert (moved.id, moved.short) == (chat.id, "animals")
+    other = await client.begin_chat("Count goats")
+    await client.stop_run(other.runs[0].id)
+    thread = await client.move_chat(other.id, moved.project_id)
+    assert thread.project_id == moved.project_id
+    stopped = [one.id for one in (*runs, *other.runs)]
+    ids = {str(one): "{chat_id}" for one in (chat.id, other.id)}
+    return ids | {str(one): "{run_id}" for one in stopped}
+
+
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
@@ -429,6 +470,34 @@ async def test_a_download_from_a_server_that_is_away() -> None:
             await anext(client.download_project(uuid4()))
 
 
+async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
+    """Come with a one-time password, choose another one and sign out."""
+    assert (await client.session()).state == "nobody"
+    made = await server.users.create_administrator("Ada")
+    with pytest.raises(RefusedError, match="is wrong") as refused:
+        await client.sign_in("Ada", "a wrong password")
+    assert refused.value.status == 403
+    assert (await client.sign_in("Ada", made.password)).state == "password_due"
+    first, second = "a password of my own", "another one of my own"
+    assert (await client.change_password(first)).state == "signed_in"
+    # A request that changes something goes through with a session.
+    await client.start_run("a task")
+    made_token = await client.make_token("a trial", 30, first)
+    async with Client(
+        transport=httpx.MockTransport(server.answer), token=made_token.value
+    ) as program:
+        assert (await program.session()).state == "signed_in"
+    (token,) = (await client.tokens()).tokens
+    assert (token.id, token.name) == (made_token.token.id, "a trial")
+    await client.remove_token(token.id)
+    ids[str(token.id)] = "{token_id}"
+    session = await client.change_password(second, first)
+    assert session == await client.session()
+    assert session.user is not None and session.user.name == "Ada"
+    await client.sign_out()
+    assert (await client.session()).state == "nobody"
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
@@ -483,8 +552,12 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
     await _look_at_the_server(client)
+    await _sign_in(client, server, ids)
 
-    ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
+    ids |= await _use_the_chats(client) | {
+        str(run.id): "{run_id}",
+        str(agent_id): "{agent_id}",
+    }
     for number in (1, 2, 7):
         ids[f"points/{number}"] = "points/{number}"
     asked = set()

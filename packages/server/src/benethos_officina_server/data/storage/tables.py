@@ -114,16 +114,12 @@ threads = Table(
     "threads",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="threads_project"),
-        nullable=False,
-    ),
+    # Missing for a chat, and for nothing else.
+    Column("project_id", Uuid, ForeignKey("projects.id", name="threads_project")),
     Column("title", Text, nullable=False),
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
-    # Work, or the console of the project.
+    # Work, the console of the project, or a chat.
     Column("kind", Text, nullable=False),
     Column("opened_by", Text, nullable=False),
     Column("state", Text, nullable=False),
@@ -131,6 +127,9 @@ threads = Table(
     # why. It has no foreign key, since the runs refer to the threads.
     Column("held_by", Uuid),
     Column("held_for", Text),
+    # When it left the chats for its project, and its last run until then.
+    Column("from_chat_at", DateTime(timezone=True)),
+    Column("from_chat_run", BigInteger),
     # How many runs of a console notices began since the last text of a person.
     Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.
@@ -153,6 +152,9 @@ threads = Table(
         server_default=func.now(),
     ),
     UniqueConstraint("project_id", "short", name="threads_short_of_project"),
+    CheckConstraint(
+        "(project_id IS NULL) = (kind = 'chat')", name="threads_project_or_chat"
+    ),
     Index(
         "threads_console_of_project",
         "project_id",

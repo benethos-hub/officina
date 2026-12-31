@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
 from benethos_officina_common.stored_events import Event
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.stories import PointStories
@@ -31,6 +32,8 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.web.actions import add_action_routes
 from benethos_officina_server.web.answers import (
     agent_sent,
@@ -39,6 +42,7 @@ from benethos_officina_server.web.answers import (
     run_sent,
     waiting_sent,
 )
+from benethos_officina_server.web.chats import add_chat_routes
 from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.credentials import add_credential_routes
 from benethos_officina_server.web.download import add_download_routes
@@ -51,9 +55,12 @@ from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
 from benethos_officina_server.web.removed_files import add_removed_file_routes
+from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
+from benethos_officina_server.web.tokens import add_token_routes
+from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -68,6 +75,7 @@ def create_app(
     removed_files: RemovedFiles,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
+    chats: Chats,
     results: Results,
     lists: Lists,
     runs: Runs,
@@ -79,6 +87,7 @@ def create_app(
     skills: SkillLists,
     system: System,
     live: Live,
+    sign_in: SignIn,
     *,
     host: str = "127.0.0.1",
 ) -> FastAPI:
@@ -91,8 +100,9 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    # A page of another site can point its own name at this machine. The
-    # server has no login, so it answers under its own names only.
+    app.add_middleware(WhoAsks, sign_in=sign_in)
+    # A page of another site can point its own name at this machine. So the server
+    # answers under its own names only. This comes before everything else.
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
     )
@@ -154,6 +164,8 @@ def create_app(
         """
         return [held_line_sent(one) for one in await reader.held_lines(project)]
 
+    add_session_routes(app, sign_in)
+    add_token_routes(app, sign_in.entrance.tokens)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
@@ -162,6 +174,7 @@ def create_app(
     add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
+    add_chat_routes(app, reader, chats)
     add_list_routes(app, lists)
     add_note_routes(app, points, memory)
     add_point_routes(app, points, threads, projects)
@@ -185,6 +198,7 @@ def describe() -> dict[str, Any]:
         cast(RemovedFiles, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
+        cast(Chats, None),
         cast(Results, None),
         cast(Lists, None),
         cast(Runs, None),
@@ -196,4 +210,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
+        SignIn(Entrance(cast(Any, None), SessionLimits()), "", required=True),
     ).openapi()

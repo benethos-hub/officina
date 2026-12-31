@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.messaging.turns import BeginTurn, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -41,6 +42,7 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 
 Working = Callable[..., Awaitable[UUID]]
 
@@ -72,6 +74,7 @@ async def system(
     files: Files,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
+    chats: Chats,
     results: Results,
     lists: Lists,
     runs: Runs,
@@ -82,6 +85,7 @@ async def system(
     database: Database,
     catalog: Catalog,
     system_of_api: Any,
+    sign_in: SignIn,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
@@ -92,6 +96,7 @@ async def system(
         RemovedFiles(database, live),
         folders_and_links,
         threads,
+        chats,
         results,
         lists,
         runs,
@@ -103,6 +108,7 @@ async def system(
         SkillLists(database, catalog),
         system_of_api,
         live,
+        sign_in,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)

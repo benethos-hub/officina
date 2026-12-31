@@ -1,6 +1,8 @@
 // Long lists. The server gives them in pages, and a page of the interface shows them as one.
 
 import type {
+  ChatInList,
+  ChatPage,
   FilePage,
   Point,
   PointPage,
@@ -8,6 +10,7 @@ import type {
   ThreadInPage,
   ThreadPage,
 } from "../api/types";
+import type { RemovedFile, RemovedPage } from "../api/removedFiles";
 import type { SignInEntry, SignInPage } from "../api/users";
 import { read } from "./loaded";
 
@@ -76,12 +79,28 @@ const FILES: Paged<FilePage, ProjectFile> = {
   joined: (first, files, more) => ({ ...first, files, more }),
 };
 
+const REMOVED: Paged<RemovedPage, RemovedFile> = {
+  rows: ({ files }) => files,
+  id: ({ id }) => id,
+  more: ({ more }) => more,
+  behind: (files) => ["skip", String(files.length)],
+  joined: (first, files, more) => ({ ...first, files, more }),
+};
+
 const SIGN_INS: Paged<SignInPage, SignInEntry> = {
   rows: ({ entries }) => entries,
   id: ({ number }) => number,
   more: ({ older }) => older,
   behind: (entries) => ["after", String(entries.at(-1)?.number)],
   joined: (first, entries, older) => ({ ...first, entries, older }),
+};
+
+const CHATS: Paged<ChatPage, ChatInList> = {
+  rows: ({ chats }) => chats,
+  id: ({ id }) => id,
+  more: ({ older }) => older,
+  behind: (chats) => ["after", String(chats.at(-1)?.id)],
+  joined: (first, chats, older) => ({ ...first, chats, older }),
 };
 
 /**
@@ -98,8 +117,14 @@ export const readSomePoints = readerOf(POINTS);
 /** Read as many threads of a project as `most` in the path says, the newest first. */
 export const readSomeThreads = readerOf(THREADS);
 
+/** Read as many chats as `most` in the path says, the one with the newest text first. */
+export const readSomeChats = readerOf(CHATS);
+
 /** Read as many files of a project as `most` in the path says, in the order it names. */
 export const readSomeFiles = readerOf(FILES);
+
+/** Read as many removed files as `most` in the path says, the last removed first. */
+export const readSomeRemoved = readerOf(REMOVED);
 
 /** Read as much of the record of the sign-ins as `most` in the path says, the newest first. */
 export const readSomeSignIns = readerOf(SIGN_INS);

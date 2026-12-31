@@ -103,13 +103,15 @@ test("after too many wrong tries the page counts down to the next one", async ()
   server.gives.set(SESSION, NOBODY);
   server.answers.set(SESSION, {
     status: 429,
-    body: { detail: "Too many wrong tries." },
+    body: { detail: "Too many wrong tries. Try again in 2 seconds." },
     headers: { "Retry-After": "2" },
   });
   await open();
   await fill({ Name: "Robin", Password: "wrong" }, "Sign in");
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Sign in" });
   expect(button.disabled).toBe(true);
+  // The page counts the time itself, so it does not repeat what the server says on it.
+  expect(screen.getByRole("alert").textContent).toBe("Too many wrong tries.");
   expect(screen.getByText("The next try counts in 2 seconds.")).toBeDefined();
   await screen.findByText("The next try counts in 1 second.", {}, { timeout: 3_000 });
   await vi.waitFor(
@@ -118,6 +120,19 @@ test("after too many wrong tries the page counts down to the next one", async ()
     },
     { timeout: 3_000 },
   );
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test.each([
+  ["900", "15 minutes"],
+  ["121", "3 minutes"],
+  ["119", "119 seconds"],
+])("a wait of %s seconds is said as %s", async (seconds, said) => {
+  server.gives.set(SESSION, NOBODY);
+  server.answers.set(SESSION, { status: 429, headers: { "Retry-After": seconds } });
+  await open();
+  await fill({ Name: "Robin", Password: "wrong" }, "Sign in");
+  expect(screen.getByText(`The next try counts in ${said}.`)).toBeDefined();
 });
 
 test("whoever signs in with a one-time password sets one of their own first", async () => {

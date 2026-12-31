@@ -15,6 +15,7 @@ from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
     SAVING_TOOLS,
 )
+from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing, Mode
 from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.turns import Briefing, TypeChoice
@@ -99,11 +100,13 @@ def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
     if briefing.ends == "check":
         by_tool = ToolOutput(end_check, name="end_check", max_retries=MAX_TRIES)
         return [by_tool, DeferredToolRequests]
-    if briefing.console is None:
-        return [str, DeferredToolRequests]
-    if briefing.console.folds:
+    of_console = briefing.console is not None and briefing.console.folds
+    of_chat = briefing.talk is not None and briefing.talk.folds_to_size is not None
+    if of_console or of_chat:
         fold = ToolOutput(end_fold, name="end_fold", max_retries=MAX_TRIES)
         return [fold, DeferredToolRequests]
+    if briefing.console is None:
+        return [str, DeferredToolRequests]
     # A model can still answer without it. The run then leaves no summary.
     ends = ToolOutput(end_run, name="end_run", max_retries=MAX_TRIES)
     return [ends, str, DeferredToolRequests]
@@ -116,6 +119,9 @@ def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
     Each line of it is marked, so none of them reads like the task. ``attachments`` is
     what the system says of what persons gave the project.
     """
+    if briefing.talk is not None:
+        # The next run finds this text in the talk, and so the cache holds.
+        return briefing.task
     # What changes less from run to run stands in front, so that the cache of the
     # provider holds for longer.
     parts = [] if attachments is None else [attachments]
@@ -169,13 +175,27 @@ def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
     return "\n\n".join([*parts, "This is your task:", briefing.task])
 
 
+def _about_talk(talk: Talk, today: str | None) -> list[str]:
+    """Say what an agent has to know that answers in a chat."""
+    parts = [] if today is None else [f"Today is {today}."]
+    if talk.folds_to_size is not None:
+        parts.append(_end_with_fold(talk.folds_to_size))
+    if talk.begins_later:
+        parts.append(
+            "The chat is long. You see its newest part. Say so when the person asks for"
+            " something that you do not see."
+        )
+    return parts
+
+
+def _end_with_fold(size: int) -> str:
+    return f"End this run with end_fold. The summary has at most {size} characters."
+
+
 def _for_console(console: ConsoleBriefing) -> list[str]:
     """Say how a coordinator ends, what it reads and who decides in its project."""
     if console.folds:
-        return [
-            "End this run with end_fold. The summary has at most"
-            f" {console.summary_size} characters."
-        ]
+        return [_end_with_fold(console.summary_size)]
     parts = [
         "End every run with end_run. Give it your answer and a summary of the run with"
         f" at most {console.summary_size} characters.",
@@ -396,21 +416,13 @@ def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
     folds = briefing.console is not None and briefing.console.folds
     if briefing.memory is not None and not folds:
         parts.append(briefing.memory)
-    if briefing.writing_rules is not None:
-        parts.append(
-            "This holds in every project. Where the text of your project says something"
-            f" else, the project counts:\n\n{briefing.writing_rules}"
-        )
-    if briefing.answer_language is not None:
-        parts.append(
-            "Answer the person in this language, and ask your questions in it:"
-            f" {briefing.answer_language}. It does not hold for files, for code, for"
-            " commits and for the tasks of other agents."
-        )
+    parts += _for_all_projects(briefing)
     if briefing.instructions is not None:
         parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
     if briefing.console is not None:
         parts += _for_console(briefing.console)
+    if briefing.talk is not None:
+        parts += _about_talk(briefing.talk, briefing.today)
     if briefing.ends is not None:
         parts.append(
             f"End your run with end_{briefing.ends}. Nobody answers a question."
@@ -434,3 +446,20 @@ def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     parts += _about_choices(briefing)
     return "\n\n".join(parts)
+
+
+def _for_all_projects(briefing: Briefing) -> list[str]:
+    """Return what a person set for all projects, as far as it is for this agent."""
+    parts = []
+    if briefing.writing_rules is not None:
+        parts.append(
+            "This holds in every project. Where the text of your project says something"
+            f" else, the project counts:\n\n{briefing.writing_rules}"
+        )
+    if briefing.answer_language is not None:
+        parts.append(
+            "Answer the person in this language, and ask your questions in it:"
+            f" {briefing.answer_language}. It does not hold for files, for code, for"
+            " commits and for the tasks of other agents."
+        )
+    return parts

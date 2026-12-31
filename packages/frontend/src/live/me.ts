@@ -2,6 +2,8 @@
 
 import { ME_PATH } from "../api/me";
 import type { Me, OwnSession, Token } from "../api/me";
+import { FACTOR_PATH } from "../api/secondFactor";
+import type { SecondFactor } from "../api/secondFactor";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
@@ -18,4 +20,8 @@ export function useOwnSessions(stand: number): Loaded<{ sessions: OwnSession[] }
 
 export function useTokens(stand: number): Loaded<{ tokens: Token[] }> {
   return useLoaded<{ tokens: Token[] }>(`${ME_PATH}/tokens`, never, { stand });
+}
+
+export function useSecondFactor(stand = 0): Loaded<SecondFactor> {
+  return useLoaded<SecondFactor>(FACTOR_PATH, never, { stand });
 }

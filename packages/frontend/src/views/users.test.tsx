@@ -282,6 +282,12 @@ test("the record says what happened, to whom and from where", async () => {
       anEntry(3),
       anEntry(2, { kind: "refused", user: null }),
       anEntry(1, { kind: "user_made", by: { id: "u1", name: "Robin" } }),
+      anEntry(0, {
+        kind: "switched_off",
+        user: { id: "u7", name: null },
+        by: { id: "u8", name: null },
+        address: "the machine of the server",
+      }),
     ]),
   );
   await open("#/sign-ins");
@@ -292,7 +298,10 @@ test("the record says what happened, to whom and from where", async () => {
     "Kim signed infrom 192.0.2.17",
     "A name that nobody has was refusedfrom 192.0.2.17",
     "Kim was made by Robinfrom 192.0.2.17",
+    "A removed user was switched off by a removed userfrom the machine of the server",
   ]);
+  // The page of a removed user is gone, so nothing leads there.
+  expect(document.querySelector('a[href$="u7"]')).toBeNull();
 });
 
 test("a long record comes in parts, and the one of a user leaves the name out", async () => {
@@ -313,6 +322,11 @@ test("each kind of entry has words, and an unknown one stands there as it is", (
   expect(sayWhat(anEntry(1, { kind: "token_made", about: "editor" }))).toBe(
     "made the token editor",
   );
+  const by = { id: "u1", name: "Robin" };
+  const said = (kind: string) => sayWhat(anEntry(1, { kind, by }));
+  expect(said("one_time_password_given")).toBe("was given a one-time password by Robin");
+  expect(said("mark_taken")).toBe("was removed as an administrator by Robin");
+  expect(said("sessions_ended")).toBe("was signed out everywhere by Robin");
   expect(sayWhat(anEntry(1, { kind: "passkey_renamed" }))).toBe("passkey renamed");
 });
 

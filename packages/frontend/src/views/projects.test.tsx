@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import type { ValuesOfNewProject } from "../api/ahead";
 import type { Run } from "../api/types";
 import { App } from "../App";
 import {
@@ -489,4 +490,55 @@ test("a project that the server does not know is said", async () => {
   cleanup();
   await open("#/projects/other/settings");
   expect(page().getByRole("alert").textContent).toContain("no project with this id");
+});
+
+const BEGIN: ValuesOfNewProject = {
+  results: "manual",
+  questions: "auto",
+  memory: "auto",
+  pinned_size: 3000,
+  thread_points_size: 1000,
+  archive_size: 5_000_000,
+  skills: "all",
+  coordinator_model: "sonnet",
+  notices: false,
+  threads_at_work: 2,
+  lasting_branches: true,
+};
+
+test("a new project begins with the values of the settings for all projects", async () => {
+  server.gives.set("/api/settings", {
+    writing_rules: "",
+    answer_language: "",
+    new_project: BEGIN,
+  });
+  await open("#/projects");
+  await press("New project");
+  fill("Name", "parking");
+  const values = page().getByText("What it begins with, from the settings for all projects");
+  expect(values.closest("details")?.open).toBe(false);
+  expect(page().getByLabelText<HTMLInputElement>("Model of the coordinator").value).toBe("sonnet");
+  // The branches of threads have one field, and it begins with the value too.
+  expect(page().getAllByLabelText(/lasting name/)).toHaveLength(1);
+  fill("Repository", "Parking");
+  expect(page().getByLabelText<HTMLInputElement>(/lasting name/).checked).toBe(true);
+  fill("Threads that work side by side", "4");
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent[0]?.body).toEqual({
+    name: "parking",
+    description: "",
+    instructions: "",
+    repository: "Parking",
+    lasting_branches: true,
+    results: "manual",
+    questions: "auto",
+    memory: "auto",
+    pinned_size: 3000,
+    thread_points_size: 1000,
+    archive_size: 5_000_000,
+    coordinator_model: "sonnet",
+    notices: false,
+    threads_at_work: 4,
+  });
 });

@@ -235,11 +235,52 @@ class ThreadHits(BaseModel):
     more: bool
 
 
+class ChatHit(BaseModel):
+    """A chat that the search found."""
+
+    id: UUID
+    title: str
+
+
+class ChatHits(BaseModel):
+    hits: list[ChatHit]
+    more: bool
+
+
 class Found(BaseModel):
     """What the search found, one group for each kind of thing."""
 
     projects: ProjectHits
     threads: ThreadHits
+    chats: ChatHits
 
 
+class ChatInList(BaseModel):
+    """A chat with what a list says about it."""
+
+    id: UUID
+    title: str
+    # When a person wrote into it last.
+    last_text_at: datetime
+
+
+class ChatsByAge(BaseModel):
+    """How many chats each filter would show under the title that was given."""
+
+    every: int
+    today: int
+    week: int
+    older: int
+
+
+class ChatPage(BaseModel):
+    """Some of the chats, the one with the newest text first."""
+
+    chats: list[ChatInList]
+    # Whether others follow. The id of the last one here asks for them.
+    older: bool
+    by_age: ChatsByAge
+
+
+ChatsInPage = Annotated[int, Field(ge=1, le=100)]
 HitsInGroup = Annotated[int, Field(ge=1, le=50)]

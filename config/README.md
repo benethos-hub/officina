@@ -63,7 +63,9 @@ A run can belong to a thread of a project. The first agent then gets a record of
 what the runs before it were asked and answered, in front of its task. The newest
 answer and the newest task of a person or a coordinator are in it whole, up to 4,000
 characters each, as far as the record has room. The middle of a longer one is left
-out. Every agent of the run gets the instructions of the project, behind the text of its
+out. The first agent of a later run also gets the tool `read_run`, whatever the file of its
+type says. With it the agent reads an earlier run of its thread whole. Every agent of the
+run gets the instructions of the project, behind the text of its
 type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
 
@@ -123,7 +125,7 @@ These tools are for the coordinator. The server answers each of them at once.
 | `answer_thread` | answers the question with which a thread waits |
 | `release_thread` | lets the line of a held thread go on |
 | `close_thread` | closes a thread and says whether its result is confirmed |
-| `read_run` | returns an earlier run of the console whole, by its number |
+| `read_run` | returns an earlier run of the console whole, by its number. In a thread it returns the task, the answers of the agents and what a person wrote, without the calls of tools. |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |
 | `add_folder` | adds a folder to the project, by the name that it has at the workers |
@@ -214,6 +216,18 @@ person writes to it or lets it go on. A project can switch the notices off.
 
 An agent that does not work in the console gets a refusal from the server when it uses
 one of them. A coordinator reaches the threads of its own project alone.
+
+### The agent of a chat
+
+A person can talk with one agent in a chat, without a project. The type `chat-partner`
+answers there. The server does not start without it.
+
+- The agent gets what was said before as real messages, and the newest text of the person as
+  its task. The day stands in its instructions.
+- It does not learn what its tools returned for an earlier answer. It can use them again.
+- Of the tools that its type names it gets `search_web` and `read_page` alone. It spawns
+  nobody, has no workplace and reads no memory. The skills that its type names it can use.
+- It has no `ask_above`. A question to the person stands in its answer.
 
 ### An adviser with a larger model
 

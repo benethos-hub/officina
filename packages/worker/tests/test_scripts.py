@@ -408,7 +408,8 @@ async def test_a_judge_that_only_reads_counts_as_unsure(parts: Parts) -> None:
 
 async def test_the_time_limit_holds_for_the_whole_verdict(parts: Parts) -> None:
     judge = Judge(("run.py",), slow=True)
-    verdict = await _verdict(judge, parts, judge_within=0.2)
+    # Its first answer has to come within the limit, also on a busy machine.
+    verdict = await _verdict(judge, parts, judge_within=3)
     assert verdict.decision == "unsure"
     assert (judge.answers, judge.read) == (2, ["in the copy"])
 

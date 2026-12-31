@@ -28,6 +28,9 @@ class SummarySizes:
     # Past this many characters of the runs together, the oldest are folded.
     runs: int = 6_000
     conversation: int = 4_000
+    # The same two for the texts of a chat and for the summary of its older ones.
+    texts_of_chat: int = 60_000
+    chat: int = 4_000
 
 
 async def conversation_before(data: Transaction, run: Run) -> str | None:

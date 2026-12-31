@@ -22,6 +22,7 @@ from benethos_officina_common.descriptions.agent_types import (
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messages import Message, Refused, TurnOver
+from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing
 from benethos_officina_common.messaging.events import (
     BranchLeftData,
@@ -59,6 +60,8 @@ MAX_STEP: Final = 700_000
 # In characters. The instructions of a project go to an agent with every turn.
 MAX_INSTRUCTIONS: Final = 4_000
 MAX_RECORD: Final = 6_000
+# So much more a record can hold when its thread began as a chat that was summed up.
+MAX_CHAT_SUMMARY: Final = 6_000
 
 Instructions = Annotated[BoundedText, Field(max_length=MAX_INSTRUCTIONS)]
 
@@ -260,7 +263,7 @@ class Briefing(Message):
     point_kinds: tuple[MarkedKind, ...] = ()
     task: Annotated[BoundedText, Field(min_length=1)]
     # The day on which the agent begins, with its zone. Missing once the first step is
-    # stored.
+    # stored. In a chat it comes with every turn.
     today: Annotated[BoundedText, Field(min_length=1)] | None = None
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.
@@ -276,7 +279,9 @@ class Briefing(Message):
     answer_language: LanguageName | None = None
     # What the earlier runs of the thread were asked and answered. The first agent
     # of a run gets it.
-    record: Annotated[BoundedText, Field(max_length=MAX_RECORD)] | None
+    record: (
+        Annotated[BoundedText, Field(max_length=MAX_RECORD + MAX_CHAT_SUMMARY)] | None
+    )
     # The branch with a lasting name that gets the work of the run, when its thread
     # has one.
     thread_branch: BranchName | None
@@ -311,6 +316,9 @@ class Briefing(Message):
     results: CallResults | None
     # What an agent of the console of a project gets.
     console: ConsoleBriefing | None
+    # What an agent gets that answers in a chat. It comes with every turn, and no step
+    # holds it.
+    talk: Talk | None = None
     # What the agent has to say at its end, when the server acts on it.
     ends: Ends | None = None
     # What waits to be put before the next request to the model.

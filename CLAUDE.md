@@ -81,6 +81,14 @@ result with the design. An engineer has the large parts of a change
 built side by side, and an agent of its own brings them together.
 Runs of both ways against a real model were made on 2026-12-30.
 
+The fourteenth slice is designed in
+[docs/FOURTEENTH_SLICE.md](docs/FOURTEENTH_SLICE.md) and built. A
+writer makes documents, tables and charts. A product owner writes
+down what is needed and compares the result with it. A keeper reads
+through the memory of a project and offers what should change
+there. An engineer prepares a release. Runs of each way against a
+real model were made on 2026-12-30.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
@@ -93,11 +101,8 @@ history of an agent that works for long is compacted.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
 attachments and the settings for all projects.
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
-sign-in and the profile of a person.
-[docs/FOURTEENTH_SLICE.md](docs/FOURTEENTH_SLICE.md) proposes the
-roles beside a change: a writer of documents, a product owner and a
-keeper of the memory. All six began as proposals. The ninth, the
-eleventh, the twelfth and the fourteenth are being built.
+sign-in and the profile of a person. All five began as proposals.
+The ninth, the eleventh and the twelfth are being built.
 [docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
 directory of the memory that an agent gets with its task. Nothing
 of it is built.
@@ -204,8 +209,9 @@ of the user interface and the command line.
   `intake` at the top, `domain` in the middle, `data` at the bottom.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
-  folders `storage` and `messaging`, `domain` the folders `console`,
-  `memory`, `points`, `projects`, `runs`, `tree` and `turns`. The
+  folders `storage` and `messaging`, `domain` the folders `chats`,
+  `console`, `memory`, `points`, `projects`, `runs`, `tree`, `turns`
+  and `users`. The
   folder `shared` is no layer. Every layer may import it, and it
   imports none.
 - The worker package has the folders `tools`, `turns`, `connection`,
@@ -215,8 +221,8 @@ of the user interface and the command line.
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
   The modules beside them are `api`, `lists`, `points`, `projects`,
-  `results`, `skills`, `stored_events`, `states`, `messages` and
-  `texts`.
+  `results`, `skills`, `stored_events`, `states`, `system`,
+  `users`, `messages` and `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package
@@ -597,11 +603,12 @@ fourth slice. It is not a decision for the project either. The
 same holds for docs/FIFTH_SLICE.md and the fifth slice, for
 docs/SIXTH_SLICE.md and the sixth slice, for
 docs/SEVENTH_SLICE.md and the seventh slice, for
-docs/TENTH_SLICE.md and the tenth slice, and for
-docs/THIRTEENTH_SLICE.md and the thirteenth slice.
+docs/TENTH_SLICE.md and the tenth slice, for
+docs/THIRTEENTH_SLICE.md and the thirteenth slice, and for
+docs/FOURTEENTH_SLICE.md and the fourteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
-whole. docs/NINTH_SLICE.md, docs/ELEVENTH_SLICE.md,
-docs/TWELFTH_SLICE.md and docs/FOURTEENTH_SLICE.md are designs that
-are being built. docs/MEMORY_DIRECTORY.md is a design that is not
-built yet. What they
-say beyond the decisions listed above is no decision for the project.
+whole. docs/NINTH_SLICE.md, docs/ELEVENTH_SLICE.md and
+docs/TWELFTH_SLICE.md are designs that are being built.
+docs/MEMORY_DIRECTORY.md is a design that is not built yet. What
+they say beyond the decisions listed above is no decision for the
+project.

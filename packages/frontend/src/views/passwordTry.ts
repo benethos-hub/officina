@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { RefusedError } from "../api/post";
 import { useSending } from "./sending";
 
+/** The page counts the time down itself, so it leaves out what the server says on that. */
+const TOO_MANY = "Too many wrong tries.";
 /** The server refuses a wrong password with the first, and holds a brake with the second. */
 const OF_PASSWORD = [403, 429];
 
@@ -26,6 +28,8 @@ interface PasswordTry {
 export function usePasswordTry(): PasswordTry {
   const [password, setPassword] = useState("");
   const [wait, setWait] = useState(0);
+  // The last try met the brake. What the server said on it is out of date after the wait.
+  const [braked, setBraked] = useState(false);
   const { sending, failed, send } = useSending();
 
   useEffect(() => {
@@ -39,6 +43,7 @@ export function usePasswordTry(): PasswordTry {
   }, [wait]);
 
   function submit(request: (password: string) => Promise<void>) {
+    setBraked(false);
     void send(async () => {
       try {
         await request(password);
@@ -46,12 +51,23 @@ export function usePasswordTry(): PasswordTry {
       } catch (error) {
         if (error instanceof RefusedError) {
           if (OF_PASSWORD.includes(error.status)) setPassword("");
-          if (error.wait !== null) setWait(error.wait);
+          if (error.wait !== null) {
+            setWait(error.wait);
+            setBraked(true);
+          }
         }
         throw error;
       }
     });
   }
 
-  return { password, setPassword, failed, wait, busy: sending || wait > 0, submit };
+  const why = wait > 0 ? TOO_MANY : null;
+  return {
+    password,
+    setPassword,
+    failed: braked ? why : failed,
+    wait,
+    busy: sending || wait > 0,
+    submit,
+  };
 }

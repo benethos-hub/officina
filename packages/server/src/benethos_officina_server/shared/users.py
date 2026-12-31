@@ -1,0 +1,47 @@
+"""A user, as it is stored."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+
+@dataclass(frozen=True)
+class User:
+    """Somebody who signs in. The password is never read with it."""
+
+    id: UUID
+    name: str
+    administrator: bool
+    # One that is switched off cannot sign in.
+    active: bool
+    # Until when a one-time password holds. It is over once somebody signed in with it.
+    # Missing with a password of the own choice.
+    one_time_until: datetime | None
+    created_at: datetime
+    last_sign_in_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Session:
+    """What lasts from a sign-in to its end. Its secret is never read with it."""
+
+    id: UUID
+    user_id: UUID
+    # What the browser said of itself.
+    browser: str
+    begun_at: datetime
+    used_at: datetime
+
+
+@dataclass(frozen=True)
+class Token:
+    """Lets a program in for a user. Its value is never read with it."""
+
+    id: UUID
+    user_id: UUID
+    name: str
+    made_at: datetime
+    ends_at: datetime
+    used_at: datetime | None
