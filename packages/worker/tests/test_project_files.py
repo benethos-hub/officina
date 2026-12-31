@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -86,6 +86,7 @@ class Kept:
         # What the list says of every file.
         self.thread: str | None = None
         self.side = FileSide.RESULTS
+        self.saved_at = WHEN
         # Why the server takes no file, and whether one goes with the next save.
         self.refuses: str | None = None
         self.goes = False
@@ -861,6 +862,7 @@ class Server:
         self.version = 1
         self.copy_of: str | None = None
         self.side = FileSide.RESULTS
+        self.saved_at = WHEN
 
     async def save_part(
         self, request: SavePart
@@ -903,7 +905,7 @@ class Server:
             version=self.version,
             size=size,
             belongs_to=self.side,
-            saved_at=WHEN,
+            saved_at=self.saved_at,
             thread="Count",
             by_coordinator=True,
             copy_of=self.copy_of,
@@ -927,6 +929,17 @@ async def test_a_file_travels_to_the_server_and_back_in_parts() -> None:
         (FileInList("a.bin", 2, len(LARGE), WHEN, "Count", by_coordinator=True),),
         results_left_out=2,
     )
+
+
+async def test_a_file_that_was_given_anew_is_fetched_again() -> None:
+    server = Server()
+    files = FilesAtServer(server, uuid4(), 1, ())
+    await files.save(NewVersion("a.bin", b"old text"))
+    assert (await files.read("a.bin", None)).content == b"old text"
+    # A person removed the file and gave one of the same name. It begins at 1 again.
+    server.parts = [b"new text"]
+    server.saved_at = WHEN + timedelta(minutes=1)
+    assert (await files.read("a.bin", None)).content == b"new text"
 
 
 async def test_the_server_hears_that_a_file_is_an_attachment() -> None:

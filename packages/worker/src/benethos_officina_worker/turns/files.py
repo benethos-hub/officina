@@ -21,6 +21,7 @@ from benethos_officina_common.messaging.files import (
     Outdated,
     PartKept,
     PartRead,
+    ProjectFile,
     ReadPart,
     ReportFile,
     SavePart,
@@ -97,7 +98,7 @@ class FilesAtServer:
         self.turn = turn
         self._tools = frozenset(tools)
         # An agent reads a long file in pieces, one call after another.
-        self._last: FileContent | None = None
+        self._last: tuple[ProjectFile, FileContent] | None = None
 
     async def listed(self) -> Listed:
         answer = await self.server.list_files(
@@ -128,14 +129,16 @@ class FilesAtServer:
         first = await self._part(name, version, 1)
         # A newer one can be saved meanwhile. The parts belong to one version.
         version = first.file.version
-        last = self._last
-        if last is not None and (last.name, last.version) == (name, version):
-            return last
+        # A file that was removed and given anew has the same name and number again.
+        # So all that the server says of it has to be the same.
+        if self._last is not None and self._last[0] == first.file:
+            return self._last[1]
         parts = [first.content]
         for number in range(2, parts_of(first.file.size) + 1):
             parts.append((await self._part(name, version, number)).content)
-        self._last = FileContent(name, version, b"".join(parts))
-        return self._last
+        read = FileContent(name, version, b"".join(parts))
+        self._last = first.file, read
+        return read
 
     async def save(self, new: NewVersion) -> int:
         file_id = uuid4()
