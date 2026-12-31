@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults } from "../api/types";
 import type { Run } from "../api/types";
 import { App } from "../App";
 import {
@@ -231,7 +231,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   await press(/^All/);
   expect(titles()).toEqual(["thread open", "thread shut"]);
   expect(picked()).toEqual(["All 2"]);
-  expect(server.asked).toContain(THREADS);
+  expect(server.asked).toContain(`${THREADS}?most=20`);
   await press(/^Closed/);
   expect(titles()).toEqual(["thread closed"]);
   await press(/^Waiting for you/);
@@ -244,7 +244,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   expect(titles()).toEqual([]);
   expect(page().getByText("No thread fits.")).toBeTruthy();
   expect(server.asked.filter((path) => path.startsWith(THREADS)).at(-1)).toBe(
-    `${THREADS}?state=working&opened_by=coordinator&title=week+end`,
+    `${THREADS}?state=working&opened_by=coordinator&title=week+end&most=20`,
   );
 });
 
@@ -492,7 +492,7 @@ test("a project that the server does not know is said", async () => {
   expect(page().getByRole("alert").textContent).toContain("no project with this id");
 });
 
-const BEGIN: ValuesOfNewProject = {
+const BEGIN: ProjectDefaults = {
   results: "manual",
   questions: "auto",
   memory: "auto",

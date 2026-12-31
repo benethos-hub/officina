@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
+import type { User } from "../api/session";
 import type { Account, SignInEntry } from "../api/users";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { UserContext, page } from "../live/session";
@@ -65,7 +66,7 @@ function give(users: Account[]) {
   server.gives.set("/api/users", { users });
 }
 
-async function open(address: string, user = ROBIN) {
+async function open(address: string, user: User | null = ROBIN) {
   window.location.hash = address;
   render(
     <UserContext value={user}>
@@ -227,7 +228,7 @@ test("what a user has open is ended, and the second factor needs the password", 
   ]);
 });
 
-test("a user is switched off after a question and on again at once", async () => {
+test("a user is switched off after a question, and on again with the own password", async () => {
   await open("#/users/u2");
   await press("Switch off");
   expect(server.sent).toEqual([]);
@@ -236,18 +237,34 @@ test("a user is switched off after a question and on again at once", async () =>
   // Nobody who is switched off gets a password.
   expect(screen.queryByRole("button", { name: "Give a new one-time password" })).toBeNull();
   await press("Switch on again");
+  expect(server.sent).toHaveLength(1);
+  give([anAccount("u2", "Kim")]);
+  await prove("Switch Kim on");
   expect(server.sent.map(({ body }) => body)).toEqual([
     { switched_off: true },
-    { switched_off: false },
+    { switched_off: false, proof: PROOF },
   ]);
+  expect(screen.getByRole("button", { name: "Switch off" })).toBeDefined();
 });
 
-test("a user is removed after a question, and the page leads back to the list", async () => {
+test("a user is removed with the own password, and the page leads back to the list", async () => {
   await open("#/users/u2");
   await press("Remove");
   expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
-  await press("Remove Kim");
-  expect(server.sent).toEqual([{ method: "DELETE", path: "/api/users/u2", body: undefined }]);
+  server.answers.set("/api/users/u2", {
+    status: 403,
+    body: { detail: "The password is wrong." },
+  });
+  await prove("Remove Kim");
+  expect(screen.getByRole("alert").textContent).toBe("The password is wrong.");
+  expect(window.location.hash).toBe("#/users/u2");
+  server.answers.delete("/api/users/u2");
+  await prove("Remove Kim");
+  expect(server.sent.at(-1)).toEqual({
+    method: "DELETE",
+    path: "/api/users/u2",
+    body: { proof: PROOF },
+  });
   expect(window.location.hash).toBe("#/users");
 });
 
@@ -265,14 +282,34 @@ test("nobody ends, unmarks or resets the own user, but the own name can change",
   fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
     target: { value: "Robin B " },
   });
-  await press("Keep");
-  expect(server.sent.at(-1)?.body).toEqual({ name: "Robin B" });
+  await prove("Keep");
+  expect(server.sent.at(-1)?.body).toEqual({ name: "Robin B", proof: PROOF });
   expect(anew).toHaveBeenCalledOnce();
 });
 
 test("an address of a user who is gone says so", async () => {
   await open("#/users/u9");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No such user");
+});
+
+test("a long record comes in parts, and each request says how long its part is", async () => {
+  const all = Array.from({ length: 45 }, (_, at) => anEntry(45 - at));
+  server.gives.set("/api/sign-ins", { entries: all, older: false, total: all.length });
+  await open("#/sign-ins");
+  const rows = () =>
+    within(screen.getByRole("list", { name: "Record of the sign-ins" })).getAllByRole(
+      "listitem",
+    );
+  expect(rows()).toHaveLength(20);
+  // The server gives 50 of these when nobody names a number.
+  expect(server.asked.filter((path) => path.startsWith("/api/sign-ins"))).toEqual([
+    "/api/sign-ins?most=20",
+  ]);
+  await press("Show more");
+  expect(rows()).toHaveLength(40);
+  await press("Show more");
+  expect(rows()).toHaveLength(45);
+  expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
 });
 
 test("the record says what happened, to whom and from where", async () => {
@@ -338,6 +375,16 @@ test.each(["#/users", "#/users/u2", "#/sign-ins"])(
     expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
     fireEvent.click(screen.getByTitle("Account"));
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
+  },
+);
+
+test.each(["#/users", "#/users/u2", "#/sign-ins"])(
+  "a server where nobody signs in says so at %s",
+  async (address) => {
+    await open(address, null);
+    expect(screen.getByText(/^Nobody signs in at this server yet/)).toBeDefined();
+    expect(screen.queryByText(/administrator/)).toBeNull();
+    expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
   },
 );
 

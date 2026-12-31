@@ -24,6 +24,7 @@ import type {
   ProjectList,
   Run,
   RunOfThread,
+  SettingsForAll,
   Skill,
   SkillList,
   Thread,
@@ -613,6 +614,28 @@ export function anAgent(
     working_copy: null,
     branch: null,
     created_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+/** The settings for all projects as a server gives them before anybody changed one. */
+export function someSettings(changes: Partial<SettingsForAll> = {}): SettingsForAll {
+  return {
+    writing_rules: "",
+    answer_language: "",
+    new_project: {
+      results: "auto",
+      questions: "auto",
+      memory: "auto",
+      pinned_size: 4000,
+      thread_points_size: 2000,
+      archive_size: 10_000_000,
+      skills: "all",
+      coordinator_model: null,
+      notices: true,
+      threads_at_work: 3,
+      lasting_branches: false,
+    },
     ...changes,
   };
 }

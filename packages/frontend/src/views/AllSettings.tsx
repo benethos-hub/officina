@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Settings } from "../api/ahead";
+import type { SettingsForAll } from "../api/types";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useStateOfServer } from "../live/server";
@@ -20,7 +20,7 @@ export function AllSettings() {
   // A server of an earlier version says nothing of itself. The parts are left out then.
   const { data: state } = useStateOfServer();
 
-  async function keep(change: Partial<Settings>) {
+  async function keep(change: Partial<SettingsForAll>) {
     if (settings === null) return;
     await keepSettings({ ...settings, ...change });
     setStand(stand + 1);
@@ -45,7 +45,7 @@ export function AllSettings() {
             <AnswerLanguage language={settings.answer_language} keep={keep} />
           </Section>
         )}
-        {settings?.new_project !== undefined && (
+        {settings !== null && (
           <Section title="What a new project begins with">
             <NewProjectValues values={settings.new_project} keep={keep} />
           </Section>

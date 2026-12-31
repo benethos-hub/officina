@@ -13,11 +13,13 @@ import {
   useThreads,
   useThreadsOutside,
 } from "../live/projects";
+import { canFold } from "../live/compaction";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { isAsked, isLine, isOnPoints, useWaitingIn } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
+import { FoldConsole } from "./FoldConsole";
 import { useDoneLast } from "./doneLast";
 import { Held } from "./Held";
 import { LastAct } from "./LastAct";
@@ -102,6 +104,9 @@ function Known({ project, console, threads }: KnownProps) {
               />
             ))}
           </LongList>
+          {project.archived_at == null && canFold(runs ?? []) && (
+            <FoldConsole projectId={project.id} />
+          )}
         </History>
         {(others.length > 0 || done !== null) && (
           <Pinned label="Waiting for you">

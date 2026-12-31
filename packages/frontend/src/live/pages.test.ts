@@ -100,8 +100,7 @@ test("a list is read up to the number in its path, a hundred at a time", async (
   const first = await readSomePoints(`${OF_PROJECT}&most=20`, never);
   expect(numbers(first?.points)).toEqual(numbers(newest(300, 281).points));
   expect(first?.older).toBe(true);
-  // The server gives 20 when nobody names a number.
-  expect(server.asked.splice(0)).toEqual([OF_PROJECT]);
+  expect(server.asked.splice(0)).toEqual([`${OF_PROJECT}&most=20`]);
   const further = await readSomePoints(`${OF_PROJECT}&most=240`, never);
   expect(numbers(further?.points)).toEqual(numbers(newest(300, 61).points));
   expect(further?.older).toBe(true);
@@ -124,7 +123,7 @@ test("a new row takes the place of none that was there", async () => {
   server.asked.splice(0);
   const after = await readSomePoints(path, never, before);
   expect(numbers(after?.points)).toEqual(numbers(newest(53, 31).points));
-  expect(server.asked.splice(0)).toEqual([OF_PROJECT, `${OF_PROJECT}&most=3&after=34`]);
+  expect(server.asked.splice(0)).toEqual([path, `${OF_PROJECT}&most=3&after=34`]);
   // Without something new it takes one request, for all that is there.
   expect((await readSomePoints(path, never, after))?.points).toHaveLength(23);
   expect(server.asked).toEqual([`${OF_PROJECT}&most=23`]);
@@ -140,7 +139,7 @@ test("a row that leaves the list brings the next one in its place", async () => 
   const after = await readSomePoints(path, never, before);
   expect(after?.points).toHaveLength(20);
   expect(after?.points.at(-1)?.id).toBe(30);
-  expect(server.asked).toEqual([OF_PROJECT]);
+  expect(server.asked).toEqual([path]);
 });
 
 test("threads are read in the same way", async () => {
@@ -149,6 +148,6 @@ test("threads are read in the same way", async () => {
   server.gives.set(path, aThreadPage(threads));
   const read = await readSomeThreads(`${path}?most=120`, never);
   expect(read?.threads).toEqual(threads.slice(0, 120));
-  expect(server.asked).toEqual([`${path}?most=100`, `${path}?after=t99`]);
+  expect(server.asked).toEqual([`${path}?most=100`, `${path}?most=20&after=t99`]);
   expect(await readSomeThreads("/api/projects/trains/threads/page?most=40", never)).toBeNull();
 });

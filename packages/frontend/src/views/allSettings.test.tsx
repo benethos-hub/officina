@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Settings, ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults, SettingsForAll } from "../api/types";
 import { App } from "../App";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { ALL_SETTINGS, pageOf } from "./address";
@@ -21,8 +21,28 @@ afterEach(() => {
 const PATH = "/api/settings";
 const RULES = "Write short sentences.\nSay it when you are not sure.";
 
-function give(changes: Partial<Settings> = {}) {
-  server.gives.set(PATH, { writing_rules: RULES, answer_language: "German", ...changes });
+const VALUES: ProjectDefaults = {
+  results: "auto",
+  questions: "manual",
+  memory: "auto",
+  pinned_size: 4000,
+  thread_points_size: 2000,
+  archive_size: 10_000_000,
+  skills: ["word-document", "review"],
+  coordinator_model: null,
+  notices: true,
+  threads_at_work: 3,
+  lasting_branches: false,
+};
+
+function give(changes: Partial<SettingsForAll> = {}) {
+  const all: SettingsForAll = {
+    writing_rules: RULES,
+    answer_language: "German",
+    new_project: VALUES,
+    ...changes,
+  };
+  server.gives.set(PATH, all);
 }
 
 async function open() {
@@ -86,7 +106,8 @@ test("the writing rules are changed, and the other text goes along as it is", as
     {
       method: "PUT",
       path: PATH,
-      body: { writing_rules: "Write plainly.", answer_language: "German" },
+      // The server sets everything at once. So the page sends all of it.
+      body: { writing_rules: "Write plainly.", answer_language: "German", new_project: VALUES },
     },
   ]);
   // The server tells no change of the settings. The page asks for them again.
@@ -105,7 +126,11 @@ test("the language of the answers is changed or taken away", async () => {
   fireEvent.change(field, { target: { value: " " } });
   give({ answer_language: "" });
   await press(language, "Keep");
-  expect(server.sent[0]?.body).toEqual({ writing_rules: RULES, answer_language: "" });
+  expect(server.sent[0]?.body).toEqual({
+    writing_rules: RULES,
+    answer_language: "",
+    new_project: VALUES,
+  });
   expect(language.getByText("None is set. An agent chooses it by itself.")).toBeTruthy();
 });
 
@@ -130,26 +155,6 @@ test("a server of an earlier version has no such settings, and the page says so"
     "The server knows no settings for all projects. It can be older than this page.",
   );
   expect(page().queryByRole("heading", { name: "Writing rules" })).toBeNull();
-});
-
-const VALUES: ValuesOfNewProject = {
-  results: "auto",
-  questions: "manual",
-  memory: "auto",
-  pinned_size: 4000,
-  thread_points_size: 2000,
-  archive_size: 10_000_000,
-  skills: ["word-document", "review"],
-  coordinator_model: null,
-  notices: true,
-  threads_at_work: 3,
-  lasting_branches: false,
-};
-
-test("a server with the two texts alone shows no values of a new project", async () => {
-  give();
-  await open();
-  expect(page().queryByRole("heading", { name: "What a new project begins with" })).toBeNull();
 });
 
 test("the page shows what a new project begins with", async () => {
@@ -190,7 +195,7 @@ test("the values of a new project are changed, and the texts go along as they ar
   fireEvent.change(values.getByRole("spinbutton", { name: /Megabytes of the archive/ }), {
     target: { value: "2.5" },
   });
-  const changed: ValuesOfNewProject = {
+  const changed: ProjectDefaults = {
     ...VALUES,
     results: "manual",
     coordinator_model: "sonnet",

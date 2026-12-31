@@ -123,6 +123,19 @@ test("after too many wrong tries the page counts down to the next one", async ()
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+test("a server with too many sign-ins at once is not taken for a wrong try", async () => {
+  server.gives.set(SESSION, NOBODY);
+  server.answers.set(SESSION, {
+    status: 429,
+    body: { detail: "Many sign in at the moment. Try again in 5 seconds." },
+    headers: { "Retry-After": "5" },
+  });
+  await open();
+  await fill({ Name: "Robin", Password: "right" }, "Sign in");
+  expect(screen.getByRole("alert").textContent).toBe("Many sign in at the moment.");
+  expect(screen.getByText("The next try counts in 5 seconds.")).toBeDefined();
+});
+
 test.each([
   ["900", "15 minutes"],
   ["121", "3 minutes"],
