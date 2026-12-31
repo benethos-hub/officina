@@ -15,6 +15,7 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
+from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -33,7 +34,6 @@ from benethos_officina_server.shared.memory import (
     NewPoint,
     Origin,
     Point,
-    WorkMissing,
 )
 
 _CHANGES = select(point_changes, named(point_changes.c.by_id, "by_user"))

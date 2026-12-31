@@ -32,6 +32,11 @@ def _token(text: str) -> str:
     return text
 
 
+def prefix_of_subjects(text: str) -> str:
+    """Return the prefix of a setting. Raise ``SubjectError`` for a wrong one."""
+    return _token(text)
+
+
 def events_of_agent(run_id: UUID, agent_id: UUID, prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the events of one agent of one run."""
     return f"{_token(prefix)}.events.{run_id}.{agent_id}"

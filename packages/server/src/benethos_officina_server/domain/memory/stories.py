@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
 from uuid import UUID
 
+from benethos_officina_common.points import DoneAbove, WorkMissing
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.memory.by_subject import (
@@ -28,12 +28,11 @@ from benethos_officina_server.domain.points.places import entries_that_go
 from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import is_at_end
-from benethos_officina_server.shared.memory import Change, Origin, Point, WorkMissing
+from benethos_officina_server.shared.memory import Change, Origin, Point
 from benethos_officina_server.shared.records import Agent
 
 __all__ = [
     "Change",
-    "DoneAbove",
     "Origin",
     "PointStories",
     "Story",
@@ -42,8 +41,6 @@ __all__ = [
     "UnknownRunError",
     "WantedPoints",
 ]
-
-DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
 
 
 class UnknownPointError(Exception):

@@ -39,7 +39,6 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.chats import (
     Chat,
     ChatPage,
-    ListedChat,
     WantedChats,
 )
 from benethos_officina_server.shared.records import NewRun, RunOfThread, Thread
@@ -50,7 +49,6 @@ __all__ = [
     "ChatAtWorkError",
     "ChatPage",
     "Chats",
-    "ListedChat",
     "ProjectForChat",
     "UnknownChatError",
 ]

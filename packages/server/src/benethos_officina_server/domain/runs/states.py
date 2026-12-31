@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import TypeGuard
 from uuid import uuid4
 
 from benethos_officina_common.messaging.events import (
@@ -41,6 +42,11 @@ _ENDS = {AgentState.FINISHED, AgentState.FAILED, AgentState.STOPPED}
 def is_at_end(agent: Agent) -> bool:
     """Say whether an agent gets no further turn."""
     return agent.state in _ENDS
+
+
+def has_turn(agent: Agent | None, turn: int) -> TypeGuard[Agent]:
+    """Say whether a turn is the newest one of an agent and is not over."""
+    return agent is not None and agent.turn == turn and agent.turn_open
 
 
 def agent_after(agent: Agent, event: Event) -> Agent:

@@ -18,7 +18,6 @@ from benethos_officina_common.messaging.credentials import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.sealing import (
-    KeyFileError,
     Seal,
     SealError,
     read_seal,
@@ -26,13 +25,13 @@ from benethos_officina_server.data.sealing import (
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.shared.records import Project
 
 # The layers above take these from here and not from the data.
 __all__ = [
     "CredentialRefusedError",
     "Credentials",
-    "KeyFileError",
     "Seal",
     "read_seal",
 ]
@@ -106,7 +105,7 @@ class Credentials:
         """
         async with self._database.transaction() as data:
             agent = await data.agents.lock(request.agent_id)
-            if agent is None or request.turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, request.turn):
                 return TurnOver()
             project = await data.projects.of_run(agent.run_id)
             if project is None or project.remote != request.address:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from benethos_officina_common.messaging.memory import (
@@ -12,6 +12,7 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
+from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -19,9 +20,6 @@ from benethos_officina_common.states import (
     PointState,
 )
 from benethos_officina_server.shared.users import Named
-
-# The result of a thread is not brought in yet, or the thread was given up.
-WorkMissing = Literal["not_in", "given_up"]
 
 # The kinds that an agent marks unless the settings say otherwise. A note has a request
 # of its own. A question that stays open is a kind that can be switched on.

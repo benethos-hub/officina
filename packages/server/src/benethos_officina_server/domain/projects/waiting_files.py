@@ -20,7 +20,7 @@ from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.shared.files import GivenFile
 
 # The layers above take this from here and not from the data.
-__all__ = ["GivenFile", "WaitingFiles"]
+__all__ = ["WaitingFiles"]
 
 _WAITS_FOR: Final = timedelta(days=1)
 

@@ -29,13 +29,13 @@ from benethos_officina_common.states import (
     PointLevel,
     PointState,
     ResultState,
-    RunState,
     ThreadKind,
     ThreadState,
 )
 from benethos_officina_server.data.storage.memory_tables import point_changes, points
 from benethos_officina_server.data.storage.tables import agents, runs, threads
 from benethos_officina_server.shared.memory import PointInArchives
+from benethos_officina_server.shared.run_states import UNFINISHED
 
 
 class ArchiveTable:
@@ -155,7 +155,7 @@ def _at_rest() -> ColumnElement[bool]:
     unfinished = (
         select(runs.c.id)
         .where(runs.c.thread_id == threads.c.id)
-        .where(runs.c.state.in_((RunState.WAITING, RunState.OPENED, RunState.RUNNING)))
+        .where(runs.c.state.in_(UNFINISHED))
         .exists()
     )
     on_its_way = func.coalesce(

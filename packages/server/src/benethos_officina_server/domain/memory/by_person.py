@@ -57,7 +57,6 @@ __all__ = [
     "MemoryByPerson",
     "NewEntry",
     "PointRefusedError",
-    "UnknownPointError",
     "UnknownProjectError",
     "Verdict",
 ]

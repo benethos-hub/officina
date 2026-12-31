@@ -49,6 +49,7 @@ from benethos_officina_server.domain.runs.requesting import request_for_run
 from benethos_officina_server.domain.runs.states import (
     MAX_LOST_TURNS,
     given_back,
+    has_turn,
     is_at_end,
     set_state_of_run,
 )
@@ -215,9 +216,7 @@ class Turns:
             run_id = await data.agents.run_of(request.agent_id)
             run = None if run_id is None else await data.runs.lock(run_id)
             agent = await data.agents.lock(request.agent_id)
-            if run is None or agent is None:
-                return TurnOver()
-            if request.turn != agent.turn or not agent.turn_open:
+            if run is None or not has_turn(agent, request.turn):
                 return TurnOver()
             if run.start_commit is not None:
                 return StartKept(commit=run.start_commit)
@@ -236,7 +235,7 @@ class Turns:
         step = request.step
         async with self._database.transaction() as data:
             agent = await data.agents.lock(request.agent_id)
-            if agent is None or request.turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, request.turn):
                 return TurnOver()
             known = await data.steps.one(agent.id, step.number)
             if known == (request.turn, step):
@@ -265,9 +264,7 @@ class Turns:
             run_id = await data.agents.run_of(request.agent_id)
             run = None if run_id is None else await data.runs.lock(run_id)
             agent = await data.agents.lock(request.agent_id)
-            if run is None or agent is None:
-                return TurnOver()
-            if request.turn != agent.turn or not agent.turn_open:
+            if run is None or not has_turn(agent, request.turn):
                 return TurnOver()
             return await new_beginning(data, run, agent, self._summaries)
 
@@ -278,7 +275,7 @@ class Turns:
         """
         async with self._database.transaction() as data:
             agent = await data.agents.lock(request.agent_id)
-            if agent is None or request.turn != agent.turn or not agent.turn_open:
+            if not has_turn(agent, request.turn):
                 return TurnOver()
             found = await data.events.pages_found(agent.run_id)
         return PageLookedUp(

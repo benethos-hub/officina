@@ -14,7 +14,6 @@ from benethos_officina_common.states import (
     PointChange,
     PointLevel,
     PointState,
-    RunState,
 )
 from benethos_officina_server.data.storage.memory_tables import (
     directories,
@@ -23,8 +22,7 @@ from benethos_officina_server.data.storage.memory_tables import (
 )
 from benethos_officina_server.data.storage.tables import runs
 from benethos_officina_server.shared.memory import SubjectOfMemory, WrittenDirectory
-
-_AT_WORK = (RunState.WAITING, RunState.OPENED, RunState.RUNNING)
+from benethos_officina_server.shared.run_states import UNFINISHED
 
 # What is done with an offer, and what leaves the entry itself as it was.
 _NO_NEWS = (
@@ -76,7 +74,7 @@ class DirectoryTable:
             select(
                 func.max(point_changes.c.position).label("newest"),
                 func.bool_or(
-                    or_(runs.c.id.is_(None), runs.c.state.not_in(_AT_WORK))
+                    or_(runs.c.id.is_(None), runs.c.state.not_in(UNFINISHED))
                 ).label("settled"),
             )
             .join(points, points.c.id == point_changes.c.point_id)

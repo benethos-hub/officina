@@ -62,6 +62,7 @@ from benethos_officina_server.shared.records import (
     RunOfThread,
     StoredEvent,
 )
+from benethos_officina_server.shared.run_states import AT_WORK, UNFINISHED
 
 # A run with the title of its thread and the name of its project.
 _RUNS = (
@@ -77,7 +78,6 @@ _RUNS = (
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
     .outerjoin(projects, projects.c.id == threads.c.project_id)
 )
-_AT_WORK = (RunState.OPENED, RunState.RUNNING)
 
 
 class NumberTakenError(Exception):
@@ -173,7 +173,7 @@ class RunTable:
         if project_id is not None:
             query = query.where(threads.c.project_id == project_id)
         if at_work:
-            query = query.where(runs.c.state.in_(_AT_WORK))
+            query = query.where(runs.c.state.in_(AT_WORK))
         rows = await self._connection.execute(query.limit(most))
         return [_run(row) for row in rows]
 
@@ -184,7 +184,7 @@ class RunTable:
         """
         rows = await self._connection.execute(
             _RUNS.where(threads.c.project_id == project_id)
-            .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
+            .where(runs.c.state.in_(UNFINISHED))
             .order_by(runs.c.opened_at, runs.c.place, runs.c.id)
         )
         return [_run(row) for row in rows]
@@ -193,7 +193,7 @@ class RunTable:
         """Return the runs of some threads that have not ended, in their order there."""
         rows = await self._connection.execute(
             _RUNS.where(runs.c.thread_id.in_(thread_ids))
-            .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
+            .where(runs.c.state.in_(UNFINISHED))
             .order_by(runs.c.place, runs.c.id)
         )
         return [_run(row) for row in rows]
