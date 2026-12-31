@@ -150,6 +150,18 @@ test("the tab names the branch and the commit and shows the top of the pack", as
   expect(server.asked.filter((path) => path.startsWith(TOP))).toEqual([TOP]);
 });
 
+test("the packed state is taken along as one archive, while a pack is ready", async () => {
+  give(aPack(), aFolder());
+  await open();
+  const all = page().getByRole("link", { name: "Download the repository" });
+  expect(all.getAttribute("href")).toBe(`${PACK}/content?commit=${COMMIT}`);
+  expect(all.hasAttribute("download")).toBe(true);
+
+  server.gives.set(PACK, aPackAtWork());
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().queryByRole("link", { name: "Download the repository" })).toBeNull();
+});
+
 test("a folder is asked for when a person opens it, with its path from the top", async () => {
   give(aPack(), aFolder({ folders: ["src"] }));
   server.gives.set(`${TOP}?path=src`, aFolder({ path: "src", folders: ["web app"] }));

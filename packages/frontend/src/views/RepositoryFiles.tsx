@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { askForPack, fileOfPackAddress } from "../api/repositoryPack";
+import { askForPack, contentOfPackAddress, fileOfPackAddress } from "../api/repositoryPack";
 import type { RepositoryFile, RepositoryPack as Pack } from "../api/repositoryPack";
 import type { Project } from "../api/types";
 import { Button, Buttons, DownloadButton } from "../blocks/Button";
@@ -21,11 +21,17 @@ import { saySize } from "./size";
 import { Time } from "./Time";
 import "./files.css";
 
+interface Props {
+  project: Project;
+  /** The head of the page, with the button that downloads what this part shows. */
+  head: (download: ReactNode) => ReactNode;
+}
+
 /**
  * The repository of a project in a small way: the files of the commit that a worker packed
  * last, as a tree. It shows no history and no other branch.
  */
-export function RepositoryFiles({ project }: { project: Project }) {
+export function RepositoryFiles({ project, head }: Props) {
   const [asked, setAsked] = useState(0);
   const said = useRepositoryPack(project.id, asked);
   const { sending, failed, send } = useSending();
@@ -40,40 +46,55 @@ export function RepositoryFiles({ project }: { project: Project }) {
   }
 
   return (
-    <Sheet slim>
-      <Section title="Repository" bare>
-        <p className="hint onpage">
-          This page shows the files of the repository as a worker packed them. It does not
-          follow the work of the agents by itself.
-        </p>
-        {said === null ? (
-          <None>The repository is loading.</None>
-        ) : (
-          <>
-            <Card title="What is shown">
-              <p role="status">{sayState(pack)}</p>
+    <>
+      {head(
+        // The archive is the state that the tree shows. Without a pack there is none.
+        pack?.state === "ready" && pack.commit !== null && (
+          <DownloadButton
+            named
+            href={contentOfPackAddress(project.id, pack.commit)}
+            what="the repository"
+          />
+        ),
+      )}
+      <Sheet slim>
+        <Section title="Repository" bare>
+          <p className="hint onpage">
+            This page shows the files of the repository as a worker packed them. It does not
+            follow the work of the agents by itself.
+          </p>
+          {said === null ? (
+            <None>The repository is loading.</None>
+          ) : (
+            <>
+              <Card title="What is shown">
+                <p role="status">{sayState(pack)}</p>
+                {pack?.state === "ready" && (
+                  <Contents pack={pack} remote={(project.remote ?? "") !== ""} />
+                )}
+                {!atWork && (
+                  <Buttons>
+                    <Button small disabled={sending} onClick={begin}>
+                      {pack === null ? "Pack the repository" : "Pack the repository again"}
+                    </Button>
+                  </Buttons>
+                )}
+                {failed !== null && <p role="alert">{failed}</p>}
+              </Card>
               {pack?.state === "ready" && (
-                <Contents pack={pack} remote={(project.remote ?? "") !== ""} />
+                // A new pack is another state. The tree begins anew with it.
+                <Tree
+                  key={`${pack.commit ?? ""} ${pack.changed_at}`}
+                  label="Files of the repository"
+                >
+                  <FolderOfPack projectId={project.id} path="" />
+                </Tree>
               )}
-              {!atWork && (
-                <Buttons>
-                  <Button small disabled={sending} onClick={begin}>
-                    {pack === null ? "Pack the repository" : "Pack the repository again"}
-                  </Button>
-                </Buttons>
-              )}
-              {failed !== null && <p role="alert">{failed}</p>}
-            </Card>
-            {pack?.state === "ready" && (
-              // A new pack is another state. The tree begins anew with it.
-              <Tree key={`${pack.commit ?? ""} ${pack.changed_at}`} label="Files of the repository">
-                <FolderOfPack projectId={project.id} path="" />
-              </Tree>
-            )}
-          </>
-        )}
-      </Section>
-    </Sheet>
+            </>
+          )}
+        </Section>
+      </Sheet>
+    </>
   );
 }
 

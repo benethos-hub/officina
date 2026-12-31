@@ -64,6 +64,13 @@ test("a button for a download is a link that says what it downloads", () => {
   expect(link.className).toBe("btn small signed");
 });
 
+test("the download of a page has the full size and names what it downloads", () => {
+  render(<DownloadButton named href="/results/download" what="all results" />);
+  const link = screen.getByRole("link", { name: "Download all results" });
+  expect(link.textContent).toBe("Download all results");
+  expect(link.className).toBe("btn signed");
+});
+
 test("a button says what follows from it, also to a screen reader", () => {
   const { container } = render(
     <HintedButtons>

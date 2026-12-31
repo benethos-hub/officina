@@ -1,13 +1,15 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import type { Project } from "../api/types";
+import { DownloadButton } from "../blocks/Button";
 import { SearchField } from "../blocks/Filters";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import { Tabs } from "../blocks/Tabs";
 import { countOf, useFilePage } from "../live/files";
-import { useProject } from "../live/projects";
+import { downloadOfResultsAddress, useProject } from "../live/projects";
 import { useComesBack } from "../live/removedFiles";
 import { OF_RESULTS, resultsAddress } from "./address";
 import type { PartOfResults } from "./address";
@@ -42,47 +44,78 @@ export function ResultsView({ projectId, part }: Props) {
   const { id, name } = project;
   // On a disk of the workers the server packs no repository, so there is none to show.
   const hasRepository =
-    (project.repository !== null || project.makes_repository) && project.files_at !== "disk";
+    (project.repository !== null || project.makes_repository) &&
+    project.files_at !== "disk";
   // Without a repository the row has one tab, and each address shows the saved files.
   const parts = OF_RESULTS.filter((one) => one === "files" || hasRepository);
   const shown = hasRepository ? part : "files";
+  // Each part knows what it has to download, so it draws the head with that button.
+  const head = (download: ReactNode) => (
+    <ProjectHead
+      project={project}
+      open="results"
+      part={{
+        name: WORDS[shown].page,
+        tabs: (
+          <Tabs
+            label={`Results of ${name}`}
+            tabs={parts.map((one) => ({
+              label: WORDS[one].tab,
+              address: resultsAddress(id, one),
+              icon: WORDS[one].icon,
+            }))}
+            open={resultsAddress(id, shown)}
+          />
+        ),
+      }}
+    >
+      {download}
+    </ProjectHead>
+  );
   return (
     <Page>
-      <ProjectHead
-        project={project}
-        open="results"
-        part={{
-          name: WORDS[shown].page,
-          tabs: (
-            <Tabs
-              label={`Results of ${name}`}
-              tabs={parts.map((one) => ({
-                label: WORDS[one].tab,
-                address: resultsAddress(id, one),
-                icon: WORDS[one].icon,
-              }))}
-              open={resultsAddress(id, shown)}
-            />
-          ),
-        }}
-      />
-      {shown === "files" ? <Results project={project} /> : <RepositoryFiles project={project} />}
+      {shown === "files" ? (
+        <Results project={project} head={head} />
+      ) : (
+        <RepositoryFiles project={project} head={head} />
+      )}
     </Page>
   );
 }
 
-function Results({ project }: { project: Project }) {
+interface PartProps {
+  project: Project;
+  /** The head of the page, with the button that downloads what the part shows. */
+  head: (download: ReactNode) => ReactNode;
+}
+
+function Results({ project, head }: PartProps) {
   const [words, setWords] = useState("");
   const [picked, setPicked] = useState(ALL_FILES);
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page, unknown } = useFilePage(project.id, "results", filter, soFar.most);
+  const { data: page, unknown } = useFilePage(
+    project.id,
+    "results",
+    filter,
+    soFar.most,
+  );
   const comesBack = useComesBack(project.id);
   const files = page?.files ?? [];
   // On a disk the server keeps the list alone. It takes no file and hands none out.
   const onDisk = project.files_at === "disk";
   return (
     <>
+      {head(
+        // The server makes no archive of files on a disk, and an archive of nothing helps nobody.
+        !onDisk && page !== null && page.total > 0 && (
+          <DownloadButton
+            named
+            href={downloadOfResultsAddress(project.id)}
+            what="all results"
+          />
+        ),
+      )}
       {page !== null && page.total > 0 && (
         <Tools slim>
           <SearchField label="Find a result" words={words} change={setWords} />
@@ -98,7 +131,11 @@ function Results({ project }: { project: Project }) {
             {sayCopies(files)}
           </p>
           {page !== null && files.length > 0 ? (
-            <LongList soFar={soFar} shown={files.length} of={countOf(page, picked.group)}>
+            <LongList
+              soFar={soFar}
+              shown={files.length}
+              of={countOf(page, picked.group)}
+            >
               <Rows label="Results">
                 {files.map((file) => (
                   <FileEntry
@@ -123,7 +160,8 @@ function Results({ project }: { project: Project }) {
 
 /** What stands in the place of the rows. There can be results that do not fit. */
 function sayNone(total: number | undefined, unknown: boolean): string {
-  if (total !== undefined) return total === 0 ? "No result yet." : "No result fits.";
+  if (total !== undefined)
+    return total === 0 ? "No result yet." : "No result fits.";
   return unknown
     ? "The server is older than this page. The results stand here once it is as new."
     : "The results are loading.";

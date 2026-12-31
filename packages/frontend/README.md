@@ -482,6 +482,11 @@ address names the path and the commit. A file whose kind the server does not kno
 as a text, since most files of a repository are that. A picture and a PDF above 20 MB have
 the download alone. A link of the repository is named, and nothing opens it.
 
+Each of the two tabs has a download of its own in the head of the page. The first hands out
+every result as one archive, and stands there when there is a result and the files do not lie
+on a disk. The second hands out the packed state that the tree shows, and stands there while
+a pack is ready. The download of the whole project stays in the settings.
+
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.
 

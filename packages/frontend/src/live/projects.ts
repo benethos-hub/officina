@@ -168,6 +168,11 @@ export async function openThread(projectId: string, title: string): Promise<Thre
   return (await answer.json()) as Thread;
 }
 
+/** The address that hands every result of a project out as one archive. */
+export function downloadOfResultsAddress(projectId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/results/download`;
+}
+
 /** The address that hands a project out as one archive. */
 export function downloadAddress(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/download`;
