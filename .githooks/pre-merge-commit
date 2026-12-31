@@ -2,4 +2,4 @@
 # Refuse a merge that git commits by itself when it brings in what a
 # commit may not hold. Git asks pre-commit for no such merge.
 
-exec "$(dirname "$0")/pre-commit"
+exec "${0%/*}/pre-commit"
