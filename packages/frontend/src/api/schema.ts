@@ -2660,8 +2660,8 @@ export interface components {
             model: string;
             task: components["schemas"]["Text"];
             record: components["schemas"]["Text"] | null;
-            from_memory?: components["schemas"]["Text"] | null;
-            attachments?: components["schemas"]["Text"] | null;
+            from_memory: components["schemas"]["Text"] | null;
+            attachments: components["schemas"]["Text"] | null;
         };
         /**
          * AgentState
@@ -4081,7 +4081,7 @@ export interface components {
             /** Request */
             request: number;
             /** Purpose */
-            purpose?: ("points" | "summary" | "shorter_summary") | null;
+            purpose: ("points" | "summary" | "shorter_summary") | null;
         };
         /** ModelResponded */
         ModelResponded: {
@@ -4142,9 +4142,9 @@ export interface components {
             /** Thinking Tokens */
             thinking_tokens: number | null;
             /** Context Window */
-            context_window?: number | null;
+            context_window: number | null;
             /** Compacts At */
-            compacts_at?: number | null;
+            compacts_at: number | null;
         };
         /**
          * MoveOfChat

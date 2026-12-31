@@ -98,6 +98,7 @@ from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app, describe
 from benethos_officina_server.web.who_asks import SignIn
+from given_messages import given
 
 
 class Server:
@@ -198,8 +199,12 @@ class Server:
         tasks = [one for one in self._published if isinstance(one, Task)]
         task = next(one for one in tasks if one.run_id == run_id)
         await self._turns.begin(BeginTurn(id=uuid4(), task=task))
-        started = AgentStartedData(
-            agent="dispatcher", model="default", task=cut_text("a task"), record=None
+        started = given(
+            AgentStartedData,
+            agent="dispatcher",
+            model="default",
+            task=cut_text("a task"),
+            record=None,
         )
         await self._events.take(
             Reported(

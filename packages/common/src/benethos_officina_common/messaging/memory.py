@@ -114,7 +114,7 @@ class MarkPoint(Message):
     # its level.
     corrects: PointNumber | None
     # What a later agent needs the point for. A worker from before sends none.
-    line: PointLine = ""
+    line: PointLine
 
 
 class WriteNote(Message):

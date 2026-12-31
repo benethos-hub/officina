@@ -25,6 +25,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.shared.records import StoredTask
+from given_messages import given
 
 
 class Queue:
@@ -205,7 +206,7 @@ async def test_a_task_to_close_a_copy_comes_again_when_it_counts_as_lost(
     assert to_close[0] == to_close[1]
     # A turn is no such task. A second worker would take it from the first one.
     assert [one.agent_id for one in published] == [family.root, child]
-    closed = CopyClosed(task=to_close[0].id, owner=child, branch=None, kept=None)
+    closed = given(CopyClosed, task=to_close[0].id, owner=child, branch=None, kept=None)
     await closing.closed(closed)
     assert await look_after(11) == 2
 

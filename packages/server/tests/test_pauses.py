@@ -50,6 +50,7 @@ from benethos_officina_server.domain.tree.pauses import NotPausedError, Pauses
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.records import Agent
+from given_messages import given
 
 PAUSED, READY = AgentState.PAUSED, AgentState.READY
 MINUTE, HOUR = timedelta(minutes=1), timedelta(hours=1)
@@ -283,8 +284,8 @@ async def test_a_wish_to_compact_wakes_no_paused_agent_and_waits_for_it(
     family: Any, pauses: Pauses, turns: Turns, wishes: Wishes
 ) -> None:
     for number in (1, 2):
-        step = Step(number=number, message=b"[]")
-        add = AddStep(agent_id=family.root, turn=1, step=step, takes=())
+        step = given(Step, number=number, message=b"[]")
+        add = given(AddStep, agent_id=family.root, turn=1, step=step, takes=())
         assert isinstance(await turns.add_step(add), StepStored)
     await family.pause()
     await wishes.ask(family.root, "The prices.")

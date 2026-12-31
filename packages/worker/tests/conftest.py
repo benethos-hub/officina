@@ -66,6 +66,7 @@ from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
 from given_copies import make_repository
+from given_messages import given
 
 PREFIX = "OFFICINA_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
@@ -422,7 +423,7 @@ def event() -> Event:
         turn=1,
         seq=1,
         time=datetime.now(UTC),
-        data=ModelRequestedData(request=1),
+        data=given(ModelRequestedData, request=1),
     )
 
 

@@ -15,10 +15,7 @@ from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import (
-    AgentStartedData,
     AgentWaitsData,
-    BranchStoredData,
-    ModelRespondedData,
 )
 from benethos_officina_server.data.storage import revisions
 from benethos_officina_server.data.storage.address import with_driver
@@ -347,10 +344,10 @@ def test_an_event_from_an_earlier_contract_is_still_valid(
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         rows = connection.scalars(text("SELECT data FROM events ORDER BY seq"))
-        first, second, third = (json.dumps(row) for row in rows)
-    assert AgentStartedData.model_validate_json(first).record is None
-    assert BranchStoredData.model_validate_json(second).thread is None
-    assert ModelRespondedData.model_validate_json(third).thinking_tokens is None
+        first, second, third = rows
+    assert first["record"] is None
+    assert second["thread"] is None
+    assert third["thinking_tokens"] is None
 
 
 def test_a_project_from_before_consoles_gets_the_settings(

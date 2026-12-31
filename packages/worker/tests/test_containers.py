@@ -27,6 +27,7 @@ from benethos_officina_worker.shared.containers import (
 from benethos_officina_worker.shared.parts import PartGoneError, Parts
 from benethos_officina_worker.tools.commands import in_words
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 
@@ -56,7 +57,7 @@ class Place:
         self.made: list[UUID] = []
 
     def copy(self, origin: Workplace | None = None) -> tuple[Workplace, Path]:
-        copy = Workplace(owner=uuid4(), origin=origin and origin.owner)
+        copy = given(Workplace, owner=uuid4(), origin=origin and origin.owner)
         self.made.append(copy.owner)
         return copy, self.copies.open(RUN, copy, new=True).working_copy
 
@@ -151,7 +152,8 @@ async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
 
 async def test_an_agent_reads_why_a_large_file_is_not_committed(place: Place) -> None:
     repositories = Repositories(place.source.parent)
-    source = Source(
+    source = given(
+        Source,
         repository=place.source.name,
         branch=None,
         commit=None,
@@ -257,7 +259,7 @@ async def test_a_second_working_tree_of_a_copy_is_left_out(place: Place) -> None
 async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(
     place: Place,
 ) -> None:
-    workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+    workplace = given(Workplace, owner=uuid4(), has_copy=False, origin=None)
     place.made.append(workplace.owner)
     parts = place.copies.open(RUN, workplace, new=True)
     said = await place.works(workplace, "echo words > new.txt; pwd; ls ..")

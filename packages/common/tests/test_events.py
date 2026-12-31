@@ -76,6 +76,7 @@ from benethos_officina_common.texts import (
     MAX_TEXT,
     cut_text,
 )
+from given_messages import given
 
 # As long as an address may be, of the character that takes the most room.
 ADDRESS = "https://".ljust(MAX_ADDRESS, '"')
@@ -100,7 +101,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
     return [
         AgentStarted(
             **_frame(),
-            data=AgentStartedData(agent=name, model=name, task=cut, record=cut),
+            data=given(AgentStartedData, agent=name, model=name, task=cut, record=cut),
         ),
         AgentWentOn(**_frame(), data=AgentWentOnData(reason="worker_lost")),
         ModelRequested(
@@ -108,7 +109,8 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         ),
         ModelResponded(
             **_frame(),
-            data=ModelRespondedData(
+            data=given(
+                ModelRespondedData,
                 text=cut,
                 tools=(name,) * names,
                 tools_cut=False,
@@ -249,7 +251,8 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
     [
         {"kind": "agent_slept"},
         {"mood": "good"},
-        {"data": {"request": 1, "mood": "good"}},
+        {"data": {"request": 1, "purpose": None, "mood": "good"}},
+        {"data": {"request": 1}},
         {"contract": 3},
         {"turn": 0},
         {"turn": None},
@@ -328,7 +331,7 @@ def test_a_time_is_turned_into_utc() -> None:
     zone = timezone(timedelta(hours=2))
     frame = _frame()
     frame["time"] = datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)
-    event = ModelRequested(**frame, data=ModelRequestedData(request=1))
+    event = ModelRequested(**frame, data=given(ModelRequestedData, request=1))
     assert event.time.isoformat() == "2026-01-02T01:04:05+00:00"
 
 

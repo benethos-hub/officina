@@ -11,6 +11,7 @@ import pytest
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 SOMEBODY = ("-c", "user.name=Somebody", "-c", "user.email=somebody@example.org")
@@ -56,8 +57,8 @@ def copies(trial_repository: Path, tmp_path: Path) -> Copies:
 
 
 def test_a_name_that_a_command_gives_does_not_count(copies: Copies) -> None:
-    above = Workplace(owner=uuid4(), origin=None)
-    below = Workplace(owner=uuid4(), origin=above.owner)
+    above = given(Workplace, owner=uuid4(), origin=None)
+    below = given(Workplace, owner=uuid4(), origin=above.owner)
     for name, workplace in (("above", above), ("below", below)):
         agent = [_agent(workplace.owner)] * 2
         folder = copies.open(RUN, workplace, new=True).working_copy
@@ -75,7 +76,7 @@ def test_a_name_that_a_command_gives_does_not_count(copies: Copies) -> None:
 def test_a_name_in_the_settings_of_the_copy_does_not_count(
     copies: Copies, trial_repository: Path
 ) -> None:
-    workplace = Workplace(owner=uuid4(), origin=None)
+    workplace = given(Workplace, owner=uuid4(), origin=None)
     folder = copies.open(RUN, workplace, new=True).working_copy
     _git(folder, "config", "user.name", "Somebody")
     _git(folder, "config", "user.email", "somebody@example.org")
@@ -92,7 +93,7 @@ def test_a_name_in_the_settings_of_the_copy_does_not_count(
 
 
 def test_an_agent_can_say_whom_a_change_is_from(copies: Copies) -> None:
-    workplace = Workplace(owner=uuid4(), origin=None)
+    workplace = given(Workplace, owner=uuid4(), origin=None)
     folder = copies.open(RUN, workplace, new=True).working_copy
     (folder / "one.txt").write_text("one")
     _git(folder, "add", "--all")
@@ -106,7 +107,7 @@ def test_an_agent_can_say_whom_a_change_is_from(copies: Copies) -> None:
 
 def test_another_repository_in_a_workplace_takes_any_name(copies: Copies) -> None:
     # The tests of a project can make one and look at the name.
-    parts = copies.open(RUN, Workplace(owner=uuid4(), origin=None), new=True)
+    parts = copies.open(RUN, given(Workplace, owner=uuid4(), origin=None), new=True)
     folder = parts.working_copy.parent / "temp" / "made-by-a-test"
     folder.mkdir()
     _git(folder, "init", "--quiet")

@@ -16,6 +16,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.origin import SETTINGS
 from benethos_officina_worker.shared.parts import CACHE, PartGoneError, Parts, is_of_git
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 NAMES = {"working-copy", "temp", "skills"}
@@ -41,7 +42,7 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
 
 
 def _copy(origin: UUID | None = None) -> Workplace:
-    return Workplace(owner=uuid4(), origin=origin)
+    return given(Workplace, owner=uuid4(), origin=origin)
 
 
 def _part(parts: Parts, name: str) -> Path:
@@ -88,7 +89,7 @@ def test_a_workplace_without_a_copy_leaves_nothing(
     # Whatever the worker was started on is not looked at.
     for source in (trial_repository, folder / "gone"):
         copies = copies_of(source, folder)
-        workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+        workplace = given(Workplace, owner=uuid4(), has_copy=False, origin=None)
         parts = copies.open(RUN, workplace, new=True)
         names = {one.name for one in parts.folder.iterdir()}
         assert names == NAMES - {"working-copy"} | {CACHE}

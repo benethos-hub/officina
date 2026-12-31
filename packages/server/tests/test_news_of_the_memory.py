@@ -14,6 +14,7 @@ from benethos_officina_server.domain.memory.by_person import MemoryByPerson, Ver
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 
 @pytest.fixture
@@ -31,8 +32,8 @@ async def _ask_about(coordinator: Any, *points: int) -> None:
 
 async def _go_through_a_step(turns: Turns, coordinator: Any) -> None:
     turn = coordinator.family.turn_of(coordinator.root)
-    step = Step(number=1, message=b"[]")
-    add = AddStep(agent_id=coordinator.root, turn=turn, step=step, takes=())
+    step = given(Step, number=1, message=b"[]")
+    add = given(AddStep, agent_id=coordinator.root, turn=turn, step=step, takes=())
     await turns.add_step(add)
 
 

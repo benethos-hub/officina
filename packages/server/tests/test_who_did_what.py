@@ -38,6 +38,7 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
+from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
@@ -199,10 +200,11 @@ async def _reach_an_agent(
     assert waits["by_user"] == person.user
     told = []
     for number in (1, 2):
-        add = AddStep(
+        add = given(
+            AddStep,
             agent_id=family.root,
             turn=family.turn_of(family.root),
-            step=Step(number=number, message=b"text"),
+            step=given(Step, number=number, message=b"text"),
             takes=(),
         )
         told.append(await turns.add_step(add))
@@ -277,8 +279,12 @@ class Yard:
         """Answer as the worker that closes the copies. The next run waits for it."""
         await family.new_tasks()
         for task in self._to_close:
-            closed = CopyClosed(
-                task=task.id, owner=task.workplace.owner, branch=None, kept=None
+            closed = given(
+                CopyClosed,
+                task=task.id,
+                owner=task.workplace.owner,
+                branch=None,
+                kept=None,
             )
             await self._closing.closed(closed)
 

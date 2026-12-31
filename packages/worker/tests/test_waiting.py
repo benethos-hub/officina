@@ -47,6 +47,7 @@ from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given
 
 LEAD = AgentType(
     name="lead",
@@ -56,7 +57,7 @@ LEAD = AgentType(
     spawns=("helper",),
     instructions="Lead.",
 )
-HELPER = (TypeChoice(name="helper", description="Helps."),)
+HELPER = (given(TypeChoice, name="helper", description="Helps."),)
 CHILD = uuid4()
 FAILED = CallResults(
     step=2,
@@ -117,7 +118,7 @@ class Server:
     ) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)
@@ -130,7 +131,8 @@ class Server:
         kind: AgentType = LEAD,
     ) -> list[Event]:
         """Work through a turn and return its events."""
-        briefing = Briefing(
+        briefing = given(
+            Briefing,
             turn=number,
             went_on="results" if number > 1 else None,
             type=kind,

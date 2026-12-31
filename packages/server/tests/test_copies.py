@@ -11,6 +11,7 @@ from benethos_officina_common.messaging.tree import Accepted, NotAllowed
 from benethos_officina_common.messaging.turns import Task, Workplace
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from given_messages import given
 
 an_engineer = pytest.mark.parametrize("family", ["engineer"], indirect=True)
 
@@ -30,8 +31,8 @@ async def test_an_agent_with_a_copy_of_its_own_gets_a_new_one(family: Any) -> No
     child = await _spawned(family, "engineer", family.root)
     root, stored = await family.agents()
     # The first one is made from the repository, the second one from the first.
-    assert root.workplace == Workplace(owner=family.root, origin=None)
-    assert stored.workplace == Workplace(owner=child, origin=family.root)
+    assert root.workplace == given(Workplace, owner=family.root, origin=None)
+    assert stored.workplace == given(Workplace, owner=child, origin=family.root)
 
 
 async def test_an_agent_has_the_remote_when_type_and_project_name_one(
@@ -61,9 +62,11 @@ async def test_an_agent_without_a_repository_keeps_its_workplace(
     ]
     root, reviewer, engineer, reader = await family.agents()
     assert root.workplace == reviewer.workplace
-    assert root.workplace == Workplace(owner=family.root, has_copy=False, origin=None)
+    assert root.workplace == given(
+        Workplace, owner=family.root, has_copy=False, origin=None
+    )
     # There is no copy that the one of the other engineer could come from.
-    own = Workplace(owner=below[1], has_copy=False, origin=None)
+    own = given(Workplace, owner=below[1], has_copy=False, origin=None)
     assert engineer.workplace == own
     assert root.type.tools == ("read_file", "run_command")
     assert (root.type.network, root.check is not None) == (True, True)
@@ -75,7 +78,7 @@ async def test_several_agents_work_in_the_copy_of_their_parent(family: Any) -> N
     for _ in range(2):
         await _spawned(family, "change-reviewer", family.root)
     copies = {one.workplace for one in await family.agents()}
-    assert copies == {Workplace(owner=family.root, origin=None)}
+    assert copies == {given(Workplace, owner=family.root, origin=None)}
 
 
 @an_engineer
@@ -85,7 +88,7 @@ async def test_a_copy_below_a_shared_one_is_made_from_the_shared_one(
     reviewer = await _spawned(family, "change-reviewer", family.root)
     engineer = await _spawned(family, "engineer", reviewer)
     copy = (await family.agents())[-1].workplace
-    assert copy == Workplace(owner=engineer, origin=family.root)
+    assert copy == given(Workplace, owner=engineer, origin=family.root)
 
 
 @an_engineer
@@ -107,5 +110,5 @@ async def test_the_task_of_a_turn_names_the_copy(
 ) -> None:
     child = await _spawned(family, "change-reviewer", family.root)
     named = {task.agent_id: task.workplace for task in published}
-    copy = Workplace(owner=family.root, origin=None)
+    copy = given(Workplace, owner=family.root, origin=None)
     assert named == {family.root: copy, child: copy}

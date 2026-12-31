@@ -41,6 +41,7 @@ from benethos_officina_server.domain.runs.reading import (
 from benethos_officina_server.domain.turns import turns as module
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 MakeEvent = Callable[..., Event]
 Start = Callable[..., Awaitable[Task]]
@@ -51,10 +52,11 @@ def _begin(task: Task) -> BeginTurn:
 
 
 def _add(agent_id: UUID, turn: int, number: int, message: bytes = b"text") -> AddStep:
-    return AddStep(
+    return given(
+        AddStep,
         agent_id=agent_id,
         turn=turn,
-        step=Step(number=number, message=message),
+        step=given(Step, number=number, message=message),
         takes=(),
     )
 
@@ -69,7 +71,8 @@ async def test_the_first_turn_brings_a_briefing(
     monkeypatch.setattr(module, "day_in_words", lambda _: "Monday, 2026-12-28 (UTC)")
     task = await start("Read a file.")
     project_id = (await stored_runs.run(task.run_id)).project_id
-    assert await turns.begin(_begin(task)) == Briefing(
+    assert await turns.begin(_begin(task)) == given(
+        Briefing,
         turn=1,
         went_on=None,
         type=catalog.root,
@@ -276,8 +279,8 @@ async def test_a_step_is_stored_once_and_in_order(start: Start, turns: Turns) ->
     assert await turns.add_step(_add(task.agent_id, 1, 1)) == TurnOver()
     await turns.begin(_begin(task))
     first = _add(task.agent_id, 1, 1, b"\x00first")
-    assert await turns.add_step(first) == StepStored(messages=())
-    assert await turns.add_step(first) == StepStored(messages=())
+    assert await turns.add_step(first) == given(StepStored, messages=())
+    assert await turns.add_step(first) == given(StepStored, messages=())
     for wrong in (
         _add(task.agent_id, 1, 1, b"other"),
         _add(task.agent_id, 1, 3),
@@ -292,14 +295,14 @@ async def test_a_step_keeps_what_it_is(start: Start, turns: Turns) -> None:
     task = await start()
     await turns.begin(_begin(task))
     steps = (
-        Step(number=1, message=b"a"),
+        given(Step, number=1, message=b"a"),
         Step(number=2, sort="compaction", message=b"b"),
         Step(number=3, sort="mark", message=b"c"),
     )
     for step in steps:
-        request = AddStep(agent_id=task.agent_id, turn=1, step=step, takes=())
-        assert await turns.add_step(request) == StepStored(messages=())
-        assert await turns.add_step(request) == StepStored(messages=())
+        request = given(AddStep, agent_id=task.agent_id, turn=1, step=step, takes=())
+        assert await turns.add_step(request) == given(StepStored, messages=())
+        assert await turns.add_step(request) == given(StepStored, messages=())
     page = await turns.read_steps(ReadSteps(agent_id=task.agent_id, after=0))
     assert page == StepsPage(steps=steps)
 
@@ -314,7 +317,9 @@ async def test_a_worker_that_was_cut_off_stores_no_step(
     assert await turns.add_step(_add(task.agent_id, 1, 2)) == TurnOver()
     # The number and the content are those of a stored step, the turn is not.
     assert isinstance(await turns.add_step(_add(task.agent_id, 2, 1)), Refused)
-    assert await turns.add_step(_add(task.agent_id, 2, 2)) == StepStored(messages=())
+    assert await turns.add_step(_add(task.agent_id, 2, 2)) == given(
+        StepStored, messages=()
+    )
 
 
 async def test_steps_are_read_in_pages_that_a_message_can_hold(

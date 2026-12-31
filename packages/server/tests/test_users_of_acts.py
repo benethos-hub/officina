@@ -29,6 +29,7 @@ from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
+from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
@@ -286,8 +287,8 @@ async def test_an_event_names_the_user_whose_act_it_tells_of(
     turn = {"agent_id": family.root, "turn": family.turn_of(family.root)}
 
     async def step(number: int, *takes: UUID) -> Any:
-        one = Step(number=number, message=b"text")
-        return await turns.add_step(AddStep(**turn, step=one, takes=takes))
+        one = given(Step, number=number, message=b"text")
+        return await turns.add_step(given(AddStep, **turn, step=one, takes=takes))
 
     await bo.post(f"{at}/messages", {"text": "Use euros."})
     (message,) = (await step(1)).messages

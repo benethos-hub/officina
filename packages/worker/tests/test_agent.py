@@ -38,8 +38,9 @@ from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.changes import write_in_temp
 from benethos_officina_worker.tools.surroundings import Surroundings
+from given_messages import given, usual
 
-HELPER = (TypeChoice(name="helper", description="Helps."),)
+HELPER = (given(TypeChoice, name="helper", description="Helps."),)
 
 
 def _briefing(*tools: Tool, **fields: Any) -> Briefing:
@@ -73,7 +74,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "results": None,
         "console": None,
     }
-    return Briefing.model_validate(known | fields)
+    return Briefing.model_validate(usual(Briefing) | known | fields)
 
 
 def _around(directory: Path, *, may_change: bool = False) -> Surroundings:
@@ -323,6 +324,7 @@ async def test_a_run_that_folds_is_told_about_the_system_too(tmp_path: Path) -> 
         "papers": (),
         "results": Mode.AUTO,
         "questions": Mode.AUTO,
+        "points": None,
     }
     briefing = _briefing(system="The system.", memory="The memory.", console=console)
     with pytest.raises(_HeardError):
@@ -374,6 +376,7 @@ def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
         "papers": (),
         "results": Mode.AUTO,
         "questions": Mode.AUTO,
+        "points": None,
     }
     carried = {"conversation": "Run 1, finished."}
     prompt = first_prompt(_briefing(console=told | carried))
@@ -520,6 +523,7 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
         "papers": ("plan.md",),
         "results": Mode.AUTO,
         "questions": Mode.AUTO,
+        "points": None,
     }
     agent = build_agent(_briefing("read_file", console=told), FunctionModel(answer))
     around = replace(_around(tmp_path), papers=("plan.md",))
@@ -629,8 +633,8 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         tools=("read_file", "run_command", "fetch_project_file", "save_result"),
         memory="all",
     )
-    researcher = TypeChoice(
-        name="researcher", description="Reads.", tools=("read_page",)
+    researcher = given(
+        TypeChoice, name="researcher", description="Reads.", tools=("read_page",)
     )
     spawns = (engineer, researcher)
     told = await _told(tmp_path, _briefing(spawns=spawns, **fields))
@@ -710,6 +714,7 @@ async def test_a_coordinator_hears_who_decides(
         "papers": (),
         "results": Mode(results),
         "questions": Mode(questions),
+        "points": None,
     }
     agent = build_agent(_briefing(console=told), FunctionModel(answer))
     instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)

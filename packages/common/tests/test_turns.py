@@ -21,6 +21,7 @@ from benethos_officina_common.messages import (
     from_bytes,
     to_bytes,
 )
+from benethos_officina_common.messaging import turns
 from benethos_officina_common.messaging.beginnings import (
     BEGIN_ANEW_ANSWER,
     AnsweredQuestion,
@@ -108,10 +109,12 @@ from benethos_officina_common.messaging.turns import (
     Workplace,
 )
 from benethos_officina_common.texts import MAX_FILES_IN_WORDS, MAX_MESSAGE
+from given_messages import given
 
 COMMIT = "0a" * 20
-COPY = Workplace(owner=uuid4(), origin=uuid4(), start=COMMIT)
-SOURCE = Source(
+COPY = given(Workplace, owner=uuid4(), origin=uuid4(), start=COMMIT)
+SOURCE = given(
+    Source,
     repository="parking-fees",
     branch="main",
     commit=COMMIT,
@@ -120,7 +123,8 @@ SOURCE = Source(
 )
 MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=SOURCE, workplace=COPY)
-BRING_IN = BringIn(
+BRING_IN = given(
+    BringIn,
     id=uuid4(),
     run_id=uuid4(),
     source=SOURCE,
@@ -129,8 +133,9 @@ BRING_IN = BringIn(
     with_files=True,
 )
 # Every byte once, since a step is not looked into.
-STEP = Step(number=1, message=bytes(range(256)))
-BEGINNING = NewBeginning(
+STEP = given(Step, number=1, message=bytes(range(256)))
+BEGINNING = given(
+    NewBeginning,
     today="Monday, 2026-12-28 (UTC)",
     from_memory="A point.",
     console=None,
@@ -152,7 +157,8 @@ READER = AgentType(
     checks="careful",
     instructions="Read what the task needs.",
 )
-BRIEFING = Briefing(
+BRIEFING = given(
+    Briefing,
     turn=2,
     went_on="worker_lost",
     type=READER,
@@ -166,7 +172,7 @@ BRIEFING = Briefing(
     last_seq=9,
     confirm_within=30,
     max_requests=50,
-    spawns=(TypeChoice(name="helper", description="Helps."),),
+    spawns=(given(TypeChoice, name="helper", description="Helps."),),
     workflows=(WorkflowChoice(name="help", description="Helps.", lead="helper"),),
     workflow=Workflow(
         name="read", description="Reads.", lead="reader", instructions="Read."
@@ -186,7 +192,8 @@ BRIEFING = Briefing(
             CallResult(call_id="a", outcome="finished", agent_id=uuid4(), text="done"),
         ),
     ),
-    console=ConsoleBriefing(
+    console=given(
+        ConsoleBriefing,
         place=2,
         conversation="Run 1, finished. Its summary:\nCars were counted.",
         folds=False,
@@ -244,7 +251,8 @@ REFUSED = Refused(reason="Not at the moment.")
         StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT, remote=None),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4(), last_seq=7),
-        CopyClosed(
+        given(
+            CopyClosed,
             task=uuid4(),
             owner=uuid4(),
             branch=None,
@@ -262,9 +270,9 @@ REFUSED = Refused(reason="Not at the moment.")
             kept=None,
             left=(BranchLeftData(branch="left", commit="0b" * 20, origin=None),),
         ),
-        BroughtIn(task=uuid4(), state="brought_in", branch="main"),
-        BroughtIn(task=uuid4(), state="failed", branch=None),
-        AddStep(agent_id=uuid4(), turn=1, step=STEP, takes=()),
+        given(BroughtIn, task=uuid4(), state="brought_in", branch="main"),
+        given(BroughtIn, task=uuid4(), state="failed", branch=None),
+        given(AddStep, agent_id=uuid4(), turn=1, step=STEP, takes=()),
         AddStep(
             agent_id=uuid4(),
             turn=1,
@@ -295,7 +303,7 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (BEGIN_TURN_ANSWER, BRIEFING),
         (BEGIN_TURN_ANSWER, NothingToDo()),
         (BEGIN_TURN_ANSWER, REFUSED),
-        (ADD_STEP_ANSWER, StepStored(messages=())),
+        (ADD_STEP_ANSWER, given(StepStored, messages=())),
         (ADD_STEP_ANSWER, TurnOver()),
         (ADD_STEP_ANSWER, REFUSED),
         (ADD_STEP_ANSWER, StepStored(messages=(MESSAGE,), wish=WISH)),
@@ -338,7 +346,7 @@ def test_an_answer_survives_the_way_to_bytes_and_back(
     ("form", "message"),
     [
         (ADD_STEP_ANSWER, to_bytes(NothingToDo())),
-        (BEGIN_TURN_ANSWER, to_bytes(StepStored(messages=()))),
+        (BEGIN_TURN_ANSWER, to_bytes(given(StepStored, messages=()))),
         (READ_STEPS_ANSWER, b'{"outcome": "page"}'),
         (READ_STEPS_ANSWER, b""),
     ],
@@ -360,13 +368,13 @@ def test_a_broken_request_is_refused(message: bytes) -> None:
 @pytest.mark.parametrize("message", [b"", b"a" * (MAX_STEP + 1)])
 def test_a_step_is_neither_empty_nor_too_large(message: bytes) -> None:
     with pytest.raises(ValidationError):
-        Step(number=1, message=message)
+        given(Step, number=1, message=message)
 
 
 def test_the_largest_step_fits_into_a_message_of_nats() -> None:
-    step = Step(number=2**53 - 1, message=b"\xff" * MAX_STEP)
+    step = given(Step, number=2**53 - 1, message=b"\xff" * MAX_STEP)
     for message in (
-        AddStep(agent_id=uuid4(), turn=2**53 - 1, step=step, takes=()),
+        given(AddStep, agent_id=uuid4(), turn=2**53 - 1, step=step, takes=()),
         StepsPage(steps=(step,)),
     ):
         assert len(to_bytes(message)) < 1024 * 1024
@@ -385,9 +393,9 @@ def test_what_a_project_and_a_thread_add_has_a_limit(
     fields: dict[str, Any], too_much: dict[str, Any]
 ) -> None:
     known = dict(BRIEFING)
-    assert Briefing(**known | fields) == BRIEFING.model_copy(update=fields)
+    assert given(Briefing, **known | fields) == BRIEFING.model_copy(update=fields)
     with pytest.raises(ValidationError):
-        Briefing(**known | too_much)
+        given(Briefing, **known | too_much)
 
 
 @pytest.mark.parametrize(
@@ -413,7 +421,7 @@ def test_a_message_that_cannot_travel_is_refused(text: str) -> None:
 )
 def test_a_source_leads_nowhere_else(fields: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
-        Source(**dict(SOURCE) | fields)
+        given(Source, **dict(SOURCE) | fields)
 
 
 @pytest.mark.parametrize(
@@ -494,4 +502,23 @@ def test_a_request_of_a_coordinator_has_limits(
 def test_what_a_console_adds_has_limits(fields: dict[str, Any]) -> None:
     known = dict(BRIEFING.console or ())
     with pytest.raises(ValidationError):
-        ConsoleBriefing(**known | fields)
+        given(ConsoleBriefing, **known | fields)
+
+
+def test_a_message_of_a_turn_names_each_of_its_fields() -> None:
+    """A default would hide a field that the sender forgot."""
+    forms = [
+        one
+        for one in vars(turns).values()
+        if isinstance(one, type)
+        and issubclass(one, Message)
+        and one.__module__ == turns.__name__
+    ]
+    assert Briefing in forms
+    left_out = {
+        name
+        for form in forms
+        for name, field in form.model_fields.items()
+        if not field.is_required()
+    }
+    assert left_out == {"kind", "outcome"}

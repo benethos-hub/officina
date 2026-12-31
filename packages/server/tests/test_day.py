@@ -17,6 +17,7 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_server.domain.turns.day import day_in_words
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 Start = Callable[..., Awaitable[Task]]
 
@@ -51,8 +52,8 @@ async def test_the_day_comes_with_the_first_step_alone(
     assert isinstance(first, Briefing)
     # Midnight can lie between the two.
     assert first.today in {day_in_words(before), day_in_words(after)}
-    step = Step(number=1, message=b"text")
-    add = AddStep(agent_id=task.agent_id, turn=first.turn, step=step, takes=())
+    step = given(Step, number=1, message=b"text")
+    add = given(AddStep, agent_id=task.agent_id, turn=first.turn, step=step, takes=())
     await turns.add_step(add)
     second = await turns.begin(BeginTurn(id=uuid4(), task=task))
     assert isinstance(second, Briefing)

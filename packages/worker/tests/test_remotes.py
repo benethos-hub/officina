@@ -34,6 +34,7 @@ from benethos_officina_worker.copies.git import OnMachine
 from benethos_officina_worker.copies.remotes import fetch, place_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
 from benethos_officina_worker.shared.signing_in import SignIn
+from given_messages import given
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -193,7 +194,8 @@ def test_a_remote_that_gives_nothing_is_explained(
 
 
 def _source(address: str, branch: str | None, named: str | None = None) -> Source:
-    return Source(
+    return given(
+        Source,
         repository="parking",
         branch=branch,
         commit=None,

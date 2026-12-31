@@ -41,6 +41,7 @@ from benethos_officina_worker.turns.reporting import Report, Reporter, checked
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None
@@ -97,9 +98,10 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
     async def store(
         step: Step, takes: Messages, meets: UUID | None = None
     ) -> StepStored:
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
-    briefing = Briefing(
+    briefing = given(
+        Briefing,
         turn=1,
         went_on=None,
         type=READER,

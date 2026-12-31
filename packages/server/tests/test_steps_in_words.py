@@ -18,6 +18,7 @@ from benethos_officina_server.shared import times
 from benethos_officina_server.shared.records import Agent, RunOfThread, StoredEvent
 from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.answers import event_sent
+from given_messages import given
 
 AT = datetime(2026, 12, 31, 23, 59, 58, tzinfo=UTC)
 ADA = Named(uuid4(), "Ada")
@@ -145,7 +146,8 @@ def _returned(
 
 
 def _wrote(text: str) -> kinds.ModelRespondedData:
-    return kinds.ModelRespondedData(
+    return given(
+        kinds.ModelRespondedData,
         text=cut_text(text),
         tools=(),
         tools_cut=False,
@@ -188,8 +190,12 @@ _LIMIT: Any = {"asked_by": "limit"}
 # How each kind of event is told that stands for itself.
 TOLD: dict[type, tuple[Any, str]] = {
     kinds.AgentStarted: (
-        kinds.AgentStartedData(
-            agent="reader", model="small", task=cut_text("Count them."), record=None
+        given(
+            kinds.AgentStartedData,
+            agent="reader",
+            model="small",
+            task=cut_text("Count them."),
+            record=None,
         ),
         "started with the model small. Its task:\n\n  > Count them.",
     ),
@@ -254,7 +260,7 @@ TOLD: dict[type, tuple[Any, str]] = {
 }
 # Another step says the same, or it says that something begins or waits.
 SILENT: dict[type, Any] = {
-    kinds.ModelRequested: kinds.ModelRequestedData(request=1),
+    kinds.ModelRequested: given(kinds.ModelRequestedData, request=1),
     kinds.WebSearched: kinds.WebSearchedData(
         call_id="a", question=cut_text("a"), queries=(), pages=(), **TOKENS
     ),

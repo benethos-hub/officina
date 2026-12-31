@@ -35,6 +35,7 @@ from benethos_officina_worker.tools.project_files import list_project_files
 from benethos_officina_worker.tools.surroundings import FileInList, Listed, Surroundings
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.web.pages import Page
+from given_messages import given
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -46,7 +47,7 @@ ALL: tuple[Tool, ...] = (
     "read_project_file",
     "read_page",
 )
-READER = TypeChoice(name="reader", description="Reads.", tools=ALL)
+READER = given(TypeChoice, name="reader", description="Reads.", tools=ALL)
 
 
 def _briefing(*tools: Tool, **fields: Any) -> Briefing:
@@ -80,7 +81,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "console": None,
         "messages": (),
     }
-    return Briefing(**(known | fields))
+    return given(Briefing, **(known | fields))
 
 
 def _file(name: str, size: int, day: int = 0, side: str = "attachments") -> FileInList:

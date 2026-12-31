@@ -47,10 +47,10 @@ class NewBeginning(Message):
     left_out: Count
     # The points of the agent itself, the newest first and each with its first line, and
     # the numbers of those that stand there.
-    own_points: Annotated[BoundedText, Field(min_length=1)] | None = None
-    numbers: Annotated[tuple[Number, ...], Field(max_length=MAX_NAMES)] = ()
+    own_points: Annotated[BoundedText, Field(min_length=1)] | None
+    numbers: Annotated[tuple[Number, ...], Field(max_length=MAX_NAMES)]
     # Those of the agents below it on which it did not decide.
-    undecided: Annotated[BoundedText, Field(min_length=1)] | None = None
+    undecided: Annotated[BoundedText, Field(min_length=1)] | None
 
 
 BeginAnewAnswer = Annotated[

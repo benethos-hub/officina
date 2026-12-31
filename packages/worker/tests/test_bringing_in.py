@@ -33,6 +33,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.closing import bring_result_in
 from given_copies import copies_of
+from given_messages import given, usual
 
 Git = Callable[..., str]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -271,7 +272,7 @@ def test_a_copy_whose_work_does_not_count_leaves_no_branch(
 ) -> None:
     (tmp_path / "copies").mkdir()
     copies = copies_of(trial_repository, tmp_path / "copies")
-    place = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    place = given(Workplace, owner=uuid4(), origin=None, keeps_work=False)
     before = git("for-each-ref")
     run = uuid4()
     folder = copies.open(run, place, new=True).working_copy
@@ -287,8 +288,8 @@ def test_work_below_a_copy_that_does_not_count_goes_along(
 ) -> None:
     (tmp_path / "copies").mkdir()
     copies = copies_of(trial_repository, tmp_path / "copies")
-    above = Workplace(owner=uuid4(), origin=None, keeps_work=False)
-    below = Workplace(owner=uuid4(), origin=above.owner)
+    above = given(Workplace, owner=uuid4(), origin=None, keeps_work=False)
+    below = given(Workplace, owner=uuid4(), origin=above.owner)
     run = uuid4()
     copy = copies.open(run, above, new=True).working_copy
     (copies.open(run, below, new=True).working_copy / "part.txt").write_text("x")
@@ -325,10 +326,16 @@ def test_a_worker_gives_up_after_some_attempts(
     folder = tmp_path / "repositories"
     folder.mkdir()
     copies = Copies(Repositories(folder), None)
-    source = Source(
-        repository="parking", branch=None, commit=work, thread_branch=None, remote=None
+    source = given(
+        Source,
+        repository="parking",
+        branch=None,
+        commit=work,
+        thread_branch=None,
+        remote=None,
     )
-    task = BringIn(
+    task = given(
+        BringIn,
         id=uuid4(),
         run_id=uuid4(),
         source=source,
@@ -340,10 +347,10 @@ def test_a_worker_gives_up_after_some_attempts(
         with pytest.raises(CopyError, match="no repository"):
             asyncio.run(bring_result_in(copies, task, attempt))
     failed = asyncio.run(bring_result_in(copies, task, 3))
-    assert failed == BroughtIn(task=task.id, state="failed", branch=None)
+    assert failed == given(BroughtIn, task=task.id, state="failed", branch=None)
     shutil.copytree(trial_repository, folder / "parking")
     brought = asyncio.run(bring_result_in(copies, task, 1))
-    assert brought == BroughtIn(task=task.id, state="brought_in", branch=start)
+    assert brought == given(BroughtIn, task=task.id, state="brought_in", branch=start)
 
 
 def test_an_unexpected_error_ends_the_attempts_too(
@@ -354,12 +361,12 @@ def test_an_unexpected_error_ends_the_attempts_too(
 
     copies = Copies(Repositories(tmp_path), None)
     monkeypatch.setattr(copies, "bring_in", fails)
-    task = BringIn.model_construct(id=uuid4(), run_id=uuid4())
+    task = BringIn.model_construct(**usual(BringIn, id=uuid4(), run_id=uuid4()))
     for attempt in (1, 2):
         with pytest.raises(OSError, match="made-up-value"):
             asyncio.run(bring_result_in(copies, task, attempt))
     failed = asyncio.run(bring_result_in(copies, task, 3))
-    assert failed == BroughtIn(task=task.id, state="failed", branch=None)
+    assert failed == given(BroughtIn, task=task.id, state="failed", branch=None)
     assert "OSError in benethos_officina_worker.turns.closing" in caplog.text
     assert "made-up-value" not in caplog.text
 

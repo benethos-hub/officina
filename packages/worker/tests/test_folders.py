@@ -16,6 +16,7 @@ import benethos_officina_worker
 from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.tools.table import tools_for
+from given_messages import usual
 
 PACKAGE = "benethos_officina_worker"
 SOURCE = Path(benethos_officina_worker.__file__).parent
@@ -156,7 +157,9 @@ def test_the_table_has_every_tool_of_the_contract() -> None:
         checks="careful",
         instructions="Read.",
     )
-    briefing = Briefing.model_construct(type=kind, spawns=(), console=None)
+    briefing = Briefing.model_construct(
+        **usual(Briefing, type=kind, spawns=(), console=None)
+    )
     found = [tool.__name__ for tool in tools_for(briefing)]
     assert found == [*names, "ask_above"]
 

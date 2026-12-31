@@ -35,6 +35,7 @@ from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.shared.signing_in import SignIn
 from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.worker import Worker
+from given_messages import given
 
 CommitFile = Callable[[Path, str, str], str]
 ADDRESS = "https://git.example/team/parking.git"
@@ -49,7 +50,7 @@ def _git(folder: Path, *arguments: str) -> str:
 
 def _source(**fields: Any) -> Source:
     empty = dict.fromkeys(("branch", "commit", "thread_branch", "remote"))
-    return Source(**{"repository": "parking"} | empty | fields)
+    return given(Source, **{"repository": "parking"} | empty | fields)
 
 
 @pytest.fixture

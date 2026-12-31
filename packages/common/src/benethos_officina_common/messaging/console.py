@@ -87,7 +87,7 @@ class ConsoleBriefing(Message):
     notices: Annotated[BoundedText, Field(max_length=MAX_NOTICES)] | None
     # The points that threads offer to the memory of the project, and what a person
     # decided on those that the coordinator asked about.
-    points: Annotated[BoundedText, Field(max_length=MAX_OFFERED)] | None = None
+    points: Annotated[BoundedText, Field(max_length=MAX_OFFERED)] | None
     # The threads of the project with their state, and the notes that there are.
     overview: Annotated[BoundedText, Field(max_length=MAX_OVERVIEW)]
     # The agent reads what lies below these in the repository, and nothing else.

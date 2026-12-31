@@ -26,6 +26,7 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from given_messages import given
 
 Work = Callable[[UUID], Awaitable[Any]]
 OF_THE_COORDINATOR = NotAllowed(
@@ -73,7 +74,8 @@ class Agent:
     def parts(self, name: str, content: bytes, **more: Any) -> list[SavePart]:
         file_id = uuid4()
         return [
-            SavePart(
+            given(
+                SavePart,
                 agent_id=self.id,
                 turn=1,
                 file_id=file_id,

@@ -50,6 +50,7 @@ from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
+from given_messages import given
 
 LOOKS = AgentType(
     name="looks",
@@ -86,7 +87,7 @@ class Project:
     def __init__(self, opened_here: Any, folder: Path) -> None:
         self.files: dict[str, bytes] = {"sign.png": _sign("red")}
         self.copies = Copies(Repositories(), folder)
-        self.workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+        self.workplace = given(Workplace, owner=uuid4(), has_copy=False, origin=None)
         temp = self.copies.open(RUN, self.workplace, new=True).temp
         self.chart = temp / "chart.png"
         self.asks = [[SIGN]]
@@ -135,13 +136,14 @@ class Project:
             if step.number == lost_before:
                 raise ServerConnectionError("gone")
             self.steps.append(step)
-            return StepStored(messages=())
+            return given(StepStored, messages=())
 
         async def report(event: Event) -> None:
             self.events.append(event)
 
         agent_id, number = uuid4(), 1 if not self.steps else 2
-        briefing = Briefing(
+        briefing = given(
+            Briefing,
             turn=number,
             went_on="worker_lost" if number > 1 else None,
             type=self.kind,

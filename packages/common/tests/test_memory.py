@@ -33,6 +33,7 @@ def _mark(**fields: object) -> bytes:
         "reason": "",
         "evidence": [{"sort": "file", "text": "fees.py:12"}],
         "corrects": None,
+        "line": "",
     }
     return json.dumps(ASKED | {"request": request | fields}).encode()
 

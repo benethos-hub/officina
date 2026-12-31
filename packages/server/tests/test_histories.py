@@ -24,6 +24,7 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.shared import times
 from benethos_officina_server.shared.records import NewRun, NewThread
+from given_messages import given
 
 THEN = "2001-02-03 04:05 (UTC+00:00)"
 
@@ -177,7 +178,8 @@ async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
     async def take(kind: Any, data: Any) -> None:
         await events.take(kind(**family._frame(family.root), data=data))
 
-    started = kinds.AgentStartedData(
+    started = given(
+        kinds.AgentStartedData,
         agent="reader",
         model="small",
         task=cut_text(said),

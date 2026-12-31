@@ -7440,7 +7440,9 @@
           "agent",
           "model",
           "task",
-          "record"
+          "record",
+          "from_memory",
+          "attachments"
         ],
         "title": "AgentStartedData"
       },
@@ -10502,7 +10504,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "request"
+          "request",
+          "purpose"
         ],
         "title": "ModelRequestedData"
       },
@@ -10682,7 +10685,9 @@
           "output_tokens",
           "cache_read_tokens",
           "cache_write_tokens",
-          "thinking_tokens"
+          "thinking_tokens",
+          "context_window",
+          "compacts_at"
         ],
         "title": "ModelRespondedData"
       },

@@ -24,6 +24,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared.files import StoredFile
+from given_messages import given
 
 Work = Callable[[UUID], Awaitable[Any]]
 Page = Callable[..., Awaitable[dict[str, Any]]]
@@ -127,7 +128,9 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
         about: dict[str, Any] = {"agent_id": agent_id, "turn": 1, "name": name}
         saved = (
             await files.save_part(
-                SavePart(**about, size=1, file_id=uuid4(), number=1, content=b"1")
+                given(
+                    SavePart, **about, size=1, file_id=uuid4(), number=1, content=b"1"
+                )
             )
             if place == FilePlace.SERVER
             else await files.report_file(ReportFile(**about, size=1, version=1))
@@ -135,7 +138,8 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
         assert saved == FileSaved(version=1)
     if place == FilePlace.SERVER:
         # The last part of this one is missing.
-        begun = SavePart(
+        begun = given(
+            SavePart,
             agent_id=agent_id,
             turn=1,
             name="car-half.md",
@@ -150,8 +154,8 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
     found = await page("results", text="park REPORT")
     assert (_names(found), found["total"]) == (["report.md"], 2)
     assert found["by_group"] == NOTHING | {"text": 1}
-    given = ["car-park.md"] if place == FilePlace.SERVER else []
-    assert _names(await page(text="car")) == given
+    listed = ["car-park.md"] if place == FilePlace.SERVER else []
+    assert _names(await page(text="car")) == listed
 
 
 async def test_a_page_of_files_can_be_empty_or_refused(
@@ -193,12 +197,12 @@ def test_files_that_were_saved_at_the_same_moment_keep_their_order() -> None:
 
     names = ("b.md", "C.md", "a.md", "B.md")
     files = [file("z.md", now + timedelta(seconds=1)), *(file(n, now) for n in names)]
-    for given in (files, files[::-1]):
+    for in_some_order in (files, files[::-1]):
         for order, expected in (
             (FileOrder.NEWEST, ["z.md", "a.md", "B.md", "b.md", "C.md"]),
             (FileOrder.NAME, ["a.md", "B.md", "b.md", "C.md", "z.md"]),
         ):
             wanted = WantedFiles(order=order)
-            pages = [choose(given, wanted, skip=n, most=2) for n in (0, 2, 4)]
+            pages = [choose(in_some_order, wanted, skip=n, most=2) for n in (0, 2, 4)]
             assert [one.name for page in pages for one in page.files] == expected
             assert [page.more for page in pages] == [True, True, False]

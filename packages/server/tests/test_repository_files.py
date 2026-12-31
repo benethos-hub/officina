@@ -27,6 +27,7 @@ from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.repository_files import file_of
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.projects.unpacking import UnsafePackError
+from given_messages import given
 
 COMMIT, OTHER = "c" * 40, "d" * 40
 MADE = datetime(2026, 12, 30, 9, 30, tzinfo=UTC)
@@ -64,7 +65,8 @@ async def _packed(
     pack = (await packs.ask(project.id)).id
     await packs.begin(BeginPack(pack=pack, attempt=1))
     for number in range(1, parts_of(len(content)) + 1):
-        part = SavePackPart(
+        part = given(
+            SavePackPart,
             pack=pack,
             attempt=1,
             commit=commit,

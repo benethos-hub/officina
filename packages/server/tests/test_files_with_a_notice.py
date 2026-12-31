@@ -21,6 +21,7 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.shared.notices import (
     NewNotice,
 )
+from given_messages import given
 
 Work = Callable[[UUID], Awaitable[Any]]
 
@@ -68,7 +69,8 @@ class Yard:
         """Let the run begin that is next in its line. The rest is as in ``begin``."""
         family = await self._work(run_id)
         for name in names:
-            part = SavePart(
+            part = given(
+                SavePart,
                 agent_id=family.root,
                 turn=1,
                 file_id=uuid4(),

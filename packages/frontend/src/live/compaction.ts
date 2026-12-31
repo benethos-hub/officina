@@ -66,7 +66,7 @@ export function purposesIn(events: Event[]): Map<number, Purpose> {
   const purposes = new Map<number, Purpose>();
   for (const event of events) {
     if (event.kind === "model_requested") {
-      const purpose = event.data.purpose ?? null;
+      const purpose = event.data.purpose;
       if (purpose === null) open.delete(event.agent_id);
       else {
         open.set(event.agent_id, purpose);

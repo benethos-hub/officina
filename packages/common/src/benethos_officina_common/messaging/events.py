@@ -72,10 +72,10 @@ class AgentStartedData(_Part):
     record: Text | None
     # What came with the task from the memory. Missing when nothing did, and in events
     # from before it was sent.
-    from_memory: Text | None = None
+    from_memory: Text | None
     # What it was told of the files, links and folders that persons gave its project.
     # Missing when it was told of none, and in events from before it was sent.
-    attachments: Text | None = None
+    attachments: Text | None
 
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one
@@ -121,7 +121,7 @@ class ModelRequestedData(_Part):
     request: Number
     # Missing when the request does not belong to a compaction, and in events from
     # before there were any.
-    purpose: CompactionPurpose | None = None
+    purpose: CompactionPurpose | None
 
 
 class ModelRespondedData(_Part):
@@ -137,10 +137,10 @@ class ModelRespondedData(_Part):
     thinking_tokens: Count | None
     # What the context of the model holds at most. The input tokens above fill it.
     # Missing when the worker does not know it, and in events from before it was sent.
-    context_window: Count | None = None
+    context_window: Count | None
     # The size of the context at which the history of this agent is compacted next.
     # Missing when that never happens, and in events from before it was sent.
-    compacts_at: Count | None = None
+    compacts_at: Count | None
 
 
 class ToolCalledData(_Part):

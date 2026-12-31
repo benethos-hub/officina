@@ -30,6 +30,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
+from given_messages import given
 
 pytestmark = pytest.mark.parametrize("family", ["engineer"], indirect=True)
 BRANCH = BranchStoredData(branch="work", commit="0a" * 20, origin=None, thread=None)
@@ -72,7 +73,7 @@ async def test_the_end_of_an_agent_brings_a_task_to_close_its_copy(
     assert await _new(tasks, to_close) == [family.root]
     (task,) = to_close
     assert task.run_id == family.run_id
-    assert task.workplace == Workplace(owner=family.root, origin=None)
+    assert task.workplace == given(Workplace, owner=family.root, origin=None)
     # The run does not wait for it.
     state = (await stored_runs.run(family.run_id)).state
     assert state in {RunState.FINISHED, RunState.FAILED, RunState.STOPPED}
@@ -95,7 +96,9 @@ async def test_a_copy_that_a_worker_made_after_the_stop_is_closed_too(
     await runs.stop(family.run_id)
     # As long as one task is open there is no second one.
     assert await turn_comes_again() == [family.root]
-    nothing = CopyClosed(task=to_close[0].id, owner=family.root, branch=None, kept=None)
+    nothing = given(
+        CopyClosed, task=to_close[0].id, owner=family.root, branch=None, kept=None
+    )
     await closing.closed(nothing)
     assert await turn_comes_again() == [family.root] * 2
     assert await turn_comes_again() == [family.root] * 2
@@ -113,8 +116,8 @@ async def test_a_branch_that_comes_later_is_stored_with_its_agent(
 ) -> None:
     await runs.stop(family.run_id)
     await _new(tasks, to_close)
-    closed = CopyClosed(
-        task=to_close[0].id, owner=family.root, branch=BRANCH, kept=None
+    closed = given(
+        CopyClosed, task=to_close[0].id, owner=family.root, branch=BRANCH, kept=None
     )
     # The worker was lost before it could confirm the task, so it comes twice.
     for _ in range(2):
@@ -176,7 +179,9 @@ async def test_a_copy_that_stays_in_its_folder_shows_in_the_events(
     await runs.stop(family.run_id)
     await _new(tasks, to_close)
     kept = CopyKeptData(folder="one.closing")
-    closed = CopyClosed(task=to_close[0].id, owner=family.root, branch=None, kept=kept)
+    closed = given(
+        CopyClosed, task=to_close[0].id, owner=family.root, branch=None, kept=kept
+    )
     for _ in range(2):
         await closing.closed(closed)
     (stored,) = await stored_runs.events(family.run_id, 0, 100)
@@ -199,11 +204,11 @@ async def test_a_copy_is_closed_after_those_that_were_made_from_it(
     assert set(await _new(tasks, to_close)) == {first, second}
     by_owner = {one.workplace.owner: one.id for one in to_close}
     await closing.closed(
-        CopyClosed(task=by_owner[first], owner=first, branch=None, kept=None)
+        given(CopyClosed, task=by_owner[first], owner=first, branch=None, kept=None)
     )
     assert await _new(tasks, to_close) == []
     await closing.closed(
-        CopyClosed(task=by_owner[second], owner=second, branch=None, kept=None)
+        given(CopyClosed, task=by_owner[second], owner=second, branch=None, kept=None)
     )
     assert await _new(tasks, to_close) == [family.root]
 
@@ -219,7 +224,7 @@ async def test_a_word_on_a_copy_that_nobody_asked_for_changes_nothing(
     turn = published[-1].id
     for task, owner in ((uuid4(), family.root), (turn, family.root), (turn, uuid4())):
         await closing.closed(
-            CopyClosed(task=task, owner=owner, branch=BRANCH, kept=None)
+            given(CopyClosed, task=task, owner=owner, branch=BRANCH, kept=None)
         )
     assert await family.agents() == before
     assert await _new(tasks, to_close) == []

@@ -30,6 +30,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.shared.memory import NewPoint, Point
+from given_messages import given
 
 FILE = Evidence(sort="file", text="fees.py:12")
 
@@ -40,14 +41,14 @@ def catalog(memory_types: list[AgentType]) -> Catalog:
 
 
 def _mark(**fields: Any) -> MarkPoint:
-    given = {
+    known = {
         "point_kind": PointKind.FACT,
         "text": "The fee is rounded up.",
         "reason": "Two tests depend on it.",
         "evidence": (FILE,),
         "corrects": None,
     }
-    return MarkPoint(**given | fields)
+    return given(MarkPoint, **known | fields)
 
 
 def _change(point: int, **fields: Any) -> ChangePoint:

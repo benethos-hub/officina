@@ -14,6 +14,7 @@ from benethos_officina_worker.copies import reading
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories, Start
+from given_messages import given
 
 RUN = uuid4()
 CommitFile = Callable[[Path, str, str], str]
@@ -38,7 +39,8 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
     """The copies of a run that works on the trial repository."""
     repositories = Repositories(trial_repository.parent)
     return Copies(repositories, folder).made_from(
-        Source(
+        given(
+            Source,
             repository=trial_repository.name,
             branch=None,
             commit=None,
@@ -88,7 +90,7 @@ def test_a_commit_that_no_branch_holds_is_said_to_be_gone(
     commit = commit_file(trial_repository, "a.txt", "words")
     _git(trial_repository, "reset", "--quiet", "--hard", "HEAD~1")
     gone = copies.started_at(commit)
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     for attempt in (
         lambda: gone.for_reading(RUN),
         lambda: gone.open(RUN, copy, new=True),
@@ -136,7 +138,8 @@ def test_the_files_are_removed_and_twice_does_no_harm(
 def test_a_worker_without_a_folder_for_copies_says_so(
     trial_repository: Path, tmp_path: Path
 ) -> None:
-    source = Source(
+    source = given(
+        Source,
         repository=trial_repository.name,
         branch=None,
         commit=_git(trial_repository, "rev-parse", "HEAD"),

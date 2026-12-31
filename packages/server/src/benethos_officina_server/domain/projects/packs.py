@@ -290,6 +290,9 @@ async def _source_of(data: Transaction, project_id: UUID) -> Source | None:
         commit=None,
         thread_branch=None,
         remote=remote,
+        # Only a run makes a repository, and only a run commits files.
+        make=False,
+        largest_file=None,
         start_branch=project.start_branch,
     )
 

@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.tasks import Tasks
+from given_messages import given, usual
 
 ONE, TWO = "0a" * 20, "0b" * 20
 Work = Callable[[UUID], Awaitable[Any]]
@@ -55,7 +56,9 @@ async def yard(yard_of: YardOf) -> Any:
 
 
 def _brought(task: BringIn, state: str = "brought_in") -> BroughtIn:
-    return BroughtIn.model_validate({"task": task.id, "state": state, "branch": "main"})
+    return BroughtIn.model_validate(
+        usual(BroughtIn) | {"task": task.id, "state": state, "branch": "main"}
+    )
 
 
 async def test_a_result_is_brought_in_when_its_thread_is_closed(
@@ -289,7 +292,7 @@ async def test_the_console_and_an_unknown_task_have_no_result(
     threads = (await yard.api.get(f"/api/projects/{yard.project_id}/threads")).json()
     path = f"/api/threads/{threads[0]['id']}/bring-in"
     assert (await yard.api.post(path)).status_code == 409
-    unknown = BroughtIn(task=uuid4(), state="brought_in", branch="main")
+    unknown = given(BroughtIn, task=uuid4(), state="brought_in", branch="main")
     await results.brought_in(unknown)
 
 

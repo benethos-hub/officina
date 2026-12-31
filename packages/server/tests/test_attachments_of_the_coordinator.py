@@ -22,6 +22,7 @@ from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.files import Files
+from given_messages import given
 
 NOBODY = "No person asked for this in this run. Suggest it in your answer."
 NOT_NAMED = (
@@ -67,7 +68,8 @@ class Attachments:
         """Return the parts in which the coordinator saves a file."""
         file_id = uuid4()
         return [
-            SavePart(
+            given(
+                SavePart,
                 agent_id=self._coordinator.id,
                 turn=self._coordinator.family.turn_of(self._coordinator.id),
                 file_id=file_id,

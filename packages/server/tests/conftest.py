@@ -144,6 +144,7 @@ from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.opening import connect as connect_worker
+from given_messages import given
 
 MakeEvent = Callable[..., Event]
 BeginRun = Callable[..., Awaitable[UUID]]
@@ -613,8 +614,12 @@ def make_event(published: list[Task]) -> MakeEvent:
         }
         match kind:
             case "agent_started":
-                started = AgentStartedData(
-                    agent="reader", model="small", task=cut_text("a task"), record=None
+                started = given(
+                    AgentStartedData,
+                    agent="reader",
+                    model="small",
+                    task=cut_text("a task"),
+                    record=None,
                 )
                 return AgentStarted(**frame, data=started)
             case "agent_finished":
@@ -625,7 +630,7 @@ def make_event(published: list[Task]) -> MakeEvent:
             case "agent_failed":
                 failed = AgentFailedData(error="Error", message=cut_text("broken"))
                 return AgentFailed(**frame, data=failed)
-        return ModelRequested(**frame, data=ModelRequestedData(request=seq))
+        return ModelRequested(**frame, data=given(ModelRequestedData, request=seq))
 
     return make
 
@@ -735,11 +740,12 @@ class Family:
         await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
 
     async def requested(self) -> None:
-        data = ModelRequestedData(request=2)
+        data = given(ModelRequestedData, request=2)
         await self._events.take(ModelRequested(**self._frame(self.root), data=data))
 
     async def answered(self) -> None:
-        data = ModelRespondedData(
+        data = given(
+            ModelRespondedData,
             text=cut_text(""),
             tools=(),
             tools_cut=False,
@@ -987,7 +993,7 @@ class Yard:
     async def close_copy(self, task: CloseCopy) -> None:
         owner = task.workplace.owner
         await self._closing.closed(
-            CopyClosed(task=task.id, owner=owner, branch=None, kept=None)
+            given(CopyClosed, task=task.id, owner=owner, branch=None, kept=None)
         )
 
     async def close(self, thread: UUID, take: bool | None = True) -> Any:
@@ -1100,14 +1106,14 @@ class Marking:
 
     def point(self, **fields: Any) -> MarkPoint:
         """Return a request that marks a point."""
-        given = {
+        known = {
             "point_kind": PointKind.FACT,
             "text": "The fee is rounded up.",
             "reason": "Two tests depend on it.",
             "evidence": (Evidence(sort="file", text="fees.py:12"),),
             "corrects": None,
         }
-        return MarkPoint(**given | fields)
+        return given(MarkPoint, **known | fields)
 
     async def ask(
         self,

@@ -29,7 +29,7 @@ function requested(position: number): Event {
   return {
     ...frame(position),
     kind: "model_requested",
-    data: { request: position },
+    data: { request: position, purpose: null },
   };
 }
 
@@ -357,6 +357,8 @@ const each: [string, Event, string[]][] = [
         cache_read_tokens: 8,
         cache_write_tokens: 0,
         thinking_tokens: null,
+        context_window: null,
+        compacts_at: null,
       },
     },
     ["I look.", "Calls read_file and more", "Tokens: 12 in, 34 out"],
@@ -400,12 +402,12 @@ test.each(each)(
   },
 );
 
-test.each([
-  ["that was told nothing else", { from_memory: null, attachments: null }],
-  ["of an earlier version of the server", {}],
-])("the start of an agent %s shows its task alone", (_, fields) => {
-  const data = { agent: "reader", model: "small", task: text("Read it."), record: null };
-  show({ ...frame(1), kind: "agent_started", data: { ...data, ...fields } });
+// What an agent is told beside its task. These were told nothing.
+const nothingElse = { record: null, from_memory: null, attachments: null };
+
+test("the start of an agent that was told nothing else shows its task alone", () => {
+  const data = { agent: "reader", model: "small", task: text("Read it."), ...nothingElse };
+  show({ ...frame(1), kind: "agent_started", data });
   expect(shown()[0]).toMatch(/Read it\.$/);
 });
 
@@ -414,7 +416,7 @@ test("the start of an agent shows the first lines of a long task", () => {
   show({
     ...frame(1),
     kind: "agent_started",
-    data: { agent: "reader", model: "small", task: { text: task, cut: true }, record: null },
+    data: { agent: "reader", model: "small", task: { text: task, cut: true }, ...nothingElse },
   });
   const quoted = document.querySelector(".event > .quoted");
   expect(quoted?.querySelector(".first")?.textContent).not.toContain("line 7");

@@ -82,7 +82,9 @@ async def bring_result_in(copies: Copies, task: BringIn, attempt: int) -> Brough
             raise
         why = _told_of(error)
         _log.error("A result of run %s was not brought in. %s", task.run_id, why)
-        return BroughtIn(task=task.id, state="failed", branch=None)
+        return BroughtIn(
+            task=task.id, state="failed", branch=None, start=None, files=(), more=False
+        )
     files, more = cut_names(brought.files)
     return BroughtIn(
         task=task.id,

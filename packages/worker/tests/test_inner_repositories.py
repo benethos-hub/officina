@@ -21,6 +21,7 @@ from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.below import move
 from benethos_officina_worker.turns.known import Known
 from benethos_officina_worker.turns.results import reminder
+from given_messages import given, usual
 
 RUN = uuid4()
 LIMIT = 2_000
@@ -64,7 +65,8 @@ class Copy:
 
     def __init__(self, source: Path, copies: Path, largest: int | None) -> None:
         copies.mkdir()
-        made_from = Source(
+        made_from = given(
+            Source,
             repository=source.name,
             branch=None,
             commit=None,
@@ -74,7 +76,7 @@ class Copy:
         )
         repositories = Repositories(source.parent)
         self.copies = Copies(repositories, copies, source=made_from)
-        self.workplace = Workplace(owner=uuid4(), origin=None)
+        self.workplace = given(Workplace, owner=uuid4(), origin=None)
         self.parts = self.copies.open(RUN, self.workplace, new=True)
         self.folder = self.parts.working_copy
         # Where the copy lies once its work is stored.
@@ -388,7 +390,7 @@ def test_an_agent_is_not_reminded_of_what_it_put_away(copy: Copy) -> None:
     (copy.parts.temp / "report.md").write_text("words")
     kind = AgentType.model_construct(workplace="own", tools=("save_result",))
     briefing = Briefing.model_construct(
-        type=kind, max_requests=50, largest_file=None, console=None
+        **usual(Briefing, type=kind, max_requests=50, largest_file=None, console=None)
     )
     text = reminder(briefing, copy.parts, Known(answers=1), 1)
     assert text is not None
@@ -452,6 +454,6 @@ def test_the_copy_of_an_agent_below_begins_with_the_files(copy: Copy) -> None:
     _, said = copy.commit()
     copy.follow(said, "mv ", "two")
     assert copy.commit() == (0, "")
-    below = Workplace(owner=uuid4(), origin=copy.workplace.owner)
+    below = given(Workplace, owner=uuid4(), origin=copy.workplace.owner)
     folder = copy.copies.open(RUN, below, new=True).working_copy
     assert (folder / "two" / "file.txt").read_text() == "words"

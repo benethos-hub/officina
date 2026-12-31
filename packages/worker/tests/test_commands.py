@@ -28,6 +28,7 @@ from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.commands import MAX_COMMAND, in_words, run_command
 from benethos_officina_worker.tools.surroundings import Surroundings
+from given_messages import usual
 
 
 class Commands:
@@ -83,15 +84,18 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         instructions="Work.",
     )
     briefing = Briefing.model_construct(
-        type=kind,
-        instructions=None,
-        thread_branch=None,
-        lacks_repository=False,
-        project_id=None,
-        spawns=(),
-        workflows=(),
-        workflow=None,
-        console=None,
+        **usual(
+            Briefing,
+            type=kind,
+            instructions=None,
+            thread_branch=None,
+            lacks_repository=False,
+            project_id=None,
+            spawns=(),
+            workflows=(),
+            workflow=None,
+            console=None,
+        )
     )
     no_server: Any = None
     around = Surroundings(Parts(Path()), Tree(no_server, uuid4(), 1), commands=commands)

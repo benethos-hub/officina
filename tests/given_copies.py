@@ -9,6 +9,7 @@ from benethos_officina_common.messaging.turns import Source
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.containers import Containers
+from given_messages import given
 
 _AUTHOR = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
 
@@ -17,7 +18,8 @@ def copies_of(
     repository: Path, folder: Path | None = None, containers: Containers | None = None
 ) -> Copies:
     """Return the copies of a run that works on a repository as it stands."""
-    source = Source(
+    source = given(
+        Source,
         repository=repository.name,
         branch=None,
         commit=None,

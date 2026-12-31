@@ -16,6 +16,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 
@@ -34,7 +35,7 @@ def copies(trial_repository: Path, tmp_path: Path) -> Copies:
 
 
 def _copy(origin: UUID | None = None) -> Workplace:
-    return Workplace(owner=uuid4(), origin=origin)
+    return given(Workplace, owner=uuid4(), origin=origin)
 
 
 def _work_below(copies: Copies, above: Workplace, name: str) -> str:
@@ -112,8 +113,10 @@ async def test_only_who_has_a_copy_of_its_own_that_counts_can_ask(
     copy = _copy()
     assert await asks(copy)
     assert not await asks(copy, own=False)
-    assert not await asks(Workplace(owner=uuid4(), origin=None, keeps_work=False))
-    assert not await asks(Workplace(owner=uuid4(), origin=None, has_copy=False))
+    assert not await asks(
+        given(Workplace, owner=uuid4(), origin=None, keeps_work=False)
+    )
+    assert not await asks(given(Workplace, owner=uuid4(), origin=None, has_copy=False))
 
 
 def test_what_is_not_merged_goes_along_beside_the_work(
@@ -204,7 +207,7 @@ def test_a_branch_that_cannot_be_stored_keeps_the_copy_and_not_the_work(
 
 
 def test_a_copy_that_an_agent_removed_holds_nothing_back(copies: Copies) -> None:
-    place = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    place = given(Workplace, owner=uuid4(), origin=None, keeps_work=False)
     remove_folder(copies.open(RUN, place, new=True).working_copy)
     assert copies.store(RUN, place) is None
     assert copies.store_from_below(RUN, place) == ()

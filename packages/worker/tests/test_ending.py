@@ -36,9 +36,11 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.surroundings import Surroundings
+from given_messages import given, usual
 
 ANSWER = "I counted nine. Shall I count the bicycles?"
-CONSOLE = ConsoleBriefing(
+CONSOLE = given(
+    ConsoleBriefing,
     place=1,
     conversation=None,
     folds=False,
@@ -89,7 +91,7 @@ def _briefing(**fields: Any) -> Briefing:
         "workflow": None,
         "console": CONSOLE,
     }
-    return Briefing.model_construct(**known | fields)
+    return Briefing.model_construct(**usual(Briefing, **known | fields))
 
 
 def _end(summary: str, call_id: str = "end") -> ToolCallPart:

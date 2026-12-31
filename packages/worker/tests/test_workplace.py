@@ -36,6 +36,7 @@ from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.turns.closing import close_copy
 from given_copies import copies_of
+from given_messages import given
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -383,7 +384,7 @@ async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
 def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     trial_repository: Path, copies: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
     held = copies_of(trial_repository, copies)
     opened = held.open(task.run_id, copy, new=True).working_copy
@@ -411,7 +412,7 @@ def test_a_copy_is_let_go_whatever_goes_wrong(
     def fails(*_: object) -> None:
         raise RuntimeError("private words")
 
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
     held = copies_of(trial_repository, copies)
     held.open(task.run_id, copy, new=True)
@@ -428,7 +429,7 @@ def test_a_copy_is_let_go_whatever_goes_wrong(
 def test_a_worker_without_a_folder_leaves_a_copy_to_another_one(
     trial_repository: Path,
 ) -> None:
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
     without = copies_of(trial_repository)
     with pytest.raises(CopyError, match="no folder for workplaces"):

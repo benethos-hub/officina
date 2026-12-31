@@ -32,6 +32,7 @@ from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.chats import UsedTool
 from benethos_officina_server.shared.records import RunOfConsole
+from given_messages import given
 
 
 async def _last(chats: Chats, chat: UUID) -> UUID:
@@ -54,7 +55,9 @@ async def test_the_next_agent_gets_the_talk(chats: Chats, work: Any) -> None:
     family = await work(await _last(chats, chat.id))
     # A turn that begins anew gets the same.
     briefing = await _briefing(family)
-    assert briefing.talk == Talk()
+    assert briefing.talk == given(
+        Talk,
+    )
     assert briefing.task == "One"
     assert briefing.today is not None
     assert (briefing.from_memory, briefing.record, briefing.project_id) == (None,) * 3

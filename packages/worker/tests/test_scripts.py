@@ -44,6 +44,7 @@ from benethos_officina_worker.turns.commands import CommandsOfAgent, commands_fo
 from benethos_officina_worker.turns.remote import RemoteOfAgent
 from benethos_officina_worker.turns.reporting import Reporter
 from given_copies import copies_of
+from given_messages import given, usual
 
 ADDRESS = "https://git.example.org/one/parking.git"
 # Made anew for each run of the tests.
@@ -434,22 +435,25 @@ class Turn:
 
     def __init__(self, folder: Path, judge: Judge, *, has_copy: bool = True) -> None:
         self.events: list[Event] = []
-        self.workplace = Workplace(owner=uuid4(), has_copy=has_copy, origin=None)
+        self.workplace = given(Workplace, owner=uuid4(), has_copy=has_copy, origin=None)
         self.parts = Parts(folder / str(self.workplace.owner), has_copy=has_copy)
         (self.parts.folder / self.parts.first).mkdir(parents=True)
         self.parts.make()
         self.briefing = Briefing.model_construct(
-            type=KIND,
-            check=CHECK,
-            task="Look.",
-            instructions=None,
-            thread_branch=None,
-            lacks_repository=False,
-            project_id=None,
-            spawns=(),
-            workflows=(),
-            workflow=None,
-            console=None,
+            **usual(
+                Briefing,
+                type=KIND,
+                check=CHECK,
+                task="Look.",
+                instructions=None,
+                thread_branch=None,
+                lacks_repository=False,
+                project_id=None,
+                spawns=(),
+                workflows=(),
+                workflow=None,
+                console=None,
+            )
         )
         self._judge = judge
         self._copies = copies_of(folder, folder, Containers("no-image"))

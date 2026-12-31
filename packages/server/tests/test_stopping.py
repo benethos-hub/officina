@@ -24,6 +24,7 @@ from benethos_officina_server.domain.runs.reading import (
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.turns.events import TurnOverError
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 STOPPED = AgentState.STOPPED
 
@@ -51,17 +52,21 @@ async def test_a_stopped_run_gets_no_turn_and_no_step(
     stored_runs: StoredRuns,
 ) -> None:
     works, asks, grandchild = await _grow(family)
-    step = Step(number=1, message=b"[]")
-    add = AddStep(agent_id=works, turn=1, step=step, takes=())
-    assert await turns.add_step(add) == StepStored(messages=())
+    step = given(Step, number=1, message=b"[]")
+    add = given(AddStep, agent_id=works, turn=1, step=step, takes=())
+    assert await turns.add_step(add) == given(StepStored, messages=())
 
     await runs.stop(family.run_id)
     assert (await stored_runs.run(family.run_id)).state == RunState.STOPPED
     agents = await family.agents()
     assert [agent.state for agent in agents] == [STOPPED] * 4
     assert [agent.question for agent in agents] == [None] * 4
-    second = AddStep(
-        agent_id=works, turn=1, step=Step(number=2, message=b"[]"), takes=()
+    second = given(
+        AddStep,
+        agent_id=works,
+        turn=1,
+        step=given(Step, number=2, message=b"[]"),
+        takes=(),
     )
     assert await turns.add_step(second) == TurnOver()
     assert await family.spawn("d", by=works) == TurnOver()

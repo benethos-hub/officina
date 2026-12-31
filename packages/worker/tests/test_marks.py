@@ -24,6 +24,7 @@ from benethos_officina_common.messaging.turns import Step, StepSort, StepStored
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.known import NOTE, Known
 from benethos_officina_worker.turns.marks import Mark, MarkError, mark_with
+from given_messages import given
 
 BEGAN = datetime(2026, 12, 28, 9, tzinfo=UTC)
 BEGINS_WITH = ModelRequest([UserPromptPart("The task, shortened.", timestamp=BEGAN)])
@@ -58,7 +59,7 @@ class Server:
     ) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
     def conversation(self) -> Conversation:
         marks = [one.number for one in self.steps if one.sort == "mark"]

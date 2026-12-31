@@ -26,6 +26,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 OPENED, WAITING, STOPPED = (
     RunState.OPENED,
@@ -79,7 +80,8 @@ async def test_a_coordinator_reads_the_papers_that_the_project_names(
     assert set(briefing.type.tools) == CONSOLE_TOOLS | {"read_file"}
     assert briefing.console is not None
     assert briefing.console.papers == papers
-    assert published[0].source == Source(
+    assert published[0].source == given(
+        Source,
         repository="Yard",
         branch="main",
         commit=None,

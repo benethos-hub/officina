@@ -25,6 +25,7 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.turns import results
 from benethos_officina_worker.turns.known import Known
+from given_messages import usual
 
 
 def reminder(
@@ -71,7 +72,9 @@ def _briefing(
         }
     )
     return Briefing.model_construct(
-        type=kind, max_requests=most, largest_file=largest, console=None
+        **usual(
+            Briefing, type=kind, max_requests=most, largest_file=largest, console=None
+        )
     )
 
 
@@ -237,7 +240,7 @@ def test_branches_from_below_stand_first_in_the_reminder(parts: Parts) -> None:
 
 def test_a_coordinator_is_reminded_of_what_threads_offer() -> None:
     briefing = _briefing("none", "read_file")
-    console = ConsoleBriefing.model_construct(place=1)
+    console = ConsoleBriefing.model_construct(**usual(ConsoleBriefing, place=1))
     points = "- 41, fact: The fee is rounded up."
     text = reminder(
         briefing.model_copy(update={"console": console}), None, _begun(), points
