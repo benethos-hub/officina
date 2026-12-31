@@ -190,7 +190,8 @@ async def _add(
     """Add an entry for a point of a child, and take out what it corrects."""
     text = point.text if asked.text is None else asked.text
     refuse_long_text(point.kind, text)
-    refuse_secrets([text, asked.reason])
+    line = point.line if asked.line is None else asked.line
+    refuse_secrets([text, line, asked.reason])
     replaced = set[int]()
     if asked.replaces is not None:
         replaced.add((await own_point(data, agent.id, asked.replaces)).id)
@@ -209,6 +210,7 @@ async def _add(
             turn=agent.turn,
             kind=point.kind,
             text=text,
+            line=line,
             reason=point.reason,
             evidence=point.evidence,
             outcome=point.outcome,

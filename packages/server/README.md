@@ -313,6 +313,8 @@ single one to a person.
 - `entries` holds the entries whose place a point takes when a person puts it to use. They
   are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
   waits for a person has it, and so has the answer for a single point.
+- `line` says in at most 120 characters what a later agent needs an entry for. A person
+  gives it with an entry, a change or a decision. It can be empty. A note has none.
 - `took_place_of` holds the numbers of the points of its level whose place a point took.
 - What is blocked or out of date in the project is so in its thread too.
 - An undo takes back everything that the decision did. It is refused when one of the
@@ -325,9 +327,11 @@ single one to a person.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
   the thread was `given_up`.
 - The pinned entries come with the task of every agent whose type reads the project, as
-  many as fit into `pinned_size` characters. The points of its thread come with their
-  first line, the newest first, up to `thread_points_size` characters. The text says how
-  many more there are, and how many points the agents above hold. The event
+  many as fit into `pinned_size` characters. Behind them comes a directory of the other
+  entries in use, the newest first, up to `directory_size` characters. It has the number,
+  the kind and the `line` of each. The points of its thread come in the same way, up to
+  `thread_points_size` characters. A point without a line shows the first line of its
+  text. The text says how many more there are, and how many points the agents above hold. The event
   `agent_started` keeps it in `from_memory`.
 
 ### The archives
@@ -415,7 +419,7 @@ does not look into tasks or into what agents wrote.
   the language.
 - An agent gets a changed text with its next turn.
 - `new_project` holds the values with which the form of a new project begins: `results`,
-  `questions`, `memory`, `pinned_size`, `thread_points_size`, `archive_size`, `skills`,
+  `questions`, `memory`, `pinned_size`, `thread_points_size`, `directory_size`, `archive_size`, `skills`,
   `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what
   they mean in a project. The server gives them to none by itself. A project that is
   entered over the API keeps the values of the request, and one that exists its own.

@@ -123,6 +123,7 @@ too, and only you and the person read them.
   on each one in that run, with `take_in_point` or `leave_points`.
 - Take in what helps work in other threads: a decision that holds on, a convention, a fact
   that is hard to find, a trap. Word it so that it makes sense without its thread.
+  Its line says when a later agent needs it. Give a new `line` when it does not say that.
 - Leave out what holds for one task alone, what the repository says by itself, and what an
   entry says already.
 - When a point takes the place of an entry, name that entry in `replaces`. When an entry

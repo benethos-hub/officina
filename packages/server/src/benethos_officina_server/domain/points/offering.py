@@ -180,6 +180,7 @@ async def _entered(
                 project_id=project.id,
                 kind=point.kind,
                 text=point.text,
+                line=point.line,
                 reason=point.reason,
                 evidence=point.evidence,
                 state=PointState.OFFERED,

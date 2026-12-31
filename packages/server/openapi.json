@@ -6802,6 +6802,12 @@
             "title": "Text",
             "default": "-"
           },
+          "line": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Line",
+            "default": ""
+          },
           "reason": {
             "type": "string",
             "maxLength": 400,
@@ -8026,6 +8032,12 @@
             "minLength": 1,
             "title": "Text"
           },
+          "line": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Line",
+            "default": ""
+          },
           "reason": {
             "type": "string",
             "maxLength": 400,
@@ -8248,6 +8260,13 @@
             "maximum": 20000.0,
             "minimum": 0.0,
             "title": "Thread Points Size",
+            "default": 2000
+          },
+          "directory_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Directory Size",
             "default": 2000
           },
           "archive_size": {
@@ -8547,6 +8566,10 @@
             "type": "string",
             "title": "Text"
           },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
           "reason": {
             "type": "string",
             "title": "Reason"
@@ -8746,6 +8769,7 @@
           "agent",
           "kind",
           "text",
+          "line",
           "reason",
           "evidence",
           "state",
@@ -8871,6 +8895,10 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
           },
           "reason": {
             "type": "string",
@@ -9064,6 +9092,7 @@
           "agent",
           "kind",
           "text",
+          "line",
           "reason",
           "evidence",
           "state",
@@ -9155,6 +9184,18 @@
               }
             ],
             "title": "Text"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
           },
           "kind": {
             "anyOf": [
@@ -9487,6 +9528,10 @@
             "type": "string",
             "title": "Text"
           },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
           "reason": {
             "type": "string",
             "title": "Reason"
@@ -9693,6 +9738,7 @@
           "agent",
           "kind",
           "text",
+          "line",
           "reason",
           "evidence",
           "state",
@@ -9914,6 +9960,10 @@
             "type": "integer",
             "title": "Thread Points Size"
           },
+          "directory_size": {
+            "type": "integer",
+            "title": "Directory Size"
+          },
           "archive_size": {
             "type": "integer",
             "title": "Archive Size"
@@ -9991,6 +10041,7 @@
           "memory",
           "pinned_size",
           "thread_points_size",
+          "directory_size",
           "archive_size",
           "files_at",
           "folders",
@@ -10127,6 +10178,13 @@
             "title": "Thread Points Size",
             "default": 2000
           },
+          "directory_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Directory Size",
+            "default": 2000
+          },
           "archive_size": {
             "type": "integer",
             "maximum": 1000000000.0,
@@ -10189,6 +10247,13 @@
             "maximum": 20000.0,
             "minimum": 0.0,
             "title": "Thread Points Size",
+            "default": 2000
+          },
+          "directory_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Directory Size",
             "default": 2000
           },
           "archive_size": {
@@ -10570,6 +10635,10 @@
             "type": "integer",
             "title": "Thread Points Size"
           },
+          "directory_size": {
+            "type": "integer",
+            "title": "Directory Size"
+          },
           "archive_size": {
             "type": "integer",
             "title": "Archive Size"
@@ -10698,6 +10767,7 @@
           "memory",
           "pinned_size",
           "thread_points_size",
+          "directory_size",
           "archive_size",
           "files_at",
           "folders",
@@ -11684,6 +11754,7 @@
               "memory": "auto",
               "pinned_size": 4000,
               "thread_points_size": 2000,
+              "directory_size": 2000,
               "archive_size": 10000000,
               "skills": "all",
               "notices": true,

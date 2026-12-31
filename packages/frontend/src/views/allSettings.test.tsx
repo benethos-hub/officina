@@ -27,6 +27,7 @@ const VALUES: ProjectDefaults = {
   memory: "auto",
   pinned_size: 4000,
   thread_points_size: 2000,
+  directory_size: 2500,
   archive_size: 10_000_000,
   skills: ["word-document", "review"],
   coordinator_model: null,

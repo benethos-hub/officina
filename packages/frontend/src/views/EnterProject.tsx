@@ -68,6 +68,7 @@ function withValues(project: NewProject, values: ProjectDefaults): NewProject {
     memory: values.memory,
     pinned_size: values.pinned_size,
     thread_points_size: values.thread_points_size,
+    directory_size: values.directory_size,
     archive_size: values.archive_size,
     coordinator_model: values.coordinator_model,
     notices: values.notices,

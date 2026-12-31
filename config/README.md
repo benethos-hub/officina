@@ -304,7 +304,7 @@ integration-reviewer, the repository-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|
-| `mark_point` | keeps a point, with its kind, a reason and what it rests on |
+| `mark_point` | keeps a point, with its kind, a reason, a line that says what it is for, and what it rests on |
 | `write_note` | writes a note of the coordinator, in the console of a project alone |
 | `change_point` | words a point of the agent anew. The earlier words stay stored. |
 | `take_back_point` | takes a point of the agent back |
@@ -312,7 +312,7 @@ integration-reviewer, the repository-reviewer, the reader and the researcher.
 | `list_points` | lists the points of one level, the newest first, also of one kind |
 | `read_point` | returns one point whole. It leads from a point that was taken in to the one below it. |
 | `read_child` | lists the points of an agent that this one spawned |
-| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
+| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words or with another line |
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
@@ -354,7 +354,10 @@ fits, behind the text of the type and before the instructions of the project.
   that does not exist.
 - What another agent wrote is marked as information. That does not keep every model from
   following it.
-- A point has at most 600 characters and a reason 400. An agent marks at most
+- A point has a line that says what a later agent needs it for. Of the entries of a
+  project that are not pinned, an agent gets these lines with its task. A point without
+  one shows the first line of its text there. A note of the coordinator has no line.
+- A point has at most 600 characters, a reason 400 and a line 120. An agent marks at most
   20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit, and
   `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
   a question that stays open, is in use only when it stands there.

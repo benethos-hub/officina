@@ -79,6 +79,7 @@ POINT = {
     "kind": "fact",
     "text": "The fee is rounded up.",
     "reason": "Two tests depend on it.",
+    "line": "Read before you change a fee.",
     "evidence": [{"sort": "file", "text": "fees.py:12"}],
 }
 READER = AgentType(
