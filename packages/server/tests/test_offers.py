@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.console import (
+    MAX_OFFERED,
     AskConsole,
     CloseThread,
     Done,
@@ -31,10 +32,12 @@ from benethos_officina_common.messaging.memory import (
 )
 from benethos_officina_common.states import (
     PointAuthor,
+    PointChange,
     PointLevel,
     PointState,
     ThreadState,
 )
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -44,7 +47,7 @@ from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.runs import Runs
-from benethos_officina_server.shared.memory import NewPoint
+from benethos_officina_server.shared.memory import NewChange, NewPoint
 
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
 OF_PROJECT = ListPoints(level="project", point_kind=None, after=None)
@@ -232,6 +235,99 @@ async def test_a_finding_that_a_later_run_mended_is_no_offer_any_more(
         "It is slow.": PointState.OFFERED,
         "It is odd.": PointState.IN_USE,
     }
+
+
+async def _finding_in_use(project: Any, text: str) -> tuple[UUID, int, int]:
+    """Let the coordinator take a finding in.
+
+    Return the thread, the finding there and the entry.
+    """
+    thread_id = await project.thread()
+    run = await project.begin(thread_id)
+    await run.mark(point_kind=PointKind.FINDING, text=text)
+    await run.family.finish(run.root)
+    offer = (await project.entries())[-1]
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(offer.id))
+    await coordinator.family.finish(coordinator.root)
+    return thread_id, offer.made_from, offer.id
+
+
+@pytest.mark.parametrize(
+    ("mode", "asks"),
+    [
+        (Mode.AUTO, "Mark an entry as out of date when it does not hold any more:"),
+        (Mode.MANUAL, "Tell the person:"),
+    ],
+)
+@pytest.mark.parametrize("outcome", [FindingOutcome.SETTLED, FindingOutcome.DROPPED])
+async def test_the_coordinator_hears_that_a_finding_it_took_in_is_over(
+    outcome: FindingOutcome, mode: Mode, asks: str, project: Any, projects: Projects
+) -> None:
+    thread_id, finding, entry = await _finding_in_use(project, "It fails.")
+    _, still_open, other = await _finding_in_use(project, "It is slow.")
+    assert finding != still_open
+    await projects.change(project.project_id, memory=mode)
+    later = await project.begin(thread_id)
+    await later.told(SetOutcome(point=finding, outcome=outcome, reason="Looked at."))
+    await later.family.finish(later.root)
+
+    said = (
+        "These findings were settled or dropped in their thread since."
+        f" {asks}\n- {entry}, finding (open): It fails."
+    )
+    # Each run is told until somebody acts.
+    for _ in range(2):
+        coordinator, told = await project.coordinate()
+        assert said in told
+        assert f"- {other}," not in told
+        await coordinator.family.finish(coordinator.root)
+    await projects.change(project.project_id, memory=Mode.AUTO)
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(MarkOutOfDate(point=entry, reason="It was mended."))
+    await coordinator.family.finish(coordinator.root)
+    _, told = await project.coordinate()
+    assert "in their thread since" not in told
+
+
+async def test_what_the_coordinator_is_told_of_points_always_fits(
+    project: Any, database: Database
+) -> None:
+    """Offers, findings that are over and what a person decided come at once."""
+    thread_id, finding, _ = await _finding_in_use(project, "It fails.")
+    long = {"text": "a" * 600, "reason": "b" * 300, "project_id": project.project_id}
+    of_project = {**long, "level": PointLevel.PROJECT}
+    async with database.transaction() as data:
+        for _ in range(20):
+            await data.points.add(
+                NewPoint(kind=PointKind.FACT, state=PointState.OFFERED, **of_project)
+            )
+            decided = await data.points.add(
+                NewPoint(kind=PointKind.FACT, state=PointState.LEFT_OUT, **of_project)
+            )
+            await data.points.add(
+                NewPoint(
+                    kind=PointKind.FINDING,
+                    outcome=FindingOutcome.OPEN,
+                    made_from=finding,
+                    **of_project,
+                )
+            )
+            asked = NewChange(
+                point_id=decided,
+                what=PointChange.ASKED,
+                by=PointAuthor.COORDINATOR,
+                decision=uuid4(),
+                before={},
+            )
+            await data.points.change(asked, {"question": "Is it so?"})
+    later = await project.begin(thread_id)
+    settled = FindingOutcome.SETTLED
+    await later.told(SetOutcome(point=finding, outcome=settled, reason="Mended."))
+    await later.family.finish(later.root)
+    _, told = await project.coordinate()
+    assert 12_000 < len(told) <= MAX_OFFERED
+    assert told.count("more are left out here.") == 3
 
 
 async def test_a_correction_in_the_thread_reaches_the_offer_and_the_entry(

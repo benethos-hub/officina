@@ -438,6 +438,9 @@ single one to a person.
   `pinned_characters` of the list what all pinned ones take. A pin or a change beyond that
   is refused, and so is a smaller `pinned_size`. An entry that takes the place of a pinned
   one gets the pin when it fits.
+- A later run of a thread can settle or drop a finding that is an entry of the project
+  already. The entry stays as it is, since no agent of a thread changes one. Each run of
+  the coordinator is told of it until the entry is out of date.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
   the thread was `given_up`.
 - The pinned entries come with the task of every agent whose type reads the project, as
