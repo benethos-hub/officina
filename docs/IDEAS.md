@@ -694,6 +694,20 @@ documentation calls each of them a filter, not a security boundary.
   remote comes on top of a folder at the worker. **Open:** where the
   credential for a remote lies in the end. A decision further down
   says where it lies for the start.
+- **Idea, 2026-12-31.** The page with the results of a project gets
+  a second tab that shows the repository in a small way: the branch
+  that threads start from, maybe other branches and tags, a small
+  tree of the files, and a file to look at or to download. No
+  history and no difference between two states. **What led to it:**
+  a coordinator had every file of a change saved as a result as
+  well, since the page shows saved files alone and no file of a
+  repository. **A cheap first form:** the server keeps the files of
+  one commit already, as the pack for the download of a project,
+  with the list of its files. The tab could show that list as a
+  tree and hand out single files of it, without asking a worker.
+  It shows the commit that was packed, and the button that packs
+  anew brings it up to date. Another branch or a tag needs a worker
+  that packs it. Not ordered.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
