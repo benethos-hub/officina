@@ -475,6 +475,17 @@ slice builds both parts without the harness.
     the same system finds it set up.
   - A sandbox holds a working folder for each of several agents.
     A project has none, one or several sandboxes.
+  - A sandbox has a network at all times. That would change the
+    decision of 2026-12-29 by which a command has no network
+    unless the type of its agent allows one.
+  - Each agent of a sandbox is a user of its own there. Its
+    working folder belongs to that user alone, so an agent reads
+    the files of the system and its own folder and no folder of
+    another agent. This holds only while no agent is root. So
+    who loads a package of the system cannot be the agent
+    itself. Not tried: what the agents still share then, such as
+    the list of processes, the local ports and the limits of the
+    container.
 
   What stands against it today: a container has no network
   unless the type of its agent allows one, it does not run as
