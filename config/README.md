@@ -226,6 +226,8 @@ answers there. The server does not start without it.
   its task. The day stands in its instructions.
 - Below an earlier answer it learns which tools it used and which files it read. It does not
   learn what they returned. It can use them again.
+  Its text asks it not to take an answer back because of that. This was tried once with 16
+  chats, and none did.
 - Of the tools that its type names it gets `search_web`, `read_page` and `read_project_file`
   alone. With the last one it reads the files that the person sent into the chat. It spawns
   nobody, has no workplace and reads no memory. The skills that its type names it can use.
