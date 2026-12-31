@@ -803,7 +803,9 @@ at its end.
 - An agent that waits for another agent or for a person gets the message together
   with the result, the answer or the verdict.
 - An agent that has just given its last answer goes on when a message came with it.
-  A message that comes later is not taken. An event of the agent says so.
+  A message that comes later is not taken. An event of the agent says so. The same holds
+  when its worker was lost after it had begun to store the work. The workplace is closed
+  then, and the last answer stays the result.
 - Several messages keep their order. A worker that is lost loses none of them.
 
 ## A history that has become long

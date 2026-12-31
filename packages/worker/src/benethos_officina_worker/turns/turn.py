@@ -114,9 +114,7 @@ async def work_turn(
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
         _refuse_cut(conversation)
-        output: Output | None = None
-        if ends_with_text(briefing):
-            output = conversation.result
+        output: Output | None = await _result_before(briefing, conversation, workplace)
         if output is None:
             try:
                 around = await workplace.open()
@@ -171,6 +169,21 @@ async def work_turn(
         outcome=output.outcome if isinstance(output, Ended) else None,
     )
     await reporter.add(AgentFinished, finished)
+
+
+async def _result_before(
+    briefing: Briefing, conversation: Conversation, workplace: PlaceOfAgent
+) -> str | None:
+    """Return the result when the agent was at its end before its worker was lost.
+
+    When its workplace was closed it cannot go on. A message that waits comes too late.
+    """
+    last = conversation.last_answer
+    if last is None or not ends_with_text(briefing):
+        return None
+    if conversation.result is None and not await workplace.was_closed():
+        return None
+    return last
 
 
 def _refuse_cut(conversation: Conversation) -> None:
