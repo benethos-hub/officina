@@ -460,6 +460,7 @@ def _for_all_projects(briefing: Briefing) -> list[str]:
         parts.append(
             "Answer the person in this language, and ask your questions in it:"
             f" {briefing.answer_language}. It does not hold for files, for code, for"
-            " commits and for the tasks of other agents."
+            " commits and for the tasks of other agents. This comes before what your"
+            " text above says about the language."
         )
     return parts

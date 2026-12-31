@@ -280,10 +280,11 @@ async def test_what_holds_for_all_projects_stands_in_front_of_the_project(
         " else, the project counts:\n\nBe brief.\n\n"
         "Answer the person in this language, and ask your questions in it: German."
         " It does not hold for files, for code, for commits and for the tasks of other"
-        " agents.\n\n"
+        " agents. This comes before what your text above says about the language.\n\n"
         "This holds in the whole project:\n\nWrite English."
     )
     assert "in every project" not in await told(answer_language="German")
+    assert "the language" not in await told(writing_rules="Be brief.")
 
 
 class _HeardError(Exception):
