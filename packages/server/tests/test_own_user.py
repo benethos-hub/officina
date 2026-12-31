@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 import psycopg
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
@@ -60,6 +63,45 @@ async def test_a_text_for_the_own_agents_is_kept(
     assert (await ada.get("/api/me")).json() == changed.json()
     bo = await _new_user(api, entrance, "Bo")
     assert (await bo.get("/api/me")).json()["text"] == ""
+
+
+async def test_the_own_text_reaches_the_agents_of_the_own_runs(
+    ada: AsyncClient,
+    api: AsyncClient,
+    entrance: Entrance,
+    projects: Projects,
+    threads: Threads,
+    work: Any,
+) -> None:
+    bo = await _new_user(api, entrance, "Bo")
+    await ada.patch("/api/me", json={"text": "Answer in short sentences.\n"})
+    project = await projects.enter("parking", instructions="Write English.")
+
+    async def begun(run_id: Any) -> tuple[Any, str | None]:
+        family = await work(UUID(str(run_id)))
+        return family, (await family.begin(family.root)).own_text
+
+    async def asks(browser: AsyncClient) -> tuple[Any, str | None]:
+        thread = await threads.open(project.id, "Count", None)
+        path = f"/api/threads/{thread.id}/runs"
+        answer = await browser.post(path, json={"task": "a"})
+        assert answer.status_code == 201, answer.text
+        return await begun(answer.json()["id"])
+
+    chat = (await ada.post("/api/chats", json={"text": "Hello"})).json()
+    (run,) = (await ada.get(f"/api/chats/{chat['id']}")).json()["runs"]
+    _, text = await begun(run["id"])
+    assert text == "Answer in short sentences."
+    family, in_project = await asks(ada)
+    assert in_project == text
+    # Every agent of the run gets it, not the first one alone.
+    await family.spawn("part")
+    (child,) = await family.children()
+    assert (await family.begin(child)).own_text == text
+    # Another user wrote none, and the server starts a run for nobody.
+    assert (await asks(bo))[1] is None
+    thread = await threads.open(project.id, "Sum", None)
+    assert (await begun(await threads.enter(thread.id, "a")))[1] is None
 
 
 @pytest.mark.parametrize(

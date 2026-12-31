@@ -102,6 +102,7 @@ async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
     seal = None if file is None else read_seal(file)
     database = Database(settings.database_url.get_secret_value())
     try:
+        await database.look_at_tables()
         await _serve(settings, database, catalog, seal, stop or asyncio.Event())
     finally:
         await database.close()

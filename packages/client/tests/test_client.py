@@ -387,6 +387,9 @@ async def _use_notes(client: Client, project_id: UUID) -> None:
 
 async def _use_lists(client: Client, thread: Thread) -> None:
     """Read the lists while a thread has two runs."""
+    (last,) = await client.runs(thread.project_id, most=1)
+    (first,) = await client.runs(thread.project_id, after=last.id)
+    assert (last.place, first.place) == (2, 1)
     assert await client.points_of_thread(thread.id) == []
     project_id = thread.project_id
     memory = await client.points_of_project(

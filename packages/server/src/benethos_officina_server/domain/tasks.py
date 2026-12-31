@@ -1,8 +1,8 @@
 """Hand the stored tasks to the workers.
 
 A task is stored first and published after. What was not published, since
-the server or the queue was away, is published later. A task to close a copy
-comes once more when it did not end for a long time.
+the server or the queue was away, is published later. A task to close a copy or to
+bring a result in comes once more when it did not end for a long time.
 """
 
 from __future__ import annotations
@@ -25,8 +25,9 @@ from benethos_officina_server.domain.copies import source_for
 from benethos_officina_server.shared.records import StoredTask
 
 _PAGE = 100
-# When the task to close a copy counts as lost. The queue can have lost it, or a worker
-# did not understand it. The queue has to have forgotten its id by then.
+# When a task to close a copy or to bring a result in counts as lost. The queue can have
+# lost it, or a worker did not understand it. The queue has to have forgotten its id by
+# then.
 _LOST_AFTER = timedelta(minutes=10)
 # How often the server looks for such tasks, in seconds.
 _LOOK_EVERY = 60.0
@@ -61,21 +62,34 @@ class Tasks:
                 stored = await data.tasks.unpublished(_PAGE)
                 ready = {one.id: await _for_worker(data, one) for one in stored}
             for one in stored:
-                if (task := ready[one.id]) is not None:
-                    await self._queue.publish(task)
+                if (task := ready[one.id]) is None:
+                    await self._end_empty(one)
+                    continue
+                await self._queue.publish(task)
                 async with self._database.transaction() as data:
                     await data.tasks.mark_published(one.id)
             if len(stored) < _PAGE:
                 return
 
-    async def find_lost(self) -> None:
-        """Let a task to close a copy be published again when it counts as lost.
+    async def _end_empty(self, stored: StoredTask) -> None:
+        """End a task with which a worker has nothing to do. It would hold others up."""
+        async with self._database.transaction() as data:
+            await data.runs.lock(stored.run_id)
+            if await _for_worker(data, stored) is not None:
+                return
+            await data.tasks.end_one(stored.id)
+        _log.warning("The task %s has nothing to bring in. It ends.", stored.id)
 
-        The agent above and the next run of the thread wait for such a copy. A worker
-        that gets the task twice finds nothing to do the second time.
+    async def find_lost(self) -> None:
+        """Let some tasks be published again when they count as lost.
+
+        The agent above and the next run of the thread wait for a copy that is to be
+        closed, and the other results of the project for one that is to be brought in. A
+        worker that gets such a task twice does no harm the second time.
         """
         async with self._database.transaction() as data:
             await data.tasks.forget_published("close_copy", _LOST_AFTER)
+            await data.tasks.forget_published("bring_in", _LOST_AFTER)
 
     async def run(self, stop: asyncio.Event, *, interval: float = 5.0) -> None:
         """Publish at the start, for each new task and at intervals.

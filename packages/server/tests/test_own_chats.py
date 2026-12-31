@@ -276,6 +276,9 @@ async def test_the_lists_hold_the_own_chats_alone(
     nowhere = await people.cy.browser.get("/api/chats", params={"after": str(uuid4())})
     assert _told(after) == _told(nowhere)
     assert after.status_code == 404
+    # Neither is a run of it.
+    behind = await people.cy.browser.get("/api/runs", params={"after": run_id})
+    assert behind.status_code == 404
 
 
 async def test_a_file_that_waits_is_read_by_the_one_who_sent_it(

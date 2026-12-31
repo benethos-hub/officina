@@ -189,7 +189,8 @@ class Threads:
 
         With ``take_result`` its result is confirmed. A thread that is closed already
         stays as it is. Raise ``ThreadAtWorkError`` when a run could still change the
-        result, and ``ConsoleError`` for the console. A project always has one.
+        result, ``ProjectArchivedError`` when the result is to be taken in an archived
+        project, and ``ConsoleError`` for the console. A project always has one.
         """
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
@@ -199,6 +200,8 @@ class Threads:
             project = await data.projects.one(thread.project_id)
             if project is None:
                 raise UnknownProjectError(str(thread.project_id))
+            if take_result and project.archived_at is not None:
+                raise ProjectArchivedError(str(project.id))
             effect = await end_thread(
                 data, self._catalog, project, thread, take_result=take_result, by=by
             )

@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from benethos_officina_common.texts import BoundedText, Name
+from benethos_officina_common.texts import Name, OwnText
 
 # The name of a user or of a token, as somebody typed it.
 GivenName = Annotated[Name, Field(min_length=1)]
@@ -193,14 +193,10 @@ class Session(BaseModel):
     users_exist: bool
 
 
-MAX_OWN_TEXT = 10_000
-OwnText = Annotated[BoundedText, Field(max_length=MAX_OWN_TEXT)]
-
-
 class OwnUser(SignedInUser):
     """The own user."""
 
-    # What the own agents are to be told. No agent gets it so far.
+    # What the own agents are to be told.
     text: str
     # Missing with a password that somebody else gave.
     password_set_at: datetime | None

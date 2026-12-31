@@ -340,15 +340,23 @@ class Client(
         project_id: UUID | None = None,
         *,
         at_work: bool = False,
+        after: UUID | None = None,
+        most: int | None = None,
     ) -> list[Run]:
-        """Return every run, the newest first.
+        """Return runs, the newest first.
 
         A project leaves those of the project. ``at_work`` leaves out those that
-        wait in a line or have ended.
+        wait in a line or have ended. The runs that were entered before the run
+        ``after`` follow it. Without ``most`` at most 100 come, and with ``at_work``
+        all of them.
         """
-        query: dict[str, str | bool] = {"at_work": at_work}
+        query: dict[str, str | int | bool] = {"at_work": at_work}
         if project_id is not None:
             query["project"] = str(project_id)
+        if after is not None:
+            query["after"] = str(after)
+        if most is not None:
+            query["most"] = most
         return _RUNS.validate_json(await self._ask("GET", "/api/runs", None, **query))
 
     async def run(self, run_id: UUID) -> Run:

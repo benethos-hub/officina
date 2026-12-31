@@ -291,6 +291,13 @@ async def test_what_holds_for_all_projects_stands_in_front_of_the_project(
         " agents. This comes before what your text above says about the language.\n\n"
         "This holds in the whole project:\n\nWrite English."
     )
+    own = await told(**texts, own_text="No tables.", instructions="Write English.")
+    assert own.endswith(
+        "says about the language.\n\n"
+        "The person who started this run wants this. Where the text of your project"
+        " says something else, the project counts:\n\nNo tables.\n\n"
+        "This holds in the whole project:\n\nWrite English."
+    )
     assert "in every project" not in await told(answer_language="German")
     assert "the language" not in await told(writing_rules="Be brief.")
 

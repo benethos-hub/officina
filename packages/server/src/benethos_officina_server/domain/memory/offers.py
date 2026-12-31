@@ -7,6 +7,7 @@ from uuid import UUID
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.memory import (
     AskAboutPoint,
+    FindingOutcome,
     LeavePoints,
     ListUndecided,
     MarkOutOfDate,
@@ -39,6 +40,7 @@ from benethos_officina_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
+from benethos_officina_server.domain.points.lines import cut_line, with_reason
 from benethos_officina_server.domain.points.offering import (
     entries_corrected,
     touched_entry,
@@ -48,10 +50,12 @@ from benethos_officina_server.shared.records import Agent, Project, Run
 
 OfferRequest = TakeInPoint | LeavePoints | MarkOutOfDate | AskAboutPoint | ListUndecided
 
-# The most characters of the offered points that come with a run, and of what a person
-# decided.
+# The most characters of the offered points that come with a run, of what a person
+# decided and of the findings that are over.
 _OFFERED = 8_000
 _DECIDED = 3_000
+_OVER = 3_000
+_ONE_THAT_IS_OVER = 1_000
 
 
 async def decide(
@@ -223,7 +227,40 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
             f"Points from before that nobody decided on yet: {earlier}. list_points"
             ' lists them with the level "offered".'
         )
+    if over := await _findings_over(data, project):
+        parts.append(over)
     return "\n\n".join(parts) or None
+
+
+async def _findings_over(data: Transaction, project: Project) -> str | None:
+    """Name the entries that call a finding open which its thread is done with.
+
+    An agent of a thread changes no entry of the project. So each run of the console is
+    told, until somebody acts.
+    """
+    of_findings = [
+        (one.made_from, one)
+        for one in await data.points.in_use(project_id=project.id)
+        if one.outcome == FindingOutcome.OPEN and one.made_from is not None
+    ]
+    originals = await data.points.numbered({number for number, _ in of_findings})
+    done = {one.id for one in originals if one.outcome in _DONE_WITH}
+    lines = [
+        cut_line(with_reason(one), _ONE_THAT_IS_OVER)
+        for number, one in reversed(of_findings)
+        if number in done
+    ]
+    if not lines:
+        return None
+    asks = _TELL if project.memory == Mode.MANUAL else _MARK
+    return as_many(f"{_FINDINGS_OVER} {asks}", lines, _OVER, _LATER_ON)
+
+
+_DONE_WITH = (FindingOutcome.SETTLED, FindingOutcome.DROPPED)
+_FINDINGS_OVER = "These findings were settled or dropped in their thread since."
+_MARK = "Mark an entry as out of date when it does not hold any more:"
+_TELL = "Tell the person:"
+_LATER_ON = "They come with a later run, once these are out of date."
 
 
 _OFFERS = "These points are offered to the memory of the project:"

@@ -44,11 +44,15 @@ class Reader(Protocol):
         *,
         at_work: bool = False,
         by: UUID | None = None,
+        after: UUID | None = None,
+        most: int | None = None,
     ) -> list[Run]:
         """Return every run, the newest first.
 
         A project leaves those of the project, and ``at_work`` those that have begun and
-        not ended, or begin next.
+        not ended, or begin next. With ``after`` they begin behind that run. At most
+        ``most`` come. Raise ``UnknownRunError`` when ``by`` sees no run with the id
+        ``after``.
         """
         ...
 
@@ -98,9 +102,14 @@ class StoredRuns:
         *,
         at_work: bool = False,
         by: UUID | None = None,
+        after: UUID | None = None,
+        most: int | None = None,
     ) -> list[Run]:
+        last = None if after is None else await self.run(after, by=by)
         async with self._database.transaction() as data:
-            return await data.runs.every(project_id, at_work=at_work, by=by)
+            return await data.runs.every(
+                project_id, at_work=at_work, by=by, after=last, most=most
+            )
 
     async def run(self, run_id: UUID, *, by: UUID | None = None) -> Run:
         run = await self.run_of_anybody(run_id)

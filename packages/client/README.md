@@ -40,7 +40,7 @@ The class `Client` has one method for each request of the API:
 | `chats`, `chat` | read the chats page by page, and one of them with all its runs |
 | `rename_chat` | gives a chat another title |
 | `move_chat` | takes a chat into a project, where it goes on as a thread. There is no way back |
-| `runs`, `run` | read every run, those of a project or those at work, and one of them |
+| `runs`, `run` | read a page of the runs, of all or of one project, or every run at work, and one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |
 | `waiting` | reads every question and every command that waits for a person, from all runs or from one project |

@@ -65,7 +65,7 @@ class Users:
         return made
 
     async def text_of(self, user_id: UUID) -> str:
-        """Return what the agents of a user are to be told. No agent gets it so far."""
+        """Return what the agents of a user are to be told."""
         async with self._database.transaction() as data:
             return await data.users.text_of(user_id) or ""
 
