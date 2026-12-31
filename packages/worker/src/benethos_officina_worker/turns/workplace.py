@@ -104,6 +104,9 @@ class PlaceOfAgent:
         if start is not None and self._keep_start is not None:
             self._copies = self._copies.started_at(await self._keep_start(start))
         one = self._workplace
+        if one is not None and await self.was_closed():
+            # The agent was at its end. What it ends with needs no workplace.
+            return replace(self._around(None), ask_to_merge=self._ask_to_merge)
         # A clone of a large repository takes a while.
         if one is None:
             folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
