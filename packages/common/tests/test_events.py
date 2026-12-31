@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, get_args
 from uuid import uuid4
 
 import pytest
@@ -22,6 +22,8 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentReminded,
+    AgentRemindedData,
     AgentStarted,
     AgentStartedData,
     AgentWaits,
@@ -40,6 +42,8 @@ from benethos_officina_common.messaging.events import (
     CompactionFailedData,
     CompactionNotDone,
     CompactionNotDoneData,
+    CopyKept,
+    CopyKeptData,
     Event,
     FoundPage,
     MessageNotTaken,
@@ -168,8 +172,10 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
             **_frame(),
             data=BranchPushedData(call_id="call-1", branch=name, commit="0a" * 20),
         ),
+        CopyKept(**_frame(), data=CopyKeptData(folder="a-folder")),
         MessageTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
         MessageNotTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
+        AgentReminded(**_frame(), data=AgentRemindedData(text=cut)),
         AgentWaits(
             **_frame(),
             data=AgentWaitsData(
@@ -207,6 +213,11 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         CompactionNotDone(**_frame(), data=CompactionNotDoneData(keep=None)),
         AgentFailed(**_frame(), data=AgentFailedData(error=name, message=cut)),
     ]
+
+
+def test_the_events_above_are_all_that_there_are() -> None:
+    of_the_contract, _ = get_args(Event)
+    assert {type(event) for event in _events()} == set(get_args(of_the_contract))
 
 
 def _event(kind: str) -> Event:
