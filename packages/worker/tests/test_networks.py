@@ -1,4 +1,4 @@
-"""Each sandbox with a network has a small one of its own, and none stays behind."""
+"""The worker starts its sandboxes, and none of their networks stays behind."""
 
 from __future__ import annotations
 
@@ -101,6 +101,20 @@ def test_a_worker_that_starts_removes_what_lost_ones_left(docker: Docker) -> Non
     [words] = docker.calls
     assert words[:3] == ("network", "prune", "--force")
     assert {"label=officina=sandbox", "until=1h"} <= set(words)
+
+
+def test_a_container_that_was_never_started_makes_room(
+    docker: Docker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    removed = ("rm", "--force", "officina-box")
+
+    def state_of(_: str) -> str:
+        return "running" if removed in docker.calls else "created"
+
+    monkeypatch.setattr(making, "state_of", state_of)
+    monkeypatch.setattr(making.time, "sleep", lambda _: None)
+    Containers("image").start(Box("officina-box", Path()))
+    assert docker.calls == [removed]
 
 
 @pytest.fixture

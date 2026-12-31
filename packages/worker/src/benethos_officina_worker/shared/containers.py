@@ -61,6 +61,8 @@ _OWN_WITHIN = 600.0
 _MOST_SAID = 50_000_000
 _MOST_PACKED = 2_000_000_000
 _ATTEMPTS = 50
+# After it was seen so often in a row, nobody is about to start a container any more.
+_NEVER_STARTED = 20
 
 
 @dataclass(frozen=True)
@@ -266,11 +268,16 @@ class Containers:
 
         Several workers can want the same one at the same time.
         """
+        created = 0
         for _ in range(_ATTEMPTS):
             state = state_of(box.full_name)
             if state == "running":
                 return
-            if state in {"exited", "dead"}:
+            created = created + 1 if state == "created" else 0
+            if created == _NEVER_STARTED:
+                # Whoever made it was lost before it was started.
+                docker("rm", "--force", box.full_name)
+            elif state in {"exited", "dead"}:
                 docker("rm", box.full_name)
             elif state is None and self._started(box):
                 return
