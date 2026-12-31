@@ -130,8 +130,6 @@ interface ItemProps {
   act?: () => void;
   /** It is the one that is picked, as the project that is open. */
   current?: boolean;
-  /** It does nothing yet. These words at its end say so, as "not available yet". */
-  later?: string;
   /** A mark at its end, as a dot for what waits. */
   mark?: ReactNode;
   children: ReactNode;
@@ -139,13 +137,12 @@ interface ItemProps {
 
 /** One entry of a menu. */
 export function MenuItem(props: ItemProps) {
-  const { icon, href, act, current = false, later, mark, children } = props;
+  const { icon, href, act, current = false, mark, children } = props;
   const inner = (
     <>
       {icon !== undefined && <Icon name={icon} />}
       <span className="label">{children}</span>
       {mark}
-      {later !== undefined && <span className="tag">{later}</span>}
     </>
   );
   if (href !== undefined) {
@@ -160,7 +157,6 @@ export function MenuItem(props: ItemProps) {
       type="button"
       className="item"
       aria-pressed={current ? "true" : undefined}
-      disabled={later !== undefined}
       onClick={act}
     >
       {inner}

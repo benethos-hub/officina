@@ -151,7 +151,6 @@
 /* The bar when it is narrow: signs alone */
 .side.narrow .label,
 .side.narrow h3,
-.side.narrow .tag,
 .side.narrow .brand b,
 .side.narrow .brand .grow,
 .side.narrow .state span:not(.dot),
@@ -222,7 +221,6 @@
   padding: 6px 8px;
 }
 
-.side.narrow .menulist .label,
-.side.narrow .menulist .tag {
+.side.narrow .menulist .label {
   display: block;
 }
