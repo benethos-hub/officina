@@ -34,9 +34,9 @@ from benethos_officina_common.messaging.credentials import (
 from benethos_officina_common.messaging.events import BranchPushed
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
+from given_copies import copies_of
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -119,7 +119,7 @@ async def turn(
 ) -> AsyncIterator[Turn]:
     containers = Containers(image_for_commands)
     (tmp_path / "copies").mkdir()
-    copies = Copies(Repositories(source), tmp_path / "copies", containers)
+    copies = copies_of(source, tmp_path / "copies", containers)
     copy = Workplace(owner=uuid4(), origin=None)
     copies.open(RUN, copy, new=True)
     turn = Turn(copies, copy, git_remote)

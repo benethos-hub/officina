@@ -577,8 +577,7 @@ copy of its own, runs the tests, commits and has a change-reviewer look at the
 change in the same copy. The check `careful` stands before their commands. Its rules
 let commands pass that only read or run the tests of a Python project, and refuse
 some that lead out of the container. A person is asked where the judge is unsure.
-The work ends as a branch in the repository of the project, or in the one on which
-the worker was started when the run has no project.
+The work ends as a branch in the repository of the project.
 
 When a change has several large parts that can be built apart from each other, the
 dispatcher picks the workflow `change-in-parts`. The engineer writes what the parts have in

@@ -231,7 +231,7 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     line = await open_line(name="reasons")
     for task in ("Count the reasons.", "Name the best one."):
         await line.enter(task)
-    async with run_worker(answer, tmp_path):
+    async with run_worker(answer, tmp_path, bare=True):
         assert await line.ended() == ["finished", "finished"]
     first, second = given
     assert first.endswith("This is your task:\n\nCount the reasons.")
@@ -239,7 +239,8 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     assert "> Its task: Count the reasons." in second
     assert "> Its answer: There are nine reasons." in second
     assert second.endswith("Name the best one.")
-    # No agent has a tool for files or for commands.
+    # An engineer needs a folder for its workplace, and this worker has none. No other
+    # agent has a tool for files or for commands.
     assert not tools & FILE_TOOLS
     assert {"spawn_agent", "save_text", "read_project_file"} <= tools
     assert [one["branch"] for one in await line.runs()] == [None, None]

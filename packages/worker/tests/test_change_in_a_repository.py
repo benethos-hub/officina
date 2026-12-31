@@ -337,8 +337,8 @@ async def test_another_worker_goes_on_when_one_is_killed_during_a_command(
 ) -> None:
     monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", place.image)
     folders = (
-        *("--workdir", str(place.repository), "--copies", str(place.copies)),
         *("--repositories", str(place.repository.parent)),
+        *("--copies", str(place.copies)),
     )
     command = "echo began >> began.txt; sleep 2; echo ended >> ended.txt"
     run_id = await begin_on(place.repository, TASK, "engineer")

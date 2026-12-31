@@ -26,8 +26,6 @@ from benethos_officina_common.messaging.events import AgentFinished, Event
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.agent import build_agent, first_prompt
-from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
@@ -39,6 +37,7 @@ from benethos_officina_worker.turns.talk import (
 )
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_copies import reading_of
 
 NO_TREE: Any = None
 TALK = Talk(said=(Said(by="person", text="One"), Said(by="agent", text="Answer")))
@@ -139,7 +138,7 @@ class _Partner:
             briefing,
             Conversation(list(self.steps), self._store),
             PlaceOfAgent(
-                Copies(Repositories(folder), None),
+                reading_of(folder),
                 uuid4(),
                 Tree(NO_TREE, uuid4(), number),
             ),

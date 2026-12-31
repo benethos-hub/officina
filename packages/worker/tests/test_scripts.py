@@ -34,7 +34,6 @@ from benethos_officina_worker.commands import scripts as module
 from benethos_officina_worker.commands.check import CommandCheck, Verdict
 from benethos_officina_worker.commands.scripts import Scripts
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.containers import Containers, Ended
 from benethos_officina_worker.shared.parts import Parts, is_of_git
 from benethos_officina_worker.shared.signing_in import SignIn
@@ -44,6 +43,7 @@ from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.turns.commands import CommandsOfAgent, commands_for
 from benethos_officina_worker.turns.remote import RemoteOfAgent
 from benethos_officina_worker.turns.reporting import Reporter
+from given_copies import copies_of
 
 ADDRESS = "https://git.example.org/one/parking.git"
 # Made anew for each run of the tests.
@@ -452,7 +452,7 @@ class Turn:
             console=None,
         )
         self._judge = judge
-        self._copies = Copies(Repositories(folder), folder, Containers("no-image"))
+        self._copies = copies_of(folder, folder, Containers("no-image"))
         self._reporter = Reporter(uuid4(), uuid4(), 1, 0, self._report)
 
     async def _report(self, event: Event) -> None:

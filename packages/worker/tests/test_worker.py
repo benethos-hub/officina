@@ -128,10 +128,9 @@ async def _wait_for(api: httpx.AsyncClient, run_id: str, kind: str, count: int) 
 def _work_on(folder: Path) -> tuple[str, ...]:
     """Return the arguments of a worker that has the repository in ``folder``."""
     apart = folder.parent.parent
-    for name in ("workdir", "copies"):
-        (apart / name).mkdir(exist_ok=True)
+    (apart / "copies").mkdir(exist_ok=True)
     return (
-        *("work", "--workdir", str(apart / "workdir")),
+        "work",
         *("--repositories", str(folder.parent), "--copies", str(apart / "copies")),
     )
 

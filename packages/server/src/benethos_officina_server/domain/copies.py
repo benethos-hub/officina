@@ -168,11 +168,8 @@ def _without(kind: AgentType, left_out: Collection[Tool]) -> AgentType:
 
 
 def has_repository(project: Project | None) -> bool:
-    """Say whether a run works on a repository.
-
-    One without a project works on the folder of the worker.
-    """
-    return project is None or project.repository is not None
+    """Say whether a run works on a repository. One without a project does not."""
+    return project is not None and project.repository is not None
 
 
 def workplace_for(

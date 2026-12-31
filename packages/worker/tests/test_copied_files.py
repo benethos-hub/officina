@@ -50,7 +50,7 @@ def copies(trial_repository: Path, tmp_path: Path) -> Copies:
         remote=None,
         largest_file=LIMIT,
     )
-    repositories = Repositories(tmp_path, trial_repository.parent)
+    repositories = Repositories(trial_repository.parent)
     return Copies(repositories, folder, source=source)
 
 

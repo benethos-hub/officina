@@ -41,15 +41,11 @@ _SIGNALS = [signal.SIGINT, signal.SIGTERM]
 if sys.platform == "win32":
     _SIGNALS.append(signal.SIGBREAK)
 
-# The agents of a run without a project read the first folder, and commands see what is
-# below the one for the copies.
+# Commands see what is below the folder for the copies.
 _APART = (
-    ("copies", "workdir"),
     ("copies", "repositories"),
-    ("files", "workdir"),
     ("files", "repositories"),
     ("files", "copies"),
-    ("folders", "workdir"),
     ("folders", "repositories"),
     ("folders", "copies"),
     ("folders", "files"),
@@ -71,12 +67,6 @@ def main(
     commands = parser.add_subparsers(dest="command", required=True)
     work = commands.add_parser(
         "work", help="take tasks from the server until a signal arrives"
-    )
-    work.add_argument(
-        "--workdir",
-        required=True,
-        type=_folder,
-        help="the folder for runs without a project, whose files the agents can read",
     )
     work.add_argument(
         "--repositories",
@@ -116,7 +106,7 @@ def main(
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         settings = Settings()
-        repositories = Repositories(chosen.workdir, chosen.repositories)
+        repositories = Repositories(chosen.repositories)
         worker_for = partial(
             Worker,
             disk=None if chosen.files is None else Disk(chosen.files),

@@ -10,7 +10,7 @@ import pytest
 
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.repositories import Repositories
+from given_copies import copies_of
 
 RUN = uuid4()
 SOMEBODY = ("-c", "user.name=Somebody", "-c", "user.email=somebody@example.org")
@@ -52,7 +52,7 @@ def no_name_from_outside(monkeypatch: pytest.MonkeyPatch) -> None:
 def copies(trial_repository: Path, tmp_path: Path) -> Copies:
     folder = tmp_path / "copies"
     folder.mkdir()
-    return Copies(Repositories(trial_repository), folder)
+    return copies_of(trial_repository, folder)
 
 
 def test_a_name_that_a_command_gives_does_not_count(copies: Copies) -> None:

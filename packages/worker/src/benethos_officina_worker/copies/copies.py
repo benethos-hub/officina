@@ -114,7 +114,7 @@ class Copies:
     def start(self, sign_in: SignIn | None = None) -> Start | None:
         """Look up where the run starts, unless that is known already.
 
-        Return ``None`` for a run without a project. Raise ``CopyError``.
+        Return ``None`` for a run without a repository. Raise ``CopyError``.
         """
         source = self._source
         if source is None or source.commit is not None:
@@ -131,14 +131,15 @@ class Copies:
             return self
         return self.made_from(self._source.model_copy(update={"commit": commit}))
 
-    def for_reading(self, run_id: UUID) -> Path:
-        """Return what an agent without a copy reads, or raise ``CopyError``.
+    def for_reading(self, run_id: UUID) -> Path | None:
+        """Return the files at the start, which an agent without a copy reads.
 
-        A run in a project gets the files at its start. Without a project it is
-        the folder of the worker, as a person left it.
+        Return ``None`` for a run without a repository. Raise ``CopyError``.
         """
+        if self._source is None:
+            return None
         folder = self._repositories.of(self._source)
-        if self._source is None or self._source.commit is None:
+        if self._source.commit is None:
             return folder
         commit = self._source.commit
         return files_of(run_id, self._places.below, folder, commit, self._place)
@@ -425,10 +426,17 @@ class Copies:
         """Forget a copy. Its folder stays, and it holds back no other one."""
         forget(self._places.of(workplace.owner))
 
+    @property
+    def _repository(self) -> Path:
+        """The repository of the run. Raise ``CopyError`` when it has none."""
+        if self._source is None:
+            raise CopyError("The run has no repository to make a working copy from.")
+        return self._repositories.of(self._source)
+
     def _origin(self, workplace: Workplace) -> Repository:
         """Return the repository that a copy is made from, or raise ``CopyError``."""
         if workplace.origin is None:
-            return OnMachine(self._repositories.of(self._source))
+            return OnMachine(self._repository)
         try:
             return self._places.at_work(workplace.origin)
         except PartGoneError:
@@ -455,8 +463,8 @@ class Copies:
             raise CopyError(str(error)) from None
         except GitError:
             raise CopyError(
-                "No working copy could be made. The folder of the worker has to be"
-                " a Git repository with a commit."
+                "No working copy could be made. The project needs a Git repository"
+                " with a commit."
             ) from None
         except OSError:
             # Another worker can have been faster with the same workplace.
@@ -471,7 +479,7 @@ class Copies:
         branch, owner = branch_of(run_id, workplace.owner), workplace.owner
         if workplace.origin is not None:
             return unpack(self._origin(workplace), folder, branch, owner)
-        source = self._repositories.of(self._source)
+        source = self._repository
         of_run = None if self._source is None else self._source.commit
         start = workplace.start or of_run
         begins = clone(source, folder, branch, owner, start, self._place)

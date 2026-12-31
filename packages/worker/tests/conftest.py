@@ -65,6 +65,7 @@ from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
+from given_copies import make_repository
 
 PREFIX = "OFFICINA_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
@@ -722,7 +723,7 @@ def begin_on(api: httpx.AsyncClient) -> Callable[..., Awaitable[str]]:
 
     async def begin(folder: Path, task: str, type: str = "dispatcher") -> str:
         if not (folder / ".git").exists():
-            await asyncio.to_thread(_make_repository, folder)
+            await asyncio.to_thread(make_repository, folder)
         name = re.sub("[^a-z0-9]+", "-", folder.name.lower())
         listed = (await api.get("/api/projects")).json()
         project = next((one["id"] for one in listed if one["name"] == name), None)
@@ -734,16 +735,6 @@ def begin_on(api: httpx.AsyncClient) -> Callable[..., Awaitable[str]]:
         return await entered(api, f"/api/threads/{thread}/runs", task=task, type=type)
 
     return begin
-
-
-def _make_repository(folder: Path) -> None:
-    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
-    for arguments in (
-        ("init", "--quiet", "--initial-branch=main"),
-        ("add", "--all"),
-        (*author, "commit", "--quiet", "--allow-empty", "--message", "Begin"),
-    ):
-        subprocess.run(["git", *arguments], cwd=folder, check=True)
 
 
 @pytest.fixture
@@ -854,10 +845,10 @@ def run_worker(
             asyncio.TaskGroup() as group,
         ):
             if bare:
-                places = Copies(Repositories(directory), None)
+                places = Copies(Repositories(), None)
             else:
                 below = copies or tmp_path_factory.mktemp("copies")
-                found = Repositories(directory, repositories or directory.parent)
+                found = Repositories(repositories or directory.parent)
                 places = Copies(found, below, containers)
             search = None if searcher is None else lambda marks: searcher
             worker = Worker(

@@ -14,8 +14,8 @@ from benethos_officina_worker.copies.branches import branch_of, folder_of
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
+from given_copies import copies_of
 
 RUN = uuid4()
 
@@ -30,7 +30,7 @@ def _git(folder: Path, *arguments: str) -> str:
 @pytest.fixture
 def copies(trial_repository: Path, tmp_path: Path) -> Copies:
     (tmp_path / "copies").mkdir()
-    return Copies(Repositories(trial_repository), tmp_path / "copies")
+    return copies_of(trial_repository, tmp_path / "copies")
 
 
 def _copy(origin: UUID | None = None) -> Workplace:

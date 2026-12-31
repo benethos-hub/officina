@@ -118,9 +118,10 @@ async def test_a_link_leads_out_of_no_folder(root: Path) -> None:
 async def test_a_run_reads_the_folders_of_its_project_and_nothing_else(
     open_line: OpenLine, run_worker: RunWorker, root: Path, tmp_path: Path
 ) -> None:
-    workdir = tmp_path / "workdir"
-    workdir.mkdir()
-    (workdir / "private.txt").write_text("of runs without a project")
+    # A repository of another project.
+    other = tmp_path / "repositories" / "other"
+    other.mkdir(parents=True)
+    (other / "private.txt").write_text("of another project")
     returned: list[str] = []
     told: list[str] = []
 
@@ -139,10 +140,9 @@ async def test_a_run_reads_the_folders_of_its_project_and_nothing_else(
 
     line = await open_line(name="fees", folders=["plans"])
     await line.enter("Read.")
-    async with run_worker(answer, workdir, folders=root):
+    async with run_worker(answer, other, folders=root):
         assert await line.ended() == ["finished"]
     assert returned[0] == "1\tthree euros"
-    # Without a repository the folder of the worker is none of this project.
     assert "You have no working directory" in returned[1]
     assert "- Folders: plans." in told[0]
     assert "This project has no repository." in told[0]

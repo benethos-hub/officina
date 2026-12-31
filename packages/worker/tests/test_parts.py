@@ -14,8 +14,8 @@ from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.origin import SETTINGS
-from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.parts import CACHE, PartGoneError, Parts, is_of_git
+from given_copies import copies_of
 
 RUN = uuid4()
 NAMES = {"working-copy", "temp", "skills"}
@@ -37,7 +37,7 @@ def folder(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def copies(trial_repository: Path, folder: Path) -> Copies:
-    return Copies(Repositories(trial_repository), folder)
+    return copies_of(trial_repository, folder)
 
 
 def _copy(origin: UUID | None = None) -> Workplace:
@@ -87,7 +87,7 @@ def test_a_workplace_without_a_copy_leaves_nothing(
 ) -> None:
     # Whatever the worker was started on is not looked at.
     for source in (trial_repository, folder / "gone"):
-        copies = Copies(Repositories(source), folder)
+        copies = copies_of(source, folder)
         workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
         parts = copies.open(RUN, workplace, new=True)
         names = {one.name for one in parts.folder.iterdir()}

@@ -62,7 +62,7 @@ def folder(trial_repository: Path, tmp_path: Path) -> Path:
 
 @pytest.fixture
 def copies(folder: Path, tmp_path: Path) -> Copies:
-    return Copies(Repositories(tmp_path, folder.parent), None)
+    return Copies(Repositories(folder.parent), None)
 
 
 class Server:

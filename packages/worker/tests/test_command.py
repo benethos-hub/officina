@@ -103,7 +103,7 @@ async def test_one_worker_works_on_one_run_after_another(
 
 def _refused(capsys: pytest.CaptureFixture[str]) -> str:
     """Run the command, expect an error code and return its one sentence."""
-    assert main(["work", "--workdir", "."]) != 0
+    assert main(["work"]) != 0
     text = capsys.readouterr().err
     sentences = [line for line in text.splitlines() if not line.startswith("WARNING")]
     assert len(sentences) == 1
@@ -138,7 +138,7 @@ def test_a_folder_that_is_not_there_is_refused(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     with pytest.raises(SystemExit) as end:
-        main(["work", "--workdir", "no-such-folder"])
+        main(["work", "--repositories", "no-such-folder"])
     assert end.value.code == 2
     assert "there is no folder" in capsys.readouterr().err
 
@@ -151,15 +151,11 @@ def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
     (tmp_path / "inner").mkdir()
     inner, beside = str(tmp_path / "inner"), str(tmp_path_factory.mktemp("beside"))
     for one, other in ((str(tmp_path), inner), (inner, inner), (inner, str(tmp_path))):
-        for more in (["--workdir", one], ["--workdir", beside, "--repositories", one]):
-            with pytest.raises(SystemExit):
-                main(["work", *more, "--copies", other])
-            error = capsys.readouterr().err
-            assert f"--copies and {more[-2]} must not lie in one another" in error
-        for more in (
-            ["--workdir", one],
-            ["--workdir", beside, "--copies", one],
-        ):
+        with pytest.raises(SystemExit):
+            main(["work", "--repositories", one, "--copies", other])
+        error = capsys.readouterr().err
+        assert "--copies and --repositories must not lie in one another" in error
+        for more in (["--copies", beside, "--repositories", one], ["--copies", one]):
             with pytest.raises(SystemExit):
                 main(["work", *more, "--files", other])
             error = capsys.readouterr().err
@@ -170,11 +166,19 @@ def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
             assert f"--folders and {more[-2]} must not lie in one another" in error
 
 
+def test_an_option_that_is_gone_is_named(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as end:
+        main(["work", "--workdir", "."])
+    assert end.value.code == 2
+    last = capsys.readouterr().err.splitlines()[-1]
+    assert last.endswith("error: unrecognized arguments: --workdir .")
+
+
 def test_the_command_turns_off_the_check_for_updates(
     variables: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(f"{PREFIX}MODELS")
     monkeypatch.setenv("PYDANTIC_AI_NO_BANNER", "set before")
-    assert main(["work", "--workdir", "."]) == 2
+    assert main(["work"]) == 2
     assert os.environ.get("PYDANTIC_AI_NO_VERSION_CHECK") == "1"
     assert os.environ["PYDANTIC_AI_NO_BANNER"] == "set before"
