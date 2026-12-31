@@ -9,13 +9,19 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from typing import Any
+from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
 from pydantic_ai import _ssrf
 
 from benethos_officina_worker.shared.caller import CALLER
-from benethos_officina_worker.web.pages import PageError, fetch, without_mark
+from benethos_officina_worker.web.pages import (
+    PageError,
+    checked,
+    fetch,
+    without_mark,
+)
 from benethos_officina_worker.web.text import lines_of_page, lines_of_text
 
 PAGE = "https://pages.example/one"
@@ -101,6 +107,19 @@ async def test_an_address_that_leads_elsewhere_is_refused(
 ) -> None:
     with pytest.raises(PageError):
         await fetch(address)
+    assert web.asked == []
+
+
+@pytest.mark.parametrize("dot", [".", "\u3002", "\uff0e", "\uff61"])
+async def test_a_host_with_a_dot_at_its_end_is_refused(
+    dot: str, web: Web, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    look = AsyncMock()
+    monkeypatch.setattr(_ssrf, "resolve_hostname", look)
+    for ask in (fetch, checked):
+        with pytest.raises(PageError, match="ends with a dot"):
+            await ask(f"https://pages.example{dot}/a")
+    look.assert_not_called()
     assert web.asked == []
 
 

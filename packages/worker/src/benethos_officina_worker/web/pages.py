@@ -30,6 +30,8 @@ _MOST_BYTES = 2_000_000
 _MOST_HOPS = 3
 _HTML = frozenset({"", "text/html", "application/xhtml+xml"})
 _OTHER_TEXT = frozenset({"application/json", "application/xml"})
+# The signs that count as the dot at the end of a host. Other scripts have their own.
+_DOTS = (".", "\u3002", "\uff0e", "\uff61")
 
 
 class PageError(Exception):
@@ -165,6 +167,10 @@ def _host(address: str) -> str:
         raise PageError("The address is none of the web.")
     if parts.username is not None or parts.password is not None:
         raise PageError("The address holds a name or a password.")
+    # The guard drops such a dot. A program that gets the address with it would then
+    # look the name up itself, and not ask the address that was checked.
+    if host.endswith(_DOTS):
+        raise PageError("The host ends with a dot. Write the address without it.")
     return host
 
 
