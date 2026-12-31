@@ -899,7 +899,7 @@ sends a token of a user.
 
 | Request | What it does |
 |---|---|
-| `GET /api/session` | says who is signed in and whether there is any user. It always answers. Its field `required` is always true, and it goes away when the web interface no longer reads it. |
+| `GET /api/session` | says who is signed in and whether there is any user. It always answers. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
 | `POST /api/session/second-factor` | takes the second step of a sign-in: `code`, `recovery_code` or `passkey` |
 | `POST /api/session/second-factor/passkey` | returns what the browser asks a device for the second step |

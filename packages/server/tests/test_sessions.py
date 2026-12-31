@@ -80,7 +80,7 @@ def _other(api: AsyncClient) -> AsyncClient:
 async def test_the_way_from_a_one_time_password_to_a_session(
     api: AsyncClient, users: Users, tables: str
 ) -> None:
-    nobody = {"state": "nobody", "ways": [], "user": None, "required": True}
+    nobody = {"state": "nobody", "ways": [], "user": None}
     first = await api.get("/api/session")
     assert first.json() == nobody | {"users_exist": False}
     made = await users.create_administrator("Ada")

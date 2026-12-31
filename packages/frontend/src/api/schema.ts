@@ -5629,8 +5629,6 @@ export interface components {
             user: components["schemas"]["SignedInUser"] | null;
             /** Users Exist */
             users_exist: boolean;
-            /** Required */
-            required: boolean;
         };
         /**
          * SettingsForAll
