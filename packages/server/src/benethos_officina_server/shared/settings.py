@@ -16,6 +16,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.subjects import DEFAULT_PREFIX, all_events
+from benethos_officina_common.messaging.turns import MAX_CHAT_SUMMARY
 from benethos_officina_server.shared.memory import KINDS_IN_USE
 
 
@@ -105,7 +106,8 @@ class Settings(BaseSettings):
     # The same for a chat. Past so many characters its oldest texts are folded into a
     # summary, which has at most so many. More of them would not fit into one message.
     texts_of_chat: Annotated[int, Field(ge=1_000, le=60_000)] = 60_000
-    summary_of_chat: Annotated[int, Field(ge=200, le=10_000)] = 4_000
+    # The record of a thread takes no more of it, see ``MAX_CHAT_SUMMARY``.
+    summary_of_chat: Annotated[int, Field(ge=200, le=MAX_CHAT_SUMMARY)] = 4_000
     # The most points that an agent marks in one turn, and the kinds that it can take,
     # with a comma between two.
     points_per_turn: Annotated[int, Field(ge=1, le=1_000)] = 20

@@ -113,7 +113,7 @@ async def move_to_project(data: Transaction, chat_id: UUID, project: Project) ->
     in_chat = {one.name for one in files}
     for file in files:
         name = file.name
-        if name in taken:
+        if _is_taken(name, taken):
             name = _free(file.named_before or name, taken | in_chat)
         taken.add(name)
         await data.given_files.give(file.id, name, project_id=project.id)
@@ -210,13 +210,18 @@ def _named(file: GivenFile, name: str) -> GivenFile:
     return replace(file, name=name, version=1, named_before=before)
 
 
+def _is_taken(name: str, taken: Collection[str]) -> bool:
+    """Say whether a name is taken. Capital letters make no other name."""
+    return name.lower() in (one.lower() for one in taken)
+
+
 def _free(name: str, taken: Collection[str]) -> str:
     """Return a name that is not taken. A number goes in front of the ending."""
-    if name not in taken:
+    if not _is_taken(name, taken):
         return name
     stem, _, ending = name.rpartition(".")
     number = 2
-    while (found := _numbered(stem, number, ending)) in taken:
+    while _is_taken(found := _numbered(stem, number, ending), taken):
         number += 1
     return found
 

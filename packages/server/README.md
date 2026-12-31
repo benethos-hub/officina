@@ -649,8 +649,9 @@ A chat goes on in a project when a person moves it there. It is a thread of the 
 then on, with the same id, the same title and all its runs. There is no way back.
 
 - The request names a project with `project_id`, or a new one with `new_project`. A new one
-  has a name, and `makes_repository` asks for a repository that the system makes. The project
-  and the move are one step, so none stays behind when the chat cannot go.
+  has a name, and `makes_repository` asks for a repository that the system makes. Such a
+  project has no remote, also not later. The project and the move are one step, so none
+  stays behind when the chat cannot go.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
   archive, for a name that another project has and when the project cannot take the files of
   the chat.
@@ -669,6 +670,8 @@ person asks for it. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.
+- A new name that differs from one of the project in capital letters alone is refused.
+  Many machines take the two for one file.
 - The first version of a name decides on which side all of them are. The field
   `belongs_to` of a file says `attachments` or `results`, and each version holds it. A name
   that was removed is free for both.
@@ -739,6 +742,9 @@ person asks for it. The server keeps both in PostgreSQL.
     the archive.
   - The archive is packed while it is sent. The server holds one or two parts of a file at
     a time, and no header says how large the archive is.
+  - The days and the times of the files are in the zone of the machine of the server. In a
+    container that is the zone of `TZ`. The files of the repository keep the times of the
+    pack, and a time with `UTC` behind it is in UTC.
   - The server holds the list of the files in the archive as a whole. In a trial with
     100,000 files in the repository that took about 120 megabytes of memory.
   - A file that is removed during a download is still in the archive. When one is deleted
@@ -807,7 +813,8 @@ person asks for it. The server keeps both in PostgreSQL.
 - The server does not see what a person puts on that disk, so its list has no attachment.
   When a worker reports a later version of a name that the list does not have, earlier ones
   lie there that no agent reported. The server takes them for those of a person and refuses
-  the new one. This also holds for a file that was taken out of the list.
+  the new one. A file that was taken out of the list is an exception. Its name is free, and
+  the next version is taken as long as the server keeps the removed file.
 
 ## Files that go along with a text
 
@@ -825,7 +832,8 @@ one request each, and the text names their ids in `attachments`.
 - The text and its files are one step. When one of them cannot go along, the text is not
   entered, and the answer is 409 with the reason. So it is for an id that waits no more.
 - In a project the files become attachments. In a chat they belong to the chat alone.
-- A name that is taken gets a number in front of its ending, such as `fees-2.csv`. It never
+- A name that is taken gets a number in front of its ending, such as `fees-2.csv`. One that
+  differs in capital letters alone counts as taken. It never
   becomes a new version of what is there. `named_before` says which name the person gave.
 - `attachments` of a run names the files of its task, in the order of the text. The task
   itself stays as the person wrote it. For an agent the names stand behind the text, also
