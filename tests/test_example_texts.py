@@ -135,6 +135,8 @@ def test_the_page_on_the_memory_names_who_does_not_read_all(catalog: Catalog) ->
     reach = {one.name: one.memory for one in catalog.types if one.memory != "all"}
     # The page is about projects, and a chat belongs to none.
     del reach["chat-partner"]
+    # The server hands this one the lines of all entries.
+    del reach["directory-writer"]
     assert sorted(named) == sorted(reach)
     # "The first three see what the agent above them holds."
     assert [reach[name] for name in named] == ["parent"] * 3 + ["own", "none"]

@@ -35,7 +35,7 @@ async def _broken(*_: Any) -> None:
 @pytest.fixture
 def breaks(monkeypatch: pytest.MonkeyPatch) -> Callable[[], None]:
     """Let the server fail while it writes a briefing."""
-    return lambda: monkeypatch.setattr(module, "from_memory", _broken)
+    return lambda: monkeypatch.setattr(module, "given_from_memory", _broken)
 
 
 async def _fail_to_begin(turns: Turns, task: Task, times: int = 3) -> None:
@@ -75,7 +75,7 @@ async def test_an_error_that_passes_does_not_fail_the_agent(
 ) -> None:
     task = await start()
     with monkeypatch.context() as broken:
-        broken.setattr(module, "from_memory", _broken)
+        broken.setattr(module, "given_from_memory", _broken)
         await _fail_to_begin(turns, task, 2)
     briefing = await turns.begin(BeginTurn(id=uuid4(), task=task))
     assert isinstance(briefing, Briefing)

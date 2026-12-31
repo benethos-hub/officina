@@ -20,7 +20,7 @@ that most tasks need first.
 
 - Name the entries of a subject by their numbers while they are few.
 - For a subject with many entries give one to three words in place of the numbers. An agent
-  finds the entries with `search_memory` and these words. Take words that stand in the
+  that needs the subject searches the memory for these words. Take words that stand in the
   lines of these entries and in few others. With two words the search finds each entry
   that holds one of them. With three it finds each one that holds two of them.
 
