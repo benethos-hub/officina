@@ -83,7 +83,7 @@ address.
 ## The pages
 
 A bar at the side leads to every page. Its first part is for all projects, its
-second for the project that is picked, its third for runs without a project.
+second for the project that is picked, its third for the chats with the newest texts.
 A page of a thread or a run is marked there at the threads of its project, and one of
 the coordinator at the console. The bar is narrow in a small window, and a person can
 change its width.
@@ -98,7 +98,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 
 | Page | Address | What it is for |
 |---|---|---|
-| overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
+| overview | `#/overview` | what waits for a person, the projects with their state, and the newest chats. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
 | waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, and let a line go on that is held while something waits in it |
 | working now | `#/working` | the runs of all projects that work now or begin next |
@@ -113,7 +113,9 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
-| runs without a project | `#/runs` | list them and start one |
+| the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
+| a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
+| the settings for all projects | `#/settings` | the writing rules and the language of the answers for every project and every chat, the values that a new project begins with, the workers, the state of the server and what it read from its files |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |

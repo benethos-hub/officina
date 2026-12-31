@@ -135,7 +135,6 @@ test("the bar leads to the pages over all projects and counts what waits", async
     ["Overview", "#/overview"],
     ["Waiting for you 1", "#/waiting"],
     ["Working now 2", "#/working"],
-    ["Runs 1", "#/runs"],
   ]);
   expect(bar().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe(
     "page",
@@ -155,7 +154,6 @@ test("the bar leads to the pages over all projects and counts what waits", async
     "Overview",
     "Waiting for you",
     "Working now",
-    "Runs",
   ]);
 });
 
@@ -311,12 +309,9 @@ test("a thread and a run belong to the threads of their project in the bar", asy
   await open("#/runs/a");
   const threads = bar().getByRole("link", { name: "Threads" });
   expect(threads.getAttribute("aria-current")).toBe("page");
-  const runs = bar().getByRole("link", { name: "Runs" });
-  expect(runs.getAttribute("aria-current")).toBeNull();
   await go("#/runs/b");
   // The bar keeps the project. The run belongs to none.
   expect(bar().getByRole("link", { name: "Threads" }).getAttribute("aria-current")).toBeNull();
-  expect(bar().getByRole("link", { name: "Runs" }).getAttribute("aria-current")).toBe("page");
 });
 
 test("a run of the coordinator belongs to the console of its project", async () => {
@@ -376,27 +371,37 @@ test("the tab of the browser counts what waits for a person", async () => {
   server.gives.set("/api/waiting", []);
   await tell({ what: "waiting" });
   expect(document.title).toBe("Overview - Officina");
-  await go("#/runs");
-  expect(document.title).toBe("Runs without a project - Officina");
+  await go("#/working");
+  expect(document.title).toBe("Working now - Officina");
 });
 
 test("the bar marks the page that is open, also after a reload", async () => {
-  await open("#/runs");
-  expect(bar().getByRole("link", { name: "Runs" }).getAttribute("aria-current")).toBe(
+  await open("#/working");
+  expect(bar().getByRole("link", { name: "Working now" }).getAttribute("aria-current")).toBe(
     "page",
   );
-  expect(page().getByRole("heading", { level: 1 }).textContent).toBe(
-    "Runs without a project",
-  );
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("Working now");
+});
+
+test("an address that leads nowhere says so under a heading, with a way back", async () => {
+  await open("#/nothing-here");
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("No such page");
+  expect(page().getByRole("alert").textContent).toBe("There is no page with this address.");
+  expect(document.title).toBe("No such page - Officina");
+  const way = within(page().getByRole("navigation", { name: "Path" }));
+  expect(way.getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("#/overview");
+  await go("#/threads/none");
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("No such thread");
+  expect(document.title).toBe("No such thread - Officina");
 });
 
 test("a lost connection is shown and the lists stay", async () => {
-  server.gives.set("/api/runs?alone=true", [aRun("a", { state: "finished" })]);
-  await open("#/runs");
+  server.gives.set("/api/runs?at_work=true", [aRun("a", { state: "running" })]);
+  await open("#/working");
   expect(screen.getByTitle("Connected to the server").getAttribute("role")).toBe("status");
   const link = page().getByRole("link");
   expect(link.getAttribute("href")).toBe("#/runs/a");
-  expect(link.textContent).toContain("task afinished");
+  expect(link.textContent).toContain("task a");
   act(() => {
     FakeSocket.to("/api/live/changes").end(1006);
   });
@@ -498,34 +503,4 @@ test("the menu of the account holds the colours and the browser keeps the choice
   expect(entry("Dark").getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(entry("As the system"));
   expect(document.documentElement.dataset.colours).toBeUndefined();
-});
-
-function start(task: string): HTMLButtonElement {
-  fireEvent.change(screen.getByLabelText("Task"), { target: { value: task } });
-  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Start a run" });
-  fireEvent.click(button);
-  return button;
-}
-
-test("a run is started with the task and its page opens", async () => {
-  await open("#/runs");
-  expect(start(" ").disabled).toBe(true);
-  expect(server.sent).toEqual([]);
-  server.answers.set("/api/runs", { status: 201, body: aRun("new") });
-  expect(start("Read it.").disabled).toBe(true);
-  await settle();
-  expect(server.sent).toEqual([
-    { method: "POST", path: "/api/runs", body: { task: "Read it." } },
-  ]);
-  expect(window.location.hash).toBe("#/runs/new");
-});
-
-test("a run that cannot be started is said and the task stays", async () => {
-  await open("#/runs");
-  server.answers.set("/api/runs", { status: 500 });
-  const button = start("Read it.");
-  await settle();
-  expect(screen.getByRole("alert").textContent).toContain("could not be started");
-  expect(screen.getByLabelText<HTMLTextAreaElement>("Task").value).toBe("Read it.");
-  expect(button.disabled).toBe(false);
 });

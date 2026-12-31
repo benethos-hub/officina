@@ -6,6 +6,7 @@ import { Card, Fact, Facts } from "../blocks/Card";
 import { Check, Form, Input } from "../blocks/Form";
 import { changeProject } from "../live/projects";
 import { Credential } from "./Credential";
+import { whyNot } from "./repositoryRule";
 import { useSending } from "./sending";
 import { MOVES_WHEN, startsAt } from "./startsAt";
 
@@ -114,6 +115,11 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   // earlier version knows no such setting.
   const canMove = project.moves_start !== undefined && !project.makes_repository;
   const { sending, failed, send } = useSending();
+  // An address that stays is not sent, so nothing is said of it.
+  const wrong = whyNot({
+    branch: branch.trim(),
+    remote: remote.trim() === before ? "" : remote.trim(),
+  });
 
   function keep() {
     void send(async () => {
@@ -157,8 +163,9 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
           change={setMoves}
         />
       )}
+      {wrong !== null && <p role="alert">{wrong}</p>}
       <Buttons>
-        <Button look="main" type="submit" disabled={sending}>
+        <Button look="main" type="submit" disabled={sending || wrong !== null}>
           Keep the settings
         </Button>
         <Button onClick={done}>Cancel</Button>
