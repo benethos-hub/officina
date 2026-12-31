@@ -114,10 +114,9 @@ class FoldersAndLinks:
                 raise UnknownProjectError(str(project_id))
             folders, links = list(project.folders), list(project.links)
             yield folders, links
-            if (folders, links) == (list(project.folders), list(project.links)):
-                return
             await data.projects.change(project_id, {"folders": folders, "links": links})
-            await data.project_steps.add(project_id, what, by, about)
+            if (folders, links) != (list(project.folders), list(project.links)):
+                await data.project_steps.add(project_id, what, by, about)
         self._live.put(Change("project", project_id=project_id))
 
 

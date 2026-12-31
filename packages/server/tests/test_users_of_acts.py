@@ -181,11 +181,18 @@ async def test_the_first_who_stops_a_run_counts(ada: Person, bo: Person) -> None
 async def test_a_change_that_changes_nothing_leaves_no_trace(ada: Person) -> None:
     project = await ada.post("/api/projects", {"name": "parking"})
     path = f"/api/projects/{project['id']}"
+    link = {"name": "docs", "address": "https://docs.example/a?key=1"}
+    await ada.post(f"{path}/links", link)
+    assert (await ada.browser.put(f"{path}/links/docs", json=link)).is_success
     same = {"description": project["description"], "notices": project["notices"]}
     assert (await ada.browser.patch(path, json=same)).is_success
     assert (await ada.browser.delete(f"{path}/credential")).is_success
     steps = (await ada.get(f"{path}/changes"))["steps"]
-    assert [one["what"] for one in steps] == ["entered"]
+    # The name of the link stands there, and not its address.
+    assert [(one["what"], one["about"]) for one in steps] == [
+        ("link_added", ["docs"]),
+        ("entered", []),
+    ]
 
 
 async def test_the_changes_of_a_project_come_in_pages(ada: Person, bo: Person) -> None:
