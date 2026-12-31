@@ -65,17 +65,22 @@ async def enter_own(
     ``in_use`` the points are only offered. The run failed, was stopped or folded the
     conversation then, so somebody looks at them first. The same holds for a point that
     corrects an entry whose place another one took meanwhile. Nobody saw these two
-    together.
+    together. A point with the words of one that a person left out or still decides on
+    goes to a person.
     """
     new = [_Offer(point, point.corrects) for point in own]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
     blocked = await _blocked(data, project)
+    of_person = await _left_to_a_person(data, project)
     for one in await _entered(data, project, new, server):
         for number in (one.made_from, one.id):
             if number is not None:
                 step = server.step(number, PointChange.HANDED_ON)
                 await data.points.note(step)
         if await _block_the_same(data, blocked, one, server):
+            continue
+        if _words(one.text) in of_person:
+            await data.points.give([one.id], to_person=True)
             continue
         if (
             in_use
@@ -257,6 +262,23 @@ async def _blocked(data: Transaction, project: Project) -> dict[str, int]:
     points = await data.points.of_project(project.id)
     blocked = [one for one in points if one.state == PointState.BLOCKED]
     return {_words(one.text): one.id for one in reversed(blocked)}
+
+
+async def _left_to_a_person(data: Transaction, project: Project) -> set[str]:
+    """Return the words that a person left out or still decides on in a project."""
+    points = await data.points.of_project(project.id)
+    left_out = {one.id for one in points if one.state == PointState.LEFT_OUT}
+    last_by = {
+        one.point_id: one.by
+        for one in await data.points.changes_of(*left_out)
+        if one.what == PointChange.LEFT_OUT
+    }
+    return {
+        _words(one.text)
+        for one in points
+        if (one.state == PointState.OFFERED and one.for_person)
+        or last_by.get(one.id) == PointAuthor.PERSON
+    }
 
 
 async def _block_the_same(

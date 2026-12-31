@@ -417,6 +417,8 @@ single one to a person.
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
+- What the coordinator marks itself goes into use at the end of its run. A person decides
+  on it when it has the words of a point that a person left out or still decides on.
 - `entries` holds the entries whose place a point takes when a person puts it to use. They
   are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
   waits for a person has it, and so has the answer for a single point.
