@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
+import psycopg
 import pytest
 from httpx import AsyncClient
 
@@ -427,7 +428,8 @@ async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one
 async def test_an_entry_says_that_its_work_is_not_there(
     project: Any, console_requests: Console, projects: Projects, threads: Threads
 ) -> None:
-    await projects.change(project.project_id, moves_start=True)
+    local = {"repository": "Gates", "moves_start": True}
+    await projects.change(project.project_id, **local)
     thread_id = await project.thread()
     (offer,) = await project.leave(thread_id, "The gate opens with a card.")
     coordinator, told = await project.coordinate()
@@ -445,6 +447,49 @@ async def test_an_entry_says_that_its_work_is_not_there(
     assert isinstance(answer, Done)
     assert f"\n- {offer}, fact: The gate opens with a card." in answer.text
     assert "Its thread was given up" in await reader.told(ReadPoint(point=offer))
+
+
+REMOTE = {"repository": "Gates", "remote": "https://git.example/team/gates"}
+
+
+@pytest.mark.parametrize(
+    ("fields", "taken", "missing"),
+    [
+        # Nobody knows what a person brings in at a remote.
+        (REMOTE | {"moves_start": True}, True, None),
+        (REMOTE | {"makes_repository": True}, True, None),
+        ({"repository": None, "moves_start": True}, True, None),
+        ({"repository": "Gates", "moves_start": False}, True, None),
+        ({"repository": "Gates", "moves_start": True}, True, "not_in"),
+        (REMOTE | {"moves_start": True}, False, "given_up"),
+    ],
+)
+async def test_work_is_missing_only_where_the_project_brings_it_in(
+    fields: dict[str, Any],
+    taken: bool,
+    missing: str | None,
+    project: Any,
+    api: AsyncClient,
+    tables: str,
+) -> None:
+    thread_id = await project.thread()
+    (offer,) = await project.leave(thread_id, "The gate opens with a card.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(offer))
+    changed = ", ".join(f"{name} = %({name})s" for name in fields)
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            f"UPDATE projects SET {changed} WHERE id = %(id)s",
+            fields | {"id": project.project_id},
+        )
+        connection.execute(
+            "UPDATE threads SET state = 'closed', result_state = 'requested',"
+            " result_taken = %s WHERE id = %s",
+            (taken, thread_id),
+        )
+    page = await api.get(f"/api/projects/{project.project_id}/points")
+    (entry,) = page.json()["points"]
+    assert entry["work_missing"] == missing
 
 
 async def test_a_thread_that_left_many_entries_can_be_given_up(

@@ -10,6 +10,7 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables import projects, runs, threads
 
 # What became of a result that is on its way, that is there or that never was.
@@ -40,15 +41,10 @@ def threads_outside() -> Subquery:
         or_(state.is_(None), state.not_in(_SETTLED)),
     )
     open_again = and_(threads.c.state == ThreadState.OPEN, state == ResultState.BESIDE)
-    moves = and_(
-        projects.c.repository.is_not(None),
-        projects.c.remote.is_(None),
-        or_(projects.c.moves_start, projects.c.makes_repository),
-    )
     return (
         select(threads.c.id, threads.c.project_id)
         .join(projects, projects.c.id == threads.c.project_id)
-        .where(threads.c.kind == ThreadKind.WORK, moves)
+        .where(threads.c.kind == ThreadKind.WORK, moves_start())
         .where(or_(closed, open_again), left_work)
         .subquery()
     )

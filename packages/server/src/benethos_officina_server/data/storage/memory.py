@@ -25,6 +25,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.memory_tables import point_changes, points
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables import agents, projects, runs, threads
 from benethos_officina_server.shared.memory import (
     Change,
@@ -272,7 +273,7 @@ class PointTable:
                 threads.c.kind,
                 threads.c.result_state,
                 threads.c.result_taken,
-                _MOVES_START.label("moves_start"),
+                moves_start().label("moves_start"),
             )
             .join(runs, runs.c.id == agents.c.run_id)
             .outerjoin(threads, threads.c.id == runs.c.thread_id)
@@ -336,8 +337,6 @@ class PointTable:
 # The points of the threads. A note belongs to the coordinator alone. Who wants one asks
 # for the notes.
 _OF_THREADS = and_(points.c.level == PointLevel.THREAD, points.c.kind != PointKind.NOTE)
-# Nobody else works in a repository that the system made.
-_MOVES_START = or_(projects.c.moves_start, projects.c.makes_repository)
 
 
 def _work_missing(row: Row[*tuple[Any, ...]]) -> WorkMissing | None:

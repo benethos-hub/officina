@@ -6,7 +6,16 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, exists, func, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Row,
+    and_,
+    exists,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -34,6 +43,19 @@ PROJECTS = select(
     .scalar_subquery()
     .label("credential_by_user"),
 )
+
+
+def moves_start() -> ColumnElement[bool]:
+    """Say whether a confirmed result moves the branch that threads start from.
+
+    It says for a query what ``moves_start`` in ``domain/bringing_in.py`` says of a
+    project. Nobody else works in a repository that the system made.
+    """
+    return and_(
+        projects.c.repository.is_not(None),
+        projects.c.remote.is_(None),
+        or_(projects.c.moves_start, projects.c.makes_repository),
+    )
 
 
 class ProjectTable:
