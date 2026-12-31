@@ -10,6 +10,7 @@ import pytest
 from nats.errors import ConnectionClosedError, ConnectionReconnectingError
 
 from benethos_officina_worker.connection.errors import ServerAwayError, broken
+from benethos_officina_worker.connection.tasks import Tasks
 from benethos_officina_worker.shared.errors import ConnectionGoneError
 from benethos_officina_worker.turns import worker as module
 from benethos_officina_worker.turns.worker import Worker
@@ -34,6 +35,24 @@ class Connection:
         return None
 
 
+class BadTask:
+    """A task that does not follow the contract, from a queue that goes away then."""
+
+    data = b"no task"
+
+    def jetstream(self) -> Any:
+        return self
+
+    async def pull_subscribe_bind(self, *_: Any) -> Any:
+        return self
+
+    async def fetch(self, *_: Any, **__: Any) -> list[Any]:
+        return [self]
+
+    async def term(self) -> None:
+        raise ConnectionReconnectingError
+
+
 async def _run(connection: Any, folder: Path) -> None:
     model_for: Any = None
     async with asyncio.timeout(20):
@@ -47,6 +66,12 @@ async def test_a_worker_ends_when_its_connection_is_closed_for_good(
     with pytest.raises(ConnectionGoneError, match="for good"):
         await _run(connection, tmp_path)
     assert connection.asked == 1
+
+
+async def test_a_bad_task_that_cannot_be_dropped_is_a_lost_connection() -> None:
+    client: Any = BadTask()
+    with pytest.raises(ServerAwayError):
+        await Tasks(client, "officina", 1).next(1)
 
 
 async def test_a_worker_goes_on_while_its_connection_is_opened_again(

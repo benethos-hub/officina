@@ -81,6 +81,9 @@ class Tasks:
             task = answer_from_bytes(ANY_TASK, message.data)
         except ContractError:
             _log.warning("A task does not follow the contract and is dropped.")
-            await message.term()
+            try:
+                await message.term()
+            except NatsError as error:
+                raise broken(error) from None
             return None
         return TakenTask(task, message, self._client, self._timeout)
