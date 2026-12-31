@@ -28,10 +28,7 @@ NOTE: Final = "[A note of the system]"
 
 
 class Known(BaseModel):
-    """Everything that code needs from the messages of an agent that were left behind.
-
-    It is a part of a stored mark. So a new field needs a default.
-    """
+    """What code needs from the messages of an agent that were left behind."""
 
     model_config = ConfigDict(frozen=True)
 

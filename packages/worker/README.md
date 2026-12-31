@@ -996,6 +996,7 @@ The modules lie in nine folders.
 | `shared/settings` | the settings of a worker, read from environment variables |
 | `shared/marks` | the ids that a request through the gateway carries |
 | `shared/caller` | how this system names itself to those it asks |
+| `shared/places` | says where an error came up, without its text |
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its

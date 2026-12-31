@@ -46,6 +46,7 @@ from benethos_officina_worker.shared.errors import (
 )
 from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.marks import Marks
+from benethos_officina_worker.shared.places import kind_and_place
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.turns.beginning import beginning_for
@@ -253,7 +254,7 @@ class Worker:
             # The task comes again, here or at another worker.
             _log.warning("Agent %s was let go. %s", agent_id, error)
         except Exception as error:
-            _log.error("Agent %s was let go: %s", agent_id, type(error).__name__)
+            _log.error("Agent %s was let go: %s", agent_id, kind_and_place(error))
 
     async def _close(self, taken: TakenTask, task: CloseCopy) -> None:
         owner = task.workplace.owner
@@ -268,8 +269,8 @@ class Worker:
             # The task comes again, here or at another worker.
             _log.warning("The copy of agent %s is not closed yet. %s", owner, error)
         except Exception as error:
-            name = type(error).__name__
-            _log.error("The copy of agent %s is not closed yet: %s", owner, name)
+            what = kind_and_place(error)
+            _log.error("The copy of agent %s is not closed yet: %s", owner, what)
 
     async def _bring_in(self, taken: TakenTask, task: BringIn) -> None:
         try:
@@ -282,8 +283,8 @@ class Worker:
             # The task comes again, here or at another worker.
             _log.warning("The result of run %s waits. %s", task.run_id, error)
         except Exception as error:
-            name = type(error).__name__
-            _log.error("The result of run %s waits: %s", task.run_id, name)
+            what = kind_and_place(error)
+            _log.error("The result of run %s waits: %s", task.run_id, what)
 
     async def _pack(self, taken: TakenTask, task: PackRepository) -> None:
         try:
@@ -297,7 +298,7 @@ class Worker:
             # The task comes again, here or at another worker.
             _log.warning("The pack of a repository waits. %s", error)
         except Exception as error:
-            _log.error("The pack of a repository waits: %s", type(error).__name__)
+            _log.error("The pack of a repository waits: %s", kind_and_place(error))
 
     async def _remove_files(self, taken: TakenTask, run_id: UUID) -> None:
         """Remove what a run was given to read. It holds no work of an agent."""

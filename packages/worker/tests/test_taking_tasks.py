@@ -7,10 +7,17 @@ from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from nats.errors import ConnectionClosedError, ConnectionReconnectingError
 
+from benethos_officina_common.messaging.turns import (
+    BringIn,
+    CloseCopy,
+    PackRepository,
+    Task,
+)
 from benethos_officina_worker.connection.errors import ServerAwayError, broken
 from benethos_officina_worker.connection.tasks import Tasks
 from benethos_officina_worker.shared.errors import ConnectionGoneError
@@ -35,6 +42,25 @@ class Connection:
         self.stop.set()
 
     async def send_worker_sign(self, sign: Any) -> None:
+        return None
+
+
+class WithTasks(Connection):
+    """Hands out these tasks. After that it stops the worker."""
+
+    def __init__(self, *tasks: Any) -> None:
+        super().__init__()
+        self._tasks = list(tasks)
+
+    async def next_task(self, wait: float) -> Any:
+        if self._tasks:
+            return self._tasks.pop(0)
+        return await super().next_task(wait)
+
+    async def begin_turn(self, begin: Any) -> Any:
+        raise KeyError("made-up-value")
+
+    async def tell_of_pack(self, said: Any) -> None:
         return None
 
 
@@ -69,6 +95,41 @@ async def test_a_worker_ends_when_its_connection_is_closed_for_good(
     with pytest.raises(ConnectionGoneError, match="for good"):
         await _run(connection, tmp_path)
     assert connection.asked == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "words"),
+    [
+        (Task, "was let go"),
+        (CloseCopy, "is not closed yet"),
+        (BringIn, "waits"),
+        (PackRepository, "The pack of a repository waits"),
+    ],
+)
+async def test_the_log_names_the_place_of_an_unexpected_error_and_not_its_text(
+    kind: type[Any],
+    words: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def fails(*_: Any) -> Any:
+        raise KeyError("made-up-value")
+
+    for name in ("close_copy", "bring_result_in", "pack_repository"):
+        monkeypatch.setattr(module, name, fails)
+    task = kind.model_construct(
+        agent_id=uuid4(),
+        run_id=uuid4(),
+        source=None,
+        workplace=SimpleNamespace(owner=uuid4()),
+    )
+    taken = SimpleNamespace(task=task, attempt=1, in_progress=Held().in_progress)
+    await _run(WithTasks(taken), tmp_path)
+    [line] = [one.getMessage() for one in caplog.records if one.levelname == "ERROR"]
+    assert words in line
+    assert "KeyError in benethos_officina_worker.turns.worker, line " in line
+    assert "made-up-value" not in caplog.text
 
 
 class Held:
