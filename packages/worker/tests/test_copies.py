@@ -102,6 +102,47 @@ def test_a_copy_is_made_from_the_copy_above(
     assert not (trial_repository / "above.txt").exists()
 
 
+def _with_history(repository: Path, entry: bytes) -> str:
+    """Put a commit whose tree holds this entry before a sound one, on ``main``."""
+
+    def git(*arguments: str, given: bytes = b"") -> str:
+        command = ["git", "-C", str(repository), "-c", "user.name=Trial"]
+        command += ["-c", "user.email=trial@example.org", *arguments]
+        done = subprocess.run(command, input=given, capture_output=True, check=True)
+        return done.stdout.decode().strip()
+
+    sound = git("rev-parse", "HEAD^{tree}")
+    tree = entry + b"\0" + bytes.fromhex(sound)
+    odd = git("hash-object", "-t", "tree", "-w", "--literally", "--stdin", given=tree)
+    old = git("commit-tree", odd, "-m", "Old", "-p", "HEAD")
+    new = git("commit-tree", sound, "-m", "New", "-p", old)
+    git("update-ref", "refs/heads/main", new)
+    return new
+
+
+def test_a_small_fault_in_an_old_history_keeps_no_copy_from_the_agents_below(
+    copies: Copies, trial_repository: Path
+) -> None:
+    new = _with_history(trial_repository, b"040000 dir")
+    above = _copy()
+    copies.open(RUN, above, new=True)
+    below = _copy(origin=above.owner)
+    folder = copies.open(RUN, below, new=True).working_copy
+    assert _git(folder, "rev-parse", "HEAD") == new
+    (folder / "new.txt").write_text("words")
+    assert copies.store(RUN, below) is not None
+
+
+def test_a_history_that_leads_to_the_folder_of_git_gives_no_copy(
+    copies: Copies, trial_repository: Path
+) -> None:
+    _with_history(trial_repository, b"40000 .git")
+    above = _copy()
+    copies.open(RUN, above, new=True)
+    with pytest.raises(CopyError, match="refused a part of the history"):
+        copies.open(RUN, _copy(origin=above.owner), new=True)
+
+
 def test_a_copy_begins_with_the_work_of_another_agent(
     copies: Copies, trial_repository: Path
 ) -> None:

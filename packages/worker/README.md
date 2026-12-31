@@ -329,6 +329,10 @@ benethos-officina-worker work --copies path/to/copies
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
 
+- An agent below another one gets a copy of the copy above, and Git looks at every object
+  that crosses. Small faults that old programs left in a history count for nothing there.
+  That needs Git 2.48 or newer on the machine of the worker. With an older one an old
+  history can keep the agent from getting a copy.
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
   from what the agent above has committed.
