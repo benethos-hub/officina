@@ -2,24 +2,31 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Annotated
 
+from pydantic import BaseModel, Field
+
+from benethos_officina_common.messaging.requests_to_merge import MAX_PAGE_ADDRESS
 from benethos_officina_common.states import ResultReason, ResultState
+from benethos_officina_common.texts import MAX_NUMBER
 from benethos_officina_common.users import NamedUser
 
 
 class MadeRequest(BaseModel):
-    """A request to merge that was made at the Git server of a project."""
+    """A request to merge at the Git server of a project."""
 
-    number: int
+    number: Annotated[int, Field(ge=1, le=MAX_NUMBER)]
     # The address of its page.
-    address: str
+    address: Annotated[str, Field(max_length=MAX_PAGE_ADDRESS)]
 
 
 class ResultOfThread(BaseModel):
     """What became of the result of a thread."""
 
     state: ResultState
+    # Whether the result was taken, which means that it was confirmed. Missing for some
+    # threads that were closed before the server kept it.
+    taken: bool | None = None
     # The commit that was brought in or pushed, or was to be.
     commit: str | None
     # The branch that threads start from, once a worker looked it up.
@@ -32,5 +39,6 @@ class ResultOfThread(BaseModel):
     # The user who confirmed it, or who asked for it once more. Missing too when
     # the thread was closed without confirming it.
     confirmed_by_user: NamedUser | None = None
-    # There in the state "requested" alone. Nobody looks what became of it there.
+    # There in the state "requested", and with the reason "made_before", where this
+    # server did not make it. Nobody looks what became of it.
     request_to_merge: MadeRequest | None = None

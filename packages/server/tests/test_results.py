@@ -23,6 +23,7 @@ def _result(
 ) -> dict[str, Any]:
     return {
         "state": state,
+        "taken": True,
         "commit": commit,
         "start_branch": branch,
         "reason": None,
@@ -35,6 +36,8 @@ def _result(
 # Nobody confirmed it, so it names no user.
 NOT_TAKEN = {
     "state": "not_asked",
+    "taken": False,
+    "request_to_merge": None,
     "commit": None,
     "start_branch": None,
     "reason": None,

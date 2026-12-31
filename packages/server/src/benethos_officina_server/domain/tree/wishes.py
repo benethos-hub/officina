@@ -10,7 +10,10 @@ from benethos_officina_common.messaging.turns import CompactionWish
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.states import is_at_end
-from benethos_officina_server.domain.tree.messages import UnknownReceiverError
+from benethos_officina_server.domain.tree.messages import (
+    UnknownReceiverError,
+    works_alone,
+)
 from benethos_officina_server.shared.records import Agent
 
 
@@ -45,6 +48,10 @@ class Wishes:
                 raise WishRefusedError(
                     "The agent folds the conversation so far. Its history is not"
                     " compacted."
+                )
+            if keep and await works_alone(data, agent.run_id):
+                raise WishRefusedError(
+                    "The agent makes a request to merge. It is not told what to keep."
                 )
             if not await data.steps.has_worked(agent_id):
                 raise WishRefusedError(

@@ -9,10 +9,12 @@ the next one begins.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Final
 from uuid import uuid4
 
-from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.messaging.requests_to_merge import (
     GitServer,
     Requested,
@@ -27,7 +29,7 @@ from benethos_officina_common.states import (
     RunPurpose,
     RunState,
 )
-from benethos_officina_common.texts import cut_name
+from benethos_officina_common.texts import cut_name, is_branch_name
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.bringing_in import (
     outcome_of,
@@ -54,20 +56,32 @@ WHY_NO_REQUEST = {
     ResultReason.NOT_PUSHED: "The branch at the Git server is not at the commit of the"
     " result.",
     ResultReason.REMOTE_SILENT: "The Git server did not answer.",
+    ResultReason.MADE_BEFORE: "No new request to merge was made. The Git server had one"
+    " at the commit of the result already.",
+    ResultReason.TARGET_REFUSED: "The branch to merge into has a name that no command"
+    " is to hold. The settings of the project can name another one.",
 }
 
-# The judge of its commands reads it too. It lets a push through that the task asks for.
+# It stays as it is when the project loses its product. The instructions of the worker
+# say then that there is nothing to do.
 _TASK = """\
-The result of this thread is confirmed. {what}
+The result of this thread is confirmed. When the project still names a Git server, \
+{what}
 
-- The result is the commit {commit}. You have it checked out. Push this commit and no \
-other.
-- The branch for it at origin is {branch}.
-- {target}
+- The confirmed commit is {commit}. You have it checked out.
+- {about}
 
-Change no file and commit nothing."""
-_REQUEST = "Push it to origin, and open a request to merge there with the push."
-_PUSH = "Push its branch to origin. A person opens the request to merge there."
+{end} That tool does the rest by itself. Change no file and make no commit."""
+_REQUEST = "a request to merge it is made there."
+_PUSH = "its branch goes there. A person makes the request to merge."
+_END = (
+    "Read the commits and end with `end_request_to_merge` and the text of the request."
+)
+_END_AT_GITHUB = "End with `end_request_to_merge` and an empty text."
+
+# What the agent can use of the tools that its type names. Its text leaves the system,
+# so it reads the copy of the repository and nothing else.
+_TOOLS: Final[frozenset[Tool]] = frozenset({"read_file", "list_folder", "run_command"})
 
 
 async def hand_out_requests(
@@ -91,6 +105,10 @@ async def hand_out_requests(
         elif crew is None:
             await data.threads.set_result_commit(thread.id, work.commit)
             why = ResultReason.NO_AGENT
+            effect = effect.with_other(await _fail(data, catalog, thread, work, why))
+        elif _is_refused(git_server, _target(project, line)):
+            await data.threads.set_result_commit(thread.id, work.commit)
+            why = ResultReason.TARGET_REFUSED
             effect = effect.with_other(await _fail(data, catalog, thread, work, why))
         else:
             await data.threads.set_result_commit(thread.id, work.commit)
@@ -131,29 +149,42 @@ async def after_request(
         return Effect()
     project = await data.projects.one(thread.project_id)
     outcome = await outcome_of(data, run)
+    why = await _why_none(data, project, run, outcome)
+    made = _named_in(outcome)
+    if why is None:
+        state = ResultState.PUSHED if made is None else ResultState.REQUESTED
+        await data.threads.end_result(thread.id, state, request_to_merge=made)
+        return _changed(thread)
+    said = shortened(await last_words(data, run.id), MAX_SAID)
+    before = made if why == ResultReason.MADE_BEFORE else None
+    effect = await _fail(data, catalog, thread, run, why, said, before)
+    return effect.with_other(_changed(thread))
+
+
+def _named_in(outcome: Outcome | None) -> MadeRequest | None:
     if not isinstance(outcome, Requested):
-        why = ResultReason.NOT_FINISHED
-    elif outcome.missing is not None:
-        why = ResultReason(outcome.missing)
-    elif (
+        return None
+    if outcome.number is None or outcome.address is None:
+        return None
+    return MadeRequest(outcome.number, outcome.address)
+
+
+async def _why_none(
+    data: Transaction, project: Project | None, run: Run, outcome: Outcome | None
+) -> ResultReason | None:
+    """Say why a run made no request, or ``None`` when it made one or pushed."""
+    if not isinstance(outcome, Requested):
+        return ResultReason.NOT_FINISHED
+    if outcome.missing is not None and outcome.number is None:
+        return ResultReason(outcome.missing)
+    if (
         project is None
         or not _fits(project, run, outcome)
         or await data.project_steps.changed_since(project.id, "remote", run.opened_at)
     ):
         at_github = project is not None and project.git_server == GitServer.GITHUB
-        why = ResultReason.NOT_PUSHED if at_github else ResultReason.NO_REQUEST
-    elif outcome.number is None or outcome.address is None:
-        await data.threads.end_result(thread.id, ResultState.PUSHED)
-        return _changed(thread)
-    else:
-        made = MadeRequest(outcome.number, outcome.address)
-        await data.threads.end_result(
-            thread.id, ResultState.REQUESTED, request_to_merge=made
-        )
-        return _changed(thread)
-    said = shortened(await last_words(data, run.id), MAX_SAID)
-    effect = await _fail(data, catalog, thread, run, why, said)
-    return effect.with_other(_changed(thread))
+        return ResultReason.NOT_PUSHED if at_github else ResultReason.NO_REQUEST
+    return None if outcome.missing is None else ResultReason(outcome.missing)
 
 
 def _fits(project: Project, run: Run, outcome: Requested) -> bool:
@@ -176,15 +207,23 @@ async def _fail(
     run: Run,
     reason: ResultReason,
     said: str = "",
+    made_before: MadeRequest | None = None,
 ) -> Effect:
     """Store why there is no request and tell the coordinator. The thread stays closed.
 
     There is nothing to do in the thread. A person can ask for it once more.
+    ``made_before`` is the request that was there already.
     """
     await data.threads.end_result(
-        thread.id, ResultState.NOT_REQUESTED, None, reason, said or None
+        thread.id,
+        ResultState.NOT_REQUESTED,
+        None,
+        reason,
+        said or None,
+        request_to_merge=made_before,
     )
-    why = f"{WHY_NO_REQUEST[reason]} {_AGAIN}\n{said}".strip()
+    there = "" if made_before is None else f"Its address is {made_before.address}. "
+    why = f"{WHY_NO_REQUEST[reason]} {there}{_AGAIN}\n{said}".strip()
     told = await tell_of_result(
         data, catalog, thread, run, why, NoticeReason.NOT_REQUESTED
     )
@@ -209,7 +248,8 @@ class _Crew:
 def _crew_of(catalog: Catalog, project: Project) -> _Crew | None:
     """Return who makes the requests of a project, or ``None`` when nobody can.
 
-    It works alone, whatever its type says, and nothing that it changes counts.
+    It works alone, whatever its type says. It has no network, no memory, no skills and
+    no tool for the files of the project. Nothing that it changes counts.
     """
     workflow = catalog.workflow_of_server(REQUEST_WORKFLOW)
     kind = None if workflow is None else catalog.type(workflow.lead)
@@ -218,7 +258,16 @@ def _crew_of(catalog: Catalog, project: Project) -> _Crew | None:
     kind = fitted(kind, project)
     if not kind.remote or kind.workplace != "own":
         return None
-    kind = kind.model_copy(update={"spawns": (), "keeps_work": False})
+    kind = kind.model_copy(
+        update={
+            "tools": tuple(tool for tool in kind.tools if tool in _TOOLS),
+            "spawns": (),
+            "keeps_work": False,
+            "network": False,
+            "memory": "none",
+            "skills": (),
+        }
+    )
     return _Crew(catalog, project, workflow, kind)
 
 
@@ -229,22 +278,33 @@ def _request_for(
     line: list[Run],
     commit: str,
 ) -> RequestToMerge:
+    target = _target(project, line)
     return RequestToMerge(
         git_server=git_server,
         commit=commit,
-        target=project.start_branch or _fetched_from(line),
+        # A person can take the branch of the project away while the agent works. The
+        # worker asks the remote then, and it checks the name itself.
+        target=target if is_branch_name(target) else None,
         branch=thread.branch or lasting_name(project, thread),
         title=cut_name(thread.title),
     )
 
 
-def _fetched_from(line: list[Run]) -> str | None:
-    """Return the branch of the remote that the work of a thread began from.
+def _is_refused(git_server: GitServer, target: str | None) -> bool:
+    """Say whether a command is not to hold the name. At GitHub none holds it."""
+    if git_server == GitServer.GITHUB or target is None:
+        return False
+    return not is_branch_name(target)
 
-    That is what the remote named as its own then. The newest run that saw it counts.
+
+def _target(project: Project, line: list[Run]) -> str | None:
+    """Return the branch to merge into, or ``None`` when the remote has to name it.
+
+    Without one of the project it is the branch of the remote that the work began from,
+    as the newest run saw it.
     """
     seen = [one.remote_branch for one in line if one.remote_branch is not None]
-    return seen[-1] if seen else None
+    return project.start_branch or (seen[-1] if seen else None)
 
 
 async def _enter(
@@ -255,15 +315,17 @@ async def _enter(
     request: RequestToMerge,
 ) -> Effect:
     run_id = uuid4()
-    if request.target is None:
-        target = "It is to come into the branch that origin names as its own."
+    at_github = request.git_server == GitServer.GITHUB
+    if at_github:
+        about = f"The branch there gets the name {request.branch}."
     else:
-        target = f"It is to come into the branch {request.target}."
+        target = request.target or "that the Git server names as its own"
+        about = f"The request asks to merge it into the branch {target}."
     task = _TASK.format(
-        what=_PUSH if request.git_server == GitServer.GITHUB else _REQUEST,
+        what=_PUSH if at_github else _REQUEST,
         commit=request.commit,
-        branch=request.branch,
-        target=target,
+        about=about,
+        end=_END_AT_GITHUB if at_github else _END,
     )
     root = first_agent(crew.catalog, run_id, task, crew.kind, crew.project)
     run = NewRun(

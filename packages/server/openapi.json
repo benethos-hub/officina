@@ -5881,7 +5881,7 @@
             "description": "Unknown agent"
           },
           "409": {
-            "description": "The agent is at its end or answers in a chat, or a file cannot go along"
+            "description": "The agent takes no message, or a file cannot go along"
           },
           "422": {
             "description": "Validation Error",
@@ -9499,10 +9499,13 @@
         "properties": {
           "number": {
             "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
             "title": "Number"
           },
           "address": {
             "type": "string",
+            "maxLength": 540,
             "title": "Address"
           }
         },
@@ -9512,7 +9515,7 @@
           "address"
         ],
         "title": "MadeRequest",
-        "description": "A request to merge that was made at the Git server of a project."
+        "description": "A request to merge at the Git server of a project."
       },
       "MadeToken": {
         "properties": {
@@ -14076,6 +14079,17 @@
           "state": {
             "$ref": "#/components/schemas/ResultState"
           },
+          "taken": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken"
+          },
           "commit": {
             "anyOf": [
               {
@@ -14162,7 +14176,9 @@
           "moved_again",
           "no_request",
           "not_pushed",
-          "remote_silent"
+          "remote_silent",
+          "made_before",
+          "target_refused"
         ],
         "title": "ResultReason",
         "description": "Why a result stays beside its branch, or why there is no request to merge."
