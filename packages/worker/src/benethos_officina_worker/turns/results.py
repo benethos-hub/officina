@@ -16,6 +16,7 @@ from benethos_officina_worker.shared.parts import (
     Parts,
     part_in,
 )
+from benethos_officina_worker.tools.texts import sendable
 from benethos_officina_worker.turns.known import NOTE, Known
 
 _BRANCHES: Final = "Your last commit does not hold these branches of agents below you:"
@@ -56,14 +57,16 @@ _NO_RESULTS: Final = frozenset({"node_modules", "__pycache__", "venv"})
 _ROOM_FOR_REQUESTS: Final = 5
 
 
-def can_be_reminded(briefing: Briefing, known: Known) -> bool:
+def can_be_reminded(briefing: Briefing, known: Known, requests: int) -> bool:
     """Say whether an agent is still told something. That happens once.
+
+    ``requests`` counts those of this turn, since the limit holds for a turn.
 
     An agent that opens a request to merge leaves no work, and the push is made once.
     """
     if briefing.ends == "request_to_merge":
         return False
-    has_room = known.answers + _ROOM_FOR_REQUESTS <= briefing.max_requests
+    has_room = requests + _ROOM_FOR_REQUESTS <= briefing.max_requests
     return has_room and not known.reminded
 
 
@@ -71,6 +74,7 @@ def reminder(
     briefing: Briefing,
     works_in: Path | Parts | None,
     known: Known,
+    requests: int,
     points: str = "",
     branches: Sequence[str] = (),
 ) -> str | None:
@@ -80,7 +84,7 @@ def reminder(
     it, or from the threads of a project for its coordinator. ``branches`` names those
     from below that it did not merge.
     """
-    if not can_be_reminded(briefing, known):
+    if not can_be_reminded(briefing, known, requests):
         return None
     parts = []
     if branches:
@@ -137,7 +141,7 @@ def _files_not_saved(
 
 def _lines(names: Sequence[str]) -> list[str]:
     """Return a line for each name, up to the most that an agent is told."""
-    lines = [f"- {one}" for one in sorted(names)[:_MOST_NAMES]]
+    lines = [f"- {sendable(one)}" for one in sorted(names)[:_MOST_NAMES]]
     if (more := len(names) - _MOST_NAMES) > 0:
         lines.append(f"- {more} more")
     return lines

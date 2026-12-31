@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from benethos_officina_common.messaging.files import MAX_FILE
 from benethos_officina_worker.tools.changes import change_text, write_text
 from benethos_officina_worker.tools.files import FileRefusedError
 
@@ -135,3 +136,23 @@ def test_a_text_that_cannot_be_stored_is_refused(directory: Path) -> None:
     with pytest.raises(FileRefusedError, match="not valid"):
         write_text(directory, "a.txt", "\ud800")
     assert not (directory / "a.txt").exists()
+
+
+def test_a_file_that_is_too_large_to_hold_is_not_changed(directory: Path) -> None:
+    large = directory / "large.log"
+    with large.open("wb") as opened:
+        opened.write(b"one\n")
+        opened.truncate(MAX_FILE + 1)
+    with pytest.raises(FileRefusedError, match="megabytes"):
+        change_text(directory, "large.log", "one", "two")
+    assert large.stat().st_size == MAX_FILE + 1
+    assert large.read_bytes()[:4] == b"one\n"
+
+
+def test_a_file_as_large_as_the_limit_is_changed(directory: Path) -> None:
+    large = directory / "large.log"
+    with large.open("wb") as opened:
+        opened.write(b"one\n")
+        opened.truncate(MAX_FILE)
+    assert change_text(directory, "large.log", "one", "two") == "large.log was changed."
+    assert large.read_bytes()[:4] == b"two\n"

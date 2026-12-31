@@ -255,6 +255,27 @@ async def test_the_project_says_whether_its_start_moves(
     assert (task.start_branch, task.with_files) == ("team/next", False)
 
 
+async def test_a_result_at_a_worker_stays_as_it_is_until_the_report(
+    yard_of: YardOf, results: Results
+) -> None:
+    yard = await yard_of(notices=False, repository="parking", moves_start=True)
+    first, second = await yard.thread("One"), await yard.thread("Two")
+    await yard.run(first, ONE)
+    await yard.close(first)
+    (task,) = await yard.handed_out()
+    to_close = await yard.run(second, TWO, closed=False)
+    await yard.close(second)
+    url = f"/api/projects/{yard.project_id}"
+    changed = await yard.api.patch(url, json={"moves_start": False})
+    assert changed.status_code == 200
+    # The close of the copy hands out what waits.
+    await yard.close_copy(to_close)
+    assert (await yard.result(second))["state"] == "not_asked"
+    assert (await yard.result(first))["state"] == "waiting"
+    await results.brought_in(_brought(task))
+    assert await yard.result(first) == _result(yard, "brought_in", ONE, "main")
+
+
 async def test_a_made_repository_always_moves(yard: Any) -> None:
     url = f"/api/projects/{yard.project_id}"
     assert (await yard.api.get(url)).json()["moves_start"]

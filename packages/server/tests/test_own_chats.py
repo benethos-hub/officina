@@ -309,6 +309,29 @@ async def test_a_chat_in_a_project_is_seen_by_everyone(
         assert content.content == b"1;2"
 
 
+async def test_a_chat_that_moved_is_still_a_place_in_the_list(
+    people: People, work: Work
+) -> None:
+    older = await people.bo.begin("Older")
+    newer = await people.bo.begin("Newer")
+    (run,) = (await people.bo.read(f"/api/chats/{newer}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.finish(family.root, "Done.")
+    move = {"new_project": {"name": "pumps"}}
+    act = "POST /api/chats/{chat_id}/move"
+    assert (await people.bo.ask(act, move, chat_id=newer)).is_success
+    page = await people.bo.read("/api/chats", after=newer)
+    assert [one["id"] for one in page["chats"]] == [older]
+    other = await people.cy.browser.get("/api/chats", params={"after": newer})
+    assert other.status_code == 404
+    # A thread that never was a chat is no place.
+    (project,) = await people.bo.read("/api/projects")
+    threads = await people.bo.read(f"/api/projects/{project['id']}/threads")
+    (console,) = [one for one in threads if one["id"] != newer]
+    never = await people.bo.browser.get("/api/chats", params={"after": console["id"]})
+    assert never.status_code == 404
+
+
 async def test_a_chat_from_before_the_users_is_seen_by_nobody(
     people: People, chat: dict[str, Any], database: Database
 ) -> None:
@@ -427,7 +450,18 @@ async def _states(database: Database, thread_id: str) -> list[str]:
         return [one.state.value for one in await data.runs.of_thread(UUID(thread_id))]
 
 
-async def test_what_works_in_the_chats_of_a_removed_user_is_stopped(
+# How a user goes for good or for a while. Both close the chats for everybody.
+GOES = pytest.mark.parametrize(
+    ("act", "body"),
+    [("DELETE", {"proof": PROOF}), ("PATCH", {"switched_off": True})],
+    ids=["removed", "switched off"],
+)
+
+
+@GOES
+async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
+    act: str,
+    body: dict[str, Any],
     people: People,
     chat: dict[str, Any],
     database: Database,
@@ -447,16 +481,18 @@ async def test_what_works_in_the_chats_of_a_removed_user_is_stopped(
     fees = (await bo.ask(path, {"title": "Fees"})).json()["id"]
     path = f"POST /api/threads/{fees}/runs"
     assert (await bo.ask(path, {"task": "Find the fees."})).status_code == 201
-    remove = f"DELETE /api/users/{people.ids['Bo']}"
+    go = f"{act} /api/users/{people.ids['Bo']}"
 
-    refused = await people.ada.ask(remove, {"proof": {"password": "a wrong one"}})
-    assert refused.status_code == 403
+    if act == "DELETE":
+        refused = await people.ada.ask(go, {"proof": {"password": "a wrong one"}})
+        assert refused.status_code == 403
     assert await _states(database, own) == ["running", "waiting", "waiting"]
 
     with live.changes(people.ids["Bo"]) as changes:
-        removed = await people.ada.ask(remove, {"proof": PROOF})
-        assert removed.status_code == 204
-        assert (await changes.next()).private_to == people.ids["Bo"]
+        gone = await people.ada.ask(go, body)
+        assert gone.status_code in {200, 204}
+        async with asyncio.timeout(5):
+            assert (await changes.next()).private_to == people.ids["Bo"]
     assert await _states(database, own) == ["stopped"] * 3
     assert await _states(database, second) == ["stopped"]
     assert await _states(database, others) == ["opened"]
@@ -470,8 +506,13 @@ async def test_what_works_in_the_chats_of_a_removed_user_is_stopped(
     assert UUID(run["id"]) not in {one.run_id for one in published}
 
 
-async def test_a_text_that_comes_with_the_removal_is_not_entered(
-    people: People, chat: dict[str, Any], chats: Chats, database: Database
+@pytest.mark.parametrize("removed", [True, False])
+async def test_a_text_that_comes_as_its_user_goes_is_not_entered(
+    removed: bool,
+    people: People,
+    chat: dict[str, Any],
+    chats: Chats,
+    database: Database,
 ) -> None:
     bo = people.ids["Bo"]
     async with asyncio.timeout(10), database.transaction() as data:
@@ -483,23 +524,27 @@ async def test_a_text_that_comes_with_the_removal_is_not_entered(
         await asyncio.sleep(0.2)
         assert not any(one.done() for one in entering)
         await end_all(data, bo)
-        await data.users.remove(bo)
+        if removed:
+            await data.users.remove(bo)
+        else:
+            await data.users.switch(bo, active=False)
     for one in entering:
         with pytest.raises(UserGoneError):
             await one
     assert await _states(database, chat["chat_id"]) == ["running"]
 
 
-async def test_a_removal_waits_for_the_text_that_came_before(
-    people: People, database: Database
+@GOES
+async def test_a_user_goes_after_the_text_that_came_before(
+    act: str, body: dict[str, Any], people: People, database: Database
 ) -> None:
-    remove = f"DELETE /api/users/{people.ids['Bo']}"
+    go = f"{act} /api/users/{people.ids['Bo']}"
     async with asyncio.timeout(10), database.transaction() as data:
         assert await data.users.hold(people.ids["Bo"])
-        removing = asyncio.create_task(people.ada.ask(remove, {"proof": PROOF}))
-        done, _ = await asyncio.wait([removing], timeout=1)
+        going = asyncio.create_task(people.ada.ask(go, body))
+        done, _ = await asyncio.wait([going], timeout=1)
         assert not done
-    assert (await removing).status_code == 204
+    assert (await going).status_code in {200, 204}
 
 
 async def test_who_was_just_removed_is_told_that_nobody_is_signed_in(

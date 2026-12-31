@@ -192,8 +192,9 @@ class CodeBrake:
         kept = self._kept.setdefault(user_id, _WrongCodes(last=now))
         if kept.closed_until > now:
             raise TooManyTriesError(math.ceil(kept.closed_until - now))
-        aged = int((now - kept.last) // _A_DAY) * _ROUND
-        kept.count, kept.last = max(kept.count - aged, 0) + 1, now
+        days = int((now - kept.last) // _A_DAY)
+        since = kept.last + days * _A_DAY
+        kept.count, kept.last = max(kept.count - days * _ROUND, 0) + 1, now
         if kept.count % _ROUND == 0:
             rounds = min(kept.count // _ROUND, _MOST_ROUNDS)
             kept.count = rounds * _ROUND
@@ -206,6 +207,10 @@ class CodeBrake:
             if one.right:
                 kept.count -= 1
                 kept.closed_until = 0.0
+                if kept.last == now:
+                    # A right code is no wrong one. The days go on from before, unless
+                    # a wrong one began meanwhile.
+                    kept.last = since
 
     def forget(self, user_id: UUID) -> None:
         self._kept.pop(user_id, None)

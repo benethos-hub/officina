@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import psycopg
@@ -9,6 +10,7 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_server.domain.users import record as module
+from benethos_officina_server.domain.users import sessions
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
 
@@ -35,6 +37,14 @@ async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
 async def _enter(api: AsyncClient, name: str, password: str) -> int:
     body = {"name": name, "password": password}
     return (await api.post("/api/session", json=body)).status_code
+
+
+async def _refused(
+    ada: AsyncClient, entrance: Entrance, name: str, password: str = "a wrong password"
+) -> None:
+    """Sign in in vain, and wait until the record has it."""
+    assert await _enter(ada, name, password) == 403
+    await asyncio.gather(*entrance.sessions._noting)
 
 
 async def _record(ada: AsyncClient, **asked: Any) -> dict[str, Any]:
@@ -113,9 +123,11 @@ async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
         assert secret not in str(page)
 
 
-async def test_a_wrong_password_is_in_the_record(ada: AsyncClient) -> None:
-    assert await _enter(ada, "ADA", "a wrong password") == 403
-    assert await _enter(ada, "typed in the wrong field", PASSWORD) == 403
+async def test_a_wrong_password_is_in_the_record(
+    ada: AsyncClient, entrance: Entrance
+) -> None:
+    await _refused(ada, entrance, "ADA")
+    await _refused(ada, entrance, "typed in the wrong field", PASSWORD)
     wrong = {"name": "a trial", "days": 1, "proof": {"password": "another wrong one"}}
     assert (await ada.post("/api/me/tokens", json=wrong)).status_code == 403
     page = await _record(ada, most=3)
@@ -126,13 +138,42 @@ async def test_a_wrong_password_is_in_the_record(ada: AsyncClient) -> None:
     assert "wrong" not in str(page)
 
 
+async def test_a_refusal_does_not_wait_for_the_record(
+    ada: AsyncClient,
+    entrance: Entrance,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The record takes longer for a name that a user has. The answer shows no time."""
+    go_on = asyncio.Event()
+
+    async def slowly(*_: object) -> None:
+        await go_on.wait()
+        raise ValueError("Ada typed something")
+
+    monkeypatch.setattr(sessions, "note_refused", slowly)
+    async with asyncio.timeout(10):
+        assert await _enter(ada, "Ada", "a wrong password") == 403
+    (noting,) = entrance.sessions._noting
+    assert not noting.done()
+    go_on.set()
+    await asyncio.wait([noting])
+    # The name of the error alone is told, since its text can hold what was typed.
+    assert "is not in the record: ValueError" in caplog.text
+    assert "typed something" not in caplog.text
+    assert not entrance.sessions._noting
+
+
 async def test_an_attack_does_not_fill_the_record(
-    ada: AsyncClient, monkeypatch: pytest.MonkeyPatch, tables: str
+    ada: AsyncClient,
+    entrance: Entrance,
+    monkeypatch: pytest.MonkeyPatch,
+    tables: str,
 ) -> None:
     monkeypatch.setattr(module, "_MOST_REFUSED", 2)
     for name in ("Ada", "nobody"):
         for _ in range(3):
-            assert await _enter(ada, name, "a wrong password") == 403
+            await _refused(ada, entrance, name)
     page = await _record(ada)
     names = [
         one["user"] and one["user"]["name"]
@@ -143,7 +184,7 @@ async def test_an_attack_does_not_fill_the_record(
     # An hour later it goes on.
     with psycopg.connect(tables) as connection:
         connection.execute("UPDATE sign_ins SET time = time - interval '61 minutes'")
-    assert await _enter(ada, "Ada", "a wrong password") == 403
+    await _refused(ada, entrance, "Ada")
     assert _kinds(await _record(ada, most=1)) == ["refused"]
     assert (await _record(ada))["total"] == page["total"] + 1
 

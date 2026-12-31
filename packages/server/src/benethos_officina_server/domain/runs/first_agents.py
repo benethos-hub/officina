@@ -60,6 +60,7 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
             "spawns": (),
             "workplace": "none",
             "network": False,
+            "remote": False,
             "checks": None,
         }
     )

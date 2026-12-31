@@ -156,6 +156,23 @@ async def test_a_token_that_does_not_count_is_refused(
     assert (await ada.delete(path, headers=OWN)).status_code == 404
 
 
+async def test_a_token_that_ended_leaves_the_list_after_30_days(
+    ada: AsyncClient, tables: str
+) -> None:
+    await _make(ada)
+
+    async def names() -> list[str]:
+        listed = (await ada.get("/api/me/tokens")).json()["tokens"]
+        return [one["name"] for one in listed]
+
+    named = await names()
+    assert len(named) == 1
+    _change(tables, "UPDATE tokens SET ends_at = now() - interval '29 days'")
+    assert await names() == named
+    _change(tables, "UPDATE tokens SET ends_at = now() - interval '31 days'")
+    assert await names() == []
+
+
 async def test_a_user_has_a_most_of_tokens(
     ada: AsyncClient, tables: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

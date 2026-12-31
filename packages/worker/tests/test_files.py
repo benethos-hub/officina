@@ -10,6 +10,7 @@ import pytest
 
 from benethos_officina_common.texts import MAX_TEXT
 from benethos_officina_worker.shared import below
+from benethos_officina_worker.tools import files
 from benethos_officina_worker.tools.files import (
     MAX_ENTRIES,
     FileRefusedError,
@@ -60,6 +61,18 @@ def test_a_large_file_is_read_in_calls_that_follow_each_other(directory: Path) -
         found += shown if goes_on else [*shown, last]
     assert calls == 2
     assert found == [f"{number}\t{line}" for number, line in enumerate(lines, 1)]
+
+
+def test_a_file_that_is_too_large_to_count_is_not_read(
+    directory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(files, "MOST_READ", 2_000_000)
+    (directory / "large.log").write_bytes(b"a\n" * 1_000_000)
+    assert read_text(directory, "large.log", 1, 1).startswith("1\ta\n")
+    with (directory / "large.log").open("a") as opened:
+        opened.write("a")
+    with pytest.raises(FileRefusedError, match="more than 2 megabytes"):
+        read_text(directory, "large.log", 1, 1)
 
 
 def test_a_range_of_lines_is_read(directory: Path) -> None:
@@ -269,3 +282,27 @@ def test_a_link_leads_to_no_file_beside_the_papers(papers: Path) -> None:
     with pytest.raises(FileRefusedError, match="none of the papers"):
         read_text(papers, "docs/plan/link.md", papers=PAPERS)
     assert "link.md" in names_in(papers, "docs/plan", PAPERS).splitlines()
+
+
+def test_a_paper_that_is_a_link_opens_nothing(papers: Path) -> None:
+    (papers / "src").mkdir()
+    (papers / "src" / "private.py").write_text("no", encoding="utf-8")
+    _link_folder(papers / "linked", papers / "src")
+    listed = ("linked", "README.md")
+    for path in ("linked/private.py", "src/private.py"):
+        with pytest.raises(FileRefusedError, match="none of the papers"):
+            read_text(papers, path, papers=listed)
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        names_in(papers, "src", listed)
+    assert names_in(papers, ".", listed) == "README.md (8 bytes)"
+
+
+def test_a_name_that_is_not_utf_8_can_be_sent(directory: Path) -> None:
+    # On Linux these are the bytes of a name in Latin-1.
+    (directory / "caf\udce9.txt").write_text("a")
+    listed = names_in(directory, ".")
+    assert listed.encode()
+    (line,) = [one for one in listed.splitlines() if one.startswith("caf")]
+    assert line == (
+        "caf?.txt (1 bytes) [its name is not UTF-8, so no tool opens it by this name]"
+    )

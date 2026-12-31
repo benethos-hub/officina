@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.console import MemoryMode
 from benethos_officina_common.messaging.memory import (
     AskAboutPoint,
     FindingOutcome,
@@ -125,7 +125,7 @@ async def _leave_out(
 async def _mark_out_of_date(
     data: Transaction, project: Project, agent: Agent, asked: MarkOutOfDate
 ) -> str:
-    if project.memory == Mode.MANUAL:
+    if project.memory == MemoryMode.MANUAL:
         raise PointRefusedError(
             "In this project a person decides what the memory holds. Tell the person."
         )
@@ -252,7 +252,7 @@ async def _findings_over(data: Transaction, project: Project) -> str | None:
     ]
     if not lines:
         return None
-    asks = _TELL if project.memory == Mode.MANUAL else _MARK
+    asks = _TELL if project.memory == MemoryMode.MANUAL else _MARK
     return as_many(f"{_FINDINGS_OVER} {asks}", lines, _OVER, _LATER_ON)
 
 
@@ -266,7 +266,7 @@ _LATER_ON = "They come with a later run, once these are out of date."
 _OFFERS = "These points are offered to the memory of the project:"
 _READ_THEM = "list_points and read_point show them."
 _LATER = "They come with your next run."
-_VERDICTS = "You asked a person about these points. The person decided:"
+_VERDICTS = "You asked a person about these points. This became of them:"
 
 
 async def entries_of(

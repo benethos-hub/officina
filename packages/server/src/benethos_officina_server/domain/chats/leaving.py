@@ -1,4 +1,4 @@
-"""Stop what works in the chats of a user who is removed.
+"""Stop what works in the chats of a user who is removed or switched off.
 
 Nobody sees these chats afterwards. So nobody could stop an agent there.
 """
@@ -18,7 +18,7 @@ Stopped = list[tuple[UUID, Effect]]
 
 
 class ChatsLeftBehind:
-    """The chats of users who are removed."""
+    """The chats of users who are removed or switched off."""
 
     def __init__(self, live: Live, tasks: Tasks, catalog: Catalog) -> None:
         self._live = live
@@ -28,7 +28,7 @@ class ChatsLeftBehind:
     async def stop(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
         """Stop every run in the chats of a user that works or waits.
 
-        ``by`` is the user who removes the other one. The user is locked, so no text
+        ``by`` is the user who does it to the other one. The user is locked, so no text
         comes into the chats meanwhile. Return what ``tell`` needs.
         """
         chats = await data.chats.lock_of_user(user_id)

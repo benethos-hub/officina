@@ -86,18 +86,19 @@ async def _settle_with_remote(
     """Let agents make a request for each result, when the project has them made.
 
     A project can change while a result waits. When it neither moves its start nor names
-    a product any more, nothing follows from that result.
+    a product any more, nothing follows from that result. A result that a worker is
+    bringing in is passed over, since the report of the worker says what became of it.
     """
     project = await data.projects.one(project_id)
     if project is None or moves_start(project):
         return Effect()
     closing = await _closing(data, project_id)
+    bringing = await data.tasks.unended(project_id, "bring_in")
+    busy = closing | {one.run_id for one in bringing}
     waiting = []
     for thread in await on_their_way(data, project_id):
         line = await data.runs.of_thread(thread.id)
-        if _is(thread, ResultState.WAITING) and all(
-            run.id not in closing for run in line
-        ):
+        if _is(thread, ResultState.WAITING) and all(run.id not in busy for run in line):
             waiting.append(thread)
     if (git_server := server_for_requests(project)) is not None:
         return await hand_out_requests(data, catalog, project, git_server, waiting)
@@ -249,6 +250,7 @@ async def _check(
         run.commit,
         answer.start,
         answer.files,
+        more=answer.more,
         in_doubt=found is not None and found.in_doubt,
     )
 

@@ -325,7 +325,11 @@ async def _go_on(
             elif Agent.is_call_tools_node(node):
                 if await _use_tools(run, node, conversation, reporter, results):
                     # The agent would end. It goes on when there is something to say.
-                    run.enqueue(*await _to_say(briefing, conversation, surroundings))
+                    run.enqueue(
+                        *await _to_say(
+                            briefing, conversation, surroundings, usage.requests
+                        )
+                    )
                 node = await run.next(node)
             else:
                 node = await run.next(node)
@@ -362,7 +366,10 @@ async def _use_tools(
 
 
 async def _to_say(
-    briefing: Briefing, conversation: Conversation, surroundings: Surroundings
+    briefing: Briefing,
+    conversation: Conversation,
+    surroundings: Surroundings,
+    requests: int,
 ) -> list[UserPromptPart]:
     """Return what an agent hears before it ends.
 
@@ -372,7 +379,7 @@ async def _to_say(
     if conversation.prompts:
         return conversation.prompts
     known = conversation.known
-    if not can_be_reminded(briefing, known):
+    if not can_be_reminded(briefing, known, requests):
         return []
     points = ""
     folds = briefing.console is not None and briefing.console.folds
@@ -386,6 +393,7 @@ async def _to_say(
         briefing,
         surroundings.works_in,
         known,
+        requests,
         points,
         branches,
     )

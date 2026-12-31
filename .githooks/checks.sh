@@ -214,8 +214,11 @@ unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\2
 # A line that is made up for each expression, which goes through the checks
 # together with every text. A line that does not come out again shows that
 # a program or its expression does not work here. Each of them is found by
-# one expression alone, and is put together so that the hooks pass it. A
-# text that holds the very same value would pass, so nobody else has it.
+# one expression alone, and is put together so that the hooks pass it.
+#
+# A text that holds exactly one of these made-up values passes. That opens
+# nothing: everyone can read them here, and they are no credential, address
+# or path of anyone.
 made_up='Q7made0up'
 exact="$credential|$address_with_token|$wide_env|$address|$place|$drive"
 for_exact="ghp_""$made_up$made_up

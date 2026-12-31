@@ -11,12 +11,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind, Stopped
 from benethos_officina_server.domain.rights import NotAllowedError
+from benethos_officina_server.domain.users.factors import Factors
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.proofs import Given, Proofs
@@ -26,8 +27,11 @@ from benethos_officina_server.domain.users.users import (
     TAKEN,
     OneTimePassword,
     UserRefusedError,
+    add_user,
     end_all,
     one_time,
+    replace_password,
+    take_factors,
 )
 from benethos_officina_server.shared.users import User
 
@@ -64,12 +68,14 @@ class Accounts:
         passwords: Passwords,
         proofs: Proofs,
         sessions: Sessions,
+        factors: Factors,
         chats: ChatsLeftBehind,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._proofs = proofs
         self._sessions = sessions
+        self._factors = factors
         self._chats = chats
 
     async def all(self) -> list[Account]:
@@ -100,17 +106,14 @@ class Accounts:
         hashed = await self._passwords.hash(made.password)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
-            user = await data.users.add(
-                uuid4(),
-                made.name,
-                name_key(made.name),
+            user = await add_user(
+                data,
+                made,
                 hashed,
-                made.holds_until,
+                given.address,
                 administrator=administrator,
+                by=by.id,
             )
-            if user is None:
-                raise UserRefusedError(TAKEN)
-            await note(data, Happened.USER_MADE, given.address, user.id, by=by.id)
         return Account(user), made
 
     async def rename(self, by: User, given: Given, user_id: UUID, name: str) -> Account:
@@ -152,28 +155,34 @@ class Accounts:
     ) -> Account:
         """Switch another user off or on.
 
-        Off ends the sessions and the tokens. It needs no proof, since it closes a way
-        in. On brings none of them back.
+        Off ends the sessions and the tokens, and stops what works or waits in the chats
+        of the user. It needs no proof, since it closes a way in. On brings none of them
+        back.
         """
         _refuse_the_own(by, user_id)
+        stopped: Stopped = []
         stored = None if off else await self._proofs.check(by, given)
         async with self._managing(by) as data:
             if stored is not None:
                 await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
             if user.active == off:
+                if off:
+                    stopped = await self._chats.stop(data, user_id, by.id)
                 await data.users.switch(user_id, active=not off)
                 await end_all(data, user_id)
                 kind = Happened.SWITCHED_OFF if off else Happened.SWITCHED_ON
                 await note(data, kind, given.address, user_id, by=by.id)
-            return await self._changed(data, user_id)
+            account = await self._changed(data, user_id)
+        await self._chats.tell(stopped)
+        return account
 
     async def give_one_time_password(
         self, by: User, given: Given, user_id: UUID
     ) -> OneTimePassword:
         """Put a one-time password in place of the password of another user.
 
-        The sessions and the tokens of the user end.
+        The sessions and the tokens of the user end, and so does a wait for codes.
         """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
@@ -182,12 +191,8 @@ class Accounts:
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
-            if not user.active:
-                raise UserRefusedError("This user is switched off.")
-            await data.users.give_password(user_id, hashed, made.holds_until, None)
-            await end_all(data, user_id)
-            kind = Happened.ONE_TIME_PASSWORD_GIVEN
-            await note(data, kind, given.address, user_id, by=by.id)
+            await replace_password(data, user, made, hashed, given.address, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
         return replace(made, name=user.name)
 
     async def end_sessions(self, by: User, given: Given, user_id: UUID) -> None:
@@ -217,10 +222,8 @@ class Accounts:
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
-            await data.factors.remove_all(user_id)
-            await end_all(data, user_id)
-            kind = Happened.FACTORS_TAKEN_AWAY
-            await note(data, kind, given.address, user_id, by=by.id)
+            await take_factors(data, user_id, given.address, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
 
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
         """Remove another user. What they did stays, and names nobody any more.
@@ -238,6 +241,7 @@ class Accounts:
             await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
         await self._chats.tell(stopped)
 
     @asynccontextmanager

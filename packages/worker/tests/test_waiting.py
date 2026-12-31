@@ -261,6 +261,61 @@ async def test_an_agent_hears_once_of_the_points_that_it_did_not_decide_on(
     assert server.asked_for_points == ["undecided"]
 
 
+class _LongServer(Server):
+    """An agent that reads many times before it does what comes next."""
+
+    def __init__(self, reads: int) -> None:
+        super().__init__()
+        self.reads = reads
+        self.undecided = "- 41, fact: The fee is rounded up."
+
+    def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        answers = sum(isinstance(one, ModelResponse) for one in messages)
+        if answers < self.reads:
+            call_id = f"read-{answers}"
+            read = ToolCallPart("read_file", {"path": "a.txt"}, tool_call_id=call_id)
+            return ModelResponse([read])
+        if answers == self.reads and len(self.steps) < 2 * self.reads + 2:
+            task = {"type": "helper", "task": "Help."}
+            spawn = ToolCallPart("spawn_agent", task, tool_call_id="spawn")
+            return ModelResponse([spawn])
+        return ModelResponse([TextPart("done")])
+
+
+async def test_an_agent_with_many_turns_behind_it_is_still_reminded(
+    folder: Path,
+) -> None:
+    server = _LongServer(reads=46)
+    kind = LEAD.model_copy(update={"tools": ("read_file", "take_in_point")})
+    *_, waits = await server.turn(folder, kind=kind)
+    assert isinstance(waits, AgentWaits)
+    results = CallResults(step=len(server.steps), results=FAILED.results)
+    events = await server.turn(folder, 2, results, kind)
+    assert len([one for one in events if isinstance(one, AgentReminded)]) == 1
+    assert isinstance(events[-1], AgentFinished)
+
+
+async def test_an_agent_near_the_limit_of_its_turn_is_not_reminded(
+    folder: Path,
+) -> None:
+    class Ends(_LongServer):
+        def _answer(
+            self, messages: list[ModelMessage], info: AgentInfo
+        ) -> ModelResponse:
+            answers = sum(isinstance(one, ModelResponse) for one in messages)
+            if answers < self.reads:
+                return super()._answer(messages, info)
+            return ModelResponse([TextPart("done")])
+
+    server = Ends(reads=45)
+    kind = LEAD.model_copy(update={"tools": ("read_file", "take_in_point")})
+    events = await server.turn(folder, kind=kind)
+    assert not [one for one in events if isinstance(one, AgentReminded)]
+    assert isinstance(events[-1], AgentFinished)
+    assert events[-1].data.requests == 46
+    assert server.asked_for_points == []
+
+
 async def test_an_agent_that_takes_no_points_in_is_not_reminded(folder: Path) -> None:
     server = Server()
     server.undecided = "- 41, fact: The fee is rounded up."

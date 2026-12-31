@@ -33,6 +33,8 @@ class Entrance:
         self.users = Users(database, passwords)
         self.sessions = Sessions(database, passwords, brakes, proofs, factors, limits)
         self.tokens = Tokens(database, brakes, proofs)
-        self.accounts = Accounts(database, passwords, proofs, self.sessions, chats)
+        self.accounts = Accounts(
+            database, passwords, proofs, self.sessions, factors, chats
+        )
         self.record = Record(database)
         self.factors = FactorsOfUsers(database, seal, proofs, factors)

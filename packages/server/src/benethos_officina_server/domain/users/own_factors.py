@@ -110,13 +110,12 @@ class FactorsOfUsers:
     async def begin_app(self, signed_in: SignedIn, given: Given) -> NewApp:
         """Make a secret for an app, or raise ``FactorRefusedError``."""
         self._needs_a_seal()
-        user, session_id = signed_in.user, signed_in.session_id
+        user, session_id = signed_in.user, _session_of(signed_in)
         await self._proofs.check(user, given)
         async with self._database.transaction() as data:
             _refuse_too_many(await data.factors.apps_of(user.id), "apps")
         secret = new_secret()
-        if session_id is not None:
-            self._keep_begun(session_id, _Begun(secret, datetime.now(UTC) + _WITHIN))
+        self._keep_begun(session_id, _Begun(secret, datetime.now(UTC) + _WITHIN))
         picture = segno.make(address_for_app(secret, user.name), error="m")
         return NewApp(as_text(secret), picture.svg_data_uri(scale=4, light="white"))
 
@@ -142,7 +141,7 @@ class FactorsOfUsers:
         seal = self._needs_a_seal()
         name = checked_name(name, "an app")
         user_id, now = signed_in.user.id, datetime.now(UTC)
-        session_id = signed_in.session_id or uuid4()
+        session_id = _session_of(signed_in)
         begun = self._begun.get(session_id)
         if begun is None or begun.until <= now:
             raise FactorRefusedError("The time to add the app is over. Begin again.")
@@ -173,15 +172,14 @@ class FactorsOfUsers:
             raise FactorRefusedError(
                 "A passkey needs a name in the address of the page, such as localhost."
             )
-        user = signed_in.user
+        user, session_id = signed_in.user, _session_of(signed_in)
         await self._proofs.check(user, given)
         async with self._database.transaction() as data:
             existing = await data.factors.devices_of(user.id)
         _refuse_too_many(existing, "devices")
         here = [one for one in existing if one.place == place]
         asked = ask_to_make(place, user.id, user.name, here)
-        if signed_in.session_id is not None:
-            self._asked.keep(signed_in.session_id, asked)
+        self._asked.keep(session_id, asked)
         return asked.options
 
     async def add_device(
@@ -194,7 +192,7 @@ class FactorsOfUsers:
         """
         seal = self._needs_a_seal()
         name = checked_name(name, "a device")
-        asked = self._asked.take(signed_in.session_id or uuid4())
+        asked = self._asked.take(_session_of(signed_in))
         if asked is None:
             raise FactorRefusedError("The time to add the device is over. Begin again.")
         made = read_new(asked, answer)
@@ -218,8 +216,11 @@ class FactorsOfUsers:
         return await self._keep(signed_in, seal, name, address, store)
 
     async def ask_for_proof(self, signed_in: SignedIn, place: str) -> Options:
-        """Ask a device for its part of a proof, or raise ``NoPasskeyError``."""
-        asks = signed_in.session_id or uuid4()
+        """Ask a device for its part of a proof, or raise ``NoPasskeyError``.
+
+        Raise ``FactorRefusedError`` too.
+        """
+        asks = _session_of(signed_in)
         return await self._factors.ask_device(signed_in.user.id, place, asks)
 
     async def _keep(
@@ -307,6 +308,16 @@ class FactorsOfUsers:
                 "The server has no key to keep a second factor with."
             )
         return self._seal
+
+
+def _session_of(signed_in: SignedIn) -> UUID:
+    """Return the session that asks, or raise ``FactorRefusedError`` without one.
+
+    What was begun belongs to a session. A token has none.
+    """
+    if signed_in.session_id is None:
+        raise FactorRefusedError("A second factor needs a session. Sign in for it.")
+    return signed_in.session_id
 
 
 async def _new_codes(data: Transaction, seal: Seal, user_id: UUID) -> list[str]:

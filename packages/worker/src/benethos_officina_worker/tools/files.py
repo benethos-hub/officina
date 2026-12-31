@@ -44,11 +44,15 @@ from benethos_officina_worker.tools.opening import (
 from benethos_officina_worker.tools.parts import numbered_part
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.surroundings import Context, Surroundings
+from benethos_officina_worker.tools.texts import sendable
 
 # The most names in the list of one folder.
 MAX_ENTRIES = 500
 # A PDF begins with this many bytes that say what it is.
 _LENGTH_OF_PDF_MARK = 5
+# The lines of a text are counted to its end. A larger file would hold the turn for
+# hours.
+MOST_READ = 200_000_000
 # The room for the lines in one answer. The rest is for the notes at its end.
 _ROOM = MAX_TEXT - 200
 
@@ -183,7 +187,8 @@ async def list_folder(
     """
     try:
         directory = await _directory_to_read(context.deps, place, path)
-        return names_in(directory, path, context.deps.papers)
+        # A large folder takes a while, as a large file does.
+        return await asyncio.to_thread(names_in, directory, path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
@@ -223,6 +228,11 @@ def read_text(
             _to_read(directory, path, papers) as opened,
             TextIOWrapper(opened, encoding="utf-8") as text,
         ):
+            if os.fstat(opened.fileno()).st_size > MOST_READ:
+                raise FileRefusedError(
+                    f"{path} has more than {MOST_READ // 1_000_000} megabytes. Read a"
+                    " piece of it with a command."
+                )
             if is_pdf(text.buffer.read(_LENGTH_OF_PDF_MARK)):
                 raise NoTextError(path)
             text.seek(0)
@@ -337,7 +347,7 @@ def names_in(directory: Path, path: str, papers: Papers | None = None) -> str:
         raise FileRefusedError(f"{path} cannot be read.") from None
     if not entries:
         return "The folder is empty."
-    lines = [_line(entry, folder, root, roots) for entry in entries]
+    lines = [sendable(_line(entry, folder, root, roots)) for entry in entries]
     if total > MAX_ENTRIES:
         lines.append(f"[{total - MAX_ENTRIES} more are not shown.]")
     return "\n".join(lines)
@@ -347,9 +357,12 @@ def _names_of(directory: Path, papers: Papers) -> str:
     """Return the papers as they were named, one in a line."""
     lines = []
     for paper in papers:
+        place = _place_of(directory, paper)
+        if place is None:
+            continue
         try:
-            state = state_of(root_of(directory), inside(directory, paper))
-        except (FileRefusedError, OSError):
+            state = state_of(root_of(directory), place)
+        except OSError:
             continue
         if S_ISDIR(state.st_mode) or S_ISREG(state.st_mode):
             lines.append(_named(paper, state))
@@ -360,12 +373,20 @@ def _roots(directory: Path, papers: Papers | None) -> list[Path]:
     """Return the places below which an agent reads."""
     if papers is None:
         return [root_of(directory)]
-    roots = []
-    for paper in papers:
-        # A paper can be a link that leads outside.
-        with suppress(FileRefusedError):
-            roots.append(inside(directory, paper))
-    return roots
+    places = (_place_of(directory, paper) for paper in papers)
+    return [place for place in places if place is not None]
+
+
+def _place_of(directory: Path, paper: str) -> Path | None:
+    """Return where a paper lies, or ``None`` for one with a link on its way.
+
+    A commit can make a paper a link. It would open what the link leads to.
+    """
+    with suppress(FileRefusedError):
+        place = inside(directory, paper)
+        if place == root_of(directory) / paper:
+            return place
+    return None
 
 
 def _is_below(place: Path, roots: Iterable[Path]) -> bool:

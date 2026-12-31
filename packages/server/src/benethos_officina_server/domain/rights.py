@@ -30,7 +30,7 @@ class NotAllowedError(Exception):
 
 
 class UserGoneError(Exception):
-    """The user who acts was removed a moment ago."""
+    """The user who acts was removed or switched off a moment ago."""
 
 
 def may(user: User, act: Act, project_id: UUID | None = None) -> bool:

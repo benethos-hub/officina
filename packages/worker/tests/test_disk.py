@@ -2,20 +2,50 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic_ai.exceptions import ToolFailed
 
-from benethos_officina_common.messaging.files import MAX_FILE, FileSaved, ReportFile
+from benethos_officina_common.messaging.files import (
+    MAX_FILE,
+    FileSaved,
+    FileSide,
+    FilesListed,
+    ListFiles,
+    RemovedResult,
+    ReportFile,
+)
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_worker.files.disk import Disk, DiskError, FilesOnDisk
-from benethos_officina_worker.shared.errors import TurnOverError
-from benethos_officina_worker.tools.surroundings import NewVersion
-from benethos_officina_worker.turns.files import save_on_disk
+from benethos_officina_worker.files.disk import (
+    Disk,
+    DiskError,
+    FileOnDisk,
+    FilesOnDisk,
+)
+from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+from benethos_officina_worker.tools.saving import save_whole
+from benethos_officina_worker.tools.surroundings import (
+    FileInList,
+    Listed,
+    NewVersion,
+    Surroundings,
+)
+from benethos_officina_worker.turns.files import (
+    FilesAtDisk,
+    FilesAtServer,
+    on_disk,
+    save_on_disk,
+)
 
 PROJECT = uuid4()
 
@@ -234,3 +264,134 @@ async def test_a_file_that_the_server_does_not_take_is_removed(
     with pytest.raises(TurnOverError):
         await save_on_disk(files, gone, uuid4(), 1, NewVersion("a.txt", b"a"))
     assert _names(folder) == []
+
+
+async def test_a_file_is_saved_anew_after_a_report_that_did_not_arrive(
+    files: FilesOnDisk, folder: Path
+) -> None:
+    class Away(_Server):
+        async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
+            raise ServerConnectionError("away")
+
+    new = NewVersion("a.txt", b"abc", made_from=0)
+    with pytest.raises(ServerConnectionError):
+        await save_on_disk(files, Away(None), uuid4(), 1, new)
+    assert _names(folder) == []
+    server = _Server(FileSaved(version=1))
+    assert await save_on_disk(files, server, uuid4(), 1, new) == 1
+    assert [one.version for one in server.reported] == [1]
+
+
+async def test_a_file_is_removed_when_the_turn_is_cancelled_during_the_report(
+    files: FilesOnDisk, folder: Path
+) -> None:
+    asked = asyncio.Event()
+
+    class Slow(_Server):
+        async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
+            asked.set()
+            await asyncio.Event().wait()
+            raise AssertionError
+
+    saving = asyncio.create_task(
+        save_on_disk(files, Slow(None), uuid4(), 1, NewVersion("a.txt", b"a"))
+    )
+    await asked.wait()
+    saving.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await saving
+    assert _names(folder) == []
+
+
+async def test_a_file_is_removed_when_the_turn_is_cancelled_during_the_write(
+    files: FilesOnDisk, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    writing, go_on, saved = threading.Event(), threading.Event(), threading.Event()
+    save = files.save
+
+    def slow(name: str, content: bytes, made_from: int | None = None) -> int:
+        writing.set()
+        assert go_on.wait(10)
+        version = save(name, content, made_from)
+        saved.set()
+        return version
+
+    monkeypatch.setattr(files, "save", slow)
+    server = _Server(FileSaved(version=1))
+    saving = asyncio.create_task(
+        save_on_disk(files, server, uuid4(), 1, NewVersion("a.txt", b"a"))
+    )
+    await asyncio.to_thread(writing.wait, 10)
+    saving.cancel()
+    await asyncio.sleep(0)
+    go_on.set()
+    with pytest.raises(asyncio.CancelledError):
+        await saving
+    assert await asyncio.to_thread(saved.wait, 10)
+    assert _names(folder) == []
+    assert server.reported == []
+
+
+@pytest.mark.parametrize(("left_out", "given"), [(10, 0), (4, 6)])
+def test_what_the_server_left_out_of_its_list_is_nobodys_attachment(
+    left_out: int, given: int
+) -> None:
+    when = datetime(2026, 12, 30, tzinfo=UTC)
+    found = [FileOnDisk(f"f{number}.txt", 1, 1, when) for number in range(510)]
+    named = tuple(
+        FileInList(one.name, 1, 1, when, "Count", False) for one in found[:500]
+    )
+    listed = on_disk(found, Listed(named, results_left_out=left_out))
+    assert [one.side for one in listed.files] == [FileSide.RESULTS] * 500
+    assert listed.results_left_out == 10 - given
+    assert listed.attachments_left_out == given
+
+
+def test_a_file_beside_a_whole_list_is_an_attachment() -> None:
+    when = datetime(2026, 12, 30, tzinfo=UTC)
+    listed = on_disk([FileOnDisk("mine.txt", 1, 1, when)], Listed(()))
+    assert [one.side for one in listed.files] == [FileSide.ATTACHMENTS]
+
+
+class _AfterRemoval(_Server):
+    """The person removed version 1 of a result, so the list has no file."""
+
+    def __init__(self, *removed: RemovedResult) -> None:
+        super().__init__(FileSaved(version=2))
+        self.removed = removed
+
+    async def list_files(self, request: ListFiles) -> FilesListed:
+        return FilesListed(files=(), removed=self.removed)
+
+
+def _on_a_disk(folder: Path, server: _Server) -> tuple[FilesAtDisk, Any]:
+    at_server = FilesAtServer(server, uuid4(), 1, ())  # type: ignore[arg-type]
+    files = FilesAtDisk(Disk(folder), "parking", uuid4(), at_server)
+    context = Mock(deps=Surroundings(None, Mock(), files=files))
+    return files, context
+
+
+async def test_a_removed_result_is_saved_again_under_its_name(tmp_path: Path) -> None:
+    server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
+    files, context = _on_a_disk(tmp_path, server)
+    (tmp_path / "parking").mkdir(exist_ok=True)
+    (tmp_path / "parking" / "fees.csv").write_bytes(b"old")
+    assert (await files.listed()).files == ()
+    assert await files.newest("fees.csv") is None
+    said = await save_whole(context, NewVersion("fees.csv", b"new"))
+    assert said == "fees.csv was saved to the files of the project as version 2."
+    assert (tmp_path / "parking" / "fees (2).csv").read_bytes() == b"new"
+
+
+async def test_the_file_of_a_person_keeps_its_name(tmp_path: Path) -> None:
+    # A person put a newer file there than the result that was removed.
+    server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
+    files, context = _on_a_disk(tmp_path, server)
+    (tmp_path / "parking").mkdir(exist_ok=True)
+    (tmp_path / "parking" / "fees.csv").write_bytes(b"old")
+    (tmp_path / "parking" / "fees (2).csv").write_bytes(b"of a person")
+    (listed,) = (await files.listed()).files
+    assert listed.side == FileSide.ATTACHMENTS
+    with pytest.raises(ToolFailed, match="only the coordinator"):
+        await save_whole(context, NewVersion("fees.csv", b"new"))
+    assert server.reported == []

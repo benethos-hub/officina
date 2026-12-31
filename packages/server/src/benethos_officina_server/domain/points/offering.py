@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import takewhile
 from uuid import UUID
 
-from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.console import MemoryMode
 from benethos_officina_common.messaging.memory import FindingOutcome
 from benethos_officina_common.states import (
     PointAuthor,
@@ -84,7 +84,7 @@ async def enter_own(
             continue
         if (
             in_use
-            and project.memory != Mode.MANUAL
+            and project.memory != MemoryMode.MANUAL
             and not await _meets_another(data, project, one)
         ):
             coordinator = Decision(
@@ -195,7 +195,7 @@ async def _entered(
                 made_from=point.id,
                 corrects=one.touches,
             ),
-            for_person=project.memory == Mode.MANUAL,
+            for_person=project.memory == MemoryMode.MANUAL,
         )
         stored = await data.points.lock(number)
         entered += [] if stored is None else [stored]
