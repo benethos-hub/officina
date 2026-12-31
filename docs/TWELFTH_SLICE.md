@@ -2,7 +2,8 @@
 
 Written 2026-12-30 and changed on the same day. This file is the design
 of the twelfth slice of Officina: users, the sign-in and the profile of
-a person. It is a proposal. Nothing of it is built. [IDEAS.md](IDEAS.md)
+a person. It is built. The setting that makes the sign-in required
+is off for now. [IDEAS.md](IDEAS.md)
 holds the ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is
 decided.
 

@@ -1054,8 +1054,9 @@ documentation calls each of them a filter, not a security boundary.
   address would belong to the server, one for each project, since
   an agent has none of its own. A text that arrives there is a text
   into the console. Workers and their agents get no such address.
-  **Open:** who may call it. The server has no sign-in yet, and a
-  call starts work that changes files and costs money. The A2A
+  **Open:** who may call it. The sign-in of the server is not
+  required yet, and a call starts work that changes files and costs
+  money. The A2A
   protocol was not read for this.
 - **Idea.** Several tasks of a project that belong together form
   one piece of work that is coordinated as a whole. It serves two
@@ -1095,7 +1096,8 @@ documentation calls each of them a filter, not a security boundary.
   **Proposed 2026-12-30.** [TWELFTH_SLICE.md](TWELFTH_SLICE.md) says
   how a person signs in, how a program proves who it is and what the
   server stores of who did what. It leaves OAuth out and says where
-  it fits in.
+  it fits in. **Built** on 2026-12-31. The setting that makes the
+  sign-in required is off for now.
 - **Direction given 2026-12-30.** No large set of roles and rights is
   expected. What is needed of them is looked at later. **Proposed.**
   Every user may do the same. One mark names the administrators, who

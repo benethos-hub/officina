@@ -96,6 +96,16 @@ came before, and the agent goes on from the summary. A person can
 ask for it. Runs of it against two real models were made on
 2026-12-31.
 
+The twelfth slice is designed in
+[docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) and built. The server
+has users. A person signs in with a password and can add a second
+factor, a code from an app or a passkey. A program proves who it is
+with a token. A mark makes a user an administrator. The server keeps
+which user did what, and the pages name that user. The setting that
+makes the sign-in required is off for now. The pages were walked
+with two users against a server of its own on 2026-12-31. A passkey
+was not tried with a real device.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
@@ -104,10 +114,8 @@ project names a remote, the server keeps its credential, and an
 engineer fetches and pushes on the command line. One run of it
 against a real model was made on 2026-12-29.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
-attachments and the settings for all projects.
-[docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
-sign-in and the profile of a person. All four began as proposals.
-The eleventh and the twelfth are being built.
+attachments and the settings for all projects. All three began as
+proposals. The eleventh is being built.
 [docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
 directory of the memory that an agent gets with its task. It is
 built: an entry of the memory has a line that says what it is for,
@@ -613,11 +621,11 @@ docs/SIXTH_SLICE.md and the sixth slice, for
 docs/SEVENTH_SLICE.md and the seventh slice, for
 docs/TENTH_SLICE.md and the tenth slice, for
 docs/NINTH_SLICE.md and the ninth slice, for
+docs/TWELFTH_SLICE.md and the twelfth slice, for
 docs/THIRTEENTH_SLICE.md and the thirteenth slice, and for
 docs/FOURTEENTH_SLICE.md and the fourteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
-whole. docs/ELEVENTH_SLICE.md and docs/TWELFTH_SLICE.md are designs
-that are being built.
+whole. docs/ELEVENTH_SLICE.md is a design that is being built.
 docs/MEMORY_DIRECTORY.md is a design that is built. What
 they say beyond the decisions listed above is no decision for the
 project.
