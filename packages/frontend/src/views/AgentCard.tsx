@@ -11,6 +11,7 @@ const MEANING: Record<Agent["state"], string> = {
   ready: "waits for a worker",
   working: "is working",
   waiting: "waits for a result",
+  paused: "is paused, since the provider of its model is away",
   finished: "has finished",
   failed: "has failed",
   stopped: "was stopped",
