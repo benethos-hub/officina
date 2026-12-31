@@ -12,6 +12,7 @@ import logging
 from contextlib import suppress
 from datetime import timedelta
 from typing import Protocol
+from uuid import UUID
 
 from benethos_officina_common.messaging.turns import (
     AnyTask,
@@ -42,6 +43,10 @@ class Queue(Protocol):
         """Hand over a task. The same task is kept once."""
         ...
 
+    async def tell_stopped(self, agent_id: UUID) -> None:
+        """Tell the worker that has an agent that it was stopped. Nothing keeps this."""
+        ...
+
 
 class Tasks:
     """Publishes the stored tasks."""
@@ -54,6 +59,14 @@ class Tasks:
     def wake(self) -> None:
         """Say that a new task is stored."""
         self._new.set()
+
+    async def tell_stopped(self, agents: tuple[UUID, ...]) -> None:
+        """Tell the workers of agents that these were stopped.
+
+        A worker that does not hear it learns of the stop with its next request.
+        """
+        for agent_id in agents:
+            await self._queue.tell_stopped(agent_id)
 
     async def publish(self) -> None:
         """Publish every task that was not published yet."""

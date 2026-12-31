@@ -136,6 +136,18 @@ For each request without an answer the log names the kind of the request, the er
 the module and line of this project where it came through last. It never holds the text
 of the error, since that can hold data.
 
+## A stop
+
+A stop ends the agents of a run in the database, and none of them gets another turn. The
+same holds for the agents below one that came to its end. After that the server tells the
+worker that has such an agent, on a subject that names the agent. The worker lets go of it
+at once. NATS keeps no copy of this message. A worker that misses it learns of the stop
+with its next request, which the server refuses.
+
+A person who sets up NATS allows the user `server` to publish below
+`officina.workers.` and the user `worker` to subscribe there. Without that right a stop
+waits for the next request of the worker, and nothing else changes.
+
 ## Work that still lies in a copy
 
 An agent with a working copy of its own stores its work as a branch in its last turn. One

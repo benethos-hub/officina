@@ -236,6 +236,40 @@ async def test_a_worker_keeps_its_task_while_it_waits_for_a_provider(
     assert {event["turn"] for event in events} == {1}
 
 
+async def test_a_worker_lets_go_of_an_agent_at_once_when_it_is_stopped(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    folder: Path,
+    begin_on: BeginOn,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    called_off = []
+
+    async def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if "for ever" not in str(messages):
+            return _reads_and_answers(messages, info)
+        try:
+            return await _thinks_for_ever(messages, info)
+        except asyncio.CancelledError:
+            called_off.append(True)
+            raise
+
+    first = await begin_on(folder, "Think for ever.")
+    with caplog.at_level("INFO", "benethos_officina_worker"):
+        async with run_worker(answer, folder):
+            await _wait_for(api, first, "model_requested", 1)
+            assert (await api.post(f"/api/runs/{first}/stop")).is_success
+            # The same worker is free for the next run.
+            second = await begin_on(folder, "Read notes.txt.")
+            async with asyncio.timeout(20):
+                await _wait_for(api, second, "agent_finished", 1)
+    assert called_off == [True]
+    assert "was stopped." in caplog.text
+    # The task is confirmed and does not come again.
+    assert "needs no turn any more" not in caplog.text
+    assert "goes to another worker" not in caplog.text
+
+
 async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
     api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:

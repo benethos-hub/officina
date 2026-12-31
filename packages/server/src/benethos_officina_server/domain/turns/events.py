@@ -106,11 +106,12 @@ async def store_event(
     if after != agent:
         await data.agents.change(after)
     task_added = False
+    stopped: tuple[UUID, ...] = ()
     if not after.turn_open:
         await data.tasks.end(agent.id)
         if is_at_end(after):
             await return_what_waits(data, after)
-            await stop_below(data, after)
+            stopped = await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
     left = isinstance(event, BranchStored) and await keep_branch(
@@ -125,4 +126,5 @@ async def store_event(
         run_changed=effect.run_changed or left,
         task_added=effect.task_added or task_added,
         others=effect.others + asked,
+        stopped=effect.stopped + stopped,
     )

@@ -18,8 +18,10 @@ writes `secrets/tests.env`, which says how to connect.
 
 The server has two users. `nats.conf` lists what each of them may do.
 
-- `worker` publishes events and requests and reads its replies.
-- `server` manages JetStream, reads the requests and answers them. Its own
+- `worker` publishes events and requests. It reads its replies and what the server
+  tells the workers.
+- `server` manages JetStream, reads the requests and answers them. It tells the
+  workers which agents were stopped. Its own
   replies arrive under `_INBOX_SERVER`, so a client that connects as this
   user sets that prefix.
 
