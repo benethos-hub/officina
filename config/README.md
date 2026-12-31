@@ -537,7 +537,8 @@ in parts and can read five parts for one command. When it fails or gives no clea
 answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
-text can mislead the judge. The border is the sandbox.
+text can mislead the judge. A rule that allows a test run allows code that nobody read,
+since the agent can write a test itself. The border is the sandbox.
 
 ## Workflows
 

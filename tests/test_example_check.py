@@ -77,6 +77,13 @@ def check() -> Check:
         ("python -m unittest -v test_parking", "allow"),
         ("python3 -m pytest -q tests", "allow"),
         ("pytest tests/test_parking.py", "allow"),
+        ("pytest tests/test_parking.py::test_fee", "allow"),
+        ("pytest ./tests -q", "allow"),
+        # A test run executes the file that it is given, also one that is no test.
+        ("python -m pytest ../temp/x.py", None),
+        ("pytest tests/../../temp/x.py", None),
+        ("pytest /workplace/temp/x.py", None),
+        ("pytest ~/x.py", None),
         # These are no plain run of the tests.
         ("python -m pytest -p other", None),
         ('python -m pytest "-p" other', None),

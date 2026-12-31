@@ -127,6 +127,8 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("uv run --no-sync python -m unittest tests.test_fees", "allow"),
         ("uv run --no-sync python ../temp/security-try.py", None),
         ("uv run --no-sync pytest -p other", None),
+        ("uv run --no-sync pytest /workplace/temp/x.py", None),
+        ("python -m pytest ../temp/x.py", None),
         ("uv run --no-sync --with other pytest", None),
         # These can fetch something, so the judge looks at them.
         ("uv run pytest", None),

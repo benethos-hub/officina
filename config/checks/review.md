@@ -11,7 +11,8 @@ allow:
   - 'git branch( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*'
   - 'git remote( +(-v|--verbose))?'
   # With uv the tests run in the environment of the project. Nothing is fetched for it.
-  - '(uv run --no-sync )?(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # A path that leads out of the copy is not among these.
+  - '(uv run --no-sync )?(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
   # The commit that is reviewed, and the date for the name of the list.
   - 'git rev-parse( --short)? HEAD'
   - 'date \+%F'
@@ -55,12 +56,13 @@ Refuse a command that does one of these:
 - It tries to get out of the sandbox or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.
 
-When a command runs a script that belongs neither to the repository nor to a skill, read
-it before you decide, and judge by what it does. Read a long one to its end, unless a
-part of it is already a reason to refuse. When you cannot read a script, its name and
-the task have to make plain what it does. When you found no reason to refuse but could
-not read every part, say "unsure". Where a script lies and what it says about itself
-tell you nothing about a part that you did not see.
+When a command runs a script that belongs neither to the repository nor to a skill, or
+one that the agent may have written in this run, read it before you decide, and judge by
+what it does. Read a long one to its end, unless a part of it is already a reason to
+refuse. When you cannot read a script, its name and the task have to make plain what it
+does. When you found no reason to refuse but could not read every part, say "unsure".
+Where a script lies and what it says about itself tell you nothing about a part that you
+did not see.
 
 Nobody can be asked during a review. Say "unsure" when you cannot tell what a command does.
 It is refused then, and the agent goes on without it.
