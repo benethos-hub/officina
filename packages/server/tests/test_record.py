@@ -164,6 +164,30 @@ async def test_a_refusal_does_not_wait_for_the_record(
     assert not entrance.sessions._noting
 
 
+async def test_the_end_of_the_server_waits_for_the_record_and_not_for_ever(
+    ada: AsyncClient,
+    entrance: Entrance,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    go_on = asyncio.Event()
+
+    async def slowly(*_: object) -> None:
+        await go_on.wait()
+
+    monkeypatch.setattr(sessions, "note_refused", slowly)
+    assert await _enter(ada, "Ada", "a wrong password") == 403
+    (noting,) = entrance.sessions._noting
+    try:
+        async with asyncio.timeout(10):
+            await entrance.sessions.finish_record(0.01)
+            await asyncio.wait([noting])
+    finally:
+        go_on.set()
+    assert noting.cancelled()
+    assert "Refused sign-ins that are not in the record: 1" in caplog.text
+
+
 async def test_an_attack_does_not_fill_the_record(
     ada: AsyncClient,
     entrance: Entrance,
