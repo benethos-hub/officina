@@ -25,6 +25,13 @@ interface Props {
 const TOO_DEEP = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))){51}/m;
 
 /**
+ * More than 50 pictures and links, one inside of the other, or more than 500 stars or
+ * underscores in a row. They keep the library busy for long too. A line that is drawn
+ * with these signs is shorter, and brackets that nothing closes take no time.
+ */
+const TOO_DEEP_WITHIN = /(?:\[[^[\]]*){51}\]|\*{501}|_{501}/;
+
+/**
  * A text of a model in Markdown.
  *
  * HTML in it is shown as text. The browser asks no address that the text names,
@@ -35,7 +42,7 @@ export function Formatted({ text, ofFile = false }: Props) {
   const asItIs = <pre>{text}</pre>;
   return (
     <div className={ofFile ? "formatted offile" : "formatted"}>
-      {TOO_DEEP.test(text) ? (
+      {TOO_DEEP.test(text) || TOO_DEEP_WITHIN.test(text) ? (
         asItIs
       ) : (
         <Guard key={text} instead={asItIs}>

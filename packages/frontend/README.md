@@ -606,7 +606,8 @@ write to that agent, or to ask it for a compaction, has picked it too. So a text
 the agent that the field named when it was begun, and to no other one by itself. When that
 agent ends, the text stays in the field and cannot be sent. A person can pick another agent
 for it. The field at a run of a thread and of the console does the same, and belongs to the
-agent at work again when it is empty.
+agent at work again when it is empty. It stays there when the run ends, as long as something
+stands in it.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
@@ -627,10 +628,11 @@ result of an agent like that, and what a model says between its calls. There a c
 that nobody sees is written out. All other texts of agents are shown as they are.
 
 The library calls itself for each list and each quotation inside of another one. A text
-with a line that opens more than 50 of them is not formatted, and neither is one at which
-the library fails. Both are shown as they are. `blocks/Guard.tsx` keeps the rest of a page
-when a part of it cannot be shown. Around each page it keeps the bar, and the page says
-that it could not be shown.
+with a line that opens more than 50 of them is not formatted. The same holds for more than
+50 pictures or links inside of one another, for more than 500 stars or underscores in a row,
+and for a text at which the library fails. All of them are shown as they are.
+`blocks/Guard.tsx` keeps the rest of a page when a part of it cannot be shown. Around each
+page it keeps the bar, and the page says that it could not be shown.
 
 The colours follow the system until a person picks light or dark in the menu at the
 foot of the bar. The browser keeps that choice.
