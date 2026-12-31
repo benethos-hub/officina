@@ -124,6 +124,8 @@ async def test_a_question_and_a_command_wait_side_by_side(
     url = f"/api/agents/{family.root}/answer"
     assert (await api.post(url, json={"answer": "So."})).status_code == 204
     assert await _waiting(family) == [("a", "make")]
+    # The console of the project was told that the agent waits.
+    assert family.root not in await family.new_tasks()
     await verdicts.decide(family.root, 2, "a", allowed=True)
     assert await family.new_tasks() == {family.root}
 

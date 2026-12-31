@@ -12,10 +12,10 @@ from benethos_officina_common.messaging.events import BranchStored, BranchStored
 from benethos_officina_common.messaging.tree import Accepted, NotAllowed
 from benethos_officina_common.messaging.turns import Task, Workplace
 from benethos_officina_server.domain.runs.reading import StoredRuns
-from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.turns.events import Events
 
 ONE, TWO, THREE = "0a" * 20, "0b" * 20, "0c" * 20
+BeginRun = Callable[..., Awaitable[UUID]]
 Leave = Callable[..., Awaitable[None]]
 
 below_a_lead = pytest.mark.parametrize("family", ["lead"], indirect=True)
@@ -104,13 +104,16 @@ async def test_an_agent_that_names_nobody_begins_at_the_start(
 
 @below_a_lead
 async def test_an_agent_without_work_to_name_is_refused(
-    family: Any, leave: Leave, runs: Runs, work: Callable[[UUID], Awaitable[Any]]
+    family: Any,
+    leave: Leave,
+    begin_run: BeginRun,
+    work: Callable[[UUID], Awaitable[Any]],
 ) -> None:
     nobody = uuid4()
     assert await _refusal(family, begins_from=nobody) == (
         f"There is no agent {nobody} in this run."
     )
-    other = await work(await runs.start("another task"))
+    other = await work(await begin_run("another task"))
     assert "in this run" in await _refusal(family, begins_from=other.root)
     first = await _spawned(family)
     assert await _refusal(family, begins_from=first) == (

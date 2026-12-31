@@ -85,7 +85,7 @@ async def test_a_program_does_what_its_user_may(ada: AsyncClient) -> None:
     program = _program(ada, value)
     assert (await program.get("/api/session")).json()["user"]["name"] == "Ada"
     # It names no origin, since no browser adds a token by itself.
-    started = await program.post("/api/runs", json={"task": "a task"})
+    started = await program.post("/api/chats", json={"text": "a text"})
     assert started.status_code == 201
     assert (await ada.get("/api/me/tokens")).json()["tokens"][0]["last_used"]
 

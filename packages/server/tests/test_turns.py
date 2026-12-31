@@ -68,13 +68,14 @@ async def test_the_first_turn_brings_a_briefing(
 ) -> None:
     monkeypatch.setattr(module, "day_in_words", lambda _: "Monday, 2026-12-28 (UTC)")
     task = await start("Read a file.")
+    project_id = (await stored_runs.run(task.run_id)).project_id
     assert await turns.begin(_begin(task)) == Briefing(
         turn=1,
         went_on=None,
         type=catalog.root,
         task="Read a file.",
         today="Monday, 2026-12-28 (UTC)",
-        project_id=None,
+        project_id=project_id,
         instructions=None,
         record=None,
         thread_branch=None,

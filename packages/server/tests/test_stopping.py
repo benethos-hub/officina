@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -25,6 +26,8 @@ from benethos_officina_server.domain.turns.events import TurnOverError
 from benethos_officina_server.domain.turns.turns import Turns
 
 STOPPED = AgentState.STOPPED
+
+BeginRun = Callable[..., Awaitable[UUID]]
 
 
 async def _grow(family: Any) -> tuple[UUID, UUID, UUID]:
@@ -78,9 +81,9 @@ async def test_a_run_that_has_ended_stays_as_it_is(
 
 
 async def test_a_run_that_no_worker_has_begun_is_stopped(
-    runs: Runs, stored_runs: StoredRuns
+    runs: Runs, stored_runs: StoredRuns, begin_run: BeginRun
 ) -> None:
-    run_id = await runs.start("a task")
+    run_id = await begin_run("a task")
     await runs.stop(run_id)
     assert (await stored_runs.run(run_id)).state == RunState.STOPPED
     # Stopping again changes nothing.
@@ -122,7 +125,9 @@ async def test_all_levels_below_an_agent_are_stopped(family: Any) -> None:
     await family.fail(family.root)
     for agent_id in (works, asks, grandchild):
         assert await family.state(agent_id) == STOPPED
-    assert await family.new_tasks() == set()
+    # The console of the project hears of the end. No agent of the run gets a task.
+    tasks = await family.new_tasks()
+    assert tasks.isdisjoint({family.root, works, asks, grandchild})
 
 
 async def test_no_task_is_stored_for_an_agent_that_is_at_an_end(
@@ -136,5 +141,6 @@ async def test_no_task_is_stored_for_an_agent_that_is_at_an_end(
     await runs.stop(family.run_id)
     with pytest.raises(TurnOverError):
         await family.finish(child)
-    assert await family.new_tasks() == set()
+    # The console of the project hears of the end. No agent of the run gets a task.
+    assert (await family.new_tasks()).isdisjoint({family.root, child})
     assert await family.state() == STOPPED

@@ -13,18 +13,20 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.tree import Question, SendMessage
 from benethos_officina_server.domain.runs.reading import StoredRuns
-from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.web.app import describe
 
+BeginRun = Callable[..., Awaitable[UUID]]
 DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 
-async def test_the_runs_are_listed_newest_first(api: AsyncClient, runs: Runs) -> None:
+async def test_the_runs_are_listed_newest_first(
+    api: AsyncClient, begin_run: BeginRun
+) -> None:
     assert (await api.get("/api/runs")).json() == []
-    first = await runs.start("first")
-    second = await runs.start("second")
+    first = await begin_run("first")
+    second = await begin_run("second")
     listed = (await api.get("/api/runs")).json()
     assert [(run["id"], run["task"], run["state"]) for run in listed] == [
         (str(second), "second", "opened"),
@@ -32,14 +34,16 @@ async def test_the_runs_are_listed_newest_first(api: AsyncClient, runs: Runs) ->
     ]
 
 
-async def test_one_run_is_read(api: AsyncClient, runs: Runs) -> None:
-    run_id = await runs.start("a task")
+async def test_one_run_is_read(api: AsyncClient, begin_run: BeginRun) -> None:
+    run_id = await begin_run("a task")
     answer = await api.get(f"/api/runs/{run_id}")
     assert answer.json()["task"] == "a task"
 
 
-async def test_a_run_is_started_and_its_agent_is_read(api: AsyncClient) -> None:
-    answer = await api.post("/api/runs", json={"task": "Read a file."})
+async def test_a_run_is_started_and_its_agent_is_read(
+    api: AsyncClient, line: str
+) -> None:
+    answer = await api.post(line, json={"task": "Read a file."})
     assert answer.status_code == 201
     run = answer.json()
     assert (run["task"], run["state"]) == ("Read a file.", "opened")
@@ -50,9 +54,9 @@ async def test_a_run_is_started_and_its_agent_is_read(api: AsyncClient) -> None:
     assert (agent["input_tokens"], agent["output_tokens"]) == (0, 0)
 
 
-async def test_a_run_can_begin_with_another_type(api: AsyncClient) -> None:
+async def test_a_run_can_begin_with_another_type(api: AsyncClient, line: str) -> None:
     body = {"task": "Read a file.", "type": "helper"}
-    run = (await api.post("/api/runs", json=body)).json()
+    run = (await api.post(line, json=body)).json()
     (agent,) = (await api.get(f"/api/runs/{run['id']}/agents")).json()
     assert agent["type"] == "helper"
 
@@ -66,27 +70,29 @@ async def test_a_run_can_begin_with_another_type(api: AsyncClient) -> None:
     ids=["none", "empty", "blank", "long", "null", "more", "type", "no copy"],
 )
 async def test_a_task_that_does_not_fit_starts_nothing(
-    body: dict[str, object], api: AsyncClient
+    body: dict[str, object], api: AsyncClient, line: str
 ) -> None:
-    assert (await api.post("/api/runs", json=body)).status_code == 422
+    assert (await api.post(line, json=body)).status_code == 422
     assert (await api.get("/api/runs")).json() == []
 
 
-async def test_the_page_of_another_site_starts_no_run(api: AsyncClient) -> None:
+async def test_the_page_of_another_site_starts_no_run(
+    api: AsyncClient, line: str
+) -> None:
     for origin, status in (
         ("https://other.example", 403),
         ("null", 403),
         ("http://127.0.0.1", 201),
     ):
         answer = await api.post(
-            "/api/runs", json={"task": "a task"}, headers={"Origin": origin}
+            line, json={"task": "a task"}, headers={"Origin": origin}
         )
         assert answer.status_code == status, origin
     assert len((await api.get("/api/runs")).json()) == 1
 
 
-async def test_a_run_is_stopped(api: AsyncClient, runs: Runs) -> None:
-    url = f"/api/runs/{await runs.start('a task')}/stop"
+async def test_a_run_is_stopped(api: AsyncClient, begin_run: BeginRun) -> None:
+    url = f"/api/runs/{await begin_run('a task')}/stop"
     other = {"Origin": "https://other.example"}
     assert (await api.post(url, headers=other)).status_code == 403
     answer = await api.post(url)
@@ -164,9 +170,9 @@ async def test_an_unknown_run_is_not_found(api: AsyncClient) -> None:
 
 @pytest.mark.parametrize("query", [{"after": -1}, {"limit": 0}, {"limit": 1001}])
 async def test_a_query_out_of_range_is_refused(
-    query: dict[str, int], api: AsyncClient, runs: Runs
+    query: dict[str, int], api: AsyncClient, begin_run: BeginRun
 ) -> None:
-    run_id = await runs.start("a task")
+    run_id = await begin_run("a task")
     answer = await api.get(f"/api/runs/{run_id}/events", params=query)
     assert answer.status_code == 422
 

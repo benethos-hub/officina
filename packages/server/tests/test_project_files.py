@@ -30,6 +30,7 @@ from benethos_officina_common.messaging.files import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.projects import (
     FilesStayError,
@@ -39,7 +40,6 @@ from benethos_officina_server.domain.projects.projects import (
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
-from benethos_officina_server.domain.runs.runs import Runs
 
 Work = Callable[[UUID], Awaitable[Any]]
 # Two whole parts and a little more. Each part looks different.
@@ -57,7 +57,8 @@ def catalog(catalog: Catalog, request: pytest.FixtureRequest) -> Catalog:
     )
     helper = catalog.type("helper")
     assert helper is not None
-    return Catalog([catalog.root.model_copy(update={"tools": tools}), helper])
+    root = catalog.root.model_copy(update={"tools": tools})
+    return Catalog([root, helper, catalog.type("chat-partner")])
 
 
 @pytest.fixture
@@ -326,7 +327,7 @@ async def test_a_file_whose_parts_stopped_to_come_is_removed(
 
 
 async def test_only_the_worker_that_has_the_turn_is_answered(
-    files: Files, project: Project, agent_id: UUID, runs: Runs, work: Work
+    files: Files, project: Project, agent_id: UUID, chats: Chats, work: Work
 ) -> None:
     await files.save(project.id, "a.txt", b"a")
     part = _parts(agent_id, "b.txt", b"b")[0]
@@ -335,10 +336,12 @@ async def test_only_the_worker_that_has_the_turn_is_answered(
         assert await files.save_part(part.model_copy(update=changed)) == TurnOver()
         assert await files.list_files(asked[0].model_copy(update=changed)) == TurnOver()
         assert await files.read_part(asked[1].model_copy(update=changed)) == TurnOver()
-    # A run without a project has no files.
-    alone = (await work(await runs.start("a"))).root
+    # A chat has no project, so it sees no file of one.
+    (run,) = await chats.runs((await chats.begin("a")).id)
+    alone = (await work(run.id)).root
     answer = await files.list_files(ListFiles(agent_id=alone, turn=1))
-    assert isinstance(answer, NotAllowed)
+    assert isinstance(answer, FilesListed)
+    assert answer.files == ()
 
 
 async def test_an_agent_whose_type_names_no_tool_for_it_is_refused(

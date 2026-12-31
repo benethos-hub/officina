@@ -152,13 +152,13 @@ async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
         async with _api(variables["PORT"]) as api:
-            answer = await api.post("/api/runs", json={"task": "a task"})
+            answer = await api.post("/api/chats", json={"text": "a text"})
             workers = await nats_client.jetstream().pull_subscribe_bind(
                 TASK_CONSUMER, tasks_stream(subject_prefix)
             )
             (message,) = await workers.fetch(1, timeout=5)
         stop.set()
-    assert str(from_bytes(Task, message.data).run_id) == answer.json()["id"]
+    assert str(from_bytes(Task, message.data).run_id) == answer.json()["runs"][0]["id"]
 
 
 async def test_the_command_stops_cleanly_on_a_signal(

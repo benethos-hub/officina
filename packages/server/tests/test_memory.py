@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -76,14 +75,6 @@ async def test_an_agent_marks_a_point(marking: Any, database: Database) -> None:
         (change,) = await data.points.changes_of(number)
     assert (change.what, change.by) == (PointChange.MARKED, PointAuthor.AGENT)
     assert (change.agent_id, change.run_id) == (marking.root, marking.family.run_id)
-
-
-async def test_a_run_without_a_project_has_a_memory_too(
-    marking_of: Callable[[Any], Any], database: Database, family: Any
-) -> None:
-    marking = marking_of(family)
-    point = await _point(database, await marking.mark())
-    assert (point.project_id, point.thread_id) == (None, None)
 
 
 async def test_the_same_call_marks_once(

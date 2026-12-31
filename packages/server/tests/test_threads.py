@@ -24,6 +24,7 @@ from benethos_officina_server.domain.tree.messages import Messages
 OPENED, WAITING, RUNNING = RunState.OPENED, RunState.WAITING, RunState.RUNNING
 FINISHED, FAILED, STOPPED = RunState.FINISHED, RunState.FAILED, RunState.STOPPED
 
+BeginRun = Callable[..., Awaitable[UUID]]
 Work = Callable[[UUID], Awaitable[Any]]
 
 
@@ -178,8 +179,6 @@ async def test_a_run_that_is_refused_leaves_the_line_held(
     assert (await threads.one(thread)).held
     entered = await api.post(url, json=body)
     assert (entered.status_code, entered.json()["state"]) == (201, "opened")
-    # A run without a thread has no line.
-    assert (await api.post("/api/runs", json=body)).status_code == 422
 
 
 async def test_the_runs_of_a_thread_come_with_their_answers(
@@ -405,7 +404,7 @@ async def test_a_closed_thread_takes_no_run(
 
 
 async def test_the_line_is_used_through_the_api(
-    api: AsyncClient, thread: UUID, runs: Runs
+    api: AsyncClient, thread: UUID, begin_run: BeginRun
 ) -> None:
     url = f"/api/threads/{thread}/runs"
     first, second = [
@@ -429,10 +428,10 @@ async def test_the_line_is_used_through_the_api(
         "attachments": [],
     }
     assert (await api.get(url)).json() == [first | unread, second | unread]
-    alone = await runs.start("c")
+    alone = await begin_run("c")
     listed = (await api.get("/api/runs")).json()
     assert [one["id"] for one in listed] == [str(alone), second["id"], first["id"]]
-    assert (listed[0]["thread_id"], listed[0]["place"]) == (None, None)
+    assert listed[0]["thread_id"] not in (None, str(thread))
 
     await api.post(f"/api/runs/{first['id']}/stop")
     released = await api.post(f"/api/threads/{thread}/go-on")

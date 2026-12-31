@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 
+BeginRun = Callable[..., Awaitable[UUID]]
 Work = Callable[[UUID], Awaitable[Any]]
 
 
@@ -34,6 +35,7 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     projects: Projects,
     threads: Threads,
     runs: Runs,
+    begin_run: BeginRun,
     verdicts: Verdicts,
     work: Work,
 ) -> None:
@@ -47,7 +49,7 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     # Its turn goes on, so nobody can decide yet.
     assert await _list(api) == []
     await first.wait("a", "b")
-    second = await work(await runs.start("Alone.", "engineer"))
+    second = await work(await begin_run("Alone.", "engineer"))
     await second.ask(second.root, "Which one?")
     await second.wait("ask")
 
@@ -75,8 +77,7 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     assert harm["command"]["command"] == "make harm"
     assert question["question"] == "Which one?\n\nTried so far:\nNothing."
     assert (question["command"], question["task"]) == (None, "Alone.")
-    of_thread = ("place", "thread_id", "thread", "project_id", "project")
-    assert [question[name] for name in of_thread] == [None] * 5
+    assert (question["place"], question["project"]) == (1, "alone-1")
     # One project can be asked for alone.
     other = await projects.enter("trains", None)
     in_project = [make["command"], harm["command"]]
