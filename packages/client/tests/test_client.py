@@ -311,6 +311,9 @@ async def _use_the_pack(client: Client, project_id: UUID) -> None:
     pack = await client.ask_for_repository_pack(project_id)
     assert (pack.state, pack.reason) == (PackState.WAITING, None)
     assert await client.repository_pack(project_id) == pack
+    assert await client.repository_folder(project_id, "src") is None
+    with pytest.raises(RefusedError, match="no such folder or file"):
+        await anext(client.load_file_of_repository(project_id, "src/a b.py", "c" * 40))
 
 
 async def _look_at_the_server(client: Client) -> None:

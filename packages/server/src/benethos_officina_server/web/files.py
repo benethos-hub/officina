@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Annotated, Any
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -181,9 +182,11 @@ def handed_out(
     name: str, size: int, content: AsyncIterator[bytes]
 ) -> StreamingResponse:
     """Return a file as a download. A picture says its kind."""
-    # The name holds nothing that a header would have to escape.
+    # A file of a repository can have a name that a header has to encode.
+    encoded = quote(name, safe="")
+    named = f'filename="{name}"' if encoded == name else f"filename*=UTF-8''{encoded}"
     told = {
-        "Content-Disposition": f'attachment; filename="{name}"',
+        "Content-Disposition": f"attachment; {named}",
         "Content-Length": str(size),
     }
     kind = kind_of(name)

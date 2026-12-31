@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import stat
 import struct
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Final, cast
@@ -134,6 +135,11 @@ async def unpacking(size: int, load: LoadPart) -> Unpacking:
     parts.let_go()
     _check([file.orig_filename for file in archive.infolist()])
     return Unpacking(parts, archive)
+
+
+def is_link(file: ZipInfo) -> bool:
+    """Say whether an entry is a link. The mode of Unix says so."""
+    return stat.S_ISLNK(file.external_attr >> 16)
 
 
 def _check(names: Sequence[str]) -> None:

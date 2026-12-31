@@ -1042,6 +1042,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/repository-pack/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Folder
+         * @description Tell what lies in a folder of the repository, or `null` without a ready pack.
+         *
+         *     `path` leads there from the top, which is the folder without a path. At most
+         *     1000 entries are named, the folders first.
+         */
+        get: operations["read_folder_api_projects__project_id__repository_pack_folder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/repository-pack/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load File Of Repository
+         * @description Hand out a file of the repository as a download.
+         *
+         *     `commit` is the one that the folder names. When another one is packed by now,
+         *     the answer is 404. A link is not handed out. A picture comes with its media
+         *     type, so that a page can show it. Any other file comes as plain bytes.
+         */
+        get: operations["load_file_of_repository_api_projects__project_id__repository_pack_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/download": {
         parameters: {
             query?: never;
@@ -5348,6 +5395,43 @@ export interface components {
             total: number;
         };
         /**
+         * RepositoryFile
+         * @description A file in a folder of a packed repository.
+         */
+        RepositoryFile: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Size */
+            size: number;
+            /** Link */
+            link: boolean;
+        };
+        /**
+         * RepositoryFolder
+         * @description What lies right in a folder of a packed repository.
+         */
+        RepositoryFolder: {
+            /** Commit */
+            commit: string;
+            /**
+             * Committed At
+             * Format: date-time
+             */
+            committed_at: string;
+            /** Branch */
+            branch: string | null;
+            /** Path */
+            path: string;
+            /** Folders */
+            folders: string[];
+            /** Files */
+            files: components["schemas"]["RepositoryFile"][];
+            /** More */
+            more: number;
+        };
+        /**
          * RepositoryPack
          * @description The files of one commit of the repository of a project, packed for a person.
          */
@@ -9058,6 +9142,87 @@ export interface operations {
             };
             /** @description There is no repository that can be packed */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_folder_api_projects__project_id__repository_pack_folder_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryFolder"] | null;
+                };
+            };
+            /** @description Unknown project, or the pack has no such folder or file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_file_of_repository_api_projects__project_id__repository_pack_file_get: {
+        parameters: {
+            query: {
+                path: string;
+                commit: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unknown project, or the pack has no such folder or file */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
