@@ -55,6 +55,14 @@ export function useProject(id: string): Loaded<Project> {
   );
 }
 
+/** The project of a page that can be without one. With null there is nothing to load. */
+export function useProjectIfAny(id: string | null): Loaded<Project> {
+  return useLoaded<Project>(
+    id === null ? null : pathOf(id),
+    (change) => change.what === "project" && change.project_id === id,
+  );
+}
+
 /** The threads of a project, the newest first. */
 export function useThreads(projectId: string): Thread[] | null {
   // The end of a run can hold the line of a thread or give it a branch.

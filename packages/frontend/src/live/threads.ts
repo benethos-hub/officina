@@ -34,9 +34,18 @@ export function useRunsOfThread(id: string, projectId: string): RunOfThread[] | 
   ).data;
 }
 
-/** Enter a task at the end of the line. A line that is held can go on with it. */
-export async function enterTask(id: string, task: string, letLineGoOn: boolean) {
-  await post(`${pathOf(id)}/runs`, { task, let_line_go_on: letLineGoOn });
+/**
+ * Enter a task at the end of the line. A line that is held can go on with it. `files`
+ * are the ids of the files that go with the task.
+ */
+export async function enterTask(
+  id: string,
+  task: string,
+  letLineGoOn: boolean,
+  files: string[] = [],
+) {
+  const body = { task, let_line_go_on: letLineGoOn };
+  await post(`${pathOf(id)}/runs`, files.length === 0 ? body : { ...body, attachments: files });
 }
 
 export async function letLineGoOn(id: string) {
