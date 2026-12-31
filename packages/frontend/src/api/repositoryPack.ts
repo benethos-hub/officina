@@ -25,6 +25,14 @@ export async function askForPack(projectId: string) {
   await post(packPath(projectId));
 }
 
+/**
+ * The address that hands the pack of one commit out as an archive. The server gives it only
+ * while that commit is the one that is packed.
+ */
+export function contentOfPackAddress(projectId: string, commit: string): string {
+  return `${packPath(projectId)}/content?${new URLSearchParams({ commit }).toString()}`;
+}
+
 /** One level of a folder of the pack. The empty path is the top. */
 export function folderOfPackPath(projectId: string, path: string): string {
   const where = path === "" ? "" : `?${new URLSearchParams({ path }).toString()}`;

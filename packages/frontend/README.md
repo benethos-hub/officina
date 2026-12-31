@@ -139,9 +139,10 @@ The card of the repository takes the credential for the remote of a project. A p
 can set it, replace it and remove it. No request returns it, so the page only says
 whether there is one.
 
-The card of the download hands the project out as one archive. The repository comes along
-after a person had it packed. A worker does that, so the card says how far it is. It names
-the branch and the commit that the pack holds, what was left out and until when it is there.
+The card of the download hands the project out as one archive, with its memory. The
+repository comes along after a person had it packed. A worker does that, so the card says
+how far it is. It names the branch and the commit that the pack holds, what was left out
+and until when it is there.
 A pack does not follow its branch. So the card says in words that it holds the branch as it
 was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all
@@ -481,6 +482,11 @@ A file of the pack opens in the window that the other files use, and it has a do
 address names the path and the commit. A file whose kind the server does not know is tried
 as a text, since most files of a repository are that. A picture and a PDF above 20 MB have
 the download alone. A link of the repository is named, and nothing opens it.
+
+Each of the two tabs has a download of its own in the head of the page. The first hands out
+every result as one archive, and stands there when there is a result and the files do not lie
+on a disk. The second hands out the packed state that the tree shows, and stands there while
+a pack is ready. The download of the whole project stays in the settings.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

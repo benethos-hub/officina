@@ -84,6 +84,22 @@ test("the results are a page of the project, and what a person gave is not there
   expect(page().queryByRole("button", { name: /^Add/ })).toBeNull();
 });
 
+test("all results are taken along as one archive, where there are some", async () => {
+  await open([aResult("report.docx")]);
+  const all = page().getByRole("link", { name: "Download all results" });
+  expect(all.getAttribute("href")).toBe(`${PROJECT}/results/download`);
+  expect(all.hasAttribute("download")).toBe(true);
+  // A search does not take the button away. The archive holds every result.
+  fireEvent.change(page().getByLabelText("Find a result"), { target: { value: "none" } });
+  await settle();
+  expect(page().getByRole("link", { name: "Download all results" })).toBeTruthy();
+
+  cleanup();
+  await open([aFile("fees.csv")]);
+  expect(page().getByText("No result yet.")).toBeTruthy();
+  expect(page().queryByRole("link", { name: "Download all results" })).toBeNull();
+});
+
 test("a result shows its size, its kind and who saved it, and its name saves it", async () => {
   await open([
     aResult("fees.csv", { version: 3, size: 48_600, thread: "Weekend rates" }),

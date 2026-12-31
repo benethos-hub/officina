@@ -25,10 +25,9 @@ export function DownloadCard({ project }: { project: Project }) {
         <>
           <p>
             You get a ZIP archive with the newest version of each attachment and each result,
-            the description, the links, the names of the folders and the instructions.{" "}
-            {hasRepository && said === null
-              ? "The repository and the memory are not in it."
-              : "The memory is not in it."}
+            the description, the links, the names of the folders, the instructions and the
+            memory with the notes of the coordinator.
+            {hasRepository && said === null && " The repository is not in it."}
           </p>
           {said === null ? (
             <Buttons>{download}</Buttons>

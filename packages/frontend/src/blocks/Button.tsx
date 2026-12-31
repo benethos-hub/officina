@@ -16,7 +16,14 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /** A button. It has a frame, and the main one of a place is filled. */
 export function Button(props: Props) {
-  const { look, small = false, icon, type = "button", children, ...rest } = props;
+  const {
+    look,
+    small = false,
+    icon,
+    type = "button",
+    children,
+    ...rest
+  } = props;
   const names = ["btn", look, small ? "small" : undefined, icon && "signed"];
   return (
     <button type={type} className={names.filter(Boolean).join(" ")} {...rest}>
@@ -30,14 +37,22 @@ interface DownloadProps {
   href: string;
   /** What it downloads. A screen reader says it with the button. */
   what: string;
+  /** The button of a page. It has the full size and names what it downloads itself. */
+  named?: boolean;
 }
 
 /** A small button that downloads something. It is a link, and no page opens. */
-export function DownloadButton({ href, what }: DownloadProps) {
+export function DownloadButton({ href, what, named = false }: DownloadProps) {
+  const words = `Download ${what}`;
   return (
-    <a className="btn small signed" href={href} download aria-label={`Download ${what}`}>
+    <a
+      className={named ? "btn signed" : "btn small signed"}
+      href={href}
+      download
+      aria-label={words}
+    >
       <Icon name="download" />
-      Download
+      {named ? words : "Download"}
     </a>
   );
 }
@@ -77,9 +92,20 @@ interface IconProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** A button that shows a sign alone. */
-export function IconButton({ icon, label, type = "button", ...rest }: IconProps) {
+export function IconButton({
+  icon,
+  label,
+  type = "button",
+  ...rest
+}: IconProps) {
   return (
-    <button type={type} className="plain" aria-label={label} title={label} {...rest}>
+    <button
+      type={type}
+      className="plain"
+      aria-label={label}
+      title={label}
+      {...rest}
+    >
       <Icon name={icon} />
     </button>
   );
