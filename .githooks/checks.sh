@@ -6,10 +6,23 @@
 
 hook=${0##*/}
 fail=0
+# A line break, to look for a whole line in a text.
+nl='
+'
 note() {
     printf '%s: %s\n' "$hook" "$1" >&2
     fail=1
 }
+
+# Say so and stop when a program or an expression does not work here, such
+# as a grep without -o.
+broken() {
+    printf '%s: the checks do not work here, nothing was read.\n' "$hook" >&2
+    exit 1
+}
+
+# Every start of a program takes a while on Windows. So the checks start
+# few of them, and the shell does by itself what it can.
 
 # 1. Files that never belong in the repository, as .gitignore names
 #    them: a .env other than an example, anything in a folder secrets/
@@ -20,40 +33,42 @@ note() {
 #
 # check_names <names, one in a line>
 check_names() {
-    forbidden=$(
-        printf '%s\n' "$1" | while IFS= read -r file; do
-            path=$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')
-            case "$path" in
-                .gitkeep | */.gitkeep) ;;
-                secrets/* | */secrets/*) printf '%s\n' "$file" ;;
-                backups/* | */backups/*) printf '%s\n' "$file" ;;
-                .claude/settings.local.json | */.claude/settings.local.json)
-                    printf '%s\n' "$file" ;;
-                # The rest by its name alone.
-                *)
-                    case "${path##*/}" in
-                        *.env.example) ;;
-                        *.env | .env.* | .envrc | .netrc | .pgpass)
-                            printf '%s\n' "$file" ;;
-                        # A database and a dump of one.
-                        *.db | *.db-* | *.db.* | *.sqlite* | *.dump | *dump*.sql)
-                            printf '%s\n' "$file" ;;
-                        *.token.json | client_secret*.json) printf '%s\n' "$file" ;;
-                        *.pem | *.key | *.p12 | *.pfx | *.jks | *.keystore)
-                            printf '%s\n' "$file" ;;
-                        id_rsa | id_ed25519 | id_ecdsa | id_dsa) printf '%s\n' "$file" ;;
-                        # A name with a dot is that of a source or a text.
-                        *.*) ;;
-                        *_key | *_password) printf '%s\n' "$file" ;;
-                    esac
-                    ;;
-            esac
-        done
-    )
+    lowered=$(printf '%s\n' "$1" | tr '[:upper:]' '[:lower:]') || broken
+    forbidden=
+    while IFS= read -r file <&3 && IFS= read -r path <&4; do
+        if is_forbidden "$path"; then
+            forbidden="$forbidden  $file$nl"
+        fi
+    done 3<<NAMES 4<<LOWERED
+$1
+NAMES
+$lowered
+LOWERED
     if [ -n "$forbidden" ]; then
         note "these files hold settings, keys or state of a deployment:"
-        printf '%s\n' "$forbidden" | sed 's/^/  /' >&2
+        printf '%s' "$forbidden" >&2
     fi
+}
+is_forbidden() {
+    case "$1" in
+        .gitkeep | */.gitkeep) return 1 ;;
+        secrets/* | */secrets/* | backups/* | */backups/*) return 0 ;;
+        .claude/settings.local.json | */.claude/settings.local.json) return 0 ;;
+    esac
+    # The rest by its name alone.
+    case "${1##*/}" in
+        *.env.example) return 1 ;;
+        *.env | .env.* | .envrc | .netrc | .pgpass) return 0 ;;
+        # A database and a dump of one.
+        *.db | *.db-* | *.db.* | *.sqlite* | *.dump | *dump*.sql) return 0 ;;
+        *.token.json | client_secret*.json) return 0 ;;
+        *.pem | *.key | *.p12 | *.pfx | *.jks | *.keystore) return 0 ;;
+        id_rsa | id_ed25519 | id_ecdsa | id_dsa) return 0 ;;
+        # A name with a dot is that of a source or a text.
+        *.*) return 1 ;;
+        *_key | *_password) return 0 ;;
+    esac
+    return 1
 }
 
 # 2. Credentials inside the lines, whatever the file is called.
@@ -196,52 +211,113 @@ drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
 # "pragma: allowlist unseen".
 unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\251]|\357\273\277')
 
-# Say so and stop when a program or an expression does not work here, such
-# as a grep without -o. Each expression has to find its part of a line
-# that is made up, which is put together so that the hooks pass it.
-finds() {
-    if [ -z "$(printf '%s\n' "$3" | grep "$1" "$2" | "${4-cat}")" ]; then
-        printf '%s: the checks do not work here, nothing was read.\n' "$hook" >&2
-        exit 1
+# A line that is made up for each expression, which goes through the checks
+# together with every text. A line that does not come out again shows that
+# a program or its expression does not work here. Each of them is found by
+# one expression alone, and is put together so that the hooks pass it. A
+# text that holds the very same value would pass, so nobody else has it.
+made_up='Q7made0up'
+exact="$credential|$address_with_token|$wide_env|$address|$place|$drive"
+for_exact="ghp_""$made_up$made_up
+https:/""/$made_up$made_up@git/
+PASSWORD1=""$made_up
+nobody@""made-up-by-the-hooks.zz
+\\\\""made-up-by-the-hooks\\nothing
+Q:""/made_up_by_the_hooks"
+any_case="$header|$named|$wide_named"
+for_any_case="TOKEN ""$made_up$made_up
+passwd: ""$made_up$made_up and more
+pwd: ""'$made_up'"
+for_unseen=$(printf '\342\200\213')
+# What the closer look finds in them.
+as_credentials="ghp_$made_up$made_up
+https://$made_up$made_up@
+PASSWORD1=$made_up
+TOKEN $made_up$made_up
+passwd: $made_up$made_up
+pwd: '$made_up'"
+as_address="nobody@""made-up-by-the-hooks.zz"
+as_paths="\\\\""made-up-by-the-hooks\\nothing
+Q:""/made_up_by_the_hooks"
+
+# The line of a commit that a Claude model worked on.
+trailer='Co-Authored-By: Claude <noreply@anthropic.com>'
+
+# others_than <lines> <lines that have to be among them>
+#
+# It sets others to the rest of the first ones.
+others_than() {
+    while IFS= read -r one; do
+        case "$nl$1$nl" in *"$nl$one$nl"*) ;; *) broken ;; esac
+    done <<LINES
+$2
+LINES
+    others=
+    while IFS= read -r one; do
+        case "$nl$2$nl" in *"$nl$one$nl"*) ;; *) others="$others$one$nl" ;; esac
+    done <<LINES
+$1
+LINES
+}
+
+# check_lines <lines> <what they are, for the notes>
+#
+# A first look asks whether one of the expressions fits to any line. Most
+# texts have no such line, and the closer look is left out for them.
+check_lines() {
+    whole=$1
+    case "$1" in
+        *[Kk]ey* | *KEY*)
+            # A line without such a word can have another form than with it.
+            keyless=$(printf '%s\n' "$1" | without_key_of_nothing) || broken
+            whole="$1$nl$keyless" ;;
+    esac
+    found=$(printf '%s\n' "$whole" "$for_exact" | grep -aE "$exact") || broken
+    others_than "$found" "$for_exact"
+    # Nearly every message ends with this line, and it passes.
+    [ "$others" = "$trailer$nl" ] && others=
+    suspects=$others
+    found=$(printf '%s\n' "$whole" "$for_any_case" | grep -aiE "$any_case") || broken
+    others_than "$found" "$for_any_case"
+    suspects="$suspects$others"
+    if [ -n "$suspects" ]; then
+        look_closer "$1" "$2"
+    fi
+
+    found=$(printf '%s\n' "$1" "$for_unseen" | LC_ALL=C grep -aE "$unseen") || broken
+    others_than "$found" "$for_unseen"
+    if printf '%s' "$others" | grep -aqv 'pragma: allowlist unseen'; then
+        note "$2 hold a character nobody sees: write it as its escape"
     fi
 }
-made_up='Ab1Ab1Ab1Ab1Ab1Ab1'
-finds -aoE "$credential" "ghp_""$made_up"
-finds -aoiE "$header" "TOKEN ""$made_up" with_digit
-finds -aoE "$address_with_token" "https:/""/$made_up@git.example" with_both
-finds -aoiE "$named" "password: ""$made_up"
-finds -aoiE "$wide_named" "password: ""'$made_up'" mixed
-finds -aoE "$wide_env" "PASSWORD1=""$made_up" mixed
-finds -avE "$reference" "$made_up"
-finds -aoE "$address" "ann@""mail.example"
-finds -aoE "$place" "/home""/ann"
-finds -aoE "$drive" "D:""/work"
-(LC_ALL=C && export LC_ALL && finds -aoE "$unseen" "$(printf '\342\200\213')") || exit 1
+without_key_of_nothing() {
+    sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g"
+}
 
-# check_lines <lines> <what they are, for the notes>. It sets added,
-# keyless, hits and found.
-check_lines() {
-    added=$(printf '%s\n' "$1" | grep -av 'pragma: allowlist secret' || true)
-    keyless=$(printf '%s\n' "$added" | sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g")
-    hits=$(
+# look_closer <lines> <what they are, for the notes>
+look_closer() {
+    added=$(printf '%s\n' "$1" "$for_exact" "$for_any_case" \
+        | grep -av 'pragma: allowlist secret') || broken
+    keyless=$(printf '%s\n' "$added" | without_key_of_nothing) || broken
+    found=$(
         {
-            printf '%s\n' "$keyless" | grep -aoE "$credential" || true
-            printf '%s\n' "$keyless" | grep -aoiE "$header" | with_digit || true
-            printf '%s\n' "$keyless" | grep -aoE "$address_with_token" | with_both || true
-            printf '%s\n' "$keyless" | grep -aoiE "$named" || true
-            printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed || true
-            printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed || true
+            printf '%s\n' "$keyless" | grep -aoE "$credential"
+            printf '%s\n' "$keyless" | grep -aoiE "$header" | with_digit
+            printf '%s\n' "$keyless" | grep -aoE "$address_with_token" | with_both
+            printf '%s\n' "$keyless" | grep -aoiE "$named"
+            printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed
+            printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed
         } \
             | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
             | grep -avE "$reference" \
-            | awk '!seen[$0]++' \
-            || true
-    )
-    if [ -n "$hits" ]; then
+            | awk '!seen[$0]++'
+    ) || broken
+    others_than "$found" "$as_credentials"
+    if [ -n "$others" ]; then
         # Only the start of each: the terminal is no place for the rest.
         note "$2 look like a credential, each begins with:"
         # What is no character of ASCII stays out, such as the mark of UTF-16.
-        printf '%s\n' "$hits" | LC_ALL=C tr -cd '\n\040-\176' | cut -c 1-12 \
+        printf '%s' "$others" | LC_ALL=C tr -cd '\n\040-\176' | cut -c 1-12 \
             | sed 's/^/  /' >&2
     fi
 
@@ -262,28 +338,25 @@ check_lines() {
                 for (i = 1; i <= n; i++) if (parts[i] != "*") k++
                 if (k < 2) next
                 if (!seen[$0]++) print
-            }' || true
-    )
-    if [ -n "$found" ]; then
+            }'
+    ) || broken
+    others_than "$found" "$as_address"
+    if [ -n "$others" ]; then
         note "$2 name an address on a domain that is not reserved for examples:"
-        printf '%s\n' "$found" | sed 's/^/  /' >&2
+        printf '%s' "$others" | sed 's/^/  /' >&2
     fi
 
     found=$(
         {
-            printf '%s\n' "$added" | grep -aoE "$place" || true
+            printf '%s\n' "$added" | grep -aoE "$place"
             printf '%s\n' "$added" | grep -aoE "$drive" \
-                | grep -avE '[\\/](Program Files|Windows)$' || true
-        } | sort -u
-    )
-    if [ -n "$found" ]; then
+                | grep -avE '[\\/](Program Files|Windows)$'
+        } | awk '!seen[$0]++'
+    ) || broken
+    others_than "$found" "$as_paths"
+    if [ -n "$others" ]; then
         note "$2 name a path of a machine:"
-        printf '%s\n' "$found" | sed 's/^/  /' >&2
-    fi
-
-    if printf '%s\n' "$1" | grep -av 'pragma: allowlist unseen' \
-        | LC_ALL=C grep -aqE "$unseen"; then
-        note "$2 hold a character nobody sees: write it as its escape"
+        printf '%s' "$others" | sed 's/^/  /' >&2
     fi
 }
 
@@ -296,19 +369,28 @@ check_lines() {
 # that are none. A NUL is dropped: Windows PowerShell writes UTF-16,
 # which is a NUL beside each letter.
 #
-# The diff lies in a file for a moment, since a pipe does not say that git
-# failed.
+# A last line of its own shows that git and the programs behind it came to
+# the end. It begins a hunk, so that no header of a file swallows it.
 #
-# added_by <a command of git that prints a diff, with its arguments>
+# added_by <a command of git that prints a diff, with its arguments>. It
+# sets lines.
 added_by() {
-    diff=$(mktemp) || exit 1
-    trap 'rm -f "$diff"' EXIT
-    git "$@" --text --no-color --no-ext-diff --no-textconv -U0 -- . \
-        ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.jpeg' \
-        ':(exclude,icase)*.gif' ':(exclude,icase)*.webp' ':(exclude,icase)*.ico' \
-        ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' > "$diff" || exit 1
-    tr -d '\000' < "$diff" \
-        | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}'
+    end='the end of the difference'
+    lines=$(
+        {
+            git "$@" --text --no-color --no-ext-diff --no-textconv -U0 -- . \
+                ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.jpeg' \
+                ':(exclude,icase)*.gif' ':(exclude,icase)*.webp' ':(exclude,icase)*.ico' \
+                ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' \
+                && printf '@@\n+%s\n' "$end"
+        } \
+            | tr -d '\000' \
+            | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}'
+    )
+    case "$lines" in
+        *"$end") lines=${lines%"$end"} ;;
+        *) broken ;;
+    esac
 }
 
 # stop_when_refused <what did not happen>

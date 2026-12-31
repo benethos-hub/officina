@@ -28,8 +28,7 @@ class Yard:
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
-        self.git("init", "--quiet", "--initial-branch=main")
-        self.git("config", "core.hooksPath", HOOKS.as_posix())
+        self.git("init", "--quiet", "--initial-branch=main", "--template=")
 
     def ask(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return self.of(self.folder, *arguments)
@@ -39,6 +38,8 @@ class Yard:
         """Run Git without the settings of the machine and of an outer Git."""
         given = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         given |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        given |= {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath"}
+        given |= {"GIT_CONFIG_VALUE_0": HOOKS.as_posix()}
         return subprocess.run(
             ("git", *AUTHOR, *arguments),
             cwd=folder,
@@ -142,6 +143,18 @@ def test_the_form_of_a_secret_is_refused(yard: Yard) -> None:
     ]
     assert missed == []
     assert max(len(one) for one in told) == 12
+
+
+def test_the_first_look_finds_each_form(yard: Yard) -> None:
+    """A line alone in a text gets no closer look when the first one misses it."""
+    paths = ("C:|Users|ann", "|home|ann", "|mnt|d|work", "D:|work")
+    lines = [*SECRETS, "ann@" + "mail.de", *(one.replace("|", "/") for one in paths)]
+    yard.write("notes.txt", "".join(f"{line}\n" for line in lines))
+    checks = (HOOKS / "checks.sh").as_posix()
+    show = """look_closer() { printf '%s' "$suspects"; }"""
+    look = f"""set -eu; . '{checks}'; {show}; check_lines "$(cat notes.txt)" lines"""
+    found = yard.git("-c", f"alias.look=!{look}; :", "look").splitlines()
+    assert [line for line in lines if line not in found] == []
 
 
 @pytest.mark.parametrize("line", SECRETS)
@@ -258,7 +271,7 @@ def test_a_link_that_becomes_a_file_is_read(yard: Yard) -> None:
     target.write_text("elsewhere", encoding="utf-8")
     number = yard.git("hash-object", "-w", "target").strip()
     yard.git("update-index", "--add", "--cacheinfo", f"120000,{number},notes.txt")
-    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("commit", "--quiet", "--no-verify", "--message", "Begin")
     text = yard.folder / "text"
     text.write_text(f"ghp_{MIXED}\n", encoding="utf-8")
     number = yard.git("hash-object", "-w", "text").strip()
@@ -300,7 +313,7 @@ def test_a_character_nobody_sees_is_refused(yard: Yard) -> None:
 
 def test_a_commit_is_stopped(yard: Yard) -> None:
     yard.stage("notes.txt", "one\n")
-    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("commit", "--quiet", "--no-verify", "--message", "Begin")
     yard.stage("notes.txt", f"ghp_{MIXED}\n")
     assert yard.ask("commit", "--message", "Go on").returncode == 1
     assert yard.git("log", "--format=%s") == "Begin\n"
@@ -311,6 +324,9 @@ def test_a_commit_is_stopped(yard: Yard) -> None:
     [
         ("grep", "exit 2"),
         ("grep", "exit 1"),
+        ("sed", "exit 1"),
+        ("awk", "exit 1"),
+        ("tr", "exit 1"),
         ("git", 'case "$*" in *--text*) exit 3 ;; *) exec "$REAL_GIT" "$@" ;; esac'),
     ],
 )
@@ -318,7 +334,7 @@ def test_a_program_that_fails_stops_the_commit(
     yard: Yard, tool: str, text: str
 ) -> None:
     """Nothing was read then, and the hook does not take that for a clean text."""
-    yard.stage("notes.txt", "one\n")
+    yard.stage("notes.txt", "one key\n")
     assert yard.refusal() == ""
     yard.write(f"tools/{tool}", f"#!/bin/sh\n{text}\n")
     (yard.folder / "tools" / tool).chmod(0o755)
@@ -330,7 +346,7 @@ def test_a_program_that_fails_stops_the_commit(
 
 def test_a_merge_that_brings_a_secret_in_is_stopped(yard: Yard) -> None:
     yard.stage("notes.txt", "one\n")
-    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("commit", "--quiet", "--no-verify", "--message", "Begin")
     yard.git("switch", "--quiet", "--create", "other")
     yard.stage("other.txt", f"ghp_{MIXED}\n")
     yard.git("commit", "--quiet", "--no-verify", "--message", "Go on")
@@ -344,7 +360,9 @@ def test_a_merge_that_brings_a_secret_in_is_stopped(yard: Yard) -> None:
 def test_the_message_of_a_commit_is_read(yard: Yard) -> None:
     yard.stage("notes.txt", "one\n")
     address = "ann@" + "mail.de"
-    said = yard.ask("commit", "--message", f"Begin\n\n# Ask {address}.").stderr
+    trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+    message = f"Begin\n\n# Ask {address}.\n\n{trailer}"
+    said = yard.ask("commit", "--message", message).stderr
     assert "commit-msg: lines of the message name an address" in said
     assert f"  {address}\n" in said
     yard.git("commit", "--quiet", "--message", "Begin\n\nAsk ann@example.org.")
@@ -382,7 +400,7 @@ def other_side(yard: Yard) -> Yard:
     yard.git("init", "--quiet", "--bare", "remote.git")
     yard.git("remote", "add", "origin", "./remote.git")
     yard.stage("notes.txt", "one\n")
-    yard.git("commit", "--quiet", "--message", "Begin")
+    yard.git("commit", "--quiet", "--no-verify", "--message", "Begin")
     yard.git("push", "--quiet", "origin", "main")
     return yard
 
@@ -395,7 +413,7 @@ def test_a_push_reads_each_commit_that_goes_out(other_side: Yard) -> None:
     message = f"Go on\n\nAsk {address}."
     other_side.git("commit", "--quiet", "--no-verify", "--message", message)
     other_side.git("rm", "--quiet", "notes.txt", "secrets/one")
-    other_side.git("commit", "--quiet", "--message", "Remove it")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Remove it")
     pushed = other_side.ask("push", "origin", "main")
     assert pushed.returncode != 0
     assert "lines of a commit look like a credential" in pushed.stderr
@@ -410,7 +428,7 @@ def test_a_push_reads_no_commit_that_is_there_already(other_side: Yard) -> None:
     other_side.git("push", "--quiet", "--no-verify", "origin", "main")
     other_side.git("switch", "--quiet", "--create", "other")
     other_side.stage("other.txt", "two\n")
-    other_side.git("commit", "--quiet", "--message", "Add another")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Add another")
     other_side.git("push", "--quiet", "origin", "other")
     other_side.git("push", "--quiet", "origin", "--delete", "other")
 
@@ -418,10 +436,10 @@ def test_a_push_reads_no_commit_that_is_there_already(other_side: Yard) -> None:
 def test_a_push_reads_what_solved_a_conflict(other_side: Yard) -> None:
     other_side.git("switch", "--quiet", "--create", "other")
     other_side.stage("notes.txt", "two\n")
-    other_side.git("commit", "--quiet", "--message", "Say two")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Say two")
     other_side.git("switch", "--quiet", "main")
     other_side.stage("notes.txt", "three\n")
-    other_side.git("commit", "--quiet", "--message", "Say three")
+    other_side.git("commit", "--quiet", "--no-verify", "--message", "Say three")
     assert other_side.ask("merge", "other").returncode != 0
     other_side.stage("notes.txt", f"ghp_{MIXED}\n")
     other_side.git("commit", "--quiet", "--no-verify", "--message", "Merge the other")
