@@ -711,8 +711,11 @@ documentation calls each of them a filter, not a security boundary.
   anew brings it up to date. Another branch or a tag needs a worker
   that packs it. **State:** the first form was ordered on
   2026-12-31, as a small one. The tab stands there only for a
-  project that has a repository. Other branches and tags are not
-  ordered.
+  project that has a repository. The row of tabs stands in every
+  project. The server answers one level of a folder at a time. A
+  pack is removed a day after it was made, and the tab has no
+  files then until a person packs anew. Other branches and tags
+  are not ordered.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its

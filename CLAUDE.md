@@ -635,7 +635,9 @@ Decided 2026-12-28, unless a section names another date.
 - The page Results of a project gets a second tab that shows the
   repository in a small way: a tree of its files, and a file to
   look at or to download. The tab stands there only for a project
-  that has a repository. A minimal form is built first.
+  that has a repository. The row of tabs stands there in every
+  project, with one tab where there is no repository. A minimal
+  form is built first.
 
 ## Not decided
 
