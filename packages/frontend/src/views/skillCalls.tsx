@@ -61,7 +61,7 @@ export function sayLoaded(skill: string, loaded: boolean): string {
   return `The agent ${loaded ? "loaded" : "could not load"} the skill ${skill}`;
 }
 
-/** What the image for commands did not hold when an agent loaded a skill, if anything. */
+/** What the image of the sandbox did not hold when an agent loaded a skill, if anything. */
 export function Lacked({ load: { data } }: { load: SkillLoadEnded }) {
   const lacked = data.missing === null ? null : sayLacked(data.missing);
   return lacked !== null && <p>{lacked}</p>;

@@ -1,4 +1,4 @@
-"""Look whether the image for commands holds a program or a Python package."""
+"""Look whether the image of the sandbox holds a program or a Python package."""
 
 from __future__ import annotations
 

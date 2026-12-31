@@ -65,7 +65,7 @@ Decided 2026-12-29:
 - For now nothing limits which code goes to which model provider.
 - Text and small files of a project belong in a repository. Large
   files that are no text belong in the files of the project.
-- The image for commands gets libraries that make documents, tables
+- The image of the sandbox gets libraries that make documents, tables
   and charts.
 
 Decided 2026-12-30:

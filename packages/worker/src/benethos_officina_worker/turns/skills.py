@@ -78,8 +78,8 @@ def skills_for(
 class SkillsAtServer:
     """Loads skills from the server. Their files travel in parts.
 
-    ``contents`` says what the image for the commands of the agent holds. An agent that
-    runs no commands has none.
+    ``contents`` says what the image of the sandbox holds. An agent that runs no
+    commands has none.
     """
 
     def __init__(
@@ -153,7 +153,7 @@ class SkillsAtServer:
         """Raise ``ToolFailed`` when something is missing that cannot be added."""
         if not self._network and (what := in_words(missing)):
             raise ToolFailed(
-                f"The container for your commands lacks what it needs: {what}. Your"
+                f"Your sandbox lacks what it needs: {what}. Your"
                 " commands have no network, so you cannot add it. Go on without the"
                 " skill and say so in your answer."
             )

@@ -2,7 +2,7 @@
 
 The documents are made here, with the pieces of a file that the library behind the
 program does not know. One test in ``test_word_document.py`` runs the program in the
-image for commands.
+image of the sandbox.
 """
 
 from __future__ import annotations

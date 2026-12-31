@@ -144,7 +144,7 @@ test("a skill says how its newest load went", async () => {
   expect(server.asked).not.toContain("/api/runs/cars-2");
   const said: (string | undefined)[] = [];
   for (const row of rows()) said.push((await factsOf(row))["Newest load"]);
-  const lacked = "The image for commands lacked the Python package python-docx.";
+  const lacked = "The image of the sandbox lacked the Python package python-docx.";
   expect(said).toEqual([
     `It was loaded in run 2 of Count cars, ${when}`,
     `It was loaded in run 2 of Count cars in the project trains, ${when}${lacked}`,

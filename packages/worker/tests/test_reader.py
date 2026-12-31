@@ -150,7 +150,7 @@ def _scan() -> bytes:
     return _made(pages[0], "PDF", save_all=True, append_images=pages[1:])
 
 
-async def test_the_image_reads_every_kind_of_file(image_for_commands: str) -> None:
+async def test_the_image_reads_every_kind_of_file(sandbox_image: str) -> None:
     document = docx.Document()
     document.add_paragraph("Müller, 3 €")
     book = openpyxl.Workbook()
@@ -167,7 +167,7 @@ async def test_the_image_reads_every_kind_of_file(image_for_commands: str) -> No
         "web": _made(photo, "WEBP"),
         "text": b"A text",
     }
-    reader = Reader(Containers(image_for_commands))
+    reader = Reader(Containers(sandbox_image))
     answers = dict(
         zip(
             files,
@@ -205,10 +205,10 @@ except OSError as error:
 
 
 def test_the_program_sees_the_file_and_nothing_else(
-    image_for_commands: str, monkeypatch: pytest.MonkeyPatch
+    sandbox_image: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OFFICINA_WORKER_SOMETHING", "a secret")
-    place = Containers(image_for_commands)
+    place = Containers(sandbox_image)
     code, written = place.ask_about(b"12345", "python3", "-I", "-c", SEES)
     assert code == 0
     first, names, *refused = written.decode().splitlines()
@@ -230,23 +230,23 @@ def test_the_program_sees_the_file_and_nothing_else(
 def test_a_program_ends_at_its_limits(
     program: str,
     codes: set[int],
-    image_for_commands: str,
+    sandbox_image: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(containers, "_ASK_ABOUT_WITHIN", 2)
-    place = Containers(image_for_commands)
+    place = Containers(sandbox_image)
     code, written = place.ask_about(b"", "python3", "-I", "-c", program)
     assert (code in codes, written) == (True, b""), code
 
 
 def test_a_program_that_writes_without_an_end_is_removed(
-    image_for_commands: str, monkeypatch: pytest.MonkeyPatch
+    sandbox_image: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     name = uuid4()
     monkeypatch.setattr(containers, "uuid4", lambda: name)
     program = "import os\nwhile True: os.write(1, bytes(100_000))"
     with pytest.raises(ContainerError, match="did not come to an end"):
-        Containers(image_for_commands).ask_about(b"", "python3", "-c", program)
+        Containers(sandbox_image).ask_about(b"", "python3", "-c", program)
     words = ("docker", "ps", "--all", "--quiet", "--filter", f"name={name.hex}")
     assert subprocess.run(words, check=True, capture_output=True).stdout == b""
 

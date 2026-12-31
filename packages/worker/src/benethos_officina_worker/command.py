@@ -127,16 +127,16 @@ def main(
 
 def containers_for(settings: Settings) -> Containers | None:
     """Return what runs commands, or ``None``. The log says which of them it is."""
-    if settings.command_image is None:
+    if settings.sandbox_image is None:
         _log.info("The worker runs no commands. It has no image for them.")
         return None
-    containers = Containers(settings.command_image)
+    containers = Containers(settings.sandbox_image)
     try:
         containers.look()
     except ContainerError as error:
         _log.warning("The worker runs no commands. %s", error)
         return None
-    _log.info("Commands run in containers of %s.", settings.command_image)
+    _log.info("Commands run in sandboxes from the image %s.", settings.sandbox_image)
     return containers
 
 

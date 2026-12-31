@@ -159,7 +159,7 @@ class LoadedSkill:
     # Where its files lie, seen from where a command begins. Missing when the agent
     # has no workplace.
     folder: str | None
-    # What it needs and the image for commands does not hold. Missing when nobody
+    # What it needs and the image of the sandbox does not hold. Missing when nobody
     # looked, since the agent runs no commands.
     missing: MissingNeeds | None
 

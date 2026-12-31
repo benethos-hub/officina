@@ -3821,7 +3821,7 @@ export interface components {
         };
         /**
          * MissingNeeds
-         * @description What a skill needs and the image for commands does not hold.
+         * @description What a skill needs and the image of the sandbox does not hold.
          */
         MissingNeeds: {
             /** Programs */
@@ -6200,7 +6200,7 @@ export interface components {
         };
         /**
          * UnmetNeeds
-         * @description What the image for commands did not hold when an agent loaded a skill.
+         * @description What the image of the sandbox did not hold when an agent loaded a skill.
          */
         UnmetNeeds: {
             /** Programs */

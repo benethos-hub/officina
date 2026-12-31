@@ -9903,7 +9903,7 @@
           "python_packages"
         ],
         "title": "MissingNeeds",
-        "description": "What a skill needs and the image for commands does not hold."
+        "description": "What a skill needs and the image of the sandbox does not hold."
       },
       "MissingSkill": {
         "properties": {
@@ -16326,7 +16326,7 @@
           "python_packages"
         ],
         "title": "UnmetNeeds",
-        "description": "What the image for commands did not hold when an agent loaded a skill."
+        "description": "What the image of the sandbox did not hold when an agent loaded a skill."
       },
       "UserChange": {
         "properties": {

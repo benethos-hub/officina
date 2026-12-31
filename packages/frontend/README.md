@@ -160,8 +160,8 @@ skills that an agent of the project can load.
 
 The timeline of a run names the skill that an agent loaded, and the file of a skill that
 it read. The event that says how a load went belongs to the entry of its call. The entry
-names what the image for commands lacked. A load that was refused says so in its title.
-`views/skillCalls.tsx` holds these words.
+names what the image of the sandbox lacked. A load that was refused says so in its
+title. `views/skillCalls.tsx` holds these words.
 
 An agent can end without the work of an agent below it. The page of the run then lists
 that work below the agents: whose it is, how that agent ended, the branch and the commit.

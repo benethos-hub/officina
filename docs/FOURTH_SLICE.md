@@ -55,7 +55,7 @@ Decided on 2026-12-29:
   Agents can share one, and some have none.
 - Where results that are not code are stored is a setting. The
   first two places are a disk and the server.
-- For now the image for commands does not get the tools of many
+- For now the image of the sandbox does not get the tools of many
   languages.
 
 No decision names a project at the server or work that spans

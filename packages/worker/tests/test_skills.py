@@ -90,7 +90,7 @@ class Image:
 
     def lacks(self, kind: str, names: tuple[str, ...]) -> tuple[str, ...]:
         if self._away:
-            raise ContainerError("The image for commands gave no answer.")
+            raise ContainerError("The image of the sandbox gave no answer.")
         return tuple(one for one in names if one in self._lacks)
 
 
@@ -370,7 +370,7 @@ async def test_an_agent_hears_what_the_image_lacks(
     ]
 
 
-async def test_the_image_is_asked_once_for_each_name(image_for_commands: str) -> None:
+async def test_the_image_is_asked_once_for_each_name(sandbox_image: str) -> None:
     class Counted(Containers):
         asked: ClassVar[list[tuple[str, ...]]] = []
 
@@ -378,7 +378,7 @@ async def test_the_image_is_asked_once_for_each_name(image_for_commands: str) ->
             self.asked.append(arguments[4:])
             return super().ask(image_id, *arguments)
 
-    contents = Contents(Counted(image_for_commands))
+    contents = Contents(Counted(sandbox_image))
     # A name reaches the program as it is.
     odd = "$(touch /tmp/x)"
     assert contents.lacks("program", ["git", "pandoc", odd]) == ("pandoc", odd)
@@ -395,8 +395,8 @@ async def test_the_image_is_asked_once_for_each_name(image_for_commands: str) ->
         Contents(Containers("no-such-image")).lacks("program", ["git"])
 
 
-def test_a_look_into_the_image_reaches_no_network(image_for_commands: str) -> None:
-    containers = Containers(image_for_commands)
+def test_a_look_into_the_image_reaches_no_network(sandbox_image: str) -> None:
+    containers = Containers(sandbox_image)
     look = "import os; print(sorted(os.listdir('/sys/class/net')), os.getcwd())"
     said = containers.ask(containers.image_id(), "python3", "-I", "-c", look)
     assert said == "['lo'] /\n"

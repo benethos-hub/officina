@@ -24,7 +24,7 @@ Load the skill `review` and work as it says.
 Your own files, such as a script or a part of the list, go into the part `temp` with
 `write_in_temp`. In a command that part is the folder `../temp`.
 
-A command runs in a container. It reaches the network, so that you can add the packages
+A command runs in a sandbox. It reaches the network, so that you can add the packages
 that the project needs for its checks. Use the network for nothing else, and send nothing
 of the repository out. Give one command at a time and keep it plain, since each one is
 checked before it runs. When a command is refused, do not try to reach the same in

@@ -119,7 +119,7 @@ Say in your answer which document you changed, where, and the name under which y
 
 - Neither makes a table of contents, a footnote or a letterhead.
 - Neither counts pages. The pages in a table of contents that is there are those from before the change. Word counts them when a person marks the whole text and presses F9. Say so in your answer.
-- Nothing in the container draws the pages of a document, so do not look for such a program. Say in your answer that nobody has seen how the pages look, and that a person should look at them in Word.
+- Nothing in the sandbox draws the pages of a document, so do not look for such a program. Say in your answer that nobody has seen how the pages look, and that a person should look at them in Word.
 - A changed document keeps its columns, its margins and its headers. `replace` changes words in a header or a footnote that exists. A table gets no new column, and a picture is not exchanged.
 - What somebody changed while Word recorded it stays alone until a person accepts it. The same holds for comments and for what Word fills in by itself, such as a date.
 - What you change is not marked as a recorded change.

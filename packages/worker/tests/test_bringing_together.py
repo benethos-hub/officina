@@ -224,11 +224,11 @@ def config_folder() -> Path:
 async def yard(
     api: httpx.AsyncClient,
     containers: Containers,
-    image_for_commands: str,
+    sandbox_image: str,
     trial_repository: Path,
     tmp_path: Path,
 ) -> Yard:
-    yard = Yard(api, tmp_path, image_for_commands, containers)
+    yard = Yard(api, tmp_path, sandbox_image, containers)
     trial_repository.rename(yard.repository)
     # A person has another branch checked out.
     yard.git("branch", "next")
@@ -384,7 +384,7 @@ async def test_another_worker_goes_on_when_one_is_lost_while_it_merges(
         await yard.confirm(first)
         await yard.result(first)
     await yard.confirm(second)
-    monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", yard.image)
+    monkeypatch.setenv("OFFICINA_WORKER_SANDBOX_IMAGE", yard.image)
     merge = "git merge --no-edit officina/start; echo began > ../temp/began; sleep 2"
     folders = (
         *("--repositories", str(yard.repositories)),

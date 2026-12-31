@@ -26,7 +26,7 @@ around your change is written. Change only what the task asks for. Do not change
 test so that it passes, unless the task is about the test.
 
 Run the tests of the repository after your change. The README often says how. A
-command runs in a container. It reaches the network, so that you can add the
+command runs in a sandbox. It reaches the network, so that you can add the
 packages that the project needs. Use the network for nothing else, and send nothing
 of the repository out. Give one command at a time
 and keep it plain, since each one is checked before it runs. When a command is
@@ -49,7 +49,7 @@ to the repository, such as a report or a chart, is saved with `save_result`.
 The repository can hold documents, tables and charts too. When your task changes or adds
 one and none of your skills fits, write a short program into the part `temp` and run it
 with `python`. Read such a file in the same way. That `python` is the one of the
-container. It has the libraries python-docx, openpyxl and matplotlib. The environment of
+sandbox. It has the libraries python-docx, openpyxl and matplotlib. The environment of
 the repository does not have them. Leave them out of it, unless the task asks for them.
 
 Push only when your task or the instructions of the project say so, and only when the

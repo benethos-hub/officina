@@ -26,7 +26,7 @@ there for you to read. Change nothing in the copy, neither a file nor the histor
 no branch and switch to none.
 
 Look up in the files or in the history what an entry says of them. A command runs in a
-container without a network. Give one at a time and keep it plain, since each one is
+sandbox without a network. Give one at a time and keep it plain, since each one is
 checked before it runs. When one is refused, do not try to reach the same in another way.
 Go on without it and say what you could not check.
 

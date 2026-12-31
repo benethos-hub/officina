@@ -143,7 +143,7 @@ def config_folder() -> Path:
 @pytest.fixture
 def place(
     containers: Containers,
-    image_for_commands: str,
+    sandbox_image: str,
     trial_repository: Path,
     tmp_path: Path,
 ) -> Place:
@@ -152,7 +152,7 @@ def place(
     repositories.mkdir()
     repository = trial_repository.rename(repositories / trial_repository.name)
     copies = tmp_path / "copies"
-    return Place(repository, copies, image_for_commands, containers)
+    return Place(repository, copies, sandbox_image, containers)
 
 
 def _container(agent: dict[str, Any]) -> str:
@@ -335,7 +335,7 @@ async def test_another_worker_goes_on_when_one_is_killed_during_a_command(
     monkeypatch: pytest.MonkeyPatch,
     begin_on: BeginOn,
 ) -> None:
-    monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", place.image)
+    monkeypatch.setenv("OFFICINA_WORKER_SANDBOX_IMAGE", place.image)
     folders = (
         *("--repositories", str(place.repository.parent)),
         *("--copies", str(place.copies)),

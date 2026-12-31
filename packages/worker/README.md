@@ -392,9 +392,9 @@ benethos-officina-worker work --copies path/to/copies
 ## Commands
 
 An agent whose type names the tool `run_command` runs shell commands. Each of them
-runs in a container of [Docker](https://docs.docker.com/engine/). The variable
-`OFFICINA_WORKER_COMMAND_IMAGE` names the image. The folder
-[containers/commands](../../containers/commands/README.md) holds a first one.
+runs in the sandbox, a container of [Docker](https://docs.docker.com/engine/). The
+variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
+[containers/sandbox](../../containers/sandbox/README.md) holds a first one.
 
 - A worker runs commands only on Linux, and not as root. The command `docker` has
   to work for its user, and the image has to be there. The worker never fetches an
@@ -412,11 +412,11 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   folder `.git`, and the credential for the remote is struck out.
 - The judge does not see everything. A script can load another one. What an earlier command
   left running can change a file after the judge has read it. A text can mislead the judge.
-  The container stays the border.
-- A workplace has one container. It sees the workplace as its only folder, at
+  The sandbox stays the border.
+- A workplace has one sandbox. It sees the workplace as its only folder, at
   `/workplace`, and has no network. A command begins in the copy, or in `temp` when
   there is none. The file system is read-only apart from the workplace and `/tmp`. The
-  container gets no variable and no file of the worker.
+  sandbox gets no variable and no file of the worker.
 - `/tmp` holds 256 megabytes, and nothing that lies there can be run. So the worker sets
   `XDG_CACHE_HOME`, `TMPDIR` and `PYTHONUSERBASE` for a command. They lead to the folder
   `.cache` of the workplace. `HOME` stays `/tmp`. Git reads settings there that can start
@@ -425,14 +425,14 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   of its own. It can reach the internet, but no other container of an agent. Expect
   that it reaches the local network of the machine too. This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
-  until the container is removed.
+  until the sandbox is removed.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
 - A pipe ends with the code of its last part that failed, so a failed test shows
   behind `| tail` too. A program can end with the code 141 when `head` stops reading
   early. That is no fault of the program, and the model is told so. A chain with `;`
   ends with the code of its last part.
-- Once a container was started for a copy, Git runs in the container for it. A
+- Once a sandbox was started for a copy, Git runs in the sandbox for it. A
   command can leave a hook or a setting behind that names a program.
 - The containers go with the workplace.
 
@@ -447,10 +447,10 @@ a folder of the project. The container, the limits and the program are the same.
 that begins neither as a picture nor as a document takes no container.
 
 - A file can be made to do harm to the program that opens it. So the worker opens none
-  itself. The program runs in a container of its own, from the image for commands. That
-  container sees no folder and no network. It gets the bytes of one file, and it is gone
-  afterwards. It has the limits of a container for commands and 120 seconds. A worker
-  opens one file at a time.
+  itself. The program runs in a container of its own, from the image of the sandbox.
+  That container sees no folder and no network. It gets the bytes of one file, and it is
+  gone afterwards. It has the limits of a sandbox and 120 seconds. A worker opens one
+  file at a time.
 - It works for an agent without a workplace too, and no model checks it, since no agent
   wrote the program. A worker that runs no containers reads text files alone and says so.
 - The worker keeps the last 20 files that were opened, so the next part of a document
@@ -533,10 +533,10 @@ the folder [`config`](../../config/README.md) says what a skill is.
   it what the agent changed there. A link that a command put there is not followed.
 - A program of a skill runs as any other command of the agent. It passes the same check
   and has a network only when the type allows one.
-- Before that the worker looks whether the image for commands holds what the skill needs.
-  It asks in a container of its own that sees no folder and no network. It asks once for
-  each name, and again after a build made another image. The image needs `python3` for
-  this.
+- Before that the worker looks whether the image of the sandbox holds what the skill
+  needs. It asks in a container of its own that sees no folder and no network. It asks
+  once for each name, and again after a build made another image. The image needs
+  `python3` for this.
 - When something is missing, an agent whose commands have a network is told what it is. It
   can add a package to its workplace. An agent without one does not get the skill and is
   told why. For an agent that runs no commands nobody looks, and it gets the instructions.
@@ -675,7 +675,7 @@ link as the place.
 
 - The worker fetches the newest state of the main branch, without the history. Git runs
   in a container of its own that sees no folder of this machine and is gone afterwards.
-  So a worker without containers for commands fetches none.
+  So a worker without a sandbox fetches none.
 - Git gets no credential of any kind, also not the one for the remote of the project. A
   repository that asks for one is refused, and so is an address with a name or a
   password in it.
@@ -924,7 +924,7 @@ The modules lie in nine folders.
 | `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
-| `shared/contents` | looks whether the image for commands holds a program or a package |
+| `shared/contents` | looks whether the image of the sandbox holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |
 | `shared/parts` | the parts of a workplace, each looked at before it is used |
 | `shared/signing_in` | the credential for a remote, in the form that Git takes |

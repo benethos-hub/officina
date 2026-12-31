@@ -298,7 +298,7 @@ async def test_a_picture_that_a_command_changed_is_not_shown_again(
     assert await project.turn() == [before[0], said, *before[2:]]
 
 
-async def test_another_image_for_commands_can_make_another_picture(
+async def test_another_sandbox_image_can_make_another_picture(
     project: Project,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

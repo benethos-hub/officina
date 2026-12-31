@@ -10,7 +10,7 @@ metadata:
 
 The skill has one program, `versions.py`. It finds every version that a repository pins, asks the public sources for newer ones and for known vulnerabilities, and prints afterwards what moved. The folder `scripts/pinned` holds its parts, and you need not read them.
 
-Work with this program, also when your task describes another way. Do not ask a source yourself, and take no version from memory. The container has no `npm`, `docker`, `gh` or `pip-audit`, and the checks refuse `curl` and `wget`. So do not look for them.
+Work with this program, also when your task describes another way. Do not ask a source yourself, and take no version from memory. The sandbox has no `npm`, `docker`, `gh` or `pip-audit`, and the checks refuse `curl` and `wget`. So do not look for them.
 
 A project depends on more than its lock file. Images, the actions of a pipeline and the version of the language grow old too. Change what you can test here. List the rest.
 
@@ -32,7 +32,7 @@ A project depends on more than its lock file. Images, the actions of a pipeline 
 | Python packages in a `uv.lock` | take over, test, commit |
 | Python packages in a list with exact versions, such as `requirements.txt` | take over, test, commit |
 | Python packages with another tool | take over when the environment of the project has that tool, otherwise list |
-| packages of another language | list. The container has no program for them. |
+| packages of another language | list. The sandbox has no program for them. |
 | images of containers | list. Nothing here builds or starts one. |
 | actions of a pipeline, hooks for commits | list. No pipeline runs here. |
 | the version of Python or of another language | list. It is a decision. |
@@ -47,7 +47,7 @@ Read the README, files such as `AGENTS.md` and `CLAUDE.md`, the settings of a bo
 
 Find the checks of the project and run them before you change anything. Keep the results, the warnings too. Without them you cannot tell later what the new versions broke. A command ends after five minutes, so run long tests in parts.
 
-The container has one version of Python. When the environment of the project cannot be made with it, nothing can be tested. Then change nothing and list everything.
+The sandbox has one version of Python. When the environment of the project cannot be made with it, nothing can be tested. Then change nothing and list everything.
 
 ### 3. Measure
 

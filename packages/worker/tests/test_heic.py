@@ -119,8 +119,8 @@ def test_without_the_program_a_photo_is_refused(
     assert prepared(PHOTO) == (Refused("library"), b"")
 
 
-async def test_the_image_shows_a_photo_of_a_phone(image_for_commands: str) -> None:
-    place = Containers(image_for_commands)
+async def test_the_image_shows_a_photo_of_a_phone(sandbox_image: str) -> None:
+    place = Containers(sandbox_image)
     code, _ = place.ask_about(b"", "sh", "-c", "command -v heif-thumbnailer")
     if code:
         pytest.skip("The image has no heif-thumbnailer. Build it again.")

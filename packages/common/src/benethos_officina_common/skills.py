@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 
 class UnmetNeeds(BaseModel):
-    """What the image for commands did not hold when an agent loaded a skill."""
+    """What the image of the sandbox did not hold when an agent loaded a skill."""
 
     programs: list[str]
     python_packages: list[str]
@@ -35,7 +35,7 @@ class Skill(BaseModel):
     description: str
     # What it says itself about where it works. Nothing acts on it.
     compatibility: str | None
-    # What its programs need in the image for commands.
+    # What its programs need in the image of the sandbox.
     programs: list[str]
     python_packages: list[str]
     # How many files it has and how many bytes these have together.

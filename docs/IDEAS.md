@@ -450,15 +450,15 @@ slice builds both parts without the harness.
 - **Idea.** A worker on a machine without a container runtime runs
   commands through the sandbox of the operating system. This is a
   passing idea and part of no plan.
-- **Idea.** The container for commands gets one image for each kind
+- **Idea.** The sandbox gets one image for each kind
   of project, with the tools of that kind and its packages already
   inside. Which kinds there are and who builds the images is still
   to be explored.
-- **Decided 2026-12-29.** For now the image for commands does not
+- **Decided 2026-12-29.** For now the image of the sandbox does not
   get the tools of many languages.
-- **Decided 2026-12-29.** The image for commands gets libraries
+- **Decided 2026-12-29.** The image of the sandbox gets libraries
   that make documents, tables and charts.
-- **Idea.** The image for commands gets `zip` and `unzip`. Agents
+- **Idea.** The image of the sandbox gets `zip` and `unzip`. Agents
   try them first and find that they are missing. Python opens an
   archive as well, so this saves a request and no more.
 - **Idea.** A verdict of the judge is kept within a turn. An agent
@@ -513,7 +513,7 @@ slice builds both parts without the harness.
   sandbox and when. How a run finds its sandbox when workers
   run on several machines.
 - **Open, found 2026-12-30.** An agent built a program with a window
-  in two runs and could not start it. The image for commands has
+  in two runs and could not start it. The image of the sandbox has
   neither the library that Python needs for windows nor a screen
   that exists in memory alone. Its tests for the window were
   skipped each time, so nobody saw the window before a person did.
@@ -560,7 +560,7 @@ slice builds both parts without the harness.
     such parts.
   **Open:** whether the image for all grows or a second image
   comes, and whether pictures of pages from outside are wanted.
-- **Built** with the thirteenth slice. The image for commands has a
+- **Built** with the thirteenth slice. The image of the sandbox has a
   library that reads the text out of a PDF. An agent gets that text
   with the tool that reads a file of the project, also without a
   workplace.
@@ -911,7 +911,7 @@ documentation calls each of them a filter, not a security boundary.
   and one reviews a repository. Both are adapted to this system.
   **Found** when they were read. The format is the same, the ways in
   them are not. The check of commands refuses `curl` and `docker`. The
-  image for commands holds neither Node nor a command line for a
+  image of the sandbox holds neither Node nor a command line for a
   platform such as GitHub. No type of agent fitted the review:
   `reviewer` checks an answer, and `change-reviewer` checks one change.
   **Built 2026-12-30** is the refresh. It is the skill
@@ -1036,7 +1036,7 @@ documentation calls each of them a filter, not a security boundary.
   push may change.
 - **Open.** Which tools an agent gets for the pipeline, the tickets
   and the requests to merge of a remote. Three ways are noted: the
-  command line of the remote in the image for commands, tools of
+  command line of the remote in the image of the sandbox, tools of
   this project that the worker runs outside the container, or an
   MCP server of the remote. MCP servers are decided for agents and
   not built. With the first way the credential lies in the
@@ -1135,7 +1135,7 @@ documentation calls each of them a filter, not a security boundary.
   **Idea, 2026-12-30.** A document can record who changes what. The
   program does not mark its changes there and says so. When it marks
   them, a person can accept or refuse each one in Word. Not ordered.
-  **Measured** in the image for commands with a text of 442 lines: the
+  **Measured** in the image of the sandbox with a text of 442 lines: the
   program made the document in 0.3 seconds, and a change in place took
   0.2 seconds. What costs time and money are the requests to the model.
 - **Idea, 2026-12-30.** A skill for Excel tables, as there is one for
@@ -1884,7 +1884,7 @@ Read on 2026-12-28.
     which share of the context it starts, what is kept and what goes
     into the memory before (section 16).
 13. How the tools and the packages of a project get into the
-    container for commands: an image for each kind of project,
+    sandbox: an image for each kind of project,
     access to the network, a store of loaded packages, or several
     of these (section 9).
 14. What a project is at the server and what it holds. What joins

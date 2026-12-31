@@ -78,9 +78,9 @@ class Place:
 
 @pytest.fixture
 def place(
-    image_for_commands: str, trial_repository: Path, tmp_path: Path
+    sandbox_image: str, trial_repository: Path, tmp_path: Path
 ) -> Iterator[Place]:
-    place = Place(trial_repository, tmp_path / "copies", image_for_commands)
+    place = Place(trial_repository, tmp_path / "copies", sandbox_image)
     yield place
     for owner in place.made:
         place.containers.remove(f"officina-{owner.hex}")

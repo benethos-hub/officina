@@ -101,7 +101,7 @@ class Scripts:
 
     @property
     def _begins_at(self) -> PurePosixPath:
-        """The folder in the container where a command begins."""
+        """The folder in the sandbox where a command begins."""
         return PurePosixPath(INSIDE, self._workplace.first)
 
     def _place_of(self, root: Path, path: str) -> Path:
