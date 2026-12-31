@@ -73,14 +73,17 @@ class App:
     def __init__(self, secret: str, tables: str) -> None:
         self._maker = TOTP(b32decode(secret), 6, SHA1(), 30)
         self._tables = tables
+        # The code that it showed last. The next step of time has another one.
+        self.shown = ""
 
-    def same_code(self) -> str:
-        return self._maker.generate(time.time()).decode()
+    def code_of_now(self) -> str:
+        self.shown = self._maker.generate(time.time()).decode()
+        return self.shown
 
     def code(self) -> str:
         with psycopg.connect(self._tables) as connection:
             connection.execute("UPDATE apps SET last_step = 0")
-        return self.same_code()
+        return self.code_of_now()
 
 
 async def _add(
@@ -91,7 +94,7 @@ async def _add(
     assert begun.status_code == 200, begun.text
     app = App(begun.json()["secret"], tables)
     added = await browser.post(
-        f"{PATH}/apps", json={"name": name, "code": app.same_code()}
+        f"{PATH}/apps", json={"name": name, "code": app.code_of_now()}
     )
     assert added.status_code == 201, added.text
     return app, added.json()["codes"]
@@ -110,7 +113,7 @@ async def test_an_app_is_added_with_its_first_code(
     assert picture.startswith("data:image/svg+xml")
     # Nothing is stored before the first code.
     assert (await ada.get(PATH)).json() == nothing
-    right = App(secret, tables).same_code()
+    right = App(secret, tables).code_of_now()
     wrong = f"{(int(right) + 1) % 1_000_000:06}"
     body = {"name": "a phone", "code": wrong}
     assert (await ada.post(f"{PATH}/apps", json=body)).status_code == 403
@@ -151,7 +154,7 @@ async def test_a_sign_in_takes_a_second_step(
     ):
         assert (await browser.request(method, path, json={})).status_code == 401
     # The code that added the app was used. It does not count again.
-    refused = await _second(browser, code=app.same_code())
+    refused = await _second(browser, code=app.shown)
     assert refused.status_code == 403
     assert refused.json() == {"detail": "The second factor is wrong."}
     done = await _second(browser, code=app.code())
@@ -319,7 +322,7 @@ async def test_an_app_that_cannot_be_added_says_why(
     app, _ = await _add(ada, tables)
     proof = {"proof": {"password": PASSWORD, "code": app.code()}}
     begun = await ada.post(f"{PATH}/apps/begin", json=proof)
-    code = App(begun.json()["secret"], tables).same_code()
+    code = App(begun.json()["secret"], tables).code_of_now()
     # It belongs to the session that began it.
     other = _browser(api)
     await _enter(other)
