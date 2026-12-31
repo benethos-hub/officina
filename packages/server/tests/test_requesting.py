@@ -420,17 +420,34 @@ async def test_a_project_is_not_archived_while_a_request_is_made(yard: Any) -> N
     assert (await yard.api.post(path)).status_code == 409
 
 
-@pytest.mark.parametrize("take", [True, False])
+SILENT = (
+    "The Git server did not answer. The thread stays closed. A person can ask for the"
+    " request once more on its page.\nNo answer came."
+)
+THERE = (
+    "No new request to merge was made. The Git server had one at the commit of the"
+    f" result already. Its address is {PAGE}. The thread stays closed.\nNo answer came."
+)
+
+
+@pytest.mark.parametrize(
+    ("take", "outcome", "text"),
+    [
+        (True, _none("remote_silent"), SILENT),
+        # Nobody has to ask for one that is there.
+        (True, BEFORE, THERE),
+        (False, None, ""),
+    ],
+)
 async def test_the_coordinator_hears_that_there_is_no_request(
-    take: bool, yard_of: YardOf
+    take: bool, outcome: Any, text: str, yard_of: YardOf
 ) -> None:
     yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
     thread = await yard.thread("Count")
     await yard.run(thread, ONE)
     await yard.close(thread, take)
     if take:
-        silent = _none("remote_silent")
-        await yard.end(await yard.begin_last(thread), None, silent, "No answer came.")
+        await yard.end(await yard.begin_last(thread), None, outcome, "No answer came.")
     path = f"/api/projects/{yard.project_id}/threads"
     console = next(
         one["id"]
@@ -446,10 +463,7 @@ async def test_the_coordinator_hears_that_there_is_no_request(
     assert len(told) == take
     for notice in told:
         assert notice["thread_id"] == str(thread)
-        assert notice["text"] == (
-            "The Git server did not answer. The thread stays closed. A person can ask"
-            " for the request once more on its page.\nNo answer came."
-        )
+        assert notice["text"] == text
 
 
 class TestWithoutAnAgent:

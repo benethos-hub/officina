@@ -212,7 +212,7 @@ async def _fail(
     """Store why there is no request and tell the coordinator. The thread stays closed.
 
     There is nothing to do in the thread. A person can ask for it once more.
-    ``made_before`` is the request that was there already.
+    ``made_before`` is the request that was there already. Then nobody has to ask.
     """
     await data.threads.end_result(
         thread.id,
@@ -222,8 +222,11 @@ async def _fail(
         said or None,
         request_to_merge=made_before,
     )
-    there = "" if made_before is None else f"Its address is {made_before.address}. "
-    why = f"{WHY_NO_REQUEST[reason]} {there}{_AGAIN}\n{said}".strip()
+    if made_before is None:
+        next_step = _AGAIN
+    else:
+        next_step = f"Its address is {made_before.address}. The thread stays closed."
+    why = f"{WHY_NO_REQUEST[reason]} {next_step}\n{said}".strip()
     told = await tell_of_result(
         data, catalog, thread, run, why, NoticeReason.NOT_REQUESTED
     )
