@@ -59,6 +59,8 @@ def test_an_empty_database_gets_the_tables(
         "devices",
         "events",
         "file_parts",
+        "repository_packs",
+        "repository_pack_parts",
         "files",
         "notices",
         "person_messages",

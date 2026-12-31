@@ -44,6 +44,7 @@ from benethos_officina_common.states import (
     AgentState,
     ChatAge,
     FileOrder,
+    PackState,
     PointState,
     ProjectFilter,
     ResultState,
@@ -67,6 +68,7 @@ from benethos_officina_server.domain.projects.credentials import Credentials, Se
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -144,6 +146,7 @@ class Server:
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
                 RemovedFiles(database, live),
+                RepositoryPacks(database, live, self),
                 FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
                 Chats(database, live, self._tasks, catalog),
@@ -256,6 +259,7 @@ async def client(server: Server) -> AsyncIterator[Client]:
 
 async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     """Use each request for files. Return which part of a path stands for which id."""
+    await _use_the_pack(client, project_id)
     with pytest.raises(RefusedError, match="no such file"):
         await client.save_file(project_id, "fees.csv", b"1", FileSide.RESULTS)
     file = await client.save_file(project_id, "fees.csv", b"1;2")
@@ -289,6 +293,13 @@ async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     with pytest.raises(RefusedError, match="no such file"):
         await client.bring_file_back(project_id, second.id)
     return {str(one.id): "{removed_id}" for one in (first, second)}
+
+
+async def _use_the_pack(client: Client, project_id: UUID) -> None:
+    assert await client.repository_pack(project_id) is None
+    pack = await client.ask_for_repository_pack(project_id)
+    assert (pack.state, pack.reason) == (PackState.WAITING, None)
+    assert await client.repository_pack(project_id) == pack
 
 
 async def _look_at_the_server(client: Client) -> None:

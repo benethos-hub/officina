@@ -34,6 +34,7 @@ from benethos_officina_server.domain.projects.credentials import (
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -156,6 +157,7 @@ async def _serve(
         credentials = Credentials(database, live, seal)
         files = Files(database, live)
         removed_files = RemovedFiles(database, live)
+        packs = RepositoryPacks(database, live, queue)
         events = Events(database, live, tasks, catalog, summaries)
         workers = Workers()
         intake = Intake(client, prefix, events.take)
@@ -165,6 +167,7 @@ async def _serve(
             credentials,
             files,
             removed_files,
+            packs,
             FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
             Chats(database, live, tasks, catalog),
@@ -209,6 +212,7 @@ async def _serve(
             await stop.wait()
             web.should_exit = True
             tasks.wake()
+            packs.wake()
 
         await take_signs(client, prefix, Signs(database, live).take)
         await take_worker_signs(client, prefix, workers.take)
@@ -216,6 +220,7 @@ async def _serve(
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
             group.create_task(removed_files.run(stop))
+            group.create_task(packs.run(stop))
             group.create_task(stop_web())
             await answer_requests(
                 client,
@@ -231,6 +236,7 @@ async def _serve(
                 credentials,
                 files,
                 SkillsOfAgents(database, catalog),
+                packs,
             )
             await web.serve()
             stop.set()

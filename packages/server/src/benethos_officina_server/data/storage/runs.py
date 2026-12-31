@@ -166,6 +166,18 @@ class RunTable:
         )
         return found is not None
 
+    async def main_branch(self, project_id: UUID) -> str | None:
+        """Return the branch of the remote at which the newest run started, if any."""
+        found: str | None = await self._connection.scalar(
+            select(runs.c.remote_branch)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(threads.c.project_id == project_id)
+            .where(runs.c.remote_branch.is_not(None))
+            .order_by(runs.c.opened_at.desc(), runs.c.id)
+            .limit(1)
+        )
+        return found
+
     async def of_thread(self, thread_id: UUID) -> list[Run]:
         """Return the runs of a thread in the order of its line."""
         rows = await self._connection.execute(

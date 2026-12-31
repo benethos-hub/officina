@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 
 from benethos_officina_server.domain.projects.download import files_to_pack, pack
 from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
@@ -17,7 +18,9 @@ _ZIP = "application/zip"
 _BYTES = {_ZIP: {"schema": {"type": "string", "format": "binary"}}}
 
 
-def add_download_routes(app: FastAPI, projects: Projects, files: Files) -> None:
+def add_download_routes(
+    app: FastAPI, projects: Projects, files: Files, packs: RepositoryPacks
+) -> None:
     """Add the request that packs a project."""
 
     @app.get(
@@ -34,15 +37,19 @@ def add_download_routes(app: FastAPI, projects: Projects, files: Files) -> None:
 
         It holds the newest version of each file, in the folders `attachments` and
         `results`. `project.md` holds the description, the links, the names of the
-        folders and the instructions. The repository and the memory are not in it.
+        folders and the instructions. `repository.zip` holds the files of the repository
+        when a pack of it is ready, and `project.md` says so. The memory is not in it.
 
         The archive is packed while it is sent, so no header says how large it is.
         """
         with said_to_a_person():
             project = await projects.one(project_id)
             chosen = await files_to_pack(project, files)
+            repository = await packs.ready(project_id)
         # The name of a project is a plain word.
         name = {"Content-Disposition": f'attachment; filename="{project.name}.zip"'}
         return StreamingResponse(
-            pack(project, chosen, files), media_type=_ZIP, headers=AS_DOWNLOAD | name
+            pack(project, chosen, files, packs, repository),
+            media_type=_ZIP,
+            headers=AS_DOWNLOAD | name,
         )

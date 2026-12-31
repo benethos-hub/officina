@@ -21,6 +21,7 @@ from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
@@ -56,6 +57,7 @@ from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
+from benethos_officina_server.web.packs import add_pack_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
 from benethos_officina_server.web.public_address import OwnNames
@@ -79,6 +81,7 @@ def create_app(
     credentials: Credentials,
     files: Files,
     removed_files: RemovedFiles,
+    packs: RepositoryPacks,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
     chats: Chats,
@@ -184,7 +187,8 @@ def create_app(
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
     add_removed_file_routes(app, removed_files)
-    add_download_routes(app, projects, files)
+    add_download_routes(app, projects, files, packs)
+    add_pack_routes(app, packs)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_console_routes(app, reader, console)
@@ -210,6 +214,7 @@ def describe() -> dict[str, Any]:
         cast(Credentials, None),
         cast(Files, None),
         cast(RemovedFiles, None),
+        cast(RepositoryPacks, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
         cast(Chats, None),
