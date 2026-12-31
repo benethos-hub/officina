@@ -5881,7 +5881,7 @@
             "description": "Unknown agent"
           },
           "409": {
-            "description": "The agent is at its end, or a file cannot go along"
+            "description": "The agent is at its end or answers in a chat, or a file cannot go along"
           },
           "422": {
             "description": "Validation Error",

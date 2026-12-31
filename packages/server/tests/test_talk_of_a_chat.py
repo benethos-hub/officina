@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from httpx import AsyncClient
 
 from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, Talk
 from benethos_officina_common.messaging.events import (
@@ -150,12 +151,16 @@ def test_a_long_talk_begins_later() -> None:
 
 
 async def test_nobody_writes_beside_the_line_of_a_chat(
-    chats: Chats, work: Any, messages: Messages
+    chats: Chats, work: Any, messages: Messages, api: AsyncClient
 ) -> None:
     chat = await chats.begin("One")
     family = await work(await _last(chats, chat.id))
     with pytest.raises(MessageRefusedError, match="into the chat"):
         await messages.write(family.root, "Two")
+    url = f"/api/agents/{family.root}/messages"
+    refused = await api.post(url, json={"text": "Two"})
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "Write the next text into the chat itself."
 
 
 async def test_a_page_from_an_earlier_search_of_the_chat_can_be_read(

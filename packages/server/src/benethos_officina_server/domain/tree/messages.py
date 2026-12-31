@@ -197,7 +197,7 @@ async def write_to(
     """
     agent = await data.agents.lock(agent_id)
     if agent is None or is_at_end(agent):
-        raise MessageRefusedError("The agent is at its end.")
+        raise MessageRefusedError("The agent is at its end and takes no message.")
     message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
     await data.person_messages.add(agent_id, message, by)
 
