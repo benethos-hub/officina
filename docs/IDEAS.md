@@ -695,7 +695,9 @@ documentation calls each of them a filter, not a security boundary.
   credential for a remote lies in the end. A decision further down
   says where it lies for the start.
 - **Idea, 2026-12-31.** The page with the results of a project gets
-  a second tab that shows the repository in a small way: the branch
+  a row of tabs in the form of the one on the page Attachments. The
+  first tab holds the saved files as today. A second one shows the
+  repository in a small way: the branch
   that threads start from, maybe other branches and tags, a small
   tree of the files, and a file to look at or to download. No
   history and no difference between two states. **What led to it:**
