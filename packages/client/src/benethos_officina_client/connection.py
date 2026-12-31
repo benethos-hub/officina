@@ -7,7 +7,7 @@ from types import TracebackType
 from typing import Self
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 
 class ServerError(Exception):
@@ -16,6 +16,13 @@ class ServerError(Exception):
 
 class ServerAwayError(ServerError):
     """The server cannot be reached or does not answer in time."""
+
+
+class AnswerError(ServerError):
+    """The answer of the server cannot be read.
+
+    It does not say what the answer was, since that can hold a secret.
+    """
 
 
 class RefusedError(ServerError):
@@ -82,8 +89,8 @@ class Connection:
                 content=body,
                 headers=None if body is None else {"Content-Type": kind},
             )
-        except httpx.TransportError as error:
-            raise _away(error) from None
+        except httpx.RequestError as error:
+            raise _failed(error) from None
         if not answer.is_success:
             raise RefusedError(answer.status_code, _reason(answer))
         return answer.content
@@ -97,8 +104,8 @@ class Connection:
                     raise RefusedError(answer.status_code, _reason(answer))
                 async for part in answer.aiter_bytes():
                     yield part
-        except httpx.TransportError as error:
-            raise _away(error) from None
+        except httpx.RequestError as error:
+            raise _failed(error) from None
 
 
 def sent(form: BaseModel) -> bytes:
@@ -112,11 +119,24 @@ def body_of(form: type[BaseModel], **fields: object) -> bytes:
         return sent(form.model_validate(fields))
     except ValidationError as error:
         first = error.errors(include_input=False, include_url=False)[0]
-        reason = f"The field {first['loc'][0]} is not valid: {first['msg']}."
+        # What is wrong with the form as a whole names no field.
+        where = f"The field {first['loc'][0]}" if first["loc"] else "The request"
+        reason = f"{where} is not valid: {first['msg']}."
         raise RefusedError(422, reason) from None
 
 
-def _away(error: httpx.TransportError) -> ServerAwayError:
+def read[T](form: type[T] | TypeAdapter[T], answer: bytes) -> T:
+    """Read an answer of the server, or raise ``AnswerError``."""
+    adapter = form if isinstance(form, TypeAdapter) else TypeAdapter(form)
+    try:
+        return adapter.validate_json(answer)
+    except ValidationError:
+        raise AnswerError("The server answered in a form that is not known.") from None
+
+
+def _failed(error: httpx.RequestError) -> ServerError:
+    if isinstance(error, httpx.DecodingError):
+        return AnswerError("The answer of the server is broken.")
     return ServerAwayError(f"The server cannot be reached: {type(error).__name__}.")
 
 
