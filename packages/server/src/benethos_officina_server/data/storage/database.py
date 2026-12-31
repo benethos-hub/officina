@@ -35,6 +35,7 @@ from benethos_officina_server.data.storage.project_lists import ProjectListTable
 from benethos_officina_server.data.storage.project_steps import ProjectStepTable
 from benethos_officina_server.data.storage.projects import ProjectTable
 from benethos_officina_server.data.storage.removed_files import RemovedFileTable
+from benethos_officina_server.data.storage.revisions import refuse_other_tables
 from benethos_officina_server.data.storage.runs import EventTable, RunTable
 from benethos_officina_server.data.storage.search import SearchTable
 from benethos_officina_server.data.storage.sessions import SessionTable
@@ -46,7 +47,6 @@ from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
 from benethos_officina_server.data.storage.tokens import TokenTable
-from benethos_officina_server.data.storage.user_tables import users
 from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
 
@@ -115,19 +115,17 @@ class Database:
             )
         return found
 
-    async def look_for_users(self) -> None:
-        """Raise ``StorageError`` when the table of the users cannot be reached."""
+    async def look_at_tables(self) -> None:
+        """Raise ``StorageError`` when the tables are not those of this server."""
         try:
             async with self._engine.connect() as connection:
-                found = await connection.run_sync(
-                    lambda one: inspect(one).has_table(users.name)
+                there = await connection.run_sync(
+                    lambda one: inspect(one).has_table("alembic_version")
                 )
+            found = await self.revision() if there else None
         except OperationalError:
             raise StorageError("The database cannot be reached.") from None
-        if not found:
-            raise StorageError(
-                "The database has no table for users. The command migrate makes it."
-            )
+        refuse_other_tables(found)
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[Transaction]:

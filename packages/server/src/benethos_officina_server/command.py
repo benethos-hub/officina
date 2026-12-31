@@ -81,7 +81,7 @@ async def _about_a_user(settings: Settings, act: str, name: str) -> None:
     """
     database = Database(settings.database_url.get_secret_value())
     try:
-        await database.look_for_users()
+        await database.look_at_tables()
         users = Users(database, Passwords())
         if act == "create-admin":
             made = await users.create_administrator(name)
