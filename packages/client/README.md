@@ -13,16 +13,32 @@ The class `Client` has one method for each request of the API:
 | `enter_project` | enters a project |
 | `projects`, `project` | read every project or one of them |
 | `change_project` | changes the description, the instructions or the settings of a project |
+| `list_of_projects` | reads projects with how each one stands, chosen by state and words |
+| `archive_project`, `take_project_back` | put a project into the archive in which nothing works or waits, and take it out again |
+| `changes_of_project` | reads what persons did with a project itself, the newest first |
+| `set_credential`, `remove_credential` | give the server the credential for the remote of a project, and take it away. No method returns it |
 | `add_folder`, `remove_folder` | name a folder at the workers that the agents of a project read, and take it away from them |
 | `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
+| `files` | reads the newest version of each file of a project |
+| `attachments`, `results` | read the files that a person gave a project, or those that its agents saved, page by page and chosen by words |
+| `save_file`, `remove_file` | save a file or a new version of one, and remove a file with its versions |
+| `load_file`, `versions_of_file` | load the content of a file, and read which versions it has |
+| `send_file`, `drop_file`, `load_file_of_text` | send a file that goes along with a text, remove it while it waits for its text, and load it |
+| `ask_for_repository_pack`, `repository_pack` | ask a worker to pack the repository of a project, and read how it stands with that |
+| `download_project` | loads a project as an archive |
 | `removed_files`, `bring_file_back`, `delete_file_for_good` | read which files of a project were removed, bring one back and delete one for good |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
 | `threads`, `thread` | read every thread of a project or one thread |
+| `page_of_threads` | reads the threads of a project page by page, chosen by state and title |
 | `enter_run` | enters a run at the end of the line of a thread, and lets a held line go on when it is told to |
 | `runs_of_thread` | reads the runs of a thread in their order, with their answers and why one failed |
 | `take_run_out` | takes a run that waits out of its line |
 | `let_line_go_on` | lets the line go on after a run that failed or was stopped |
+| `begin_chat`, `write_into_chat` | begin a chat with its first text, and enter the next one |
+| `chats`, `chat` | read the chats page by page, and one of them with all its runs |
+| `rename_chat` | gives a chat another title |
+| `move_chat` | takes a chat into a project, where it goes on as a thread. There is no way back |
 | `runs`, `run` | read every run, those of a project or those at work, and one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |
@@ -38,11 +54,20 @@ The class `Client` has one method for each request of the API:
 | `block_point` | keeps a point of a project from every agent |
 | `use_entry_again` | puts an entry back to use that is out of date |
 | `undo_decision` | takes back the newest decision on a point of a project |
+| `memory_directory` | reads what an agent gets of the entries of a project right now |
+| `memory_archive`, `clear_memory_archive` | read how full the archives of the memory are, and remove points from them for good |
+| `notes`, `write_note`, `take_back_note` | read the notes of the coordinator, write one for it and take one back |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
 | `write_to_agent` | gives an agent a message that it takes before its next request |
+| `compact_history`, `take_compaction_back` | ask an agent to compact its history, and take that back while it has not begun |
+| `fold_console` | has the conversation of a console summed up |
 | `decide_on_command` | allows or refuses a command that waits for a person |
+| `search` | searches projects by name and description, and threads and chats by title |
+| `settings`, `set_settings` | read the settings for all projects, and set all of them |
+| `configuration`, `skills` | read the agent types, the workflows and the checks of the server, and its skills |
+| `state` | reads how the server stands, its workers and what none of them can do |
 | `session` | says who is signed in |
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
 | `change_password` | chooses a new password for the own user |
@@ -129,7 +154,6 @@ chat = await client.begin_chat("What does this plan show?", [plan.id])
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.
 
-The answers are the models of the modules `api`, `lists`, `points` and `projects` of the
-package `benethos_officina_common`. The client does
-not follow a run live. For that the server has a WebSocket, which the web
-interface uses.
+The answers are the models of the package `benethos_officina_common`, most of them in the
+modules `api`, `lists`, `points`, `projects`, `system` and `users`. The client does not
+follow a run live. For that the server has a WebSocket, which the web interface uses.

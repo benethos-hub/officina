@@ -395,8 +395,8 @@ with them when its type names these tools:
   just made. So the agent looks at it before it saves it. Of a PDF, a Word document and
   an Excel table it returns the text. It shows one page of a PDF as a picture too.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
-  Which files there are it tells every agent of the project. An agent of a run
-  without a project has none of these tools.
+  Which files there are it tells every agent of the project. The agent of a chat reads the
+  files of its chat with `read_project_file` and has none of the other tools.
 - A name is one word with an ending. A file that is saved again gets a new version, and
   the earlier ones stay. No agent but the coordinator removes a file.
 - A file can be a copy of one in the repository, and the list says so. `save_text` and

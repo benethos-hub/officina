@@ -476,11 +476,11 @@ the one that was opened last first.
 
 ## The search
 
-`GET /api/search?text=...` finds projects by name and description and threads by title. It
-does not look into tasks or into what agents wrote.
+`GET /api/search?text=...` finds projects by name and description, and threads and chats by
+title. It does not look into tasks or into what agents wrote.
 
-- The answer has a group for each kind, `projects` and `threads`. A group holds its `hits`
-  and says with `more` whether there are others.
+- The answer has a group for each kind, `projects`, `threads` and `chats`. A group holds
+  its `hits` and says with `more` whether there are others.
 - `most` says how many hits a group holds at most, 10 without it.
 - What belongs to the archive is found too. It comes last and says `archived`.
 - The console of a project is no hit.
@@ -694,9 +694,6 @@ person asks for it. The server keeps both in PostgreSQL.
   When a worker reports a later version of a name that the list does not have, earlier ones
   lie there that no agent reported. The server takes them for those of a person and refuses
   the new one. This also holds for a file that was taken out of the list.
-- The setting `skills` of a project says which skills its agents may use: `all`, or a
-  list of names. It begins with `all`. An agent may use what its type and its project
-  both allow.
 
 ## Files that go along with a text
 
@@ -770,6 +767,9 @@ start. The README of the folder `config` says what a skill is.
 - An agent gets the names and the descriptions of its skills with its task. They have at
   most 8,000 characters together. A skill that does not fit stands there with its name
   alone.
+- The setting `skills` of a project says which skills its agents may use: `all`, or a
+  list of names. It begins with `all`. An agent may use what its type and its project
+  both allow.
 - A worker asks for the instructions of a skill and for its files over NATS. A skill that
   the agent may not use gets the same answer as one that is not there.
 - An agent under way gets what the server read at its newest start. The setting of the
