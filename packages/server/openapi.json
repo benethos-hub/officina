@@ -1115,7 +1115,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"
@@ -1334,7 +1336,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"
@@ -2648,6 +2652,7 @@
               "anyOf": [
                 {
                   "type": "integer",
+                  "maximum": 9007199254740991,
                   "minimum": 1
                 },
                 {
@@ -4759,7 +4764,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
                 },
                 {
                   "type": "null"
