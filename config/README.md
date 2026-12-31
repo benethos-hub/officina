@@ -225,7 +225,8 @@ answers there. The server does not start without it.
 - The agent gets what was said before as real messages, and the newest text of the person as
   its task. The day stands in its instructions.
 - It does not learn what its tools returned for an earlier answer. It can use them again.
-- Of the tools that its type names it gets `search_web` and `read_page` alone. It spawns
+- Of the tools that its type names it gets `search_web`, `read_page` and `read_project_file`
+  alone. With the last one it reads the files that the person sent into the chat. It spawns
   nobody, has no workplace and reads no memory. The skills that its type names it can use.
 - It has no `ask_above`. A question to the person stands in its answer.
 
@@ -304,7 +305,7 @@ integration-reviewer, the repository-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|
-| `mark_point` | keeps a point, with its kind, a reason and what it rests on |
+| `mark_point` | keeps a point, with its kind, a reason, a line that says what it is for, and what it rests on |
 | `write_note` | writes a note of the coordinator, in the console of a project alone |
 | `change_point` | words a point of the agent anew. The earlier words stay stored. |
 | `take_back_point` | takes a point of the agent back |
@@ -312,7 +313,7 @@ integration-reviewer, the repository-reviewer, the reader and the researcher.
 | `list_points` | lists the points of one level, the newest first, also of one kind |
 | `read_point` | returns one point whole. It leads from a point that was taken in to the one below it. |
 | `read_child` | lists the points of an agent that this one spawned |
-| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
+| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words or with another line |
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
@@ -354,7 +355,10 @@ fits, behind the text of the type and before the instructions of the project.
   that does not exist.
 - What another agent wrote is marked as information. That does not keep every model from
   following it.
-- A point has at most 600 characters and a reason 400. An agent marks at most
+- A point has a line that says what a later agent needs it for. Of the entries of a
+  project that are not pinned, an agent gets these lines with its task. A point without
+  one shows the first line of its text there. A note of the coordinator has no line.
+- A point has at most 600 characters, a reason 400 and a line 120. An agent marks at most
   20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit, and
   `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
   a question that stays open, is in use only when it stands there.
@@ -369,7 +373,7 @@ with them when its type names these tools:
 | Tool | What it does |
 |---|---|
 | `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it. It names the links and folders that the agent can open. |
-| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see. |
+| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see, and one page of a PDF when the agent names the page. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version. Only the coordinator does so with an attachment. |
@@ -386,7 +390,7 @@ with them when its type names these tools:
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
 - `read_file` shows a picture as well, such as a chart in the workplace that the agent
   just made. So the agent looks at it before it saves it. Of a PDF, a Word document and
-  an Excel table it returns the text.
+  an Excel table it returns the text. It shows one page of a PDF as a picture too.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
   Which files there are it tells every agent of the project. An agent of a run
   without a project has none of these tools.

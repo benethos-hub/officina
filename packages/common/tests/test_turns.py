@@ -107,7 +107,7 @@ from benethos_officina_common.messaging.turns import (
     WorkflowChoice,
     Workplace,
 )
-from benethos_officina_common.texts import MAX_MESSAGE
+from benethos_officina_common.texts import MAX_FILES_IN_WORDS, MAX_MESSAGE
 
 COMMIT = "0a" * 20
 COPY = Workplace(owner=uuid4(), origin=uuid4(), start=COMMIT)
@@ -389,7 +389,9 @@ def test_what_a_project_and_a_thread_add_has_a_limit(
         Briefing(**known | too_much)
 
 
-@pytest.mark.parametrize("text", ["", "a" * (MAX_MESSAGE + 1), "a\x00"])
+@pytest.mark.parametrize(
+    "text", ["", "a" * (MAX_MESSAGE + MAX_FILES_IN_WORDS + 1), "a\x00"]
+)
 def test_a_message_that_cannot_travel_is_refused(text: str) -> None:
     with pytest.raises(ValidationError):
         PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))

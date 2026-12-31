@@ -26,7 +26,9 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.console import new_console
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.shared.records import NewNotice
+from benethos_officina_server.shared.notices import (
+    NewNotice,
+)
 
 
 async def test_a_project_has_one_console(database: Database, console: UUID) -> None:

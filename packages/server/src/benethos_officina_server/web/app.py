@@ -27,6 +27,7 @@ from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.domain.runs.runs import Runs
@@ -57,7 +58,6 @@ from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
-from benethos_officina_server.web.packs import add_pack_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
 from benethos_officina_server.web.public_address import OwnNames
@@ -65,6 +65,7 @@ from benethos_officina_server.web.removed_files import add_removed_file_routes
 from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
+from benethos_officina_server.web.text_files import add_text_file_routes
 from benethos_officina_server.web.threads import add_thread_routes
 from benethos_officina_server.web.tokens import add_token_routes
 from benethos_officina_server.web.users import add_user_routes
@@ -82,6 +83,7 @@ def create_app(
     files: Files,
     removed_files: RemovedFiles,
     packs: RepositoryPacks,
+    waiting_files: WaitingFiles,
     folders_and_links: FoldersAndLinks,
     threads: Threads,
     chats: Chats,
@@ -188,7 +190,7 @@ def create_app(
     add_file_routes(app, files)
     add_removed_file_routes(app, removed_files)
     add_download_routes(app, projects, files, packs)
-    add_pack_routes(app, packs)
+    add_text_file_routes(app, waiting_files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_console_routes(app, reader, console)
@@ -215,6 +217,7 @@ def describe() -> dict[str, Any]:
         cast(Files, None),
         cast(RemovedFiles, None),
         cast(RepositoryPacks, None),
+        cast(WaitingFiles, None),
         cast(FoldersAndLinks, None),
         cast(Threads, None),
         cast(Chats, None),

@@ -38,7 +38,7 @@ async def test_the_agent_of_a_chat_works_alone_and_changes_nothing(
     (agent,) = await stored_runs.agents(run.id)
     kind = agent.type
     assert kind.name == "chat-partner"
-    assert kind.tools == ("search_web", "read_page")
+    assert kind.tools == ("search_web", "read_page", "read_project_file")
     assert kind.spawns == ()
     assert (kind.workplace, kind.network, kind.memory) == ("none", False, "none")
 

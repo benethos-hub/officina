@@ -106,6 +106,7 @@ from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
@@ -146,11 +147,11 @@ async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "TRUNCATE settings_for_all, projects, credentials, files, file_parts,"
-            " repository_packs, repository_pack_parts,"
-            " threads, runs, agents, steps, tasks, calls, person_messages, notices,"
-            " answered_requests, events, points, point_changes,"
-            " users, sessions, tokens, sign_ins, apps, recovery_codes, devices"
+            "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
+            " file_parts, repository_packs, repository_pack_parts,"
+            " threads, runs, agents, steps, tasks, calls, person_messages,"
+            " notices, answered_requests, events, points, point_changes, users,"
+            " sessions, tokens, sign_ins, apps, recovery_codes, devices"
         )
     database = Database(tables)
     yield database
@@ -251,7 +252,13 @@ def catalog() -> Catalog:
             # Its type says more than an agent of a chat gets.
             kind("chat-partner", "helper").model_copy(
                 update={
-                    "tools": ("read_file", "search_web", "read_page", "run_command"),
+                    "tools": (
+                        "read_file",
+                        "search_web",
+                        "read_page",
+                        "read_project_file",
+                        "run_command",
+                    ),
                     "workplace": "own",
                     "network": True,
                     "memory": "all",
@@ -782,6 +789,7 @@ async def api(
         files,
         RemovedFiles(database, live),
         packs,
+        WaitingFiles(database),
         folders_and_links,
         threads,
         chats,

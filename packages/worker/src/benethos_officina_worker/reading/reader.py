@@ -58,8 +58,21 @@ SENTENCES: Final[dict[Reason, str]] = {
         " text or for a document that has one."
     ),
     "too_large": "is too large to be read here. {else}",
+    "no_page": (
+        "has no page with this number. The first one is page 1, and the last one is"
+        " page {pages}."
+    ),
+    "page_size": (
+        "has a page here that is not drawn. The size that the file names for it is zero"
+        " or beyond that of any paper."
+    ),
     "library": "cannot be read here. This worker lacks what opens such a file.",
 }
+# The same for an agent whose model takes pictures.
+SCAN_TO_SEE: Final = (
+    "is a PDF without a text. It has {pages} pages. They are pictures, such as those of"
+    " a scanner. Give page to look at one of them."
+)
 
 
 class Reader:
@@ -69,21 +82,24 @@ class Reader:
         self._containers = containers
         # A container can take a lot of memory. So can what is kept.
         self._one_by_one = asyncio.Lock()
-        self._kept: dict[bytes, tuple[Answer, bytes]] = {}
+        self._kept: dict[tuple[bytes, int | None], tuple[Answer, bytes]] = {}
 
-    async def prepared(self, content: bytes) -> tuple[Answer, bytes]:
+    async def prepared(
+        self, content: bytes, page: int | None = None
+    ) -> tuple[Answer, bytes]:
         """Return what is to be said about a file, and what an agent gets of it.
 
+        With ``page`` that is a picture of this page of a PDF.
         Raise ``ContainerError`` when the program does not run on this machine.
         """
-        name = hashlib.sha256(content).digest()
+        name = hashlib.sha256(content).digest(), page
         # A file that is kept does not wait until another one was opened.
         if name in self._kept:
             return self._kept[name]
         async with self._one_by_one:
             if name in self._kept:
                 return self._kept[name]
-            answer, data = await asyncio.to_thread(self._prepared, content)
+            answer, data = await asyncio.to_thread(self._prepared, content, page)
             # Another image can open what this one refused.
             if not isinstance(answer, Refused):
                 self._kept[name] = answer, data
@@ -91,10 +107,11 @@ class Reader:
                 del self._kept[next(iter(self._kept))]
             return answer, data
 
-    def _prepared(self, content: bytes) -> tuple[Answer, bytes]:
+    def _prepared(self, content: bytes, page: int | None) -> tuple[Answer, bytes]:
         packed = _packed()
+        numbers = [len(packed)] if page is None else [len(packed), page]
         code, written = self._containers.ask_about(
-            packed + content, "python3", "-I", "-c", _LOADER, str(len(packed))
+            packed + content, "python3", "-I", "-c", _LOADER, *map(str, numbers)
         )
         if code in _ENDED:
             return Refused("too_large"), b""

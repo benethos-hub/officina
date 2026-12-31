@@ -254,18 +254,16 @@ async def _refuse(data: Transaction, project: Project) -> None:
 
 
 async def _source_of(data: Transaction, project_id: UUID) -> Source | None:
-    """Return where a new thread of a project would start now, as far as it is known.
+    """Return where a new thread of a project would start now.
 
-    A remote names its main branch only to the one who asks it, and nobody does so for a
-    pack. So it is the branch at which the newest run started.
+    A worker knows which branch the remote named when it fetched from it last.
     """
     project = await data.projects.one(project_id)
     if project is None or project.repository is None:
         return None
     remote = None
     if project.remote is not None:
-        branch = project.start_branch or await data.runs.main_branch(project_id)
-        remote = Remote(address=project.remote, branch=branch)
+        remote = Remote(address=project.remote, branch=project.start_branch)
     return Source(
         repository=project.repository,
         branch=project.start_branch if remote is None else None,
@@ -307,11 +305,6 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
             return f"The workers that were asked have no repository {name}."
         case "no_commit" if branch is not None:
             return f"The repository {name} has no branch {branch}."
-        case "no_commit" if project.remote is not None:
-            return (
-                "It is not known which branch of the remote is the main one. A branch"
-                " to start from in the settings of the project says so."
-            )
         case "no_commit":
             return f"The repository {name} has no commit to pack."
         case "never_fetched":
@@ -326,11 +319,13 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
 
 
 def _too_large(size: int | None) -> str:
-    most = MOST_BYTES // 1_000_000
+    most = f"At most {MOST_BYTES // 1_000_000} megabytes are taken along"
     if size is None:
+        # The worker stops at a bound and does not know how large it would become. The
+        # bound for the files themselves is its own.
         return (
-            f"The packed repository has more than {most} megabytes, which is the most."
+            f"The repository is too large. {most} when it is packed, and its files may"
+            " have at most 2 gigabytes before."
         )
     # A pack that is a little too large does not look as if it fitted.
-    has = -(-size // 1_000_000)
-    return f"The packed repository has {has} megabytes. The most are {most}."
+    return f"The packed repository has {-(-size // 1_000_000)} megabytes. {most}."

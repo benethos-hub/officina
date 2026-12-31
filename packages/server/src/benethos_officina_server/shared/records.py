@@ -24,7 +24,6 @@ from benethos_officina_common.states import (
     Author,
     FilePlace,
     HeldFor,
-    NoticeReason,
     ProjectFilter,
     RunPurpose,
     RunState,
@@ -32,7 +31,8 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
-from benethos_officina_server.shared.files import StoredFile
+from benethos_officina_server.shared.files import GivenFile, StoredFile
+from benethos_officina_server.shared.notices import Notice
 from benethos_officina_server.shared.results import StoredResult
 
 
@@ -83,6 +83,7 @@ class NewProject:
     memory: Mode = Mode.AUTO
     pinned_size: int = 4_000
     thread_points_size: int = 2_000
+    directory_size: int = 2_000
     # The bytes at which its archives count as full.
     archive_size: int = 10_000_000
     # Where its files lie.
@@ -314,6 +315,8 @@ class RunOfThread(Run):
     notices: tuple[Notice, ...] = ()
     # The files of the project that its agents saved, in the order in which they did.
     files: tuple[StoredFile, ...] = ()
+    # The files that went along with its task, in the order of the text.
+    attachments: tuple[GivenFile, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -330,6 +333,8 @@ class EarlierRun:
     entered_by: Author = Author.PERSON
     # The names of the files of the project that its agents saved.
     files: tuple[str, ...] = ()
+    # Those of the files that came with its task.
+    given: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -354,33 +359,6 @@ class Fold:
 
     folds_to: int
     conversation: str
-
-
-@dataclass(frozen=True)
-class NewNotice:
-    """What the server tells a console about a thread, not stored yet."""
-
-    # The run of the console that gets it.
-    run_id: UUID
-    # The thread that it tells of, and the run that ended there or asks.
-    thread_id: UUID
-    about: UUID
-    reason: NoticeReason
-    # The answer of the run, why it failed, or the question.
-    text: str
-
-
-@dataclass(frozen=True, kw_only=True)
-class Notice(NewNotice):
-    time: datetime
-    # The title and the short form of the thread, and who opened it.
-    thread: str
-    short: str
-    opened_by: Author
-    # The place of the run that it tells of.
-    place: int
-    # What the thread saved since the last end that the console was told of.
-    files: tuple[StoredFile, ...] = ()
 
 
 @dataclass(frozen=True)

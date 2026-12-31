@@ -9,7 +9,13 @@ from uuid import UUID
 
 from benethos_officina_common.messaging.events import ThreadBranchData
 from benethos_officina_worker.copies.folders import remove_folder
-from benethos_officina_worker.copies.git import FETCH, GitError, OnMachine, Repository
+from benethos_officina_worker.copies.git import (
+    FETCH,
+    TAKE,
+    GitError,
+    OnMachine,
+    Repository,
+)
 from benethos_officina_worker.copies.inner_repositories import (
     dissolve_inner_repositories,
 )
@@ -124,7 +130,8 @@ def _clone(origin: Path, folder: Path, place: str | None) -> Repository:
 def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
     """Do the same without running Git on this machine in the origin.
 
-    The last commit crosses with everything before it, and so do the tags.
+    The last commit crosses with everything before it. So do the tags and what the
+    origin knows of the branches of the remote.
     """
     form = origin.git("rev-parse", "--show-object-format")
     if form not in {"sha1", "sha256"}:
@@ -135,8 +142,11 @@ def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
     )
     copy, packed = OnMachine(folder), folder.with_suffix(".bundle")
     try:
-        origin.git("bundle", "create", "--quiet", "-", "HEAD", "--tags", target=packed)
-        copy.take(packed, "+HEAD:refs/heads/begin", "+refs/tags/*:refs/tags/*")
+        crosses = ("HEAD", "--tags", "--remotes=origin")
+        origin.git("bundle", "create", "--quiet", "-", *crosses, target=packed)
+        same = (f"+{one}:{one}" for one in ("refs/tags/*", "refs/remotes/origin/*"))
+        # A log would name the machine and its folder, and the agent can read it.
+        copy.git(*_WITHOUT_LOG, *TAKE, str(packed), "+HEAD:refs/heads/begin", *same)
     finally:
         packed.unlink(missing_ok=True)
     start = _begin(copy, branch, "begin", owner)

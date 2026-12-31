@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import TypeAdapter
 
 from benethos_officina_client.connection import Connection, body_of
+from benethos_officina_common.api import FileTaken
 from benethos_officina_common.lists import FilePage, RemovedFilePage
 from benethos_officina_common.messaging.files import FileGroup, FileSide
 from benethos_officina_common.projects import FileReturn, ProjectFile, RepositoryPack
@@ -91,6 +92,25 @@ class FileRequests(Connection):
         return ProjectFile.model_validate_json(
             await self._send("POST", path, content, kind, {"belongs_to": side})
         )
+
+    async def send_file(self, name: str, content: bytes) -> FileTaken:
+        """Send a file that goes along with a text that comes next.
+
+        The text names its id. Without a text the server removes it after a day.
+        """
+        path = f"/api/files/{quote(name, safe='')}"
+        kind = "application/octet-stream"
+        return FileTaken.model_validate_json(
+            await self._send("POST", path, content, kind, {})
+        )
+
+    async def drop_file(self, file_id: UUID) -> None:
+        """Remove a file that waits for its text."""
+        await self._ask("DELETE", f"/api/files/{file_id}")
+
+    async def load_file_of_text(self, file_id: UUID) -> bytes:
+        """Return the content of a file by its id."""
+        return await self._ask("GET", f"/api/files/{file_id}/content")
 
     async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
         """Return the versions of a file, the newest first."""

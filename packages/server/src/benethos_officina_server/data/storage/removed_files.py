@@ -10,7 +10,9 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_server.data.storage.tables import files
+from benethos_officina_server.data.storage.file_tables import (
+    files,
+)
 from benethos_officina_server.shared.files import RemovedFile
 
 

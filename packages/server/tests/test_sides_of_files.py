@@ -251,7 +251,9 @@ async def test_a_file_is_found_by_its_name_when_the_list_leaves_it_out(
     coordinator: Agent,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("benethos_officina_server.domain.projects.files._LISTED", 2)
+    monkeypatch.setattr(
+        "benethos_officina_server.domain.projects.told_files._LISTED", 2
+    )
     await person.save("fees.csv")
     for name in ("old.md", "old.md", "new.md"):
         await agent.save(name)

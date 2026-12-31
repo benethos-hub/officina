@@ -40,7 +40,12 @@ def _number(text: str, told: str) -> int:
 
 
 def _mark(kind: str, text: str, **more: Any) -> Call:
-    return "mark_point", {"kind": kind, "text": text, "reason": "It matters."} | more
+    return "mark_point", {
+        "kind": kind,
+        "text": text,
+        "reason": "It matters.",
+        "line": "Read it first.",
+    } | more
 
 
 class Memory:
@@ -243,7 +248,7 @@ async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobo
     assert ROUNDED not in gates.handed_up
     begun = await memory.begun(run)
     assert begun["web-researcher"] is None
-    assert "search_memory" in str(begun["reviewer"])
+    assert "read_point returns one in full" in str(begun["reviewer"])
 
 
 async def test_a_run_that_folds_offers_a_point_and_the_next_one_decides(

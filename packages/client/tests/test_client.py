@@ -74,6 +74,7 @@ from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
@@ -147,6 +148,7 @@ class Server:
                 Files(database, live),
                 RemovedFiles(database, live),
                 RepositoryPacks(database, live, self),
+                WaitingFiles(database),
                 FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
                 Chats(database, live, self._tasks, catalog),
@@ -386,8 +388,14 @@ async def _use_lists(client: Client, thread: Thread) -> None:
 
 async def _use_the_chats(client: Client) -> dict[str, str]:
     """Do everything that belongs to a chat. Return its id and what it is."""
-    chat = await client.begin_chat("Count sheep")
-    assert (await client.write_into_chat(chat.id, "And goats?")).place == 2
+    sent = [await client.send_file(f"{one}.csv", b"1;2") for one in ("a", "b", "c")]
+    assert (sent[0].name, sent[0].kind, sent[0].size) == ("a.csv", "text/csv", 3)
+    first, second, third = (one.id for one in sent)
+    chat = await client.begin_chat("Count sheep", [first])
+    assert [one.id for one in chat.runs[0].attachments] == [first]
+    assert (await client.write_into_chat(chat.id, "And goats?", [second])).place == 2
+    assert await client.load_file_of_text(second) == b"1;2"
+    await client.drop_file(third)
     assert (await client.rename_chat(chat.id, "Animals")).title == "Animals"
     runs = (await client.chat(chat.id)).runs
     assert [one.task for one in runs] == ["Count sheep", "And goats?"]
@@ -408,6 +416,8 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
     assert thread.project_id == moved.project_id
     stopped = [one.id for one in (*runs, *other.runs)]
     ids = {str(one): "{chat_id}" for one in (chat.id, other.id)}
+    ids |= {f"/api/files/{one.name}": "/api/files/{name}" for one in sent}
+    ids |= {str(one.id): "{file_id}" for one in sent}
     return ids | {str(one): "{run_id}" for one in stopped}
 
 

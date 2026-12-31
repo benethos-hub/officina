@@ -90,10 +90,17 @@ async def _give_parent(
 
 
 async def give_result(
-    data: Transaction, call: StoredCall, outcome: CallOutcome, text: str = ""
+    data: Transaction,
+    call: StoredCall,
+    outcome: CallOutcome,
+    text: str = "",
+    most: int = MAX_TEXT,
 ) -> bool:
-    """Store the result of a call. Return whether its agent goes on now."""
-    await data.calls.set_result(call, outcome, shortened(text, MAX_TEXT))
+    """Store the result of a call. Return whether its agent goes on now.
+
+    A text that is longer than ``most`` is cut.
+    """
+    await data.calls.set_result(call, outcome, shortened(text, most))
     waiting = await data.agents.lock(call.agent_id)
     return waiting is not None and await _go_on_when_complete(data, waiting)
 

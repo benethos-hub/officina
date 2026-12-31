@@ -35,7 +35,12 @@ from benethos_officina_worker.shared.below import (
 )
 from benethos_officina_worker.shared.folders import FolderError
 from benethos_officina_worker.shared.parts import PartGoneError, Place
-from benethos_officina_worker.tools.opening import about_document, opened, shown
+from benethos_officina_worker.tools.opening import (
+    about_document,
+    opened,
+    opened_picture,
+    shown,
+)
 from benethos_officina_worker.tools.parts import numbered_part
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.surroundings import Context, Surroundings
@@ -75,6 +80,7 @@ async def read_file(
     first_line: int = 1,
     most_lines: int | None = None,
     place: str | None = None,
+    page: int | None = None,
 ) -> str | list[str | BinaryImage]:
     """Read a file, whole or in parts, or look at a picture.
 
@@ -88,8 +94,12 @@ async def read_file(
         most_lines: The most lines to read. Without it as many as one answer holds.
         place: The part of your workplace or the folder of the project in which the
             path begins. Without it that is the working directory.
+        page: The page of a PDF to look at as a picture. The first one is page 1.
+            Without it you get the text of the PDF.
     """
     around = context.deps
+    if page is not None:
+        return await _page(around, path, place, page)
     try:
         directory = await _directory_to_read(around, place, path)
         # A large file takes a while. The worker does other things meanwhile.
@@ -100,6 +110,28 @@ async def read_file(
         return await _no_text(around, path, place, first_line, most_lines)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+
+
+async def _page(
+    around: Surroundings, path: str, place: str | None, page: int
+) -> list[str | BinaryImage]:
+    """Show a page of a PDF, or raise ``ToolFailed``."""
+    content = await content_at(around, path, place)
+    _refuse_size(content, path)
+    picture, data = await opened_picture(around, path, content, page)
+    made_from, made = checksum_of(content), checksum_of(data)
+    return shown(
+        around, picture, data, Origin(path, None, made_from, made, place, page)
+    )
+
+
+def _refuse_size(content: bytes, path: str) -> None:
+    if len(content) > MAX_FILE:
+        most = MAX_FILE // 1_000_000
+        raise ToolFailed(
+            f"{path} has more than {most} megabytes. No larger picture or document is"
+            " opened."
+        )
 
 
 async def _no_text(
@@ -113,12 +145,7 @@ async def _no_text(
     content = await content_at(around, path, place)
     if not is_picture(content) and not can_be_document(content):
         raise ToolFailed(str(NoTextError(path)))
-    if len(content) > MAX_FILE:
-        most = MAX_FILE // 1_000_000
-        raise ToolFailed(
-            f"{path} has more than {most} megabytes. No larger picture or document is"
-            " opened."
-        )
+    _refuse_size(content, path)
     answer, data = await opened(around, path, content, BY_COMMAND_THERE)
     if isinstance(answer, Picture):
         origin = Origin(path, None, checksum_of(content), checksum_of(data), place)

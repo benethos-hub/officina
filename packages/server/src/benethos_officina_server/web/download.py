@@ -12,6 +12,7 @@ from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.web.files import AS_DOWNLOAD, said_to_a_person
+from benethos_officina_server.web.packs import add_pack_routes
 from benethos_officina_server.web.projects import UNKNOWN_PROJECT
 
 _ZIP = "application/zip"
@@ -21,7 +22,8 @@ _BYTES = {_ZIP: {"schema": {"type": "string", "format": "binary"}}}
 def add_download_routes(
     app: FastAPI, projects: Projects, files: Files, packs: RepositoryPacks
 ) -> None:
-    """Add the request that packs a project."""
+    """Add the request that packs a project, and those for its repository."""
+    add_pack_routes(app, packs)
 
     @app.get(
         "/api/projects/{project_id}/download",

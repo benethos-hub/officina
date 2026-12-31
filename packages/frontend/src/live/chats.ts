@@ -1,8 +1,7 @@
 // The chats: talks of a person with one agent, without a project.
 
-import type { Chat } from "../api/ahead";
 import { post } from "../api/post";
-import type { Change, ChatAge, ChatInList, ChatPage, MoveOfChat } from "../api/types";
+import type { Change, Chat, ChatAge, ChatInList, ChatPage, MoveOfChat } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 import { readSomeChats } from "./pages";

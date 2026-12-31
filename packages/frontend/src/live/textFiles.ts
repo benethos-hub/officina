@@ -1,6 +1,6 @@
 // The files that go with a text. A file goes to the server before its text and waits there.
 
-import type { FileOfText, FileTaken } from "../api/ahead";
+import type { FileOfText, FileTaken } from "../api/types";
 import { post, postBytes } from "../api/post";
 import type { FileAddresses } from "./files";
 

@@ -23,8 +23,10 @@ from benethos_officina_server.domain.runs.first_agents import (
 )
 from benethos_officina_server.domain.runs.line import begin_waiting
 from benethos_officina_server.domain.texts import CUT, shortened
-from benethos_officina_server.shared.records import (
+from benethos_officina_server.shared.notices import (
     NewNotice,
+)
+from benethos_officina_server.shared.records import (
     NewRun,
     Project,
     Run,

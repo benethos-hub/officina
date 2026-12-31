@@ -42,7 +42,7 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
   );
   return (
     <Card title="Access">
-      <Facts>
+      <Facts stacks>
         <Line name="Password" way={canChange && !off && way("password", "Give a new one", GIVE)}>
           <PasswordOf user={user} />
         </Line>
@@ -102,6 +102,10 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
           <p>
             The password alone lets {user.name} in then, and their sessions and tokens end. Do
             this when every device and every recovery code is lost.
+          </p>
+          <p>
+            The password stays as it is. When somebody else may know it, give {user.name} a new
+            one-time password as well.
           </p>
         </ProofForm>
       )}

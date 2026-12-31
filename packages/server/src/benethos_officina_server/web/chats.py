@@ -41,9 +41,13 @@ from benethos_officina_server.web.answers import (
 )
 from benethos_officina_server.web.origin import refuse_other_sites
 from benethos_officina_server.web.projects import unknown_project
+from benethos_officina_server.web.refusals import refuse_files
 
 _CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
+_REFUSED: dict[int | str, dict[str, Any]] = {
+    409: {"description": "A file cannot go along"}
+}
 
 
 def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
@@ -69,10 +73,11 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             )
         return chat_page_sent(page)
 
-    @app.post("/api/chats", status_code=201, dependencies=_CHANGES)
+    @app.post("/api/chats", status_code=201, dependencies=_CHANGES, responses=_REFUSED)
     async def begin_chat(new: TextForChat) -> Chat:
         """Begin a chat with its first text. Its first line becomes the title."""
-        chat = await chats.begin(new.text)
+        with refuse_files():
+            chat = await chats.begin(new.text, new.attachments)
         return chat_sent(chat, await chats.runs(chat.id))
 
     @app.get("/api/chats/{chat_id}", responses=_UNKNOWN)
@@ -101,19 +106,19 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         There is no way back. The server refuses it while a run of the chat works or
         waits.
         """
-        with _refuse_unknown(), _refuse_move():
+        with _refuse_unknown(), _refuse_move(), refuse_files():
             return thread_sent(await chats.move(chat_id, _goal_of(move)))
 
     @app.post(
         "/api/chats/{chat_id}/runs",
         status_code=201,
         dependencies=_CHANGES,
-        responses=_UNKNOWN,
+        responses=_UNKNOWN | _REFUSED,
     )
     async def write_into_chat(chat_id: UUID, new: TextForChat) -> Run:
         """Enter the next text of a person. It waits while the agent answers."""
-        with _refuse_unknown():
-            run_id = await chats.write(chat_id, new.text)
+        with _refuse_unknown(), refuse_files():
+            run_id = await chats.write(chat_id, new.text, new.attachments)
         return run_sent(await reader.run(run_id))
 
 

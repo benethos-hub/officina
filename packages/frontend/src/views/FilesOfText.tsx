@@ -1,4 +1,4 @@
-import type { FileOfText } from "../api/ahead";
+import type { FileOfText } from "../api/types";
 import { Exhibits } from "../blocks/Exhibit";
 import { addressesOfText } from "../live/textFiles";
 import { FileCard } from "./FileCards";

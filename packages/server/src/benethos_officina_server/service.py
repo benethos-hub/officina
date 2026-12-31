@@ -40,6 +40,7 @@ from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
@@ -158,6 +159,7 @@ async def _serve(
         files = Files(database, live)
         removed_files = RemovedFiles(database, live)
         packs = RepositoryPacks(database, live, queue)
+        waiting_files = WaitingFiles(database)
         events = Events(database, live, tasks, catalog, summaries)
         workers = Workers()
         intake = Intake(client, prefix, events.take)
@@ -168,6 +170,7 @@ async def _serve(
             files,
             removed_files,
             packs,
+            waiting_files,
             FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
             Chats(database, live, tasks, catalog),
@@ -218,9 +221,8 @@ async def _serve(
         await take_worker_signs(client, prefix, workers.take)
         async with asyncio.TaskGroup() as group:
             group.create_task(take_events())
-            group.create_task(tasks.run(stop))
-            group.create_task(removed_files.run(stop))
-            group.create_task(packs.run(stop))
+            for one in (tasks, removed_files, packs, waiting_files):
+                group.create_task(one.run(stop))
             group.create_task(stop_web())
             await answer_requests(
                 client,

@@ -21,8 +21,9 @@ def read(content: bytes) -> tuple[Document, str]:
     room = Room()
     text = "\n".join(room.fill(pages.texts()))
     if not pages.have_text:
-        raise RefusedError("scan")
-    return Document("pdf", len(reader.pages), room.cut), text
+        raise RefusedError("scan", len(reader.pages))
+    empty = tuple(pages.without_text)
+    return Document("pdf", len(reader.pages), room.cut, empty), text
 
 
 class _Pages:
@@ -31,24 +32,26 @@ class _Pages:
     def __init__(self, reader: PdfReader) -> None:
         self._reader = reader
         self.have_text = False
+        self.without_text: list[int] = []
 
     def texts(self) -> Iterator[str]:
         total = len(self._reader.pages)
         for number, page in enumerate(self._reader.pages, 1):
             yield f"[Page {number} of {total}]"
-            yield self._text_of(page)
+            yield self._text_of(page, number)
         if fields := self._fields():
             self.have_text = True
             yield "[What was filled into the fields of this form]"
             yield from fields
 
-    def _text_of(self, page: PageObject) -> str:
+    def _text_of(self, page: PageObject, number: int) -> str:
         try:
             text = page.extract_text()
         except Exception:
             # The others can still be read.
             return "[This page cannot be read.]"
         if not text.strip():
+            self.without_text.append(number)
             return "[This page holds no text. It can hold a picture.]"
         self.have_text = True
         return text

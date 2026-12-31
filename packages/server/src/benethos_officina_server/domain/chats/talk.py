@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, Talk
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.runs.given_files import tasks_with_files
 from benethos_officina_server.shared.records import Run, RunOfConsole
 
 
@@ -24,7 +25,8 @@ async def talk_before(
     fold = await data.conversations.newest_fold(run.thread_id, run.place)
     after = fold.folds_to if fold else 0
     before = run.place if run.folds_to is None else run.folds_to + 1
-    talk = in_a_talk(await data.conversations.between(run.thread_id, after, before))
+    earlier = await data.conversations.between(run.thread_id, after, before)
+    talk = in_a_talk(await tasks_with_files(data, run.thread_id, earlier))
     return talk.model_copy(
         update={
             "summary": fold.conversation if fold else None,

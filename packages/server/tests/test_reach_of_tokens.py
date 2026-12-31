@@ -31,6 +31,9 @@ PATCH /api/chats/{chat_id}
 POST /api/chats/{chat_id}/move
 POST /api/chats/{chat_id}/runs
 GET /api/config
+POST /api/files/{name}
+DELETE /api/files/{file_id}
+GET /api/files/{file_id}/content
 GET /api/me
 GET /api/openapi.json
 GET /api/overview/projects

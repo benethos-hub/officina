@@ -30,7 +30,6 @@ from benethos_officina_server.data.storage.pack_tables import (
     repository_pack_parts,
     repository_packs,
 )
-from benethos_officina_server.data.storage.tables import runs
 from benethos_officina_server.domain.projects.download import described, pack
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.packs import (
@@ -229,30 +228,18 @@ async def test_the_archive_says_what_is_missing_and_how_old_it_can_be(
     )
 
 
-async def test_the_main_branch_of_a_remote_is_that_of_the_newest_run(
-    projects: Projects,
-    packs: RepositoryPacks,
-    worker: Worker,
-    threads: Threads,
-    database: Database,
+async def test_a_worker_is_asked_for_the_branch_of_the_remote(
+    projects: Projects, packs: RepositoryPacks, worker: Worker
 ) -> None:
     address = "https://git.example/cars.git"
-    project = await projects.enter("cars", repository="cars", remote=address)
-    await packs.ask(project.id)
-    task = await worker.task()
-    assert task.source.remote == Remote(address=address, branch=None)
-    assert task.source.branch is None
-    await worker.begin(task.id)
-    await worker.fail(task.id, "no_commit")
-    thread = await threads.open(project.id, "Count", None)
-    run_id = await threads.enter(thread.id, "a")
-    async with database.transaction() as data:
-        await data.runs._connection.execute(
-            update(runs).where(runs.c.id == run_id).values(remote_branch="trunk")
+    for name, branch in (("cars", None), ("lots", "trunk")):
+        project = await projects.enter(
+            name, repository="cars", remote=address, start_branch=branch
         )
-    await packs.ask(project.id)
-    task = await worker.task()
-    assert task.source.remote == Remote(address=address, branch="trunk")
+        await packs.ask(project.id)
+        source = (await worker.task()).source
+        assert source.remote == Remote(address=address, branch=branch)
+        assert source.branch is None
 
 
 async def test_what_cannot_be_packed(
@@ -332,7 +319,8 @@ async def test_a_pack_that_is_too_large_is_not_taken(
     await worker.begin(task.id)
     assert await worker.save(task.id, 1, size=MOST_BYTES + 1) == NOT_WANTED
     assert (await _stands(api, url))["reason"] == (
-        "The packed repository has 201 megabytes. The most are 200."
+        "The packed repository has 201 megabytes. At most 200 megabytes are taken"
+        " along."
     )
 
 
@@ -342,7 +330,7 @@ async def test_a_pack_that_is_too_large_is_not_taken(
         ("no_repository", "have no repository parking-lot."),
         ("no_commit", "has no branch dev."),
         ("never_fetched", "A run of an agent that works with the repository does so."),
-        ("too_large", "more than 200 megabytes"),
+        ("too_large", "at most 2 gigabytes before."),
         ("broken", "The log of the worker says why."),
     ],
 )
@@ -363,22 +351,17 @@ async def test_a_person_is_told_why_there_is_no_pack(
     assert (await _ask(api, url))["reason"] is None
 
 
-async def test_a_branch_that_nobody_knows_has_words_of_its_own(
+async def test_a_repository_without_a_named_branch_can_be_empty(
     projects: Projects, packs: RepositoryPacks, worker: Worker
 ) -> None:
-    remote = "https://git.example/cars.git"
-    for name, more, words in (
-        ("with-remote", {"remote": remote}, "is the main one"),
-        ("without", {}, "has no commit to pack"),
-    ):
-        project = await projects.enter(name, repository="cars", **more)
-        await packs.ask(project.id)
-        task = await worker.task()
-        await worker.begin(task.id)
-        await worker.fail(task.id, "no_commit")
-        stands = await packs.of_project(project.id)
-        assert stands is not None
-        assert words in (stands.reason or "")
+    project = await projects.enter("cars", repository="cars")
+    await packs.ask(project.id)
+    task = await worker.task()
+    await worker.begin(task.id)
+    await worker.fail(task.id, "no_commit")
+    stands = await packs.of_project(project.id)
+    assert stands is not None
+    assert stands.reason == "The repository cars has no commit to pack."
 
 
 async def test_no_pack_waits_for_ever(

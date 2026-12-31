@@ -218,7 +218,7 @@ async def test_the_files_of_a_project_have_a_limit_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "benethos_officina_server.domain.projects.files._MOST_OF_PROJECT", 1_000_000
+        "benethos_officina_server.domain.projects.files.MOST_IN_ONE_PLACE", 1_000_000
     )
     url = f"/api/projects/{project.id}/files"
     for _ in "ab":

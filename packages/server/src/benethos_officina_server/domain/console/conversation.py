@@ -17,6 +17,7 @@ from benethos_officina_common.states import Author
 from benethos_officina_common.texts import MAX_LONG_TEXT
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
+from benethos_officina_server.domain.runs.given_files import tasks_with_files
 from benethos_officina_server.shared.records import Run, RunOfConsole
 
 
@@ -44,6 +45,7 @@ async def conversation_before(data: Transaction, run: Run) -> str | None:
     after = fold.folds_to if fold else 0
     before = run.place if run.folds_to is None else run.folds_to + 1
     earlier = await data.conversations.between(run.thread_id, after, before)
+    earlier = await tasks_with_files(data, run.thread_id, earlier)
     newest = None
     if run.folds_to is None:
         newest = await data.conversations.newest_answered(run.thread_id, run.place)

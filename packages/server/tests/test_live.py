@@ -35,6 +35,7 @@ from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Change, Changes, Live
 from benethos_officina_server.domain.runs.reading import Run, StoredEvent, StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
@@ -100,6 +101,7 @@ async def system(
         files,
         RemovedFiles(database, live),
         RepositoryPacks(database, live, tasks._queue),
+        WaitingFiles(database),
         folders_and_links,
         threads,
         chats,

@@ -57,7 +57,8 @@ async def mark(
     if asked.point_kind not in known:
         kinds = ", ".join(known)
         raise PointRefusedError(f"This kind is not in use. Take one of: {kinds}.")
-    refuse_secrets([asked.text, asked.reason, *(one.text for one in asked.evidence)])
+    given = [asked.text, asked.line, asked.reason]
+    refuse_secrets([*given, *(one.text for one in asked.evidence)])
     own = await data.points.of_agent(agent.id)
     # What it took in from below does not count.
     marked = [one for one in own if one.turn == agent.turn and one.made_from is None]
@@ -79,6 +80,7 @@ async def mark(
             turn=agent.turn,
             kind=asked.point_kind,
             text=asked.text,
+            line=asked.line,
             reason=asked.reason,
             evidence=asked.evidence,
             outcome=FindingOutcome.OPEN if finding else None,
@@ -93,7 +95,12 @@ async def mark(
 async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
     """Word a point of an agent anew. The words from before stay stored."""
     point = await own_point(data, agent.id, asked.point)
-    given = {"text": asked.text, "reason": asked.reason, "evidence": asked.evidence}
+    given = {
+        "text": asked.text,
+        "line": asked.line,
+        "reason": asked.reason,
+        "evidence": asked.evidence,
+    }
     fields = {
         name: value
         for name, value in given.items()
@@ -106,6 +113,7 @@ async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
     refuse_secrets(
         [
             asked.text or "",
+            asked.line or "",
             asked.reason or "",
             *(one.text for one in asked.evidence or ()),
         ]
