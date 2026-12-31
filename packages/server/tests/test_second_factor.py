@@ -373,6 +373,27 @@ async def test_a_one_time_password_does_not_get_around_the_second_factor(
     assert (await browser.post("/api/session", json=again)).status_code == 403
 
 
+async def test_a_password_from_an_administrator_ends_the_wait_for_codes(
+    ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
+) -> None:
+    """Somebody else knew the password and tried codes until the user had to wait."""
+    bo = await _new_user(api, entrance, "Bo")
+    app, _ = await _add(bo, tables)
+    thief = _browser(api)
+    await _enter(thief, "Bo")
+    for _ in range(5):
+        assert (await _second(thief, code="12345")).status_code == 403
+    await _enter(thief, "Bo")
+    assert (await _second(thief, code=app.code())).status_code == 429
+    users = (await ada.get("/api/users")).json()["users"]
+    path = f"/api/users/{next(one['id'] for one in users if one['name'] == 'Bo')}"
+    proof = {"proof": {"password": PASSWORD}}
+    given = await ada.post(f"{path}/password", json=proof)
+    new = given.json()["password"]
+    assert (await _enter(bo, "Bo", new))["state"] == "second_factor_due"
+    assert (await _second(bo, code=app.code())).status_code == 200
+
+
 async def test_a_new_password_ends_a_sign_in_that_waits(
     ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
 ) -> None:

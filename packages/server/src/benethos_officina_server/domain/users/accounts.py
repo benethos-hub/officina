@@ -17,6 +17,7 @@ from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.rights import NotAllowedError
+from benethos_officina_server.domain.users.factors import Factors
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.proofs import Given, Proofs
@@ -64,12 +65,14 @@ class Accounts:
         passwords: Passwords,
         proofs: Proofs,
         sessions: Sessions,
+        factors: Factors,
         chats: ChatsLeftBehind,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._proofs = proofs
         self._sessions = sessions
+        self._factors = factors
         self._chats = chats
 
     async def all(self) -> list[Account]:
@@ -173,7 +176,7 @@ class Accounts:
     ) -> OneTimePassword:
         """Put a one-time password in place of the password of another user.
 
-        The sessions and the tokens of the user end.
+        The sessions and the tokens of the user end, and so does a wait for codes.
         """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
@@ -188,6 +191,7 @@ class Accounts:
             await end_all(data, user_id)
             kind = Happened.ONE_TIME_PASSWORD_GIVEN
             await note(data, kind, given.address, user_id, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
         return replace(made, name=user.name)
 
     async def end_sessions(self, by: User, given: Given, user_id: UUID) -> None:
@@ -221,6 +225,7 @@ class Accounts:
             await end_all(data, user_id)
             kind = Happened.FACTORS_TAKEN_AWAY
             await note(data, kind, given.address, user_id, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
 
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
         """Remove another user. What they did stays, and names nobody any more.
@@ -238,6 +243,7 @@ class Accounts:
             await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
+        self._factors.forget_wrong_codes(user_id)
         await self._chats.tell(stopped)
 
     @asynccontextmanager

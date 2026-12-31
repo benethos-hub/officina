@@ -1077,7 +1077,9 @@ devices with a passkey, as WebAuthn describes it.
   `recovery_code` or `passkey`. A wrong password uses none of them up.
 - Five wrong codes let the user wait for a minute, and each further five twice as long, up
   to a day. A passkey and a recovery code work meanwhile. A new password of the user ends
-  the wait.
+  the wait, the own choice and the one that an administrator gives. The command that puts a
+  new password in place cannot end it, since the running server keeps the count. A restart
+  of the server clears it.
 - Adding or removing an app or a device ends the other sessions of the user.
 - The answers that show a secret, a picture or recovery codes show them once.
 
