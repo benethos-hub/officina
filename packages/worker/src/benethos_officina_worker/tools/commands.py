@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_worker.shared.containers import Ended
+from benethos_officina_worker.shared.parts import SKILLS, Parts
 from benethos_officina_worker.tools.surroundings import Commands, Context
 
 # A longer command could not be shown as a whole to a person or to the judge.
@@ -18,9 +19,12 @@ async def run_command(context: Context, command: str) -> str:
 
     It runs in a sandbox that sees nothing but your workplace. Every call
     begins a new shell. What it leaves in the files stays. A command is checked
-    before it runs and can be refused. A person can be asked first. It is ended when
-    it takes too long. A pipe ends with the exit code of its last part that failed,
-    but a chain with `;` ends with the code of its last part alone.
+    before it runs and can be refused. A person can be asked first. One that a fixed
+    rule allows, such as a plain run of the tests, reaches no network and no remote.
+    When the tests need the network, write `env` in front. The command is then judged
+    like any other. A command is ended when it takes too long. A pipe ends with the exit
+    code of its last part that failed, but a chain with `;` ends with the code of its
+    last part alone.
 
     Args:
         command: The command as you would type it in the shell.
@@ -40,10 +44,21 @@ async def run_command(context: Context, command: str) -> str:
         )
     if "\x00" in command or not command.isascii() and not _can_be_sent(command):
         raise ToolFailed("The command holds a character that is not valid.")
+    await _restore_skills(context, command)
     if not context.tool_call_approved:
         await _pass_check(context, commands, command)
     ended = await commands.run(context.tool_call_id or "", command)
     return in_words(ended, commands.within)
+
+
+async def _restore_skills(context: Context, command: str) -> None:
+    """Take back what a command changed in a skill, before one that names a skill.
+
+    Whoever checks the command takes the programs of a skill as they were loaded.
+    """
+    skills, parts = context.deps.skills, context.deps.works_in
+    if skills is not None and isinstance(parts, Parts) and SKILLS in command:
+        await skills.restore(parts)
 
 
 async def _pass_check(context: Context, commands: Commands, command: str) -> None:

@@ -189,9 +189,9 @@ runs commands.
 - The credential lies in a file of settings inside `.git` of the copy, which only the
   user of the worker can read. Git adds it to a request to this one address. The
   address itself holds no credential, so `git remote -v` shows none.
-- The worker writes the file before the first command of a turn and removes it when the
-  turn ends. When a worker is lost, the file stays until the next turn or until the
-  copy is closed.
+- The worker writes the file before the first command of a turn that gets it. It removes
+  the file before a command that a fixed rule allowed, and when the turn ends. When a
+  worker is lost, the file stays until the next turn or until the copy is closed.
 - The worker strikes the credential from every result of a tool before the model, an
   event or a log gets it. It strikes the plain secret, the header, and both in base64,
   in hexadecimal and as a part of an address. A piece of 12 characters is enough.
@@ -209,7 +209,7 @@ This has limits.
   a protected branch.
 - A push that names an address in place of `origin` is not reported.
 - When two agents share a copy at the same time, the end of one turn takes the
-  credential away from the other.
+  credential away from the other. So does a command that a fixed rule allowed.
 
 ### A request to merge
 
@@ -228,7 +228,8 @@ with a push. So it needs no API of the server and no further credential.
 - The push runs in the folder of the project, where no command of an agent ran, and without
   hooks. The credential is in the environment of this one call.
 - The commands of the agent get neither the credential nor a network in such a run,
-  whatever its type says. A fixed rule refuses `git push`, `git config` and `git -c`.
+  whatever its type says. A fixed rule refuses the usual forms of `git push`, `git config`
+  and `git -c`, which only spares the agent a try.
 - A text that holds the credential or has the form of a password, a token or a key is
   refused, and so is one with more than 4,000 characters. Nothing is pushed then, and the
   agent writes it anew.
@@ -318,7 +319,9 @@ benethos-officina-worker work --copies path/to/copies
   they need again: the caches of uv and pip, temporary files and the packages that pip
   installs without an environment. A plain list of the folders does not show it. It goes
   with the workplace.
-- Nothing limits the size of a workplace.
+- Nothing limits the size of a workplace. A command does not start when the disk has less
+  than 2 gigabytes left, and the agent reads why. A full limit needs a file system with
+  quotas. A disk of its own for the folder of `--copies` is the simple way.
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
 
@@ -388,6 +391,18 @@ benethos-officina-worker work --copies path/to/copies
   stays in its folder. An event of the agent names the folder, and
   the log of the worker gives its whole path. A worker without `--copies` leaves the copy
   to another one.
+- Do not run Git on the machine in such a folder. The settings of Git in there come from an
+  agent and can name programs, which would run as you. The files can be read as they are.
+  The worker gives the folder `.git` the name `git-of-the-agent` when commands can have run
+  in the workplace, so Git finds no repository there. An agent can have made another one in
+  a folder below. Read the history in a container without a network:
+
+  ```
+  docker run --rm --network none --user "$(id -u):$(id -g)" \
+      --mount type=bind,source=<folder>,target=/workplace \
+      --workdir /workplace/working-copy benethos-officina-sandbox \
+      git --git-dir=git-of-the-agent --work-tree=. log --stat
+  ```
 
 ## Commands
 
@@ -421,9 +436,15 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   `XDG_CACHE_HOME`, `TMPDIR` and `PYTHONUSERBASE` for a command. They lead to the folder
   `.cache` of the workplace. `HOME` stays `/tmp`. Git reads settings there that can start
   a program, and they shall not last as long as the workplace.
+- A sandbox gets one gigabyte of memory, 256 processes and at most four processors. A file
+  has at most 2 gigabytes. A program that crashes leaves no file with its memory.
 - For a type with `network: true` the workplace gets a second container with a network
-  of its own. It can reach the internet, but no other container of an agent. Expect
-  that it reaches the local network of the machine too. This is not tested.
+  of its own. A command that the judge or a person allowed runs there. One that a fixed
+  rule allowed, such as a plain run of the tests, runs in the first container and gets no
+  credential for a remote. A program that an earlier command left running in the second
+  one is not seen in the first. The second one can reach the internet, but no other
+  container of an agent. Expect that it reaches the local network of the machine too.
+  This is not tested.
 - A command ends after 300 seconds. What it left running in the background runs on
   until the sandbox is removed.
 - The model gets the exit code and the output. The middle of a long output is left
@@ -432,8 +453,9 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   behind `| tail` too. A program can end with the code 141 when `head` stops reading
   early. That is no fault of the program, and the model is told so. A chain with `;`
   ends with the code of its last part.
-- Once a sandbox was started for a copy, Git runs in the sandbox for it. A
-  command can leave a hook or a setting behind that names a program.
+- A worker that has a sandbox runs Git there for every copy that an agent works in. A
+  command can leave a hook or a setting behind that names a program. A worker without one
+  stores a copy only when no command ran in it.
 - The containers go with the workplace.
 
 ## Pictures and documents
@@ -531,6 +553,10 @@ the folder [`config`](../../config/README.md) says what a skill is.
   `skills/<name>` there. For a command that is `../skills/<name>`. The files below
   `scripts` can be run as programs. To load the skill again replaces the folder, and with
   it what the agent changed there. A link that a command put there is not followed.
+- A command can write there, and whoever checks a command takes these files as they were
+  loaded. So the worker compares the folder before each command that holds the word
+  `skills`, and puts a changed skill there anew. It does not see a script of the agent
+  that runs or changes such a program by itself.
 - A program of a skill runs as any other command of the agent. It passes the same check
   and has a network only when the type allows one.
 - Before that the worker looks whether the image of the sandbox holds what the skill
@@ -879,7 +905,8 @@ The modules lie in nine folders.
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `commands/scripts` | gives the judge the text of a script or another file of the workplace |
-| `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
+| `copies/copies` | makes and opens the workplaces and runs commands in them |
+| `copies/closing` | stores the work in a copy, and removes or gives up its workplace |
 | `copies/places` | finds the folder of a workplace, and what its commands and its Git run in |
 | `copies/notes` | writes down beside a workplace how it was made, and reads that |
 | `copies/branches` | clones a repository and brings work back as a branch |
@@ -932,7 +959,8 @@ The modules lie in nine folders.
 | `turns/beginning` | asks what an agent begins with now, after a compaction |
 | `turns/wording` | what an agent is told when its history is compacted |
 | `turns/reporting` | turns the steps into events |
-| `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/containers` | runs commands and programs of the worker in containers |
+| `shared/runtime` | makes the calls of Docker. The only module that starts it. |
 | `shared/contents` | looks whether the image of the sandbox holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |
 | `shared/parts` | the parts of a workplace, each looked at before it is used |

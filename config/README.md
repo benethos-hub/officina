@@ -39,7 +39,7 @@ The text holds the instructions of the agent.
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `keeps_work` | `false` when what the agent changes in a copy of its own does not count. It then comes neither into the repository nor into the thread. Files that the agent saves in the project stay. An agent in the workplace of the agent above it takes over what holds there. Without the field the work counts. |
-| `network` | `true` when its commands may reach the network. Without it they may not. |
+| `network` | `true` when its commands may reach the network. Without it they may not. One that a fixed rule allows does not reach it either. |
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
 | `memory` | how far the agent reads in the memory: `all`, `parent`, `own` or `none`. The section on the memory says what holds without it. |
@@ -516,13 +516,15 @@ the model that judges.
 |---|---|
 | `name` | the name of the check |
 | `description` | one sentence for a reader |
-| `allow` | patterns of commands that run without the judge. May be left out. |
-| `refuse` | patterns of commands that never run. May be left out. |
+| `allow` | patterns of commands that run without the judge and without a network. May be left out. |
+| `refuse` | patterns of commands that do not run. May be left out. |
 | `judge` | the logical name of the model that judges every other command |
 | `person` | `true` when a person is asked where the judge is unsure |
 
 A pattern is a regular expression of Python. It has to fit the whole command.
-A pattern of `refuse` goes before one of `allow`.
+A pattern of `refuse` goes before one of `allow`. It knows the words of a command and not
+every way to write it. The same command inside of quotes behind `sh -c` fits no pattern and
+goes to the judge. So the text for the judge says what is refused in every form.
 
 A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
 fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not
@@ -537,7 +539,9 @@ in parts and can read five parts for one command. When it fails or gives no clea
 answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
-text can mislead the judge. The border is the sandbox.
+text can mislead the judge. A rule that allows a test run allows code that nobody read,
+since the agent can write a test itself. So a command that a rule allowed runs without the
+network and without the credential for a remote. The border is the sandbox.
 
 ## Workflows
 
@@ -577,9 +581,11 @@ answer. A question that needs the web goes to a `web-researcher`.
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working
 copy of its own, runs the tests, commits and has a change-reviewer look at the
-change in the same copy. The check `careful` stands before their commands. Its rules
-let commands pass that only read or run the tests of a Python project, and refuse
-some that lead out of the sandbox. A person is asked where the judge is unsure.
+change in the same copy. The check `careful` stands before the commands of the engineer.
+Its rules let commands pass that only read or run the tests of a Python project, and refuse
+some that lead out of the sandbox. A person is asked where the judge is unsure. Before the
+commands of the change-reviewer stands the check `review`. It refuses what changes the copy
+and asks nobody.
 The work ends as a branch in the repository of the project.
 
 When a change has several large parts that can be built apart from each other, the

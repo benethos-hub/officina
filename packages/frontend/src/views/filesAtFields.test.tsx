@@ -172,6 +172,29 @@ test("a file at the field waits when its agent ends, and goes to no other one", 
   expect(page().queryByRole("textbox", { name: /Message to/ })).toBeNull();
 });
 
+test("a file stays at the run when its text becomes the next task", async () => {
+  giveThread();
+  server.gives.set("/api/threads/cars/runs", [aRunOf("cars", 1, { state: "running" })]);
+  await open("#/threads/cars");
+  const socket = FakeSocket.to("/api/live/runs/cars-1?after=0");
+  act(() => {
+    socket.send({ kind: "agent_changed", agent: anAgent("a", null) });
+  });
+  const run = within(page().getByRole("article", { name: "Run 1" }));
+  fireEvent.change(run.getByLabelText("Files to add"), { target: { files: [FEES] } });
+  await settle();
+  fireEvent.change(run.getByRole("textbox"), { target: { value: "Use this table." } });
+  giveThread();
+  await tell({ what: "run", run_id: "cars-1", thread_id: "cars" });
+  expect(run.getByText("Its files stay here.")).toBeTruthy();
+  fireEvent.click(run.getByRole("button", { name: "Use it as the next task" }));
+  const next = page().getByRole<HTMLTextAreaElement>("textbox", { name: "The next task" });
+  expect(next.value).toBe("Use this table.");
+  expect(run.getByText("fees.csv")).toBeTruthy();
+  // No text is left that could become a task.
+  expect(run.queryByRole("button", { name: "Use it as the next task" })).toBeNull();
+});
+
 test("an agent of a project with its files on a disk takes no file with a message", async () => {
   server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
   await openRun(anAgent("a", null));

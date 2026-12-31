@@ -123,9 +123,10 @@ uv sync
 npm ci --prefix packages/frontend
 ```
 
-The first line enables the pre-commit hook of the repository. It refuses
-a commit that carries a secret, a private address or a path of a
-machine. The second line creates the environment with the packages and
+The first line enables the hooks of the repository. They refuse a commit
+or a merge that carries a secret, a private address or a path of a
+machine, also in its message. Before a push they read the commits that go
+out once more. The second line creates the environment with the packages and
 the development tools. The third line installs the packages of the web
 interface.
 

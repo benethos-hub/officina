@@ -12,9 +12,11 @@ interface Props {
   projectId: string | null;
   /** Called when something stands in the field, and when it is empty again. */
   hold: (holds: boolean) => void;
+  /** Put a text into the field for the next task. Left out while the run goes on. */
+  offer: ((text: string) => void) | undefined;
 }
 
-export function MessageToRun({ agents, projectId, hold }: Props) {
+export function MessageToRun({ agents, projectId, hold, offer }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   // The agent for which something stands in the field.
   const [held, setHeld] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export function MessageToRun({ agents, projectId, hold }: Props) {
           setHeld(holds ? agent.id : null);
           hold(holds);
         }}
+        offer={offer}
       />
     </>
   );

@@ -13,6 +13,7 @@ import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
 import { useFilesOfText } from "./heldFiles";
 import { MoveChat } from "./MoveChat";
+import { useNextText } from "./nextText";
 import { RenameChat } from "./RenameChat";
 import { useSending } from "./sending";
 import { Unknown } from "./Unknown";
@@ -22,7 +23,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
   const [stand, setStand] = useState(0);
   const { data: chat, unknown } = useChat(chatId, stand);
   const [asked, setAsked] = useState<"rename" | "move" | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText, addToText] = useNextText();
   if (chatId !== null && unknown) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
   const title = chat?.title ?? "New chat";
@@ -62,7 +63,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
           {chat === null ? (
             <None>Nothing was said yet. The first line of your text is the title.</None>
           ) : (
-            <Turns runs={chat.runs} offer={setText} />
+            <Turns runs={chat.runs} offer={addToText} />
           )}
         </History>
         {chat !== null && asked === "rename" && (

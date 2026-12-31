@@ -11,7 +11,6 @@ from benethos_officina_common.messaging.events import ThreadBranchData
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.git import (
     FETCH,
-    TAKE,
     GitError,
     OnMachine,
     Repository,
@@ -146,7 +145,7 @@ def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
         origin.git("bundle", "create", "--quiet", "-", *crosses, target=packed)
         same = (f"+{one}:{one}" for one in ("refs/tags/*", "refs/remotes/origin/*"))
         # A log would name the machine and its folder, and the agent can read it.
-        copy.git(*_WITHOUT_LOG, *TAKE, str(packed), "+HEAD:refs/heads/begin", *same)
+        copy.take(packed, "+HEAD:refs/heads/begin", *same, settings=_WITHOUT_LOG)
     finally:
         packed.unlink(missing_ok=True)
     start = _begin(copy, branch, "begin", owner)
@@ -234,8 +233,11 @@ def give_branch(
         origin.take(packed, f"{given}:refs/heads/{name}")
     finally:
         packed.unlink(missing_ok=True)
-    if stored_commit(origin, name) != commit:
-        # Something changed the copy in between.
+    there = stored_commit(origin, name)
+    if there != commit:
+        # Something changed the copy in between. What came is no work of the agent.
+        if there is not None:
+            origin.git("update-ref", "-d", f"refs/heads/{name}", there)
         raise GitError("fetch")
     return name
 

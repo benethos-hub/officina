@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import type { Project, Run, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
@@ -23,6 +21,7 @@ import { FoldConsole } from "./FoldConsole";
 import { useDoneLast } from "./doneLast";
 import { Held } from "./Held";
 import { LastAct } from "./LastAct";
+import { useNextText } from "./nextText";
 import { Notes } from "./Notes";
 import { ProjectHead } from "./ProjectHead";
 import { movesStart } from "./result";
@@ -67,7 +66,7 @@ function Known({ project, console, threads }: KnownProps) {
   const { waiting } = useWaitingIn(project.id);
   const soFar = useSoFar({ all: runs?.length ?? null });
   const shown = runs?.slice(-soFar.most) ?? [];
-  const [text, setText] = useState("");
+  const [text, setText, addToText] = useNextText();
   const asking = new Set(waiting.filter(isAsked).map((one) => one.run_id));
   // The line of the console itself stands above the field in any case.
   const others = waiting.filter((one) => !isLine(one) || one.thread_id !== console.id);
@@ -101,7 +100,7 @@ function Known({ project, console, threads }: KnownProps) {
                 project={project}
                 threads={threads}
                 asks={asking.has(run.id)}
-                offer={project.archived_at == null ? setText : undefined}
+                offer={project.archived_at == null ? addToText : undefined}
               />
             ))}
           </LongList>

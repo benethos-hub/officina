@@ -145,6 +145,48 @@ async def test_a_name_that_is_taken_needs_another(pages: Pages) -> None:
     assert await pages.content("fees.csv", 1) == b"new"
 
 
+async def test_a_text_keeps_the_name_it_knows_under_a_new_one(
+    api: AsyncClient, pages: Pages, project: Project
+) -> None:
+    sent = await api.post("/api/files/fees.csv", content=b"1;2")
+    threads = f"/api/projects/{project.id}/threads"
+    thread = (await api.post(threads, json={"title": "Work"})).json()["id"]
+    body = {"task": "Read fees.csv.", "attachments": [sent.json()["id"]]}
+    assert (await api.post(f"/api/threads/{thread}/runs", json=body)).status_code == 201
+
+    async def known() -> tuple[str, str | None]:
+        [run] = (await api.get(f"/api/threads/{thread}/runs")).json()
+        [file] = run["attachments"]
+        return file["name"], file["named_before"]
+
+    async def bring_back_as(old: str, name: str) -> None:
+        await pages.remove(old)
+        [gone] = (await pages.removed())["files"]
+        assert (await pages.bring_back(gone["id"], name)).status_code == 200
+
+    await bring_back_as("fees.csv", "fees.csv")
+    assert await known() == ("fees.csv", None)
+    await bring_back_as("fees.csv", "fees-old.csv")
+    assert await known() == ("fees-old.csv", "fees.csv")
+    # The first name counts.
+    await bring_back_as("fees-old.csv", "fees-first.csv")
+    assert await known() == ("fees-first.csv", "fees.csv")
+
+
+async def test_a_name_in_other_capital_letters_needs_another(pages: Pages) -> None:
+    await pages.save("fees.csv", b"old")
+    await pages.remove("fees.csv")
+    # A removed name is free, also in other letters.
+    await pages.save("Fees.csv", b"new")
+    [gone] = (await pages.removed())["files"]
+    refused = await pages.bring_back(gone["id"])
+    assert refused.status_code == 409
+    assert "capital letters" in refused.json()["detail"]
+    assert (await pages.bring_back(gone["id"], "FEES.csv")).status_code == 409
+    assert (await pages.bring_back(gone["id"], "fees-old.csv")).status_code == 200
+    assert await pages.names() == ["Fees.csv", "fees-old.csv"]
+
+
 async def test_each_removal_of_a_name_stands_for_itself(pages: Pages) -> None:
     for content in (b"first", b"second!"):
         await pages.save("fees.csv", content)
