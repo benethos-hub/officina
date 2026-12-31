@@ -68,8 +68,9 @@ fi
 # or of a model gateway, a token of GitLab, AWS, PyPI, GitHub and
 # Slack, a Google client secret, access token, refresh token and API key,
 # a Microsoft client secret, a key of Stripe. Then what a developer's
-# machine holds besides. The server has a table of the same forms for the
-# memory of the agents, in domain/memory/forms_of_secrets.
+# machine holds besides. The common package has a table of these forms for
+# the memory of the agents, in forms_of_secrets. A test holds that the
+# hook knows each form of that table.
 credential='sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}'
 credential="$credential|gl(pat|rt|dt|ptt|cbt)-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[0-9A-Z]{16}"
 # A token of PyPI, which begins with the name of its server.
