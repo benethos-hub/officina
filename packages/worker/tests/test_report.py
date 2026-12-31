@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from nats.aio.client import Client
-from nats.js.api import StreamConfig
+from nats.js.api import DiscardPolicy, StreamConfig
 
 from benethos_officina_common.messaging.events import ID_HEADER, Event, event_to_bytes
 from benethos_officina_common.messaging.subjects import events_of_agent
-from benethos_officina_worker.connection.opening import WorkerConnection
+from benethos_officina_worker.connection.opening import WorkerConnection, connect
 from benethos_officina_worker.shared.errors import (
     ConnectionGoneError,
     ServerConnectionError,
@@ -55,6 +57,35 @@ async def test_an_event_that_the_stream_refuses_ends_in_an_error(
     await server.jetstream().update_stream(config)
     with pytest.raises(ServerConnectionError, match="refused the event"):
         await worker.report(event)
+
+
+async def test_an_event_waits_for_a_full_stream(
+    server: Client,
+    stream: str,
+    event: Event,
+    nats_address: str,
+    nats_worker: tuple[str, str],
+    subject_prefix: str,
+) -> None:
+    jetstream = server.jetstream()
+    subjects = (await jetstream.stream_info(stream)).config.subjects
+    size = 1_000
+    config = StreamConfig(
+        name=stream, subjects=subjects, max_bytes=size, discard=DiscardPolicy.NEW
+    )
+    await jetstream.update_stream(config)
+    async with connect(
+        nats_address, *nats_worker, subject_prefix, timeout=2, patience=10
+    ) as worker:
+        full = f"{subject_prefix}.events.a"
+        await worker._client.jetstream().publish(full, b"a" * (size - 200))
+        reported = asyncio.create_task(worker.report(event))
+        await asyncio.sleep(0.3)
+        assert not reported.done()
+        await jetstream.purge_stream(stream)
+        await reported
+    message = await jetstream.get_msg(stream, seq=2)
+    assert message.data == event_to_bytes(event)
 
 
 async def test_a_closed_connection_ends_in_an_error(

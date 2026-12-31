@@ -125,10 +125,7 @@ async def _serve(
         settings.nats_password.get_secret_value(),
     ) as client:
         stream = await create_stream(
-            client,
-            prefix,
-            max_age=settings.stream_max_age_hours * 3600,
-            max_bytes=settings.stream_max_bytes,
+            client, prefix, max_bytes=settings.stream_max_bytes
         )
         queue = TaskQueue(client, prefix)
         await queue.open(settings.task_confirm_within)
