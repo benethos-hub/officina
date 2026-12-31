@@ -303,7 +303,7 @@ function describe({
       };
     case "message_not_taken":
       return {
-        title: `A message of ${persons.inside(event.by_user)} came too late`,
+        title: `A message from ${persons.inside(event.by_user)} came too late`,
         body: <Block text={event.data.text} />,
       };
     case "compaction_failed":

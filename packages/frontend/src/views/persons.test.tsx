@@ -126,7 +126,7 @@ test.each([
 ])("an event names %s", (_, user, first, inside) => {
   const view = (event: Entry) => shown(<EventView event={event} last={false} />);
   expect(view(wrote(user, "message_taken"))).toContain(`${first} wrote to the agent`);
-  expect(view(wrote(user, "message_not_taken"))).toContain(`A message of ${inside} came too late`);
+  expect(view(wrote(user, "message_not_taken"))).toContain(`A message from ${inside} came too late`);
   expect(view(decided(user))).toContain(`${first} allowed the command`);
   expect(shown(<EventView event={command} check={decided(user)} last={false} />)).toContain(
     `${first} allowed the command.`,
