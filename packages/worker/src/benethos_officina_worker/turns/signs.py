@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from typing import Protocol, runtime_checkable
 from uuid import UUID
 
+from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -164,7 +165,8 @@ class Signs:
 class Watched(WrapperModel):
     """A model whose answer is read while it arrives. The answer stays the same.
 
-    A model that cannot send its answer in parts is asked as before, without signs.
+    A model that cannot send its answer in parts is asked as before, without signs. An
+    answer that broke off counts as a lost connection.
     """
 
     def __init__(self, wrapped: Model, signs: Signs) -> None:
@@ -187,7 +189,12 @@ class Watched(WrapperModel):
                 progress.begin(stream)
                 async for event in stream:
                     progress.take(event)
-                return stream.get()
+                answer = stream.get()
+                if answer.state == "incomplete":
+                    raise ModelConnectionError(
+                        self.model_name, "The answer of the model broke off."
+                    )
+                return answer
         except NotImplementedError:
             if progress.has_begun:
                 raise

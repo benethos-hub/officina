@@ -84,6 +84,7 @@ from benethos_officina_worker.turns.reporting import (
 )
 from benethos_officina_worker.turns.results import can_be_reminded, reminder
 from benethos_officina_worker.turns.talk import as_messages
+from benethos_officina_worker.turns.whole import refuse_cut
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 
 BuildAgent = Callable[[Briefing], RunnableAgent]
@@ -170,16 +171,9 @@ async def work_turn(
 
 
 def _refuse_cut(conversation: Conversation) -> None:
-    """Raise when the last answer is a text that ends at the largest output.
-
-    The library would take the text for the whole result. It raises the same error
-    by itself when a call of a tool is cut off.
-    """
-    if (
-        conversation.has_answered
-        and conversation.responses[-1].finish_reason == "length"
-    ):
-        raise OutputTokenLimitExceeded("The answer was cut off.")
+    """Raise when the last answer calls no tool and is not whole."""
+    if conversation.has_answered:
+        refuse_cut(conversation.responses[-1])
 
 
 def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:

@@ -729,7 +729,8 @@ An agent does not fail because its provider or the gateway is away for a while.
   `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds.
 - A request that the provider refuses is not repeated. Neither is one for which there is no
   money left, also when the gateway has reached its spending limit.
-- An answer that broke off is not kept. The request is made again as a whole, and it is
+- An answer that broke off is not kept. A server that speaks the protocol of OpenAI can
+  end one early without a sign of it, and the worker cannot tell. The request is made again as a whole, and it is
   paid again.
 - The log names the kind of the error and its status for each attempt.
 - This holds for the requests of an agent. The judge of a command and the search of the web
@@ -953,6 +954,7 @@ The modules lie in nine folders.
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/talk` | gives an agent the talk of its chat as messages |
+| `turns/whole` | refuses an answer that ended before its end |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/requests_to_merge` | pushes a confirmed commit and looks which request to merge came of it |

@@ -233,6 +233,22 @@ async def test_a_large_answer_is_stored_without_its_thinking(
     assert "is stored without thinking" in caplog.text
 
 
+async def test_an_answer_that_the_provider_stopped_is_no_result(folder: Path) -> None:
+    server = Server()
+    half = ModelResponse([TextPart("Half")], finish_reason="content_filter")
+    server.answers = [half]
+    await server.turn(folder)
+    # A later worker finds the stored answer and does not take it either.
+    for number in (1, 2):
+        failed = server.events[-1]
+        assert isinstance(failed, AgentFailed)
+        assert failed.data.error == "AnswerStoppedError"
+        assert "stopped the answer before its end" in failed.data.message.text
+        if number == 1:
+            await server.turn(folder, 2)
+    assert len(server.asked_with) == 1
+
+
 @pytest.mark.parametrize(
     "part",
     [

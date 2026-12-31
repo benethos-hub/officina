@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 from uuid import uuid4
 
@@ -130,6 +131,29 @@ async def test_the_waits_grow_and_the_provider_can_name_a_longer_one(
     errors[1] = _over_http(ModelRateLimitError, 429, retry_after=9)
     await _answer(Provider(*errors), within=600, first_wait=2)
     assert waited == [2, 9, 8, 16, 32, 60, 60]
+
+
+async def test_an_answer_that_ended_without_its_end_is_asked_for_again() -> None:
+    class EndsEarly(FunctionModel):
+        """Its first stream ends as one whose last event never came."""
+
+        streams = 0
+
+        @asynccontextmanager
+        async def request_stream(self, *asked: Any, **more: Any) -> AsyncIterator[Any]:
+            self.streams += 1
+            async with super().request_stream(*asked, **more) as stream:
+                if self.streams == 1:
+                    stream.state = "incomplete"
+                yield stream
+
+    model = EndsEarly(stream_function=Provider())
+    watched = Watched(model, Signs(uuid4(), uuid4(), 1, _show, 3))
+    with pytest.raises(ModelConnectionError, match="broke off"):
+        await model_request(watched, ASKED)
+    model.streams = 0
+    answer = await model_request(Repeated(watched, 60, first_wait=0), ASKED)
+    assert (answer.text, model.streams) == ("Half and whole.", 2)
 
 
 async def test_a_stop_ends_the_wait() -> None:
