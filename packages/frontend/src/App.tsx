@@ -134,7 +134,7 @@ function show(page: Page) {
     case "results":
       return (
         <OfProject id={page.id}>
-          <ResultsView projectId={page.id} />
+          <ResultsView projectId={page.id} part={page.part} />
         </OfProject>
       );
     case "settings":

@@ -128,7 +128,10 @@ function ofProject(projectId: string) {
 }
 
 /** What a page needs of a version of a file to show it. */
-export type ShownFile = Pick<ProjectFile, "name" | "kind" | "size" | "version">;
+export type ShownFile = Pick<ProjectFile, "name" | "kind" | "size"> & {
+  /** Left out for a file that has no versions, as one of a repository. */
+  version?: number;
+};
 
 /** Where the server hands a version of a file out. */
 export interface FileAddresses {

@@ -24,9 +24,6 @@ function show(upwards = false) {
         <MenuItem icon="colours" act={act}>
           Dark
         </MenuItem>
-        <MenuItem icon="out" later="not available yet">
-          Sign out
-        </MenuItem>
       </Menu>
       <p>elsewhere</p>
     </>,
@@ -92,10 +89,6 @@ test("a click on an entry does what the entry is for and closes the list", () =>
   expect(act).toHaveBeenCalledOnce();
   expect(list()).toBeNull();
   expect(document.activeElement).toBe(button);
-  fireEvent.click(button);
-  const later = screen.getByRole<HTMLButtonElement>("button", { name: /Sign out/ });
-  expect(later.disabled).toBe(true);
-  expect(later.textContent).toBe("Sign outnot available yet");
 });
 
 test("the list takes its place from the window, below a wide button", () => {

@@ -15,7 +15,9 @@ export function sayAbout(file: ShownFile, more: More = {}): string {
   const words = [
     sayKind(file.kind),
     saySize(file.size),
-    everyVersion || file.version > 1 ? `version ${String(file.version)}` : null,
+    file.version !== undefined && (everyVersion || file.version > 1)
+      ? `version ${String(file.version)}`
+      : null,
     behind,
   ];
   const said = words.filter((word) => word !== null).join(", ");

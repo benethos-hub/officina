@@ -27,13 +27,16 @@ interface Props {
   at: FileAddresses;
   /** Say the version also when it is the first one. */
   everyVersion?: boolean;
+  /** Try a file whose kind nobody knows as a text. */
+  unknownAsText?: boolean;
   close: () => void;
 }
 
 /** A version of a file in a window above the page. */
-export function Preview({ file, at, everyVersion = false, close }: Props) {
+export function Preview(props: Props) {
+  const { file, at, everyVersion = false, unknownAsText = false, close } = props;
   const { name, kind, size } = file;
-  const shows = previewOf(kind);
+  const shows = previewOf(kind, unknownAsText);
   const address = at.look;
   const { beginning, failed } = useBeginning(shows === "text" ? address : null, OF_TEXT);
   const isPart = beginning !== null && !beginning.whole;

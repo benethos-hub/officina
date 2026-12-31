@@ -9,11 +9,20 @@ const SHAPES = {
   pulse: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
   folder: <path d="M2 4h4l1.5 1.5H14v7H2z" />,
   files: <path d="M6 2.5h4.5L13 5v6H6zM10.5 2.5V5H13M3.5 5v8.5H10" />,
+  file: <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3" />,
   link: <path d="M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.8 8h4.4" />,
   attachments: (
     <path d="M13.2 7.3 8 12.5a3.3 3.3 0 0 1-4.7-4.7l5.3-5.2a2.3 2.3 0 0 1 3.2 3.2L6.6 11" />
   ),
   results: <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 8.5h4M6 11h4" />,
+  repository: (
+    <>
+      <path d="M4.5 5.8v4.4M11.5 5.8c0 2.6-2.6 2.2-6.2 3.4" />
+      <circle cx="4.5" cy="4" r="1.8" />
+      <circle cx="4.5" cy="12" r="1.8" />
+      <circle cx="11.5" cy="4" r="1.8" />
+    </>
+  ),
   console: <path d="M2 3.5h12v9H2zM5 6.5 7 8 5 9.5M8.5 9.5H11" />,
   chat: <path d="M2.5 3.5h11v7.5H7.5l-3 2.5V11h-2z" />,
   threads: <path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5M2.8 4.5h.01M2.8 8h.01M2.8 11.5h.01" />,

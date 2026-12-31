@@ -122,14 +122,18 @@ test("a person has the repository packed and sees how far it is", async () => {
 
   server.gives.set(PACK, aPack());
   await tell({ what: "project", project_id: "parking" });
-  expect(state()).toBe("The repository is in it, as the folder repository.");
+  // A person learns from the words which state it is, and that it does not follow the branch.
+  expect(state()).toMatch(
+    /^The repository is in it, as the folder repository\. It holds the branch main as it was when a worker packed it, at .+\. What changed after that is not in it\.$/,
+  );
   expect(card().getByRole("button", { name: "Pack the repository again" })).toBeTruthy();
 });
 
 test("a pack names the state that it holds", async () => {
   givePack(aPack());
   await open();
-  expect(card().getByText("main")).toBeTruthy();
+  // The branch stands in the sentence and among the facts.
+  expect(card().getAllByText("main")).toHaveLength(2);
   expect(card().getByText("0123456")).toBeTruthy();
   expect(card().getByText("1.2 MB")).toBeTruthy();
   const times = [...document.querySelectorAll("dd time")];
@@ -168,6 +172,12 @@ test("a pack names each entry that it lacks, with the reason", async () => {
     "notes/a\\u{202e}b.txt, a name that is not safe to unpack",
     "and 4 more",
   ]);
+});
+
+test("a pack of no branch says so in other words", async () => {
+  givePack(aPack({ branch: null }));
+  await open();
+  expect(state()).toContain("It holds the repository as it was when a worker packed it, at ");
 });
 
 test("a pack that failed says why, and a person can ask again", async () => {

@@ -57,7 +57,7 @@ export function lookOf(kind: string): LookOfFile | null {
  * What a window of its own shows of a file. That can also be a PDF, with the viewer that
  * most browsers have. Null means that there is no preview.
  */
-export function previewOf(kind: string): LookOfFile | "pages" | null {
+export function previewOf(kind: string, unknownAsText = false): LookOfFile | "pages" | null {
   if (kind === PDF) return navigator.pdfViewerEnabled ? "pages" : null;
-  return lookOf(kind);
+  return lookOf(kind) ?? (unknownAsText && kind === UNKNOWN ? "text" : null);
 }

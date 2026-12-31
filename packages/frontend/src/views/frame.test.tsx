@@ -79,7 +79,13 @@ test("each address leads to one page", () => {
   }
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
-  expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a" });
+  expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a", part: "files" });
+  expect(pageOf("#/projects/a/results/repository")).toEqual({
+    name: "results",
+    id: "a",
+    part: "repository",
+  });
+  expect(pageOf("#/projects/a/results/files")).toEqual({ name: "unknown" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   // The memory had a card in the settings once.
   expect(pageOf("#/projects/a/settings/memory")).toEqual({ name: "memory", id: "a" });

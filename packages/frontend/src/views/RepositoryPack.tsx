@@ -72,7 +72,12 @@ function sayState(pack: Pack | null): ReactNode {
         </>
       );
     case "ready":
-      return "The repository is in it, as the folder repository.";
+      return (
+        <>
+          The repository is in it, as the folder repository. It holds <Held pack={pack} />.
+          What changed after that is not in it.
+        </>
+      );
     case "failed":
       return (
         <>
@@ -83,8 +88,27 @@ function sayState(pack: Pack | null): ReactNode {
   }
 }
 
+/**
+ * Which state a pack holds, as a part of a sentence. A pack does not follow its branch, so
+ * the words name the time at which it was packed.
+ */
+export function Held({ pack }: { pack: Pack }) {
+  return (
+    <>
+      {pack.branch === null ? (
+        "the repository"
+      ) : (
+        <>
+          the branch <code className="branch">{pack.branch}</code>
+        </>
+      )}{" "}
+      as it was when a worker packed it, at <Time value={pack.changed_at} />
+    </>
+  );
+}
+
 /** Which state of the repository a pack holds, and what it lacks. */
-function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
+export function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
   return (
     <>
       <Facts>

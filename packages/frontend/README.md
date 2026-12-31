@@ -114,6 +114,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
+| the repository of a project | `#/projects/<id>/results/repository` | the files of the commit that was packed last, as a tree: open a folder, look at a file and load it, and have the repository packed anew |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
@@ -141,6 +142,8 @@ whether there is one.
 The card of the download hands the project out as one archive. The repository comes along
 after a person had it packed. A worker does that, so the card says how far it is. It names
 the branch and the commit that the pack holds, what was left out and until when it is there.
+A pack does not follow its branch. So the card says in words that it holds the branch as it
+was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all
 the time and comes without the repository until the pack is ready.
 
@@ -460,6 +463,24 @@ new project asks for the place. The card for files in the settings changes it wh
 the project has no files. With a disk the server knows what agents saved there and nothing
 else. So the results are a list alone, and the page with the files of a person says where
 they lie. A removal takes a result out of the list and leaves it on the disk.
+
+The page of the results has a row of tabs below the tabs of the project. The first tab holds
+the saved files. A project with a repository has a second one, which shows the repository in
+a small way. A project without a repository has the row with the first tab alone, and so has
+one whose files lie on a disk, since the server packs no repository there. The address of
+the second tab shows the saved files in such a project.
+
+The second tab shows the pack that the card of the download uses: the files of one commit,
+as a worker packed them last. It names the branch and the commit and has the button that
+packs anew. It shows no history, no difference and no other branch. `blocks/Tree.tsx` draws
+the tree. The server gives one level of a folder at a time, so a folder is asked for when a
+person opens it for the first time. A level names at most 1000 entries, and the tree says
+how many are missing. A new pack begins the tree anew.
+
+A file of the pack opens in the window that the other files use, and it has a download. Its
+address names the path and the commit. A file whose kind the server does not know is tried
+as a text, since most files of a repository are that. A picture and a PDF above 20 MB have
+the download alone. A link of the repository is named, and nothing opens it.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

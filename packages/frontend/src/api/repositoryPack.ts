@@ -8,6 +8,14 @@ export type LeftOut = components["schemas"]["LeftOut"];
 /** What the server knows of the newest pack of a project. */
 export type RepositoryPack = components["schemas"]["RepositoryPack"];
 
+/** A file in a folder of the pack. The server hands out no link of the repository. */
+export type RepositoryFile = components["schemas"]["RepositoryFile"];
+/**
+ * One level of a folder of the pack, and the commit that was packed. The path is empty for
+ * the top. `more` counts the entries that the server did not name.
+ */
+export type RepositoryFolder = components["schemas"]["RepositoryFolder"];
+
 export function packPath(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/repository-pack`;
 }
@@ -15,4 +23,18 @@ export function packPath(projectId: string): string {
 /** Have a worker pack the repository. One that waits or is being packed stays the same. */
 export async function askForPack(projectId: string) {
   await post(packPath(projectId));
+}
+
+/** One level of a folder of the pack. The empty path is the top. */
+export function folderOfPackPath(projectId: string, path: string): string {
+  const where = path === "" ? "" : `?${new URLSearchParams({ path }).toString()}`;
+  return `${packPath(projectId)}/folder${where}`;
+}
+
+/**
+ * The address of one file of the pack, to look at and to download. It names the commit, so
+ * the same address always gives the same bytes.
+ */
+export function fileOfPackAddress(projectId: string, path: string, commit: string): string {
+  return `${packPath(projectId)}/file?${new URLSearchParams({ path, commit }).toString()}`;
 }

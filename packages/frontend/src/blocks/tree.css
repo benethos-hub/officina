@@ -1,0 +1,137 @@
+/* A tree of folders and files. Each level stands a step further in. */
+.tree,
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree {
+  padding: 6px 0;
+  overflow: hidden;
+}
+
+.tree ul {
+  margin-left: 21px;
+  border-left: 1px solid var(--line);
+}
+
+.treefolder,
+.treefile,
+.treenote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 3px 16px;
+}
+
+.treefolder {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The arrow of a folder turns when it opens. */
+.treefolder::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border: solid var(--faint);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.treefolder[aria-expanded="true"]::before {
+  transform: rotate(135deg);
+}
+
+.treefolder:hover,
+.treefile:hover {
+  background: var(--hover);
+}
+
+/* The tree cuts off what goes beyond its edge. So the ring stands within the row. */
+.treefolder:focus-visible {
+  outline-offset: -2px;
+}
+
+.treefolder .icon,
+.treefile > .icon {
+  flex: none;
+  color: var(--faint);
+}
+
+/*
+ * A file stands where the name of a folder stands, without an arrow before it. Where the
+ * row is too narrow, its tools go below the name.
+ */
+.treefile {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding-left: 34px;
+}
+
+.treename {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A name keeps some width, so that it does not break after each letter. */
+.treefile > .treename {
+  flex: 0 1 auto;
+  min-width: min(100%, 7em);
+}
+
+.treefile small,
+.treenote {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.treefile small {
+  flex: none;
+}
+
+.treetools {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.treenote {
+  padding-left: 34px;
+}
+
+/* In a narrow window each level stands a smaller step further in. */
+@media (width < 700px) {
+  .tree ul {
+    margin-left: 12px;
+  }
+
+  .treefolder,
+  .treefile,
+  .treenote {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .treefile,
+  .treenote {
+    padding-left: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .treefolder::before {
+    transition: transform 0.12s;
+  }
+}
