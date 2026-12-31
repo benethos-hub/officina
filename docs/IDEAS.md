@@ -465,6 +465,29 @@ slice builds both parts without the harness.
   that runs the same long script ten times has it read ten times.
   A kept verdict holds for the same command alone, and as long as
   the files that the judge read are the same.
+- **Idea, 2026-12-31.** The container for commands is a sandbox,
+  and that would be the better name for it. Three thoughts go
+  with it. None is decided.
+  - The image stays small, and the sandbox loads what it needs
+    by itself: a browser, the tools of a language, a library of
+    the system.
+  - A sandbox does not go with its agent. A later run that needs
+    the same system finds it set up.
+  - A sandbox holds a working folder for each of several agents.
+    A project has none, one or several sandboxes.
+
+  What stands against it today: a container has no network
+  unless the type of its agent allows one, it does not run as
+  root, and its file system is read-only apart from the
+  workplace. It sees one folder from outside. **Open:** how a
+  sandbox loads without a lasting network, such as a time for
+  setting up with a network and a time for work without. How
+  the agents of one sandbox are kept apart, since each could
+  read the folder of the other and the credential for a remote
+  that lies there. What a command left behind lasts longer then,
+  a program in the background or a hook of Git. Who removes a
+  sandbox and when. How a run finds its sandbox when workers
+  run on several machines.
 - **Open, found 2026-12-30.** An agent built a program with a window
   in two runs and could not start it. The image for commands has
   neither the library that Python needs for windows nor a screen
