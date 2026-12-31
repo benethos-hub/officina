@@ -21,9 +21,9 @@ export function Entrance({ children }: { children: ReactNode }) {
   const { inside, asked, unreachable } = entry;
   if (inside !== null) {
     return (
-      <UserContext value={inside.user}>
+      <UserContext value={inside}>
         {children}
-        {asked !== null && <SessionEnded entry={entry} name={inside.user?.name} />}
+        {asked !== null && <SessionEnded entry={entry} name={inside.name} />}
       </UserContext>
     );
   }
@@ -98,7 +98,7 @@ function NoUser({ look }: { look: () => void }) {
 }
 
 /** The sign-in above the page that is open. */
-function SessionEnded({ entry, name }: { entry: Entry; name: string | undefined }) {
+function SessionEnded({ entry, name }: { entry: Entry; name: string }) {
   if (entry.asked?.at === "first_password") {
     return (
       <Cover title={OWN_PASSWORD} lead={WHY_OWN}>
@@ -116,28 +116,20 @@ function SessionEnded({ entry, name }: { entry: Entry; name: string | undefined 
   return (
     <Cover
       title="Your session ended"
-      lead={
-        name === undefined
-          ? "Sign in to go on."
-          : `Sign in again as ${name}. The page stays as it is, with everything that you have not sent.`
-      }
+      lead={`Sign in again as ${name}. The page stays as it is, with everything that you have not sent.`}
     >
       <SignInForm name={name} done={entry.goOn} />
-      {name !== undefined && (
-        <>
-          <Buttons>
-            <Button
-              small
-              onClick={() => {
-                page.beginAnew();
-              }}
-            >
-              Sign in as someone else
-            </Button>
-          </Buttons>
-          <p className="hint">For someone else the page begins anew.</p>
-        </>
-      )}
+      <Buttons>
+        <Button
+          small
+          onClick={() => {
+            page.beginAnew();
+          }}
+        >
+          Sign in as someone else
+        </Button>
+      </Buttons>
+      <p className="hint">For someone else the page begins anew.</p>
     </Cover>
   );
 }

@@ -34,7 +34,7 @@ function Users() {
   const { data, unknown } = useAccounts(stand);
   const users = data?.users ?? [];
   const soFar = useSoFar({ all: data === null ? null : users.length });
-  const own = useUser()?.id;
+  const own = useUser().id;
   return (
     <Page>
       <UsersHead open="users" count={users.length}>

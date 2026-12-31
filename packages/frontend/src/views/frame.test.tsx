@@ -491,9 +491,6 @@ test("the menu of the account holds the colours and the browser keeps the choice
     screen.getByRole<HTMLButtonElement>("button", { name });
   fireEvent.click(screen.getByTitle("Account"));
   expect(entry("As the system").getAttribute("aria-pressed")).toBe("true");
-  // The server knows no accounts yet.
-  expect(entry(/Your profile/).disabled).toBe(true);
-  expect(entry(/Sign out/).disabled).toBe(true);
   fireEvent.click(entry("Dark"));
   expect(document.documentElement.dataset.colours).toBe("dark");
   expect(screen.queryByRole("group", { name: "Account" })).toBeNull();

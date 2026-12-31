@@ -35,7 +35,7 @@ export function UserView({ id }: { id: string }) {
 function OneUser({ id }: { id: string }) {
   const [stand, setStand] = useState(0);
   const { data, unknown } = useAccounts(stand);
-  const own = useUser()?.id === id;
+  const own = useUser().id === id;
   const user = data?.users.find((one) => one.id === id);
   const steps = [
     { label: "Overview", address: OVERVIEW },

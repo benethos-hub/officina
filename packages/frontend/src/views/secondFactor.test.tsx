@@ -14,7 +14,7 @@ const SECOND = `${SESSION}/second-factor`;
 const OWN = "/api/me/second-factor";
 const PASSWORD = "my own long password";
 const CODES = ["made-up-1", "made-up-2"];
-const BASE = { state: "nobody", user: null, users_exist: true, required: true, ways: [] };
+const BASE = { state: "nobody", user: null, users_exist: true, ways: [] };
 const IN = { ...BASE, state: "signed_in", user: KIM };
 
 let server: FakeServer;

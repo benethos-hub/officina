@@ -22,9 +22,7 @@ export function AllSettings() {
   const { data: settings, unknown } = useSettings(stand);
   // A server of an earlier version says nothing of itself. The parts are left out then.
   const { data: state } = useStateOfServer();
-  const user = useUser();
-  // Where nobody signs in, everybody changes them.
-  const mayChange = user === null || user.administrator;
+  const mayChange = useUser().administrator;
 
   async function keep(change: Partial<SettingsForAll>) {
     if (settings === null) return;

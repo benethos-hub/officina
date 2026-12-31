@@ -1,5 +1,4 @@
 import { signOut } from "../api/session";
-import type { User } from "../api/session";
 import { Icon } from "../blocks/Icon";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { page, useUser } from "../live/session";
@@ -17,8 +16,7 @@ const COLOURS: [Colours, string][] = [
 /**
  * The menu of the account at the foot of the bar.
  *
- * It shows who is signed in, holds the choice of the colours and ends the session. A server
- * of an earlier version knows no users. The menu then marks what comes with signing in.
+ * It shows who is signed in, holds the choice of the colours and ends the session.
  */
 export function AccountMenu({ onSettings }: { onSettings: boolean }) {
   const [colours, setColours] = useColours();
@@ -26,31 +24,29 @@ export function AccountMenu({ onSettings }: { onSettings: boolean }) {
   const { failed, send } = useSending();
   const button = (
     <>
-      <span className="letter round">
-        {user === null ? <Icon name="person" /> : user.name.slice(0, 1)}
-      </span>
+      <span className="letter round">{user.name.slice(0, 1)}</span>
       <span className="label">
-        {user?.name ?? "Account"}
-        <small>{failed === null ? sayStanding(user) : `Not signed out. ${failed}`}</small>
+        {user.name}
+        <small>
+          {failed === null
+            ? user.administrator
+              ? "Administrator"
+              : "Signed in"
+            : `Not signed out. ${failed}`}
+        </small>
       </span>
       <Icon name="updown" />
     </>
   );
   return (
     <Menu label="Account" button={button} upwards>
-      {user === null ? (
-        <MenuItem icon="person" later="not available yet">
-          Your profile
-        </MenuItem>
-      ) : (
-        <MenuItem icon="person" href={PROFILE}>
-          Your profile
-        </MenuItem>
-      )}
+      <MenuItem icon="person" href={PROFILE}>
+        Your profile
+      </MenuItem>
       <MenuItem icon="settings" href={ALL_SETTINGS} current={onSettings}>
         Settings for all projects
       </MenuItem>
-      {user?.administrator === true && (
+      {user.administrator && (
         <MenuItem icon="users" href={USERS}>
           Users
         </MenuItem>
@@ -69,32 +65,17 @@ export function AccountMenu({ onSettings }: { onSettings: boolean }) {
         </MenuItem>
       ))}
       <MenuLine />
-      <SignOut
-        known={user !== null}
+      <MenuItem
+        icon="out"
         act={() => {
           void send(async () => {
             await signOut();
             page.beginAnew();
           });
         }}
-      />
+      >
+        Sign out
+      </MenuItem>
     </Menu>
-  );
-}
-
-function sayStanding(user: User | null): string {
-  if (user === null) return "Nobody is signed in";
-  return user.administrator ? "Administrator" : "Signed in";
-}
-
-function SignOut({ known, act }: { known: boolean; act: () => void }) {
-  return known ? (
-    <MenuItem icon="out" act={act}>
-      Sign out
-    </MenuItem>
-  ) : (
-    <MenuItem icon="out" later="not available yet">
-      Sign out
-    </MenuItem>
   );
 }
