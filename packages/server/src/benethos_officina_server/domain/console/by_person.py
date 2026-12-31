@@ -40,7 +40,8 @@ class ConsoleByPerson:
         ``UnknownProjectError`` and what ``fold_on_request`` raises.
         """
         async with self._database.transaction() as data:
-            project = await data.projects.one(project_id)
+            # An archiving of the project waits, or is waited for.
+            project = await data.projects.lock(project_id)
             if project is None:
                 raise UnknownProjectError(str(project_id))
             if project.archived_at is not None:
