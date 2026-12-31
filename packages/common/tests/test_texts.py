@@ -15,6 +15,7 @@ from benethos_officina_common.texts import (
     cut_name,
     cut_names,
     cut_text,
+    is_safe_path,
 )
 
 
@@ -98,3 +99,20 @@ def test_the_name_of_a_branch_is_taken(name: str) -> None:
 def test_a_name_that_git_does_not_take_for_a_branch_is_refused(name: str) -> None:
     with pytest.raises(ValidationError):
         TypeAdapter(BranchName).validate_python(name)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["a", "a/b.txt", "..a/b..c", ".github/x", "git~10/x", "a.git/x", "a b", "ab:c"],
+)
+def test_a_path_below_the_folder_is_safe(path: str) -> None:
+    assert is_safe_path(path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["", "/a", "a/", "a//b", ".", "../a", "a/.. /b", "C:a", "a\\b", "a\nb", "a\x7f"]
+    + [".git", "a/.GIT/x", ".git. /x", "git~1/x", ".git::$INDEX_ALLOCATION/x", "a/:b"],
+)
+def test_a_path_that_leads_elsewhere_or_into_git_is_not_safe(path: str) -> None:
+    assert not is_safe_path(path)
