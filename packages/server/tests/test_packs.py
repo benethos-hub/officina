@@ -308,7 +308,14 @@ async def test_the_parts_have_to_fit_together(
     assert isinstance(await worker.save(task.id, 2), Refused)
     await worker.save(task.id, 1)
     assert isinstance(await worker.save(task.id, 2, commit="d" * 40), Refused)
-    assert await worker.save(task.id, 2) == NOTED
+    assert isinstance(await worker.save(task.id, 1, commit="d" * 40), Refused)
+    # The answer to a part can get lost. What is said of a pack stays with its content.
+    assert await worker.save(task.id, 1, branch="other") == NOTED
+    for number in (2, 3):
+        assert await worker.save(task.id, number) == NOTED
+    pack = await packs.ready(project.id)
+    assert pack is not None
+    assert (pack.commit, pack.branch) == (COMMIT, "main")
 
 
 async def test_a_pack_that_is_too_large_is_not_taken(
@@ -327,7 +334,7 @@ async def test_a_pack_that_is_too_large_is_not_taken(
 @pytest.mark.parametrize(
     ("why", "words"),
     [
-        ("no_repository", "have no repository parking-lot."),
+        ("no_repository", "have no repository parking-lot. A person puts it"),
         ("no_commit", "has no branch dev."),
         ("never_fetched", "A run of an agent that works with the repository does so."),
         ("too_large", "at most 2 gigabytes before."),
@@ -349,6 +356,28 @@ async def test_a_person_is_told_why_there_is_no_pack(
     assert words in failed["reason"]
     assert await worker.parts() == 0
     assert (await _ask(api, url))["reason"] is None
+
+
+async def test_no_person_brings_a_repository_that_the_system_makes(
+    projects: Projects,
+    packs: RepositoryPacks,
+    threads: Threads,
+    database: Database,
+    worker: Worker,
+) -> None:
+    project = await projects.enter("cars", makes_repository=True)
+    thread = await threads.open(project.id, "Count", None)
+    run_id = await threads.enter(thread.id, "Count the cars.")
+    async with database.transaction() as data:
+        await data.runs.set_start(run_id, "main", COMMIT, None)
+    await packs.ask(project.id)
+    task = await worker.task()
+    await worker.begin(task.id)
+    await worker.fail(task.id, "no_repository")
+    stands = await packs.of_project(project.id)
+    assert stands is not None
+    name = f"cars_{project.id}"
+    assert stands.reason == f"The workers that were asked have no repository {name}."
 
 
 async def test_a_repository_without_a_named_branch_can_be_empty(
