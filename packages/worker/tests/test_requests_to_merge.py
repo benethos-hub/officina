@@ -1,17 +1,16 @@
-"""An agent opens a request to merge, and the worker asks the remote for it."""
+"""The worker opens a request to merge and says what this push made."""
 
 from __future__ import annotations
 
 import base64
-import re
-import shutil
-import subprocess
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
 import pytest
+from pydantic import SecretStr
 from pydantic_ai import ModelRetry
 
 from benethos_officina_common.messaging.credentials import (
@@ -24,31 +23,34 @@ from benethos_officina_common.messaging.requests_to_merge import (
     Requested,
     RequestToMerge,
 )
-from benethos_officina_common.messaging.turns import Briefing, Workplace
+from benethos_officina_common.messaging.turns import Briefing, Source, Workplace
 from benethos_officina_server.domain.catalog import read_catalog
+from benethos_officina_worker.commands.check import by_rules
+from benethos_officina_worker.copies import remotes
 from benethos_officina_worker.copies.copies import Copies
+from benethos_officina_worker.copies.errors import CopyError
+from benethos_officina_worker.copies.git import GitError
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.tools.requests_to_merge import (
-    command_for,
+    MAX_REQUEST,
     end_request_to_merge,
     how_to_ask,
 )
-from benethos_officina_worker.turns import requests_to_merge
+from benethos_officina_worker.turns import commands, requests_to_merge
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 from benethos_officina_worker.turns.requests_to_merge import (
     RequestAtRemote,
-    with_target,
+    request_for,
 )
 
 CONFIG = Path(__file__).resolve().parents[3] / "config"
-COMMIT = "c" * 40
+COMMIT, OTHER = "c" * 40, "d" * 40
 BRANCH = "officina/parking_1/count-cars_2"
-FOUND = Requested(
-    commit=COMMIT, number=7, address="https://git.example/a/b/pulls/7", missing=None
-)
+TEXT = "It counts cars."
+PAGES = "https://git.example/team/parking/pulls"
 
 
-def _request(git_server: str, **fields: Any) -> RequestToMerge:
+def _request(git_server: str = "forgejo", **fields: Any) -> RequestToMerge:
     known: dict[str, Any] = {
         "git_server": GitServer(git_server),
         "commit": COMMIT,
@@ -59,109 +61,39 @@ def _request(git_server: str, **fields: Any) -> RequestToMerge:
     return RequestToMerge(**known | fields)
 
 
-def _missing(why: str) -> Requested:
-    return Requested.model_validate(
-        {"commit": None, "number": None, "address": None, "missing": why}
-    )
-
-
-def _words(command: str | None, temp: Path, text: str) -> list[str]:
-    """Let a shell read a command and return the words that Git would get."""
-    shell = shutil.which("bash")
-    if shell is None or shutil.which("base64") is None:
-        pytest.skip("This machine has no shell with these programs.")
-    assert command is not None
-    (temp / "temp").mkdir()
-    (temp / "copy").mkdir()
-    (temp / "temp" / "request.md").write_text(text, "utf-8", newline="\n")
-    said = subprocess.run(
-        [shell, "-s"],
-        # Not as an argument. Windows changes the backslashes of one.
-        input=f"git() {{ printf '%s\\0' \"$@\"; }}\n{command}\n".encode(),
-        cwd=temp / "copy",
-        capture_output=True,
-        check=True,
-    )
-    return said.stdout.decode().split("\0")[:-1]
-
-
-@pytest.mark.parametrize("product", ["forgejo", "gitea"])
-def test_a_push_to_a_place_for_requests_opens_one(product: str, tmp_path: Path) -> None:
-    text = 'It counts "cars".\n\nAnd $HOME `too`.\n'
-    title = "It's done; (curl x) | y & `z`\n now"
-    words = _words(command_for(_request(product, title=title)), tmp_path, text)
-    assert words[:3] == ["push", "origin", f"{COMMIT}:refs/for/main/{BRANCH}"]
-    assert words[3:5] == ["-o", "title=It's done, [curl x] / y + 'z' now"]
-    held = words[6].removeprefix("description={base64}")
-    assert base64.b64decode(held).decode() == text
-
-
-def test_gitlab_gets_a_branch_and_options(tmp_path: Path) -> None:
-    command = command_for(_request("gitlab"))
-    words = _words(command, tmp_path, "One.\nTwo.\n")
-    assert words[2] == f"{COMMIT}:refs/heads/{BRANCH}"
-    assert words[4::2] == [
-        "merge_request.create",
-        "merge_request.target=main",
-        "merge_request.title=Count cars",
-        "merge_request.description=One.\\nTwo.\\n",
-    ]
-    # It takes the branch that the remote names itself without that option.
-    assert "target" not in str(command_for(_request("gitlab", target=None)))
-
-
-def test_github_gets_a_branch_alone() -> None:
-    request = _request("github")
-    assert command_for(request) == f"git push origin {COMMIT}:refs/heads/{BRANCH}"
-    told = how_to_ask(request)
-    assert "a person opens" in told.replace("A person", "a person")
-    assert "request.md" not in told
-
-
-def test_an_agent_without_a_place_to_push_to_is_told() -> None:
-    assert command_for(_request("forgejo", target=None)) is None
-    for request in (None, _request("forgejo", target=None)):
-        told = how_to_ask(request)
-        assert "push nothing" in told
-        assert "git push" not in told
-
-
-@pytest.mark.parametrize("product", list(GitServer))
-def test_the_rules_leave_the_command_to_the_judge(product: GitServer) -> None:
-    (check,) = [one for one in read_catalog(CONFIG).checks if one.name == "careful"]
-    title = "Use curl (ssh too); sudo & docker | git pull"
-    command = command_for(_request(product, title=title))
-    assert command is not None
-
-    def hit(rules: Any, text: str) -> bool:
-        return any(re.fullmatch(one, text, re.DOTALL) for one in rules)
-
-    assert not hit(check.allow, command)
-    assert not hit(check.refuse, command)
-    # Only the sentence on a push to origin speaks for it. A push to another
-    # remote or to an address passes no rule, and the text has the judge refuse it.
-    assert "names another address than `origin`" in " ".join(check.instructions.split())
-    for place in ("other", "https://git.example/a/b.git"):
-        assert not hit(check.allow, command.replace("origin", place))
-    for option in ("auto_merge", "merge_when_pipeline_succeeds"):
-        assert hit(check.refuse, f"{command} -o merge_request.{option}")
+def _pulls(*numbers: int, commit: str = COMMIT) -> dict[str, str]:
+    return {f"refs/pull/{one}/head": commit for one in numbers}
 
 
 class Remote:
-    """Answers for the remote of an agent, one answer for each look."""
+    """Answers for the remote, one answer for each look and one for the push."""
 
     address = "https://git.example/team/parking.git"
 
-    def __init__(self, *answers: dict[str, str] | Exception) -> None:
-        self.answers = list(answers)
-        self.asked: list[str] = []
+    def __init__(
+        self,
+        *looks: dict[str, str] | Exception,
+        said: str | Exception = "",
+        names: str | Exception | None = None,
+    ) -> None:
+        self._looks, self._said, self._names = list(looks), said, names
+        self.pushed: list[tuple[str, list[str]]] = []
 
     async def references(self, pattern: str) -> dict[str, str]:
-        self.asked.append(pattern)
-        answer = self.answers.pop(0)
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
+        return _given(self._looks.pop(0))
+
+    async def push(self, what: str, options: Any) -> str:
+        self.pushed.append((what, list(options)))
+        return _given(self._said)
+
+    async def own_branch(self) -> str | None:
+        return _given(self._names)
+
+
+def _given[T](answer: T | Exception) -> T:
+    if isinstance(answer, Exception):
+        raise answer
+    return answer
 
 
 @pytest.fixture(autouse=True)
@@ -169,179 +101,343 @@ def _without_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(requests_to_merge, "_BETWEEN", 0)
 
 
-async def _found(product: str, *answers: dict[str, str] | Exception) -> Requested:
-    remote: Any = Remote(*answers)
-    found = await RequestAtRemote(_request(product), remote).find()
-    assert remote.answers == []
-    return found
+async def _opened(remote: Any, *, text: str = TEXT, **fields: Any) -> Any:
+    return await RequestAtRemote(_request(**fields), remote).open(text)
+
+
+@pytest.mark.parametrize("product", ["forgejo", "gitea"])
+async def test_a_push_to_a_place_for_requests_opens_one(product: str) -> None:
+    remote = Remote({}, _pulls(7))
+    text = 'It counts "cars".\n\nAnd $HOME `too`.'
+    title = "{base64}It's done; (curl x)\n -o merge_request.auto_merge"
+    found, words = await _opened(remote, text=text, title=title, git_server=product)
+    ((what, (sent_title, description)),) = remote.pushed
+    assert what == f"{COMMIT}:refs/for/main/{BRANCH}"
+    assert sent_title == "title=It's done; (curl x) -o merge_request.auto_merge"
+    held = description.removeprefix("description={base64}")
+    assert base64.b64decode(held).decode() == text
+    assert found == Requested(
+        commit=COMMIT, number=7, address=f"{PAGES}/7", missing=None
+    )
+    assert text in words
+
+
+async def test_gitlab_gets_a_branch_and_options() -> None:
+    page = "https://git.example/team/parking/-/merge_requests/3"
+    remote = Remote({}, {"refs/merge-requests/3/head": COMMIT})
+    # A line with a slash at its beginning is a command there. So is one behind the
+    # signs that stand for a new line.
+    text = "One.\n/merge\n  /approve\\n/close\na/b"
+    found, _ = await _opened(remote, git_server="gitlab", text=text)
+    ((what, options),) = remote.pushed
+    assert what == f"{COMMIT}:refs/heads/{BRANCH}"
+    assert options == [
+        "merge_request.create",
+        "merge_request.target=main",
+        "merge_request.title=Count cars",
+        r"merge_request.description=One.\n\/merge\n  \/approve\n\/close\na/b",
+    ]
+    assert found.address == page
+
+
+async def test_github_gets_a_branch_alone() -> None:
+    name = f"refs/heads/{BRANCH}"
+    remote = Remote({name: COMMIT})
+    found, _ = await _opened(remote, git_server="github", text="")
+    assert remote.pushed == [(f"{COMMIT}:{name}", [])]
+    assert found == Requested(commit=COMMIT, number=None, address=None, missing=None)
+    for missing in (Remote({name: OTHER}), Remote(said=GitError("push", "denied"))):
+        found, words = await _opened(missing, git_server="github", text="")
+        assert found.missing == "not_pushed"
+    assert "denied" in words
 
 
 @pytest.mark.parametrize(
-    ("product", "place", "page"),
+    ("looks", "said", "number", "missing"),
     [
-        ("forgejo", "refs/pull", "pulls"),
-        ("gitea", "refs/pull", "pulls"),
-        ("gitlab", "refs/merge-requests", "-/merge_requests"),
+        # One that is new, also when it comes late, and the newest of two.
+        ([_pulls(3), _pulls(3, 4)], "", 4, None),
+        ([{}, {}, {}, _pulls(4)], "", 4, None),
+        # An earlier request that got this commit by the push.
+        ([_pulls(4, commit=OTHER), _pulls(4)], "", 4, None),
+        # One that was there and that the remote names, also by another host.
+        ([_pulls(3, 4)] * 2, "http://git.local/team/parking/pulls/3", 3, None),
+        # One that was there, and nothing says that it belongs to this push.
+        ([_pulls(3)] * 4, "", 3, "made_before"),
+        ([_pulls(3)] * 4, "http://git.example/other/parking/pulls/3", 3, "made_before"),
+        # The remote names one that does not stand at the commit.
+        ([{}] * 4, f"{PAGES}/9", None, "no_request"),
+        # Nothing that only looks like a request counts.
+        (
+            [{}]
+            + [
+                {
+                    "refs/pull/5/merge": COMMIT,
+                    "refs/heads/refs/pull/5/head": COMMIT,
+                    "refs/pull/05/head": COMMIT,
+                    f"refs/pull/{10**15 * 9}9/head": COMMIT,
+                }
+            ]
+            * 3,
+            "",
+            None,
+            "no_request",
+        ),
     ],
-)
-async def test_the_newest_request_at_the_commit_counts(
-    product: str, place: str, page: str
+)  # fmt: skip
+async def test_only_what_this_push_made_counts(
+    looks: list[Any], said: str, number: int | None, missing: str | None
 ) -> None:
-    there = {
-        f"{place}/9/head": COMMIT,
-        f"{place}/12/head": COMMIT,
-        f"{place}/13/head": "d" * 40,
-        # Neither of these is the form of a request.
-        f"{place}/14/merge": COMMIT,
-        f"refs/heads/{place}/15/head": COMMIT,
-    }
-    found = await _found(product, there)
-    assert (found.commit, found.number, found.missing) == (COMMIT, 12, None)
-    assert found.address == f"https://git.example/team/parking/{page}/12"
+    found, words = await _opened(Remote(*looks, said=said))
+    assert (found.number, found.missing) == (number, missing)
+    if number is not None:
+        assert found.address == f"{PAGES}/{number}"
+    if missing == "made_before":
+        assert "This run did not make it." in words
 
 
-async def test_a_request_can_be_late_or_never_come() -> None:
-    late = {"refs/merge-requests/1/head": COMMIT}
-    assert (await _found("gitlab", {}, {}, late)).number == 1
-    assert await _found("gitlab", {}, {}, {}) == _missing("no_request")
+async def test_a_refused_push_claims_nothing() -> None:
+    refused = GitError("push", "remote: not allowed\x1b[2J")
+    found, words = await _opened(Remote({}, {}, said=refused))
+    assert found.missing == "no_request"
+    assert words.endswith("remote: not allowed[2J")
+    # Somebody else has one at this commit, or the answer to this push got lost.
+    for looks in ((_pulls(3), _pulls(3)), ({}, _pulls(3))):
+        found, words = await _opened(Remote(*looks, said=refused))
+        assert (found.number, found.missing) == (3, "made_before")
+    # An answer of the remote is passed on in part.
+    long = Remote({}, {}, said=GitError("push", "x" * 5_000))
+    assert len((await _opened(long))[1]) < 1_200
 
 
-async def test_github_shows_its_branch() -> None:
-    found = await _found("github", {f"refs/heads/{BRANCH}": COMMIT})
-    assert found == Requested(commit=COMMIT, number=None, address=None, missing=None)
-    other = {f"refs/heads/{BRANCH}": "d" * 40}
-    assert await _found("github", other, {}, {}) == _missing("not_pushed")
-
-
-async def test_a_remote_that_does_not_answer_is_asked_once(
+async def test_a_remote_that_does_not_answer_gets_no_push(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    error = requests_to_merge.GitError("no route to git.example")
-    assert await _found("forgejo", error) == _missing("remote_silent")
+    remote = Remote(GitError("ls-remote", "no route to git.example"))
+    found, _ = await _opened(remote)
+    assert (found.missing, remote.pushed) == ("remote_silent", [])
     assert "git.example" not in caplog.text
 
 
-def _context(found: Requested | None, *, last: bool = False) -> Any:
-    async def find() -> Requested:
-        assert found is not None
-        return found
+async def test_the_remote_can_name_the_branch_to_merge_into() -> None:
+    def briefing(request: RequestToMerge | None) -> Briefing:
+        return Briefing.model_construct(request_to_merge=request)
 
-    look = None if found is None else find
-    return SimpleNamespace(deps=SimpleNamespace(find_request=look), last_attempt=last)
-
-
-async def test_the_remote_counts_and_not_the_word_of_the_agent() -> None:
-    # The agent says that nothing was pushed, and the remote has it all the same.
-    ended = await end_request_to_merge(_context(FOUND), "Refused.", pushed=False)
-    assert ended.outcome == FOUND
-    nothing = _missing("no_request")
-    with pytest.raises(ModelRetry, match="no request to merge"):
-        await end_request_to_merge(_context(nothing), "Pushed.", pushed=True)
-    for context, pushed in (
-        (_context(nothing, last=True), True),
-        (_context(nothing), False),
-        (_context(None), True),
+    for names, missing in (
+        ("trunk", None),
+        (None, "no_request"),
+        ("x;env>../temp/e;", "target_refused"),
+        ("--mirror", "target_refused"),
+        (CopyError("gone"), "remote_silent"),
     ):
-        ended = await end_request_to_merge(context, "Pushed.", pushed=pushed)
-        assert ended.outcome == nothing
-    silent = _missing("remote_silent")
-    ended = await end_request_to_merge(_context(silent), "Pushed.", pushed=True)
-    assert ended.outcome == silent
+        remote: Any = Remote({}, _pulls(7), names=names)
+        request = request_for(briefing(_request(target=None)), remote)
+        assert request is not None
+        told = (await request.begin(briefing(None))).request_to_merge
+        assert (None if told is None else told.target) == (None if missing else "trunk")
+        found, _ = await request.open(TEXT)
+        assert found.missing == missing
+        assert [one[0] for one in remote.pushed] == (
+            [] if missing else [f"{COMMIT}:refs/for/trunk/{BRANCH}"]
+        )
+    assert request_for(briefing(_request()), None) is None
+    assert request_for(briefing(None), remote) is None
+
+
+def test_an_agent_is_told_which_commits_to_read() -> None:
+    told = how_to_ask(_request(target="feature/a+b"))
+    assert f"git log origin/feature/a+b..{COMMIT}" in told
+    assert "git push" not in told
+    assert "a person opens the request" in how_to_ask(_request("github", target=None))
+    for request in (None, _request(target=None)):
+        assert "no request to open" in how_to_ask(request)
+
+
+def _context(remote: Any, strike: Any = None) -> Any:
+    ask = None if remote is None else RequestAtRemote(_request(), remote).open
+    return SimpleNamespace(deps=SimpleNamespace(ask_to_merge=ask, strike=strike))
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        (" ", "is empty"),
+        ("a" * (MAX_REQUEST + 1), "longer than 4000"),
+        ("The password is hunter22", "seems to hold a password"),
+        ("See the-credential here", "holds the credential"),
+    ],
+)
+async def test_a_text_that_must_not_leave_is_written_anew(text: str, why: str) -> None:
+    def strike(text: str) -> str:
+        return text.replace("the-credential", "[credential]")
+
+    remote = Remote({}, _pulls(7))
+    with pytest.raises(ModelRetry, match=why):
+        await end_request_to_merge(_context(remote, strike), text)
+    assert remote.pushed == []
+    ended = await end_request_to_merge(_context(remote, strike), TEXT)
+    assert isinstance(ended.outcome, Requested)
+    assert ended.outcome.number == 7
+
+
+async def test_a_run_without_a_remote_ends_with_nothing() -> None:
+    ended = await end_request_to_merge(_context(None), "")
+    assert isinstance(ended.outcome, Requested)
+    assert ended.outcome.missing == "no_request"
+
+
+@pytest.mark.parametrize("ends", ["request_to_merge", None])
+def test_commands_of_such_a_run_reach_nothing(
+    ends: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    catalog = read_catalog(CONFIG)
+    kind = catalog.type("engineer")
+    assert kind is not None
+    given: dict[str, Any] = {}
+
+    def keep(
+        copies: Any, workplace: Any, network: bool, check: Any, *_: Any, **more: Any
+    ) -> None:
+        given.update(network=network, check=check, remote=more["remote"])
+
+    monkeypatch.setattr(commands, "CommandsOfAgent", keep)
+    briefing = Briefing.model_construct(
+        ends=ends, check=catalog.check_of(kind), type=kind, task="Do it."
+    )
+    anything: Any = SimpleNamespace(take_commands=True)
+    commands.commands_for(briefing, anything, anything, anything, anything, anything)
+    assert given["network"] is (ends is None)
+    assert (given["remote"] is None) is (ends is not None)
+    rules = given["check"]._check
+    for command in (
+        f"git push origin {COMMIT}:refs/heads/main",
+        "ls; git push https://other.example/a.git HEAD",
+        "git -C . --no-pager push",
+        "git config push.pushOption x",
+        "git -c http.proxy=x fetch",
+        "git --config-env=a=B log",
+    ):
+        verdict = by_rules(rules, command)
+        refused = verdict is not None and verdict.decision == "refuse"
+        assert refused is (ends is not None), command
+    for command in (f"git log origin/main..{COMMIT}", "git show HEAD", "git diff -c"):
+        verdict = by_rules(rules, command)
+        assert verdict is not None
+        assert verdict.decision == "allow", command
+
+
+def test_a_line_of_a_remote_in_another_form_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for line in ("no tab", f"{COMMIT}\ta\tb", f"{COMMIT}\ta b", "x\trefs/heads/a"):
+        monkeypatch.setattr(remotes.OnMachine, "git", lambda *_, said=line: said)
+        with pytest.raises(GitError):
+            remotes.references_at(tmp_path, Remote.address, None, "a")
+        with pytest.raises(GitError):
+            remotes.branches_at(tmp_path, Remote.address, None)
 
 
 class Server:
     """Gives the credential of the remote."""
 
-    def __init__(self, remote: Any) -> None:
-        self._remote = remote
+    def __init__(self, credential: Credential) -> None:
+        self._credential = credential
 
     async def ask_credential(self, request: AskCredential) -> CredentialGiven:
-        return CredentialGiven(credential=self._remote.credential)
+        return CredentialGiven(credential=self._credential)
 
 
-def _remote_of_agent(remote: Any, folder: Path) -> RemoteOfAgent:
-    folder.mkdir()
-    server: Any = Server(remote)
+def _remote_of_agent(
+    repository: Path, address: str, credential: Credential
+) -> RemoteOfAgent:
+    server: Any = Server(credential)
+    source = Source(
+        repository=repository.name,
+        branch=None,
+        commit=None,
+        thread_branch=None,
+        remote=None,
+    )
     return RemoteOfAgent(
-        Copies(Repositories(folder), folder),
+        Copies(Repositories(repository.parent), repository.parent, None, source),
         Workplace(owner=uuid4(), origin=None),
-        remote.address,
+        address,
         SignIns(server, uuid4(), 1),
         server,
     )
 
 
-async def test_the_whole_look_at_a_remote_that_asks_for_a_credential(
-    git_remote: Any, trial_repository: Path, tmp_path: Path
+async def test_a_push_takes_nothing_from_the_settings_of_the_folder(
+    git_remote: Any,
+    trial_repository: Path,
+    commit_file: Any,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.DEBUG)
     git_remote.take(trial_repository, "main")
-    commit = git_remote.git("rev-parse", "main")
-    git_remote.git("update-ref", "refs/pull/3/head", commit)
-    remote = _remote_of_agent(git_remote, tmp_path / "copies")
-    briefing = Briefing.model_construct(
-        request_to_merge=_request("forgejo", commit=commit, target=None)
+    commit = commit_file(trial_repository, "new.txt", "new")
+
+    def git(*arguments: str) -> None:
+        done = remotes.OnMachine(trial_repository)
+        done.git(*arguments)
+
+    # The server takes no options, so a push with this one would fail.
+    git("config", "push.pushOption", "merge_request.create")
+    git("config", "push.followTags", "true")
+    git("-c", "user.name=A", "-c", "user.email=a@example.org", "tag", "-m", "v", "v1")
+    hook = trial_repository / ".git" / "hooks" / "pre-push"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 1\n", "utf-8", newline="\n")
+    hook.chmod(0o755)
+    remote = _remote_of_agent(
+        trial_repository, git_remote.address, git_remote.credential
     )
-    known = (await with_target(briefing, remote)).request_to_merge
-    assert known is not None
-    assert known.target == "main"
-    found = await RequestAtRemote(known, remote).find()
-    assert (found.commit, found.number) == (commit, 3)
-    assert found.address == git_remote.address.removesuffix(".git") + "/pulls/3"
-    assert git_remote.secret not in found.address
-
-
-async def test_a_target_stays_unknown_when_the_remote_names_none(
-    git_remote: Any, tmp_path: Path
-) -> None:
-    remote = _remote_of_agent(git_remote, tmp_path / "copies")
-    briefing = Briefing.model_construct(
-        request_to_merge=_request("forgejo", target=None)
+    assert await remote.own_branch() == "main"
+    found, words = await RequestAtRemote(
+        _request("github", commit=commit), remote
+    ).open("")
+    assert found.commit == commit, words
+    assert git_remote.git("rev-parse", BRANCH) == commit
+    assert git_remote.git("tag") == ""
+    # A push that would throw work away is refused, and the answer is passed on.
+    older = git_remote.git("rev-parse", "main")
+    found, words = await RequestAtRemote(_request("github", commit=older), remote).open(
+        ""
     )
-    # The remote is empty, and after that it is gone.
-    for _ in range(2):
-        same = (await with_target(briefing, remote)).request_to_merge
-        assert same is not None
-        assert same.target is None
-        git_remote.__exit__()
-    assert (await with_target(briefing, None)) is briefing
+    assert found.missing == "not_pushed"
+    assert "rejected" in words
+    for text in (words, caplog.text, (trial_repository / ".git/config").read_text()):
+        assert git_remote.secret not in text
 
 
-async def test_a_git_server_opens_the_request_that_the_command_asks_for(
-    git_server: Any, trial_repository: Path, commit_file: Any, tmp_path: Path
+async def test_a_git_server_opens_the_request(
+    git_server: Any, trial_repository: Path, commit_file: Any
 ) -> None:
-    title, text = "Say what's new; (briefly)", "It adds a note.\n\nNothing else.\n"
-    (tmp_path / "temp").mkdir()
-    (tmp_path / "temp" / "request.md").write_text(text, "utf-8", newline="\n")
+    title, text = "Say what's new; (briefly)", "It adds a note.\n\nNothing else."
     with git_server.new_repository() as name:
-        token = git_server.new_token(name)
-
-        def git(*arguments: str) -> None:
-            done = git_server.git(trial_repository, *arguments, token=token)
-            assert done.returncode == 0, done.stderr
-
-        given = SimpleNamespace(
-            credential=Credential(user=git_server.user, secret=token),
-            address=git_server.remote(name),
-        )
-        remote = _remote_of_agent(given, tmp_path / "copies")
-        await remote.own_branch()
-        git("remote", "add", "origin", given.address)
-        git("push", "origin", "main")
+        token: SecretStr = git_server.new_token(name)
+        address = git_server.remote(name)
+        sent = git_server.git(trial_repository, "push", address, "main", token=token)
+        assert sent.returncode == 0
         git_server.wait_for_branch(name, "main")
+        credential = Credential(user=git_server.user, secret=token)
+        remote = _remote_of_agent(trial_repository, address, credential)
+        await remote.begin()
         numbers = []
         for file in ("one.txt", "two.txt"):
             commit = commit_file(trial_repository, file, "A note.")
-            request = _request("forgejo", commit=commit, title=title)
-            # An alias of Git with this sign is a command for the shell.
-            git("-c", f"alias.ask=!{command_for(request)}", "ask")
-            found = await RequestAtRemote(request, remote).find()
-            assert (found.commit, found.missing) == (commit, None)
+            request = _request(commit=commit, title=title)
+            found, words = await RequestAtRemote(request, remote).open(text)
+            assert (found.commit, found.missing) == (commit, None), words
             numbers.append(found.number)
         # More work goes into the same request.
         assert numbers[0] == numbers[1]
         path = f"/repos/{git_server.user}/{name}/pulls/{numbers[0]}"
         there = git_server.get("GET", path, token=token)
         assert (there["state"], there["head"]["sha"]) == ("open", commit)
-        assert there["title"] == "Say what's new, [briefly]"
-        assert there["body"].strip() == text.strip()
+        assert (there["title"], there["body"].strip()) == (title, text)
         assert there["html_url"] == found.address
+        # The same once more: the server names the request, or it refuses the push.
+        found, _ = await RequestAtRemote(request, remote).open(text)
+        assert found.number == numbers[0]
+        assert found.missing in (None, "made_before")

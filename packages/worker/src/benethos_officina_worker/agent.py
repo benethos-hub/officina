@@ -431,7 +431,8 @@ def _about_the_work(briefing: Briefing, *, work_counts: bool) -> str:
             " one for that. Name this branch, and no other one, when you say where the"
             " work of the thread is, also in a task for another agent."
         )
-    if briefing.type.remote:
+    # The worker makes the push for a request to merge. Such a run cannot sign in.
+    if briefing.type.remote and briefing.ends != "request_to_merge":
         parts.append(
             "The repository of this project also lies at a Git server. Your copy knows"
             " it as the remote origin, and Git signs in there by itself. The branches"

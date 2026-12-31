@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Sequence
 from contextlib import suppress
 from typing import Literal, Protocol
 from uuid import UUID
@@ -23,6 +24,7 @@ from benethos_officina_worker.copies.origin import Origin
 from benethos_officina_worker.copies.remotes import (
     branches_at,
     own_branch_of,
+    push,
     references_at,
 )
 from benethos_officina_worker.shared.containers import ContainerError
@@ -124,6 +126,20 @@ class RemoteOfAgent:
         return await asyncio.to_thread(
             own_branch_of, self._copies.outside, self._address, self._sign_in
         )
+
+    async def push(self, what: str, options: Sequence[str]) -> str:
+        """Push from the folder of the project and return the answer of the remote.
+
+        The credential is in the environment of this one call. Raise ``CopyError`` or
+        ``GitError``.
+        """
+        return await asyncio.to_thread(self._push, what, options)
+
+    def _push(self, what: str, options: Sequence[str]) -> str:
+        folder = self._copies.repository
+        if folder is None:
+            raise CopyError("The run has no repository.")
+        return push(folder, self._address, self._sign_in, what, options)
 
     def strike(self, text: str) -> str:
         return text if self._sign_in is None else self._sign_in.strike(text)

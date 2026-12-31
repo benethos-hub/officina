@@ -1,8 +1,7 @@
-"""How an agent opens a request to merge at the Git server of its project.
+"""How an agent has a request to merge opened at the Git server of its project.
 
-A push opens it. Each product takes another one, and a push for the wrong product can
-succeed and open nothing. So the worker writes the command, and at the end it asks the
-remote itself.
+The agent writes the text of the request. The worker makes the push, so no model writes
+or sees the command.
 """
 
 from __future__ import annotations
@@ -11,7 +10,9 @@ from shlex import quote
 from typing import Final
 
 from pydantic_ai import ModelRetry
+from pydantic_ai.exceptions import ToolFailed
 
+from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.requests_to_merge import (
     GitServer,
     Requested,
@@ -19,102 +20,64 @@ from benethos_officina_common.messaging.requests_to_merge import (
 )
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Context
+from benethos_officina_worker.tools.texts import refuse_unfit
 
-# The file with the text of the request, in the part for work in between.
-_TEXT: Final = "request.md"
-# A value of an option holds no new line. Each product has a form for it.
-_IN_BASE64: Final = f'"{{base64}}$(base64 -w0 ../temp/{_TEXT})"'
-_WITH_SIGNS: Final = f'"$(awk \'{{printf "%s\\\\n", $0}}\' ../temp/{_TEXT})"'
-# A rule for commands does not know what stands in quotes. It would take a word behind
-# one of these signs for a command.
-_NOT_IN_A_TITLE = str.maketrans(
-    {"(": "[", ")": "]", ";": ",", "|": "/", "&": "+", "`": "'"}
-)
+# In characters. The text is an argument of a command, and Windows limits these.
+MAX_REQUEST: Final = 4_000
 _NOTHING: Final = Requested(
     commit=None, number=None, address=None, missing="no_request"
 )
-_MISSING: Final = {
-    "no_request": "The remote has no request to merge at the confirmed commit.",
-    "not_pushed": "The remote does not have the branch at the confirmed commit.",
-}
-
-
-def command_for(request: RequestToMerge) -> str | None:
-    """Return the push that opens a request, or ``None`` when it has no target."""
-    title = quote(" ".join(request.title.split()).translate(_NOT_IN_A_TITLE))
-    match request.git_server:
-        case GitServer.FORGEJO | GitServer.GITEA:
-            if request.target is None:
-                return None
-            place = f"refs/for/{request.target}/{request.branch}"
-            options = [f"title={title}", f"description={_IN_BASE64}"]
-        case GitServer.GITLAB:
-            place = f"refs/heads/{request.branch}"
-            # Without a target it is the branch that the remote names itself.
-            into = request.target
-            options = [
-                "merge_request.create",
-                *([] if into is None else [f"merge_request.target={quote(into)}"]),
-                f"merge_request.title={title}",
-                f"merge_request.description={_WITH_SIGNS}",
-            ]
-        case GitServer.GITHUB:
-            place, options = f"refs/heads/{request.branch}", []
-    push = f"git push origin {quote(f'{request.commit}:{place}')}"
-    return " ".join([push, *(f"-o {one}" for one in options)])
+_NO_PLACE: Final = (
+    "There is no request to open. The project names no Git server any more, or its"
+    " remote did not say into which branch to merge."
+)
 
 
 def how_to_ask(request: RequestToMerge | None) -> str:
-    """Tell an agent how it pushes, or that there is nothing to push to."""
-    command = None if request is None else command_for(request)
-    if request is None or command is None:
+    """Tell an agent what it writes, or that there is nothing to open."""
+    if request is not None and request.git_server == GitServer.GITHUB:
         return (
-            "There is no place to push to. The project names no Git server any more, or"
-            " its remote did not say into which branch to merge. So push nothing. End"
-            " your run at once."
+            "At this Git server a person opens the request. The system pushes the"
+            " branch when you end your run. Do that at once, with an empty text."
         )
-    lines = []
-    if request.git_server == GitServer.GITHUB:
-        lines.append(
-            "A push opens no request to merge at this Git server. Push the branch. A"
-            " person opens the request there. Write no text for it."
-        )
-    else:
-        if request.target is not None:
-            lines.append(
-                "The request holds these commits:\n\n"
-                f"git log origin/{request.target}..{request.commit}"
-            )
-        lines.append(
-            f"Write the text of the request into {_TEXT} in the part temp first. The"
-            " command takes it from there. The title is in the command already."
-        )
-    lines += [
-        "Push once, with exactly this command:",
-        command,
-        "When the remote refuses it since it has the same commit already, that is no"
-        " failure. End your run then as after a push. After any other refusal try no"
-        " other command. End your run and say what the remote answered.",
-    ]
-    return "\n\n".join(lines)
+    if request is None or request.target is None:
+        return f"{_NO_PLACE} End your run at once, with an empty text."
+    commits = f"{quote(f'origin/{request.target}')}..{request.commit}"
+    return (
+        "The request to merge holds these commits:\n\n"
+        f"git log {commits}\n\n"
+        "Read them. Then end your run with the text of the request. The system pushes"
+        " the commit and opens the request with it. The title is that of the thread."
+        " You cannot push yourself, and nothing that you change counts."
+    )
 
 
-async def end_request_to_merge(context: Context, answer: str, pushed: bool) -> Ended:
-    """End your run after the push. The system then asks the remote what it has.
+async def end_request_to_merge(context: Context, text: str) -> Ended:
+    """End your run. The system then pushes the commit and opens the request to merge.
+
+    That happens once. A text that holds a password, a token or a key is refused, and
+    so is an empty or a long one. Nothing is pushed then, and you can write it anew.
 
     Args:
-        answer: What you pushed and what the remote answered, in a few sentences. When
-            it refused the push, say why.
-        pushed: Whether the push went through, or the remote had the same commit
-            already.
+        text: The text of the request, in Markdown, at most 4,000 characters. People
+            outside of this system read it. It is empty when your instructions say so.
     """
-    find = context.deps.find_request
-    if find is None:
-        return Ended(answer, _NOTHING)
-    found = await find()
-    if found.missing in _MISSING and pushed and not context.last_attempt:
-        raise ModelRetry(
-            f"{_MISSING[found.missing]} Look at what the push answered. When it did not"
-            " go through, end your run with pushed set to false and say why."
-        )
-    return Ended(answer, found)
+    if context.deps.ask_to_merge is None:
+        return Ended(_NO_PLACE, _NOTHING)
+    if text.strip():
+        _refuse(context, text)
+    outcome, answer = await context.deps.ask_to_merge(text.strip())
+    return Ended(answer, outcome)
+
+
+def _refuse(context: Context, text: str) -> None:
+    """Have the agent write a text anew that must not leave the system."""
+    try:
+        refuse_unfit("text", text, MAX_REQUEST)
+    except ToolFailed as refused:
+        raise ModelRetry(str(refused)) from None
+    strike = context.deps.strike
+    if strike is not None and strike(text) != text:
+        raise ModelRetry("The text holds the credential for the remote.")
+    if (found := secret_in(text)) is not None:
+        raise ModelRetry(f"The text seems to hold {found}. Leave it out.")

@@ -213,9 +213,10 @@ class Surroundings:
     # Takes the credential for the remote out of a text. Missing when the agent does
     # not work with a remote or the project has no credential for it.
     strike: Callable[[str], str] | None = None
-    # Asks the remote for the request to merge that the agent was to open. Missing when
-    # its run is for something else, or when there is no remote any more.
-    find_request: Callable[[], Awaitable[Requested]] | None = None
+    # Opens the request to merge that the run is for, with this text. It returns what
+    # became of it, for the server and in words. Missing when the run is for something
+    # else, or when there is no remote any more.
+    ask_to_merge: Callable[[str], Awaitable[tuple[Requested, str]]] | None = None
 
     @property
     def may_change(self) -> bool:

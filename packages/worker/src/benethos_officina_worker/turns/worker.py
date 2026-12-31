@@ -53,7 +53,7 @@ from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
 from benethos_officina_worker.turns.remote import SignIns, remote_for
 from benethos_officina_worker.turns.reporting import Reporter
-from benethos_officina_worker.turns.requests_to_merge import request_for, with_target
+from benethos_officina_worker.turns.requests_to_merge import request_for
 from benethos_officina_worker.turns.signs import Signs, Watched
 from benethos_officina_worker.turns.skills import skills_for
 from benethos_officina_worker.turns.sources import SourcesOfAgent
@@ -361,8 +361,9 @@ class Worker:
         remote = remote_for(
             briefing, task.source, copies, task.workplace, sign_ins, reporter
         )
-        briefing = await with_target(briefing, remote)
         request = request_for(briefing, remote)
+        if request is not None:
+            briefing = await request.begin(briefing)
         commands = commands_for(
             briefing, copies, task.workplace, model_for, reporter, remote
         )
@@ -412,7 +413,7 @@ class Worker:
                 None if commands is None else self._contents,
             ),
             self._reader,
-            None if request is None else request.find,
+            None if request is None else request.open,
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

@@ -1,11 +1,13 @@
-"""Fetch from the remote of a project into its folder at the worker.
+"""Fetch from the remote of a project into its folder at the worker, and push there.
 
 What is fetched lies beside the branches of the folder. No branch of a person moves.
 """
 
 from __future__ import annotations
 
+import re
 import time
+from collections.abc import Sequence
 from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
@@ -20,6 +22,7 @@ from benethos_officina_worker.shared.signing_in import SignIn
 _ATTEMPTS = 3
 _BETWEEN = 1.0
 _HEADS = "refs/heads/"
+_LISTED = re.compile(r"([0-9a-f]{40}|[0-9a-f]{64})\t([!-~]+)")
 
 
 def place_of(address: str) -> str:
@@ -92,8 +95,7 @@ def branches_at(folder: Path, address: str, sign_in: SignIn | None) -> dict[str,
     ``folder`` is any folder. No repository is needed.
     """
     said = OnMachine(folder, sign_in).git("ls-remote", "--heads", "--", address)
-    lines = (line.split("\t") for line in said.splitlines())
-    return {name.removeprefix(_HEADS): commit for commit, name in lines}
+    return {name.removeprefix(_HEADS): commit for name, commit in _listed(said).items()}
 
 
 def references_at(
@@ -105,8 +107,39 @@ def references_at(
     ``GitError``. ``folder`` is any folder. No repository is needed.
     """
     said = OnMachine(folder, sign_in).git("ls-remote", "--", address, pattern)
-    lines = (line.split("\t") for line in said.splitlines())
-    return {name: commit for commit, name in lines}
+    return _listed(said)
+
+
+def _listed(said: str) -> dict[str, str]:
+    """Return the commits by the names of their references, or raise ``GitError``."""
+    listed = {}
+    for line in said.splitlines():
+        if (found := _LISTED.fullmatch(line)) is None:
+            raise GitError("ls-remote")
+        listed[found[2]] = found[1]
+    return listed
+
+
+def push(
+    folder: Path,
+    address: str,
+    sign_in: SignIn | None,
+    what: str,
+    options: Sequence[str] = (),
+) -> str:
+    """Push one commit to one place and return the answer of the remote.
+
+    ``what`` is a commit and the full name of a reference. Nothing else is pushed,
+    whatever the settings of the folder say. Raise ``GitError``.
+    """
+    return OnMachine(folder, sign_in).said_beside(
+        # An empty value takes away what the settings of the folder name.
+        *("-c", "push.pushOption="),
+        *("push", "--no-verify", "--no-signed", "--no-follow-tags"),
+        "--recurse-submodules=no",
+        *(f"--push-option={one}" for one in options),
+        *("--", address, what),
+    )
 
 
 def own_branch_of(folder: Path, address: str, sign_in: SignIn | None) -> str | None:

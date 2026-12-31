@@ -19,6 +19,10 @@ from benethos_officina_worker.turns.reporting import Reporter, checked
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
+# What Git is refused in a run that opens a request to merge. An option can stand in
+# front of the word.
+_GIT = r"(.*[;&|(\n] *)?git( +-[^ ]+( +[^ -][^ ]*)?)*"
+_NO_PUSH = (rf"{_GIT} +(push|config)\b.*", rf"{_GIT} +(-c|--config-env)\b.*")
 
 
 class CommandsOfAgent:
@@ -78,11 +82,18 @@ def commands_for(
     """Return what runs the commands of an agent, or ``None`` when nothing can."""
     if briefing.check is None or workplace is None or not copies.take_commands:
         return None
-    check = CommandCheck(briefing.check, briefing.type, briefing.task, model_for)
+    rules, kind = briefing.check, briefing.type
+    if briefing.ends == "request_to_merge":
+        # The worker makes the push. A command gets no credential and no network then,
+        # whatever the type says, so the refusal only spares the agent a try.
+        rules = rules.model_copy(update={"refuse": (*rules.refuse, *_NO_PUSH)})
+        kind = kind.model_copy(update={"network": False, "remote": False})
+        remote = None
+    check = CommandCheck(rules, kind, briefing.task, model_for)
     return CommandsOfAgent(
         copies,
         workplace,
-        briefing.type.network,
+        kind.network,
         check,
         reporter,
         asks_person=briefing.check.person,

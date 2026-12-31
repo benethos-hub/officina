@@ -30,8 +30,8 @@ from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 
 # Says where a run starts and returns the commit that is kept.
 KeepStart = Callable[[Start], Awaitable[str]]
-# Says what the remote has of a request to merge.
-FindRequest = Callable[[], Awaitable[Requested]]
+# Opens a request to merge with a text and says what became of it.
+AskToMerge = Callable[[str], Awaitable[tuple[Requested, str]]]
 
 _log = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ class PlaceOfAgent:
         folders: Folders | None = None,
         skills: Skills | None = None,
         reader: Reader | None = None,
-        find_request: FindRequest | None = None,
+        ask_to_merge: AskToMerge | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -91,7 +91,7 @@ class PlaceOfAgent:
         self._folders = folders
         self._skills = skills
         self._reader = reader
-        self._find_request = find_request
+        self._ask_to_merge = ask_to_merge
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -138,7 +138,7 @@ class PlaceOfAgent:
             reader=self._reader,
             papers=self._papers,
             strike=None if self._remote is None else self._remote.strike,
-            find_request=self._find_request,
+            ask_to_merge=self._ask_to_merge,
         )
 
     async def close(self) -> None:

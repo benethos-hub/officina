@@ -234,12 +234,9 @@ def test_what_an_engineer_must_not_do_a_reviewer_must_not_do_either(
 ) -> None:
     careful = catalog.check_of(_type(catalog, "engineer"))
     assert careful is not None
-    # Those on Git name more words in a review, and every push is among them. The others
-    # are the same.
-    others = {one for one in careful.refuse[1:] if "push" not in one}
-    assert others < set(check.refuse)
-    by_itself = "push origin a:b -o merge_request.auto_merge"
-    for words in ("pull", "clone", "remote add other a", "submodule", by_itself):
+    # Those on Git name more words in a review. The others are the same.
+    assert set(careful.refuse[1:]) < set(check.refuse)
+    for words in ("pull", "clone", "remote add other a", "submodule"):
         for one in (careful, check):
             verdict = by_rules(one, f"git {words}")
             assert verdict is not None

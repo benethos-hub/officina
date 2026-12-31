@@ -1,7 +1,7 @@
 """A confirmed result becomes a request to merge, through the whole system.
 
-The commands run in a container. The remote is a small Git server of the test. A hook
-does there what the push does at Forgejo.
+The commands run in a container, and the worker makes the push. The remote is a small
+Git server of the test. A hook does there what the push does at Forgejo.
 """
 
 from __future__ import annotations
@@ -36,7 +36,8 @@ while read -r old new name; do
             git update-ref refs/pull/4/head "$new"
             git update-ref -d "$name"
             echo "$name" > asked
-            printf '%s\\n' "$GIT_PUSH_OPTION_0" "$GIT_PUSH_OPTION_1" >> asked ;;
+            printf '%s\\n' "$GIT_PUSH_OPTION_0" "$GIT_PUSH_OPTION_1" >> asked
+            echo "$GIT_PUSH_OPTION_COUNT" >> asked ;;
     esac
 done
 """
@@ -45,8 +46,10 @@ done
 class Engineer:
     """Stands in for the model of the engineer and for the judge of commands."""
 
-    def __init__(self) -> None:
+    def __init__(self, address: str) -> None:
+        self.address = address
         self.judged: list[str] = []
+        self.given: list[str] = []
         self.told = ""
 
     def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -66,16 +69,17 @@ class Engineer:
     def _asks(self, messages: list[ModelMessage], number: int) -> ModelResponse:
         assert isinstance(messages[0], ModelRequest)
         self.told = f"{messages[0].instructions}\n{_text(messages[0])}"
-        (command,) = re.findall("^git push .*$", self.told, re.MULTILINE)
-        text = {"path": "request.md", "text": "It adds words.\n\nNo more."}
+        self.given = [_text(one) for one in messages if isinstance(one, ModelRequest)]
+        (log,) = re.findall("^git log .*$", self.told, re.MULTILINE)
         calls: list[tuple[str, dict[str, Any]]] = [
-            ("write_in_temp", text),
-            ("run_command", {"command": command}),
-            ("end_request_to_merge", {"answer": "It is there.", "pushed": True}),
+            ("run_command", {"command": log}),
+            ("run_command", {"command": "cat .git/config; ls .git"}),
+            ("run_command", {"command": f"git ls-remote {self.address}"}),
+            ("run_command", {"command": "git push origin HEAD:main"}),
+            # The first text is refused, and nothing is pushed for it.
+            ("end_request_to_merge", {"text": "The password is hunter22."}),
+            ("end_request_to_merge", {"text": "It adds words.\n\nNo more."}),
         ]
-        if number == len(calls):
-            # The worker did not find the request. This shows what the push said.
-            raise AssertionError(" ".join(_text(one) for one in messages[-5:]))
         return ModelResponse([ToolCallPart(*calls[number])])
 
 
@@ -126,7 +130,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     url = f"/api/projects/{project['id']}/credential"
     assert (await api.put(url, json=sent)).status_code == 200
     await line.enter("Add words.", "engineer")
-    engineer, containers = Engineer(), Containers(image_for_commands)
+    engineer, containers = Engineer(git_remote.address), Containers(image_for_commands)
     try:
         async with run_worker(
             engineer, copies, copies, containers, repositories=source.parent
@@ -155,11 +159,18 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     assert asked[1:] == [
         "title=Count",
         "description={base64}SXQgYWRkcyB3b3Jkcy4KCk5vIG1vcmUu",
+        "2",
     ]
-    assert f"git log origin/main..{found['commit']}" in engineer.told
-    assert "Change no file and make no commit." in engineer.told
-    # The judge sees the command and a task that asks for it.
-    assert "open a request to merge" in engineer.judged[-1]
+    assert runs[-1]["answer"].endswith("It adds words.\n\nNo more.")
+    _, log, settings, reached, pushed, refused = engineer.given
+    assert "Add" in log
+    # The copy cannot sign in, and a command reaches no other machine.
+    assert "exit code 0" in settings
+    assert "extraHeader" not in settings
+    assert "officina-remote" not in settings
+    assert "exit code 0" not in reached
+    assert "A rule refuses it" in pushed
+    assert "seems to hold a password" in refused
     events = str(await line.events())
-    for text in (engineer.told, *engineer.judged, events, str(found), caplog.text):
+    for text in (*engineer.given, *engineer.judged, events, str(found), caplog.text):
         assert git_remote.secret not in text

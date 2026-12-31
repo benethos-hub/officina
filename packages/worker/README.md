@@ -213,9 +213,9 @@ This has limits.
 
 ### A request to merge
 
-A project can name the product of its Git server. An agent then opens a request to merge
-there when a result is confirmed. It does so with a push, so the worker needs no API of the
-server and no further credential.
+A project can name the product of its Git server. A request to merge is then opened there
+when a result is confirmed. An agent writes the text of the request, and the worker opens it
+with a push. So it needs no API of the server and no further credential.
 
 | Product | What the push does | How the worker finds the request |
 |---|---|---|
@@ -223,28 +223,40 @@ server and no further credential.
 | `gitlab` | It makes the branch, and its options open the request. | `refs/merge-requests/<number>/head` |
 | `github` | It makes the branch. A person opens the request there. | The branch itself |
 
-- The worker writes the command and gives it to the agent. A push with the options of
-  another product can succeed and open nothing.
-- When the agent ends, the worker asks the remote whether it has the request at the
-  confirmed commit. The word of the agent and the output of the push do not count. The
-  worker looks three times, one second apart.
+- The agent ends its run with the text, by the tool `end_request_to_merge`. The worker then
+  pushes the confirmed commit and nothing else. No model writes or sees the command.
+- The push runs in the folder of the project, where no command of an agent ran, and without
+  hooks. The credential is in the environment of this one call.
+- The commands of the agent get neither the credential nor a network in such a run,
+  whatever its type says. A fixed rule refuses `git push`, `git config` and `git -c`.
+- A text that holds the credential or has the form of a password, a token or a key is
+  refused, and so is one with more than 4,000 characters. Nothing is pushed then, and the
+  agent writes it anew.
+- The worker looks at the remote before the push and after it. A request at the confirmed
+  commit counts when it is new or when the remote names it in its answer to this push. It
+  looks three times, one second apart.
+- A request that was there before and that the remote does not name is not claimed. The
+  result then says that it exists and that this run did not make it.
 - The worker makes the address of the page from the address of the remote and the number.
 - When the server knows no branch to merge into, it is the one that the remote names
-  itself.
-- The agent is not reminded of the file with the text that it leaves behind.
-- The title is the one of the thread. The signs `( ) ; | &` and the backtick in it are
-  replaced, since a check of commands could take what follows them for a command.
-- The agent writes the text from the commits of the request. The title and this text leave
-  the system. Everybody who reads the project at its Git server can read them.
+  itself. A name with other signs than letters, digits, `.`, `_`, `/`, `+` and `-` is
+  refused.
+- GitLab takes a line that begins with a slash for a command, such as one to merge. The
+  worker puts a backslash in front of it.
+- The title is the one of the thread. The title and the text leave the system. Everybody
+  who reads the project at its Git server can read them.
 
 Forgejo 15.0.15 and Gitea 29.0.0 were tried. The form for GitLab was read in its
 documentation and not tried. This has limits.
 
-- Git does not show whether a request is still open. A request that somebody closed at the
-  same commit counts as there.
-- Gitea refuses a second push of the same commit. The worker finds the first request then.
-- A token of Gitea 29.0.0 could not be limited to one repository. It reaches every
-  repository of its user. Use a user of its own for it.
+- Git does not show who made a request or whether it is still open. When somebody opens
+  one at the same commit during the push, and the remote names none in its answer, the
+  worker can take it for its own.
+- Gitea refuses a second push of the same commit. When a worker is lost after its push, the
+  next one finds the request and says that it did not make it.
+- A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
+  every repository of its user. Use a user of its own for it.
+- The table of forms does not know every secret.
 - The system does not learn that a request was merged, refused or commented on.
 
 ## Workplaces and working copies
@@ -824,7 +836,7 @@ The modules lie in nine folders.
 | `tools/memory` | the tools for the memory: keep a point, search, list and read |
 | `tools/texts` | refuses a text of a model that cannot be sent |
 | `tools/ending` | the tools that end a run when the server needs more than an answer |
-| `tools/requests_to_merge` | the push that opens a request to merge, and the tool that ends such a run |
+| `tools/requests_to_merge` | the tool that ends a run with the text of a request to merge |
 | `tools/ways_to_end` | which ways an agent has to end a turn |
 | `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `folders`, `removing`, `notes` and `memory` ask of the server |
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
@@ -842,7 +854,7 @@ The modules lie in nine folders.
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
 | `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
 | `copies/large_files` | leaves files above a limit out when the work is stored |
-| `copies/remotes` | fetches from the remote of a project into its folder, and asks it what it has |
+| `copies/remotes` | fetches from the remote of a project into its folder, asks it what it has, and pushes one commit |
 | `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
@@ -863,7 +875,7 @@ The modules lie in nine folders.
 | `turns/talk` | gives an agent the talk of its chat as messages |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
-| `turns/requests_to_merge` | asks the remote whether it has the request to merge |
+| `turns/requests_to_merge` | pushes a confirmed commit and looks which request to merge came of it |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/attachments` | asks the server what persons gave the project of an agent |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |

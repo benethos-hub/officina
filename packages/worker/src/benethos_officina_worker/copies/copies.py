@@ -237,6 +237,14 @@ class Copies:
         return Origin(self._places.with_containers(), box, address, sign_in)
 
     @property
+    def repository(self) -> Path | None:
+        """The folder that the copies are made from. No command of an agent ran there.
+
+        Raise ``CopyError`` when this worker does not have it.
+        """
+        return None if self._source is None else self._repositories.of(self._source)
+
+    @property
     def outside(self) -> Path:
         """A folder outside of every copy, in which Git can ask a remote."""
         return self._places.below
