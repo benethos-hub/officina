@@ -153,7 +153,8 @@ so this copy is waited for as well.
 
 So that nobody waits for good, a worker gives up after three attempts. The work then stays
 in a folder that an event names. A task to close a copy that did not end within ten
-minutes is handed out once more, since the queue can have lost it.
+minutes is handed out once more, since the queue can have lost it. The same holds for a
+task to bring a result in, since the next result of the project waits for it.
 
 ## The archive
 
