@@ -720,9 +720,12 @@ documentation calls each of them a filter, not a security boundary.
   stands for the whole project. A download of one part stands on
   the page of that part: all results as one archive on the page
   with the results, and the repository as one archive on the tab
-  that shows it. **State:** both downloads of a part are in work
-  in a small form. **Open:** whether the memory of a project goes
-  into the whole download. Today it does not.
+  that shows it. **State:** decided on 2026-12-31. Both downloads
+  of a part are in work in a small form. The whole download gets
+  the memory and the histories of the threads and of the console.
+  **Open:** the form of a history in the archive, and how large
+  such an archive gets. A credential of a project is no data of
+  this kind and stays out.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
