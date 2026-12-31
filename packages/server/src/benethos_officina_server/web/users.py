@@ -86,7 +86,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         response: Response,
         asks: Managing,
     ) -> sent.OneTimePassword:
-        """Give another user a one-time password. Their sessions end.
+        """Give another user a one-time password. Their sessions and tokens end.
 
         No later answer holds it. A user who is switched off gets none.
         """
@@ -124,7 +124,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
     async def take_second_factor(
         user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
     ) -> None:
-        """Take every second factor of another user away. Their sessions end.
+        """Take every second factor of another user away. Their sessions and tokens end.
 
         Their password lets them in alone then.
         """

@@ -25,6 +25,7 @@ from benethos_officina_server.domain.users.users import (
     TAKEN,
     OneTimePassword,
     UserRefusedError,
+    end_all,
     one_time,
 )
 from benethos_officina_server.shared.users import User
@@ -150,7 +151,7 @@ class Accounts:
             user = await _locked(data, user_id)
             if user.active == off:
                 await data.users.switch(user_id, active=not off)
-                await _end_all(data, user_id)
+                await end_all(data, user_id)
                 kind = Happened.SWITCHED_OFF if off else Happened.SWITCHED_ON
                 await note(data, kind, given.address, user_id, by=by.id)
             return await self._changed(data, user_id)
@@ -160,7 +161,7 @@ class Accounts:
     ) -> OneTimePassword:
         """Put a one-time password in place of the password of another user.
 
-        The sessions of the user end.
+        The sessions and the tokens of the user end.
         """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
@@ -172,7 +173,7 @@ class Accounts:
             if not user.active:
                 raise UserRefusedError("This user is switched off.")
             await data.users.give_password(user_id, hashed, made.holds_until, None)
-            await data.sessions.end_of_user(user_id)
+            await end_all(data, user_id)
             kind = Happened.ONE_TIME_PASSWORD_GIVEN
             await note(data, kind, given.address, user_id, by=by.id)
         return replace(made, name=user.name)
@@ -195,14 +196,17 @@ class Accounts:
             await note(data, Happened.TOKENS_ENDED, given.address, user_id, by=by.id)
 
     async def take_factors(self, by: User, given: Given, user_id: UUID) -> None:
-        """Take every second factor of another user away. Their sessions end."""
+        """Take every second factor of another user away.
+
+        Their sessions and tokens end.
+        """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             await data.factors.remove_all(user_id)
-            await data.sessions.end_of_user(user_id)
+            await end_all(data, user_id)
             kind = Happened.FACTORS_TAKEN_AWAY
             await note(data, kind, given.address, user_id, by=by.id)
 
@@ -216,7 +220,7 @@ class Accounts:
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
-            await _end_all(data, user_id)
+            await end_all(data, user_id)
             await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
@@ -239,11 +243,6 @@ async def _locked(data: Transaction, user_id: UUID) -> User:
     if user is None:
         raise UnknownUserError(str(user_id))
     return user
-
-
-async def _end_all(data: Transaction, user_id: UUID) -> None:
-    await data.sessions.end_of_user(user_id)
-    await data.tokens.end_of_user(user_id)
 
 
 def _refuse_the_own(by: User, user_id: UUID) -> None:

@@ -259,9 +259,10 @@ async def test_a_user_who_is_switched_off_is_out(
     assert (await _enter(bo, "Bo", PASSWORD)).status_code == 200
 
 
-async def test_a_one_time_password_ends_the_sessions(
-    ada: AsyncClient, bo: AsyncClient
+async def test_a_one_time_password_ends_the_sessions_and_the_tokens(
+    ada: AsyncClient, bo: AsyncClient, api: AsyncClient
 ) -> None:
+    program = await _with_a_token(bo, api)
     path = f"/api/users/{(await _account(ada))['id']}/password"
     given = await ada.post(path, json={"proof": PROOF})
     assert given.status_code == 200
@@ -269,10 +270,24 @@ async def test_a_one_time_password_ends_the_sessions(
     assert await _state(bo) == "nobody"
     found = await _account(ada)
     assert (found["state"], found["password_set_at"]) == ("password_due", None)
+    assert found["tokens"] == []
+    assert (await program.get("/api/projects")).status_code == 401
     assert (await _enter(bo, "Bo", PASSWORD)).status_code == 403
     new = {"new_password": "another one of my own"}
     await _enter(bo, "Bo", given.json()["password"])
     assert (await bo.put("/api/me/password", json=new)).status_code == 200
+
+
+async def test_the_own_new_password_leaves_the_tokens(
+    bo: AsyncClient, api: AsyncClient, entrance: Entrance
+) -> None:
+    program = await _with_a_token(bo, api)
+    new = {"new_password": "another one of my own", "proof": PROOF}
+    assert (await bo.put("/api/me/password", json=new)).status_code == 200
+    assert (await program.get("/api/projects")).status_code == 200
+    # The command at the server is a way back in. So it ends them.
+    await entrance.users.give_one_time_password("Bo")
+    assert (await program.get("/api/projects")).status_code == 401
 
 
 async def test_a_user_who_is_removed_is_gone(

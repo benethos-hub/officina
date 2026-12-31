@@ -333,7 +333,7 @@ export interface paths {
         put?: never;
         /**
          * Give One Time Password
-         * @description Give another user a one-time password. Their sessions end.
+         * @description Give another user a one-time password. Their sessions and tokens end.
          *
          *     No later answer holds it. A user who is switched off gets none.
          */
@@ -396,7 +396,7 @@ export interface paths {
         post?: never;
         /**
          * Take Second Factor
-         * @description Take every second factor of another user away. Their sessions end.
+         * @description Take every second factor of another user away. Their sessions and tokens end.
          *
          *     Their password lets them in alone then.
          */

@@ -540,7 +540,7 @@ on the machine of the server:
 |---|---|
 | `benethos-officina-server users create-admin NAME` | makes an administrator |
 | `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
-| `benethos-officina-server users reset-second-factor NAME` | takes every second factor of a user away and ends their sessions |
+| `benethos-officina-server users reset-second-factor NAME` | takes every second factor of a user away |
 
 - The first two print a one-time password. It is the only thing on the standard output, and it is
   shown once. It holds for one sign-in and for seven days.
@@ -549,7 +549,10 @@ on the machine of the server:
 - The database holds a password as a hash made with Argon2id, with 64 MiB of memory and
   two passes. The server works on two of them at a time at most.
 - A user who is switched off gets no password.
-- A new password from the command ends the sessions of that user.
+- The last two end the sessions and the tokens of that user, since somebody else can have
+  them. A change of the own password leaves the tokens.
+- In a container run the commands with `--rm`. The output of a container that stays is kept
+  in its log, and with it the password.
 
 ### The sign-in
 
@@ -583,6 +586,8 @@ away as soon as that is so for all.
 - One place in front of all paths looks who asks. Without a session every path but those
   of `/api/session` answers 401, and nothing else gives that status. What a user may not
   do gets 403. The server serves no page. The files of one would have to be open.
+- At most 60 passwords are checked or wait for it at the same time, from all addresses
+  together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that
   is over get the same answer after the same work.
 - Ten wrong tries from one address within 15 minutes close the sign-in for that address,
@@ -663,8 +668,8 @@ An administrator does this. Everybody else gets 403, and so does a token.
 | `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
 | `POST /api/users` | makes a user. It needs `proof`. |
 | `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` with `proof`, or `switched_off` |
-| `POST /api/users/{id}/password` | gives a one-time password. It needs `proof`. |
-| `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions. It needs `proof`. |
+| `POST /api/users/{id}/password` | gives a one-time password and ends the sessions and the tokens. It needs `proof`. |
+| `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
 | `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
 | `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |

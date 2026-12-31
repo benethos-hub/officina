@@ -137,10 +137,17 @@ Some users carry a mark: administrator. There are no other roles.
 - **A new user** gets a one-time password. The administrator sees it
   once and hands it on. It holds for one sign-in and for seven days.
 - An administrator can give another user a new one-time password. It
-  ends the sessions of that user and leaves the second factor. The
-  command below does the same. A user who is switched off gets none.
-- An administrator can take away the second factor of another user and
-  end the sessions and the tokens of that user.
+  ends the sessions and the tokens of that user and leaves the second
+  factor. The command below does the same. A user who is switched off
+  gets none.
+- An administrator can take away the second factor of another user.
+  That ends the sessions and the tokens too, and so does the command.
+- These acts are the way back in after somebody else got hold of a
+  user. A token that they made would go on for up to a year otherwise.
+  A user who changes the own password keeps the tokens, and sees and
+  removes them on the same page.
+- An administrator can also end the sessions of another user, or the
+  tokens, and leave the rest.
 - A user who is switched off cannot sign in. Their sessions and
   tokens end, and switching on again brings none of them back.
 - A user who is removed loses the name, the password, the devices
@@ -185,7 +192,10 @@ check took 74 milliseconds on the machine of the development. The
 minimum that OWASP names is 19 MiB. The other common way, scrypt from
 the standard library, took more than ten times as long there with half
 of the memory. The stored text holds the numbers, so they can be raised
-later. At most two checks run at a time, because of the memory.
+later. At most two checks run at a time, because of the memory. At most
+60 are at work or wait for it, from all addresses together. The next
+one is told to come back in five seconds, and that is no wrong try. So
+the last of them waits for about three seconds.
 
 **Brakes:** a right sign-in does not clear the wrong tries before it.
 Whoever has a user could otherwise guess the password of another one
@@ -242,7 +252,8 @@ that works.
 - The server draws the picture for the app from the secret. It asks no
   service for that.
 - An administrator can take the second factor of another user away
-  and cannot add one. That ends the sessions of the user.
+  and cannot add one. That ends the sessions and the tokens of the
+  user.
 
 ## 9. Sessions
 
@@ -400,7 +411,9 @@ before a machine from outside reaches the system:
 The check for a user stands in front of all paths, in one place. The
 paths of the sign-in itself are listed there as open. A test goes
 through every path of the application and holds that nothing else
-answers without a user.
+answers without a user. Another test holds a list of all paths that
+says for each whether a token reaches it. A new path fails it until
+that was decided.
 
 1. Users, passwords, sessions, the brakes, the three commands, the
    check in front of all paths, and the page for the sign-in. Until the
@@ -431,8 +444,16 @@ parts 6 to 8 can come later than the ones before them.
   a minute at a time.
 - The counts of the brakes are kept in memory. A restart clears them.
 - The brake for an address takes the one of the connection until the
-  settings of section 13 exist. Behind a proxy ten wrong tries of one
-  person close the sign-in for everybody.
+  settings of section 13 exist. What a header says about it is not
+  believed. Behind a proxy ten wrong tries of one person close the
+  sign-in for everybody.
+- That brake counts each IPv6 address apart. One machine can have very
+  many of them. It matters once the server listens on such an address.
+- Tries from many addresses at the same time can take all 60 places
+  for a check. Real sign-ins are told to come back meanwhile.
+- When the numbers of the hash are raised, a name with an old hash
+  answers faster than a name that nobody has, until its user chose a
+  new password.
 - Both brakes, for passwords and for tokens, go by the address. All
   browsers of one machine share one, and so do all behind one router.
   Ten wrong passwords there close the sign-in for each of them. A

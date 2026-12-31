@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from benethos_officina_common.users import Happened
-from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
@@ -77,7 +77,7 @@ class Users:
     async def give_one_time_password(self, name: str) -> OneTimePassword:
         """Put a one-time password in place of the password of a user.
 
-        The sessions of the user end.
+        The sessions and the tokens of the user end, since somebody else can have them.
 
         Raise ``UserRefusedError`` when there is no such user or it is switched off.
         """
@@ -90,23 +90,30 @@ class Users:
             if not user.active:
                 raise UserRefusedError("This user is switched off.")
             await data.users.give_password(user.id, hashed, given.holds_until, None)
-            await data.sessions.end_of_user(user.id)
+            await end_all(data, user.id)
             await note(data, Happened.ONE_TIME_PASSWORD_GIVEN, AT_THE_SERVER, user.id)
         return OneTimePassword(user.name, given.password, given.holds_until)
 
     async def reset_second_factor(self, name: str) -> str:
         """Take every second factor of a user away, and return the name of the user.
 
-        The sessions of the user end. Raise ``UserRefusedError`` when there is none.
+        The sessions and the tokens of the user end. Raise ``UserRefusedError`` when
+        there is none.
         """
         async with self._database.transaction() as data:
             user = await data.users.lock(name_key(name))
             if user is None:
                 raise UserRefusedError("There is no user with this name.")
             await data.factors.remove_all(user.id)
-            await data.sessions.end_of_user(user.id)
+            await end_all(data, user.id)
             await note(data, Happened.FACTORS_TAKEN_AWAY, AT_THE_SERVER, user.id)
         return user.name
+
+
+async def end_all(data: Transaction, user_id: UUID) -> None:
+    """End every session and every token of a user."""
+    await data.sessions.end_of_user(user_id)
+    await data.tokens.end_of_user(user_id)
 
 
 def one_time(name: str) -> OneTimePassword:

@@ -884,7 +884,7 @@
     "/api/users/{user_id}/password": {
       "post": {
         "summary": "Give One Time Password",
-        "description": "Give another user a one-time password. Their sessions end.\n\nNo later answer holds it. A user who is switched off gets none.",
+        "description": "Give another user a one-time password. Their sessions and tokens end.\n\nNo later answer holds it. A user who is switched off gets none.",
         "operationId": "give_one_time_password_api_users__user_id__password_post",
         "parameters": [
           {
@@ -1042,7 +1042,7 @@
     "/api/users/{user_id}/second-factor": {
       "delete": {
         "summary": "Take Second Factor",
-        "description": "Take every second factor of another user away. Their sessions end.\n\nTheir password lets them in alone then.",
+        "description": "Take every second factor of another user away. Their sessions and tokens end.\n\nTheir password lets them in alone then.",
         "operationId": "take_second_factor_api_users__user_id__second_factor_delete",
         "parameters": [
           {

@@ -355,20 +355,31 @@ async def test_an_administrator_takes_a_second_factor_away(
     ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
 ) -> None:
     bo = await _new_user(api, entrance, "Bo")
+    body = {"name": "a trial", "days": 1, "proof": {"password": PASSWORD}}
+    assert (await bo.post("/api/me/tokens", json=body)).status_code == 201
     await _add(bo, tables)
     users = (await ada.get("/api/users")).json()["users"]
     account = next(one for one in users if one["name"] == "Bo")
     assert account["second_factors"] == ["a phone"]
     path = f"/api/users/{account['id']}/second-factor"
+
+    async def tokens() -> int:
+        listed = (await ada.get("/api/users")).json()["users"]
+        return sum(len(one["tokens"]) for one in listed)
+
     wrong = {"proof": {"password": "a wrong password"}}
     assert (await ada.request("DELETE", path, json=wrong)).status_code == 403
     proof = {"proof": {"password": PASSWORD}}
     assert (await ada.request("DELETE", path, json=proof)).status_code == 204
     assert (await bo.get("/api/me")).status_code == 401
     assert (await _enter(bo, "Bo"))["state"] == "signed_in"
-    # The command at the server does the same.
+    # The command at the server does the same. Both end the tokens.
+    assert await tokens() == 0
+    assert (await bo.post("/api/me/tokens", json=body)).status_code == 201
     await _add(bo, tables)
+    assert await tokens() == 1
     assert await entrance.users.reset_second_factor("bo") == "Bo"
+    assert await tokens() == 0
     assert (await _enter(bo, "Bo"))["state"] == "signed_in"
     record = (await bo.get("/api/me/sign-ins", params={"most": 100})).json()["entries"]
     taken = [one for one in record if one["kind"] == "factors_taken_away"]
