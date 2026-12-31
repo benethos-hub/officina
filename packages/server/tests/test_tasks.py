@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import psycopg
 import pytest
@@ -41,9 +41,8 @@ class Queue:
                 await self._changed.wait()
 
 
-def _begins(chats: Chats) -> Callable[[str], Awaitable[UUID]]:
+def _begins(chats: Chats, user: UUID) -> Callable[[str], Awaitable[UUID]]:
     """Return what starts a run, which is the first of a new chat."""
-    user = uuid4()
 
     async def begin(text: str) -> UUID:
         chat = await chats.begin(text, by=user)
@@ -54,11 +53,11 @@ def _begins(chats: Chats) -> Callable[[str], Awaitable[UUID]]:
 
 
 async def test_each_task_is_published_once(
-    database: Database, live: Live, catalog: Catalog
+    database: Database, live: Live, catalog: Catalog, signed_in: Any
 ) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    begin = _begins(Chats(database, live, tasks, catalog))
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
     started = [await begin(f"task {number}") for number in range(3)]
     await tasks.publish()
     await tasks.publish()
@@ -66,11 +65,11 @@ async def test_each_task_is_published_once(
 
 
 async def test_a_new_task_is_published_without_waiting_for_the_interval(
-    database: Database, live: Live, catalog: Catalog
+    database: Database, live: Live, catalog: Catalog, signed_in: Any
 ) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    begin = _begins(Chats(database, live, tasks, catalog))
+    begin = _begins(Chats(database, live, tasks, catalog), signed_in.user_id)
     before = await begin("before the start")
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
@@ -84,11 +83,17 @@ async def test_a_new_task_is_published_without_waiting_for_the_interval(
 
 
 async def test_a_task_that_was_not_published_is_published_later(
-    database: Database, live: Live, catalog: Catalog, caplog: pytest.LogCaptureFixture
+    database: Database,
+    live: Live,
+    catalog: Catalog,
+    signed_in: Any,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     queue = Queue(refuse=2)
     tasks = Tasks(database, queue)
-    run_id = await _begins(Chats(database, live, tasks, catalog))("a task")
+    run_id = await _begins(Chats(database, live, tasks, catalog), signed_in.user_id)(
+        "a task"
+    )
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
         group.create_task(tasks.run(stop, interval=0.02))

@@ -123,6 +123,18 @@ class UserTable:
         row = rows.one_or_none()
         return None if row is None else User(**row._mapping)
 
+    async def hold(self, user_id: UUID) -> bool:
+        """Keep a user from being removed until the end. Say whether there is one.
+
+        Others can hold the user at the same time, and change what is no key.
+        """
+        found = await self._connection.scalar(
+            select(users.c.id)
+            .where(users.c.id == user_id)
+            .with_for_update(read=True, key_share=True)
+        )
+        return found is not None
+
     async def rename(self, user_id: UUID, name: str, name_key: str) -> bool:
         """Give a user another name. Return ``False`` when it is taken."""
         try:

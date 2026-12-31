@@ -154,6 +154,8 @@ Some users carry a mark: administrator. There are no other roles.
   tokens end, and switching on again brings none of them back.
 - A user who is removed loses the name, the password, the devices
   and the tokens. What they did stays and names a person who is gone.
+  What works or waits in the chats of that user is stopped in the same
+  step.
 - Nobody switches off or removes the own user, or takes the mark from
   it. The server also holds that one administrator is left when two of
   them change each other at the same time.

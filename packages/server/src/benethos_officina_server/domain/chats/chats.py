@@ -17,7 +17,7 @@ from benethos_officina_server.domain.chats.moving import (
     hold_project,
     move_chat,
 )
-from benethos_officina_server.domain.rights import may_see
+from benethos_officina_server.domain.rights import UserGoneError, may_see
 from benethos_officina_server.domain.runs.first_agents import (
     add_run,
     chat_partner,
@@ -80,10 +80,12 @@ class Chats:
     ) -> Chat:
         """Begin a chat with its first text, which gives it its title.
 
-        ``files`` are the ids of those that go along. Raise ``TextFilesError``.
+        ``files`` are the ids of those that go along. Raise ``TextFilesError``, or
+        ``UserGoneError``.
         """
         chat_id = uuid4()
         async with self._database.transaction() as data:
+            await _hold(data, by)
             await data.chats.add(chat_id, _title_of(text), by)
             chat = _known(await data.chats.lock(chat_id), chat_id, by)
             run_id, begun = await self._enter(data, chat, text, files, by)
@@ -101,10 +103,11 @@ class Chats:
     ) -> UUID:
         """Enter the next text of a person as a run and return its id.
 
-        It waits while another one is at work. Raise ``UnknownChatError``, or
-        ``TextFilesError`` when one of the files cannot go along.
+        It waits while another one is at work. Raise ``UnknownChatError``,
+        ``UserGoneError``, or ``TextFilesError`` when one of the files cannot go along.
         """
         async with self._database.transaction() as data:
+            await _hold(data, by)
             chat = _known(await data.chats.lock(chat_id), chat_id, by)
             run_id, begun = await self._enter(data, chat, text, files, by)
         await self._pass_on(run_id, begun)
@@ -209,6 +212,16 @@ class Chats:
     def _tell(self, chat: Chat) -> None:
         private_to = chat.private_to
         self._live.put(Change("thread", thread_id=chat.id, private_to=private_to))
+
+
+async def _hold(data: Transaction, by: UUID | None) -> None:
+    """Keep the user who writes from being removed until the text is entered.
+
+    The removal stops what works in the chats. A text after it would work for nobody.
+    The user is held before the chat, as the removal does it.
+    """
+    if by is None or not await data.users.hold(by):
+        raise UserGoneError
 
 
 def _known(chat: Chat | None, chat_id: UUID, by: UUID | None) -> Chat:

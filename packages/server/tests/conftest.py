@@ -94,6 +94,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -791,10 +792,13 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 
 
 @pytest.fixture
-def entrance(database: Database) -> Entrance:
+def entrance(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> Entrance:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Entrance(database, limits, Seal(secrets.token_bytes(32)))
+    chats = ChatsLeftBehind(live, tasks, catalog)
+    return Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
 
 
 @pytest.fixture

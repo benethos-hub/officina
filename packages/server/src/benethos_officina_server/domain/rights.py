@@ -29,6 +29,10 @@ class NotAllowedError(Exception):
     """The user may not do this."""
 
 
+class UserGoneError(Exception):
+    """The user who acts was removed a moment ago."""
+
+
 def may(user: User, act: Act, project_id: UUID | None = None) -> bool:
     """Say whether a user may do something, in a project when it is about one.
 

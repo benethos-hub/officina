@@ -18,10 +18,16 @@ from websockets.exceptions import ConnectionClosed
 
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.messaging.turns import Task
 from benethos_officina_common.states import PointLevel
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.rights import UserGoneError
+from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.signs import Signs
+from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.users import end_all
 from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.shared.records import StoredCall
 
@@ -411,3 +417,96 @@ async def test_a_run_of_a_chat_is_followed_by_its_user_alone(
         async with connect(there, additional_headers=owner.signed) as connection:
             async with asyncio.timeout(5):
                 assert json.loads(await connection.recv())["run_id"] == chat["run_id"]
+
+
+async def _states(database: Database, thread_id: str) -> list[str]:
+    async with database.transaction() as data:
+        return [one.state.value for one in await data.runs.of_thread(UUID(thread_id))]
+
+
+async def test_what_works_in_the_chats_of_a_removed_user_is_stopped(
+    people: People,
+    chat: dict[str, Any],
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    published: list[Task],
+) -> None:
+    bo, own = people.bo, chat["chat_id"]
+    for text in ("Two", "Three"):
+        await bo.ask("POST /api/chats/{chat_id}/runs", {"text": text}, chat_id=own)
+    second = await bo.begin("Not taken by a worker yet")
+    (run,) = (await people.bo.read(f"/api/chats/{second}"))["runs"]
+    others = await people.cy.begin("Boilers")
+    # What works in a project is of more than one user. It goes on.
+    made = await bo.ask("POST /api/projects", {"name": "parking"})
+    path = f"POST /api/projects/{made.json()['id']}/threads"
+    fees = (await bo.ask(path, {"title": "Fees"})).json()["id"]
+    path = f"POST /api/threads/{fees}/runs"
+    assert (await bo.ask(path, {"task": "Find the fees."})).status_code == 201
+    remove = f"DELETE /api/users/{people.ids['Bo']}"
+
+    refused = await people.ada.ask(remove, {"proof": {"password": "a wrong one"}})
+    assert refused.status_code == 403
+    assert await _states(database, own) == ["running", "waiting", "waiting"]
+
+    with live.changes(people.ids["Bo"]) as changes:
+        removed = await people.ada.ask(remove, {"proof": PROOF})
+        assert removed.status_code == 204
+        assert (await changes.next()).private_to == people.ids["Bo"]
+    assert await _states(database, own) == ["stopped"] * 3
+    assert await _states(database, second) == ["stopped"]
+    assert await _states(database, others) == ["opened"]
+    assert await _states(database, fees) == ["opened"]
+    async with database.transaction() as data:
+        first, *_ = await data.runs.of_thread(UUID(own))
+        assert first.stopped_by_user is not None
+        assert first.stopped_by_user.name == "Ada"
+    # No worker gets the task that was stored for one of them.
+    await tasks.publish()
+    assert UUID(run["id"]) not in {one.run_id for one in published}
+
+
+async def test_a_text_that_comes_with_the_removal_is_not_entered(
+    people: People, chat: dict[str, Any], chats: Chats, database: Database
+) -> None:
+    bo = people.ids["Bo"]
+    async with asyncio.timeout(10), database.transaction() as data:
+        await data.users.lock_one(bo)
+        entering = [
+            asyncio.create_task(chats.begin("One more", by=bo)),
+            asyncio.create_task(chats.write(UUID(chat["chat_id"]), "Two", by=bo)),
+        ]
+        await asyncio.sleep(0.2)
+        assert not any(one.done() for one in entering)
+        await end_all(data, bo)
+        await data.users.remove(bo)
+    for one in entering:
+        with pytest.raises(UserGoneError):
+            await one
+    assert await _states(database, chat["chat_id"]) == ["running"]
+
+
+async def test_a_removal_waits_for_the_text_that_came_before(
+    people: People, database: Database
+) -> None:
+    remove = f"DELETE /api/users/{people.ids['Bo']}"
+    async with asyncio.timeout(10), database.transaction() as data:
+        assert await data.users.hold(people.ids["Bo"])
+        removing = asyncio.create_task(people.ada.ask(remove, {"proof": PROOF}))
+        done, _ = await asyncio.wait([removing], timeout=1)
+        assert not done
+    assert (await removing).status_code == 204
+
+
+async def test_who_was_just_removed_is_told_that_nobody_is_signed_in(
+    people: People, chat: dict[str, Any], chats: Chats, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def gone(*given: Any, **named: Any) -> None:
+        raise UserGoneError
+
+    monkeypatch.setattr(chats, "begin", gone)
+    monkeypatch.setattr(chats, "write", gone)
+    text = {"text": "Two"}
+    for path in ("POST /api/chats", f"POST /api/chats/{chat['chat_id']}/runs"):
+        assert (await people.bo.ask(path, text)).status_code == 401

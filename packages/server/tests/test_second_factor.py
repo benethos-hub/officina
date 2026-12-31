@@ -17,6 +17,10 @@ from cryptography.hazmat.primitives.twofactor.totp import TOTP
 from httpx import ASGITransport, AsyncClient, Response
 
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users import own_factors
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
@@ -450,12 +454,18 @@ async def test_the_record_tells_of_the_second_factor(
 
 
 async def test_without_a_key_nobody_gets_around_a_second_factor(
-    ada: AsyncClient, database: Database, tables: str
+    ada: AsyncClient,
+    database: Database,
+    tables: str,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
 ) -> None:
     app, codes = await _add(ada, tables)
     assert codes is not None
     # The server starts again without the file that holds the key.
-    entrance = Entrance(database, SessionLimits(), None)
+    chats = ChatsLeftBehind(live, tasks, catalog)
+    entrance = Entrance(database, SessionLimits(), None, chats)
     step = await entrance.sessions.begin("Ada", PASSWORD, "127.0.0.1", "", "")
     waiting = await entrance.sessions.waiting(step.secret, "")
     assert waiting is not None

@@ -83,6 +83,16 @@ class ChatTable:
         )
         return _chat(rows.one_or_none())
 
+    async def lock_of_user(self, user_id: UUID) -> list[UUID]:
+        """Return the chats that a user began and hold back other writers of them."""
+        rows = await self._connection.execute(
+            select(threads.c.id)
+            .where(threads.c.kind == ThreadKind.CHAT, threads.c.opened_by_id == user_id)
+            .order_by(threads.c.id)
+            .with_for_update()
+        )
+        return [row.id for row in rows]
+
     async def rename(self, chat_id: UUID, title: str) -> None:
         await self._connection.execute(
             update(threads).where(threads.c.id == chat_id).values(title=title)

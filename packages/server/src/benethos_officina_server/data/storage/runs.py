@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import asdict, replace
 from typing import Any
 from uuid import UUID
@@ -172,6 +173,15 @@ class RunTable:
             _RUNS.where(threads.c.project_id == project_id)
             .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
             .order_by(runs.c.opened_at, runs.c.place, runs.c.id)
+        )
+        return [_run(row) for row in rows]
+
+    async def unfinished_in(self, thread_ids: Sequence[UUID]) -> list[Run]:
+        """Return the runs of some threads that have not ended, in their order there."""
+        rows = await self._connection.execute(
+            _RUNS.where(runs.c.thread_id.in_(thread_ids))
+            .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
+            .order_by(runs.c.place, runs.c.id)
         )
         return [_run(row) for row in rows]
 
