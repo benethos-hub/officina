@@ -22,6 +22,7 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -106,6 +107,7 @@ def create_app(
     console: ConsoleByPerson,
     points: PointStories,
     written_memory: MemoryWrittenOut,
+    histories: Histories,
     point_questions: PointQuestions,
     memory: MemoryByPerson,
     skills: SkillLists,
@@ -170,7 +172,7 @@ def create_app(
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
     add_removed_file_routes(app, removed_files)
-    add_download_routes(app, projects, files, packs, written_memory)
+    add_download_routes(app, projects, files, packs, written_memory, histories)
     add_text_file_routes(app, waiting_files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
@@ -272,6 +274,7 @@ def describe() -> dict[str, Any]:
         cast(ConsoleByPerson, None),
         cast(PointStories, None),
         cast(MemoryWrittenOut, None),
+        cast(Histories, None),
         cast(PointQuestions, None),
         cast(MemoryByPerson, None),
         cast(SkillLists, None),

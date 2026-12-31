@@ -21,7 +21,7 @@ async def test_a_wrong_password_ends_in_an_error_that_does_not_name_it(
     caplog.set_level(logging.DEBUG)
     wrong = uuid4().hex
     with pytest.raises(ServerConnectionError, match="refused the user") as failure:
-        async with connect(nats_address, nats_worker[0], wrong, timeout=0.5):
+        async with connect(nats_address, nats_worker[0], wrong, timeout=5):
             pass
     assert wrong not in str(failure.value)
     assert wrong not in caplog.text

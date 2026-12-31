@@ -11,7 +11,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import UnknownSessionError
 from benethos_officina_server.shared.users import User
 from benethos_officina_server.web.asking import NOBODY, Somebody
-from benethos_officina_server.web.users import record_sent
+from benethos_officina_server.web.users import AfterEntry, record_sent
 from benethos_officina_server.web.who_asks import address_of
 
 _PATH = "/api/me"
@@ -71,7 +71,9 @@ def add_own_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.get(_PATH + "/sign-ins", responses=NOBODY)
     async def read_own_sign_ins(
-        asks: Somebody, most: sent.EntriesInPage = 50, after: int | None = None
+        asks: Somebody,
+        most: sent.EntriesInPage = 50,
+        after: AfterEntry = None,
     ) -> sent.SignInPage:
         """Read what happened to the own user, the newest first.
 

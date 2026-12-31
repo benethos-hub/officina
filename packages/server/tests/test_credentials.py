@@ -21,7 +21,11 @@ from benethos_officina_common.messaging.credentials import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.projects.credentials import Credentials, Seal
+from benethos_officina_server.domain.projects.credentials import (
+    CredentialRefusedError,
+    Credentials,
+    Seal,
+)
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
@@ -147,6 +151,45 @@ async def _waiting(tables: str, wanted: int) -> None:
             await asyncio.sleep(0.02)
 
 
+@pytest.mark.parametrize(
+    ("changed", "address"),
+    [
+        # The row of another project with the same remote.
+        (
+            "UPDATE credentials SET sealed = (SELECT sealed FROM credentials"
+            " WHERE project_id = %(other)s) WHERE project_id = %(one)s",
+            ADDRESS,
+        ),
+        # The remote of the project is another one in the table alone.
+        (
+            "UPDATE projects SET remote = %(address)s WHERE id = %(one)s",
+            "https://git.example/team/other",
+        ),
+    ],
+)
+async def test_a_credential_opens_for_its_project_and_remote_alone(
+    changed: str,
+    address: str,
+    credentials: Credentials,
+    projects: Projects,
+    project: Project,
+    begin: Callable[..., Awaitable[AskCredential]],
+    credential: Credential,
+    tables: str,
+) -> None:
+    other = await projects.enter("other", "Other", remote=ADDRESS)
+    for one in (project, other):
+        await credentials.keep(one.id, credential)
+    asked = await begin()
+    assert await credentials.ask(asked) == CredentialGiven(credential=credential)
+    values = {"one": project.id, "other": other.id, "address": address}
+    with psycopg.connect(tables, autocommit=True) as connection:
+        connection.execute(changed, values)
+    answer = await credentials.ask(asked.model_copy(update={"address": address}))
+    assert isinstance(answer, NotAllowed)
+    assert "cannot read the credential" in answer.reason
+
+
 async def test_what_cannot_have_a_credential_is_refused(
     api: AsyncClient, projects: Projects, project: Project, secret: str
 ) -> None:
@@ -169,7 +212,7 @@ async def test_what_cannot_have_a_credential_is_refused(
 async def test_a_server_without_a_key_stores_none(
     database: Database, live: Live, project: Project, credential: Credential
 ) -> None:
-    with pytest.raises(Exception, match="no key to encrypt"):
+    with pytest.raises(CredentialRefusedError, match="no key to encrypt"):
         await Credentials(database, live, None).keep(project.id, credential)
 
 

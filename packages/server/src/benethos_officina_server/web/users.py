@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, Request
 
 from benethos_officina_common import users as sent
+from benethos_officina_common.texts import MAX_NUMBER
 from benethos_officina_server.domain.users.accounts import (
     Account,
     Accounts,
@@ -39,6 +40,10 @@ _TAKEN: dict[int | str, dict[str, Any]] = {
 }
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown user"}}
 _ABOUT_ONE = _NOT_ALLOWED | _TAKEN | _UNKNOWN
+
+
+# The number of an entry that a reader of the record has.
+AfterEntry = Annotated[int | None, Query(ge=1, le=MAX_NUMBER)]
 
 
 def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
@@ -134,7 +139,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
     async def read_sign_ins(
         asks: ReadingAll,
         most: sent.EntriesInPage = 50,
-        after: int | None = None,
+        after: AfterEntry = None,
         user: Annotated[UUID | None, Query()] = None,
     ) -> sent.SignInPage:
         """Read what happened to the users, the newest first.

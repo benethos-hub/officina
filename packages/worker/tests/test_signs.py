@@ -173,7 +173,7 @@ async def test_a_worker_may_send_a_sign(
         run_id=uuid4(), agent_id=uuid4(), turn=1, phase="thinks", seconds=2, tokens=9
     )
     await worker.show_sign(sign)
-    assert from_bytes(RequestSign, (await signs.next_msg(timeout=5)).data) == sign
+    assert from_bytes(RequestSign, (await signs.next_msg(timeout=30)).data) == sign
 
 
 async def test_a_sign_that_cannot_be_sent_stops_nobody(

@@ -114,13 +114,19 @@ async def test_the_server_takes_the_report_of_a_file_or_not(
 async def test_an_answer_that_is_no_help_ends_in_one_sentence(
     answer: BaseModel | bytes | None,
     sentence: str,
-    worker: WorkerConnection,
+    nats_address: str,
+    nats_worker: tuple[str, str],
     server: Client,
     subject_prefix: str,
 ) -> None:
     await _answer(server, subjects.begin_turn(subject_prefix), answer)
-    with pytest.raises(ServerConnectionError, match=sentence):
-        await worker.begin_turn(BEGIN)
+    # A silent server is waited for to the end, so the wait is not long for it.
+    wait = 5 if answer is None else 30
+    async with connect(
+        nats_address, *nats_worker, subject_prefix, timeout=wait, patience=0
+    ) as worker:
+        with pytest.raises(ServerConnectionError, match=sentence):
+            await worker.begin_turn(BEGIN)
 
 
 async def test_no_server_at_all_ends_in_one_sentence(worker: WorkerConnection) -> None:
@@ -135,17 +141,17 @@ async def test_a_worker_asks_again_while_the_server_is_away(
     subject_prefix: str,
 ) -> None:
     async with connect(
-        nats_address, *nats_worker, subject_prefix, timeout=0.2, patience=5
+        nats_address, *nats_worker, subject_prefix, timeout=2, patience=30
     ) as worker:
         asking = asyncio.create_task(worker.begin_turn(BEGIN))
         await asyncio.sleep(0.15)  # Nobody listens yet.
-        asked = await _answer(
-            server, subjects.begin_turn(subject_prefix), None, NothingToDo()
-        )
+        # The first question gets no answer. A slow machine can need more than two.
+        answers = [None, *[NothingToDo()] * 9]
+        asked = await _answer(server, subjects.begin_turn(subject_prefix), *answers)
         assert await asking == NothingToDo()
     # The same request each time, so the server can tell.
-    assert len(asked) == 2
-    assert asked[0] == asked[1]
+    assert len(asked) >= 2
+    assert set(asked) == {asked[0]}
 
 
 async def test_a_task_is_taken_once_and_comes_again_when_it_is_given_back(

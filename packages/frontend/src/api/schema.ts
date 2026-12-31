@@ -1131,6 +1131,9 @@ export interface paths {
          *     folders and the instructions. The folder `repository` holds the files of the
          *     repository when a pack of it is ready, and `project.md` says so. The folder
          *     `memory` holds each point of the memory with everything that was done with it.
+         *     The folders `threads`, `console` and `upkeep` hold what happened there. Each run
+         *     has its steps in words and a file with every event. What has the form of a
+         *     password, a token or a key is struck in these.
          *
          *     The archive is packed while it is sent, so no header says how large it is.
          */

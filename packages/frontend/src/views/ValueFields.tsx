@@ -10,7 +10,7 @@ export const WHO: Record<Mode, string> = {
 };
 const MODES = (["manual", "auto", "ai"] as const).map((one) => [one, WHO[one]] as const);
 /** Of a point for the memory the coordinator can ask a person in any case. */
-const MODES_OF_MEMORY = MODES.filter(([mode]) => mode !== "ai");
+const MODES_OF_MEMORY = (["manual", "auto"] as const).map((one) => [one, WHO[one]] as const);
 
 export const MEGABYTE = 1_000_000;
 
@@ -33,7 +33,7 @@ export function typedOf(values: ProjectDefaults): ValuesTyped {
   return {
     results: values.results,
     questions: values.questions,
-    memory: values.memory === "manual" ? "manual" : "auto",
+    memory: values.memory,
     pinned_size: String(values.pinned_size),
     directory_size: String(values.directory_size),
     thread_points_size: String(values.thread_points_size),

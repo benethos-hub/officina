@@ -57,7 +57,7 @@ async def test_an_agent_goes_on_with_the_verdict(
     assert briefing.results is not None
     assert briefing.results.step == 2
     assert [one.outcome for one in briefing.results.results] == [outcome]
-    # A second verdict comes too late.
+    # The agent does not wait any more, so a second verdict comes too late.
     with pytest.raises(NoSuchCommandError):
         await verdicts.decide(family.root, 2, "a", allowed=not allowed)
 
@@ -112,6 +112,28 @@ async def test_a_command_waits_only_while_its_agent_does(
         await verdicts.decide(family.root, 2, "a", allowed=True)
     assert await family.state() == AgentState.STOPPED
     assert isinstance(await verdicts.ask(_asks(family, "b")), TurnOver)
+
+
+@an_engineer
+async def test_a_decided_command_takes_no_second_verdict(
+    family: Any, verdicts: Verdicts
+) -> None:
+    await verdicts.ask(_asks(family, "a", "make one"))
+    await verdicts.ask(_asks(family, "b", "make two"))
+    await family.wait("a", "b")
+    await verdicts.decide(family.root, 2, "a", allowed=False)
+    # The agent still waits, for the other command.
+    with pytest.raises(NoSuchCommandError):
+        await verdicts.decide(family.root, 2, "a", allowed=True)
+    assert await _waiting(family) == [("b", "make two")]
+
+
+@an_engineer
+async def test_a_question_takes_no_verdict(family: Any, verdicts: Verdicts) -> None:
+    await family.ask(family.root)
+    await family.wait("ask")
+    with pytest.raises(NoSuchCommandError):
+        await verdicts.decide(family.root, 2, "ask", allowed=True)
 
 
 @an_engineer

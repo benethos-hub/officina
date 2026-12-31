@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta, timezone
 from io import BytesIO
+from typing import cast
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -40,9 +41,9 @@ async def project(projects: Projects) -> Project:
     )
 
 
-async def _no_files() -> AsyncIterator[TextFile]:
-    for none in ():
-        yield none
+async def _texts(*texts: str) -> AsyncIterator[str]:
+    for one in texts:
+        yield one
 
 
 async def _contents(api: AsyncClient, project_id: UUID) -> dict[str, bytes]:
@@ -86,9 +87,14 @@ async def test_the_archive_holds_the_newest_files_of_both_sides(
         assert archive.read("results/report.md") == b"report"
 
     found = await _contents(api, project.id)
-    nothing = PartOfArchive("Its memory is empty.", _no_files())
-    assert found.pop("project.md").decode() == described(project, memory=nothing)
-    assert found == {
+    begin, end = described(project).split("## Links")
+    told = found["project.md"].decode()
+    assert told.startswith(begin)
+    assert "\n\n## Memory\n\nIts memory is empty.\n\n## Histories\n\n" in told
+    assert told.endswith(f"\n\n## Links{end}")
+    # Other tests say what else lies in it.
+    sides = ("attachments/", "results/")
+    assert {one: found[one] for one in found if one.startswith(sides)} == {
         "attachments/chart.png": b"\x89PNG",
         "attachments/empty.txt": b"",
         "attachments/fees.csv": LARGE,
@@ -144,6 +150,23 @@ async def test_what_is_written_about_a_project(
         "## Instructions\n\n## Tone\n\nWrite short sentences.\n"
     )
     assert described(await projects.enter("empty")) == "# empty\n"
+
+
+async def test_a_part_of_texts_is_named_and_packed(project: Project) -> None:
+    async def files() -> AsyncIterator[TextFile]:
+        at = datetime(2026, 12, 31, tzinfo=UTC)
+        yield TextFile("plans/one.md", at, "\u00c4 whole.")
+        yield TextFile("plans/two.md", at, _texts("In ", "", "pieces."))
+        yield TextFile("plans/three.md", at, _texts())
+
+    part = PartOfArchive("Plans", "What is planned.", files())
+    assert "\n\n## Plans\n\nWhat is planned.\n\n" in described(project, None, [part])
+    pieces = pack(project, [], cast(Files, None), parts=[part])
+    with ZipFile(BytesIO(b"".join([piece async for piece in pieces]))) as archive:
+        assert archive.testzip() is None
+        found = {one: archive.read(one).decode() for one in archive.namelist()}
+    assert list(found)[0] == "project.md"
+    assert list(found.values())[1:] == ["\u00c4 whole.", "In pieces.", ""]
 
 
 async def test_a_browser_takes_the_archive_as_a_download(
