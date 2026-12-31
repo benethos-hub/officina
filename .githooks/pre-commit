@@ -71,7 +71,7 @@ fi
 # machine holds besides. The server has a table of the same forms for the
 # memory of the agents, in domain/memory/forms_of_secrets.
 credential='sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}'
-credential="$credential|glpat-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[0-9A-Z]{16}"
+credential="$credential|gl(pat|rt|dt|ptt|cbt)-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[0-9A-Z]{16}"
 # A token of PyPI, which begins with the name of its server.
 credential="$credential|pypi-AgE[A-Za-z0-9_-]{16,}"
 # A token that the server of Officina makes for a program.
@@ -89,6 +89,7 @@ credential="$credential|github_pat_[A-Za-z0-9_]{20,}"
 # A token of a registry for models or packages, a key of a service that
 # sends mail and one of a storage in the cloud.
 credential="$credential|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36}"
+credential="$credential|dckr_pat_[A-Za-z0-9_-]{20,}"
 credential="$credential|SG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}"
 credential="$credential|AccountKey=[A-Za-z0-9+/=]{40,}"
 # A seed of NATS: S, the kind of its owner, then base32.
@@ -113,9 +114,9 @@ with_digit() { grep -aE ' [^ ]*[0-9]'; }
 address_with_token="[a-z][a-z0-9+.-]*://[^[:space:]/:@\"'{}\$<>]{16,}@"
 with_both() { grep -aE '://[^@]*[0-9]' | grep -aE '://[^@]*[A-Za-z]'; }
 # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
-# parts such as _ENV, then = or :, maybe a quote, then the value.
+# parts such as _ENV or with a number, then = or :, maybe a quote, then the value.
 # _KEYWORD is no such name. A value that starts with / is a path.
-credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_[A-Z]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
+credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_?[0-9]+|_[A-Z0-9]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
 # The same in any case, as JSON and YAML write it: a name that ends in
 # token, secret, password or _key, then = or :, then a quoted value, or a
 # bare one that ends the line or a word. A bare value with a dot or a
@@ -138,7 +139,7 @@ wide_named="$wide_named[[:space:]]*[:=][[:space:]]*[\"']$value[\"']"
 wide_named="$wide_named|--[a-z-]*(token|secret|password|passphrase|passwort|kennwort|api-?key)[ =][\"']?$bare"
 wide_named="$wide_named|$names:[[:space:]]+$bare[[:space:]]*([[:space:]]#.*)?\$"
 wide_env='(TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)'
-wide_env="$wide_env([\"'][[:space:]]*,[[:space:]]*[\"']$value[\"']|=$bare([[:space:]]|\$))"
+wide_env="$wide_env(_?[0-9]+|_[A-Z0-9]+)*([\"'][[:space:]]*,[[:space:]]*[\"']$value[\"']|=$bare([[:space:]]|\$))"
 # The value in quotes is what is between the last two, else what follows
 # the name and its = or blank.
 mixed() {
@@ -186,8 +187,9 @@ added_in() {
 }
 added=$(added_in .)
 # A key that names something and opens nothing: that of a send, of a
-# cache, of an order. It is read without the word.
-of_nothing='(idempotency|Idempotency|IDEMPOTENCY|cache|Cache|CACHE|sort|Sort|SORT)'
+# cache, of an order, of a row. It is read without the word.
+of_nothing='idempotency|Idempotency|IDEMPOTENCY|cache|Cache|CACHE|sort|Sort|SORT'
+of_nothing="($of_nothing|primary|Primary|PRIMARY|foreign|Foreign|FOREIGN)"
 keyless=$(printf '%s\n' "$added" | sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g")
 hits=$(
     {
