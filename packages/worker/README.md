@@ -596,11 +596,11 @@ as a table in JSON. An entry has one of two ways:
   `model` then gives its real name, since the framework knows by it how long an answer
   can be and what the model does. Without a protocol the gateway is asked with that of
   OpenAI, which suits every model that it offers.
-- With the protocol of Anthropic the provider keeps the prompt in a cache. The next
-  request of the agent reads it from there at a small part of the price. `"cache":
-  "5m"` keeps it for five minutes after its last use and is the default. `"1h"` keeps
-  it for an hour, and writing to the cache then costs twice the price of the input in
-  place of 1.25 times.
+- With the protocol of Anthropic the provider keeps the prompt in a cache, through the
+  gateway and directly. The next request of the agent reads it from there at a small
+  part of the price. `"cache": "5m"` keeps it for five minutes after its last use and is
+  the default. `"1h"` keeps it for an hour, and writing to the cache then costs twice the
+  price of the input in place of 1.25 times.
 - With this protocol the thinking of a model goes back to it with the next request. It
   is stored with the steps of the agent. An answer that is too large for that is
   stored without its thinking, and the log of the worker says so.

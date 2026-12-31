@@ -37,7 +37,8 @@ class ModelEntry(BaseModel):
 
     The gateway is asked with the protocol of OpenAI, unless ``protocol`` names that
     of Anthropic. ``model`` is then the real name of the model, since the name at the
-    gateway says nothing about it. ``cache`` is how long the provider keeps a prompt.
+    gateway says nothing about it. ``cache`` is how long the provider of a Claude model
+    keeps a prompt, on both ways.
 
     ``context_window`` is how many tokens the context of the model holds, for a model
     that the library does not know. ``streams`` says that its server can send an
