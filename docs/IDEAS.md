@@ -477,6 +477,42 @@ slice builds both parts without the harness.
   **State 2026-12-31:** programs with a window and pictures of web
   pages are wanted in principle. That is no order to build. How
   an agent gets a picture of a web page is open.
+  **Measured in a trial on 2026-12-31,** with the limits that a
+  command has today and without a network. Sizes are unpacked
+  files, on an image of 508 MB.
+  - A window with `libtk8.6` and Xvfb adds 223 MB as packages. A
+    build that copies only the files that Xvfb loads adds 30 MB.
+    The package list of the image does not know these files
+    then. A script starts the screen and the program, and Pillow
+    takes the picture. Clicking, typing, Qt, GTK and OpenGL were
+    not tried.
+  - A browser without a window draws a page. Chromium as a
+    package of Debian adds 528 MB, in a small build 330 MB.
+    Firefox ESR adds 390 MB. Playwright with its own browser adds
+    784 MB, and that browser is not open source. A library that
+    makes a PDF of a page adds 29 MB, runs no scripts and suits
+    reports alone.
+  - Window and Chromium together add 349 MB in the small build.
+  - A page of the agent's own program on the local address of
+    the container is drawn without any network, with its style
+    sheet, its script and a request to its own server.
+  - Chromium does not start with its own sandbox under these
+    limits. The container is the only wall then.
+  - A page from outside needs a network, and the browser opens
+    every host that the page names. Four public pages asked two
+    to eight hosts. The rule on which pages an agent reads does
+    not hold when the agent runs such a browser itself. A way
+    that could keep it: the worker starts the browser in a
+    container of its own for an address that passed the check,
+    behind a proxy that lets that host alone through. Not built.
+  - The start of a container took the same time with each image,
+    about 0.4 seconds. A larger image costs disk and transfer.
+  - Licences, not settled: Debian lists source under the GPL
+    among what Chromium bundles, and Firefox pulls in packages
+    under the GPL. Nobody read whether the built browser holds
+    such parts.
+  **Open:** whether the image for all grows or a second image
+  comes, and whether pictures of pages from outside are wanted.
 - **Built** with the thirteenth slice. The image for commands has a
   library that reads the text out of a PDF. An agent gets that text
   with the tool that reads a file of the project, also without a
