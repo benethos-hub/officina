@@ -416,6 +416,7 @@ def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
     folds = briefing.console is not None and briefing.console.folds
     if briefing.memory is not None and not folds:
         parts.append(briefing.memory)
+    parts += _for_all_projects(briefing)
     if briefing.instructions is not None:
         parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
     if briefing.console is not None:
@@ -445,3 +446,21 @@ def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     parts += _about_choices(briefing)
     return "\n\n".join(parts)
+
+
+def _for_all_projects(briefing: Briefing) -> list[str]:
+    """Return what a person set for all projects, as far as it is for this agent."""
+    parts = []
+    if briefing.writing_rules is not None:
+        parts.append(
+            "This holds in every project. Where the text of your project says something"
+            f" else, the project counts:\n\n{briefing.writing_rules}"
+        )
+    if briefing.answer_language is not None:
+        parts.append(
+            "Answer the person in this language, and ask your questions in it:"
+            f" {briefing.answer_language}. It does not hold for files, for code, for"
+            " commits and for the tasks of other agents. This comes before what your"
+            " text above says about the language."
+        )
+    return parts

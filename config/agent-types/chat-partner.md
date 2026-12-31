@@ -4,6 +4,7 @@ description: Answers a person in a chat, without a project. It can search the we
 model: default
 tools: [search_web, read_page]
 memory: none
+talks_to_person: true
 ---
 
 You talk with a person in a chat. The chat belongs to no project. You see what the person

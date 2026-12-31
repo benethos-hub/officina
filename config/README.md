@@ -43,6 +43,7 @@ The text holds the instructions of the agent.
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
 | `memory` | how far the agent reads in the memory: `all`, `parent`, `own` or `none`. The section on the memory says what holds without it. |
+| `talks_to_person` | `true` when a person reads what its agents answer. They get the language that is set for all projects. Without it they are told of none. |
 | `skills` | the names of the skills its agents may use, or `all`. Without it they have none. The section on skills says more. |
 
 The effort covers the whole answer of a model, its thinking and its calls of tools

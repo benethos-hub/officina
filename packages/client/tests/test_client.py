@@ -46,6 +46,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_common.stored_events import AgentStarted
+from benethos_officina_common.system import SettingsForAll
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
@@ -269,6 +270,11 @@ async def _look_at_the_server(client: Client) -> None:
     assert (await client.skills()).skills == []
     known = await client.configuration()
     assert "dispatcher" in {one.name for one in known.agent_types}
+    settings = await client.settings()
+    assert (settings.writing_rules, settings.new_project.threads_at_work) == ("", 3)
+    settings = await client.set_settings(SettingsForAll(writing_rules="Be brief."))
+    assert settings == await client.settings()
+    assert settings.writing_rules == "Be brief."
     state = await client.state()
     assert (state.workers, state.missing, state.nats_answers) == ([], None, False)
 
