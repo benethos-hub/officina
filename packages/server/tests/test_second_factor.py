@@ -23,7 +23,11 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users import own_factors
 from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.own_factors import FactorRefusedError
+from benethos_officina_server.domain.users.passkeys import Answer
+from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.web.who_asks import SignIn
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -339,6 +343,27 @@ async def test_an_app_that_cannot_be_added_says_why(
     monkeypatch.setattr(own_factors, "_MOST", 1)
     full = await ada.post(f"{PATH}/apps", json=body | {"name": "a tablet"})
     assert (full.status_code, "at most 1" in full.json()["detail"]) == (409, True)
+
+
+async def test_a_second_factor_needs_a_session(
+    ada: AsyncClient, entrance: Entrance, database: Database
+) -> None:
+    """A token has none. No path of the server lets one come this far."""
+    async with database.transaction() as data:
+        (user,) = await data.users.all()
+    asks = SignedIn(None, user, password_due=False)
+    given = Given("127.0.0.1", PASSWORD)
+    answer = Answer("localhost", "http://localhost", {})
+    factors = entrance.factors
+    for asked in (
+        factors.begin_app(asks, given),
+        factors.add_app(asks, "a phone", "123456", given.address),
+        factors.begin_device(asks, given, "localhost"),
+        factors.add_device(asks, "a key", answer, given.address),
+        factors.ask_for_proof(asks, "localhost"),
+    ):
+        with pytest.raises(FactorRefusedError, match="needs a session"):
+            await asked
 
 
 async def test_nobody_removes_the_app_of_another_user(
