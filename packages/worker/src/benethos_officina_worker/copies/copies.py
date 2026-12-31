@@ -205,11 +205,6 @@ class Copies:
         """What the commands in the copies run in. Without it none runs."""
         return self._places.containers
 
-    @property
-    def take_commands(self) -> bool:
-        """Say whether commands can run in the copies."""
-        return self.containers is not None
-
     async def command(
         self, workplace: Workplace, command: str, *, network: bool, within: float
     ) -> Ended:
