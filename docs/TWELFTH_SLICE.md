@@ -380,8 +380,10 @@ The server speaks no TLS of its own. A proxy in front of it does.
   `https://agents.example.org`. The names that the server answers
   under, the origin of its page, the kind of the cookie and the
   address of the passkeys follow from it. With an address that has
-  HTTPS the browser sends the cookie over HTTPS alone. Until this
-  setting exists the cookie does not ask for that.
+  HTTPS the browser sends the cookie over HTTPS alone. The names of the
+  own machine go on beside it, without that.
+- The proxy passes on the name that the browser asked for. The server
+  does not look for it in another header.
 - A second setting names the proxy. Only from there the server
   believes which address a request came from. Without it every visitor
   counts as the proxy, and the brakes of section 7 hit all at once.
@@ -389,6 +391,10 @@ The server speaks no TLS of its own. A proxy in front of it does.
   starts only with a public address. That one has HTTPS or names the
   own machine, such as `http://localhost:8400`. So no password travels
   through a network in plain text.
+- When others can reach the server, it starts only with the sign-in
+  switched on. This rule goes away with the switch.
+- The server cannot see whether somebody goes around the proxy. The
+  network has to keep everybody else away from its port.
 
 These points do not belong to this slice. They have to be settled
 before a machine from outside reaches the system:
@@ -451,10 +457,10 @@ parts 6 to 8 can come later than the ones before them.
 - Whoever tries wrong passwords for a name makes its user wait too, for
   a minute at a time.
 - The counts of the brakes are kept in memory. A restart clears them.
-- The brake for an address takes the one of the connection until the
-  settings of section 13 exist. What a header says about it is not
-  believed. Behind a proxy ten wrong tries of one person close the
-  sign-in for everybody.
+- The brake for an address takes the one of the connection. What a
+  header says about it is believed from the proxy of section 13 alone.
+  Behind a proxy that no setting names, ten wrong tries of one person
+  close the sign-in for everybody.
 - That brake counts each IPv6 address apart. One machine can have very
   many of them. It matters once the server listens on such an address.
 - Tries from many addresses at the same time can take all 60 places

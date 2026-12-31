@@ -721,6 +721,7 @@ async def api(
     catalog: Catalog,
     system_of_api: System,
     sign_in: SignIn,
+    public_address: str | None,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -741,10 +742,17 @@ async def api(
         system_of_api,
         live,
         sign_in,
+        public_address=public_address,
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
+
+
+@pytest.fixture
+def public_address() -> str | None:
+    """The address behind a proxy. A test that needs one says so in its place."""
+    return None
 
 
 class Yard:

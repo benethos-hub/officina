@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from benethos_officina_common.api import Agent, Run, WaitingForPerson
 from benethos_officina_common.lists import HeldLine
@@ -53,6 +52,7 @@ from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
+from benethos_officina_server.web.public_address import OwnNames
 from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
@@ -87,8 +87,13 @@ def create_app(
     sign_in: SignIn,
     *,
     host: str = "127.0.0.1",
+    public_address: str | None = None,
 ) -> FastAPI:
-    """Build the application. ``host`` is the name it is reached under."""
+    """Build the application.
+
+    ``host`` is the address it listens on, and ``public_address`` the one of its page
+    when a proxy stands in front of it.
+    """
     app = FastAPI(
         title="Officina server",
         version="0",
@@ -98,11 +103,8 @@ def create_app(
         redoc_url=None,
     )
     app.add_middleware(WhoAsks, sign_in=sign_in)
-    # A page of another site can point its own name at this machine. So the server
-    # answers under its own names only. This comes before everything else.
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
-    )
+    # This comes before everything else.
+    app.add_middleware(OwnNames, host=host, public_address=public_address)
 
     @app.exception_handler(RequestValidationError)
     async def refuse(_: Request, error: Exception) -> JSONResponse:

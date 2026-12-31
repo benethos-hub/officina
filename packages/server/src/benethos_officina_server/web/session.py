@@ -62,7 +62,11 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         """Sign out. It is no error when nobody is signed in."""
         await _end(sign_in, request)
         response.delete_cookie(
-            sign_in.cookie, path="/api", httponly=True, samesite="strict"
+            sign_in.cookie,
+            path="/api",
+            secure=_over_tls(request),
+            httponly=True,
+            samesite="strict",
         )
 
     @app.put("/api/me/password", responses=WITH_A_PROOF)
@@ -82,7 +86,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
                 )
         except PasswordRefusedError as error:
             raise HTTPException(422, str(error)) from None
-        _hand_over(sign_in, response, new)
+        _hand_over(sign_in, request, response, new)
         return _sent(new.signed_in, users_exist=True, required=sign_in.required)
 
 
@@ -119,7 +123,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
         except SignInRefusedError:
             raise HTTPException(403, "The name or the password is wrong.") from None
         await _end(sign_in, request)
-        _hand_over(sign_in, response, new)
+        _hand_over(sign_in, request, response, new)
         found = new if isinstance(new, FirstStep) else new.signed_in
         return _sent(found, users_exist=True, required=sign_in.required)
 
@@ -153,7 +157,7 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
             raise HTTPException(401, "The sign-in is over. Begin again.") from None
         except SecondRefusedError:
             raise HTTPException(403, "The second factor is wrong.") from None
-        _hand_over(sign_in, response, new)
+        _hand_over(sign_in, request, response, new)
         return _sent(new.signed_in, users_exist=True, required=sign_in.required)
 
     @app.post(
@@ -180,11 +184,24 @@ def _add_steps(app: FastAPI, sign_in: SignIn) -> None:
 
 
 def _hand_over(
-    sign_in: SignIn, response: Response, new: NewSession | FirstStep
+    sign_in: SignIn,
+    request: Request,
+    response: Response,
+    new: NewSession | FirstStep,
 ) -> None:
     response.set_cookie(
-        sign_in.cookie, new.secret, path="/api", httponly=True, samesite="strict"
+        sign_in.cookie,
+        new.secret,
+        path="/api",
+        secure=_over_tls(request),
+        httponly=True,
+        samesite="strict",
     )
+
+
+def _over_tls(request: Request) -> bool:
+    """Say whether the browser may send the cookie over HTTPS alone."""
+    return request.url.scheme == "https"
 
 
 async def _end(sign_in: SignIn, request: Request) -> None:

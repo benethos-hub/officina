@@ -620,6 +620,38 @@ away as soon as that is so for all.
 - The name of the cookie holds the port of the server, since a browser does not keep the
   cookies of two ports apart.
 
+### When another machine reaches the server
+
+The server speaks no TLS. A proxy in front of it does. Without one the server stays on
+the loopback address of its machine.
+
+| Variable | What it holds |
+|---|---|
+| `OFFICINA_SERVER_PUBLIC_ADDRESS` | the address of the page, such as `https://agents.example.org` |
+| `OFFICINA_SERVER_PROXIES` | the addresses or networks of the proxy, with a comma between two |
+| `OFFICINA_SERVER_HOST` | the address that the server listens on, `127.0.0.1` without it |
+
+- The public address has HTTPS, or names the own machine, such as
+  `http://localhost:8400`. The server does not start on another address than the loopback
+  one without it. It does not start either when others can reach it and nobody has to
+  sign in.
+- The server answers under the public address and under the names of the own machine.
+  Every other name gets 400, the public one with another port included.
+- The proxy has to pass on the name that the browser asked for in `Host`, with its port
+  when there is one. From that name follow the origin of the page, the passkeys, and that
+  the browser sends the cookie over HTTPS alone.
+- The proxy has to add the address of the browser to `X-Forwarded-For`, and to let
+  WebSockets through. The server believes this header from the addresses in
+  `OFFICINA_SERVER_PROXIES` alone. Without that variable everybody counts as the proxy, and
+  ten wrong tries of one person close the sign-in for all.
+- Caddy does all of this by itself. The whole way through it was tried on 2026-12-31, in a
+  container with a certificate of its own: `reverse_proxy` with the address of the server
+  was enough.
+- Name no network there that others can ask from. Each of them could choose the address
+  that the brakes count.
+- Let nobody but the proxy reach the port of the server. The way from the proxy to the
+  server has no encryption.
+
 ### The second factor
 
 A user can have up to ten apps that show codes, as RFC 6238 describes them, and up to ten

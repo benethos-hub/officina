@@ -172,6 +172,7 @@ async def _serve(
             live,
             _sign_in(settings, database, seal),
             host=settings.host,
+            public_address=settings.public_address,
         )
         web = _WebServer(
             uvicorn.Config(
@@ -179,9 +180,10 @@ async def _serve(
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
-                # Otherwise whoever asks from this machine could name any address, and
-                # the brakes of the sign-in would count for that one.
-                proxy_headers=False,
+                # The brakes of the sign-in count for the address. Whoever is believed
+                # here can name any. Without a list it would be this machine.
+                proxy_headers=bool(settings.proxies),
+                forwarded_allow_ips=list(settings.proxies),
                 timeout_graceful_shutdown=_LAST_SECONDS,
             )
         )
