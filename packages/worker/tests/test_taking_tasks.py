@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -43,6 +44,10 @@ class Connection:
 
     async def send_worker_sign(self, sign: Any) -> None:
         return None
+
+    @asynccontextmanager
+    async def stop_of(self, _: Any) -> AsyncIterator[asyncio.Event]:
+        yield asyncio.Event()
 
 
 class WithTasks(Connection):

@@ -12,7 +12,11 @@ from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.client import JetStreamContext
 
 from benethos_officina_common.messages import from_bytes
-from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
+from benethos_officina_common.messaging.subjects import (
+    TASK_CONSUMER,
+    agent_stopped,
+    tasks_stream,
+)
 from benethos_officina_common.messaging.turns import Task
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.queue import TaskQueue
@@ -25,6 +29,16 @@ async def queue(nats_client: Client, subject_prefix: str) -> TaskQueue:
     queue = TaskQueue(nats_client, subject_prefix)
     await queue.open(confirm_within=0.5)
     return queue
+
+
+@pytest.fixture
+async def worker_client(
+    nats_address: str, nats_worker: tuple[str, str]
+) -> AsyncIterator[Client]:
+    user, password = nats_worker
+    client = await nats.connect(nats_address, user=user, password=password)
+    yield client
+    await client.close()
 
 
 @pytest.fixture
@@ -68,6 +82,28 @@ async def test_each_task_goes_to_one_worker(
     stream = tasks_stream(subject_prefix)
     info = await nats_client.jetstream().stream_info(stream)
     assert info.state.messages == 0
+
+
+async def test_the_worker_of_an_agent_hears_that_it_was_stopped(
+    queue: TaskQueue, worker_client: Client, subject_prefix: str
+) -> None:
+    stopped, other = uuid4(), uuid4()
+    listening = await worker_client.subscribe(agent_stopped(stopped, subject_prefix))
+    await worker_client.flush()
+    for agent_id in (other, stopped):
+        await queue.tell_stopped(agent_id)
+    message = await listening.next_msg(timeout=2)
+    assert message.subject == agent_stopped(stopped, subject_prefix)
+    assert message.data == b""
+
+
+async def test_a_stop_that_cannot_be_told_does_no_harm(
+    nats_address: str, nats_server: tuple[str, str], subject_prefix: str
+) -> None:
+    user, password = nats_server
+    client = await nats.connect(nats_address, user=user, password=password)
+    await client.close()
+    await TaskQueue(client, subject_prefix).tell_stopped(uuid4())
 
 
 async def test_a_task_that_is_not_confirmed_goes_to_another_worker(

@@ -205,8 +205,15 @@ def to_bring_in() -> list[BringIn]:
 
 
 @pytest.fixture
+def told_stopped() -> list[UUID]:
+    """The agents of whose stop a worker was told."""
+    return []
+
+
+@pytest.fixture
 def tasks(
     database: Database,
+    told_stopped: list[UUID],
     published: list[Task],
     to_close: list[CloseCopy],
     to_remove: list[RemoveReadingCopy],
@@ -223,6 +230,9 @@ def tasks(
                     to_remove.append(task)
                 case _:
                     published.append(task)
+
+        async def tell_stopped(self, agent_id: UUID) -> None:
+            told_stopped.append(agent_id)
 
     return Tasks(database, Queue())
 

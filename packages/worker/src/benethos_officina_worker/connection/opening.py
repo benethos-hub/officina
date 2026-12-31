@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from uuid import UUID
 
 from nats.aio.client import Client
+from nats.aio.msg import Msg
 from nats.errors import Error as NatsError
 
 from benethos_officina_common.messaging import subjects
@@ -31,6 +33,30 @@ class WorkerConnection(Requests):
     async def next_task(self, wait: float) -> TakenTask | None:
         """Take the next task, or return ``None`` when none comes in time."""
         return await self._tasks.next(wait)
+
+    @asynccontextmanager
+    async def stop_of(self, agent_id: UUID) -> AsyncIterator[asyncio.Event]:
+        """Listen for the stop of an agent. The event is set once the server tells it.
+
+        A connection that cannot listen now sets it never. The next request says then
+        that the turn is over.
+        """
+        stopped = asyncio.Event()
+
+        async def hear(_: Msg) -> None:
+            stopped.set()
+
+        listening = None
+        with suppress(NatsError):
+            listening = await self._client.subscribe(
+                subjects.agent_stopped(agent_id, self._prefix), cb=hear
+            )
+        try:
+            yield stopped
+        finally:
+            if listening is not None:
+                with suppress(NatsError):
+                    await listening.unsubscribe()
 
 
 @asynccontextmanager

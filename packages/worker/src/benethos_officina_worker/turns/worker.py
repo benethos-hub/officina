@@ -177,12 +177,19 @@ class Worker:
         if isinstance(taken.task, RemoveReadingCopy):
             await self._remove_files(taken, taken.task.run_id)
             return
-        begin = BeginTurn(id=uuid4(), task=taken.task)
+        async with self._connection.stop_of(taken.task.agent_id) as stopped:
+            await self._work_until_stopped(taken, taken.task, stop, stopped)
+
+    async def _work_until_stopped(
+        self, taken: TakenTask, task: Task, stop: asyncio.Event, stopped: asyncio.Event
+    ) -> None:
+        """Work on a turn until the worker is told to stop or its agent is stopped."""
+        begin = BeginTurn(id=uuid4(), task=task)
         turn = _Turn()
         working = asyncio.create_task(self._work(taken, begin, turn))
-        stopping = asyncio.create_task(stop.wait())
+        stopping = {asyncio.create_task(one.wait()) for one in (stop, stopped)}
         try:
-            await asyncio.wait({working, stopping}, return_when="FIRST_COMPLETED")
+            await asyncio.wait({working, *stopping}, return_when="FIRST_COMPLETED")
             if working.done():
                 return
             if not turn.ended:
@@ -190,9 +197,16 @@ class Worker:
             await asyncio.wait({working})
             if not working.cancelled():
                 return  # It ended at the last moment.
+            if stopped.is_set():
+                # The server has ended the turn, and the agent gets no other one.
+                with suppress(ServerConnectionError):
+                    await taken.confirm()
+                _log.info("Agent %s was stopped.", task.agent_id)
+                return
             await self._give_back(taken, begin, turn)
         finally:
-            stopping.cancel()
+            for one in stopping:
+                one.cancel()
             working.cancel()
 
     async def _give_back(self, taken: TakenTask, begin: BeginTurn, turn: _Turn) -> None:
@@ -368,6 +382,7 @@ class Worker:
                 task.workplace,
                 own=task.workplace.owner == task.agent_id,
                 new=briefing.last_step == 0,
+                broken_off=briefing.went_on in {"worker_lost", "worker_stopped"},
             )
         sign_ins = SignIns(self._connection, task.agent_id, briefing.turn)
         remote = remote_for(

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from uuid import UUID
+
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
 from nats.js.api import (
@@ -16,6 +19,7 @@ from benethos_officina_common.messages import to_bytes
 from benethos_officina_common.messaging.events import ID_HEADER
 from benethos_officina_common.messaging.subjects import (
     TASK_CONSUMER,
+    agent_stopped,
     all_tasks,
     tasks_of_pool,
     tasks_stream,
@@ -28,6 +32,8 @@ from benethos_officina_server.data.messaging.stream import (
 
 # How long NATS may take to say how many tasks there are, in seconds.
 _ANSWERS_WITHIN = 2.0
+
+_log = logging.getLogger(__name__)
 
 
 class TaskQueue:
@@ -81,6 +87,17 @@ class TaskQueue:
             to_bytes(task),
             headers={ID_HEADER: str(task.id)},
         )
+
+    async def tell_stopped(self, agent_id: UUID) -> None:
+        """Tell the worker that has an agent that it was stopped.
+
+        Nothing keeps this message. While NATS is away it can be lost.
+        """
+        try:
+            await self._client.publish(agent_stopped(agent_id, self._prefix))
+        except NatsError as error:
+            name = type(error).__name__
+            _log.warning("The stop of agent %s was not told: %s", agent_id, name)
 
     async def load(self) -> tuple[int, int] | None:
         """Return how many tasks wait for a worker and how many are at work.

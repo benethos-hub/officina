@@ -181,6 +181,9 @@ class Server:
     async def publish(self, task: AnyTask) -> None:
         self._published.append(task)
 
+    async def tell_stopped(self, agent_id: UUID) -> None:
+        """Do nothing. No worker listens in these tests."""
+
     async def answer(self, request: httpx.Request) -> httpx.Response:
         self.asked.append((request.method, request.url.path))
         return await self._app.handle_async_request(request)
