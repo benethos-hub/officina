@@ -48,10 +48,14 @@ client_secret*.json
 *.token.json
 id_rsa
 id_ed25519
+id_ecdsa
+id_dsa
 *.pem
 *.key
 *.p12
+*.pfx
 *.jks
+*.keystore
 # A folder named secrets holds keys and passwords of a deployment.
 **/secrets/
 
@@ -61,6 +65,7 @@ id_ed25519
 *.db.*
 *.sqlite*
 *.dump
+*dump*.sql
 **/backups/**
 !**/backups/**/
 
