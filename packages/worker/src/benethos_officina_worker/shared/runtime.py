@@ -10,6 +10,8 @@ import logging
 import os
 import subprocess
 import threading
+from collections.abc import Sequence
+from contextlib import suppress
 from typing import IO, cast
 
 # What Docker needs of the environment of the worker. The rest holds its
@@ -83,23 +85,29 @@ class Call:
         return process.returncode, text, count > MOST_READ
 
 
-def run_alone(
-    words: tuple[str, ...],
-    source: IO[bytes] | None,
+def run_program(
+    words: Sequence[str],
     target: IO[bytes],
     most_bytes: int,
     within: float,
+    *,
+    source: IO[bytes] | None = None,
+    given: bytes | None = None,
 ) -> int:
-    """Run one program with ``docker run`` and return its exit code.
+    """Run one program of the worker in a container and return its exit code.
 
-    What it writes goes into ``target``. What it says about an error is not read, since
-    a file or another machine can bring it to say anything.
+    It reads the file ``source`` or the few bytes ``given``. What it writes goes into
+    ``target``. What it says about an error is not read, since a file or another machine
+    can bring it to say anything. Raise ``ContainerError`` when it does not end or
+    when it writes more than ``most_bytes``.
     """
     try:
         process = subprocess.Popen(
-            ["docker", "run", *(("--interactive",) if source else ()), *words],
+            ["docker", *words],
             env=environment(),
-            stdin=source or subprocess.DEVNULL,
+            stdin=subprocess.PIPE
+            if given is not None
+            else source or subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
         )
@@ -109,6 +117,10 @@ def run_alone(
     timer.start()
     left = most_bytes
     with process, cast(IO[bytes], process.stdout) as output:
+        if given is not None:
+            # A secret goes this way. A list of processes shows arguments.
+            with suppress(OSError), cast(IO[bytes], process.stdin) as asked:
+                asked.write(given)
         while left >= 0 and (part := output.read(min(1 << 20, left + 1))):
             target.write(part)
             left -= len(part)

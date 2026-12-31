@@ -11,14 +11,13 @@ import csv
 import io
 import os
 import posixpath
-import subprocess
 import sys
 import tempfile
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO
+from typing import IO, cast
 from uuid import uuid4
 
 from benethos_officina_worker.shared.runtime import (
@@ -27,10 +26,9 @@ from benethos_officina_worker.shared.runtime import (
     Call,
     ContainerError,
     docker,
-    environment,
     failed,
     limited,
-    run_alone,
+    run_program,
     state_of,
 )
 
@@ -58,6 +56,9 @@ _ASK_WITHIN = 30.0
 _ASK_ABOUT_WITHIN = 120.0
 # How long a command may take that the worker itself runs.
 _OWN_WITHIN = 600.0
+# How much such a command may write, in bytes: to the worker, and into a file.
+_MOST_SAID = 50_000_000
+_MOST_PACKED = 2_000_000_000
 _ATTEMPTS = 50
 
 
@@ -160,13 +161,16 @@ class Containers:
         reaches nothing.
         """
         name = f"officina-{uuid4().hex}"
-        words = ("--name", name, *_alone(self._image, _ASK_ABOUT_WITHIN), *arguments)
+        alone = _alone(self._image, _ASK_ABOUT_WITHIN)
+        words = ("run", "--interactive", "--name", name, *alone, *arguments)
         written = io.BytesIO()
         with tempfile.TemporaryFile() as file:
             file.write(content)
             file.seek(0)
             try:
-                code = run_alone(words, file, written, MOST_READ, _ASK_ABOUT_WITHIN)
+                code = run_program(
+                    words, written, MOST_READ, _ASK_ABOUT_WITHIN, source=file
+                )
             except ContainerError:
                 # The container does not end with the call.
                 docker("rm", "--force", name)
@@ -186,9 +190,9 @@ class Containers:
         made = docker("network", "create", name)
         if made.returncode:
             raise failed("No network could be made", made)
-        words = ("--name", name, *_alone(self._image, within, name), *arguments)
+        words = ("run", "--name", name, *_alone(self._image, within, name), *arguments)
         try:
-            return run_alone(words, None, target, most_bytes, within)
+            return run_program(words, target, most_bytes, within)
         finally:
             docker("rm", "--force", name)
             docker("network", "rm", name)
@@ -231,35 +235,30 @@ class Containers:
         """Run a program of the worker and return its output.
 
         It reads the file ``source`` or the bytes ``given``. It writes to ``target``
-        when there is one. What it says about an error is not read, since a repository
-        can bring it to say anything.
+        when there is one. A program that an agent left running can write into the same
+        output, so the worker reads it up to a limit. Raise ``ContainerError`` above it.
         """
         self.start(box)
         settings = _set(variables or {})
         place = f"--workdir={box.begins_at}"
-        words = ["docker", "exec", "--interactive", place, *settings, box.full_name]
+        words = ("exec", "--interactive", place, *settings, box.full_name)
         with (
             (source or Path(os.devnull)).open("rb") as read,
             target.open("wb") if target else io.BytesIO() as written,
         ):
-            try:
-                done = subprocess.run(
-                    [*words, *limited(_OWN_WITHIN), *arguments],
-                    env=environment(),
-                    # A secret goes this way. A list of processes shows arguments.
-                    stdin=read if given is None else None,
-                    input=given,
-                    stdout=written if target else subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    timeout=_OWN_WITHIN + LEEWAY,
-                    check=False,
-                )
-            except (OSError, subprocess.TimeoutExpired) as error:
-                name = type(error).__name__
-                raise ContainerError(f"Docker did not answer ({name}).") from None
-        if done.returncode:
-            raise ContainerError(f"{arguments[0]} ended with {done.returncode}.")
-        return (done.stdout or b"").decode(errors="replace").strip()
+            most = _MOST_PACKED if target else _MOST_SAID
+            code = run_program(
+                (*words, *limited(_OWN_WITHIN), *arguments),
+                written,
+                most,
+                _OWN_WITHIN,
+                source=read,
+                given=given,
+            )
+            said = b"" if target else cast(io.BytesIO, written).getvalue()
+        if code:
+            raise ContainerError(f"{arguments[0]} ended with {code}.")
+        return said.decode(errors="replace").strip()
 
     def start(self, box: Box) -> None:
         """Start the container of a box, unless it runs already.
