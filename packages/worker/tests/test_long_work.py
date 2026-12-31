@@ -6,7 +6,7 @@ The server and the workers are real. A stand-in takes the place of the model.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -24,6 +24,7 @@ from pydantic_ai.usage import RequestUsage
 
 from benethos_officina_worker.turns import compacting
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 
 LIMIT = 1_000
@@ -81,12 +82,11 @@ def limit(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_an_agent_goes_on_over_two_marks_and_another_worker(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     (tmp_path / "a.txt").write_text("words")
     model = Model()
-    started = await api.post("/api/runs", json={"task": "the whole"})
-    run = f"/api/runs/{started.json()['id']}"
+    run = f"/api/runs/{await begin_on(tmp_path, 'the whole')}"
 
     async def agents() -> list[dict[str, Any]]:
         return list((await api.get(f"{run}/agents")).json())
@@ -143,7 +143,7 @@ async def test_an_agent_goes_on_over_two_marks_and_another_worker(
 
 
 async def test_a_person_has_a_waiting_agent_begin_anew(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     notes: list[str] = []
 
@@ -156,8 +156,7 @@ async def test_a_person_has_a_waiting_agent_begin_anew(
             return _says("All is done.")
         return _calls("ask_above", question=QUESTION, tried="Everything.")
 
-    started = await api.post("/api/runs", json={"task": "the whole"})
-    run = f"/api/runs/{started.json()['id']}"
+    run = f"/api/runs/{await begin_on(tmp_path, 'the whole')}"
 
     async def root() -> dict[str, Any]:
         (one,) = (await api.get(f"{run}/agents")).json()

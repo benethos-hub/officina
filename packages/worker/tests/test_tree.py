@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Answer = Callable[[list[ModelMessage], AgentInfo], Any]
 
@@ -79,14 +80,14 @@ async def _workers(
 
 async def _run(
     api: httpx.AsyncClient,
+    begin_on: BeginOn,
     run_worker: RunWorker,
     answer: Answer,
     folder: Path,
     workers: int = 3,
 ) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
     """Run a task with some workers and return its state, agents and events."""
-    started = await api.post("/api/runs", json={"task": "the whole"})
-    run_id = started.json()["id"]
+    run_id = await begin_on(folder, "the whole")
     async with _workers(run_worker, answer, folder, workers):
         state = await _ended(api, run_id)
     agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
@@ -95,7 +96,7 @@ async def _run(
 
 
 async def test_two_children_work_side_by_side(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     (tmp_path / "a.txt").write_text("words")
     at_work: set[str] = set()
@@ -117,7 +118,7 @@ async def test_two_children_work_side_by_side(
         final.update(_results(messages))
         return ModelResponse([TextPart("all is done")])
 
-    state, agents, events = await _run(api, run_worker, answer, tmp_path)
+    state, agents, events = await _run(api, begin_on, run_worker, answer, tmp_path)
     assert state == "finished"
     root, *children = agents
     assert [(one["task"], one["parent_id"], one["state"]) for one in children] == [
@@ -153,7 +154,7 @@ async def test_two_children_work_side_by_side(
 
 
 async def test_a_workflow_is_chosen_and_its_text_reaches_the_lead(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     given: dict[str, str] = {}
 
@@ -165,7 +166,9 @@ async def test_a_workflow_is_chosen_and_its_text_reaches_the_lead(
             return ModelResponse([ToolCallPart("spawn_agent", call)])
         return ModelResponse([TextPart("done")])
 
-    state, agents, _ = await _run(api, run_worker, answer, tmp_path, workers=1)
+    state, agents, _ = await _run(
+        api, begin_on, run_worker, answer, tmp_path, workers=1
+    )
     assert state == "finished"
     assert [agent["type"] for agent in agents] == ["dispatcher", "reader"]
     assert "- read-twice, led by reader: For hard questions." in given["the whole"]
@@ -174,7 +177,7 @@ async def test_a_workflow_is_chosen_and_its_text_reaches_the_lead(
 
 
 async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     seen: list[dict[str, tuple[str, str]]] = []
 
@@ -184,7 +187,9 @@ async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(
         seen.append(_results(messages))
         return ModelResponse([TextPart("done alone")])
 
-    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    state, agents, events = await _run(
+        api, begin_on, run_worker, answer, tmp_path, workers=1
+    )
     assert state == "finished"
     assert len(agents) == 1
     ((outcome, text),) = seen[0].values()
@@ -194,7 +199,7 @@ async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(
 
 
 async def test_an_agent_waits_more_than_once(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         task = _task(messages)
@@ -208,7 +213,9 @@ async def test_an_agent_waits_more_than_once(
         assert results["call-first"][1].endswith("first is done")
         return ModelResponse([TextPart(results["call-second"][1])])
 
-    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    state, agents, events = await _run(
+        api, begin_on, run_worker, answer, tmp_path, workers=1
+    )
     assert state == "finished"
     assert [agent["state"] for agent in agents] == ["finished", "finished", "failed"]
     result = events[-1]["data"]["result"]["text"]
@@ -217,7 +224,11 @@ async def test_an_agent_waits_more_than_once(
 
 @pytest.mark.parametrize("task", ["", "a" * 16_001], ids=["empty", "long"])
 async def test_a_task_for_a_child_that_does_not_fit_is_refused(
-    task: str, api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    task: str,
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    begin_on: BeginOn,
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         if len(messages) == 1:
@@ -226,13 +237,15 @@ async def test_a_task_for_a_child_that_does_not_fit_is_refused(
         ((outcome, _),) = _results(messages).values()
         return ModelResponse([TextPart(outcome)])
 
-    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    state, agents, events = await _run(
+        api, begin_on, run_worker, answer, tmp_path, workers=1
+    )
     assert (state, len(agents)) == ("finished", 1)
     assert events[-1]["data"]["result"]["text"] == "failed"
 
 
 async def test_a_question_climbs_three_levels_and_its_answer_comes_back(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         """Each level asks the one above and hands the answer down."""
@@ -256,7 +269,7 @@ async def test_a_question_climbs_three_levels_and_its_answer_comes_back(
         call = {"question": f"Which colour, asks {task}?", "tried": "I looked."}
         return ModelResponse([ToolCallPart("ask_above", call)])
 
-    run_id = (await api.post("/api/runs", json={"task": "the whole"})).json()["id"]
+    run_id = await begin_on(tmp_path, "the whole")
     async with _workers(run_worker, answer, tmp_path, 2), asyncio.timeout(20):
         while True:
             agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
@@ -278,7 +291,7 @@ async def test_a_question_climbs_three_levels_and_its_answer_comes_back(
 
 
 async def test_a_worker_drops_a_stopped_run_and_takes_the_next_one(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     asked, stopped = asyncio.Event(), asyncio.Event()
     requests: list[str] = []
@@ -293,22 +306,19 @@ async def test_a_worker_drops_a_stopped_run_and_takes_the_next_one(
         # After this answer the turn ends, so the child is never spawned.
         return ModelResponse([_spawn("a part")])
 
-    async def start(task: str) -> str:
-        return str((await api.post("/api/runs", json={"task": task})).json()["id"])
-
-    first = await start("the whole")
+    first = await begin_on(tmp_path, "the whole")
     async with _workers(run_worker, answer, tmp_path, 1), asyncio.timeout(20):
         await asked.wait()
         await api.post(f"/api/runs/{first}/stop")
         stopped.set()
-        assert await _ended(api, await start("the next")) == "finished"
+        assert await _ended(api, await begin_on(tmp_path, "the next")) == "finished"
     assert await _ended(api, first) == "stopped"
     assert len((await api.get(f"/api/runs/{first}/agents")).json()) == 1
     assert requests == ["the whole", "the next"]
 
 
 async def test_an_adviser_has_no_tools_and_can_ask_back(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         results = [text for _, text in _results(messages).values()]
@@ -327,7 +337,9 @@ async def test_an_adviser_has_no_tools_and_can_ask_back(
             return ModelResponse([ToolCallPart("answer_agent", call)])
         return ModelResponse([TextPart(results[1].partition("\n")[2])])
 
-    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    state, agents, events = await _run(
+        api, begin_on, run_worker, answer, tmp_path, workers=1
+    )
     assert state == "finished"
     assert events[-1]["data"]["result"]["text"] == "Take the blue one."
     # What it used stands in the tree.

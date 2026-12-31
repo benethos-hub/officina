@@ -31,6 +31,7 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Call = tuple[str, dict[str, Any]]
 # What an agent does with one answer: it makes calls, or it ends with a text. A function
@@ -204,9 +205,11 @@ class Site:
         copies: Path,
         containers: Containers,
         run_worker: RunWorker,
+        begin_on: BeginOn,
     ) -> None:
         self.api, self.repository, self.copies = api, repository, copies
         self._containers, self._run_worker = containers, run_worker
+        self._begin_on = begin_on
         copies.mkdir()
         self._run = ""
 
@@ -215,8 +218,7 @@ class Site:
         return self._run_worker(crew, self.repository, self.copies, self._containers)
 
     async def start(self, kind: str = "engineer", task: str = TASK) -> None:
-        body = {"task": task, "type": kind}
-        self._run = (await self.api.post("/api/runs", json=body)).json()["id"]
+        self._run = await self._begin_on(self.repository, task, kind)
 
     async def finished(self) -> None:
         """Wait until the run has finished and no copy is left."""
@@ -264,8 +266,14 @@ def site(
     tmp_path: Path,
     containers: Containers,
     run_worker: RunWorker,
+    begin_on: BeginOn,
 ) -> Site:
-    return Site(api, trial_repository, tmp_path / "copies", containers, run_worker)
+    # The copies do not lie in the folder of the repositories.
+    repositories = tmp_path / "repositories"
+    repositories.mkdir()
+    repository = trial_repository.rename(repositories / trial_repository.name)
+    copies = tmp_path / "copies"
+    return Site(api, repository, copies, containers, run_worker, begin_on)
 
 
 def _plays(*packages: str) -> dict[str, list[Step]]:
@@ -392,7 +400,10 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
         return None
 
     monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", image_for_commands)
-    folders = ("--workdir", str(site.repository), "--copies", str(site.copies))
+    folders = (
+        *("--workdir", str(site.repository), "--copies", str(site.copies)),
+        *("--repositories", str(site.repository.parent)),
+    )
     # It takes long the first time, so that the process does not run it twice.
     command = "echo began >> began.txt; [ $(wc -l < began.txt) -gt 1 ] || sleep 120"
     crew = Crew(_plays(ONE, TWO), ONE, TWO)

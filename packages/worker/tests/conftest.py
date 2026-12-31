@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -713,6 +714,39 @@ def open_line(api: httpx.AsyncClient) -> Callable[..., Awaitable[Line]]:
 
 
 @pytest.fixture
+def begin_on(api: httpx.AsyncClient) -> Callable[..., Awaitable[str]]:
+    """Enter a run on what lies in a folder now, and return its id.
+
+    The folder becomes a repository when it is none. Each run has a thread of its own.
+    """
+
+    async def begin(folder: Path, task: str, type: str = "dispatcher") -> str:
+        if not (folder / ".git").exists():
+            await asyncio.to_thread(_make_repository, folder)
+        name = re.sub("[^a-z0-9]+", "-", folder.name.lower())
+        listed = (await api.get("/api/projects")).json()
+        project = next((one["id"] for one in listed if one["name"] == name), None)
+        if project is None:
+            fields = {"name": name, "repository": folder.name, "notices": False}
+            project = await entered(api, "/api/projects", **fields)
+        path = f"/api/projects/{project}/threads"
+        thread = await entered(api, path, title="Count")
+        return await entered(api, f"/api/threads/{thread}/runs", task=task, type=type)
+
+    return begin
+
+
+def _make_repository(folder: Path) -> None:
+    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
+    for arguments in (
+        ("init", "--quiet", "--initial-branch=main"),
+        ("add", "--all"),
+        (*author, "commit", "--quiet", "--allow-empty", "--message", "Begin"),
+    ):
+        subprocess.run(["git", *arguments], cwd=folder, check=True)
+
+
+@pytest.fixture
 def commit_file() -> Callable[[Path, str, str], str]:
     """Commit a file as a person would, and return the commit."""
 
@@ -776,10 +810,14 @@ async def containers(
 
 
 @pytest.fixture
-def run_worker(worker_of_the_tests: None) -> RunWorker:
+def run_worker(
+    worker_of_the_tests: None, tmp_path_factory: pytest.TempPathFactory
+) -> RunWorker:
     """Run a worker beside the server, with a stand-in for its model.
 
-    A model function can wait, so that a test acts in the middle of a turn.
+    A model function can wait, so that a test acts in the middle of a turn. The
+    repositories are those beside ``directory``, unless a test names a folder of them.
+    A ``bare`` one has neither repositories nor a folder for workplaces.
     """
 
     threads = _Threads()
@@ -795,6 +833,8 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         asked_for: list[Marks] | None = None,
         disk: Disk | None = None,
         folders: Path | None = None,
+        *,
+        bare: bool = False,
     ) -> AsyncIterator[asyncio.Event]:
         def model_for(name: str, marks: Marks) -> Model:
             if asked_for is not None:
@@ -813,7 +853,12 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             ) as connection,
             asyncio.TaskGroup() as group,
         ):
-            places = Copies(Repositories(directory, repositories), copies, containers)
+            if bare:
+                places = Copies(Repositories(directory), None)
+            else:
+                below = copies or tmp_path_factory.mktemp("copies")
+                found = Repositories(directory, repositories or directory.parent)
+                places = Copies(found, below, containers)
             search = None if searcher is None else lambda marks: searcher
             worker = Worker(
                 connection,

@@ -168,7 +168,7 @@ async def test_the_server_knows_the_worker_that_runs(
     def answer(*_: Any) -> ModelResponse:
         return ModelResponse([TextPart("Done.")])
 
-    async with run_worker(answer, tmp_path), asyncio.timeout(10):
+    async with run_worker(answer, tmp_path, bare=True), asyncio.timeout(10):
         while not (there := await workers()):
             await asyncio.sleep(0.05)
         assert (len(there), there[0]["can"]) == (1, [])

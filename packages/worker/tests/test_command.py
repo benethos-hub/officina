@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_worker.command import main
 
 PREFIX = "OFFICINA_WORKER_"
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[None]]
 
 
@@ -36,11 +37,6 @@ def _raises(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     raise RuntimeError("private words")
 
 
-async def _start(api: httpx.AsyncClient, task: str) -> str:
-    answer = await api.post("/api/runs", json={"task": task})
-    return str(answer.json()["id"])
-
-
 async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
     async with asyncio.timeout(5):
         while True:
@@ -51,10 +47,10 @@ async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
 
 
 async def test_a_run_arrives_at_the_api_with_all_its_events(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     (tmp_path / "notes.txt").write_text("three words here")
-    run_id = await _start(api, "Read notes.txt.")
+    run_id = await begin_on(tmp_path, "Read notes.txt.")
     async with run_worker(_reads_and_answers, tmp_path):
         assert await _ended(api, run_id) == "finished"
 
@@ -75,10 +71,10 @@ async def test_a_run_arrives_at_the_api_with_all_its_events(
 
 
 async def test_the_tokens_of_the_server_and_of_the_worker_agree(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     (tmp_path / "notes.txt").write_text("three words here")
-    run_id = await _start(api, "Read notes.txt.")
+    run_id = await begin_on(tmp_path, "Read notes.txt.")
     async with run_worker(_reads_and_answers, tmp_path):
         await _ended(api, run_id)
     events = (await api.get(f"/api/runs/{run_id}/events")).json()
@@ -95,12 +91,12 @@ async def test_the_tokens_of_the_server_and_of_the_worker_agree(
 
 
 async def test_one_worker_works_on_one_run_after_another(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
-    failing = await _start(api, "private words")
+    failing = await begin_on(tmp_path, "private words")
     async with run_worker(_raises, tmp_path):
         assert await _ended(api, failing) == "failed"
-        assert await _ended(api, await _start(api, "another task")) == "failed"
+        assert await _ended(api, await begin_on(tmp_path, "another task")) == "failed"
     events = (await api.get(f"/api/runs/{failing}/events")).json()
     assert events[-1]["data"]["error"] == "RuntimeError"
 

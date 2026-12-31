@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import get_args
@@ -17,6 +17,7 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_common.descriptions.agent_types import Tool
 from benethos_officina_server.domain.catalog import read_catalog
 
+BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 CONFIG = Path(__file__).resolve().parents[3] / "config"
 # Those that no file of a type names.
@@ -41,7 +42,7 @@ def test_the_text_of_the_repository_names_only_tools_that_exist() -> None:
 
 
 async def test_every_agent_gets_it_first_and_no_answer_holds_it(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path, begin_on: BeginOn
 ) -> None:
     told: dict[str, str] = {}
 
@@ -55,11 +56,9 @@ async def test_every_agent_gets_it_first_and_no_answer_holds_it(
     threads = (await api.get(f"/api/projects/{project}/threads")).json()
     (console,) = [one["id"] for one in threads if one["short"] == "console"]
     url = f"/api/threads/{console}/runs"
-    entered = [
-        await api.post(url, json={"task": "Look."}),
-        await api.post("/api/runs", json={"task": "Look.", "type": "reader"}),
-    ]
-    runs = [f"/api/runs/{one.json()['id']}" for one in entered]
+    first = (await api.post(url, json={"task": "Look."})).json()["id"]
+    second = await begin_on(tmp_path, "Look.", "reader")
+    runs = [f"/api/runs/{one}" for one in (first, second)]
     async with run_worker(answer, tmp_path), asyncio.timeout(20):
         for run in runs:
             while (await api.get(run)).json()["state"] != "finished":
