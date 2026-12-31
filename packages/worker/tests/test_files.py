@@ -295,3 +295,14 @@ def test_a_paper_that_is_a_link_opens_nothing(papers: Path) -> None:
     with pytest.raises(FileRefusedError, match="none of the papers"):
         names_in(papers, "src", listed)
     assert names_in(papers, ".", listed) == "README.md (8 bytes)"
+
+
+def test_a_name_that_is_not_utf_8_can_be_sent(directory: Path) -> None:
+    # On Linux these are the bytes of a name in Latin-1.
+    (directory / "caf\udce9.txt").write_text("a")
+    listed = names_in(directory, ".")
+    assert listed.encode()
+    (line,) = [one for one in listed.splitlines() if one.startswith("caf")]
+    assert line == (
+        "caf?.txt (1 bytes) [its name is not UTF-8, so no tool opens it by this name]"
+    )

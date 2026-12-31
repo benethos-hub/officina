@@ -16,6 +16,7 @@ from benethos_officina_worker.shared.parts import (
     Parts,
     part_in,
 )
+from benethos_officina_worker.tools.texts import sendable
 from benethos_officina_worker.turns.known import NOTE, Known
 
 _BRANCHES: Final = "Your last commit does not hold these branches of agents below you:"
@@ -137,7 +138,7 @@ def _files_not_saved(
 
 def _lines(names: Sequence[str]) -> list[str]:
     """Return a line for each name, up to the most that an agent is told."""
-    lines = [f"- {one}" for one in sorted(names)[:_MOST_NAMES]]
+    lines = [f"- {sendable(one)}" for one in sorted(names)[:_MOST_NAMES]]
     if (more := len(names) - _MOST_NAMES) > 0:
         lines.append(f"- {more} more")
     return lines

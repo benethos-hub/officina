@@ -44,6 +44,7 @@ from benethos_officina_worker.tools.opening import (
 from benethos_officina_worker.tools.parts import numbered_part
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.surroundings import Context, Surroundings
+from benethos_officina_worker.tools.texts import sendable
 
 # The most names in the list of one folder.
 MAX_ENTRIES = 500
@@ -345,7 +346,7 @@ def names_in(directory: Path, path: str, papers: Papers | None = None) -> str:
         raise FileRefusedError(f"{path} cannot be read.") from None
     if not entries:
         return "The folder is empty."
-    lines = [_line(entry, folder, root, roots) for entry in entries]
+    lines = [sendable(_line(entry, folder, root, roots)) for entry in entries]
     if total > MAX_ENTRIES:
         lines.append(f"[{total - MAX_ENTRIES} more are not shown.]")
     return "\n".join(lines)

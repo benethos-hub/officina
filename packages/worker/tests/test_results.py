@@ -116,6 +116,15 @@ def test_files_in_between_are_named_when_nothing_was_saved(parts: Parts) -> None
         assert reminder(_briefing(), parts, fetched + saved) is None
 
 
+def test_a_file_whose_name_is_not_utf_8_is_named(parts: Parts) -> None:
+    (parts.temp / "caf\udce9.txt").write_text("a")
+    text = reminder(_briefing(), parts, _begun())
+    assert text is not None
+    assert text.encode()
+    (named,) = _named(text)
+    assert named.startswith("temp: caf?.txt [its name is not UTF-8")
+
+
 def test_what_a_program_of_a_skill_wrote_for_the_agent_is_not_named(
     parts: Parts,
 ) -> None:
