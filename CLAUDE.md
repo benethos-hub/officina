@@ -643,6 +643,8 @@ Decided 2026-12-28, unless a section names another date.
   threads and of its console. A credential of the project is not
   in it. A download of one part stands on the page of that part:
   the results and the repository.
+- For now what an agent reports is not checked for the forms of a
+  secret when the server stores it.
 
 ## Not decided
 
