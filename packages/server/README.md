@@ -271,7 +271,9 @@ A worker compacts the history of an agent when it has become long. The README of
 worker package says how. A person can ask for it earlier:
 
 - `POST /api/agents/{agent_id}/compaction` asks the agent. The field `keep` says in at
-  most 1,000 characters what the summary has to hold. It can be left out.
+  most 1,000 characters what the summary has to hold. It can be left out. It holds for
+  every later summary of the agent too, until a person asks again. Asking without it takes
+  the old words away.
 - `DELETE /api/agents/{agent_id}/compaction` takes that back.
 - The agent does it before its next request to its model. The wish wakes no agent that
   waits. A second wish takes the place of the first.

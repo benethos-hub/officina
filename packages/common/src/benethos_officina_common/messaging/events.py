@@ -276,7 +276,7 @@ class AgentCompactedData(_Part):
     # The size of the context before it. The next answer says the new one.
     context_tokens: Count
     asked_by: CompactionCause
-    # What a person asked to keep.
+    # What a person asked to keep, now or at an earlier compaction.
     keep: Keep | None
     summary: Text
     # What stays word for word beside the instructions and the task: the messages of

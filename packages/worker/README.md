@@ -671,6 +671,8 @@ the worker compacts it:
 - The requests go through the unchanged history, with the same instructions and tools, so
   the cache of the provider holds. A tool outside the memory does nothing until the
   summary is written.
+- What a person asked a summary to keep stands in the mark. The agent is asked to keep it
+  in every later summary too, until a person asks for another compaction.
 - A compaction has at most six requests. They do not count into the limit for the
   requests of a turn, but their tokens count into those of the agent.
 - When no summary comes, the history stays as it was and the agent goes on.

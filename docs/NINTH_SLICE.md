@@ -235,6 +235,10 @@ these ways was tried, with a stand-in for a model.
   a message that nobody read.
 - A lost worker does not lose the wish. The next one begins with it
   again.
+- The words on what to keep last longer than the wish. Every later
+  summary of the same agent is asked to keep the same, also one that
+  the limit brings. The next wish that is met takes their place. One
+  without such words takes them away. They end with the agent.
 - A wish is also met when there is little to compact. It is refused
   for an agent that did nothing since its beginning or its last
   mark.

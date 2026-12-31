@@ -23,6 +23,8 @@ class Mark(BaseModel):
     summary: str
     # What code needs from the steps before.
     known: Known
+    # What a person asked this summary to keep. Every later one has to keep it too.
+    keep: str | None = None
 
     @property
     def message(self) -> ModelRequest:
@@ -33,7 +35,9 @@ class Mark(BaseModel):
         return message
 
 
-def mark_with(message: ModelRequest, summary: str, known: Known) -> Mark:
+def mark_with(
+    message: ModelRequest, summary: str, known: Known, keep: str | None = None
+) -> Mark:
     """Return the mark for a new beginning."""
     data = ModelMessagesTypeAdapter.dump_json([message])
-    return Mark(begins_with=data.decode(), summary=summary, known=known)
+    return Mark(begins_with=data.decode(), summary=summary, known=known, keep=keep)
