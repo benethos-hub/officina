@@ -652,6 +652,9 @@ Decided 2026-12-28, unless a section names another date.
   documents are brought up to date. During that time no large
   change is made in the source code, least of all during the
   review.
+- The rework of the database schema ends in one new first schema.
+  It takes the place of the migrations so far. The project is not
+  public yet, so the data from before need not be carried over.
 
 ## Not decided
 
