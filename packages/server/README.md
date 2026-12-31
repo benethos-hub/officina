@@ -199,6 +199,9 @@ project start from forward to it. That code merges nothing.
 - With a remote the threads start at the branch there. No worker moves it. An agent makes a
   request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
+- The setting `results` of a project says who confirms a result. With `manual` the
+  instructions of the coordinator tell it to ask a person first. The server does not hold it
+  to that, and takes a result from the coordinator there too.
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,
@@ -281,6 +284,9 @@ changes counts.
 - The request goes to the branch `start_branch` of the project. Without one it goes to the
   branch that the remote named as its own when the work began. A name that no command is to
   hold is refused.
+- A result goes only to the server that the project named when somebody confirmed it. When
+  the remote or the product changes while the result waits, no run begins. A run that has
+  not begun yet pushes nothing then. A person can ask for the request on purpose.
 - The branch that is pushed has the lasting name of the thread, also in a project without
   lasting branches. That name holds the one of the project. When the project gets another
   name between two attempts, a second request can come of it.
@@ -320,6 +326,7 @@ named its product.
 | `not_pushed` | the branch at the Git server is not at the commit of the result |
 | `remote_silent` | the Git server did not answer |
 | `made_before` | a request at the commit of the result was there already, and this run made none |
+| `confirmed_before` | the result was confirmed before the project named this Git server |
 | `target_refused` | the branch to merge into has a name that no command is to hold. When the server knows that name, no run begins. |
 
 ## What waits for a person

@@ -360,11 +360,23 @@ async def test_a_request_counts_at_the_remote_that_the_project_has(
     thread = await _confirmed(yard)
     family = await yard.begin_last(thread)
     await _change(yard, **after)
-    briefing = await _briefing(family)
-    gone = "git_server" not in after or after["git_server"] is None
-    assert (briefing.request_to_merge is None) == gone
+    # The run waited meanwhile. Its agent pushes to no server that nobody meant.
+    assert (await _briefing(family)).request_to_merge is None
     await yard.end(family, None, MADE, "It is made.")
     assert (await yard.result(thread))["reason"] == reason
+
+
+async def test_a_run_that_waited_pushes_to_no_other_server(yard: Any) -> None:
+    thread = await _confirmed(yard)
+    family = await yard.begin_last(thread)
+    await _change(yard, remote=OTHER, git_server="forgejo")
+    assert (await _briefing(family)).request_to_merge is None
+    # The worker says this when it is told of no request.
+    await yard.end(family, None, _none("no_request"), "There is nothing to open.")
+    assert (await yard.result(thread))["reason"] == "confirmed_before"
+    # Asked for on purpose, it goes there.
+    assert (await _again(yard, thread))["state"] == "requesting"
+    assert (await _briefing(await yard.begin_last(thread))).request_to_merge is not None
 
 
 @pytest.mark.parametrize("back", [True, False])
@@ -387,6 +399,54 @@ async def test_a_push_does_not_count_when_the_remote_changed_meanwhile(
     await _change(yard, description="Cars.")
     await yard.end(await yard.begin_last(thread), None, PUSHED, "It is pushed.")
     assert (await yard.result(thread))["state"] == "pushed"
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        # It was confirmed for a branch of this system.
+        (
+            {"remote": None, "moves_start": True},
+            {"remote": REMOTE, "git_server": "forgejo"},
+        ),
+        # Here it was confirmed for another server.
+        ({}, {"remote": OTHER, "git_server": "forgejo"}),
+        ({}, {"git_server": "gitlab"}),
+    ],
+)
+async def test_a_result_goes_only_to_the_server_that_it_was_confirmed_for(
+    before: dict[str, Any], after: dict[str, Any], yard: Any, database: Database
+) -> None:
+    if before:
+        await _change(yard, **before)
+    thread = await yard.thread("Count")
+    to_close = await yard.run(thread, ONE, closed=False)
+    assert (await yard.close(thread))["state"] == "waiting"
+    await _change(yard, **after)
+    await yard.close_copy(to_close)
+    result = await yard.result(thread)
+    assert (result["state"], result["reason"]) == ("not_requested", "confirmed_before")
+    assert (result["commit"], result["taken"]) == (ONE, True)
+    assert await yard.state(thread) == "closed"
+    assert len(await _runs(yard, thread)) == 1
+    assert WHY_NO_REQUEST[ResultReason.CONFIRMED_BEFORE] in await _told(yard, database)
+    # Somebody asks for it there on purpose.
+    assert (await _again(yard, thread))["state"] == "requesting"
+
+
+@pytest.mark.parametrize("moves", [True, False])
+async def test_a_result_that_waits_moves_the_start_only_where_the_project_does(
+    moves: bool, yard: Any
+) -> None:
+    """The remote goes away while the result waits."""
+    await _change(yard, moves_start=moves)
+    thread = await yard.thread("Count")
+    to_close = await yard.run(thread, ONE, closed=False)
+    await yard.close(thread)
+    await _change(yard, remote=None)
+    await yard.close_copy(to_close)
+    assert len(await yard.handed_out()) == moves
+    assert (await yard.result(thread))["state"] == ("waiting" if moves else "not_asked")
 
 
 async def test_nothing_follows_once_the_project_names_no_product(yard: Any) -> None:
@@ -422,7 +482,7 @@ async def test_a_project_is_not_archived_while_a_request_is_made(yard: Any) -> N
 
 SILENT = (
     "The Git server did not answer. The thread stays closed. A person can ask for the"
-    " request once more on its page.\nNo answer came."
+    " request on its page.\nNo answer came."
 )
 THERE = (
     "No new request to merge was made. The Git server had one at the commit of the"

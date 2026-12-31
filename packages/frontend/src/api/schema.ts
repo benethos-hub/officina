@@ -5415,7 +5415,7 @@ export interface components {
          * @description Why a result stays beside its branch, or why there is no request to merge.
          * @enum {string}
          */
-        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused";
+        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again" | "no_request" | "not_pushed" | "remote_silent" | "made_before" | "target_refused" | "confirmed_before";
         /**
          * ResultState
          * @description What became of the confirmed result of a thread.

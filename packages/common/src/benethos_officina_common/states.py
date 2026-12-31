@@ -133,7 +133,7 @@ class ResultReason(StrEnum):
     UNSURE = "unsure"
     # The branch moved again and again while the agents worked.
     MOVED_AGAIN = "moved_again"
-    # These five are for a request to merge. The Git server shows none for the result.
+    # These six are for a request to merge. The Git server shows none for the result.
     NO_REQUEST = "no_request"
     # The branch there is not at the commit of the result.
     NOT_PUSHED = "not_pushed"
@@ -143,6 +143,8 @@ class ResultReason(StrEnum):
     MADE_BEFORE = "made_before"
     # The branch to merge into has a name that no command is to hold.
     TARGET_REFUSED = "target_refused"
+    # Somebody confirmed the result before the project had its remote or its product.
+    CONFIRMED_BEFORE = "confirmed_before"
 
 
 class RunPurpose(StrEnum):

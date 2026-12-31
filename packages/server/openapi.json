@@ -14178,7 +14178,8 @@
           "not_pushed",
           "remote_silent",
           "made_before",
-          "target_refused"
+          "target_refused",
+          "confirmed_before"
         ],
         "title": "ResultReason",
         "description": "Why a result stays beside its branch, or why there is no request to merge."

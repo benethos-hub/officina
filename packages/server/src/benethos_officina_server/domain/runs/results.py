@@ -15,6 +15,7 @@ from benethos_officina_common.messaging.turns import BroughtIn
 from benethos_officina_common.states import ResultReason, ResultState, RunPurpose
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.bringing_in import (
+    moves_start,
     next_of,
     server_for_requests,
     work_of,
@@ -84,11 +85,11 @@ async def _settle_with_remote(
 ) -> Effect:
     """Let agents make a request for each result, when the project has them made.
 
-    With a remote nothing can be brought in. So when it names no product any more,
-    nothing follows from a result that still waits.
+    A project can change while a result waits. When it neither moves its start nor names
+    a product any more, nothing follows from that result.
     """
     project = await data.projects.one(project_id)
-    if project is None or project.remote is None:
+    if project is None or moves_start(project):
         return Effect()
     closing = await _closing(data, project_id)
     waiting = []

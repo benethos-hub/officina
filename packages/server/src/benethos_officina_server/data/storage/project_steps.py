@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ProjectAct
@@ -64,14 +64,16 @@ class ProjectStepTable:
             for row in rows
         ]
 
-    async def changed_since(self, project_id: UUID, field: str, time: datetime) -> bool:
-        """Say whether a field of a project got another value after a time."""
+    async def changed_since(
+        self, project_id: UUID, time: datetime, *fields: str
+    ) -> bool:
+        """Say whether one of these fields of a project got another value since then."""
         table = project_changes.c
         found = await self._connection.scalar(
             select(table.number)
             .where(table.project_id == project_id)
             .where(table.what == ProjectAct.CHANGED)
-            .where(table.about.contains([field]))
+            .where(or_(*(table.about.contains([one]) for one in fields)))
             .where(table.time > time)
             .limit(1)
         )

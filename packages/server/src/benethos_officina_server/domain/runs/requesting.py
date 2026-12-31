@@ -60,6 +60,8 @@ WHY_NO_REQUEST = {
     " at the commit of the result already.",
     ResultReason.TARGET_REFUSED: "The branch to merge into has a name that no command"
     " is to hold. The settings of the project can name another one.",
+    ResultReason.CONFIRMED_BEFORE: "The result was confirmed before the project named"
+    " this Git server, so it was not pushed there.",
 }
 
 # It stays as it is when the project loses its product. The instructions of the worker
@@ -102,16 +104,14 @@ async def hand_out_requests(
         work = work_of(line)
         if work is None or work.commit is None:
             await data.threads.end_result(thread.id, ResultState.NOTHING)
-        elif crew is None:
-            await data.threads.set_result_commit(thread.id, work.commit)
-            why = ResultReason.NO_AGENT
-            effect = effect.with_other(await _fail(data, catalog, thread, work, why))
-        elif _is_refused(git_server, _target(project, line)):
-            await data.threads.set_result_commit(thread.id, work.commit)
-            why = ResultReason.TARGET_REFUSED
+            effect = effect.with_other(_changed(thread))
+            continue
+        await data.threads.set_result_commit(thread.id, work.commit)
+        why = await _why_not_begun(data, project, git_server, thread, line)
+        if why is not None or crew is None:
+            why = why or ResultReason.NO_AGENT
             effect = effect.with_other(await _fail(data, catalog, thread, work, why))
         else:
-            await data.threads.set_result_commit(thread.id, work.commit)
             await data.threads.end_result(thread.id, ResultState.REQUESTING)
             request = _request_for(project, git_server, thread, line, work.commit)
             effect = effect.with_other(await _enter(data, crew, thread, line, request))
@@ -119,18 +119,47 @@ async def hand_out_requests(
     return effect
 
 
+async def _why_not_begun(
+    data: Transaction,
+    project: Project,
+    git_server: GitServer,
+    thread: Thread,
+    line: list[Run],
+) -> ResultReason | None:
+    """Say why no run begins for a result, or ``None`` when one can."""
+    if await _is_for_another(data, project, thread):
+        return ResultReason.CONFIRMED_BEFORE
+    if _is_refused(git_server, _target(project, line)):
+        return ResultReason.TARGET_REFUSED
+    return None
+
+
+async def _is_for_another(data: Transaction, project: Project, thread: Thread) -> bool:
+    """Say whether a result was confirmed before the project named its Git server.
+
+    A push leaves the system. So a result goes only to the server that the project named
+    when somebody confirmed it.
+    """
+    return thread.result is not None and await data.project_steps.changed_since(
+        project.id, thread.result.asked_at, "remote", "git_server"
+    )
+
+
 async def request_for_run(
     data: Transaction, project: Project | None, run: Run
 ) -> RequestToMerge | None:
     """Say what the agent of such a run is to make.
 
-    Return ``None`` for any other run, and when the project names no product any more.
+    Return ``None`` for any other run, and when the project names no product or another
+    server by now. A run can wait for a while before it begins.
     """
     if run.purpose != RunPurpose.REQUEST_TO_MERGE or run.start_commit is None:
         return None
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
     git_server = None if project is None else server_for_requests(project)
     if project is None or git_server is None or thread is None:
+        return None
+    if await _is_for_another(data, project, thread):
         return None
     line = await data.runs.of_thread(thread.id)
     return _request_for(project, git_server, thread, line, run.start_commit)
@@ -150,6 +179,15 @@ async def after_request(
     project = await data.projects.one(thread.project_id)
     outcome = await outcome_of(data, run)
     why = await _why_none(data, project, run, outcome)
+    if (
+        why == ResultReason.NO_REQUEST
+        and _named_in(outcome) is None
+        and project is not None
+        and server_for_requests(project) is not None
+        and await _is_for_another(data, project, thread)
+    ):
+        # The worker was told of no request, so it pushed nothing.
+        why = ResultReason.CONFIRMED_BEFORE
     made = _named_in(outcome)
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
@@ -180,7 +218,7 @@ async def _why_none(
     if (
         project is None
         or not _fits(project, run, outcome)
-        or await data.project_steps.changed_since(project.id, "remote", run.opened_at)
+        or await data.project_steps.changed_since(project.id, run.opened_at, "remote")
     ):
         at_github = project is not None and project.git_server == GitServer.GITHUB
         return ResultReason.NOT_PUSHED if at_github else ResultReason.NO_REQUEST
@@ -233,9 +271,7 @@ async def _fail(
     return Effect(others=told)
 
 
-_AGAIN = (
-    "The thread stays closed. A person can ask for the request once more on its page."
-)
+_AGAIN = "The thread stays closed. A person can ask for the request on its page."
 
 
 @dataclass(frozen=True)
