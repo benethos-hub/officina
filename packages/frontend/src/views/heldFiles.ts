@@ -4,9 +4,10 @@ import { RefusedError } from "../api/post";
 import type { HeldFile } from "../blocks/FileAtField";
 import type { FilesOfField } from "../blocks/TextField";
 import { useFilePlace } from "../live/filePlaces";
+import { MAX_FILE } from "../live/files";
 import { MOST_FILES, dropFile, sendFile } from "../live/textFiles";
 import { endingOf, fittingName, whyNot } from "./fileName";
-import { saySize, whyTooLarge } from "./size";
+import { saySize } from "./size";
 
 /** The kinds of pictures that the page shows small at the field. */
 const PICTURES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
@@ -138,7 +139,8 @@ export function useFilesOfText(none?: string): FilesOfText {
 function whyNotTaken(file: File, name: string, before: number): string | null {
   if (before >= MOST_FILES) return `At most ${String(MOST_FILES)} files go with a text.`;
   if (endingOf(name) === "") return "Its name has no ending, such as .pdf.";
-  return whyNot(name) ?? whyTooLarge(file.size);
+  // The card says the size of the file beside this, so the limit alone is enough here.
+  return whyNot(name) ?? (file.size > MAX_FILE ? `A file has at most ${saySize(MAX_FILE)}.` : null);
 }
 
 /**
