@@ -287,6 +287,36 @@ class RepositoryPack(BaseModel):
     gone_at: datetime | None
 
 
+class RepositoryFile(BaseModel):
+    """A file in a folder of a packed repository."""
+
+    # Without the folder.
+    name: str
+    # The media type that the ending of the name stands for. Nobody looked inside.
+    kind: str
+    # In bytes.
+    size: int
+    # It holds only the path that it leads to, and nothing hands it out.
+    link: bool
+
+
+class RepositoryFolder(BaseModel):
+    """What lies right in a folder of a packed repository."""
+
+    # What was packed.
+    commit: str
+    committed_at: datetime
+    # Missing when no branch was checked out.
+    branch: str | None
+    # From the top, with "/" between the parts. It is empty for the top itself.
+    path: str
+    # Their names, without what lies in them.
+    folders: list[str]
+    files: list[RepositoryFile]
+    # How many entries are not named. The folders are named first.
+    more: int
+
+
 class NewCredential(BaseModel):
     """What a person gives so that workers can sign in at the remote of a project."""
 

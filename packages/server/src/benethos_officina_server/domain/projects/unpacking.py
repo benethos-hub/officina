@@ -5,9 +5,9 @@ from __future__ import annotations
 import io
 import os
 import re
+import stat
 import struct
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
-from pathlib import PurePosixPath
 from typing import Final, cast
 from zipfile import BadZipFile, ZipExtFile, ZipFile, ZipInfo
 
@@ -20,7 +20,9 @@ LoadPart = Callable[[int], Awaitable[bytes]]
 _PIECE: Final = 256_000
 # In front of each file stand its name and a field for more, with this limit together.
 _LONGEST_HEAD: Final = 30 + 2 * 65_535
-_NOT_IN_A_NAME: Final = re.compile(r"[\x00-\x1f\x7f\\]|^[A-Za-z]:")
+# A name with a control character, a backslash or a drive, or with a part that is empty
+# or of dots and spaces alone. Windows cuts those off the end of a name.
+_NOT_SAFE: Final = re.compile(r"[\x00-\x1f\x7f\\]|\A[A-Za-z]:|(?:\A|/)[. ]*(?:/|\Z)")
 # What the module for archives raises when it cannot read the list of the files.
 _UNREADABLE: Final = (BadZipFile, NotImplementedError, ValueError, struct.error)
 
@@ -135,16 +137,29 @@ async def unpacking(size: int, load: LoadPart) -> Unpacking:
     return Unpacking(parts, archive)
 
 
+def is_link(file: ZipInfo) -> bool:
+    """Say whether an entry is a link. The mode of Unix says so."""
+    return stat.S_ISLNK(file.external_attr >> 16)
+
+
 def _check(names: Sequence[str]) -> None:
     """Refuse names that are not safe. A file below a link could land anywhere."""
     known = set(names)
     if len(known) < len(names):
         raise UnsafePackError("a name stands there twice")
+    if any(_NOT_SAFE.search(name) for name in names):
+        raise UnsafePackError("a name leads somewhere else")
+    if not known.isdisjoint(_folders_of(names)):
+        raise UnsafePackError("a file lies below another one")
+
+
+def _folders_of(names: Sequence[str]) -> set[str]:
+    """Return every folder in which one of the files lies, with those above it."""
+    found: set[str] = set()
     for name in names:
-        # Windows cuts dots and spaces off the end of a name.
-        if _NOT_IN_A_NAME.search(name) or not all(
-            part.rstrip(". ") for part in name.split("/")
-        ):
-            raise UnsafePackError("a name leads somewhere else")
-        if any(str(above) in known for above in PurePosixPath(name).parents):
-            raise UnsafePackError("a file lies below another one")
+        above = name.rpartition("/")[0]
+        # What lies above a folder that is known is known too.
+        while above and above not in found:
+            found.add(above)
+            above = above.rpartition("/")[0]
+    return found

@@ -2963,6 +2963,135 @@
         }
       }
     },
+    "/api/projects/{project_id}/repository-pack/folder": {
+      "get": {
+        "summary": "Read Folder",
+        "description": "Tell what lies in a folder of the repository, or `null` without a ready pack.\n\n`path` leads there from the top, which is the folder without a path. At most\n1000 entries are named, the folders first.",
+        "operationId": "read_folder_api_projects__project_id__repository_pack_folder_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "default": "",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RepositoryFolder"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Folder Api Projects  Project Id  Repository Pack Folder Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project, or the pack has no such folder or file"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/repository-pack/file": {
+      "get": {
+        "summary": "Load File Of Repository",
+        "description": "Hand out a file of the repository as a download.\n\n`commit` is the one that the folder names. When another one is packed by now,\nthe answer is 404. A link is not handed out. A picture comes with its media\ntype, so that a page can show it. Any other file comes as plain bytes.",
+        "operationId": "load_file_of_repository_api_projects__project_id__repository_pack_file_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "title": "Path"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+              "title": "Commit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project, or the pack has no such folder or file"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
@@ -13887,6 +14016,93 @@
         ],
         "title": "RemovedFilePage",
         "description": "Some of the removed files of a project, the one that was removed last first."
+      },
+      "RepositoryFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "link": {
+            "type": "boolean",
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "size",
+          "link"
+        ],
+        "title": "RepositoryFile",
+        "description": "A file in a folder of a packed repository."
+      },
+      "RepositoryFolder": {
+        "properties": {
+          "commit": {
+            "type": "string",
+            "title": "Commit"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Committed At"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RepositoryFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "more": {
+            "type": "integer",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "commit",
+          "committed_at",
+          "branch",
+          "path",
+          "folders",
+          "files",
+          "more"
+        ],
+        "title": "RepositoryFolder",
+        "description": "What lies right in a folder of a packed repository."
       },
       "RepositoryPack": {
         "properties": {

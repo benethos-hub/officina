@@ -753,6 +753,15 @@ person asks for it. The server keeps both in PostgreSQL.
   - A pack has at most 200 megabytes, and its files at most 2 gigabytes before they are
     packed. It lies in the database in two tables of its own, and does not count among the
     files of the project. It is deleted after 24 hours.
+- `GET /api/projects/{id}/repository-pack/folder?path=<path>` tells what lies in a folder of
+  the pack that is ready, one level alone. Without `path` it is the top. The answer has the
+  commit, its day and the branch, and it is `null` when no pack is ready.
+  - At most 1000 entries of a folder are named, the folders first. `more` counts the others.
+  - A file has its name, its `kind`, its size and `link`. A link is named and not handed out.
+- `GET /api/projects/{id}/repository-pack/file?path=<path>&commit=<commit>` hands out one
+  file, in the same way as a file of the project. Only the parts of the pack in which the
+  file lies are read. The commit is the one that the folder names. So an address stands for
+  the same bytes at any time. The answer is 404 when another commit is packed by now.
   - A worker that is lost leaves its task to another one. After three attempts, or three
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.
