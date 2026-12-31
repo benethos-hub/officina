@@ -42,6 +42,12 @@ _LIMITS = (
     *("--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m"),
     *("--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
     *("--memory", "1g", "--memory-swap", "1g", "--pids-limit", "256"),
+    # Docker refuses more processors than the machine has.
+    *("--cpus", str(min(os.cpu_count() or 1, 4))),
+    # The work of a copy crosses as one file, so this is the most that comes back.
+    *("--ulimit", "fsize=2000000000"),
+    # A program that crashes would leave a file in the copy otherwise.
+    *("--ulimit", "core=0"),
 )
 # Docker hands its settings for a proxy on to every container. They can hold a
 # password.

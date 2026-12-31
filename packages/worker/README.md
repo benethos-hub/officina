@@ -433,6 +433,8 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   `XDG_CACHE_HOME`, `TMPDIR` and `PYTHONUSERBASE` for a command. They lead to the folder
   `.cache` of the workplace. `HOME` stays `/tmp`. Git reads settings there that can start
   a program, and they shall not last as long as the workplace.
+- A sandbox gets one gigabyte of memory, 256 processes and at most four processors. A file
+  has at most 2 gigabytes. A program that crashes leaves no file with its memory.
 - For a type with `network: true` the workplace gets a second container with a network
   of its own. It can reach the internet, but no other container of an agent. Expect
   that it reaches the local network of the machine too. This is not tested.
