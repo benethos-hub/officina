@@ -1194,8 +1194,8 @@ documentation calls each of them a filter, not a security boundary.
   **Proposed 2026-12-30.** [TWELFTH_SLICE.md](TWELFTH_SLICE.md) says
   how a person signs in, how a program proves who it is and what the
   server stores of who did what. It leaves OAuth out and says where
-  it fits in. **Built** on 2026-12-31. The setting that makes the
-  sign-in required is off for now.
+  it fits in. **Built** on 2026-12-31. The sign-in is required since
+  that day, and no setting takes it away.
 - **Direction given 2026-12-30.** No large set of roles and rights is
   expected. What is needed of them is looked at later. **Proposed.**
   Every user may do the same. One mark names the administrators, who
