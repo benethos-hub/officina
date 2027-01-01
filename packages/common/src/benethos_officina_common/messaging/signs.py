@@ -71,6 +71,5 @@ class WorkerSign(Message):
     reaches_disk: bool
     # Missing when it was started without a folder for them.
     repositories: Below | None
-    folders: Below | None
     # The last sign of a worker that stops.
     leaves: bool = False

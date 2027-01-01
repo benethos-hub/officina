@@ -44,7 +44,6 @@ def sign_of(
         runs_commands=copies.runs_commands,
         reaches_disk=disk is not None,
         repositories=not_listed if copies.has_repositories else None,
-        folders=None,
     )
 
 

@@ -33,7 +33,6 @@ EVERYTHING: dict[str, Any] = {
     "runs_commands": True,
     "reaches_disk": True,
     "repositories": Below(names=(), whole=True),
-    "folders": Below(names=(), whole=True),
 }
 NOTHING: dict[str, Any] = {
     "models": (),
@@ -41,7 +40,6 @@ NOTHING: dict[str, Any] = {
     "runs_commands": False,
     "reaches_disk": False,
     "repositories": None,
-    "folders": None,
 }
 
 

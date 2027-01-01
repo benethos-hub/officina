@@ -33,7 +33,6 @@ SIGN = WorkerSign(
     runs_commands=False,
     reaches_disk=False,
     repositories=UNKNOWN,
-    folders=None,
 )
 
 
