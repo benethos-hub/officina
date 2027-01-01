@@ -210,11 +210,8 @@ the worker is still needed. The remote comes on top of it.
 - The run starts at the branch of the remote that the project names, or at the one
   that the remote names itself. When the thread has left work, the run starts at that
   work in the folder. The server keeps what the remote pointed to at that time.
-- A repository that the system made has no remote. A person can enter one later. A new
-  thread then starts at the remote, and a thread that has left work goes on there. The
-  two have no commit in common, and a run fails when the remote is empty. So push the
-  repository to the new remote before you enter its address. The limit for large files
-  stays.
+- A repository that the system made has no remote, also not later. The server refuses
+  one.
 - The worker asks the server for the credential of the remote and keeps it in memory.
   Git gets it through its environment, so no list of processes shows it.
 - A run fails with a reason when the remote does not answer, when it refuses the
