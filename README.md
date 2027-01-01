@@ -343,7 +343,8 @@ leads to it.
   thread without it, on the page of the thread or among what waits for a person.
 - After ten runs in a row that notices began, the console is held. It goes on when a
   person writes to the coordinator. A decision of a person on a thread of the
-  coordinator sets the count back as well.
+  coordinator sets the count back as well. It does not let a console go on that is
+  held.
 - A worker does one turn at a time. For threads that work side by side, start as many
   workers as threads are to work. A project lets three of them work at a time unless its
   settings say otherwise. Agents that one agent lets work side by side need a free worker
