@@ -392,8 +392,15 @@ def test_the_repository_names_who_makes_a_request_to_merge() -> None:
     assert workflow is not None
     kind = catalog.type(workflow.lead)
     assert kind is not None
-    assert (kind.workplace, kind.network, kind.remote) == ("own", True, True)
-    assert {"run_command", "write_in_temp"} <= set(kind.tools)
+    assert (kind.name, kind.workplace) == ("request-writer", "own")
+    # Its file names what it has in such a run. The remote comes from the project.
+    assert (kind.tools, kind.keeps_work) == (("run_command",), False)
+    assert (kind.network, kind.remote, kind.spawns) == (False, False, ())
+    # Nobody can be asked then, and no other agent starts it.
+    check = catalog.check_of(kind)
+    assert check is not None
+    assert not check.person
+    assert not [one.name for one in catalog.types if kind.name in one.spawns]
 
 
 def test_which_types_of_the_repository_reach_the_network() -> None:
@@ -498,20 +505,23 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "adviser": "none",
         "chat-partner": "none",
         "directory-writer": "none",
+        "request-writer": "none",
     }
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
     # A part-reviewer leaves its findings in files for the agent above it.
     # A chat belongs to no project, and so it has no memory. The writer of the directory
-    # gives that back and nothing else. A dispatcher does not see the project, and it
-    # passes on what others marked.
+    # gives that back and nothing else. The writer of a request puts into words what was
+    # confirmed. A dispatcher does not see the project, and it passes on what others
+    # marked.
     silent = {
         "adviser",
         "chat-partner",
         "directory-writer",
         "dispatcher",
         "part-reviewer",
+        "request-writer",
     }
     assert marks == reach.keys() - silent
     # Whoever spawns one that marks points reads these and decides on them.

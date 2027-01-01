@@ -173,6 +173,8 @@ def test_the_page_on_the_memory_names_who_does_not_read_all(catalog: Catalog) ->
     del reach["chat-partner"]
     # The server hands this one the lines of all entries.
     del reach["directory-writer"]
+    # This one puts confirmed work into words. The server alone starts it.
+    del reach["request-writer"]
     assert sorted(named) == sorted(reach)
     # "The first three see what the agent above them holds."
     assert [reach[name] for name in named] == ["parent"] * 3 + ["own", "none"]
