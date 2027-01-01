@@ -202,7 +202,6 @@ STATEMENTS: Final = (
         time timestamptz NOT NULL,
         kind text NOT NULL,
         data jsonb NOT NULL,
-        received_at timestamptz NOT NULL DEFAULT now(),
         UNIQUE (run_id, agent_id, seq)
     )
     """,

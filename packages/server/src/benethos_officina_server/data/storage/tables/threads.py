@@ -332,12 +332,6 @@ events = Table(
     Column("time", DateTime(timezone=True), nullable=False),
     Column("kind", Text, nullable=False),
     Column("data", JSONB, nullable=False),
-    Column(
-        "received_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    ),
     UniqueConstraint("id"),
     UniqueConstraint("run_id", "agent_id", "seq"),
     Index(None, "run_id", "position"),
