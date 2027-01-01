@@ -10,15 +10,9 @@ from benethos_officina_server.domain.users.brakes import (
     BusyError,
     TooManyTriesError,
 )
+from given_times import Clock
 
 MINUTE = 60.0
-
-
-class Clock:
-    now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
 
 
 @pytest.fixture

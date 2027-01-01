@@ -18,6 +18,7 @@ from benethos_officina_server.domain.users.codes import (
     read_recovery_code,
     step_of,
 )
+from given_times import Clock
 
 # The secret and two of the times of RFC 6238, with the last six digits of its codes.
 SECRET = b"12345678901234567890"
@@ -72,13 +73,6 @@ def test_a_hash_needs_the_key() -> None:
     assert made != Seal(b"l" * 32).digest("a text", "one purpose")
 
 
-class Time:
-    now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
 def _wrong(brake: CodeBrake, user: object, times: int = 5) -> None:
     for _ in range(times):
         with brake.trying(user):  # type: ignore[arg-type]
@@ -92,7 +86,7 @@ def _wait(brake: CodeBrake, user: object) -> int:
 
 
 def test_the_wait_grows_with_each_round_up_to_a_day() -> None:
-    clock, user, other = Time(), uuid4(), uuid4()
+    clock, user, other = Clock(), uuid4(), uuid4()
     brake = CodeBrake(clock)
     waits = []
     for _ in range(14):
@@ -107,7 +101,7 @@ def test_the_wait_grows_with_each_round_up_to_a_day() -> None:
 
 
 def test_a_right_code_clears_nothing() -> None:
-    clock, user = Time(), uuid4()
+    clock, user = Clock(), uuid4()
     brake = CodeBrake(clock)
     _wrong(brake, user, 4)
     with brake.trying(user) as one:
@@ -130,7 +124,7 @@ def _right(brake: CodeBrake, user: object) -> None:
 
 
 def test_the_count_ages_for_a_user_who_shows_right_codes_each_day() -> None:
-    clock, user = Time(), uuid4()
+    clock, user = Clock(), uuid4()
     brake = CodeBrake(clock)
     _wrong(brake, user, 4)
     for _ in range(3):
@@ -144,7 +138,7 @@ def test_the_count_ages_for_a_user_who_shows_right_codes_each_day() -> None:
 
 
 def test_a_right_code_leaves_the_day_of_a_wrong_one_that_began_meanwhile() -> None:
-    clock, user = Time(), uuid4()
+    clock, user = Clock(), uuid4()
     brake = CodeBrake(clock)
     _wrong(brake, user, 3)
     clock.now += 23 * 60 * 60
