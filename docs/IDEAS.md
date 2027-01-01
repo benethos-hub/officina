@@ -1759,13 +1759,34 @@ Accepted as a direction, not decided in detail.
   script, keep environments.
 - **Triggers.** Start a run from a ticket, a webhook, a schedule or a
   chat message.
+  - **Idea, 2027-01-01, firm and not built.** Schedules. A task starts
+    at a set time or in a rhythm, without a person. Today nothing in
+    the system starts a run by the clock. It would need a clock at the
+    server, a page where a person sets and stops a schedule, and a
+    rule for a start that was missed, such as while the server was
+    down. Open is whose run such a run is, and what happens when it
+    asks a person and nobody is there. The workflows that refresh the
+    dependencies and go through the memory are candidates for it.
 - **Git platform.** Open pull requests, and feed review comments and CI
   results back to the agents.
 - **Notifications.** Tell a person when a question waits or a run ends.
 - **Structured questions.** A question with given answers, so it is
   answered with one click.
+  - **Idea, 2027-01-01, firm and not built.** An agent asks and names
+    a few answers, and can mark the one that it proposes. A person
+    picks one by a click or writes something else. Today a question of
+    an agent is plain text, and a person writes the answer. It would
+    need the list of answers to go with the question, a button for
+    each where the page shows the question, and the picked one to
+    reach the agent as the answer.
 - **A visible task list.** The agent keeps its steps as a list, and the
   tree shows the progress.
+  - **Idea, 2027-01-01, firm and not built.** The agent marks each
+    step of its list as open, in work or done, and a person sees the
+    list on the page of the run while the agent works. It would need a
+    tool with which the agent writes the list, a place where the
+    server keeps it, and a block on that page. Open is how the list of
+    each agent stands beside the tree of the run.
 - **Waiting without cost.** An agent waits for a CI run without using
   tokens.
 - **Without an interface.** The same agent as a command in a pipeline.
