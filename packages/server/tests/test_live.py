@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import uvicorn
+from fastapi import FastAPI
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
@@ -19,38 +20,16 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.messaging.turns import BeginTurn, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
-from benethos_officina_server.domain.memory.by_person import MemoryByPerson
-from benethos_officina_server.domain.memory.questions import PointQuestions
-from benethos_officina_server.domain.memory.stories import PointStories
-from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
-from benethos_officina_server.domain.projects.credentials import Credentials
-from benethos_officina_server.domain.projects.files import Files
-from benethos_officina_server.domain.projects.files_in_archive import EveryFile
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
-from benethos_officina_server.domain.projects.histories import Histories
-from benethos_officina_server.domain.projects.listing import Lists
-from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.domain.projects.removed_files import RemovedFiles
-from benethos_officina_server.domain.projects.results import Results
-from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Change, Changes, Live
 from benethos_officina_server.domain.runs.reading import Run, StoredEvent, StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.domain.tree.pauses import Pauses
-from benethos_officina_server.domain.tree.verdicts import Verdicts
-from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.web.app import create_app
-from benethos_officina_server.web.who_asks import SignIn
 
 Working = Callable[..., Awaitable[UUID]]
 
@@ -83,59 +62,13 @@ class System:
 
 @pytest.fixture
 async def system(
+    app: FastAPI,
     stored_runs: StoredRuns,
-    projects: Projects,
-    credentials: Credentials,
-    files: Files,
-    folders_and_links: FoldersAndLinks,
-    threads: Threads,
-    chats: Chats,
-    results: Results,
-    lists: Lists,
-    runs: Runs,
-    messages: Messages,
-    verdicts: Verdicts,
-    wishes: Wishes,
-    tasks: Tasks,
     live: Live,
     events: Events,
-    database: Database,
-    catalog: Catalog,
-    system_of_api: Any,
-    sign_in: SignIn,
     signed_in: Any,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(
-        stored_runs,
-        projects,
-        credentials,
-        files,
-        RemovedFiles(database, live),
-        RepositoryPacks(database, live, tasks._queue),
-        WaitingFiles(database),
-        folders_and_links,
-        threads,
-        chats,
-        results,
-        lists,
-        runs,
-        messages,
-        verdicts,
-        wishes,
-        Pauses(database, live, tasks),
-        ConsoleByPerson(database, live, tasks, catalog),
-        PointStories(database),
-        MemoryWrittenOut(database),
-        Histories(database),
-        EveryFile(database),
-        PointQuestions(database),
-        MemoryByPerson(database, live, tasks, catalog),
-        SkillLists(database, catalog),
-        system_of_api,
-        live,
-        sign_in,
-    )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())

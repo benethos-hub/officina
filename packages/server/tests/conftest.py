@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
@@ -673,7 +674,7 @@ def sign_in(entrance: Entrance) -> SignIn:
 
 
 @pytest.fixture
-async def api(
+def app(
     stored_runs: StoredRuns,
     projects: Projects,
     credentials: Credentials,
@@ -696,9 +697,9 @@ async def api(
     sign_in: SignIn,
     public_address: str | None,
     packs: RepositoryPacks,
-    signed_in: Any,
-) -> AsyncIterator[AsyncClient]:
-    app = create_app(
+) -> FastAPI:
+    """The server of a test, without NATS."""
+    return create_app(
         stored_runs,
         projects,
         credentials,
@@ -729,9 +730,13 @@ async def api(
         sign_in,
         public_address=public_address,
     )
-    transport = ASGITransport(app=app)
+
+
+@pytest.fixture
+async def api(app: FastAPI, signed_in: Any) -> AsyncIterator[AsyncClient]:
+    """The page of the user of a test, which asks the server."""
     async with AsyncClient(
-        transport=transport,
+        transport=ASGITransport(app=app),
         base_url="http://127.0.0.1",
         headers=signed_in.headers,
     ) as client:
