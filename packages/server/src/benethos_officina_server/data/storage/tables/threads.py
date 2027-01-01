@@ -376,8 +376,7 @@ notices = Table(
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     # The run of the console that gets it.
     Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
-    # The thread that it tells of, and the run that ended there or asks.
-    Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
+    # The run that it tells of, which ended or asks.
     Column("about_run_id", Uuid, ForeignKey("runs.id"), nullable=False, key="about"),
     one_of("reason", NoticeReason, nullable=False),
     Column("text", Text, nullable=False),

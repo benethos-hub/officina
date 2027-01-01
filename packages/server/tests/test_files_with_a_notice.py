@@ -203,9 +203,7 @@ async def test_a_result_that_stayed_out_has_no_files(
     at_work = await yard.begin(yard.console)
     async with database.transaction() as data:
         reason = NoticeReason.STAYED_OUT
-        new = NewNotice(
-            at_work.run_id, thread_id, family.run_id, reason, "Both changed."
-        )
+        new = NewNotice(at_work.run_id, family.run_id, reason, "Both changed.")
         await data.notices.add(new)
     assert await yard.told() == [[("stayed_out", [])]]
 

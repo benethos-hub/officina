@@ -240,7 +240,6 @@ STATEMENTS: Final = (
     CREATE TABLE notices (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         run_id uuid NOT NULL REFERENCES runs (id),
-        thread_id uuid NOT NULL REFERENCES threads (id),
         about_run_id uuid NOT NULL REFERENCES runs (id),
         reason text NOT NULL
             CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',

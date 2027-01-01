@@ -132,7 +132,6 @@ async def _enter(
         return ()
     notice = NewNotice(
         run_id=waiting,
-        thread_id=thread.id,
         about=run.id,
         reason=reason,
         text=shortened(text, MAX_NOTICE),
