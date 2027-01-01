@@ -58,6 +58,9 @@ def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
     assert shown < text.index("**Find.**") < text.index("**Mend.**")
     # It can end well without a change.
     assert "When you cannot show it after a few tries, change nothing." in text
+    # A search for the words of the fault does not find it where other words say it.
+    assert "read the places that work out the same kind of thing" in text
+    assert "Say in your answer which ones you read." in text
 
 
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:
