@@ -181,7 +181,8 @@ if sys.platform == "win32":
         (folder / name).rename(other / new_name)
 
     def _is_link(folder: _Opened, name: str, state: os.stat_result) -> bool:
-        return stat.S_ISLNK(state.st_mode) or (folder / name).is_junction()
+        junction = state.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+        return stat.S_ISLNK(state.st_mode) or junction
 
     def files_below(
         root: Path, leaves_out: Callable[[str], bool]

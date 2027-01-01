@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from benethos_officina_common.links import is_link
 from benethos_officina_server.data.description_files import (
     DescriptionError,
     parted,
@@ -78,7 +79,7 @@ def _files_of(folder: Path, most: int) -> list[Path]:
         names = [one for one in names if one not in _LEFT_OUT]
         for name in (*folders, *names):
             path = Path(above) / name
-            if path.is_symlink() or path.is_junction():
+            if is_link(path):
                 raise DescriptionError(f"{name} is a link.")
             if name in names and not path.is_file():
                 raise DescriptionError(f"{name} is no plain file.")

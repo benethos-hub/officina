@@ -11,6 +11,8 @@ from contextlib import suppress
 from pathlib import Path, PurePosixPath
 from typing import Final, Literal, get_args
 
+from benethos_officina_common.links import is_link
+
 # What an agent can name as the place of a path.
 Place = Literal["working-copy", "temp"]
 PLACES: Final[tuple[Place, ...]] = get_args(Place)
@@ -93,6 +95,6 @@ class Parts:
 
     def _looked_at(self, name: str) -> Path:
         part = self.folder / name
-        if part.is_symlink() or part.is_junction() or not part.is_dir():
+        if is_link(part) or not part.is_dir():
             raise PartGoneError(f"The part {name} of the workplace is no folder there.")
         return part
