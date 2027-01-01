@@ -121,7 +121,6 @@ on another page. Context leads to the memory then, and to the instructions else.
 | a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
 | the settings for all projects | `#/settings` | the writing rules and the language of the answers for every project and every chat, the values that a new project begins with, the workers, the state of the server and what it read from its files |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
-
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
 | one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, and what happened to the account |
@@ -496,8 +495,12 @@ page and hands out every result as one archive, when there is a result and the f
 lie on a disk. That of the second stands in the card and hands out the packed state that the
 tree shows, while a pack is ready. The download of the whole project stays in the settings.
 
-The button with the plus at the field for a text is switched off. A file cannot be
-attached to a text yet.
+A field for a text has a button with a plus for files. A file also comes by pasting it
+or by dropping it on the page. The text waits until each file is at the server. The chat,
+the console, the next task of a thread, a message to an agent and an answer to a question
+take files this way. In a project they become its attachments. A project that keeps its
+files on a disk of the workers takes none with a text. The button is switched off there and
+says why.
 
 ## The files that a run saved
 
