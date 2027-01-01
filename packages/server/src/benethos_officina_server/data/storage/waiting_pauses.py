@@ -37,6 +37,24 @@ class WaitingPauseTable:
             query = query.where(every.c.project_id == project_id)
         return [_paused(row) for row in await self._connection.execute(query)]
 
+    async def of_project(self, project_id: UUID) -> list[tuple[UUID, PauseReason]]:
+        """Return each thread of a project with a paused agent, and why it is paused.
+
+        Those that go on by themselves are among them.
+        """
+        rows = await self._connection.execute(
+            select(runs.c.thread_id, agents.c.pause_reason)
+            .distinct()
+            .join(runs, runs.c.id == agents.c.run_id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(
+                threads.c.project_id == project_id,
+                agents.c.state == AgentState.PAUSED,
+            )
+            .order_by(runs.c.thread_id, agents.c.pause_reason)
+        )
+        return [(row.thread_id, row.pause_reason) for row in rows]
+
     async def with_reason(self, reason: PauseReason, *, by: UUID) -> list[UUID]:
         """Return the agents that are paused for a reason and on which a user decides.
 

@@ -253,6 +253,33 @@ async def test_the_coordinator_answers_the_question_of_a_thread(
     assert briefing.results.results[0].text == "All of them."
 
 
+async def test_the_coordinator_reads_that_a_run_is_paused_and_why(
+    coordinator: Coordinator, threads: Threads, work: Work
+) -> None:
+    await coordinator.told(OPEN)
+    thread = await coordinator.thread()
+    family = await work((await threads.runs(thread.id))[0].id)
+    assert "paused" not in await coordinator.told(ListThreads())
+    for call in ("a", "b", "c"):
+        await family.spawn(call)
+    first, second, third = await family.children()
+    for child, reason in ((first, "money"), (second, "money"), (third, None)):
+        await family.begin(child)
+        await family.pause(child, reason or "provider_away")
+    spent = (
+        "An agent of it is paused, since the money for its model is used up. It waits"
+        " until a person lets it go on."
+    )
+    away = (
+        "An agent of it is paused, since the provider of its model is away. It goes on"
+        " by itself when that is over."
+    )
+    # Each reason stands there once, however many agents have it.
+    for request in (ListThreads(), ReadThread(thread="count-cars")):
+        text = await coordinator.told(request)
+        assert f"Run 1 is at work. {spent} {away}" in text
+
+
 async def test_an_answer_that_comes_too_late_is_no_failure(
     coordinator: Coordinator, threads: Threads, work: Work, messages: Messages
 ) -> None:
