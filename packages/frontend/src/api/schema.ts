@@ -5906,6 +5906,8 @@ export interface components {
             /** Answer */
             answer: string | null;
             failure: components["schemas"]["Failure"] | null;
+            /** Began */
+            began: boolean;
             /** Summary */
             summary: string | null;
             /** Folds To */

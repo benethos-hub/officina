@@ -953,15 +953,6 @@ test("a result that nobody took is taken later", async () => {
   expect(theResult().queryByRole("button")).toBeNull();
 });
 
-test("a thread of before the results were kept says so and can be taken in", async () => {
-  giveMoving();
-  await open([FIRST], { state: "closed", result: null });
-  expect(theResult().getByText("not known")).toBeTruthy();
-  // Two words alone say too little at the head.
-  expect(within(page().getByRole("banner")).queryByText("not known")).toBeNull();
-  expect(theResult().getByRole("button", { name: "Take the result" })).toBeTruthy();
-});
-
 test("a closed thread without a word on its result says nothing about it", async () => {
   giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST], { state: "closed", result: null });

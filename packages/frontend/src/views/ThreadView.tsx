@@ -109,8 +109,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
         within={thread.project_id}
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
-        {/* What is not known is said beside the runs, where it has room. */}
-        {project !== null && runs !== null && (thread.result ?? thread.taken_before) != null && (
+        {project !== null && runs !== null && (
           <ResultChip
             thread={thread}
             project={project}

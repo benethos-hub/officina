@@ -156,6 +156,9 @@ class RunOfThread(Run):
     answer: str | None
     # Only a run that failed has one.
     failure: Failure | None
+    # Whether its first agent began. A run that was stopped before that holds no work,
+    # and no summary of a console takes it.
+    began: bool
     # What a run of the console left of itself for the later ones.
     summary: str | None
     # A run of the console that folds the summaries up to this run into the one of the
