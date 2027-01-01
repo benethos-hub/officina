@@ -88,18 +88,19 @@ async def test_a_command_of_a_lost_worker_does_not_come_to_its_end(
         # Nobody is left to end it, as after the loss of a worker.
         await copies.command(
             workplace,
-            "setsid sh -c 'touch begun; sleep 3; touch late' >/dev/null 2>&1 &",
+            "setsid sh -c 'while echo >> beats; do sleep 0.1; done' >/dev/null 2>&1 &",
             network=False,
             within=30,
         )
         async with asyncio.timeout(10):
-            while not (copy / "begun").exists():
+            while not (copy / "beats").exists():
                 await asyncio.sleep(0.05)
         no_tree: Any = None
         one = WorkplaceOfAgent(workplace, own=True, new=False, broken_off=True)
         await PlaceOfAgent(copies, RUN, no_tree, one).open()
-        await asyncio.sleep(4)
-        assert not (copy / "late").exists()
+        beats = (copy / "beats").stat().st_size
+        await asyncio.sleep(1)
+        assert (copy / "beats").stat().st_size == beats
         # The next command starts the sandbox anew.
         ended = await copies.command(workplace, "ls", network=False, within=30)
         assert ended.code == 0
