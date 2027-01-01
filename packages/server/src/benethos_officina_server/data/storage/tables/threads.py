@@ -400,13 +400,17 @@ notices = Table(
     metadata,
     # The order in which the coordinator gets them.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
-    # The run of the console that gets it.
-    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
+    # Whether the coordinator is woken for it. Otherwise it waits for the next run of
+    # the console and goes along with that one.
+    Column("wakes", Boolean, nullable=False),
+    # The run of the console that gets it. Missing while it waits.
+    Column("run_id", Uuid, ForeignKey("runs.id")),
     # The run that it tells of, which ended or asks.
     Column("about_run_id", Uuid, ForeignKey("runs.id"), nullable=False, key="about"),
     one_of("reason", NoticeReason, nullable=False),
     Column("text", Text, nullable=False),
     set_by_clock("created_at", key="time"),
+    CheckConstraint("run_id IS NOT NULL OR NOT wakes", name="run"),
     Index(None, "run_id", "position"),
 )
 

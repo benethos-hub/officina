@@ -12,6 +12,10 @@ const MODES = (["manual", "auto", "ai"] as const).map((one) => [one, WHO[one]] a
 /** Of a point for the memory the coordinator can ask a person in any case. */
 const MODES_OF_MEMORY = (["manual", "auto"] as const).map((one) => [one, WHO[one]] as const);
 
+/** When the coordinator goes on by itself. */
+export const HEARS_WHEN =
+  "It goes on by itself when a thread ends that it opened or gave a task. Of any other thread it reads in its next run.";
+
 export const MEGABYTE = 1_000_000;
 
 /** The values as a form holds them. A field for a number holds what a person typed. */
@@ -99,6 +103,7 @@ export function ValueFields({ values, change, withoutBranches = false }: Props) 
       />
       <Check
         label="The coordinator hears when a thread comes to rest or asks"
+        hint={HEARS_WHEN}
         checked={values.notices}
         change={(notices) => {
           change({ ...values, notices });

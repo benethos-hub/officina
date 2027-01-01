@@ -41,6 +41,13 @@ async def _archive(api: AsyncClient, project_id: UUID) -> dict[str, str]:
         return {one: archive.read(one).decode() for one in archive.namelist()}
 
 
+async def _ask_the_coordinator(threads: Threads, project_id: UUID) -> None:
+    """Begin a run of the console. It is told how the other threads ended."""
+    lines = await threads.of_project(project_id)
+    (console,) = [one.id for one in lines if one.kind == ThreadKind.CONSOLE]
+    await threads.enter(console, "Is it done?")
+
+
 def _lines(text: str) -> list[Any]:
     assert text.endswith("\n")
     return [json.loads(line) for line in text[:-1].split("\n")]
@@ -79,6 +86,7 @@ async def test_a_thread_and_the_console_go_along(
         await events.take(kind(**frame(family.root), data=data))
     await messages.write(family.root, "Faster.", by=by)
     await family.finish(family.root, "Seven.")
+    await _ask_the_coordinator(threads, project.id)
 
     found = await _archive(api, project.id)
     at = f"threads/count-the-fees_{thread.id}"
@@ -190,6 +198,7 @@ async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
     await family.finish(family.root, f"The answer. {said}")
     async with database.transaction() as data:
         await data.conversations.summarize(run_id, said)
+    await _ask_the_coordinator(threads, project.id)
 
     found = await _archive(api, project.id)
     assert len(found) == 10

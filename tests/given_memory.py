@@ -37,7 +37,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.shared.memory import Change, Point
 from benethos_officina_server.shared.records import Run, Thread
 from given_messages import given
-from given_runs import Family, Work
+from given_runs import Family, Work, open_as_coordinator
 
 
 def take_in(point: int, **fields: Any) -> TakeInPoint:
@@ -148,6 +148,10 @@ class Memories:
             self.project_id, title, None, by=self._user_id
         )
         return thread.id
+
+    async def thread_of_coordinator(self, title: str = "Fees") -> UUID:
+        """Open a thread whose end begins a run of the console."""
+        return await open_as_coordinator(self.database, self.project_id, title)
 
     async def begin(self, thread_id: UUID, *, go_on: bool = False) -> Marking:
         run_id = await self._threads.enter(

@@ -34,6 +34,7 @@ from benethos_officina_common.texts import (
 MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the start of a run.
 MAX_NOTICES: Final = 12_000
+MAX_OTHER_THREADS: Final = 6_000
 MAX_OVERVIEW: Final = 16_000
 # What threads offer to the memory of the project, what a person decided on that, and
 # the findings there that are over.
@@ -96,6 +97,11 @@ class ConsoleBriefing(Message):
     results: Mode
     # Who answers a question of a thread.
     questions: Mode
+    # What happened since its last run in threads that it has nothing to do with, in the
+    # same form. No run began for it, so each run but one that folds can have it.
+    other_threads: (
+        Annotated[BoundedText, Field(max_length=MAX_OTHER_THREADS)] | None
+    ) = None
 
 
 _GivenText = Annotated[BoundedText, Field(min_length=1)]

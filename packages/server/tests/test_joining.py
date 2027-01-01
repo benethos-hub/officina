@@ -21,6 +21,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.joining import check_task
 from benethos_officina_server.domain.runs.runs import Runs
 from given_messages import usual
+from given_runs import open_as_coordinator
 
 ONE, TWO, START = "0a" * 20, "0b" * 20, "0c" * 20
 JOINED, AGAIN = "0d" * 20, "0e" * 20
@@ -63,9 +64,11 @@ def bringing(yard: Any, results: Results) -> Bringing:
     return Bringing(yard, results)
 
 
-async def _beside(yard: Any, bringing: Bringing, commit: str = ONE) -> UUID:
+async def _beside(
+    yard: Any, bringing: Bringing, commit: str = ONE, thread: UUID | None = None
+) -> UUID:
     """Take the result of a thread that the start cannot go forward to."""
-    thread: UUID = await yard.thread(f"Work {commit[:4]}")
+    thread = thread or await yard.thread(f"Work {commit[:4]}")
     await yard.run(thread, commit)
     await yard.close(thread)
     task = await bringing.task()
@@ -384,7 +387,7 @@ async def test_a_check_is_not_left_out_when_somebody_asks_again(
 
 
 async def test_the_coordinator_hears_only_of_a_result_that_stayed_out(
-    yard_of: YardOf, results: Results
+    yard_of: YardOf, results: Results, database: Database
 ) -> None:
     yard = await yard_of(makes_repository=True)
     bringing = Bringing(yard, results)
@@ -394,7 +397,8 @@ async def test_the_coordinator_hears_only_of_a_result_that_stayed_out(
     async def told() -> list[Any]:
         return [one for run in await _runs(yard, console) for one in run["notices"]]
 
-    thread = await _beside(yard, bringing)
+    thread = await open_as_coordinator(database, yard.project_id, "Count")
+    await _beside(yard, bringing, thread=thread)
     before = len(await told())
     family = await yard.begin_last(thread)
     assert len(await told()) == before

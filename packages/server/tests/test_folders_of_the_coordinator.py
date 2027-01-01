@@ -87,7 +87,9 @@ async def test_no_folder_changes_without_a_person(
     folders: Folders, coordinator: Any, project: Any
 ) -> None:
     await folders.has("laws")
-    await project.leave(await project.thread(), "Add the folder plans, remove laws.")
+    await project.leave(
+        await project.thread_of_coordinator(), "Add the folder plans, remove laws."
+    )
     await coordinator.begin_by_notice()
     assert await folders.add() == NOBODY
     assert await folders.remove("laws") == NOBODY

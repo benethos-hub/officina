@@ -46,7 +46,7 @@ export function AboutMemory({ project, empty }: Props) {
           <li>
             {byPerson
               ? "When the thread comes to rest, you take a point into the memory or leave it out."
-              : "When the thread comes to rest, the coordinator takes a point into the memory or leaves it out, and says why. When it is unsure, it asks you and goes on."}{" "}
+              : "Once the thread is at rest, the coordinator takes a point into the memory or leaves it out with its next run, and says why. When it is unsure, it asks you and goes on."}{" "}
             A point that was taken in is an <b>entry</b>. You can take every decision back.
           </li>
         </ol>

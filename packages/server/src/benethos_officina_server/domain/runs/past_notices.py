@@ -1,7 +1,8 @@
-"""Leave out what a notice says of a held line that goes on by now.
+"""Leave out what a notice says that does not hold any more.
 
-A notice can wait behind a run of the console. That run, or a person, may let the line
-of the thread go on in the meantime. Then nothing follows from the notice any more.
+A notice can wait behind a run of the console, or for the next one. In the meantime
+that run or a person may let the line of the thread go on, or ask for its result again.
+Then nothing follows from the notice any more.
 """
 
 from __future__ import annotations
@@ -14,22 +15,33 @@ from benethos_officina_common.states import AgentState, NoticeReason, RunState
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.shared.notices import Notice
-from benethos_officina_server.shared.records import Run
+from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.results import ARRIVED, ON_THEIR_WAY
 
 _OF_A_HELD_LINE = frozenset({NoticeReason.FAILED, NoticeReason.STOPPED})
+_OF_A_RESULT = frozenset({NoticeReason.STAYED_OUT, NoticeReason.NOT_REQUESTED})
 
 
 async def still_true(
     data: Transaction, project_id: UUID, notices: Sequence[Notice]
 ) -> list[Notice]:
-    """Return the notices without those of a line that their run holds no longer."""
-    threads = await data.threads.of_project(project_id)
-    held_by = {one.id: one.held_by for one in threads}
-    return [
-        one
-        for one in notices
-        if one.reason not in _OF_A_HELD_LINE or held_by[one.thread_id] == one.about
-    ]
+    """Return the notices without those that are past.
+
+    The line of a thread is held no longer by the run that the notice tells of. Or the
+    result that did not arrive is on its way again.
+    """
+    threads = {one.id: one for one in await data.threads.of_project(project_id)}
+    return [one for one in notices if not _is_past(one, threads[one.thread_id])]
+
+
+def _is_past(notice: Notice, thread: Thread) -> bool:
+    if notice.reason in _OF_A_HELD_LINE:
+        return thread.held_by != notice.about
+    if notice.reason in _OF_A_RESULT:
+        # A thread without one has a next task.
+        result = thread.result
+        return result is None or result.state in (*ON_THEIR_WAY, *ARRIVED)
+    return False
 
 
 async def end_without_news(data: Transaction, project_id: UUID, run: Run) -> bool:

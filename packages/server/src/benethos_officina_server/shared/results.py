@@ -10,6 +10,8 @@ from benethos_officina_server.shared.users import Named
 
 # An agent or a worker still does something with the result.
 ON_THEIR_WAY = (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
+# It is where its project wants it.
+ARRIVED = (ResultState.BROUGHT_IN, ResultState.REQUESTED, ResultState.PUSHED)
 
 
 @dataclass(frozen=True)

@@ -41,9 +41,13 @@ the person writes in another. Otherwise answer in the language of the person.
   such file.
 - Have a release prepared only when the person asks for one. It gets a thread of its own,
   after the threads that belong to it are confirmed. The person sets the tag and publishes.
-- Do not wait for a thread. The server tells you when it comes to rest, when it asks
-  something and when a person closed it. End your run with a short answer that says what you
-  started.
+- Do not wait for a thread. A run of yours begins when a thread comes to rest that you
+  opened or gave a task, when a person closed it, and when any thread asks something. End
+  your run with a short answer that says what you started.
+- No run of yours begins when a thread ends in which a person works without you. You read
+  of it in your next run. When the person wants you to go on after such a thread, enter the
+  task in the line of that thread. When it does not belong there, say that the person has to
+  write to you again.
 - A short text such as a yes replies to your newest answer. You get that answer whole. Look
   there first for what it means, and not at an older offer in a note.
 

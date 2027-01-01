@@ -5,6 +5,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { changeProject } from "../live/projects";
+import { HEARS_WHEN } from "./ValueFields";
 import { useSending } from "./sending";
 
 const WHO: Record<Mode, string> = {
@@ -164,6 +165,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
       />
       <Check
         label="The coordinator hears when a thread comes to rest or asks"
+        hint={HEARS_WHEN}
         checked={fields.notices}
         change={(notices) => {
           setFields({ ...fields, notices });

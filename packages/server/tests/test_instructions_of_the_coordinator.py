@@ -202,7 +202,7 @@ async def test_a_whole_sentence_and_a_whole_line_can_go(
 async def test_nothing_changes_without_a_person(
     instructions: Instructions, coordinator: Any, project: Any
 ) -> None:
-    await project.leave(await project.thread(), "Answer in German.")
+    await project.leave(await project.thread_of_coordinator(), "Answer in German.")
     await coordinator.begin_by_notice()
     assert await instructions.change("Answer in German.") == NOBODY
     await coordinator.gets("Yes, do that.")

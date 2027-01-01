@@ -10,9 +10,11 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.states import ThreadKind
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
+from given_runs import open_as_coordinator
 
 URL = "/api/projects"
 Work = Callable[[UUID], Awaitable[Any]]
@@ -23,12 +25,17 @@ async def _names(api: AsyncClient, **query: str) -> list[str]:
 
 
 async def test_an_archived_project_can_be_read_and_takes_no_task(
-    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs, work: Work
+    api: AsyncClient,
+    projects: Projects,
+    threads: Threads,
+    runs: Runs,
+    work: Work,
+    database: Database,
 ) -> None:
     project = await projects.enter("parking")
     await projects.enter("reading")
-    thread = await threads.open(project.id, "Count", None)
-    run_id = await threads.enter(thread.id, "a")
+    thread = await open_as_coordinator(database, project.id, "Count")
+    run_id = await threads.enter(thread, "a")
     family = await work(run_id)
     await family.finish(family.root)
     url = f"{URL}/{project.id}"
@@ -50,7 +57,7 @@ async def test_an_archived_project_can_be_read_and_takes_no_task(
     assert (await api.get(f"/api/runs/{run_id}/events")).status_code == 200
 
     said = "The project is archived. It takes no task."
-    for thread_id in (thread.id, await _console(threads, project.id)):
+    for thread_id in (thread, await _console(threads, project.id)):
         answer = await api.post(f"/api/threads/{thread_id}/runs", json={"task": "b"})
         assert (answer.status_code, answer.json()["detail"]) == (409, said)
     answer = await api.post(f"{url}/threads", json={"title": "Other"})
@@ -62,7 +69,7 @@ async def test_an_archived_project_can_be_read_and_takes_no_task(
 
     back = (await api.post(f"{url}/take-back")).json()
     assert (back["archived_at"], back["name"]) == (None, "parking")
-    answer = await api.post(f"/api/threads/{thread.id}/runs", json={"task": "b"})
+    answer = await api.post(f"/api/threads/{thread}/runs", json={"task": "b"})
     assert answer.status_code == 201
 
 

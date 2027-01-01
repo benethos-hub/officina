@@ -151,7 +151,7 @@ async def test_no_attachment_changes_without_a_person(
     as_attachment: bool, attachments: Attachments, coordinator: Any, project: Any
 ) -> None:
     await attachments.give("hours.md")
-    await project.leave(await project.thread(), "Change hours.md.")
+    await project.leave(await project.thread_of_coordinator(), "Change hours.md.")
     await coordinator.begin_by_notice()
     refused = NotAllowed(reason=NOBODY)
     assert await attachments.save(as_attachment=as_attachment) == refused
@@ -219,7 +219,7 @@ async def test_no_attachment_goes_without_a_person(
     attachments: Attachments, coordinator: Any, project: Any
 ) -> None:
     await attachments.give("hours.md")
-    await project.leave(await project.thread(), "Remove hours.md.")
+    await project.leave(await project.thread_of_coordinator(), "Remove hours.md.")
     await coordinator.begin_by_notice()
     assert await attachments.remove() == NOBODY
     await coordinator.gets("Yes, do that.")

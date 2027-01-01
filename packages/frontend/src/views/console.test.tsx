@@ -151,6 +151,7 @@ function aNotice(changes: Partial<Notice> = {}): Notice {
     run_id: "cars-1",
     reason: "finished",
     text: "There are nine cars.",
+    wakes: true,
     time: "2026-01-02T03:04:05Z",
     ...changes,
   };
@@ -674,6 +675,45 @@ test("a turn shows the files of the threads that it was told of", async () => {
   const answer = turn(1).getByText("Both are done.");
   const cards = turn(1).getByRole("group", { name: "Files of run 1" });
   expect(answer.compareDocumentPosition(cards)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("a turn says what the coordinator was told along with the text of a person", async () => {
+  const along = (thread: string, changes: Partial<Notice> = {}) =>
+    aNotice({ thread, opened_by: "person", wakes: false, ...changes });
+  const saved = aFile("cars.zip", { run_id: "r", thread_id: "cars", thread: "Cars" });
+  give([
+    aRunOf("talk", 1, {
+      task: "How do things stand?",
+      state: "finished",
+      notices: [along("Cars", { files: [saved] })],
+    }),
+    aRunOf("talk", 2, {
+      entered_by: "server",
+      state: "finished",
+      notices: [along("Bicycles"), along("Fees"), aNotice({ thread: "Report" })],
+    }),
+  ]);
+  await open();
+  expect(turn(1).getByText("How do things stand?")).toBeTruthy();
+  expect(turn(1).queryByRole("list", { name: "From the server" })).toBeNull();
+  const about = (place: number, line: string) => {
+    const fold = turn(place).getByText(line).closest("details");
+    if (fold === null) throw new Error("The line does not open.");
+    return within(fold)
+      .getAllByRole("link", { hidden: true })
+      .map((one) => one.textContent)
+      .filter((one) => one !== "its run");
+  };
+  expect(about(1, "Told with it: Cars")).toEqual(["Cars"]);
+  // The thread shows its files itself.
+  expect(filesOf(1)).toEqual([]);
+  // What woke the coordinator stands for itself.
+  const told = turn(2).getByRole("list", { name: "From the server" });
+  expect(within(told).getAllByRole("link").map((one) => one.textContent)).toEqual([
+    "Report",
+    "its run",
+  ]);
+  expect(about(2, "Told with it: Fees and 1 more thread")).toEqual(["Bicycles", "Fees"]);
 });
 
 test("the files of the coordinator are no download when they lie on a disk", async () => {

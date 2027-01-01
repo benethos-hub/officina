@@ -517,7 +517,7 @@ says why.
 
 The pages of a thread and of a console show each file that a run saved as a card below the
 answer. In the console these are the files that the coordinator saved itself, and those of
-the threads that it was told of. The card of such a file names its thread. A name has one
+the threads for which it was woken. The card of such a file names its thread. A name has one
 card in a turn, with the newest version of that turn.
 
 A picture is shown itself, whole and on a light ground, since a drawing often has dark lines
@@ -606,6 +606,10 @@ ones. The console loads the events of each run that it shows, to say what the co
 did there. Both pages stay at their end while they grow, until a person scrolls up.
 What a person opens there stays in sight from its beginning. In a narrow window the page
 scrolls as a whole, and the field is its end then.
+
+The coordinator is not woken for a thread in which persons work without it. It is told of
+its end with the next run. The line "Told with it" below the text that began that run names
+the newest of these threads. It opens to all of them.
 
 The server ends a run of the console before it begins when its notices are past by then.
 A person can take a run out of the line too. The run is stopped and has no event. The
