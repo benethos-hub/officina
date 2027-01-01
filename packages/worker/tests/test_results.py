@@ -25,6 +25,7 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.turns import results
 from benethos_officina_worker.turns.known import Known
+from given_briefings import briefing_of
 from given_messages import usual
 
 
@@ -72,11 +73,7 @@ def _briefing(
             "instructions": "Work.",
         }
     )
-    return Briefing.model_construct(
-        **usual(
-            Briefing, type=kind, max_requests=most, largest_file=largest, console=None
-        )
-    )
+    return briefing_of(type=kind, max_requests=most, largest_file=largest)
 
 
 def _begun(ago: int = 60) -> list[ModelMessage]:
