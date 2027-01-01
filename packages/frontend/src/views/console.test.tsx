@@ -22,6 +22,7 @@ import {
   FakeServer,
   aFile,
   aHeldLine,
+  aMissingResult,
   aPoint,
   aPointQuestion,
   aProject,
@@ -955,6 +956,20 @@ test("a thread that is held stands above the field of the console", async () => 
   expect(group.getByRole("link").textContent).toContain("Count cars");
   await press("Let the line go on");
   expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/go-on"]);
+});
+
+test("a result that did not arrive stands above the field of the console", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })], {}, { ...CARS, state: "closed" });
+  server.gives.set("/api/waiting/results?project=parking", [
+    aMissingResult("cars", { thread: "Count cars" }),
+  ]);
+  await open();
+  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  const entry = waiting.getByRole("article", { name: /^The result of Count cars/ });
+  // The coordinator has no tool to ask for it, so nobody else is named.
+  expect(entry.textContent).not.toContain("coordinator");
+  await press("Try again");
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/bring-in"]);
 });
 
 test("a closed thread stands beside the talk while a task waits in its line", async () => {

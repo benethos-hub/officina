@@ -32,6 +32,7 @@ import type {
   ThreadInPage,
   ThreadPage,
   WaitingForPerson,
+  WaitingResult,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
@@ -66,6 +67,7 @@ export class FakeServer {
     ["/api/runs?at_work=true", []],
     ["/api/waiting", []],
     ["/api/waiting/lines", []],
+    ["/api/waiting/results", []],
     ["/api/waiting/points", []],
   ]);
   /** The answers to the requests that change something, by their path. */
@@ -342,6 +344,7 @@ export function aProjectInList(
     questions_waiting: 0,
     commands_waiting: 0,
     lines_waiting: 0,
+    results_waiting: 0,
     points_waiting: 0,
     archive_full: false,
     threads_waiting: 0,
@@ -557,6 +560,25 @@ export function aHeldLine(threadId: string, changes: Partial<HeldLine> = {}): He
     state: "failed",
     held_for: "failure",
     in_line: 1,
+    since: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+/** A result that did not get to the Git server of its project. */
+export function aMissingResult(
+  threadId: string,
+  changes: Partial<WaitingResult> = {},
+): WaitingResult {
+  return {
+    thread_id: threadId,
+    thread: `thread ${threadId}`,
+    project_id: "parking",
+    project: "parking",
+    result_state: "not_requested",
+    reason: "no_request",
+    said: null,
+    git_server: "forgejo",
     since: "2026-01-02T03:04:05Z",
     ...changes,
   };

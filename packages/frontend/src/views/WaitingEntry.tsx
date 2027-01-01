@@ -1,10 +1,11 @@
 import type { WaitingForPerson } from "../api/types";
 import type { Step } from "../blocks/PageHead";
-import { isLine, isOnPoints } from "../live/waiting";
+import { isLine, isOnPoints, isResult } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { WaitingCommand, keyOf } from "./Commands";
 import { HeldEntry } from "./Held";
+import { MissingResult } from "./MissingResult";
 import { OnPoints } from "./OnPoints";
 import { Question } from "./Question";
 import { Time } from "./Time";
@@ -12,6 +13,8 @@ import { Time } from "./Time";
 /** What tells one entry from the others. The key empties the field for the next. */
 export function nameOf(one: Waiting): string {
   if (isLine(one)) return `${one.thread_id} ${one.held_by}`;
+  // One that is asked for and does not arrive once more is another entry.
+  if (isResult(one)) return `result ${one.thread_id} ${one.since}`;
   if (isOnPoints(one)) {
     // The points of a thread are one question. Its verdicts stay when a point is gone.
     const asked = one.question === null ? "all" : String(one.points[0]?.id);
@@ -48,6 +51,7 @@ interface Props {
 /** One thing that waits, with the way to it and what a person can do. */
 export function WaitingEntry({ one, note, from = "all", short = false }: Props) {
   if (isLine(one)) return <HeldEntry line={one} note={note} />;
+  if (isResult(one)) return <MissingResult one={one} />;
   if (isOnPoints(one)) return <OnPoints question={one} short={short} />;
   const asked = {
     way: wayTo(one, from),

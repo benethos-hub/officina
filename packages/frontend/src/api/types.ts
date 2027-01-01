@@ -131,6 +131,8 @@ export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
+/** The result of a closed thread that did not arrive where its project wants it. */
+export type WaitingResult = Schemas["WaitingResult"];
 /**
  * A point of the memory with everything that was done with it. A server of an earlier
  * version does not say whose place it took.

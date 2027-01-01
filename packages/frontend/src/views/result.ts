@@ -1,6 +1,12 @@
 // What became of the result of a thread, in words without Git.
 
-import type { Project, ResultOfThread, RunOfThread, Thread } from "../api/types";
+import type {
+  GitServer,
+  Project,
+  ResultOfThread,
+  RunOfThread,
+  Thread,
+} from "../api/types";
 import type { Look } from "../blocks/Chip";
 import { GIT_SERVERS, requestsAt } from "./gitServer";
 
@@ -49,7 +55,10 @@ export function movesStart(project: Project): boolean {
 /** What follows at the Git server when a result is taken, or null where nothing does. */
 export function whatIsRequested(project: Project): string | null {
   const at = requestsAt(project);
-  if (at === null) return null;
+  return at === null ? null : whatFollowsAt(at);
+}
+
+function whatFollowsAt(at: GitServer): string {
   return at === "github"
     ? "The branch of the thread is pushed to GitHub. A person makes the request to merge there."
     : `The work is pushed to ${GIT_SERVERS[at]} with a request to merge.`;
@@ -152,25 +161,56 @@ const WORDS: Record<Exclude<State, "not_asked" | "beside" | "not_requested">, Wo
   },
 };
 
-/**
- * Words for two states that say something else where a request is to be made. A result
- * waits until its work is stored. One failed there only before the server was named.
- */
-const WITH_REQUEST: Partial<Record<State, Words>> = {
-  waiting: {
-    look: "run",
-    short: "being stored",
-    long: "A worker stores the work of the thread. Then it goes to the Git server.",
-  },
-  failed: {
-    look: "bad",
-    short: "no request",
-    long: `A worker could not bring the result in before this project named its Git server. Nothing went there. ${KEPT}`,
-  },
+// Two states say something else where a request is to be made.
+
+/** A result waits there until its work is stored. */
+const BEING_STORED: Words = {
+  look: "run",
+  short: "being stored",
+  long: "A worker stores the work of the thread. Then it goes to the Git server.",
 };
 
+/** One failed there only before the server was named. */
+const FAILED_BEFORE: Words = {
+  look: "bad",
+  short: "no request",
+  long: `A worker could not bring the result in before this project named its Git server. Nothing went there. ${KEPT}`,
+};
+
+const MISSING = ["beside", "in_use", "failed", "not_requested"] as const;
+
+/** Say whether somebody took a result and it is not where it was to go. */
+function isMissing(state: State): state is (typeof MISSING)[number] {
+  return (MISSING as readonly State[]).includes(state);
+}
+
+/** What the words for such a result follow from. */
+type Missing = Pick<ResultOfThread, "state" | "reason">;
+
+/**
+ * The words for a result that did not arrive. `at` is the Git server that it goes to, or
+ * null where it comes into the start of the project.
+ */
+export function wordsOfMissing({ state, reason }: Missing, at: GitServer | null): Words {
+  switch (state) {
+    case "not_requested":
+      return notRequested(reason ?? null, at);
+    case "beside": {
+      const why =
+        reason == null
+          ? "This result does not build on it, so it was not brought in."
+          : WHY[reason];
+      return { look: "wait", short: "not brought in", long: `${FIRST} ${why} ${KEPT}` };
+    }
+    case "in_use":
+      return WORDS.in_use;
+    default:
+      return at === null ? WORDS.failed : FAILED_BEFORE;
+  }
+}
+
 /** The words for a result that no request to merge was found for. */
-function notRequested(reason: Reason | null, project: Project): Words {
+function notRequested(reason: Reason | null, at: GitServer | null): Words {
   if (reason === "made_before") {
     return {
       look: "ok",
@@ -184,7 +224,7 @@ function notRequested(reason: Reason | null, project: Project): Words {
   }
   // One can have been made that nobody could look up.
   const known = reason !== "remote_silent";
-  const missing = requestsAt(project) === "github" ? "not pushed" : "no request";
+  const missing = at === "github" ? "not pushed" : "no request";
   const why = reason === null ? "" : `${WHY_NO_REQUEST[reason] ?? WHY[reason]} `;
   return {
     look: "wait",
@@ -229,21 +269,13 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
   if (result === null) {
     return state === "closed" && left && movesStart(project) ? NOT_KNOWN : null;
   }
-  if (result.state === "beside") {
-    const why =
-      result.reason == null
-        ? "This result does not build on it, so it was not brought in."
-        : WHY[result.reason];
-    return { look: "wait", short: "not brought in", long: `${FIRST} ${why} ${KEPT}` };
-  }
-  if (result.state === "not_requested") return notRequested(result.reason ?? null, project);
+  if (isMissing(result.state)) return wordsOfMissing(result, requestsAt(project));
   const requests = whatIsRequested(project);
   if (result.state === "requesting" && requests !== null) {
     return { ...WORDS.requesting, long: `${WORDS.requesting.long} ${requests}` };
   }
-  if (result.state !== "not_asked") {
-    return (requests !== null ? WITH_REQUEST[result.state] : undefined) ?? WORDS[result.state];
-  }
+  if (result.state === "waiting" && requests !== null) return BEING_STORED;
+  if (result.state !== "not_asked") return WORDS[result.state];
   if (!left) return WORDS.nothing;
   if (requests !== null) return notAskedYet(result.taken);
   if (movesStart(project) && result.taken) {
@@ -271,32 +303,42 @@ interface Way {
 }
 
 const TO_GIT_SERVER = "Take it to the Git server";
+const INTO_THE_START = "The work comes into the start of the project.";
+
+/**
+ * The way to ask once more for a result that did not arrive. `at` is the Git server that it
+ * goes to, or null where it comes into the start of the project.
+ */
+export function wayOnceMore({ state, reason }: Missing, at: GitServer | null): Way {
+  if (at !== null) {
+    // Nobody tried to push it yet in any other state.
+    const again = state === "failed" || state === "not_requested";
+    const button = again && reason !== "confirmed_before" ? "Try again" : TO_GIT_SERVER;
+    return { button, follows: whatFollowsAt(at) };
+  }
+  if (state === "not_requested") return { button: "Bring it in", follows: INTO_THE_START };
+  if (state === "beside" && reason === "no_agent") {
+    return { button: "Ask again", follows: "It helps once the server has such an agent." };
+  }
+  return { button: "Ask again" };
+}
 
 /**
  * The way to a request to merge, for the first time or once more. A result that nobody took
  * has none, since it would leave the system. One that has a request already needs none.
  */
-function wayToGitServer(result: ResultOfThread | null, project: Project): Way | null {
+function wayToGitServer(result: ResultOfThread | null, at: GitServer): Way | null {
   if (result === null || !result.taken || result.reason === "made_before") return null;
-  const follows = whatIsRequested(project) ?? undefined;
-  switch (result.state) {
-    case "not_asked":
-      return { button: TO_GIT_SERVER, follows };
-    case "not_requested":
-      return result.reason === "confirmed_before"
-        ? { button: TO_GIT_SERVER, follows }
-        : { button: "Try again", follows };
-    case "failed":
-      return { button: "Try again", follows };
-    default:
-      return null;
-  }
+  if (isMissing(result.state)) return wayOnceMore(result, at);
+  if (result.state !== "not_asked") return null;
+  return { button: TO_GIT_SERVER, follows: whatFollowsAt(at) };
 }
 
 /** What a person can do about the result of a thread, or null where nothing is left. */
 export function wayIn({ state, result, left }: Ended, project: Project): Way | null {
   if (project.archived_at != null || !left || result === undefined) return null;
-  if (requestsAt(project) !== null) return wayToGitServer(result, project);
+  const at = requestsAt(project);
+  if (at !== null) return wayToGitServer(result, at);
   if (!movesStart(project)) return null;
   if (result === null) {
     if (state !== "closed") return null;
@@ -305,31 +347,14 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
       follows: "The work comes into the start of the project, unless it is there already.",
     };
   }
-  switch (result.state) {
-    case "not_asked":
-      return {
-        button: result.taken ? "Bring it in" : "Take the result",
-        follows: "The work comes into the start of the project.",
-      };
-    case "in_use":
-    case "failed":
-      return { button: "Ask again" };
-    case "beside":
-      if (state === "open") {
-        return {
-          button: "Ask again",
-          follows:
-            "The thread is open again. A new task can remove the reason. Asking again closes the thread, and agents try once more.",
-        };
-      }
-      if (result.reason === "no_agent") {
-        return {
-          button: "Ask again",
-          follows: "It helps once the server has such an agent.",
-        };
-      }
-      return { button: "Ask again" };
-    default:
-      return null;
+  if (result.state === "not_asked") {
+    return { button: result.taken ? "Bring it in" : "Take the result", follows: INTO_THE_START };
   }
+  if (!isMissing(result.state) || result.reason === "made_before") return null;
+  if (state === "closed") return wayOnceMore(result, null);
+  return {
+    button: "Ask again",
+    follows:
+      "The thread is open again. A new task can remove the reason. Asking again closes the thread, and agents try once more.",
+  };
 }

@@ -114,8 +114,8 @@ function ToRequest({ made: { number, address } }: { made: Made }) {
 /** From here on the words of an agent are folded. */
 const LONG = 300;
 
-/** Why it did not work, in the words of the agent. */
-function AgentSays({ said, run }: { said: string; run: RunOfThread | undefined }) {
+/** Why it did not work, in the words of the agent. `run` is the one it said that in. */
+export function AgentSays({ said, run }: { said: string; run?: RunOfThread | undefined }) {
   return (
     <Fold summary="What the agent said" open={said.length <= LONG}>
       <p className="quoted">{said}</p>
