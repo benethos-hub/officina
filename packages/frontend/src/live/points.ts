@@ -20,15 +20,10 @@ const CHANGING = new Set([
 /** The tools with which an agent only reads. */
 const READING = new Set(["search_memory", "list_points", "read_point", "read_child"]);
 
-/**
- * The tools for notes alone. A note is no point of a run. The last three are of the time
- * when a note had a name.
- */
-const OF_NOTES = new Set(["write_note", "list_notes", "read_note", "remove_note"]);
-
 /** Say whether a tool is one of the memory. */
 export function isOfMemory(tool: string): boolean {
-  return CHANGING.has(tool) || READING.has(tool) || OF_NOTES.has(tool);
+  // A note is no point of a run, so its tool stands in neither set.
+  return CHANGING.has(tool) || READING.has(tool) || tool === "write_note";
 }
 
 /**

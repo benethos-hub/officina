@@ -74,7 +74,6 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   checked_result: ["wait", "checked"],
   // A note had a name once. A new one that was refused has the same word.
   write_note: ["idle", "note"],
-  remove_note: ["idle", "note removed"],
   wrote_note: ["idle", "wrote a note"],
   changed_note: ["idle", "changed a note"],
   took_note_back: ["idle", "took a note back"],
