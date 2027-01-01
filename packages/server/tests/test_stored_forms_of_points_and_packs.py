@@ -1,8 +1,8 @@
 """What a database holds of points and packs today can be read tomorrow.
 
-The evidence of a point and what a pack left out are stored as lists, and each entry is
-read with a class of today. The examples hold every field and value of these, as the
-database holds them.
+The evidence of a point, what a pack left out and the states that a pack can be made of
+are stored as JSON and read with a class of today. The examples hold every field and
+value of these, as the database holds them.
 """
 
 from __future__ import annotations
@@ -14,7 +14,11 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from benethos_officina_common.messaging.memory import Evidence
-from benethos_officina_common.messaging.packs import LeftOut
+from benethos_officina_common.messaging.packs import (
+    LeftOut,
+    NamedState,
+    StatesToChoose,
+)
 from benethos_officina_server.data.storage import memory, packs
 from benethos_officina_server.shared.packs import StoredPack
 
@@ -41,13 +45,17 @@ LEFT_OUT = [
     {"path": "notes", "what": "link"},
     {"path": "a:b", "what": "unsafe_name"},
 ]
+# The column repository_packs.states.
+BRANCHES = [{"name": "main", "commit": "0123456789012345678901234567890123456789"}]
+TAGS = [{"name": "v1.0", "commit": "9876543210987654321098765432109876543210"}]
+STATES = {"branches": BRANCHES, "more_branches": 2, "tags": TAGS, "more_tags": 0}
 
 
-def _pack_with(left_out: list[dict[str, str]]) -> dict[str, Any]:
+def _pack_with(**stored: Any) -> dict[str, Any]:
     """A row of a pack. Only what is read with a class of its own holds something."""
     row = {one.name: None for one in dataclasses.fields(StoredPack)}
     row |= {"wanted_kind": None, "wanted_name": None}
-    return row | {"state": "ready", "left_out": left_out}
+    return row | {"state": "ready", "left_out": []} | stored
 
 
 def test_the_stored_evidence_of_a_point_can_be_read() -> None:
@@ -60,19 +68,33 @@ def test_the_stored_evidence_of_a_point_can_be_read() -> None:
 
 def test_what_a_stored_pack_left_out_can_be_read() -> None:
     try:
-        read = packs._stored(_pack_with(LEFT_OUT)).left_out
+        read = packs._stored(_pack_with(left_out=LEFT_OUT)).left_out
     except ValidationError as error:
         pytest.fail(f"{CANNOT_BE_READ} {error}", pytrace=False)
     assert [one.model_dump() for one in read] == LEFT_OUT
 
 
+def test_the_stored_states_of_a_repository_can_be_read() -> None:
+    try:
+        read = packs._stored(_pack_with(states=STATES)).states
+    except ValidationError as error:
+        pytest.fail(f"{CANNOT_BE_READ} {error}", pytrace=False)
+    assert read is not None
+    assert read.model_dump(mode="json") == STATES
+
+
 @pytest.mark.parametrize(
     ("form", "examples"),
-    [(Evidence, EVIDENCE), (LeftOut, LEFT_OUT)],
-    ids=["evidence", "left_out"],
+    [
+        (Evidence, EVIDENCE),
+        (LeftOut, LEFT_OUT),
+        (NamedState, BRANCHES + TAGS),
+        (StatesToChoose, [STATES]),
+    ],
+    ids=["evidence", "left_out", "state", "states"],
 )
 def test_the_examples_hold_every_field_and_value(
-    form: type[BaseModel], examples: list[dict[str, str]]
+    form: type[BaseModel], examples: list[dict[str, Any]]
 ) -> None:
     held = {name for one in examples for name in one}
     held |= {f"{name}: {value}" for one in examples for name, value in one.items()}
