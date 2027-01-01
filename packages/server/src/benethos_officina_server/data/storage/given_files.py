@@ -178,7 +178,7 @@ class GivenFileTable:
 
     async def _all(self, which: ColumnElement[bool]) -> Sequence[GivenFile]:
         rows = await self._connection.execute(
-            _FILES.where(which, files.c.removed_at.is_(None)).order_by(
+            _FILES.where(which, files.c.removal.is_(None)).order_by(
                 runs.c.place, given_files.c.place
             )
         )

@@ -47,10 +47,13 @@ async def _archive(api: AsyncClient, project_id: UUID) -> dict[str, str]:
         return {one: archive.read(one).decode() for one in names}
 
 
-async def _set(database: Database, values: str) -> None:
-    """Change what is stored about files, as nothing in the server does it."""
+async def _let_pass(database: Database, days: int) -> None:
+    """Let every removal be so many days older."""
+    older = "removed_at = removed_at - make_interval(days => :days)"
     async with database.transaction() as data:
-        await data.files._connection.execute(text(f"UPDATE files SET {values}"))
+        await data.files._connection.execute(
+            text(f"UPDATE file_removals SET {older}"), {"days": days}
+        )
 
 
 async def test_every_version_goes_along_with_a_list(
@@ -138,24 +141,21 @@ async def test_a_removed_file_goes_along_as_long_as_it_can_come_back(
         " `removed/2-fees.csv/version-1.csv`\n"
     )
     # Nobody can bring them back any more, also when they are not deleted yet.
-    await _set(database, "removed_at = removed_at - interval '31 days'")
+    await _let_pass(database, 31)
     found = await _archive(api, project.id)
     assert list(found) == ["attachments/fees.csv", "files.md"]
     assert "Removed files" not in found["files.md"]
 
 
-async def test_the_coordinator_or_nobody_known_removed_a_file(
+async def test_the_coordinator_removed_a_file(
     api: AsyncClient, project: Project, database: Database
 ) -> None:
-    for name in ("a.txt", "b.txt"):
-        url = f"/api/projects/{project.id}/files/{name}"
-        assert (await api.post(url, content=b"a")).status_code == 201
-        async with database.transaction() as data:
-            await data.files.remove(project.id, name, Author.COORDINATOR)
-    await _set(database, "removed_by = NULL WHERE name = 'a.txt'")
+    url = f"/api/projects/{project.id}/files/a.txt"
+    assert (await api.post(url, content=b"a")).status_code == 201
+    async with database.transaction() as data:
+        await data.files.remove(project.id, "a.txt", Author.COORDINATOR)
     listed = (await _archive(api, project.id))["files.md"]
-    assert f"- `b.txt`, removed by the coordinator on {THEN}. It can" in listed
-    assert f"- `a.txt`, removed on {THEN}. It can" in listed
+    assert f"- `a.txt`, removed by the coordinator on {THEN}. It can" in listed
 
 
 async def test_files_on_a_disk_are_in_the_list_alone(

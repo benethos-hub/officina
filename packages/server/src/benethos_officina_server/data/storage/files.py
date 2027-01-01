@@ -16,18 +16,16 @@ from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, ThreadKind
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables.columns import by_key
-from benethos_officina_server.data.storage.tables.files import file_parts, files
+from benethos_officina_server.data.storage.tables.files import (
+    file_parts,
+    file_removals,
+    files,
+)
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
 # What a file of a project says nothing of.
-_NOT_TOLD: Final = {
-    "chat_id",
-    "removal",
-    "removed_at",
-    "removed_by",
-    "removed_by_user_id",
-}
+_NOT_TOLD: Final = {"chat_id", "removal"}
 _FILES = (
     select(
         *by_key(*(one for one in files.c if one.key not in _NOT_TOLD)),
@@ -42,7 +40,7 @@ _FILES = (
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
 )
 # Whether a file is one of its project: all its parts are there, and nobody removed it.
-_IS_THERE = files.c.version.is_not(None) & files.c.removed_at.is_(None)
+_IS_THERE = files.c.version.is_not(None) & files.c.removal.is_(None)
 
 
 class FileTable:
@@ -85,7 +83,7 @@ class FileTable:
         last = (
             select(func.coalesce(func.max(same.c.version), 0))
             .where(same.c.project_id == files.c.project_id)
-            .where(same.c.name == files.c.name, same.c.removed_at.is_(None))
+            .where(same.c.name == files.c.name, same.c.removal.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(
@@ -102,7 +100,7 @@ class FileTable:
         await self._connection.execute(
             delete(files)
             .where(files.c.project_id == new.project_id, files.c.name == new.name)
-            .where(files.c.version == version, files.c.removed_at.is_(None))
+            .where(files.c.version == version, files.c.removal.is_(None))
         )
         await self._connection.execute(
             insert(files).values(asdict(new) | {"version": version})
@@ -153,7 +151,7 @@ class FileTable:
         found = await self._connection.scalar(
             select(files.c.id)
             .where(files.c.project_id == project_id, files.c.name == name)
-            .where(files.c.removed_at.is_not(None))
+            .where(files.c.removal.is_not(None))
             .limit(1)
         )
         return found is not None
@@ -167,10 +165,10 @@ class FileTable:
         """
         found = (
             select(files.c.name, func.max(files.c.version))
-            .where(files.c.project_id == project_id)
-            .where(files.c.removed_at.is_not(None), files.c.version.is_not(None))
+            .join(file_removals, file_removals.c.id == files.c.removal)
+            .where(file_removals.c.project_id == project_id)
             .group_by(files.c.name)
-            .order_by(func.max(files.c.removed_at).desc())
+            .order_by(func.max(file_removals.c.removed_at).desc())
             .limit(most)
         )
         if name is not None:
@@ -237,24 +235,28 @@ class FileTable:
     async def remove(
         self, project_id: UUID, name: str, author: Author, by: UUID | None = None
     ) -> bool:
-        """Mark a file with all its versions as removed. Say whether there was one.
+        """Remove a file with all its versions. Say whether there was one.
 
-        ``by`` is the user, when a person does it.
+        ``by`` is the user, when a person does it. The project has to be locked.
         """
-        gone = await self._connection.execute(
-            update(files)
-            .where(files.c.project_id == project_id, files.c.name == name)
-            .where(_IS_THERE)
-            .values(
-                # The same time for every version.
-                removed_at=func.now(),
-                removal=uuid4(),
+        if await self.version(project_id, name, None) is None:
+            return False
+        removal = uuid4()
+        await self._connection.execute(
+            insert(file_removals).values(
+                id=removal,
+                project_id=project_id,
                 removed_by=author,
                 removed_by_user_id=by,
             )
-            .returning(files.c.id)
         )
-        return bool(gone.all())
+        await self._connection.execute(
+            update(files)
+            .where(files.c.project_id == project_id, files.c.name == name)
+            .where(_IS_THERE)
+            .values(removal=removal)
+        )
+        return True
 
     async def remove_unfinished(self, project_id: UUID, older_than: timedelta) -> None:
         """Remove the files whose parts stopped to come."""

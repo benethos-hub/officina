@@ -21,6 +21,7 @@ ROLES: Final = {
     "check_id": "catalog_entries",
     "chat_id": "threads",
     "pack_id": "repository_packs",
+    "removal_id": "file_removals",
 }
 TABLES: Final = list(metadata.tables.values())
 COLUMNS: Final = [column for table in TABLES for column in table.c]

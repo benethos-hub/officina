@@ -6,6 +6,19 @@ from typing import Final
 
 STATEMENTS: Final = (
     """
+    CREATE TABLE file_removals (
+        id uuid PRIMARY KEY,
+        project_id uuid NOT NULL REFERENCES projects (id),
+        removed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        removed_by text NOT NULL
+            CHECK (removed_by IN ('person', 'coordinator', 'server')),
+        removed_by_user_id uuid,
+        CONSTRAINT file_removals_user_check
+            CHECK ((removed_by = 'person') = (removed_by_user_id IS NOT NULL))
+    )
+    """,
+    "CREATE INDEX ON file_removals (project_id, removed_at)",
+    """
     CREATE TABLE files (
         id uuid PRIMARY KEY,
         project_id uuid REFERENCES projects (id),
@@ -18,12 +31,7 @@ STATEMENTS: Final = (
         copy_of text,
         saved_by_user_id uuid,
         saved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        removed_at timestamptz,
-        removal_id uuid,
-        removed_by text CHECK (removed_by IN ('person', 'coordinator', 'server')),
-        removed_by_user_id uuid,
-        CONSTRAINT files_removed_together_check
-            CHECK ((removed_at IS NULL) = (removal_id IS NULL)),
+        removal_id uuid REFERENCES file_removals (id) ON DELETE CASCADE,
         CONSTRAINT files_place_check
             CHECK (CASE
                 WHEN project_id IS NOT NULL THEN chat_id IS NULL
@@ -36,21 +44,28 @@ STATEMENTS: Final = (
     """,
     """
     CREATE UNIQUE INDEX files_version_key ON files (project_id, name, version)
-    WHERE removed_at IS NULL
+    WHERE removal_id IS NULL
     """,
     """
-    CREATE UNIQUE INDEX files_chat_version_key ON files (chat_id, name, version)
+    CREATE UNIQUE INDEX files_chat_name_key ON files (chat_id, name)
     WHERE chat_id IS NOT NULL
+    """,
+    "CREATE INDEX ON files (project_id)",
+    "CREATE INDEX ON files (run_id)",
+    "CREATE INDEX ON files (removal_id)",
+    """
+    CREATE INDEX files_waiting_idx ON files (saved_by_user_id)
+    WHERE project_id IS NULL AND chat_id IS NULL
     """,
     """
     CREATE TABLE given_files (
         file_id uuid PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
         run_id uuid NOT NULL REFERENCES runs (id),
         place bigint NOT NULL,
-        named_before text
+        named_before text,
+        UNIQUE (run_id, place)
     )
     """,
-    "CREATE INDEX ON given_files (run_id)",
     """
     CREATE TABLE file_parts (
         file_id uuid NOT NULL REFERENCES files (id) ON DELETE CASCADE,

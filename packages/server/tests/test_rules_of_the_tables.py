@@ -50,6 +50,7 @@ HOLDS: dict[str, dict[str, Any]] = {
     "calls": {"question": "Which file?"},
     "catalog_entries": {"kind": "agent_type"},
     "memory_directories": {},
+    "file_removals": {"removed_by": "coordinator"},
     "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
     "notices": {"reason": "asks"},
     "person_messages": {},
@@ -94,7 +95,8 @@ MADE = {"makes_repository": True, "moves_start": True, "repository": "Gates"}
 REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
 BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
 CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
-REMOVED = {"removed_at": NOW, "removal": SOME_ID}
+REMOVED = {"removal": SOME_ID}
+REMOVED_BY_PERSON = {"removed_by": "person", "removed_by_user_id": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
 WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
 OF_AGENT = {"level": "agent", "agent_id": SOME_ID, "thread_id": SOME_ID}
@@ -145,7 +147,8 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("files", "place", IN_CHAT, {"version": None}),
     ("files", "place", IN_CHAT, REMOVED),
     ("files", "place", WAITS, {"version": 1}),
-    ("files", "removed_together", REMOVED, {"removal": None}),
+    ("file_removals", "user", REMOVED_BY_PERSON, {"removed_by": "coordinator"}),
+    ("file_removals", "user", {}, {"removed_by": "person"}),
     ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
     ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
     ("points", "note", NOTE, OF_AGENT),

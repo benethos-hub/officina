@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from benethos_officina_common.messaging.files import (
     MAX_FILES_OF_TEXT,
@@ -164,6 +165,20 @@ async def test_a_file_goes_along_once(sender: Sender) -> None:
     # The chat of the text that was refused is not there either.
     page = (await sender.api.get("/api/chats")).json()
     assert [one["title"] for one in page["chats"]] == ["One"]
+
+
+async def test_a_name_in_a_chat_and_a_place_at_a_text_are_taken_once(
+    sender: Sender, database: Database
+) -> None:
+    chat = await sender.begin("Look.", await sender.send("fees.csv"))
+    chat_id, run_id = UUID(chat["id"]), UUID(chat["runs"][0]["id"])
+    other = UUID(await sender.send("plan.md"))
+    with pytest.raises(IntegrityError, match="files_chat_name_key"):
+        async with database.transaction() as data:
+            await data.given_files.give(other, "fees.csv", chat_id=chat_id)
+    with pytest.raises(IntegrityError, match="given_files_run_id_place_key"):
+        async with database.transaction() as data:
+            await data.given_files.put_at_text(other, run_id, 1, None)
 
 
 async def test_the_files_of_a_task_become_attachments(
