@@ -24,13 +24,21 @@ interface Props {
   points: Map<number, Point>;
 }
 
+/** Who or what began a compaction, as the closed mark says it. */
+const BEGAN: Partial<Record<string, string>> = {
+  limit: " by itself, at its size limit",
+  person: ", as a person asked",
+  too_large: " by itself, after a request was too large",
+} satisfies Record<AgentCompacted["data"]["asked_by"], string>;
+
 /** The mark of a compaction: what the agent goes on with, and how that came about. */
 export function MarkOfAgent({ mark, name, after, kept, points }: Props) {
   const { data } = mark;
   const before = data.context_tokens;
   return (
     <HistoryMark
-      title={`${name} compacted its history`}
+      // A later worker can name a cause that this page does not know.
+      title={`${name} compacted its history${BEGAN[data.asked_by] ?? ""}`}
       about={
         <>
           {after === undefined
