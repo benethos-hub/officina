@@ -33,6 +33,10 @@ from benethos_officina_worker.copies.git import (
     Repository,
 )
 from benethos_officina_worker.copies.hook import write_hook
+from benethos_officina_worker.copies.instructions import (
+    InstructionsFound,
+    instructions_at,
+)
 from benethos_officina_worker.copies.notes import (
     Note,
     read_note,
@@ -148,6 +152,20 @@ class Copies:
             return folder
         commit = self._source.commit
         return files_of(run_id, self._places.below, folder, commit, self._place)
+
+    def instructions(self) -> InstructionsFound | None:
+        """Return the instructions that the repository holds at the start of the run.
+
+        They come from the repository itself. An agent can have changed the file in its
+        copy, and no command of an agent ever ran there. Raise ``CopyError``.
+        """
+        if self._source is None or self._source.commit is None:
+            return None
+        repository = OnMachine(self._repositories.of(self._source))
+        try:
+            return instructions_at(repository, self._source.commit)
+        except GitError:
+            raise CopyError("Git could not read the instructions.") from None
 
     @property
     def _place(self) -> str | None:

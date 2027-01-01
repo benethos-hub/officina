@@ -59,7 +59,11 @@ from benethos_officina_common.messaging.events import (
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.texts import cut_name, cut_text
-from benethos_officina_worker.agent import RunnableAgent, first_prompt
+from benethos_officina_worker.agent import (
+    RunnableAgent,
+    first_prompt,
+    tell_of_repository,
+)
 from benethos_officina_worker.models import sees
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import given_id, in_words
@@ -126,10 +130,12 @@ async def work_turn(
             try:
                 around = await workplace.open()
                 agent = build(briefing)
+                tell_of_repository(agent, around)
                 await _take_up(agent, conversation, around)
                 begins_with: str | list[UserContent] = ""
                 if not conversation.messages:
-                    text = first_prompt(briefing, attachments)
+                    repository = around.from_repository
+                    text = first_prompt(briefing, attachments, repository)
                     begins_with = await with_those_given(text, briefing, around)
                 compacting = Compacting(
                     agent,

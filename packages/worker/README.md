@@ -59,6 +59,32 @@ benethos-officina-worker work --repositories path/to/repositories --copies path/
   matters has to stand in the answer or is saved to the files of the project. Every agent
   is told so.
 
+### The instructions that a repository holds
+
+A repository can hold a file `AGENTS.md` at its top, the
+[open format](https://agents.md/) for what an agent has to know to work there. Each agent
+with a working copy gets it, also one that works in the copy of the agent above.
+
+- The text stands at the top of the first message, in marked lines. What it counts for
+  stands in the instructions of the agent, behind those of the project: the agent follows
+  it in how it builds, tests and writes. The project and the task come before it.
+- The text itself is not among the instructions. Whoever can change a file in the
+  repository can have written it, and the instructions speak for the system.
+- The file gives no right. Tools, network, remote and check come from the type and the
+  project. The model that judges the commands does not get the file.
+- It is the file at the start of the run, read from the repository of the worker. What an
+  agent changes in it reaches the next run that starts from that work. After a history was
+  compacted the same text stands in front again.
+- Above 32 KiB the agent gets the beginning up to the end of a line, and is told to read
+  the rest in its copy. Every request to the model holds the text.
+- Other names, such as `CLAUDE.md`, and files in folders below are not read. A line that
+  imports another file stays a line of text. A link counts as no file.
+- When Git cannot read the file, the agent works without it, and the log of the worker
+  says so.
+
+An agent without a working copy, such as a `reader`, a `reviewer` or the coordinator, is
+not told of the file.
+
 ### The repository in an archive
 
 A person can take a project along as an archive. The server then asks a worker for the

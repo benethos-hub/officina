@@ -198,6 +198,9 @@ class Surroundings:
     tree: Tree
     # Missing when the worker can run no command for the agent.
     commands: Commands | None = None
+    # What the repository says to agents that work in it, in the words in which this one
+    # gets it. Missing without a working copy, and when the repository says nothing.
+    from_repository: str | None = None
     # Says of a file of the working copy whether it is in the repository or gets there
     # with the work. It takes the path from the top and the size in bytes. Missing
     # without a working copy.

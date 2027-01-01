@@ -30,6 +30,7 @@ from benethos_officina_worker.tools.surroundings import (
     Surroundings,
     Web,
 )
+from benethos_officina_worker.turns.from_repository import in_words
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 
 T = TypeVar("T")
@@ -132,12 +133,29 @@ class PlaceOfAgent:
         return replace(
             self._around(parts),
             commands=self._commands,
+            from_repository=await self._from_repository(one.workplace),
             in_repository=in_repository,
             not_merged=not_merged,
             strike=None if self._remote is None else self._remote.strike,
             holds=None if self._remote is None else self._remote.holds,
             ask_to_merge=self._ask_to_merge,
         )
+
+    async def _from_repository(self, workplace: Workplace) -> str | None:
+        """Return what the repository says to an agent that works in a copy of it."""
+        if not workplace.has_copy:
+            return None
+        try:
+            found = await asyncio.to_thread(self._copies.instructions)
+        except CopyError as error:
+            _log.warning(
+                "An agent works without the instructions of its repository. %s", error
+            )
+            return None
+        if found is None:
+            return None
+        text = in_words(found)
+        return text if self._remote is None else self._remote.strike(text)
 
     def _around(self, place: Path | Parts | None) -> Surroundings:
         """Return what every agent works with, with a workplace or without one."""

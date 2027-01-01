@@ -31,8 +31,10 @@ start of the server.
 An agent gets its texts in this order: the system, its type, the shared parts, the
 writing rules and the language that are set for all projects, the text that the user of
 the run wrote for the own agents, and the instructions of the project. What else holds for
-its run follows. The web interface shows the text on the system nowhere, and no answer of
-the API holds it.
+its run follows. An agent with a working copy also gets the file `AGENTS.md` of the
+repository, with its first message. The README of the package `worker` says how far it
+counts. The web interface shows the text on the system nowhere, and no answer of the API
+holds it.
 
 The text says what is an instruction to an agent and what is information. That does not
 keep every model from following what it reads.
