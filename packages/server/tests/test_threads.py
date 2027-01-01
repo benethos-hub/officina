@@ -38,14 +38,6 @@ async def thread(project: UUID, threads: Threads) -> UUID:
     return (await threads.open(project, "Count cars", None)).id
 
 
-@pytest.fixture
-def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
-    async def states(thread_id: UUID) -> list[RunState]:
-        return [one.state for one in await threads.runs(thread_id)]
-
-    return states
-
-
 States = Callable[[UUID], Awaitable[list[RunState]]]
 
 

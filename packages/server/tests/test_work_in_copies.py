@@ -181,14 +181,6 @@ async def thread(project: UUID, threads: Threads) -> UUID:
     return (await threads.open(project, "Count cars", None)).id
 
 
-@pytest.fixture
-def states(threads: Threads) -> States:
-    async def states(thread_id: UUID) -> list[RunState]:
-        return [one.state for one in await threads.runs(thread_id)]
-
-    return states
-
-
 @pytest.mark.parametrize("branch", ["work", None])
 async def test_the_next_run_begins_once_the_copy_before_it_is_closed(
     branch: str | None,

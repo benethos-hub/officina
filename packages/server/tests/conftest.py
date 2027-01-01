@@ -51,6 +51,7 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
+from benethos_officina_common.states import RunState
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
@@ -526,6 +527,16 @@ def begin_run(projects: Projects, threads: Threads) -> BeginRun:
         return await threads.enter(thread.id, task, kind)
 
     return begin
+
+
+@pytest.fixture
+def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
+    """Return the states of the runs of a thread, by their place."""
+
+    async def states(thread_id: UUID) -> list[RunState]:
+        return [one.state for one in await threads.runs(thread_id)]
+
+    return states
 
 
 @pytest.fixture
