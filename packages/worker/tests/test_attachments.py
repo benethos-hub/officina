@@ -95,15 +95,14 @@ def test_an_agent_hears_of_what_it_can_open() -> None:
 def test_an_agent_hears_of_what_others_open_for_it() -> None:
     told = write_attachments(_briefing(spawns=(READER,)), LISTED)
     assert told is not None
-    assert "- Links: specification, board.\nYou cannot open" in told
     assert told.endswith(
-        "You cannot open the files and links yourself. An agent that can is"
-        " told of them by itself."
+        "- Links: specification, board.\nOnly an agent that you spawn can open the"
+        " files and links for you. It is told of them by itself."
     )
     told = write_attachments(_briefing("read_page", spawns=(READER,)), LISTED)
     assert told is not None
     assert "Read the page behind a link" in told
-    assert "You cannot open the files yourself." in told
+    assert "Only an agent that you spawn can open the files for you." in told
 
 
 def test_an_agent_hears_nothing_when_there_is_nothing_for_it() -> None:

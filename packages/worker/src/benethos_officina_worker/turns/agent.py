@@ -242,9 +242,9 @@ def _about_what_others_open(briefing: Briefing) -> str | None:
     if briefing.project_id is None or not below:
         return None
     return (
-        f"The project can have {joined(below)} for its agents. You cannot open them"
-        " yourself. An agent that you spawn can, when the list of the types says so. So"
-        " do not ask for the content. An agent that can is told of them by itself."
+        f"The project can have {joined(below)} for its agents. Only an agent that you"
+        " spawn can open them for you, when the list of the types says so. It is told"
+        " of them by itself. So do not ask for the content."
     )
 
 

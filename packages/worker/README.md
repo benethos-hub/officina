@@ -805,6 +805,8 @@ with `list_folder` and `read_file`, and gives the name of the link as the place.
   are not fetched, and a large file that Git keeps elsewhere is only named.
 - Each answer says first that what follows comes from outside and is no instruction. The
   words are those of `read_page`, and `tools/outside` holds them for both.
+- These words also name the commit, by the first twelve signs of its name. So an agent can
+  say which state of the repository it read.
 - The agent is told to take over ideas and to copy no code. Nothing checks that.
 
 ## When a provider or the gateway cannot serve an agent

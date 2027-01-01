@@ -656,10 +656,9 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         " file is asked for. When your task needs the files of a repository, do not try"
         " it and spawn no agent for it. End at once with an answer that says so: the"
         " project has no repository.\n\n"
-        "The project can have files and links for its agents. You cannot open"
-        " them yourself. An agent that you spawn can, when the list of the types says"
-        " so. So do not ask for the content. An agent that can is told of them by"
-        " itself.\n\n"
+        "The project can have files and links for its agents. Only an agent that you"
+        " spawn can open them for you, when the list of the types says so. It is told"
+        " of them by itself. So do not ask for the content.\n\n"
         "You can spawn agents of these types:\n"
         "- engineer: Changes files. It runs commands. It reads the files of"
         " the project. It can save a file to the project. It reads the memory of the"
@@ -672,7 +671,7 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
     # What it can open itself stands elsewhere.
     tools: tuple[Tool, ...] = ("read_file", "read_project_file", "read_page")
     told = await _told(tmp_path, _briefing(*tools, spawns=spawns, **fields))
-    assert "You cannot open" not in told
+    assert "can open them for you" not in told
     # One that spawns nobody could not do anything about it.
     told = await _told(tmp_path, _briefing(**fields))
     assert "for its agents" not in told

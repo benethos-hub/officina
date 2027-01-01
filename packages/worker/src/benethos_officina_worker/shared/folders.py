@@ -18,8 +18,17 @@ class FolderError(Exception):
     """A folder cannot be read. The text says why."""
 
 
+@dataclass(frozen=True)
+class Source:
+    """The source code behind a link, as this worker fetched it."""
+
+    path: Path
+    # The beginning of the name of the commit. An empty repository has none.
+    commit: str | None
+
+
 # Returns the source code behind the link with a name, or nothing without such a link.
-FindSource = Callable[[str], Awaitable[Path | None]]
+FindSource = Callable[[str], Awaitable[Source | None]]
 
 
 @dataclass(frozen=True)
@@ -30,6 +39,8 @@ class Folder:
     # The name of the link that leads to what lies there. Without one it is no source
     # from outside.
     link: str | None = None
+    # The commit of such a source, when it has one.
+    commit: str | None = None
 
 
 class Folders:
@@ -46,7 +57,7 @@ class Folders:
         source = await self._find_source(name)
         if source is None:
             raise FolderError(f"There is no place {name}.")
-        return Folder(source, name)
+        return Folder(source.path, name, source.commit)
 
 
 def names_below(folder: Path, *, with_links: bool = False) -> Below:

@@ -262,7 +262,8 @@ def _heard_and_seen(team: Team, cast: Any) -> None:
     for who in ("coordinator", "dispatcher", "researcher"):
         for name in ATTACHMENTS:
             assert f"{name} (" in team.told[who], who
-    assert "You cannot open the files yourself." in team.told["dispatcher"]
+    opens = "Only an agent that you spawn can open the files for you."
+    assert opens in team.told["dispatcher"]
     assert "Read a file with read_project_file." in team.told["researcher"]
     by_coordinator, by_researcher = team.read[:2]
     # The photo stands upright, and it was made smaller.
