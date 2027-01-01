@@ -7,17 +7,17 @@ from datetime import datetime
 from uuid import UUID
 
 from benethos_officina_client.connection import Connection, body_of, read, sent
-from benethos_officina_common.api import (
+from benethos_officina_common.lists import ChatPage
+from benethos_officina_common.runs import Run
+from benethos_officina_common.states import ChatAge
+from benethos_officina_common.threads import (
     Chat,
     ChatChange,
     MoveOfChat,
     ProjectForChat,
-    Run,
     TextForChat,
     Thread,
 )
-from benethos_officina_common.lists import ChatPage
-from benethos_officina_common.states import ChatAge
 
 
 class ChatRequests(Connection):

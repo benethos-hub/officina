@@ -8,7 +8,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from benethos_officina_common.api import Thread
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.requests_to_merge import GitServer
@@ -24,6 +23,7 @@ from benethos_officina_common.states import (
     ThreadStanding,
     ThreadState,
 )
+from benethos_officina_common.threads import Thread
 from benethos_officina_common.users import NamedUser
 
 

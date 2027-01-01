@@ -125,8 +125,9 @@ the file, the tool and the way. Take the tool out of the file, or the way. The R
 the folder `config` says [what counts as one](../../config/README.md#the-links-of-a-project).
 
 `openapi.json` describes the API. After a change to the API the script
-`scripts/write_openapi.py` writes it anew. The models of the API are in the module
-`benethos_officina_common.api`, because the Python client uses them too.
+`scripts/write_openapi.py` writes it anew. The models of the API are in the package
+`benethos_officina_common`, such as in its modules `threads`, `runs` and `projects`,
+because the Python client uses them too.
 
 ## The day
 

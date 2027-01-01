@@ -6,8 +6,10 @@ from collections.abc import Sequence
 from dataclasses import asdict, replace
 from typing import Literal
 
-from benethos_officina_common import api, lists
+from benethos_officina_common import lists
 from benethos_officina_common import projects as project_forms
+from benethos_officina_common import runs as api_runs
+from benethos_officina_common import threads as api_threads
 from benethos_officina_common.messaging.files import kind_of
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.stored_events import Event
@@ -46,22 +48,22 @@ def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
     )
 
 
-def run_sent(run: reading.Run) -> api.Run:
-    return api.Run(**asdict(run))
+def run_sent(run: reading.Run) -> api_runs.Run:
+    return api_runs.Run(**asdict(run))
 
 
-def run_of_thread_sent(run: threads.RunOfThread) -> api.RunOfThread:
+def run_of_thread_sent(run: threads.RunOfThread) -> api_runs.RunOfThread:
     lists = {
         "notices": [_notice(one) for one in run.notices],
         "files": [file_sent(one) for one in run.files],
         "attachments": [_file_of_text(one) for one in run.attachments],
     }
     bare = replace(run, notices=(), files=(), attachments=())
-    return api.RunOfThread(**asdict(bare) | lists)
+    return api_runs.RunOfThread(**asdict(bare) | lists)
 
 
-def _file_of_text(file: GivenFile) -> api.FileOfText:
-    return api.FileOfText(
+def _file_of_text(file: GivenFile) -> api_runs.FileOfText:
+    return api_runs.FileOfText(
         id=file.id,
         name=file.name,
         version=file.version or 1,
@@ -71,8 +73,8 @@ def _file_of_text(file: GivenFile) -> api.FileOfText:
     )
 
 
-def _notice(notice: threads.Notice) -> api.Notice:
-    return api.Notice(
+def _notice(notice: threads.Notice) -> api_runs.Notice:
+    return api_runs.Notice(
         thread_id=notice.thread_id,
         thread=notice.thread,
         opened_by=notice.opened_by,
@@ -85,12 +87,16 @@ def _notice(notice: threads.Notice) -> api.Notice:
     )
 
 
-def thread_sent(thread: threads.Thread) -> api.Thread:
-    return api.Thread(**asdict(thread))
+def thread_sent(thread: threads.Thread) -> api_threads.Thread:
+    return api_threads.Thread(**asdict(thread))
 
 
-def chat_sent(chat: chats.Chat, runs: Sequence[threads.RunOfThread]) -> api.Chat:
-    return api.Chat(**asdict(chat), runs=[run_of_thread_sent(one) for one in runs])
+def chat_sent(
+    chat: chats.Chat, runs: Sequence[threads.RunOfThread]
+) -> api_threads.Chat:
+    return api_threads.Chat(
+        **asdict(chat), runs=[run_of_thread_sent(one) for one in runs]
+    )
 
 
 def chat_page_sent(page: chats.ChatPage) -> lists.ChatPage:
@@ -173,8 +179,8 @@ def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
     )
 
 
-def agent_sent(agent: reading.Agent) -> api.Agent:
-    return api.Agent(
+def agent_sent(agent: reading.Agent) -> api_runs.Agent:
+    return api_runs.Agent(
         id=agent.id,
         parent_id=agent.parent_id,
         type=agent.type.name,
@@ -188,7 +194,7 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         context_window=agent.context_window,
         compacts_at=agent.compacts_at,
         compaction_wish=agent.wish
-        and api.CompactionWish(
+        and api_runs.CompactionWish(
             keep=agent.wish.keep,
             time=agent.wish.time,
             begun=agent.wish_begun,
@@ -201,7 +207,7 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
         messages=[
-            api.WaitingMessage(
+            api_runs.WaitingMessage(
                 id=one.message.id,
                 text=one.message.text,
                 time=one.message.time,
@@ -215,8 +221,8 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
     )
 
 
-def sign_sent(sign: RequestSign) -> api.RequestAtWork:
-    return api.RequestAtWork(
+def sign_sent(sign: RequestSign) -> api_runs.RequestAtWork:
+    return api_runs.RequestAtWork(
         run_id=sign.run_id,
         agent_id=sign.agent_id,
         phase=sign.phase,
@@ -225,8 +231,8 @@ def sign_sent(sign: RequestSign) -> api.RequestAtWork:
     )
 
 
-def _command(call: StoredCall) -> api.WaitingCommand:
-    return api.WaitingCommand(
+def _command(call: StoredCall) -> api_runs.WaitingCommand:
+    return api_runs.WaitingCommand(
         step=call.step,
         call_id=call.call_id,
         command=call.command or "",
@@ -234,9 +240,9 @@ def _command(call: StoredCall) -> api.WaitingCommand:
     )
 
 
-def waiting_sent(one: reading.WaitingForPerson) -> api.WaitingForPerson:
+def waiting_sent(one: reading.WaitingForPerson) -> api_runs.WaitingForPerson:
     command = None if one.command is None else _command(one.command)
-    return api.WaitingForPerson(
+    return api_runs.WaitingForPerson(
         **asdict(replace(one, command=None)) | {"command": command}
     )
 

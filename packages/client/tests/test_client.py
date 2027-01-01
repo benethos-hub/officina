@@ -19,7 +19,6 @@ from cryptography.hazmat.primitives.twofactor.totp import TOTP
 from pydantic import SecretStr
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
-from benethos_officina_common.api import ProjectForChat, Run, Thread
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.messaging.events import AgentStarted as Reported
@@ -41,6 +40,7 @@ from benethos_officina_common.points import (
     PointDecision,
 )
 from benethos_officina_common.projects import NewProject, ProjectChange, WantedState
+from benethos_officina_common.runs import Run
 from benethos_officina_common.states import (
     AgentState,
     Author,
@@ -57,6 +57,7 @@ from benethos_officina_common.states import (
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.system import SettingsForAll
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.threads import ProjectForChat, Thread
 from benethos_officina_common.users import Proof, Role
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade

@@ -7,11 +7,10 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
-from benethos_officina_common.api import (
+from benethos_officina_common.runs import Run, RunOfThread
+from benethos_officina_common.threads import (
     NewRunOfThread,
     NewThread,
-    Run,
-    RunOfThread,
     Thread,
     ThreadEnd,
 )

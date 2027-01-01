@@ -10,8 +10,8 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from benethos_officina_common.api import FileTaken
 from benethos_officina_common.messaging.files import kind_of
+from benethos_officina_common.runs import FileTaken
 from benethos_officina_common.texts import FileName
 from benethos_officina_server.domain.projects.files import (
     FileRefusedError,

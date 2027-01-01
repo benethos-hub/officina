@@ -16,21 +16,6 @@ from benethos_officina_client.factors import FactorRequests
 from benethos_officina_client.files import FileRequests
 from benethos_officina_client.memory import MemoryRequests
 from benethos_officina_client.sign_in import SignInRequests
-from benethos_officina_common.api import (
-    Agent,
-    Answer,
-    NewCompaction,
-    NewMessage,
-    NewRunOfThread,
-    NewThread,
-    Run,
-    RunOfThread,
-    Thread,
-    ThreadEnd,
-    Verdict,
-    WaitingCommand,
-    WaitingForPerson,
-)
 from benethos_officina_common.lists import (
     EveryPause,
     Found,
@@ -51,6 +36,17 @@ from benethos_officina_common.projects import (
     ProjectChange,
     ProjectReturn,
 )
+from benethos_officina_common.runs import (
+    Agent,
+    Answer,
+    NewCompaction,
+    NewMessage,
+    Run,
+    RunOfThread,
+    Verdict,
+    WaitingCommand,
+    WaitingForPerson,
+)
 from benethos_officina_common.skills import SkillList
 from benethos_officina_common.states import ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
@@ -59,6 +55,12 @@ from benethos_officina_common.system import (
     KeptSettings,
     ServerState,
     SettingsForAll,
+)
+from benethos_officina_common.threads import (
+    NewRunOfThread,
+    NewThread,
+    Thread,
+    ThreadEnd,
 )
 
 _PROJECTS = TypeAdapter(list[Project])

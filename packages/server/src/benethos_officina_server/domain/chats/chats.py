@@ -7,9 +7,9 @@ from datetime import UTC, datetime, time
 from typing import Final
 from uuid import UUID, uuid4
 
-from benethos_officina_common.api import MAX_CHAT_TITLE
 from benethos_officina_common.states import ChatAge, RunState
 from benethos_officina_common.texts import cut_name
+from benethos_officina_common.threads import MAX_CHAT_TITLE
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.moving import (

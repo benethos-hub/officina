@@ -9,7 +9,6 @@ from uuid import UUID
 from pydantic import TypeAdapter
 
 from benethos_officina_client.connection import Connection, body_of, read
-from benethos_officina_common.api import FileTaken
 from benethos_officina_common.lists import FilePage, RemovedFilePage
 from benethos_officina_common.messaging.files import FileGroup, FileSide
 from benethos_officina_common.projects import (
@@ -19,6 +18,7 @@ from benethos_officina_common.projects import (
     RepositoryPack,
     WantedState,
 )
+from benethos_officina_common.runs import FileTaken
 from benethos_officina_common.states import FileOrder
 
 _FILES = TypeAdapter(list[ProjectFile])
