@@ -16,6 +16,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.copies import left_in_thread
+from benethos_officina_server.domain.runs.results_in_words import taken_before_in_words
 from benethos_officina_server.domain.texts import shortened, without_middle
 from benethos_officina_server.shared.records import EarlierRun, Project, Run, Thread
 
@@ -65,7 +66,12 @@ async def record_for(
     earlier = await data.runs.earlier(run.thread_id, run.place)
     if not earlier:
         return None
-    work = await _where_work_lies(data, project, run, thread)
+    lies = await _where_work_lies(data, project, run, thread)
+    parts = [] if lies is None else [lies]
+    if thread.taken_before is not None:
+        there = project.repository is not None
+        parts.append(taken_before_in_words(thread.taken_before, has_repository=there))
+    work = "\n".join(parts) or None
     chat = await chat_before(data, thread)
     return write_record(thread.title, earlier, work, chat, sizes=RECORD_OF_A_RUN)
 
@@ -130,8 +136,9 @@ def write_record(
     """Write the record. The oldest runs are left out when it is too long.
 
     ``earlier`` holds at least one run, in their order. The newest one fits.
-    ``work`` says where the work of the runs lies, when they left any. The summary of a
-    ``chat`` takes the place of the runs that it sums up, and has room of its own.
+    ``work`` says where the work of the runs lies, when they left any, and what of it
+    was taken before the thread was opened again. The summary of a ``chat`` takes the
+    place of the runs that it sums up, and has room of its own.
     """
     about = f"The thread has the title: {title}"
     if chat is not None:

@@ -108,6 +108,7 @@ POST /api/threads/{thread_id}/close
 POST /api/threads/{thread_id}/go-on
 POST /api/threads/{thread_id}/leave-result
 GET /api/threads/{thread_id}/points
+POST /api/threads/{thread_id}/reopen
 GET /api/threads/{thread_id}/runs
 POST /api/threads/{thread_id}/runs
 GET /api/waiting

@@ -1,4 +1,4 @@
-"""Open a thread in a project, enter runs in it and close it."""
+"""Open a thread in a project, enter runs in it, close it and open it again."""
 
 from __future__ import annotations
 
@@ -7,7 +7,12 @@ from dataclasses import replace
 from typing import Final
 from uuid import UUID
 
-from benethos_officina_common.states import NoticeReason, ThreadKind
+from benethos_officina_common.states import (
+    NoticeReason,
+    ProjectAct,
+    ThreadKind,
+    ThreadState,
+)
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.opening import (
@@ -22,6 +27,10 @@ from benethos_officina_server.domain.projects.opening import (
     open_thread,
     refuse_upkeep,
     release_line,
+)
+from benethos_officina_server.domain.projects.opening_again import (
+    ResultOnItsWayError,
+    open_again,
 )
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.results import (
@@ -50,6 +59,7 @@ from benethos_officina_server.shared.records import (
 __all__ = [
     "ConsoleError",
     "Notice",
+    "ResultOnItsWayError",
     "RunOfThread",
     "ShortTakenError",
     "Thread",
@@ -197,6 +207,28 @@ class Threads:
             thread = known(await data.threads.one(thread_id), thread_id)
         self._tell(thread)
         await pass_on_the_rest(effect, self._tasks, self._live)
+        return thread
+
+    async def open_again(self, thread_id: UUID, *, by: UUID) -> Thread:
+        """Open a closed thread again, so that it takes further tasks.
+
+        What was taken stays taken, and what comes now has to be taken anew. A thread
+        that is open stays as it is. Raise ``ResultOnItsWayError`` while its result is
+        on its way, ``ProjectArchivedError``, and ``ConsoleError`` for the upkeep.
+        """
+        async with self._database.transaction() as data:
+            thread = await _locked(data, thread_id)
+            refuse_upkeep(thread)
+            project = await data.projects.one(thread.project_id)
+            if project is None:
+                raise UnknownProjectError(str(thread.project_id))
+            if project.archived_at is not None:
+                raise ProjectArchivedError(str(project.id))
+            if thread.state == ThreadState.CLOSED:
+                thread = await open_again(data, project, thread)
+                act = ProjectAct.THREAD_OPENED_AGAIN
+                await data.project_steps.add(project.id, act, by, thread.title)
+        self._tell(thread)
         return thread
 
     def _tell(self, thread: Thread) -> None:

@@ -67,6 +67,7 @@ PATHS: dict[str, Any] = {
 FOR_THREADS: dict[str, Any] = {
     "GET /api/threads/{thread_id}": None,
     "POST /api/threads/{thread_id}/close": {"take_result": True},
+    "POST /api/threads/{thread_id}/reopen": None,
     "POST /api/threads/{thread_id}/bring-in": None,
     "POST /api/threads/{thread_id}/leave-result": None,
     "POST /api/threads/{thread_id}/go-on": None,

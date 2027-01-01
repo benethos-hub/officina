@@ -346,6 +346,21 @@ async def test_the_coordinator_hears_at_once_what_moves_nothing(
     assert await scene.waiting() == []
 
 
+async def test_the_coordinator_hears_that_later_work_alone_was_given_up(
+    scene_of: SceneOf,
+) -> None:
+    scene = await scene_of(**AT_HOME)
+    thread = await scene.checked()
+    await scene.yard.close(thread)
+    await scene.brings_in("brought_in")
+    opened = await scene.yard.api.post(f"/api/threads/{thread}/reopen")
+    assert opened.json()["taken_before"]["counts_to"] == 2
+    await scene.yard.run(thread, ONE)
+    await scene.yard.close(thread, take=False)
+    text = "What came after run 2 was not taken. New threads do not start with it."
+    assert (await scene.told())[-1] == ("closed", text)
+
+
 @pytest.mark.parametrize(
     ("state", "reason", "text"),
     [
@@ -470,6 +485,27 @@ async def test_it_hears_nothing_of_a_result_that_is_on_its_way_again(
     runs = (await scene.yard.api.get(f"/api/threads/{scene.console}/runs")).json()
     assert [one["reason"] for one in runs[-1]["notices"]] == ["stayed_out"]
     assert runs[-1]["state"] == ("stopped" if asked_again else "opened")
+
+
+@pytest.mark.parametrize("closed_again", [True, False])
+async def test_it_hears_nothing_of_a_thread_that_is_open_again(
+    closed_again: bool, scene_of: SceneOf
+) -> None:
+    scene = await scene_of(**MOVES_NOTHING)
+    thread = await scene.checked()
+    await scene.family.finish(scene.family.root)
+    at_work = await scene.yard.begin_last(scene.console)
+    await scene.yard.close(thread)
+    opened = await scene.yard.api.post(f"/api/threads/{thread}/reopen")
+    # Nobody has to confirm it before the coordinator checks it anew.
+    assert (opened.json()["state"], opened.json()["checked_at"]) == ("open", None)
+    assert await scene.waiting() == []
+    if closed_again:
+        await scene.yard.close(thread)
+    await at_work.finish(at_work.root)
+    runs = (await scene.yard.api.get(f"/api/threads/{scene.console}/runs")).json()
+    assert {one["reason"] for one in runs[-1]["notices"]} == {"closed"}
+    assert runs[-1]["state"] == ("opened" if closed_again else "stopped")
 
 
 async def test_it_hears_nothing_of_a_thread_that_it_has_nothing_to_do_with(

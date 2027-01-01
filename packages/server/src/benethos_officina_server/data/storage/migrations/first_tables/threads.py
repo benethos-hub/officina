@@ -53,7 +53,9 @@ STATEMENTS: Final = (
     "CREATE INDEX threads_chats_idx ON threads (opened_by_user_id) WHERE kind = 'chat'",
     """
     CREATE TABLE thread_results (
-        thread_id uuid PRIMARY KEY REFERENCES threads (id) ON DELETE CASCADE,
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        thread_id uuid NOT NULL REFERENCES threads (id) ON DELETE CASCADE,
+        counts_to_place bigint,
         state text NOT NULL
             CHECK (state IN ('not_asked', 'waiting', 'joining', 'brought_in', 'beside',
                 'in_use', 'nothing', 'failed', 'requesting', 'requested', 'pushed',
@@ -71,6 +73,7 @@ STATEMENTS: Final = (
         request_number bigint,
         request_address text,
         asked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        UNIQUE NULLS NOT DISTINCT (thread_id, counts_to_place),
         CONSTRAINT thread_results_request_check
             CHECK ((request_number IS NULL) = (request_address IS NULL))
     )

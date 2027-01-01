@@ -54,8 +54,9 @@ def about_thread(thread: Thread) -> str:
         head.append(f"Closed by {name_of(thread.closed_by_user)}")
     if thread.branch is not None:
         head.append(f"Its branch: `{thread.branch}`")
-    if thread.result is not None:
-        head += _about_result(thread.result)
+    for result in (thread.taken_before, thread.result):
+        if result is not None:
+            head += _about_result(result)
     return f"# {in_one_line(thread.title)}\n\n{listed(head)}\n"
 
 
@@ -134,7 +135,8 @@ def _about_result(result: StoredResult) -> Iterator[str]:
     by = result.confirmed_by_user
     if result.taken:
         who = "the coordinator" if by is None else name_of(by)
-        yield f"Its result was confirmed by {who} on {when(result.asked_at)}"
+        runs = "" if result.counts_to is None else f" up to run {result.counts_to}"
+        yield f"Its result{runs} was confirmed by {who} on {when(result.asked_at)}"
     # "Not asked" would say of a confirmed result that nobody confirmed it.
     left = result.taken and result.state == ResultState.NOT_ASKED
     became = "not brought in" if left else in_words(result.state)

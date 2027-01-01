@@ -240,6 +240,7 @@ async def test_a_start_stays_when_the_first_agent_does_not_get_there(
         "said": "They clash.",
         "confirmed_by_user": yard.user,
         "request_to_merge": None,
+        "counts_to": None,
     }
     # It is open, and nothing holds its line.
     assert await yard.state(thread) == "open"

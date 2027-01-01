@@ -709,6 +709,7 @@ async def _nothing_follows_from_the_result(client: Client, thread_id: UUID) -> N
         await client.bring_in(thread_id)
     with pytest.raises(RefusedError, match="does not wait"):
         await client.leave_result(thread_id)
+    assert (await client.reopen_thread(thread_id)).state == "open"
 
 
 async def test_the_client_has_a_method_for_each_request_of_the_api(

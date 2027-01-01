@@ -1392,6 +1392,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen Thread
+         * @description Open a closed thread again, so that it takes further tasks.
+         *
+         *     No run begins with it. What was taken stays taken, and what a later run leaves
+         *     has to be taken anew. The thread stays closed while its result is on its way,
+         *     and in an archived project.
+         */
+        post: operations["reopen_thread_api_threads__thread_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/bring-in": {
         parameters: {
             query?: never;
@@ -5202,7 +5226,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -5790,6 +5814,8 @@ export interface components {
             said?: string | null;
             confirmed_by_user?: components["schemas"]["NamedUser"] | null;
             request_to_merge?: components["schemas"]["MadeRequest"] | null;
+            /** Counts To */
+            counts_to?: number | null;
         };
         /**
          * ResultReason
@@ -6316,6 +6342,7 @@ export interface components {
             /** Branch */
             branch: string | null;
             result: components["schemas"]["ResultOfThread"] | null;
+            taken_before?: components["schemas"]["ResultOfThread"] | null;
             /** Checked At */
             checked_at?: string | null;
             /** Checked In */
@@ -6417,6 +6444,7 @@ export interface components {
             /** Branch */
             branch: string | null;
             result: components["schemas"]["ResultOfThread"] | null;
+            taken_before?: components["schemas"]["ResultOfThread"] | null;
             /** Checked At */
             checked_at?: string | null;
             /** Checked In */
@@ -10252,6 +10280,51 @@ export interface operations {
                 content?: never;
             };
             /** @description The thread is the console, its result is not final, or it is to be taken in an archived project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_thread_api_threads__thread_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown thread */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The thread stays closed */
             409: {
                 headers: {
                     [name: string]: unknown;

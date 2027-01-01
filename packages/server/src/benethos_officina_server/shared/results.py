@@ -40,3 +40,6 @@ class StoredResult:
     reason: ResultReason | None
     said: str | None
     request_to_merge: MadeRequest | None = None
+    # The place of the last run that it counts for, when the thread was opened again
+    # since. Missing for the result of now.
+    counts_to: int | None = None

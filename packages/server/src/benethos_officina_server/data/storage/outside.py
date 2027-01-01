@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, Subquery, and_, exists, or_, select
+from sqlalchemy import ColumnElement, Subquery, and_, exists, not_, or_, select
 
 from benethos_officina_common.states import (
     ResultState,
@@ -11,20 +11,15 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.projects import moves_start
+from benethos_officina_server.data.storage.results import OF_NOW
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.results import thread_results
-from benethos_officina_server.data.storage.tables.threads import (
-    runs,
-    threads,
-)
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 
-# What became of a result that is on its way, that is there or that never was.
-_SETTLED = (
-    ResultState.WAITING,
-    ResultState.JOINING,
-    ResultState.BROUGHT_IN,
-    ResultState.NOTHING,
-)
+# What became of a result that is there or that never was.
+_IN = (ResultState.BROUGHT_IN, ResultState.NOTHING)
+# The same, or it is on its way.
+_SETTLED = (ResultState.WAITING, ResultState.JOINING, *_IN)
 
 
 def is_outside() -> ColumnElement[bool]:
@@ -42,13 +37,21 @@ def is_outside() -> ColumnElement[bool]:
 def left_work() -> ColumnElement[bool]:
     """Say whether a run of a thread finished and left a commit.
 
-    The work of a thread is what ``work_of`` in ``domain/bringing_in.py`` finds.
+    The work of a thread is what ``work_of`` in ``domain/bringing_in.py`` finds. What
+    came into the start before the thread was opened again does not count.
     """
+    earlier = thread_results.alias()
+    is_in = exists().where(
+        earlier.c.thread_id == runs.c.thread_id,
+        earlier.c.counts_to >= runs.c.place,
+        earlier.c.state.in_(_IN),
+    )
     return exists().where(
         runs.c.thread_id == threads.c.id,
         runs.c.state == RunState.FINISHED,
         runs.c.commit.is_not(None),
         runs.c.purpose.is_(None),
+        not_(is_in),
     )
 
 
@@ -57,7 +60,7 @@ def threads_outside() -> Subquery:
     return (
         select(threads.c.id, threads.c.project_id)
         .join(projects, projects.c.id == threads.c.project_id)
-        .join(thread_results, thread_results.c.thread_id == threads.c.id)
+        .join(thread_results, OF_NOW)
         .where(threads.c.kind == ThreadKind.WORK, is_outside())
         .subquery()
     )

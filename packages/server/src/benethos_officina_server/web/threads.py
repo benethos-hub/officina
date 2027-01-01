@@ -90,6 +90,20 @@ def add_thread_routes(
             )
 
     @app.post(
+        "/api/threads/{thread_id}/reopen",
+        responses=_UNKNOWN | {409: {"description": "The thread stays closed"}},
+    )
+    async def reopen_thread(thread_id: UUID, by: By) -> Thread:
+        """Open a closed thread again, so that it takes further tasks.
+
+        No run begins with it. What was taken stays taken, and what a later run leaves
+        has to be taken anew. The thread stays closed while its result is on its way,
+        and in an archived project.
+        """
+        with refuse_threads():
+            return thread_sent(await threads.open_again(thread_id, by=by))
+
+    @app.post(
         "/api/threads/{thread_id}/bring-in",
         responses=_UNKNOWN | {409: {"description": "The result cannot be brought in"}},
     )

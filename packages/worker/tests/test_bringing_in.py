@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import shutil
 import subprocess
 from collections.abc import Awaitable, Callable
@@ -410,6 +411,7 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
             "said": None,
             "confirmed_by_user": whole_server.user,
             "request_to_merge": None,
+            "counts_to": None,
         }
         path = f"/api/projects/{closed.json()['project_id']}/threads"
         other = (await api.post(path, json={"title": "Other"})).json()["id"]
@@ -423,3 +425,77 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
     # A person who opens the folder of the repository sees the work.
     (repository,) = (tmp_path / "repositories").iterdir()
     assert (repository / "fees.txt").read_text() == "Three euros."
+
+
+class _Threads:
+    """Two threads of a project in which each run writes a file of its own."""
+
+    def __init__(self, api: Any, lines: dict[str, str]) -> None:
+        self._api = api
+        self._urls = lines
+
+    async def run(self, name: str) -> dict[str, Any]:
+        """Let a run of a thread write a file, and return the run."""
+        url = f"{self._urls[name]}/runs"
+        count = len((await self._api.get(url)).json())
+        await self._api.post(url, json={"task": "Write.", "type": "engineer"})
+        async with asyncio.timeout(30):
+            while (run := (await self._api.get(url)).json()[count])["answer"] is None:
+                await asyncio.sleep(0.02)
+        return dict(run)
+
+    async def take(self, name: str) -> dict[str, Any]:
+        """Close a thread with its result. Return the result once it is settled."""
+        url = self._urls[name]
+        await self._api.post(f"{url}/close", json={"take_result": True})
+        async with asyncio.timeout(30):
+            while True:
+                result = (await self._api.get(url)).json()["result"]
+                if result["state"] not in ("waiting", "joining"):
+                    return dict(result)
+                await asyncio.sleep(0.02)
+
+    async def open_again(self, name: str) -> None:
+        answer = await self._api.post(f"{self._urls[name]}/reopen")
+        assert answer.status_code == 200, answer.text
+
+
+async def test_a_thread_that_is_opened_again_goes_on_from_the_newest_start(
+    whole_server: Any, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    """So no agent has to bring its next result together with what others did."""
+    api, numbers = whole_server.api, itertools.count(1)
+
+    def writes(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if isinstance(messages[-1].parts[-1], ToolReturnPart):
+            return ModelResponse([TextPart("It is written.")])
+        call = {"path": f"{next(numbers)}.txt", "text": "a"}
+        return ModelResponse([ToolCallPart("write_file", call)])
+
+    for folder in ("repositories", "copies"):
+        (tmp_path / folder).mkdir()
+    line = await open_line(name="fees", makes_repository=True)
+    (project,) = (await api.get("/api/projects")).json()
+    path = f"/api/projects/{project['id']}/threads"
+    other = (await api.post(path, json={"title": "Other"})).json()["id"]
+    threads = _Threads(api, {"one": line.url, "other": f"/api/threads/{other}"})
+    async with run_worker(
+        writes,
+        tmp_path,
+        tmp_path / "copies",
+        repositories=tmp_path / "repositories",
+    ):
+        await threads.run("one")
+        assert (await threads.take("one"))["state"] == "brought_in"
+        await threads.run("other")
+        start = await threads.take("other")
+        await threads.open_again("one")
+        run = await threads.run("one")
+        assert (run["start_branch"], run["start_commit"]) == ("main", start["commit"])
+        result = await threads.take("one")
+    assert (result["state"], result["commit"]) == ("brought_in", run["commit"])
+    # No agent had anything to bring together.
+    assert len(await line.runs()) == 2
+    (repository,) = (tmp_path / "repositories").iterdir()
+    files = {one.name for one in repository.iterdir() if one.name != ".git"}
+    assert files == {"1.txt", "2.txt", "3.txt"}

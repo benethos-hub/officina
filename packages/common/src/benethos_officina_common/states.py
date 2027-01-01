@@ -224,6 +224,8 @@ class ProjectAct(StrEnum):
     RESULT_ASKED_FOR = "result_asked_for"
     # A person left a result that did not arrive on the branch of its thread.
     RESULT_LEFT = "result_left"
+    # A person opened a closed thread again.
+    THREAD_OPENED_AGAIN = "thread_opened_again"
 
 
 class NoticeReason(StrEnum):

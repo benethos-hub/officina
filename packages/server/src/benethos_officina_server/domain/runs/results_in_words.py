@@ -88,9 +88,36 @@ def why_in_words(result: StoredResult) -> str | None:
     return (WHY_NO_REQUEST if not_requested else WHY_OUT)[result.reason]
 
 
-def decided_in_words(result: StoredResult, project: Project) -> str:
-    """Say what became of a result once a person had closed its thread."""
-    taken = "Its result was taken." if result.taken else "Its result was not taken."
+def taken_before_in_words(
+    result: StoredResult, *, has_repository: bool, given_up: bool = False
+) -> str:
+    """Say what was taken of a thread before somebody opened it again.
+
+    With ``given_up`` the thread is closed, and nobody took what came after that.
+    """
+    parts = [f"Its result was taken after run {result.counts_to}."]
+    if has_repository:
+        parts.append(why_in_words(result) or WHAT_BECAME[result.state])
+    if result.request_to_merge is not None:
+        parts.append(f"Its address is {result.request_to_merge.address}.")
+    parts.append(
+        "What came after that run was not taken."
+        if given_up
+        else "The thread was opened again since. What a run after that one leaves is"
+        " confirmed anew."
+    )
+    return " ".join(parts)
+
+
+def decided_in_words(
+    result: StoredResult, project: Project, before: StoredResult | None
+) -> str:
+    """Say what became of a result once a person had closed its thread.
+
+    ``before`` was taken before the thread was opened again.
+    """
+    what = "Its result" if before is None else f"What came after run {before.counts_to}"
+    taken = "Its result was taken." if result.taken else f"{what} was not taken."
     if project.repository is None:
         return f"{taken} {NO_REPOSITORY}"
     if not result.taken:

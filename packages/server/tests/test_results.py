@@ -32,6 +32,7 @@ def _result(
         "said": None,
         "confirmed_by_user": yard.user,
         "request_to_merge": None,
+        "counts_to": None,
     }
 
 
@@ -45,6 +46,7 @@ NOT_TAKEN = {
     "reason": None,
     "said": None,
     "confirmed_by_user": None,
+    "counts_to": None,
 }
 YardOf = Callable[..., Awaitable[Any]]
 

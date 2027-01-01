@@ -301,18 +301,24 @@ Forgejo 15.0.15 and Gitea 29.0.0 were tried, and GitLab once with a real server 
 Maintainer, and the scopes `read_repository` and `write_repository` are enough. A text with
 a slash in a push option was not tried there.
 
-A second push of another commit for the same thread was tried with both servers by hand. No
-way of the system leads there today, since a thread stays closed once its request was made.
-Both servers do the same:
+A thread that is opened again can lead to a second push of another commit. That was tried
+with Forgejo and Gitea, and they do the same:
 
 - An open request moves to the new commit when that follows from the one before. It keeps
   its earlier title and text. The answer of the run says that it can.
 - When the new commit does not follow from it, the server refuses the push. The request
   stays as it is.
-- When the earlier request is merged or closed, a new one opens.
+- When the earlier request is merged or closed, a new one opens. It shows the whole work of
+  the thread, unless the branch to merge into holds the earlier commit.
 
 This has limits.
 
+- After a squash the branch to merge into does not hold the commits of the thread. The next
+  request of the thread shows them again. It has a conflict when the later work changes the
+  same lines. The request of a new thread has neither.
+- A second push was not tried at GitLab. By its source, read on 2027-01-01, an open request
+  moves to the new commit and gets the title and the text of that push. After a merge or a
+  refusal a new one opens.
 - Git does not show who made a request or whether it is still open. When somebody opens
   one at the same commit during the push, and the remote names none in its answer, the
   worker can take it for its own.
@@ -320,7 +326,6 @@ This has limits.
   next one finds the request and says that it did not make it.
 - A token of Gitea 29.0.0 could not be limited to one repository in the trial. It reaches
   every repository of its user. Use a user of its own for it.
-- Work that goes on after a request needs a new thread. That makes a second request.
 - When the answer to the push names the page of a request at the confirmed commit, that
   request counts as the one of this run.
 - Up to 1,000 characters of what the Git server answered go into the answer of the run, the

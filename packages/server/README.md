@@ -53,7 +53,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, whether the work that it speaks of is missing, and the directory of the lines | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it and open a closed one again, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, what an agent waits for, and the end of a pause | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -293,7 +293,8 @@ project start from forward to it. That code merges nothing.
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,
-unless its result stayed out.
+unless its result stayed out. A thread that
+[was opened again](#a-thread-that-is-opened-again) has the one before in `taken_before`.
 
 | State | Meaning |
 |---|---|
@@ -324,6 +325,31 @@ then, since a request to merge leaves the system and has to be confirmed as such
 branch of its thread. The result stays confirmed, and its state is `not_asked` from then
 on. So `bring-in` can still send it. The answer is 409 when the result is none of those
 that [wait for a person](#what-waits-for-a-person).
+
+### A thread that is opened again
+
+`POST /api/threads/{id}/reopen` opens a closed thread again, so that it takes further tasks.
+No run begins with it, nothing is sent and no branch moves.
+
+- A result that was taken and is where the project wants it stays taken. The thread has it in
+  `taken_before`, and `counts_to` there is the place of the last run that it counts for. When
+  a thread was opened again more than once, that is the newest one. It holds the work of
+  those before it.
+- What a later run leaves has to be taken anew, as in any other thread.
+- A result that nobody took or that did not arrive is forgotten. Whoever takes the next one
+  takes that work with it.
+- While a result is on its way, the answer is 409. Nobody can call it back. An archived
+  project opens no thread again either.
+- When the thread is closed and no run came since, what was taken before counts again. That
+  holds when it is closed without its result too.
+- At the Git server the next result goes to the same branch. A request that is open there
+  moves to the new commit. Otherwise a second one is made, and with `github` a person does
+  that. When no run left a commit since, nothing is sent and no agent runs.
+- A line that is held stays held. The coordinator gets no notice. Its list of the threads
+  says what was taken before, and so does the record that the next run gets.
+
+The next run begins with the work of the thread. Once the branch that threads start from
+holds that work, it begins there.
 
 ### A result that a person confirms
 
@@ -419,9 +445,6 @@ be the request of an earlier run that pushed and was lost before it could say so
 `gitea` every later attempt ends as `made_before` then. `forgejo` names the request in its
 answer to the second push, so that attempt ends as `requested`.
 
-A thread stays closed once its request was made. Work that goes on needs a new thread, and
-its result makes a second request.
-
 When it does not work, the thread stays closed. The state is `not_requested`, `reason` says
 why, and `said` holds what the agent said. The coordinator gets a notice, and the result
 stands among [what waits for a person](#what-waits-for-a-person). `bring-in` tries it once
@@ -496,10 +519,10 @@ there. The next run of the console takes it along, whoever began that run.
 - A run that folds takes nothing along.
 - `wakes` at a notice says whether the coordinator was woken for it.
 
-A notice can be past when its run begins. The line that it calls held goes on by then, or
-the result that did not arrive is on its way again. The coordinator is not told of it any
-more. A run that was to begin for it and has nothing else to tell ends as `stopped`, without
-a request to a model.
+A notice can be past when its run begins. The line that it calls held goes on by then, the
+result that did not arrive is on its way again, or the closed thread is open again. The
+coordinator is not told of it any more. A run that was to begin for it and has nothing else
+to tell ends as `stopped`, without a request to a model.
 
 ### Who decides in a project
 
@@ -842,9 +865,9 @@ the one that was opened last first.
   checked is `to_confirm`.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
-  or on its way. An open one is there when its result stayed out. Only a project that moves
-  its start has such threads. The list of the projects says how many, in
-  `threads_outside`.
+  or on its way. A commit that was brought in before the thread was opened again does not
+  count. An open one is there when its result stayed out. Only a project that moves its
+  start has such threads. The list of the projects says how many, in `threads_outside`.
 - `opened_by` is `person` or `coordinator`, and `title` is a part of the title.
 - `most` says how many threads the answer holds at most, 20 without it. `after` is the id
   of the last thread that the reader has. The older ones follow.
@@ -1506,9 +1529,9 @@ session or the token of the request. No request names one.
 - The table `project_changes` holds what a person changed in the project itself: that it
   was entered, changed, archived or taken back, its links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
-  chat that was taken in, a repository that was packed and a result that somebody asked for
-  or left on its branch. It names the thing or the fields, and never a value. A change that
-  changes nothing leaves no row.
+  chat that was taken in, a repository that was packed, a result that somebody asked for
+  or left on its branch, and a closed thread that was opened again. It names the thing or
+  the fields, and never a value. A change that changes nothing leaves no row.
 - The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
   confirmed result, or asked for one that nobody had confirmed, which confirms it. The act
   `result_left` stands for a use of `leave-result`.

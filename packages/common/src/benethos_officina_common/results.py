@@ -41,3 +41,6 @@ class ResultOfThread(BaseModel):
     # There in the state "requested", and with the reason "made_before", where this
     # server did not make it. Nobody looks what became of it.
     request_to_merge: MadeRequest | None = None
+    # The place of the last run that it counts for, when the thread was opened again
+    # since. Missing for the result of now.
+    counts_to: int | None = None

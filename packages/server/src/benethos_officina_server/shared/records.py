@@ -180,6 +180,8 @@ class Thread(NewThread):
     # goes on.
     result: StoredResult | None
     opened_at: datetime
+    # The newest result that was taken before a person opened the thread again.
+    taken_before: StoredResult | None = None
     # When the coordinator found its result right, where a person confirms each one, and
     # the run of the console in which it did.
     checked_at: datetime | None = None

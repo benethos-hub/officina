@@ -20,15 +20,14 @@ from sqlalchemy.sql.selectable import LateralFromClause
 
 from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
 from benethos_officina_server.data.storage.outside import is_outside
-from benethos_officina_server.data.storage.results import RESULT_OF_THREAD
+from benethos_officina_server.data.storage.results import (
+    RESULTS_OF_THREAD,
+    with_results,
+)
 from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.results import thread_results
-from benethos_officina_server.data.storage.tables.threads import (
-    runs,
-    threads,
-)
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of
 from benethos_officina_server.data.storage.waiting import every_waiting
 from benethos_officina_server.data.storage.waiting_pauses import every_waiting_pause
@@ -150,7 +149,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         select(
             *by_key(*threads.c),
             *USERS_OF_THREAD,
-            *RESULT_OF_THREAD,
+            *RESULTS_OF_THREAD,
             is_outside().label("outside"),
             waits_for_person().label("result_waits"),
             of_runs,
@@ -164,7 +163,6 @@ def _counted(project_id: UUID, title: str) -> Subquery:
             ),
         )
         .join(projects, projects.c.id == threads.c.project_id)
-        .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
         .join(of_runs, true())
         .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
         .outerjoin(of_pauses, of_pauses.c.thread_id == threads.c.id)
@@ -172,7 +170,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
     )
     if title:
         query = query.where(threads.c.title.icontains(title, autoescape=True))
-    return query.subquery()
+    return with_results(query).subquery()
 
 
 def _last_run(every: Subquery, *which: ColumnElement[bool]) -> LateralFromClause:
