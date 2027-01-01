@@ -46,7 +46,7 @@ export function ResultsView({ projectId, part }: Props) {
   // Without a repository the row has one tab, and each address shows the saved files.
   const parts = OF_RESULTS.filter((one) => one === "files" || hasRepository);
   const shown = hasRepository ? part : "files";
-  // Each part knows what it has to download, so it draws the head with that button.
+  // The saved files know what they have to download, so they draw the head with that button.
   const head = (download: ReactNode) => (
     <ProjectHead
       project={project}

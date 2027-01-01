@@ -175,13 +175,17 @@ function goToEnd(field: HTMLTextAreaElement | null) {
   field.scrollTop = field.scrollHeight;
 }
 
+/** Each choice as its value and its words. */
+type Options = (readonly [value: string, words: string])[];
+
 interface SelectProps extends Named {
-  /** Each choice as its value and its words. */
-  choices: (readonly [value: string, words: string])[];
+  choices: Options;
+  /** More choices, below a name for each group of them. An empty group is left out. */
+  groups?: { label: string; choices: Options }[];
 }
 
 /** A choice of one among a few. */
-export function Select({ label, hint, value, change, choices }: SelectProps) {
+export function Select({ label, hint, value, change, choices, groups }: SelectProps) {
   const id = useId();
   return (
     <>
@@ -195,15 +199,27 @@ export function Select({ label, hint, value, change, choices }: SelectProps) {
           change(changed.target.value);
         }}
       >
-        {choices.map(([choice, words]) => (
-          <option key={choice} value={choice}>
-            {words}
-          </option>
-        ))}
+        <Options of={choices} />
+        {groups?.map(
+          (group) =>
+            group.choices.length > 0 && (
+              <optgroup key={group.label} label={group.label}>
+                <Options of={group.choices} />
+              </optgroup>
+            ),
+        )}
       </select>
       <Hint id={id} hint={hint} />
     </>
   );
+}
+
+function Options({ of }: { of: Options }) {
+  return of.map(([choice, words]) => (
+    <option key={choice} value={choice}>
+      {words}
+    </option>
+  ));
 }
 
 interface GroupProps {

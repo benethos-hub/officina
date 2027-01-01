@@ -157,6 +157,26 @@ test("fields that belong together stand under a name of their own", () => {
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
+test("choices that belong together stand below a name of their own", () => {
+  const change = vi.fn();
+  render(
+    <Select
+      label="State"
+      value="a"
+      change={change}
+      choices={[["a", "the start"]]}
+      groups={[
+        { label: "Branches", choices: [["b", "main"]] },
+        { label: "Tags", choices: [] },
+      ]}
+    />,
+  );
+  const groups = screen.getAllByRole("group");
+  expect(groups.map((one) => one.getAttribute("label"))).toEqual(["Branches"]);
+  fireEvent.change(screen.getByLabelText("State"), { target: { value: "b" } });
+  expect(change).toHaveBeenCalledWith("b");
+});
+
 test("the first field has the focus when a person opens a form", () => {
   const button = render(<button type="button">Change</button>).getByRole("button");
   button.focus();

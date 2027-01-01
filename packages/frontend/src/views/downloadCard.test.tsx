@@ -218,3 +218,14 @@ test("the server says why it packs nothing", async () => {
   await press("Pack the repository");
   expect(card().getByRole("alert").textContent).toBe(detail);
 });
+
+test("the card names a state that a person chose, and what packing again brings", async () => {
+  const wanted = { kind: "tag", name: "v1" } as const;
+  givePack(aPack({ wanted, branch: null }));
+  await open();
+  expect(state()).toMatch(/It holds the tag v1 as it was when a worker packed it, at /);
+  expect(state()).toMatch(/Packed again, it is the one where a new thread starts\.$/);
+  server.answers.set(PACK, { status: 202, body: aPackAtWork() });
+  await press("Pack the repository again");
+  expect(server.sent).toEqual([{ method: "POST", path: PACK, body: undefined }]);
+});
