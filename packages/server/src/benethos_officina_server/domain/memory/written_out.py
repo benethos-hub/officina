@@ -13,6 +13,7 @@ from uuid import UUID
 
 from benethos_officina_common.states import PointAuthor, PointLevel, PointState
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.archives import PartOfArchive, TextFile, quoted
 from benethos_officina_server.domain.points.lines import (
     about_its_work,
     came_from,
@@ -22,7 +23,6 @@ from benethos_officina_server.domain.points.lines import (
     what_for,
 )
 from benethos_officina_server.shared import times
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile, quoted
 from benethos_officina_server.shared.memory import (
     Change,
     Origin,

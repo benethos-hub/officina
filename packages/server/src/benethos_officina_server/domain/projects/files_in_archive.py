@@ -11,6 +11,7 @@ from typing import Final, TypeAlias
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, FilePlace
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.archives import PartOfArchive, TextFile
 from benethos_officina_server.domain.projects.removed_files import (
     DAYS_KEPT,
     RemovedFile,
@@ -21,7 +22,6 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     name_of,
     when,
 )
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
 

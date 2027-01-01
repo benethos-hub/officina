@@ -15,6 +15,7 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.files import FILE_PART
 from benethos_officina_common.states import FilePlace, PackState
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.archives import PartOfArchive, TextFile
 from benethos_officina_server.domain.projects.download import described, pack
 from benethos_officina_server.domain.projects.files import Files, UnknownFileError
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
@@ -22,7 +23,6 @@ from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared import times
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile
 from benethos_officina_server.shared.files import NewFile
 from benethos_officina_server.shared.packs import StoredPack
 
