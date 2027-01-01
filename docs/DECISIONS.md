@@ -69,6 +69,12 @@ joins two decisions.
   the schema goes into that first schema and no migration is written. A
   database of an older state is set up anew. (2026-12-31 and
   2027-01-01)
+- Agent types, workflows and checks are stored in the form that the
+  code has for them. A change that takes away or renames a field
+  there, a tool or another value to choose from raises the number of
+  the schema. So does a new field without a default. The server reads
+  every stored one when it starts. It refuses a database that holds
+  one it cannot read, and reads none in part. (2027-01-01)
 
 ## Agents and workflows
 
@@ -103,6 +109,10 @@ joins two decisions.
   (2026-12-30)
 - A question that up to five files answer is answered by the researcher
   alone. It reads the files itself, and no review follows. (2027-01-01)
+- The researcher may look into the history of a repository with
+  commands, and count or try something out with a short script. It
+  works in a copy that is thrown away, without a network and without
+  a remote, and nobody is asked. (2027-01-01)
 - The text of a request to merge is written by an agent type of its
   own, which the server alone starts. Its commands reach no network and
   no remote, and it has no memory. (2027-01-01)
@@ -169,9 +179,10 @@ joins two decisions.
   name. (2026-12-31)
 - For now what an agent reports is not checked for the forms of a secret
   when the server stores it. (2026-12-31)
-- Three kinds of commands pass by a fixed rule for every agent with
-  commands: the tests with `uv`, the name of the last commit, and the
-  date. (2027-01-01)
+- Four kinds of commands pass by a fixed rule for every agent with
+  commands: the tests with `uv`, the name of the last commit, the
+  date, and a look into the history of the repository with options
+  that only read. (2027-01-01)
 - Where the type of an agent has a network, adding a package that the
   task needs counts as ordinary work. The judge lets it pass.
   (2027-01-01)
@@ -251,6 +262,13 @@ joins two decisions.
   and of its console. A credential of the project is not in it. A
   download of one part stands on the page of that part: the results and
   the repository. (2026-12-30 and 2026-12-31)
+- A person chooses the state of a repository that is packed for the
+  download: a branch, a tag or a commit by its hash. Without a choice
+  it is the state where a new thread starts. One pack per project is
+  kept, without the history and without a list of commits. The
+  download stands beside the button that packs. The tags of a remote
+  are fetched for this choice alone, and no agent gets them.
+  (2027-01-01)
 
 ## Files of a project
 

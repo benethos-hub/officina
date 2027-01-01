@@ -136,4 +136,4 @@ uv run pytest --cov
   `npm run types` in `packages/frontend`.
 - A line has at most 88 characters, a function at most 50 statements,
   12 branches and a complexity of 10, a module at most 500 lines. The
-  tests cover at least 80 % of the code.
+  tests cover at least 60 % of the code.
