@@ -42,6 +42,7 @@ from benethos_officina_server.data.storage.named import (
     user_in,
     user_of_event,
 )
+from benethos_officina_server.data.storage.run_states import AT_WORK, UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.files import files, given_files
 from benethos_officina_server.data.storage.tables.projects import projects
@@ -61,7 +62,6 @@ from benethos_officina_server.shared.records import (
     RunOfThread,
     StoredEvent,
 )
-from benethos_officina_server.shared.run_states import AT_WORK, UNFINISHED
 
 # A run with the title of its thread and the name of its project.
 _RUNS = (

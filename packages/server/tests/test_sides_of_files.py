@@ -23,7 +23,7 @@ from benethos_officina_common.messaging.files import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace, ThreadKind
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from given_messages import given
@@ -67,8 +67,8 @@ async def project(projects: Projects) -> Project:
 class Agent:
     """An agent of the project that saves files, moved by hand."""
 
-    def __init__(self, files: Files, id: UUID) -> None:
-        self.files = files
+    def __init__(self, agent_files: AgentFiles, id: UUID) -> None:
+        self.files = agent_files
         self.id = id
 
     def parts(self, name: str, content: bytes, **more: Any) -> list[SavePart]:
@@ -109,21 +109,23 @@ class Agent:
 
 
 @pytest.fixture
-async def agent(files: Files, project: Project, threads: Threads, work: Work) -> Agent:
+async def agent(
+    agent_files: AgentFiles, project: Project, threads: Threads, work: Work
+) -> Agent:
     thread = await threads.open(project.id, "Count", None)
-    return Agent(files, (await work(await threads.enter(thread.id, "a"))).root)
+    return Agent(agent_files, (await work(await threads.enter(thread.id, "a"))).root)
 
 
 @pytest.fixture
 async def coordinator(
-    files: Files, project: Project, threads: Threads, work: Work
+    agent_files: AgentFiles, project: Project, threads: Threads, work: Work
 ) -> Agent:
     console, *_ = [
         one
         for one in await threads.of_project(project.id)
         if one.kind == ThreadKind.CONSOLE
     ]
-    return Agent(files, (await work(await threads.enter(console.id, "a"))).root)
+    return Agent(agent_files, (await work(await threads.enter(console.id, "a"))).root)
 
 
 class Person:

@@ -45,8 +45,8 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.requests import Memory
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import Credentials
-from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.runs.live import Live
@@ -58,6 +58,7 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.intake.parts import PartsOfIntake
 from benethos_officina_server.intake.requests import answer_requests
 from given_messages import given
 
@@ -78,7 +79,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     console_requests: Console,
     memory: Memory,
     credentials: Credentials,
-    files: Files,
+    agent_files: AgentFiles,
     skills: SkillsOfAgents,
     packs: RepositoryPacks,
     start: Callable[..., Awaitable[Task]],
@@ -86,18 +87,20 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     await answer_requests(
         nats_client,
         subject_prefix,
-        turns,
-        closing,
-        results,
-        tree,
-        messages,
-        verdicts,
-        console_requests,
-        memory,
-        credentials,
-        files,
-        skills,
-        packs,
+        PartsOfIntake(
+            turns=turns,
+            closing=closing,
+            results=results,
+            tree=tree,
+            messages=messages,
+            verdicts=verdicts,
+            console=console_requests,
+            memory=memory,
+            credentials=credentials,
+            files=agent_files,
+            skills=skills,
+            packs=packs,
+        ),
     )
     task = await start()
 
@@ -194,25 +197,27 @@ async def test_a_broken_request_is_refused_without_its_content(
     console_requests: Console,
     memory: Memory,
     credentials: Credentials,
-    files: Files,
+    agent_files: AgentFiles,
     skills: SkillsOfAgents,
     packs: RepositoryPacks,
 ) -> None:
     await answer_requests(
         nats_client,
         subject_prefix,
-        turns,
-        closing,
-        results,
-        tree,
-        messages,
-        verdicts,
-        console_requests,
-        memory,
-        credentials,
-        files,
-        skills,
-        packs,
+        PartsOfIntake(
+            turns=turns,
+            closing=closing,
+            results=results,
+            tree=tree,
+            messages=messages,
+            verdicts=verdicts,
+            console=console_requests,
+            memory=memory,
+            credentials=credentials,
+            files=agent_files,
+            skills=skills,
+            packs=packs,
+        ),
     )
     message = await worker_client.request(
         subject(subject_prefix), b'{"private": 1}', timeout=ANSWERS_WITHIN
@@ -237,7 +242,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     console_requests: Console,
     memory: Memory,
     credentials: Credentials,
-    files: Files,
+    agent_files: AgentFiles,
     skills: SkillsOfAgents,
     packs: RepositoryPacks,
     database: Database,
@@ -259,18 +264,20 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     await answer_requests(
         nats_client,
         subject_prefix,
-        turns,
-        closing,
-        results,
-        tree,
-        messages,
-        verdicts,
-        console_requests,
-        memory,
-        credentials,
-        files,
-        skills,
-        packs,
+        PartsOfIntake(
+            turns=turns,
+            closing=closing,
+            results=results,
+            tree=tree,
+            messages=messages,
+            verdicts=verdicts,
+            console=console_requests,
+            memory=memory,
+            credentials=credentials,
+            files=agent_files,
+            skills=skills,
+            packs=packs,
+        ),
     )
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
@@ -303,7 +310,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     console_requests: Console,
     memory: Memory,
     credentials: Credentials,
-    files: Files,
+    agent_files: AgentFiles,
     skills: SkillsOfAgents,
     packs: RepositoryPacks,
     start: Callable[..., Awaitable[Task]],
@@ -312,18 +319,20 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     await answer_requests(
         nats_client,
         subject_prefix,
-        turns,
-        closing,
-        results,
-        tree,
-        messages,
-        verdicts,
-        console_requests,
-        memory,
-        credentials,
-        files,
-        skills,
-        packs,
+        PartsOfIntake(
+            turns=turns,
+            closing=closing,
+            results=results,
+            tree=tree,
+            messages=messages,
+            verdicts=verdicts,
+            console=console_requests,
+            memory=memory,
+            credentials=credentials,
+            files=agent_files,
+            skills=skills,
+            packs=packs,
+        ),
     )
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)

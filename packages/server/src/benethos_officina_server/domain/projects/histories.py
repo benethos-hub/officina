@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from benethos_officina_common.forms_of_secrets import STRUCK
 from benethos_officina_common.states import ThreadKind
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.archives import PartOfArchive, TextFile, struck
 from benethos_officina_server.domain.projects.steps_in_words import Steps
 from benethos_officina_server.domain.projects.thread_in_words import (
     about_run,
@@ -28,7 +29,6 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     when,
 )
 from benethos_officina_server.domain.projects.threads import runs_in
-from benethos_officina_server.shared.archives import PartOfArchive, TextFile, struck
 from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.project_steps import ProjectStep
 from benethos_officina_server.shared.records import (

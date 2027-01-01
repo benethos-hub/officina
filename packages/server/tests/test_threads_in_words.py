@@ -18,12 +18,12 @@ from benethos_officina_common.states import (
     RunState,
     ThreadState,
 )
+from benethos_officina_server.domain import times
 from benethos_officina_server.domain.projects.thread_in_words import (
     about_run,
     about_thread,
     when,
 )
-from benethos_officina_server.shared import times
 from benethos_officina_server.shared.files import GivenFile, StoredFile
 from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.notices import Notice

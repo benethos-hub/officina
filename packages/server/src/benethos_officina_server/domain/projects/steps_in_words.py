@@ -14,6 +14,8 @@ from typing import Any, Final, TypeAlias
 from uuid import UUID
 
 from benethos_officina_common.messaging.events import Event
+from benethos_officina_server.domain import times
+from benethos_officina_server.domain.archives import quoted
 from benethos_officina_server.domain.projects.thread_in_words import (
     BELOW,
     in_one_line,
@@ -22,8 +24,6 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     name_of,
     when,
 )
-from benethos_officina_server.shared import times
-from benethos_officina_server.shared.archives import quoted
 from benethos_officina_server.shared.records import Agent, RunOfThread, StoredEvent
 
 # What an event holds, in the form of the API and without its secrets.
