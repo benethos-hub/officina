@@ -334,6 +334,7 @@ async def test_the_work_of_an_agent_that_failed_is_kept(
     assert run_git(trial_repository, "show", f"{name}:new.txt") == "words"
 
 
+@pytest.mark.confirm_within(5)
 async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
     api: httpx.AsyncClient,
     worker: WorkerConnection,

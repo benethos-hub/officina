@@ -356,6 +356,7 @@ async def test_two_results_that_do_not_fit_together_stay_apart(
     assert thread["result"]["commit"] == worked["commit"]
 
 
+@pytest.mark.confirm_within(5)
 async def test_another_worker_goes_on_when_one_is_lost_while_it_merges(
     yard: Yard, work: RunWorker, monkeypatch: pytest.MonkeyPatch
 ) -> None:

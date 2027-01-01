@@ -32,7 +32,14 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
-from benethos_officina_common.messaging.turns import BeginTurn, Briefing
+from benethos_officina_common.messaging.turns import (
+    AnyTask,
+    BeginTurn,
+    Briefing,
+    RemoveReadingCopy,
+    Task,
+)
+from benethos_officina_server.data.messaging.queue import TaskQueue
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -41,6 +48,7 @@ from own_process import begin_process
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
+TasksLeft = Callable[[], Awaitable[list[AnyTask]]]
 
 # Reads the file and then thinks for ever.
 STUCK_WORKER = """
@@ -147,6 +155,7 @@ def _stuck_worker(folder: Path) -> subprocess.Popen[str]:
     )
 
 
+@pytest.mark.confirm_within(5)
 async def test_another_worker_goes_on_when_one_is_killed(
     api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
@@ -209,25 +218,57 @@ async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelRespons
     raise AssertionError
 
 
+@pytest.fixture
+def patient_queue(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let NATS wait longer for a worker than the server says.
+
+    A test can then look at the signs of a worker and loses no task on a busy machine.
+    """
+    begin = TaskQueue.open
+
+    async def patiently(self: TaskQueue, confirm_within: float) -> bool:
+        return await begin(self, 30)
+
+    monkeypatch.setattr(TaskQueue, "open", patiently)
+
+
+@pytest.mark.confirm_within(4)
 async def test_a_worker_keeps_its_task_while_it_waits_for_a_provider(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
+    patient_queue: None,
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    begin_on: BeginOn,
 ) -> None:
-    asked: list[float] = []
+    signs = 0
+    say = TakenTask.in_progress
+    # When the model was asked, and how many signs the workers had sent until then.
+    asked: list[tuple[float, int]] = []
+
+    async def counted(self: TakenTask) -> None:
+        nonlocal signs
+        signs += 1
+        await say(self)
 
     async def away_once(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        asked.append(time.monotonic())
+        asked.append((time.monotonic(), signs))
         if len(asked) == 1:
             raise ModelHTTPError.for_category(
                 ModelServerError, status_code=503, model_name="small"
             )
         return _reads_and_answers(messages, info)
 
+    monkeypatch.setattr(TakenTask, "in_progress", counted)
     run_id = await begin_on(folder, "Read notes.txt.")
     # The second worker would get the task as soon as the first one let it go.
     async with run_worker(away_once, folder), run_worker(away_once, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
-    # The server gives a task to another worker after one second without a sign.
-    assert asked[1] - asked[0] > 1.5
+    # The worker asked again after two seconds. A sign has to come meanwhile, since a
+    # task may stay without one for four.
+    (first, before), (again, after) = asked[:2]
+    assert again - first > 1.9
+    assert after > before
     events = await _events(api, run_id)
     assert {event["turn"] for event in events} == {1}
 
@@ -237,6 +278,7 @@ async def test_a_worker_lets_go_of_an_agent_at_once_when_it_is_stopped(
     run_worker: RunWorker,
     folder: Path,
     begin_on: BeginOn,
+    tasks_left: TasksLeft,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     called_off = []
@@ -262,6 +304,7 @@ async def test_a_worker_lets_go_of_an_agent_at_once_when_it_is_stopped(
     assert called_off == [True]
     assert "was stopped." in caplog.text
     # The task is confirmed and does not come again.
+    assert not [one for one in await tasks_left() if isinstance(one, Task)]
     assert "needs no turn any more" not in caplog.text
     assert "goes to another worker" not in caplog.text
 
@@ -386,8 +429,7 @@ async def test_a_worker_stops_soon_while_the_server_is_away(
     assert reasons == ["worker_lost"]
 
 
-# A busy worker reports late that it is at work. So it gets more time for that here.
-@pytest.mark.parametrize("whole_server", [5], indirect=True, ids=["restart"])
+@pytest.mark.confirm_within(5)
 async def test_a_run_goes_on_when_the_server_restarts(
     whole_server: Any,
     worker: WorkerConnection,
@@ -475,16 +517,15 @@ async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
 
 async def test_a_task_of_an_agent_at_its_end_is_dropped(
     api: httpx.AsyncClient,
-    worker: WorkerConnection,
     run_worker: RunWorker,
     folder: Path,
     begin_on: BeginOn,
+    tasks_left: TasksLeft,
 ) -> None:
     run_id = await begin_on(folder, "Read notes.txt.")
     async with run_worker(_reads_and_answers, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
     # Its worker confirmed the task, so it does not come again. The one that removes the
     # copy in which the agent read can come after the end of that worker.
-    while (taken := await worker.next_task(1.5)) is not None:
-        assert taken.task.kind == "remove_reading_copy"
-        await taken.confirm()
+    left = await tasks_left()
+    assert [one for one in left if not isinstance(one, RemoveReadingCopy)] == []

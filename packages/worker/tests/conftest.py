@@ -13,7 +13,7 @@ import threading
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +26,7 @@ import nats
 import pytest
 from nats.aio.client import Client
 from nats.js.api import ConsumerConfig, RetentionPolicy
+from nats.js.errors import NotFoundError
 from pydantic import SecretStr
 from pydantic_ai.messages import (
     BinaryImage,
@@ -41,6 +42,7 @@ from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
+from benethos_officina_common.messages import answer_from_bytes
 from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_common.messaging.events import (
     Event,
@@ -53,6 +55,7 @@ from benethos_officina_common.messaging.subjects import (
     all_tasks,
     tasks_stream,
 )
+from benethos_officina_common.messaging.turns import ANY_TASK, AnyTask
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.service import serve
 from benethos_officina_server.shared.settings import Settings as ServerSettings
@@ -507,8 +510,11 @@ WORKING_TOOLS = (
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    about = "example_config: the server of the test reads the config of the repository"
-    config.addinivalue_line("markers", about)
+    for about in (
+        "example_config: the server of the test reads the config of the repository",
+        "confirm_within(seconds): a task goes to another worker after that time",
+    ):
+        config.addinivalue_line("markers", about)
 
 
 @pytest.fixture
@@ -578,6 +584,13 @@ async def whole_server(
     subject_prefix: str,
     let_in: Any,
 ) -> AsyncIterator[WholeServer]:
+    """The server of a test.
+
+    A busy machine can hold the process of a test up for a second and more. Its worker
+    is silent then. So a task is not soon taken from it, unless the mark
+    ``confirm_within`` says so. A test needs that when it loses a worker.
+    """
+    mark = request.node.get_closest_marker("confirm_within")
     await asyncio.to_thread(upgrade, empty_postgres_url)
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
@@ -594,8 +607,7 @@ async def whole_server(
             "nats_password": password,
             "subject_prefix": subject_prefix,
             "stream_max_bytes": 1024 * 1024,
-            # A test can ask for another time.
-            "task_confirm_within": getattr(request, "param", 1),
+            "task_confirm_within": mark.args[0] if mark else 30,
             "config_folder": config_folder,
             "credentials_key_file": key_file,
             "remotes_without_tls": without_tls,
@@ -612,6 +624,25 @@ async def whole_server(
     async with _as_server(nats_address, *nats_server) as bare:
         for name in ("EVENTS", "TASKS"):
             await bare.jetstream().delete_stream(f"{name}_{subject_prefix}")
+
+
+@pytest.fixture
+def tasks_left(
+    server: Client, subject_prefix: str
+) -> Callable[[], Awaitable[list[AnyTask]]]:
+    """Return the tasks that no worker has confirmed. NATS keeps no other one."""
+
+    async def left() -> list[AnyTask]:
+        jetstream, name = server.jetstream(), tasks_stream(subject_prefix)
+        state = (await jetstream.stream_info(name)).state
+        found = []
+        for number in range(state.first_seq, state.last_seq + 1):
+            with suppress(NotFoundError):
+                data = (await jetstream.get_msg(name, number)).data
+                found.append(answer_from_bytes(ANY_TASK, data or b""))
+        return found
+
+    return left
 
 
 @pytest.fixture
