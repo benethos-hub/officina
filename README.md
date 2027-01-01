@@ -155,8 +155,9 @@ npm run dev --prefix packages/frontend
 
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
 ignores, and enter in the part of the worker what stands behind the names
-`default` and `opus`. The coordinator of a project uses the second one, and
-the agents of the workflows use the first. The file explains
+`default`, `sonnet` and `opus`. Most agents use `default`. The coordinator of a
+project uses `opus`. Two types of agents use `sonnet`: the one that reviews a
+repository, and the adviser that some agents ask. The file explains
 the two ways to reach a model. The folder
 [containers/development/gateway](containers/development/gateway/README.md)
 holds a gateway to the Claude API. It refuses requests once 30 US dollars
@@ -266,7 +267,8 @@ The worker of the section above has that folder already, with the repository
   A run then starts at what the remote has. The page "Settings" of the project takes the
   credential for it. The engineer of the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
-  project. The worker does not push it.
+  project. The worker does not push it by itself. In a project with a remote, a
+  confirmed result can go to the Git server as a request to merge.
 
 ### What a project holds beside its repository
 
@@ -299,7 +301,7 @@ The [README of the worker](packages/worker/README.md) describes the options, and
 [README of the server](packages/server/README.md) the limits of files, folders and links.
 
 The search opens from the bar and with Ctrl and K. It finds projects by name and
-description, and threads by title.
+description. It finds threads and your chats by their titles.
 
 ### The coordinator of a project
 
@@ -329,8 +331,11 @@ leads to it.
   workers as threads are to work. A project lets three of them work at a time unless its
   settings say otherwise. Agents that one agent lets work side by side need a free worker
   each as well.
-- The coordinator changes no file and runs no command. It reads the files and folders of
-  the repository that the settings name as papers, and nothing else there.
+- The coordinator changes no file of a repository and runs no command. It saves and
+  changes files of the project. When a person asks for it, it also removes such a file
+  and changes the attachments and the instructions of the project.
+- It reads the files and folders of the repository that the settings name as papers,
+  and nothing else there.
 - When a thread is closed with its result confirmed, the branch that new threads start
   from can move forward to it. In a repository that the system made it always does.
 - When that branch holds other work by then, an agent brings both together. When it had to
@@ -347,9 +352,9 @@ The [README of the folder config](config/README.md) names the tools of the coord
 ### What an agent can see
 
 In a project an agent reads what is committed in the repository, at the commit where
-the run starts. It also reads
-the files of the project, the folders and the links that the settings name, when its
-type has the tools for them. What it reads goes to the model and to the server.
+the run starts. When its type has the tools for them, it also reads the attachments of
+the project, which are files, folders and links, and the files that agents saved to it.
+What it reads goes to the model and to the server.
 Do not name a folder or a repository that holds passwords or keys, and add no such file.
 The root of this repository is one, once `.env` and the folders named `secrets` are
 there.
@@ -380,12 +385,12 @@ as said here.
   start, so neither happens.
 - **LiteLLM**, the model gateway, fetches lists of its own from the
   network, among them a list of models with their prices. Its container
-  for development sets five variables that turn this off. Two contacts
-  stay open: the check for a newer release, which happens only when a
-  client with the key asks for it, and the check of passwords against
-  known leaks. The gateway has no users with passwords. This was read
-  in the source of version 1.108.35. The traffic of the container was
-  not measured. The [README of the
+  for development sets five variables that turn this off, and its
+  settings switch off the check of passwords against known leaks. Its
+  admin pages are left: while one is open, the gateway asks GitHub for
+  the newest release of LiteLLM, and one page shows a picture from
+  GitHub. This was read in the source of version 1.108.35. The traffic
+  of the container was not measured. The [README of the
   gateway](containers/development/gateway/README.md) names the variables.
 
 The Git server for the tests is told to load nothing from other machines and not to
@@ -403,7 +408,8 @@ turn it off for every program. Pydantic AI also follows
 `DO_NOT_TRACK=1`.
 
 An agent whose type names the tools for it searches the web and reads
-pages. This happens only when `OFFICINA_WORKER_SEARCH_MODEL` is set.
+pages. It searches only when `OFFICINA_WORKER_SEARCH_MODEL` is set.
+Without it, it still reads the links of the project.
 
 - **A search** goes to the provider of that model, through the gateway
   when the model is reached that way. The provider gets the question of
@@ -482,7 +488,7 @@ The checks of the Python packages hold these limits:
 - A function has a complexity of at most 10, at most 12 branches and at
   most 50 statements.
 - The tests cover at least 60 % of the code.
-- A module has at most 500 lines.
+- A module in the source of a package has at most 500 lines.
 
 ## License
 
