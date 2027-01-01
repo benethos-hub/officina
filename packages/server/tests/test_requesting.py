@@ -14,7 +14,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.outcomes import Checked
 from benethos_officina_common.messaging.requests_to_merge import Missing, Requested
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.messaging.turns import NothingToDo, RemoteState
+from benethos_officina_common.messaging.turns import RemoteState
 from benethos_officina_common.states import ResultReason
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
@@ -91,12 +91,6 @@ async def _told(yard: Any, database: Database) -> str:
         return in_words(standing)
 
 
-async def _briefing(family: Any) -> Any:
-    briefing = await family.begin(family.root)
-    assert not isinstance(briefing, NothingToDo)
-    return briefing
-
-
 async def test_an_agent_makes_the_request_for_a_confirmed_result(
     yard: Any, database: Database
 ) -> None:
@@ -111,7 +105,7 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     assert (run["entered_by"], run["purpose"]) == ("server", "request_to_merge")
     assert (run["start_commit"], run["entered_by_user"]) == (ONE, None)
     family = await yard.begin_last(thread)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert (briefing.type.name, briefing.ends) == ("engineer", "request_to_merge")
     # It works alone, reads the copy and nothing else.
     assert (briefing.spawns, briefing.workflows, briefing.skills) == ((), (), ())
@@ -188,7 +182,8 @@ async def test_a_request_goes_to_the_branch_that_the_work_began_from(
         seen = RemoteState(branch="trunk", commit=TWO)
         await data.runs.set_start(first, None, TWO, seen)
     await yard.close(thread)
-    briefing = await _briefing(await yard.begin_last(thread))
+    family = await yard.begin_last(thread)
+    briefing = await family.briefing()
     target = "team/next" if named else "trunk"
     assert briefing.request_to_merge.target == target
     assert (
@@ -216,7 +211,8 @@ async def test_a_name_of_the_remote_that_a_command_could_run_is_refused(
     await _change(yard, start_branch="main")
     assert (await _again(yard, thread))["state"] == "requesting"
     await _change(yard, start_branch=None)
-    briefing = await _briefing(await yard.begin_last(thread))
+    family = await yard.begin_last(thread)
+    briefing = await family.briefing()
     assert briefing.request_to_merge.target is None
 
 
@@ -226,19 +222,20 @@ async def test_the_agent_learns_nothing_of_what_was_said_in_the_thread(
     """Its text leaves the system, and it stands on the commits alone."""
     thread = await yard.thread("Count")
     first = await work(await threads.enter(thread, "Ask Zerafine.", "engineer"))
-    await _briefing(first)
+    await first.briefing()
     path = f"/api/agents/{first.root}/messages"
     sent = await yard.api.post(path, json={"text": "Zerafine is ill."})
     assert sent.status_code < 300
     await yard.end(first, TWO, None, "Zerafine counts seven.")
     # An agent that works in the thread is told of it.
     second = await work(await threads.enter(thread, "Go on.", "engineer"))
-    record = (await _briefing(second)).record
+    record = (await second.briefing()).record
     for text in ("Ask Zerafine.", "Zerafine counts seven."):
         assert text in record
     await yard.end(second, ONE, None, "Done as Zerafine said.")
     await yard.close(thread)
-    briefing = await _briefing(await yard.begin_last(thread))
+    family = await yard.begin_last(thread)
+    briefing = await family.briefing()
     assert (briefing.ends, briefing.record) == ("request_to_merge", None)
     assert "Zerafine" not in briefing.model_dump_json()
 
@@ -253,14 +250,14 @@ async def test_the_agent_gets_no_text_of_a_user(yard: Any, tables: str) -> None:
             (yard.user["id"],),
         )
     family = await yard.begin_last(thread)
-    assert (await _briefing(family)).own_text is None
+    assert (await family.briefing()).own_text is None
 
 
 async def test_nobody_tells_the_agent_anything(yard: Any, database: Database) -> None:
     """What it writes leaves the system."""
     thread = await _confirmed(yard)
     family = await yard.begin_last(thread)
-    await _briefing(family)
+    await family.briefing()
     path = f"/api/agents/{family.root}"
     refused = await yard.api.post(f"{path}/messages", json={"text": "Name me."})
     assert (refused.status_code, refused.json()["detail"]) == (
@@ -400,7 +397,7 @@ async def test_a_request_counts_at_the_remote_that_the_project_has(
     family = await yard.begin_last(thread)
     await _change(yard, **after)
     # The run waited meanwhile. Its agent pushes to no server that nobody meant.
-    assert (await _briefing(family)).request_to_merge is None
+    assert (await family.briefing()).request_to_merge is None
     await yard.end(family, None, MADE, "It is made.")
     assert (await yard.result(thread))["reason"] == reason
 
@@ -409,13 +406,14 @@ async def test_a_run_that_waited_pushes_to_no_other_server(yard: Any) -> None:
     thread = await _confirmed(yard)
     family = await yard.begin_last(thread)
     await _change(yard, remote=OTHER, git_server="forgejo")
-    assert (await _briefing(family)).request_to_merge is None
+    assert (await family.briefing()).request_to_merge is None
     # The worker says this when it is told of no request.
     await yard.end(family, None, _none("no_request"), "There is nothing to open.")
     assert (await yard.result(thread))["reason"] == "confirmed_before"
     # Asked for on purpose, it goes there.
     assert (await _again(yard, thread))["state"] == "requesting"
-    assert (await _briefing(await yard.begin_last(thread))).request_to_merge is not None
+    last = await yard.begin_last(thread)
+    assert (await last.briefing()).request_to_merge is not None
 
 
 @pytest.mark.parametrize("back", [True, False])

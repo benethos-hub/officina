@@ -95,6 +95,12 @@ class Family:
             self._seq[agent_id] = briefing.last_seq
         return briefing
 
+    async def briefing(self) -> Briefing:
+        """Begin a turn of the root and return what it is told."""
+        briefing = await self.begin(self.root)
+        assert isinstance(briefing, Briefing), briefing
+        return briefing
+
     async def new_tasks(self) -> set[UUID]:
         """Publish what is stored. Return the agents that got a task by it."""
         before = len(self._published)

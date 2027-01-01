@@ -52,12 +52,6 @@ async def _say(chats: Chats, work: Any, chat: UUID | None, text: str) -> UUID:
     return chat
 
 
-async def _briefing(family: Any) -> Briefing:
-    briefing = await family.begin(family.root)
-    assert isinstance(briefing, Briefing)
-    return briefing
-
-
 def _ask(agent: UUID, turn: int, request: Any) -> AskConsole:
     return AskConsole(
         agent_id=agent, turn=turn, step=2, call_id=str(uuid4()), request=request
@@ -160,7 +154,7 @@ async def test_the_next_agent_gets_the_chat_as_its_record(
     fold = (await chats.runs(chat))[-1]
     assert fold.folds_to is not None
     family = await work(fold.id)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     summary = SummarizeConversation(text="Some questions.")
     call = _ask(family.root, briefing.turn, summary)
     assert isinstance(await console_requests.ask(call), Done)
@@ -168,7 +162,7 @@ async def test_the_next_agent_gets_the_chat_as_its_record(
 
     await chats.move(chat, project.id)
     family = await work(await threads.enter(chat, "Build it."))
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert (briefing.talk, briefing.instructions) == (None, "Be brief.")
     record = briefing.record
     assert record is not None
@@ -200,7 +194,7 @@ async def test_an_agent_reads_an_earlier_run_of_its_thread_whole(
     project = (await threads.one(console)).project_id
     thread = await threads.open(project, "Cars", None)
     first = await work(await threads.enter(thread.id, "Count."))
-    assert "read_run" not in (await _briefing(first)).type.tools
+    assert "read_run" not in (await first.briefing()).type.tools
     await first.spawn("a")
     (below,) = await first.new_tasks()
     await first.begin(below)
@@ -209,7 +203,7 @@ async def test_an_agent_reads_an_earlier_run_of_its_thread_whole(
     await first.finish(first.root, "There are two.")
 
     second = await work(await threads.enter(thread.id, "Go on."))
-    briefing = await _briefing(second)
+    briefing = await second.briefing()
     assert "read_run" in briefing.type.tools
     call = _ask(second.root, briefing.turn, ReadRun(run=1))
     answer = await console_requests.ask(call)

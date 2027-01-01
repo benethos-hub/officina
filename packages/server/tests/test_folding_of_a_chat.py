@@ -30,12 +30,6 @@ async def _last(chats: Chats, chat: UUID) -> RunOfThread:
     return (await chats.runs(chat))[-1]
 
 
-async def _briefing(family: Any) -> Briefing:
-    briefing = await family.begin(family.root)
-    assert isinstance(briefing, Briefing)
-    return briefing
-
-
 def _texts(briefing: Briefing) -> list[str]:
     assert briefing.talk is not None
     return [one.text for one in briefing.talk.said]
@@ -82,7 +76,7 @@ async def test_the_oldest_texts_leave_for_a_summary(
     assert (fold.place, fold.folds_to, fold.state) == (4, 2, RunState.OPENED)
     assert fold.entered_by == Author.SERVER
     family = await work(fold.id)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert _texts(briefing) == ["question 1", "answer   1", "question 2", "answer   2"]
     assert briefing.talk is not None
     assert briefing.talk.folds_to_size == 20
@@ -99,7 +93,7 @@ async def test_the_oldest_texts_leave_for_a_summary(
     await family.finish(family.root)
 
     family = await work((await _last(chats, chat)).id)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert _texts(briefing) == ["question 3", "answer   3"]
     assert briefing.talk is not None
     assert briefing.talk.summary == "Two questions."
@@ -118,7 +112,7 @@ async def test_a_fold_that_fails_is_tried_again(chats: Chats, work: Any) -> None
     assert (await _last(chats, chat)).place == 4
     await chats.write(chat, "question 4")
     family = await work((await _last(chats, chat)).id)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert len(_texts(briefing)) == 6
     assert briefing.talk is not None
     assert briefing.talk.summary is None
@@ -146,7 +140,7 @@ async def test_only_a_run_that_folds_leaves_a_summary(
 ) -> None:
     chat = (await chats.begin("question 1")).id
     family = await work((await _last(chats, chat)).id)
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     answer = await _summarize(console_requests, family, briefing, "A summary.")
     assert isinstance(answer, NotAllowed)
 

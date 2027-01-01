@@ -22,7 +22,6 @@ from benethos_officina_common.messaging.memory import (
     PointKind,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import (
     PointLevel,
     PointState,
@@ -194,8 +193,7 @@ class Memories:
             )
         )
         family = await self.work(run_id)
-        briefing = await family.begin(family.root)
-        assert isinstance(briefing, Briefing), briefing
+        briefing = await family.briefing()
         assert briefing.console is not None
         return self.marking_of(family), briefing.console
 

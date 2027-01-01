@@ -18,7 +18,7 @@ from benethos_officina_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
-from benethos_officina_common.messaging.turns import Briefing, FindPage, PageLookedUp
+from benethos_officina_common.messaging.turns import FindPage, PageLookedUp
 from benethos_officina_common.states import Author, RunState
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
@@ -44,17 +44,11 @@ def _said(talk: Talk | None) -> list[tuple[str, str]]:
     return [(one.by, one.text) for one in talk.said]
 
 
-async def _briefing(family: Any) -> Briefing:
-    briefing = await family.begin(family.root)
-    assert isinstance(briefing, Briefing)
-    return briefing
-
-
 async def test_the_next_agent_gets_the_talk(chats: Chats, work: Any) -> None:
     chat = await chats.begin("One")
     family = await work(await _last(chats, chat.id))
     # A turn that begins anew gets the same.
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert briefing.talk == given(
         Talk,
     )
@@ -65,7 +59,7 @@ async def test_the_next_agent_gets_the_talk(chats: Chats, work: Any) -> None:
 
     await chats.write(chat.id, "Two")
     family = await work(await _last(chats, chat.id))
-    talk = (await _briefing(family)).talk
+    talk = (await family.briefing()).talk
     assert _said(talk) == [("person", "One"), ("agent", "Answer")]
 
 
@@ -97,7 +91,7 @@ async def test_a_later_agent_learns_what_was_used_for_an_answer(
 
     await chats.write(chat.id, "Two")
     family = await work(await _last(chats, chat.id))
-    talk = (await _briefing(family)).talk
+    talk = (await family.briefing()).talk
     assert talk is not None
     assert [one.used for one in talk.said] == [
         None,
@@ -127,11 +121,11 @@ async def test_a_text_without_an_answer_stays_in_the_talk(
     await family.fail(family.root)
     family = await work(await _last(chats, chat.id))
     # What left the line before an agent saw it was never said.
-    assert _said((await _briefing(family)).talk) == [("person", "One")]
+    assert _said((await family.briefing()).talk) == [("person", "One")]
 
 
 async def test_a_run_outside_of_a_chat_has_no_talk(family: Any) -> None:
-    assert (await _briefing(family)).talk is None
+    assert (await family.briefing()).talk is None
 
 
 def _run(place: int, size: int) -> RunOfConsole:
@@ -185,7 +179,7 @@ async def test_a_page_from_an_earlier_search_of_the_chat_can_be_read(
     )
 
     async def finds(family: Any) -> bool:
-        briefing = await _briefing(family)
+        briefing = await family.briefing()
         ask = FindPage(agent_id=family.root, turn=briefing.turn, address=address)
         found = await turns.find_page(ask)
         assert isinstance(found, PageLookedUp)

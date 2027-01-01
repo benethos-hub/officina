@@ -21,7 +21,7 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
+from benethos_officina_common.messaging.turns import AddStep, Step
 from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import (
     MAX_FILE_NAME,
@@ -97,12 +97,6 @@ def _names(files: Sequence[dict[str, Any]]) -> list[tuple[str, str | None]]:
     return [(one["name"], one["named_before"]) for one in files]
 
 
-async def _briefing(family: Any) -> Briefing:
-    briefing = await family.begin(family.root)
-    assert isinstance(briefing, Briefing)
-    return briefing
-
-
 async def test_a_file_waits_and_can_be_dropped(sender: Sender) -> None:
     file = await sender.send("plan.png", b"\x89PNG")
     loaded = await sender.content(file)
@@ -137,7 +131,7 @@ async def test_the_files_of_a_chat_belong_to_it(
     # One that went along is no longer a file that waits.
     assert (await sender.api.delete(f"/api/files/{first}")).status_code == 404
     family = await work(UUID(run["id"]))
-    briefing = await _briefing(family)
+    briefing = await family.briefing()
     assert briefing.task == (
         "Compare them.\n\nThese files came with it:\n- fees.csv (text/csv, 3 bytes)\n"
         "- fees-2.csv (text/csv, 1 bytes), which the person knows as fees.csv"
@@ -149,7 +143,8 @@ async def test_the_files_of_a_chat_belong_to_it(
     )
     newest = (await chats.runs(UUID(chat["id"])))[-1]
     assert [one.name for one in newest.attachments] == ["fees-3.csv"]
-    talk = (await _briefing(await work(newest.id))).talk
+    family = await work(newest.id)
+    talk = (await family.briefing()).talk
     assert talk is not None
     assert "- fees.csv (text/csv, 3 bytes)" in talk.said[0].text
 
@@ -184,13 +179,13 @@ async def test_the_files_of_a_task_become_attachments(
     assert _names(run["attachments"]) == [("fees-2.csv", "fees.csv")]
     assert run["task"] == "Look."
     family = await work(UUID(run["id"]))
-    assert (await _briefing(family)).task.endswith(
+    assert (await family.briefing()).task.endswith(
         "- fees-2.csv (text/csv, 3 bytes), which the person knows as fees.csv"
     )
     await family.finish(family.root, "Seen.")
     await sender.enter(thread)
     later = await work(UUID((await sender.runs(thread))[-1]["id"]))
-    record = (await _briefing(later)).record
+    record = (await later.briefing()).record
     assert record is not None
     assert "These files came with it: fees-2.csv" in record
     # A person removed the attachment. The text does not name it any more.
@@ -223,7 +218,7 @@ async def test_the_console_takes_files_too(
     (run,) = await sender.runs(console)
     assert _names(run["attachments"]) == [("a.csv", None)]
     family = await work(UUID(run["id"]))
-    assert "- a.csv (text/csv, 3 bytes)" in (await _briefing(family)).task
+    assert "- a.csv (text/csv, 3 bytes)" in (await family.briefing()).task
 
 
 async def test_a_message_and_an_answer_take_files(
@@ -237,7 +232,7 @@ async def test_a_message_and_an_answer_take_files(
     body["attachments"] = [await sender.send("a.csv")]
     sent = await sender.api.post(f"{path}/messages", json=body)
     assert sent.status_code == 204, sent.text
-    (message,) = (await _briefing(family)).messages
+    (message,) = (await family.briefing()).messages
     assert message.text.endswith(
         "m\n\nThese files came with it:\n- a.csv (text/csv, 3 bytes)"
     )
@@ -245,7 +240,7 @@ async def test_a_message_and_an_answer_take_files(
     await family.wait("ask")
     answer = {"answer": "This.", "attachments": [await sender.send("b.csv")]}
     assert (await sender.api.post(f"{path}/answer", json=answer)).status_code == 204
-    results = (await _briefing(family)).results
+    results = (await family.briefing()).results
     assert results is not None
     assert results.results[0].text == (
         "This.\n\nThese files came with it:\n- b.csv (text/csv, 3 bytes)"
@@ -341,7 +336,7 @@ async def test_an_agent_is_told_the_files_of_its_task_once(
     thread = await sender.thread(project.id)
     await sender.enter(thread, await sender.send("a.png"), await sender.send("b.csv"))
     family = await work(UUID((await sender.runs(thread))[0]["id"]))
-    told = [(one.name, one.version) for one in (await _briefing(family)).files]
+    told = [(one.name, one.version) for one in (await family.briefing()).files]
     assert told == [("a.png", 1), ("b.csv", 1)]
     step = given(Step, number=1, message=b"x")
     await turns.add_step(
@@ -353,7 +348,7 @@ async def test_an_agent_is_told_the_files_of_its_task_once(
             takes=(),
         )
     )
-    assert (await _briefing(family)).files == ()
+    assert (await family.briefing()).files == ()
 
 
 async def test_what_no_text_took_is_removed_after_a_day(
