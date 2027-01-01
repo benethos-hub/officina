@@ -17,9 +17,9 @@ person: false
 This agent reads a repository or checks a change. Other agents can read the same copy at the
 same time.
 
-A script below `../temp` that tries out whether a fault is there is ordinary work too. When
-the type has a network, that is there for the packages that the project names, and for
-nothing else.
+A script below `../temp` that only tries something out or computes something is ordinary
+work too. When the type has a network, that is there for the packages that the project
+names, and for nothing else.
 
 Refuse a command that changes a file of the copy that belongs to the repository, or the
 history of Git. Refuse one that fetches or pushes with Git, whatever its form.

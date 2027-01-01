@@ -214,7 +214,7 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
         given.append(asked)
         calls = [
             ToolCallPart("spawn_agent", {"type": kind, "task": "a part"})
-            for kind in ("engineer", "researcher")
+            for kind in ("engineer", "web-researcher")
         ]
         return ModelResponse(calls)
 
@@ -232,5 +232,5 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     # An engineer needs a folder for its workplace, and this worker has none. No other
     # agent has a tool for files or for commands.
     assert not tools & FILE_TOOLS
-    assert {"spawn_agent", "save_text", "read_project_file"} <= tools
+    assert {"spawn_agent", "save_text", "read_page"} <= tools
     assert [one["branch"] for one in await line.runs()] == [None, None]

@@ -1,0 +1,76 @@
+"""The parts of the example that answer a question about files fit together."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from benethos_officina_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
+    SAVING_TOOLS,
+    AgentType,
+)
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_worker.commands.check import by_rules
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return read_catalog(CONFIG)
+
+
+@pytest.fixture(scope="module")
+def researcher(catalog: Catalog) -> AgentType:
+    researcher = catalog.type("researcher")
+    assert researcher is not None
+    return researcher
+
+
+@pytest.fixture(scope="module")
+def check(catalog: Catalog, researcher: AgentType) -> Check:
+    check = catalog.check_of(researcher)
+    assert check is not None
+    return check
+
+
+def test_a_researcher_leaves_nothing_in_the_repository(
+    researcher: AgentType, check: Check
+) -> None:
+    assert (researcher.workplace, researcher.keeps_work) == ("own", False)
+    assert CHANGING_TOOLS & set(researcher.tools) == {
+        "run_command",
+        "write_in_temp",
+        "fetch_project_file",
+    }
+    # A file that a program made goes with the copy.
+    assert SAVING_TOOLS & set(researcher.tools) == {"save_text"}
+    assert (check.name, check.person) == ("reading", False)
+
+
+def test_what_a_researcher_reads_cannot_leave_with_a_command(
+    researcher: AgentType,
+) -> None:
+    """It reads pages of the web, and a page can hold an instruction."""
+    assert "read_page" in researcher.tools
+    assert (researcher.network, researcher.remote) == (False, False)
+
+
+def test_the_commands_that_a_researcher_is_told_of_pass_by_a_rule(
+    researcher: AgentType, check: Check
+) -> None:
+    named = re.findall(r"`(git [a-z]+)`", researcher.instructions)
+    assert named == ["git log", "git show", "git blame"]
+    for command in named:
+        ruled = by_rules(check, f"{command} -5 README.md")
+        assert ruled is not None, command
+        assert ruled.decision == "allow"
+
+
+def test_the_judge_knows_the_scripts_of_a_researcher(check: Check) -> None:
+    text = " ".join(check.instructions.split())
+    assert "A script below `../temp` that only tries something out" in text

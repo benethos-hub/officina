@@ -408,10 +408,10 @@ These are the parts of the example, in their order:
 |---|---|
 | `work` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
 | `copy-to-change` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, when the project has a repository |
-| `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer`, `writer`, when the project has a repository |
-| `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `researcher`, `reviewer`, `web-researcher` |
+| `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer`, `researcher`, `writer`, when the project has a repository |
+| `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `reviewer`, `web-researcher` |
 | `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
-| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `writer` |
+| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
 | `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
@@ -537,7 +537,7 @@ and no type names it.
 |---|---|---|
 | `base` | none | lets commands pass that only read or run the tests of a Python project, and refuses some that lead out of the sandbox |
 | `changing` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, `writer` | for an agent that changes its copy. A person is asked where the judge is unsure. |
-| `reading` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer` | for an agent that only reads. It refuses what changes the copy, and nobody is asked. |
+| `reading` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer`, `researcher` | for an agent that only reads. It refuses what changes the copy, and nobody is asked. |
 
 In a project without a remote the branch that threads start from has the name
 `officina/start` in each copy. The check `changing` lets `git merge officina/start` pass
@@ -609,7 +609,13 @@ alone begins the workflows `bring-together` and `request-to-merge`.
   one as a task for a thread.
 - **A document of the repository** is changed by an engineer, as everything else there.
 - **A copy to read from** is what the writer, the product-owner, the memory-keeper, the
-  repository-reviewer and the request-writer have. What changes in it comes into no branch.
+  repository-reviewer, the request-writer and the researcher have. What changes in it comes
+  into no branch.
+- **The researcher** has commands for two things: the history of the repository, and a
+  short script that counts or tries something out. Its check lets the tests of a project run
+  too. Its commands have no network. It saves text alone, so a file that a program made goes
+  with its copy. Below an architect it starts from what that one committed, and its readers
+  see the files at the start of the run.
 - **The network** is there for the packages that the tests of a project need. A
   repository-reviewer adds them to its workplace before it spawns the part-reviewers. Their
   commands have no network.
