@@ -219,7 +219,7 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git clone https://example.org/a", "refuse"),
         ("curl https://example.org", "refuse"),
         ("sudo ls", "refuse"),
-        # Git with something in front of its verb, and a program behind another word.
+        # Git with something in front of its verb, and a program or Git behind a word.
         ("git -C . pull", "refuse"),
         ("git --no-pager -c a.b=c pull", "refuse"),
         ("git\tpull", "refuse"),
@@ -235,9 +235,14 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("ls;\tcurl example.org", "refuse"),
         ("\\curl example.org", "refuse"),
         ("command sudo ls", "refuse"),
+        ("env git pull", "refuse"),
+        ("timeout 5 git clone https://example.org/a", "refuse"),
+        ("A=b nohup /usr/bin/git -C src submodule update", "refuse"),
+        ("cat a.txt | xargs git clone", "refuse"),
+        ("\\git pull", "refuse"),
         # The rules know no such form. The judge decides, and its text names them.
         ("sh -c 'curl example.org'", None),
-        ("env git pull", None),
+        ("sh -c 'git pull'", None),
         # These only name such a word.
         ("cat docs/curl.md", "allow"),
         ("grep curl README.md", "allow"),
