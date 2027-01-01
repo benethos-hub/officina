@@ -44,8 +44,8 @@ the end, not at how the task begins. Take the first line that fits:
   that do not need each other, and when each of them would be a large task by itself. One
   more request, command or format of a program is not large. When you are unsure, name
   `change-in-a-repository`.
-- Anything else that needs a command or Git, such as a question about a Word document that
-  lies in the repository: an engineer without a workflow.
+- Anything else that needs a command or Git, such as a run of the tests: an engineer
+  without a workflow.
 - An answer that only the web can give, and no file: a web-researcher without a workflow.
 - An answer from the files: a researcher with `question-about-files`.
 
