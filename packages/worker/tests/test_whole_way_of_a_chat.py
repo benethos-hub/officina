@@ -163,7 +163,8 @@ async def test_a_chat_with_files_goes_on_in_a_project(
         entered = await api.post(path, json={"task": "Go on.", "type": "dispatcher"})
         assert entered.status_code == 201, entered.text
         await finished(path, 6)
-    last = models.got[-1]
-    assert _has(last, "They asked for the red sign in sign.png.")
-    assert _has(last, "What do they say?")
-    assert _has(last, "- letter.docx (")
+    # The end of the run is a notice for the coordinator. It can begin before this.
+    (asked,) = [one for one in models.got if _has(one, "Go on.")]
+    assert _has(asked, "They asked for the red sign in sign.png.")
+    assert _has(asked, "What do they say?")
+    assert _has(asked, "- letter.docx (")
