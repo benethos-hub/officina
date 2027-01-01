@@ -37,7 +37,7 @@ from benethos_officina_server.domain.bringing_in import (
     work_of,
 )
 from benethos_officina_server.domain.catalog import REQUEST_WORKFLOW, Catalog
-from benethos_officina_server.domain.copies import fitted, lasting_name
+from benethos_officina_server.domain.copies import lasting_name
 from benethos_officina_server.domain.runs.first_agents import add_run, first_agent
 from benethos_officina_server.domain.runs.joining import MAX_SAID
 from benethos_officina_server.domain.runs.line import (
@@ -299,20 +299,21 @@ def _crew_of(catalog: Catalog, project: Project) -> _Crew | None:
 
     It works alone, whatever its type says. It has no network, no memory, no skills and
     no tool for the files and the folders of the project. Nothing that it changes
-    counts.
+    counts. The worker pushes at its end, so the run works with the remote of the
+    project. No command of the agent reaches that one, and its type need not name it.
     """
     workflow = catalog.workflow_of_server(REQUEST_WORKFLOW)
     kind = None if workflow is None else catalog.type(workflow.lead)
     if workflow is None or kind is None:
         return None
-    kind = fitted(kind, project)
-    if not kind.remote or kind.workplace != "own":
+    if project.remote is None or kind.workplace != "own":
         return None
     kind = kind.model_copy(
         update={
             "tools": tuple(tool for tool in kind.tools if tool in _TOOLS),
             "spawns": (),
             "keeps_work": False,
+            "remote": True,
             "network": False,
             "memory": "none",
             "skills": (),

@@ -1,11 +1,10 @@
 ---
 name: request-to-merge
 description: Opens a request to merge at the Git server of a project for a confirmed result.
-lead: engineer
+lead: request-writer
 ---
 
-The work is done and confirmed. Change no file and make no commit. You write the text of
-the request to merge. The system pushes the commit and opens the request.
+Work in these stages.
 
 1. **Read.** Look at the commits that the request holds, with the command that your
    instructions name. Use `git show` or `git diff` where a message does not say enough.

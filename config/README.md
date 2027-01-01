@@ -122,8 +122,9 @@ The server starts some agents by itself, and it finds their types by these names
 The server does not start without `dispatcher`, `coordinator` and `chat-partner`. Nor
 does it when a type or a workflow names a type that does not exist. The agents of the
 last four rows end such a run with a tool that they have there alone. So no type of the
-example spawns `directory-writer`, `integrator` or `integration-reviewer`. A request
-over the API can name them for a run of a thread, and nothing refuses that.
+example spawns `directory-writer`, `integrator`, `integration-reviewer` or
+`request-writer`. A request over the API can name them for a run of a thread, and nothing
+refuses that.
 
 ### Agents that spawn others
 
@@ -401,20 +402,20 @@ These are the parts of the example, in their order:
 
 | Part | Who gets it |
 |---|---|
-| `work` | all but `adviser`, `chat-partner`, `directory-writer` |
+| `work` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
 | `copy-to-change` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, when the project has a repository |
-| `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `writer`, when the project has a repository |
+| `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer`, `writer`, when the project has a repository |
 | `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `researcher`, `reviewer`, `web-researcher` |
 | `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
-| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
+| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `writer` |
 | `push` | `architect`, `engineer` |
-| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `web-researcher` |
+| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
 | `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
-| `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
-| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `web-researcher` |
-| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer` |
+| `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
+| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `request-writer`, `web-researcher` |
+| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer`, `request-writer` |
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
@@ -645,10 +646,10 @@ The writer, the product-owner and the memory-keeper have a copy of the repositor
 from. What changes in it comes into no branch, and their commands have no network. The check
 `reading` stands before the commands of the last two.
 
-The agent that leads the workflow `request-to-merge` reads the commits and writes the
-text of the request to merge. The worker pushes and opens the request. The type needs
-`remote: true` and a workplace of its own. In this run it has less than its file says:
-the tool `run_command` alone, no network and no credential. No agent merges a request.
+A request-writer leads the workflow `request-to-merge`. It reads the commits and writes
+the text of the request. The worker pushes and opens the request. The type of this agent
+needs a workplace of its own. Whatever its file says, the agent has the tool `run_command`
+alone, no network and no credential. No agent merges a request.
 
 The copy of an agent in a project without a remote names that branch `officina/start`. The
 check `changing` lets `git merge officina/start` pass without its judge, and no other

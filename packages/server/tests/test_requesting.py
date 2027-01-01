@@ -24,6 +24,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.requesting import WHY_NO_REQUEST
 from benethos_officina_server.domain.runs.runs import Runs
 
+SHIPPED = Path(__file__).resolve().parents[3] / "config"
 ONE, TWO = "0a" * 20, "0b" * 20
 REMOTE = "https://git.example/team/parking.git"
 OTHER = "https://git.example/team/other.git"
@@ -38,11 +39,11 @@ def _none(missing: Missing) -> Requested:
     return Requested(commit=None, number=None, address=None, missing=missing)
 
 
-def _catalog(*names: str) -> Catalog:
-    """Return the types of the repository with workflows that an engineer leads."""
-    known = read_catalog(Path(__file__).resolve().parents[3] / "config")
+def _catalog(*names: str, lead: str = "engineer") -> Catalog:
+    """Return the types of the repository with workflows that one of them leads."""
+    known = read_catalog(SHIPPED)
     workflows = [
-        Workflow(name=one, description="Asks.", lead="engineer", instructions="Push.")
+        Workflow(name=one, description="Asks.", lead=lead, instructions="Push.")
         for one in names
     ]
     return Catalog(known.types, workflows, known.checks)
@@ -610,12 +611,38 @@ async def test_a_notice_names_the_way_to_the_server_of_today(yard_of: YardOf) ->
     assert (await _again(yard, thread))["state"] == "requesting"
 
 
-class TestWithoutAnAgent:
-    """No type can make a request."""
+class TestAsInTheRepository:
+    """The type that leads the workflow names no remote and no network."""
 
     @pytest.fixture
     def catalog(self) -> Catalog:
-        return _catalog()
+        return read_catalog(SHIPPED)
+
+    async def test_the_run_works_with_the_remote_of_the_project(
+        self, yard: Any, catalog: Catalog
+    ) -> None:
+        thread = await _confirmed(yard)
+        family = await yard.begin_last(thread)
+        briefing = await family.briefing()
+        kind = catalog.type("request-writer")
+        assert kind is not None
+        # That is all it has beyond its file.
+        assert briefing.type == kind.model_copy(update={"remote": True})
+        assert briefing.check.name == "reading"
+        # No text tells it how to push.
+        assert "push" not in briefing.parts
+        await yard.end(family, None, MADE, "It is made.")
+        assert (await yard.result(thread))["state"] == "requested"
+
+
+class TestWithoutAnAgent:
+    """No type can make a request."""
+
+    @pytest.fixture(params=["no workflow", "a lead without a copy of its own"])
+    def catalog(self, request: pytest.FixtureRequest) -> Catalog:
+        if request.param == "no workflow":
+            return _catalog()
+        return _catalog("request-to-merge", lead="change-reviewer")
 
     async def test_the_result_says_so(self, yard: Any) -> None:
         thread = await _confirmed(yard)

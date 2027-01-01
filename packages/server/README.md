@@ -379,7 +379,7 @@ named its product.
 
 | Reason | Meaning |
 |---|---|
-| `no_agent` | the folder of the types has no workflow `request-to-merge`, or its type does not work with a remote |
+| `no_agent` | the folder of the types has no workflow `request-to-merge`, or its type has no workplace of its own |
 | `not_finished` | the agent failed, was stopped or did not say how it went |
 | `no_request` | the Git server shows no request that holds the result |
 | `not_pushed` | the branch at the Git server is not at the commit of the result |
