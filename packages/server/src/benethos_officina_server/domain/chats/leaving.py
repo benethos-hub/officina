@@ -17,15 +17,15 @@ from benethos_officina_server.domain.tasks import Tasks
 Stopped = list[tuple[UUID, Effect]]
 
 
-class ChatsLeftBehind:
-    """The chats of users who are removed or switched off."""
+class LeftBehind:
+    """What belongs to users who are removed or switched off."""
 
     def __init__(self, live: Live, tasks: Tasks, catalog: Catalog) -> None:
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
 
-    async def stop(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
+    async def stop_chats(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
         """Stop every run in the chats of a user that works or waits.
 
         ``by`` is the user who does it to the other one. The user is locked, so no text

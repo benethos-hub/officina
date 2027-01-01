@@ -64,7 +64,7 @@ from benethos_officina_server.data.storage.tables.all_tables import metadata
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -793,8 +793,8 @@ async def entrance(
 ) -> AsyncIterator[Entrance]:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    chats = ChatsLeftBehind(live, tasks, catalog)
-    made = Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+    left = LeftBehind(live, tasks, catalog)
+    made = Entrance(database, limits, Seal(secrets.token_bytes(32)), left)
     yield made
     # What is still added to the record needs the database.
     await asyncio.gather(*made.sessions._noting)

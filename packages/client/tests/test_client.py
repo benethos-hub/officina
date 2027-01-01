@@ -63,7 +63,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -152,8 +152,8 @@ class Server:
         )
         runs = Runs(database, live, self._tasks, catalog)
         limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-        chats = ChatsLeftBehind(live, self._tasks, catalog)
-        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+        left = LeftBehind(live, self._tasks, catalog)
+        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)), left)
         self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
