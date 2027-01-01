@@ -34,6 +34,25 @@ the run wrote for the own agents, and the instructions of the project. What else
 its run follows. The web interface shows the text on the system nowhere, and no answer of
 the API holds it.
 
+The text says what is an instruction to an agent and what is information. That does not
+keep every model from following what it reads.
+
+## Where a sentence belongs
+
+The files of this folder are one part of what an agent reads. Its tools and the worker
+say the rest. So that nothing stands twice, each sentence has one place:
+
+| A sentence holds for | It stands in |
+|---|---|
+| every agent | `system-prompt.md` |
+| every agent with a certain tool or right, such as commands, a network or a remote | a shared part |
+| one type: who it is, what it leaves to others and what its answer holds | the file of the type |
+| one way of working, step by step | the workflow |
+| one kind of work, whoever does it | the skill |
+| what a command may do | the check |
+| the use of one tool | the description of the tool, in the package `worker` |
+| one run, such as its branch or who confirms a result | the text that the worker adds |
+
 ## Agent types
 
 The text holds the instructions of the agent.
@@ -91,11 +110,20 @@ The server starts some agents by itself, and it finds their types by these names
 | the `reviewer` of that workflow | when what the lead did has to be checked |
 | the `lead` of the workflow `request-to-merge` | when a result is confirmed in a project that names the product of its Git server |
 
-The server does not start without `dispatcher`, `coordinator` and `chat-partner`. The
-agents of the last four rows end such a run with a tool that they have there alone. So
-no type of the example spawns `directory-writer`, `integrator` or
-`integration-reviewer`. A request over the API can name them for a run of a thread, and
-nothing refuses that.
+- Without `directory-writer` an agent gets as many lines as fit. This one has no tool
+  beside the one that ends its run, whatever its file says.
+- A folder without the workflow `bring-together` is fine. A result then stays beside the
+  branch when that one holds other work. The [README of the
+  server](../packages/server/README.md#when-the-branch-holds-other-work) says what
+  follows from each end.
+- A folder without the workflow `request-to-merge` opens no request.
+- No agent is offered these two workflows, and none can name them when it spawns.
+
+The server does not start without `dispatcher`, `coordinator` and `chat-partner`. Nor
+does it when a type or a workflow names a type that does not exist. The agents of the
+last four rows end such a run with a tool that they have there alone. So no type of the
+example spawns `directory-writer`, `integrator` or `integration-reviewer`. A request
+over the API can name them for a run of a thread, and nothing refuses that.
 
 ### Agents that spawn others
 
@@ -168,26 +196,24 @@ its console. That one then lacks them.
 A person can talk with one agent in a chat, without a project. The type `chat-partner`
 answers there. The server does not start without it.
 
-- The agent gets what was said before as real messages, and the newest text of the person as
-  its task. The day stands in its instructions.
-- Below an earlier answer it learns which tools it used and which files it read. It does not
-  learn what they returned. It can use them again.
-  Its text asks it not to take an answer back because of that. This was tried once with 16
-  chats, and none did.
 - Of the tools that its type names it gets `search_web`, `read_page` and `read_project_file`
   alone. With the last one it reads the files that the person sent into the chat. It spawns
   nobody, has no workplace and no skills, and reads no memory, whatever its type says.
 - It has no `ask_above`. A question to the person stands in its answer.
+- It no longer sees what a tool returned for an earlier answer. Its text asks it not to
+  take such an answer back because of that. This was tried once with 16 chats, and none
+  did.
+- The [README of the server](../packages/server/README.md#the-chats) says how a chat
+  works, and the [README of the worker](../packages/worker/README.md#the-talk-of-a-chat)
+  how the agent gets what was said before.
 
 ### An adviser with a larger model
 
 The type `adviser` gives its opinion on a hard question with a larger model. It has no
-tools and sees the question alone. Its answer has five parts: what it would do, why, what
-can go wrong, how sure it is and what the question leaves out. In the example the
-architect and the engineer may ask it, and their instructions say when. A larger model
-costs more, so no other type may spawn an adviser. Beside it only the agent that leads
-the review of a repository is spawned with a larger model. A test holds both. To give a
-further type an adviser:
+tools and sees the question alone. In the example the architect and the engineer may ask
+it, and their instructions say when. A larger model costs more, so no other type may
+spawn an adviser. Beside it only the agent that leads the review of a repository is
+spawned with a larger model. A test holds both. To give a further type an adviser:
 
 1. Add `adviser` to the field `spawns` of the type that is to ask.
 2. Say in its instructions when it is to ask. How it asks stands in the shared part
@@ -607,27 +633,10 @@ The writer, the product-owner and the memory-keeper have a copy of the repositor
 from. What changes in it comes into no branch, and their commands have no network. The check
 `review` stands before the commands of the last two.
 
-The server itself starts an agent of the type `directory-writer`, and only by this name,
-when the lines of the entries of a project do not fit into the directory that comes with a
-task. It sorts these lines by subject. It has no tool beside the one that ends its run, and
-the server gives it none, whatever its file says. Without this type an agent gets as many
-lines as fit.
-
-The server also uses the workflow `bring-together`, and only by this name. It starts an
-agent of the type that the field `lead` names when the confirmed result of a thread and the
-branch that threads start from hold different work. It starts one of the type that the
-field `reviewer` names when that has to be checked. Both end with a tool of their own that
-says how it went. A folder without this workflow or without its types is fine. Such a
-result then stays beside the branch. The README of the server says what follows from each
-end.
-
-The workflow `request-to-merge` is used in the same way, for a project that names the
-product of its Git server. The server starts an agent of the type that the field `lead`
-names when a result is confirmed. The agent reads the commits and writes the text of the
-request to merge. The worker pushes and opens the request. The type needs `remote: true`
-and a workplace of its own. In this run it has less than its file says: the tool
-`run_command` alone, no network and no credential. A folder without this workflow opens no
-request. No agent merges one.
+The agent that leads the workflow `request-to-merge` reads the commits and writes the
+text of the request to merge. The worker pushes and opens the request. The type needs
+`remote: true` and a workplace of its own. In this run it has less than its file says:
+the tool `run_command` alone, no network and no credential. No agent merges a request.
 
 The copy of an agent in a project without a remote names that branch `officina/start`. The
 check `careful` lets `git merge officina/start` pass without its judge, and no other merge.
