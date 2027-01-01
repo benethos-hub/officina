@@ -345,7 +345,7 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Runs at work": len(others) - in_line,
         "Runs waiting in a line": in_line,
         "Questions and commands for a person": len(
-            await data.waiting.every(project_id)
+            await data.waiting.every(project_id, by=None)
         ),
         "Results that are on their way": len(await on_their_way(data, project_id)),
     }

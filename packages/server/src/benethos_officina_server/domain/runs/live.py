@@ -217,8 +217,9 @@ class Changes:
     async def _read(self) -> _Waiting:
         waiting = await self._reader.waiting(by=self._by)
         pauses = await self._reader.waiting_pauses(by=self._by)
-        lines = await self._reader.held_lines()
-        return waiting, pauses, lines, await self._reader.waiting_results()
+        lines = await self._reader.held_lines(by=self._by)
+        results = await self._reader.waiting_results(by=self._by)
+        return waiting, pauses, lines, results
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""

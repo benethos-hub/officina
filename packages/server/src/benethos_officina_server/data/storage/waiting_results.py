@@ -34,6 +34,7 @@ from benethos_officina_server.data.storage.projects import (
     moves_start,
     server_for_requests,
 )
+from benethos_officina_server.data.storage.readable import in_readable
 from benethos_officina_server.data.storage.results import OF_NOW
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.results import thread_results
@@ -55,10 +56,13 @@ class WaitingResultTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def every(self, project_id: UUID | None = None) -> list[WaitingResult]:
+    async def every(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[WaitingResult]:
         """Return all of them or those of a project. The oldest one comes first."""
         every = every_waiting_result()
-        query = select(every).order_by(every.c.since, every.c.thread_id)
+        query = select(every).where(in_readable(by, every.c.project_id))
+        query = query.order_by(every.c.since, every.c.thread_id)
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         return [_waiting(row) for row in await self._connection.execute(query)]
