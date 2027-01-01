@@ -802,7 +802,7 @@ def commit_file() -> Callable[[Path, str, str], str]:
     """Commit a file as a person would, and return the commit."""
 
     def commit(repository: Path, name: str, text: str) -> str:
-        (repository / name).write_text(text)
+        (repository / name).write_text(text, encoding="utf-8")
         run_git(repository, "add", name)
         author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
         message = f"Write {name}"
