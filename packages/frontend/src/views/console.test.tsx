@@ -565,6 +565,22 @@ test("behind a fold of the server the page names the runs that are left", async 
   expect(page().getByText(line)).toBeTruthy();
 });
 
+test("a run that was stopped before its agent began is nothing to sum up", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null, began: true } as const;
+  const fold = { ...done, entered_by: "server", folds_to: 1, conversation: "Cars." } as const;
+  const stopped = { state: "stopped", keep: null, began: false } as const;
+  const runs = [aRunOf("talk", 1, done), aRunOf("talk", 2, fold), aRunOf("talk", 3, stopped)];
+  give(runs);
+  await open();
+  const ask = { name: "Compact the talk with the coordinator now" };
+  expect(page().queryByRole("button", ask)).toBeNull();
+  // Beside one that began, it is not named either.
+  give([...runs, aRunOf("talk", 4, done)]);
+  await tell({ what: "thread", thread_id: "talk" });
+  const line = "The coordinator is at rest. Run 4 is not summed up yet.";
+  expect(page().getByText(line)).toBeTruthy();
+});
+
 test("a console offers no fold where nobody could make one", async () => {
   const ask = { name: "Compact the talk with the coordinator now" };
   // A server of an earlier version names no words to keep. It folds by itself alone.

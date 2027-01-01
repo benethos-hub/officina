@@ -151,6 +151,30 @@ async def test_another_thread_does_not_take_the_name_of_the_console(
     assert (other.short, other.kind) == ("console-2", ThreadKind.WORK)
 
 
+async def test_a_run_says_whether_its_agent_began_and_only_such_a_one_is_summed_up(
+    console: UUID,
+    threads: Threads,
+    runs: Runs,
+    work: Any,
+    api: AsyncClient,
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+) -> None:
+    await runs.stop(await threads.enter(console, "Hello."))
+    (stopped,) = (await api.get(f"/api/threads/{console}/runs")).json()
+    assert (stopped["state"], stopped["began"]) == ("stopped", False)
+    folding = ConsoleByPerson(database, live, tasks, catalog)
+    project_id = (await threads.one(console)).project_id
+    with pytest.raises(FoldRefusedError, match="no run that is not summed up"):
+        await folding.fold(project_id, None, by=uuid4())
+    family = await work(await threads.enter(console, "Again."))
+    await family.finish(family.root, "Here.")
+    read = (await api.get(f"/api/threads/{console}/runs")).json()
+    assert [one["began"] for one in read] == [False, True]
+
+
 async def test_a_console_is_not_summed_up_in_a_project_archived_meanwhile(
     console: UUID,
     threads: Threads,

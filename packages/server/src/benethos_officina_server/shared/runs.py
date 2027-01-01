@@ -86,6 +86,8 @@ class RunOfThread(Run):
     answer: str | None
     # Why its first agent failed.
     failure: Failure | None
+    # Whether its first agent began. One that was stopped before did not.
+    began: bool
     # What persons wrote to its agents too late, in the order of the events.
     messages_not_taken: tuple[str, ...]
     # What the server told a run of a console, in its order.

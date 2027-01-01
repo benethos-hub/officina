@@ -418,6 +418,7 @@ async def test_the_line_is_used_through_the_api(
     unread: dict[str, Any] = {
         "answer": None,
         "failure": None,
+        "began": False,
         "summary": None,
         "folds_to": None,
         "conversation": None,
