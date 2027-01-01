@@ -179,7 +179,7 @@ async def set_state_of_run(
 
 async def _offer_at_rest(data: Transaction, run: Run) -> Effect:
     """Offer the points of a thread to its project once the thread is at rest."""
-    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    thread = await data.threads.one(run.thread_id)
     project = None if thread is None else await data.projects.one(thread.project_id)
     if thread is None or project is None:
         return Effect()
@@ -219,7 +219,7 @@ async def keep_branch(
         return False
     thread = stored.thread
     moved = False
-    if run.thread_id is not None and thread is not None and thread.outcome == "moved":
+    if thread is not None and thread.outcome == "moved":
         known = await data.threads.one(run.thread_id)
         moved = known is not None and known.branch != thread.branch
         if moved:

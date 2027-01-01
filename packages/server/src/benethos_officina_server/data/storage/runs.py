@@ -74,7 +74,8 @@ _RUNS = (
         named(runs.c.stopped_by_user_id, "stopped_by_user"),
         private_to().label("private_to"),
     )
-    .outerjoin(threads, threads.c.id == runs.c.thread_id)
+    .join(threads, threads.c.id == runs.c.thread_id)
+    # A chat belongs to no project.
     .outerjoin(projects, projects.c.id == threads.c.project_id)
 )
 
@@ -161,11 +162,9 @@ class RunTable:
         the project, and ``at_work`` those that have begun and not ended, or begin next.
         With ``after`` they begin behind that run. At most ``most`` come.
         """
-        # A run without a thread has no kind.
-        kind = threads.c.kind
-        query = _RUNS.where(
-            or_(kind.is_(None), kind != ThreadKind.UPKEEP), seen_by(by)
-        ).order_by(runs.c.opened_at.desc(), runs.c.id)
+        query = _RUNS.where(threads.c.kind != ThreadKind.UPKEEP, seen_by(by)).order_by(
+            runs.c.opened_at.desc(), runs.c.id
+        )
         if after is not None:
             at_once = and_(runs.c.opened_at == after.opened_at, runs.c.id > after.id)
             query = query.where(or_(runs.c.opened_at < after.opened_at, at_once))

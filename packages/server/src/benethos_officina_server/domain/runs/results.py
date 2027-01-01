@@ -251,8 +251,6 @@ async def _check(
 
 async def after_run_for_result(data: Transaction, catalog: Catalog, run: Run) -> Effect:
     """Do what follows from the end of a run that the server entered for a result."""
-    if run.thread_id is None:
-        return Effect()
     thread = await data.threads.one(run.thread_id)
     if thread is None:
         return Effect()

@@ -27,10 +27,10 @@ class WaitingForPerson:
     run_id: UUID
     # The task of the run.
     task: str
-    # These are missing for a run without a thread.
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
+    place: int
+    thread_id: UUID
+    thread: str
+    # Missing for a chat.
     project_id: UUID | None
     project: str | None
 

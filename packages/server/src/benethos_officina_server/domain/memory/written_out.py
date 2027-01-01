@@ -201,8 +201,8 @@ def _whose(
         return "the coordinator, who keeps it as a note"
     if point.agent_id is not None:
         origin = origins[point.agent_id]
-        where = "" if origin.thread is None else f' of the thread "{origin.thread}"'
-        return f"an agent of the type {origin.agent} in run {origin.place}{where}"
+        where = f'in run {origin.place} of the thread "{origin.thread}"'
+        return f"an agent of the type {origin.agent} {where}"
     if point.thread_id is not None:
         return f'the thread "{titles[point.thread_id]}"'
     return "the project"

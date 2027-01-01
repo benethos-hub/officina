@@ -142,7 +142,7 @@ def _head(run: RunOfThread, agents: Sequence[Agent], names: Mapping[UUID, str]) 
             f"{names[one.id]}{above}: {in_words(one.state)},"
             f" {one.input_tokens} tokens in and {one.output_tokens} out"
         )
-    return f"# Run {run.place} of {in_one_line(run.thread or '')}\n\n{listed(said)}"
+    return f"# Run {run.place} of {in_one_line(run.thread)}\n\n{listed(said)}"
 
 
 def _names(agents: Sequence[Agent]) -> dict[UUID, str]:

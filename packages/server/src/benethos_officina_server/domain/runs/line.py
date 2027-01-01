@@ -67,7 +67,7 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID,
     that begin. That can be one of another thread that waited for its place.
     """
     # One that was taken out of the line never worked. It holds up nobody.
-    if run.thread_id is None or run.state == RunState.WAITING:
+    if run.state == RunState.WAITING:
         return ()
     if run.project_id is None:
         # Whoever writes into a chat wants an answer, whatever became of the last one.
@@ -105,7 +105,7 @@ async def begin_waiting(
     firsts = [
         (threads[one.thread_id], one)
         for one in _first_of_each_line(unfinished)
-        if one.thread_id is not None and not threads[one.thread_id].held
+        if not threads[one.thread_id].held
     ]
     if firsts:
         # Whoever closes the last copy of such a thread asks here again.
@@ -141,8 +141,8 @@ async def begin_in_chat(data: Transaction, chat_id: UUID) -> tuple[UUID, ...]:
 
 def _first_of_each_line(unfinished: list[Run]) -> list[Run]:
     """Return the first run that waits in each thread, in the order of the list."""
-    firsts: dict[UUID | None, Run] = {}
-    for run in sorted(unfinished, key=lambda one: one.place or 0):
+    firsts: dict[UUID, Run] = {}
+    for run in sorted(unfinished, key=lambda one: one.place):
         if run.state == RunState.WAITING:
             firsts.setdefault(run.thread_id, run)
     return [one for one in unfinished if firsts.get(one.thread_id) == one]

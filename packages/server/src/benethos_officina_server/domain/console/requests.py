@@ -159,8 +159,6 @@ async def _reads_in_thread(data: Transaction, agent: Agent, run: Run) -> bool:
     """Say whether an agent is the first one of a run in a thread and has the tool."""
     if agent.parent_id is not None or "read_run" not in agent.type.tools:
         return False
-    if run.thread_id is None:
-        return False
     thread = await data.threads.one(run.thread_id)
     return thread is not None and thread.kind == ThreadKind.WORK
 
@@ -176,8 +174,6 @@ async def _read_in_thread(
 
 
 async def _is_of_chat(data: Transaction, run: Run) -> bool:
-    if run.thread_id is None:
-        return False
     return await data.chats.one(run.thread_id) is not None
 
 
@@ -189,7 +185,7 @@ async def _project_of(
     Its run stands in the console, and its type names the tool. Every coordinator can
     leave a summary.
     """
-    if run is None or run.thread_id is None:
+    if run is None:
         return None
     summarizes = isinstance(call.request, _SUMMARIES)
     if not summarizes and call.request.kind not in agent.type.tools:

@@ -260,8 +260,8 @@ class NewRun:
     # The user, when a person entered it.
     entered_by_id: UUID | None = None
     # The thread that it belongs to and its place there, counted from 1.
-    thread_id: UUID | None = None
-    place: int | None = None
+    thread_id: UUID
+    place: int
     # A run of a console that folds the summaries up to this place into one.
     folds_to: int | None = None
     # What a person who asked for the fold wants to keep.
@@ -286,8 +286,9 @@ class Run(NewRun):
     # The summary of the conversation that a run wrote which folds.
     conversation: str | None
     opened_at: datetime
-    # The title of its thread, and the project with its name.
-    thread: str | None
+    # The title of its thread.
+    thread: str
+    # The project with its name. A chat belongs to none.
     project_id: UUID | None
     project: str | None
     # The users who entered it and who stopped it.

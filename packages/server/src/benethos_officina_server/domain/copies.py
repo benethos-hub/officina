@@ -103,7 +103,7 @@ def files_folder_of(project: Project) -> str | None:
 
 async def is_in_console(data: Transaction, run: Run) -> bool:
     """Say whether a run belongs to the console of its project."""
-    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    thread = await data.threads.one(run.thread_id)
     return thread is not None and thread.kind == ThreadKind.CONSOLE
 
 
@@ -116,7 +116,7 @@ async def _branch_of_thread(
     A person reads the names. The ids keep two projects or threads apart whose names
     are the same at different times.
     """
-    if not project.lasting_branches or run.thread_id is None:
+    if not project.lasting_branches:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or await is_in_console(data, run):
@@ -135,8 +135,6 @@ async def left_in_thread(data: Transaction, project: Project, run: Run) -> str |
     That is the branch of the thread. Without one it is the branch that the last
     run before it left.
     """
-    if run.thread_id is None or run.place is None:
-        return None
     thread = await data.threads.one(run.thread_id)
     if project.lasting_branches and thread is not None and thread.branch is not None:
         return thread.branch

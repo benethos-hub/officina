@@ -45,7 +45,7 @@ async def hand_on(
     That happens at every end of a run. ``finished`` says that it neither failed nor was
     stopped. The run, its thread and its project are locked.
     """
-    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    thread = await data.threads.one(run.thread_id)
     if thread is None:
         return
     if not finished and await data.steps.last_number(root_id) == 0:

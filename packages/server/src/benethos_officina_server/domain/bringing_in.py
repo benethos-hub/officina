@@ -109,7 +109,7 @@ async def bring_in_for(
     """Return the task, or ``None`` when there is nothing to bring in any more."""
     run = await data.runs.one(stored.run_id)
     project = await data.projects.of_run(stored.run_id)
-    if source is None or run is None or run.thread_id is None or project is None:
+    if source is None or run is None or project is None:
         return None
     found = await next_of(data, await data.runs.of_thread(run.thread_id))
     if found is None or found.run.id != run.id:

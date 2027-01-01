@@ -70,7 +70,7 @@ class Reach:
 async def console_of(data: Transaction, agent: Agent) -> Project | None:
     """Return the project in whose console an agent works, if it does."""
     run = await data.runs.one(agent.run_id)
-    if run is None or run.thread_id is None:
+    if run is None:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or thread.kind != ThreadKind.CONSOLE:

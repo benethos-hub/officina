@@ -55,7 +55,7 @@ async def record_for(
     upkeep needs none. A run for a request to merge gets none either. What it writes
     leaves the system, and it stands on the commits alone.
     """
-    if project is None or run.thread_id is None or run.place is None:
+    if project is None:
         return None
     if run.purpose == RunPurpose.REQUEST_TO_MERGE:
         return None

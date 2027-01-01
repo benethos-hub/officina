@@ -82,20 +82,18 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     now += [text for call in answered for text in (call.question, call.result)]
     by_person = run.entered_by == Author.PERSON
     said = [*now, run.task if by_person else None]
-    texts: list[str | None] = []
-    if run.thread_id is not None and run.place is not None:
-        line = await data.runs.of_thread(run.thread_id)
-        texts += [
-            # The server wrote the task of a run that folds.
-            one.task if one.folds_to is None else one.keep
-            for one in line
-            if one.entered_by == Author.PERSON and (one.place or 0) <= run.place
-        ]
-        newest = await data.conversations.newest_answered(run.thread_id, run.place)
-        texts.append(None if newest is None else newest.answer)
-        if by_person:
-            # The task can be a yes to what the coordinator asked at the end.
-            now += [run.task, None if newest is None else newest.answer]
+    line = await data.runs.of_thread(run.thread_id)
+    texts = [
+        # The server wrote the task of a run that folds.
+        one.task if one.folds_to is None else one.keep
+        for one in line
+        if one.entered_by == Author.PERSON and one.place <= run.place
+    ]
+    newest = await data.conversations.newest_answered(run.thread_id, run.place)
+    texts.append(None if newest is None else newest.answer)
+    if by_person:
+        # The task can be a yes to what the coordinator asked at the end.
+        now += [run.task, None if newest is None else newest.answer]
     return Person(took_part, _given(texts + now), _given(now), _given(said))
 
 

@@ -119,18 +119,15 @@ class Point(NewPoint):
 
 @dataclass(frozen=True, kw_only=True)
 class Origin:
-    """An agent that had to do with a point, and its run.
-
-    A run can belong to no thread.
-    """
+    """An agent that had to do with a point, and its run."""
 
     id: UUID
     # The name of its type.
     agent: str
     run_id: UUID
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
+    place: int
+    thread_id: UUID
+    thread: str
     # Whether the work of its thread is missing in what new threads start from.
     work_missing: WorkMissing | None = None
 

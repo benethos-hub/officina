@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from psycopg.errors import ForeignKeyViolation
+from psycopg.errors import ForeignKeyViolation, NotNullViolation
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -215,6 +215,19 @@ def test_every_rule_is_tested() -> None:
         if isinstance(one, CheckConstraint)
     }
     assert {f"{table}_{rule}_check" for table, rule, *_ in RULES} == of_tables
+
+
+@pytest.mark.parametrize(
+    ("table", "missing"), [("runs", "thread_id"), ("runs", "place")]
+)
+def test_a_row_without_what_it_belongs_to_is_refused(
+    table: str, missing: str, connection: Connection
+) -> None:
+    row = _row(metadata.tables[table], **{missing: None})
+    with pytest.raises(IntegrityError) as refused:
+        connection.execute(insert(metadata.tables[table]).values(row))
+    assert isinstance(refused.value.orig, NotNullViolation)
+    assert refused.value.orig.diag.column_name == missing
 
 
 def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:

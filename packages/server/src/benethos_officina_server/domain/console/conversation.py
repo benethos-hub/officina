@@ -39,8 +39,6 @@ async def conversation_before(data: Transaction, run: Run) -> str | None:
 
     A run that folds gets the summary of the conversation and the summaries that leave.
     """
-    if run.thread_id is None or run.place is None:
-        return None
     fold = await data.conversations.newest_fold(run.thread_id, run.place)
     after = fold.folds_to if fold else 0
     before = run.place if run.folds_to is None else run.folds_to + 1

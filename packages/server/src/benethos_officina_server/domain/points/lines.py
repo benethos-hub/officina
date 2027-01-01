@@ -45,10 +45,8 @@ def came_from(point: Point, origin: Origin | None) -> str:
         return f"A person wrote it on {day}."
     if origin is None:
         return f"It is from {day}."
-    where = ""
-    if origin.thread is not None:
-        where = f' in run {origin.place} of the thread "{in_one_line(origin.thread)}"'
-    return f"An agent of the type {origin.agent} found it{where}. It is from {day}."
+    where = f'in run {origin.place} of the thread "{in_one_line(origin.thread)}"'
+    return f"An agent of the type {origin.agent} found it {where}. It is from {day}."
 
 
 def piece_of(evidence: Evidence) -> str:

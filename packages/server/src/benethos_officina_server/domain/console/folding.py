@@ -72,7 +72,7 @@ async def fold_when_long(
     It is entered when nothing waits in the line of the console, so it begins at once.
     A run that folds is never followed by another one. The runs are locked.
     """
-    if run.thread_id is None or run.place is None or run.folds_to is not None:
+    if run.folds_to is not None:
         return ()
     console = await data.threads.one(run.thread_id)
     if console is None or console.kind != ThreadKind.CONSOLE or console.held:

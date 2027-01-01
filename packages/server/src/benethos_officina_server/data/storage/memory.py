@@ -282,7 +282,7 @@ class PointTable:
                 moves_start().label("moves_start"),
             )
             .join(runs, runs.c.id == agents.c.run_id)
-            .outerjoin(threads, threads.c.id == runs.c.thread_id)
+            .join(threads, threads.c.id == runs.c.thread_id)
             .outerjoin(projects, projects.c.id == threads.c.project_id)
             .where(agents.c.id.in_(agent_ids))
         )

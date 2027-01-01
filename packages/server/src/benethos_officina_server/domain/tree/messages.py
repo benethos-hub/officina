@@ -192,16 +192,12 @@ async def _with_their_files(
 
 async def _refuse_in_chat(data: Transaction, run: Run) -> None:
     """Refuse a text beside the line of a chat. The later runs would not learn of it."""
-    if run.thread_id is None:
-        return
     if await data.chats.one(run.thread_id) is not None:
         raise MessageRefusedError("Write the next text into the chat itself.")
 
 
 async def _count_anew(data: Transaction, run: Run) -> None:
     """Count the runs that notices began anew, when a person writes to a console."""
-    if run.thread_id is None:
-        return
     thread = await data.threads.one(run.thread_id)
     if thread is not None and thread.kind == ThreadKind.CONSOLE and not thread.held:
         await data.threads.release(thread.id)

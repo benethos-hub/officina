@@ -124,9 +124,9 @@ runs = Table(
     # The users who entered it and who stopped it.
     Column("entered_by_user_id", Uuid, key="entered_by_id"),
     Column("stopped_by_user_id", Uuid),
-    # A run that belongs to no thread has neither.
-    Column("thread_id", Uuid, ForeignKey("threads.id")),
-    Column("place", BigInteger),
+    # Its thread and its place there, counted from 1.
+    Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
+    Column("place", BigInteger, nullable=False),
     # Where it started in the repository of its project.
     Column("start_branch", Text),
     Column("start_commit", Text),

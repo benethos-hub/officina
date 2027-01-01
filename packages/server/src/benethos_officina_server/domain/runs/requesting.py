@@ -159,7 +159,7 @@ async def request_for_run(
     """
     if run.purpose != RunPurpose.REQUEST_TO_MERGE or run.start_commit is None:
         return None
-    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    thread = await data.threads.one(run.thread_id)
     git_server = None if project is None else server_for_requests(project)
     if project is None or git_server is None or thread is None:
         return None
