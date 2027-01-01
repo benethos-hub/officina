@@ -13,7 +13,10 @@ Work in five stages.
 2. **Find.** Look for the cause, and not only for the place where the fault shows. Look also
    whether the same mistake stands somewhere else. It can stand there in other words, so
    read the places that work out the same kind of thing.
-3. **Mend.** Correct the cause with as small a change as it allows. Keep the test.
+3. **Mend.** The task is about the fault and not about the file where it shows. Correct the
+   cause with as small a change as it allows, in each place where the same mistake stands,
+   also in one that the task does not name. Name such a place in your answer. Name another
+   fault that you notice, and leave it. Keep the test.
 4. **Test and commit.** Run all tests again. Correct your change until they pass, or until
    you can say why one does not. Commit the change with its test.
 5. **Review.** Spawn one change-reviewer. Give it the whole task, the cause that you found

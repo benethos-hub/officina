@@ -60,6 +60,11 @@ def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
     assert "When you cannot show it after a few tries, change nothing." in text
     # A search for the words of the fault does not find it where other words say it.
     assert "read the places that work out the same kind of thing" in text
+    # A task names the file that a person saw the fault in. The same mistake in another
+    # file was left for that reason.
+    assert "The task is about the fault and not about the file" in text
+    assert "also in one that the task does not name" in text
+    assert "Name another fault that you notice, and leave it." in text
     # An agent words its answer by the sentence that says what the answer holds. A
     # wish in one of the stages did not reach it.
     closing = text.split("Answer with ")[1]
