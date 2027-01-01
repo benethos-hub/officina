@@ -26,12 +26,17 @@ from pydantic_ai.tools import ToolDefinition
 
 from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing, Mode
+from benethos_officina_common.messaging.requests_to_merge import (
+    GitServer,
+    RequestToMerge,
+)
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_server.domain.catalog import (
     CHAT_TYPE,
     COORDINATOR_TYPE,
     DIRECTORY_TYPE,
     JOINING_WORKFLOW,
+    REQUEST_WORKFLOW,
     Catalog,
     read_catalog,
 )
@@ -55,6 +60,13 @@ _PROJECT: Final = Project(
     has_credential=False,
     created_at=datetime.now(UTC),
     archived_at=None,
+)
+_REQUEST: Final = RequestToMerge(
+    git_server=GitServer.FORGEJO,
+    commit="0a" * 20,
+    target="main",
+    branch="officina/parking",
+    title="Count the cars",
 )
 
 
@@ -100,6 +112,8 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
     else:
         kind = first_type(catalog, name, _PROJECT)
         more["ends"] = _end_of(catalog, name)
+        if more["ends"] == "request_to_merge":
+            more["request_to_merge"] = _REQUEST
     return given(
         Briefing,
         turn=1,
@@ -131,9 +145,12 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
 def _end_of(catalog: Catalog, name: str) -> str | None:
     """Return how a run ends that the server alone begins with an agent of a type."""
     joining = catalog.workflow_of_server(JOINING_WORKFLOW)
+    asking = catalog.workflow_of_server(REQUEST_WORKFLOW)
     ends = {DIRECTORY_TYPE: "directory"}
     if joining is not None:
         ends |= {joining.lead: "joining", str(joining.reviewer): "check"}
+    if asking is not None:
+        ends[asking.lead] = "request_to_merge"
     return ends.get(name)
 
 
