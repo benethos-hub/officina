@@ -137,8 +137,8 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     (
         "threads",
         "moved",
-        {"from_chat_at": NOW, "from_chat_run": 1},
-        {"from_chat_at": None},
+        {"moved_at": NOW, "moved_after_place": 1},
+        {"moved_at": None},
     ),
     ("threads", "project_or_chat", CHAT, {"project_id": SOME_ID}),
     ("threads", "project_or_chat", {}, {"project_id": None}),

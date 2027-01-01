@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import events
 from benethos_officina_server.shared.skill_loads import SkillLoad
 
@@ -24,7 +25,7 @@ class SkillLoadTable:
         # Each finds its row in an index, however often a skill was loaded.
         for skill in skills:
             query = (
-                select(events)
+                select(*by_key(*events.c))
                 .where(
                     events.c.kind == _KIND,
                     events.c.data["skill"].astext == skill,

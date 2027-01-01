@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     person_messages,
@@ -34,7 +35,7 @@ class PersonMessageTable:
         """Store a message. The agent never learns which user wrote it."""
         await self._connection.execute(
             insert(person_messages).values(
-                agent_id=agent_id, by_id=by, **message.model_dump()
+                agent_id=agent_id, by_user_id=by, **message.model_dump()
             )
         )
 
@@ -44,7 +45,7 @@ class PersonMessageTable:
         """Return the messages that the agent did not take yet, in their order."""
         table = person_messages
         rows = await self._connection.execute(
-            select(table.c.id, table.c.text, table.c.time)
+            select(*by_key(table.c.id, table.c.text, table.c.time))
             .where(table.c.agent_id == agent_id, table.c.outcome.is_(None))
             .order_by(table.c.position)
             .limit(limit)
@@ -65,7 +66,7 @@ class PersonMessageTable:
         """Return the messages that a step of an agent holds, in their order."""
         table = person_messages
         rows = await self._connection.execute(
-            select(table.c.id, table.c.text, table.c.time)
+            select(*by_key(table.c.id, table.c.text, table.c.time))
             .where(table.c.agent_id == agent_id, table.c.outcome == "taken")
             .order_by(table.c.position)
         )
@@ -76,11 +77,8 @@ class PersonMessageTable:
         table = person_messages
         rows = await self._connection.execute(
             select(
-                table.c.agent_id,
-                table.c.id,
-                table.c.text,
-                table.c.time,
-                named(table.c.by_id, "by_user"),
+                *by_key(table.c.agent_id, table.c.id, table.c.text, table.c.time),
+                named(table.c.by_user_id, "by_user"),
             )
             .join(agents, agents.c.id == table.c.agent_id)
             .where(agents.c.run_id == run_id, table.c.outcome.is_(None))
@@ -99,10 +97,8 @@ class PersonMessageTable:
         rows = await self._connection.execute(
             select(
                 agents.c.run_id,
-                table.c.text,
-                table.c.time,
-                table.c.outcome,
-                named(table.c.by_id, "by_user"),
+                *by_key(table.c.text, table.c.time, table.c.outcome),
+                named(table.c.by_user_id, "by_user"),
             )
             .join(agents, agents.c.id == table.c.agent_id)
             .join(runs, runs.c.id == agents.c.run_id)

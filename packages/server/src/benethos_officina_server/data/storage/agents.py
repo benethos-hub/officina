@@ -17,6 +17,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     runs,
@@ -33,8 +34,8 @@ from benethos_officina_server.shared.records import (
 
 _AGENTS = select(
     agents,
-    named(agents.c.wish_by_id, "wish_by_user"),
-    named(agents.c.went_on_by_id, "went_on_by_user"),
+    named(agents.c.wish_by_user_id, "wish_by_user"),
+    named(agents.c.went_on_by_user_id, "went_on_by_user"),
 )
 
 
@@ -53,11 +54,13 @@ class AgentTable:
                 type=agent.type.model_dump(mode="json"),
                 workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
                 check=agent.check and agent.check.model_dump(mode="json"),
-                copy_owner=agent.workplace and agent.workplace.owner,
-                has_copy=agent.workplace is not None and agent.workplace.has_copy,
-                copy_origin=agent.workplace and agent.workplace.origin,
-                copy_start=agent.workplace and agent.workplace.start,
-                copy_counts=agent.workplace is None or agent.workplace.keeps_work,
+                workplace_owner_id=agent.workplace and agent.workplace.owner,
+                workplace_has_copy=agent.workplace is not None
+                and agent.workplace.has_copy,
+                workplace_origin_id=agent.workplace and agent.workplace.origin,
+                workplace_start_commit=agent.workplace and agent.workplace.start,
+                workplace_keeps_work=agent.workplace is None
+                or agent.workplace.keeps_work,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -116,23 +119,23 @@ class AgentTable:
                 state=agent.state,
                 turn=agent.turn,
                 turn_open=agent.turn_open,
-                turn_request=agent.turn_request,
+                turn_request_id=agent.turn_request,
                 lost_turns=agent.lost_turns,
                 went_on=agent.went_on,
-                paused_since=agent.paused_since,
+                paused_at=agent.paused_since,
                 goes_on_at=agent.goes_on_at,
-                went_on_by_id=agent.went_on_by_id,
+                went_on_by_user_id=agent.went_on_by_id,
                 input_tokens=agent.input_tokens,
                 output_tokens=agent.output_tokens,
                 context_tokens=agent.context_tokens,
                 context_window=agent.context_window,
-                compacts_at=agent.compacts_at,
+                compacts_at_tokens=agent.compacts_at,
                 wish_id=agent.wish and agent.wish.id,
                 wish_keep=agent.wish and agent.wish.keep,
-                wish_time=agent.wish and agent.wish.time,
+                wish_asked_at=agent.wish and agent.wish.time,
                 wish_begun=agent.wish_begun,
                 # It goes with the wish.
-                wish_by_id=None if agent.wish is None else agent.wish_by_id,
+                wish_by_user_id=None if agent.wish is None else agent.wish_by_id,
                 question=agent.question,
                 branch=agent.branch,
                 commit=agent.commit,
@@ -160,7 +163,9 @@ class StepTable:
     async def one(self, agent_id: UUID, number: int) -> tuple[int, Step] | None:
         """Return the turn that stored a step, and the step."""
         rows = await self._connection.execute(
-            select(steps).where(steps.c.agent_id == agent_id, steps.c.number == number)
+            select(*by_key(*steps.c)).where(
+                steps.c.agent_id == agent_id, steps.c.number == number
+            )
         )
         row = rows.one_or_none()
         return None if row is None else (row.turn, _step(row))
@@ -217,7 +222,7 @@ class StepTable:
             .subquery()
         )
         rows = await self._connection.execute(
-            select(sizes.c.number, sizes.c.sort, sizes.c.message)
+            select(*by_key(sizes.c.number, sizes.c.sort, sizes.c.message))
             .where(or_(sizes.c.size <= max_bytes, sizes.c.row == 1))
             .where(sizes.c.row <= limit)
             .order_by(sizes.c.number)
@@ -317,11 +322,11 @@ _TASKS = select(
     tasks.c.kind,
     agents.c.run_id,
     tasks.c.agent_id,
-    agents.c.copy_owner,
-    agents.c.has_copy,
-    agents.c.copy_origin,
-    agents.c.copy_start,
-    agents.c.copy_counts,
+    agents.c.workplace_owner_id,
+    agents.c.workplace_has_copy,
+    agents.c.workplace_origin_id,
+    agents.c.workplace_start_commit,
+    agents.c.workplace_keeps_work,
     tasks.c.ended,
 ).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
@@ -348,24 +353,24 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         state=AgentState(row.state),
         turn=row.turn,
         turn_open=row.turn_open,
-        turn_request=row.turn_request,
+        turn_request=row.turn_request_id,
         lost_turns=row.lost_turns,
         went_on=row.went_on,
-        paused_since=row.paused_since,
+        paused_since=row.paused_at,
         goes_on_at=row.goes_on_at,
-        went_on_by_id=row.went_on_by_id,
+        went_on_by_id=row.went_on_by_user_id,
         went_on_by_user=user_in(row.went_on_by_user),
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
         context_tokens=row.context_tokens,
         context_window=row.context_window,
-        compacts_at=row.compacts_at,
+        compacts_at=row.compacts_at_tokens,
         wish=_wish(row),
         wish_begun=row.wish_begun,
         question=row.question,
         branch=row.branch,
         commit=row.commit,
-        wish_by_id=row.wish_by_id,
+        wish_by_id=row.wish_by_user_id,
         wish_by_user=user_in(row.wish_by_user),
     )
 
@@ -377,7 +382,7 @@ def _step(row: Row[*tuple[Any, ...]]) -> Step:
 def _wish(row: Row[*tuple[Any, ...]]) -> CompactionWish | None:
     if row.wish_id is None:
         return None
-    return CompactionWish(id=row.wish_id, keep=row.wish_keep, time=row.wish_time)
+    return CompactionWish(id=row.wish_id, keep=row.wish_keep, time=row.wish_asked_at)
 
 
 def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
@@ -392,12 +397,12 @@ def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
 
 
 def _workplace(row: Row[*tuple[Any, ...]]) -> Workplace | None:
-    if row.copy_owner is None:
+    if row.workplace_owner_id is None:
         return None
     return Workplace(
-        owner=row.copy_owner,
-        has_copy=row.has_copy,
-        origin=row.copy_origin,
-        start=row.copy_start,
-        keeps_work=row.copy_counts,
+        owner=row.workplace_owner_id,
+        has_copy=row.workplace_has_copy,
+        origin=row.workplace_origin_id,
+        start=row.workplace_start_commit,
+        keeps_work=row.workplace_keeps_work,
     )

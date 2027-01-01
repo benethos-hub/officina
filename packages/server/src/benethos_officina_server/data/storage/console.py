@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.console import (
 )
 from benethos_officina_common.messaging.memory import AskMemory
 from benethos_officina_common.states import Author, NoticeReason
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
     answered_requests,
     notices,
@@ -62,7 +63,7 @@ _about = runs.alias()
 # A notice with what is to be said about its thread.
 _NOTICES = (
     select(
-        notices,
+        *by_key(*notices.c),
         threads.c.title,
         threads.c.short,
         threads.c.opened_by,

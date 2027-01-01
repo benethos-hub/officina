@@ -137,7 +137,7 @@ class CallTable:
                 calls.c.step == call.step,
                 calls.c.call_id == call.call_id,
             )
-            .values(outcome=outcome, result=result, answered_by_id=by)
+            .values(outcome=outcome, result=result, answered_by_user_id=by)
         )
 
 
