@@ -10,8 +10,7 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 /**
  * A project. The page can be newer than the server. A server that
- * knows no archive leaves the time of the archive out. One whose projects
- * belong to nobody leaves the owner out. One that knows
+ * knows no archive leaves the time of the archive out. One that knows
  * no links leaves them out. One that makes no request to
  * merge leaves out what runs at the remote.
  */
@@ -19,7 +18,6 @@ export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
 type Later =
   | "archived_at"
-  | "owner"
   | "git_server"
   | "links"
   | OfMemory;
@@ -55,7 +53,6 @@ export type GitServer = Schemas["GitServer"];
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
 type LaterInList =
-  | "owner"
   | "lines_waiting"
   | "results_waiting"
   | "pauses_waiting"

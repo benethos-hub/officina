@@ -87,29 +87,16 @@ test("a project without a remote has no credential to speak of", async () => {
   expect(server.sent).toEqual([]);
 });
 
-test("a server whose projects belong to nobody breaks no page", async () => {
-  const project: Partial<Project> = aProject("parking");
-  delete project.owner;
-  server.gives.set(PATH, project);
-  await open();
-  expect(screen.getByRole("region", { name: "Archive" })).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "Owner" })).toBeNull();
-});
-
 test("the list says whose each project is", async () => {
-  const older = aProjectInList("boats");
-  delete older.owner;
   const projects = [
     aProjectInList("parking", { owner: ROBIN }),
     aProjectInList("trains", { owner: KIM }),
-    older,
   ];
   server.gives.set("/api/overview/projects", aProjectList(projects));
   await open("#/overview");
   const tiles = within(screen.getByRole("region", { name: "Projects" })).getAllByRole("link");
-  expect(tiles.map((tile) => /Belongs to (you|Kim|Ada)/.exec(tile.textContent)?.[1])).toEqual([
+  expect(tiles.map((tile) => /Belongs to (you|Kim)/.exec(tile.textContent)?.[1])).toEqual([
     "you",
     "Kim",
-    undefined,
   ]);
 });

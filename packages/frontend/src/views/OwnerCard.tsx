@@ -16,8 +16,6 @@ export function OwnerCard({ project }: { project: Project }) {
   const own = useUser().id;
   const [giving, setGiving] = useState(false);
   const { owner } = project;
-  // The projects of a server of an earlier version belong to nobody.
-  if (owner === undefined) return null;
   if (owner.id !== own) {
     return (
       <Card title="Owner">
@@ -76,7 +74,7 @@ function HandOver({ project, owner, close }: HandOverProps) {
       <p>
         You can go on working in the project. Only the new owner can give it back to you.
       </p>
-      {project.remote != null && (
+      {project.remote !== null && (
         <p>
           The credential for the Git server is removed. If the repository is private, the next
           run fails until somebody enters a new one.

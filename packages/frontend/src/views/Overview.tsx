@@ -175,10 +175,9 @@ function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
   return <Chip look={look}>{words}</Chip>;
 }
 
-/** Whose project it is. That of a server of an earlier version belongs to nobody. */
+/** Whose project it is. */
 function OwnerLine({ owner }: { owner: ProjectInList["owner"] }) {
   const { inside } = usePersons();
-  if (owner === undefined) return null;
   return (
     <>
       Belongs to {inside(owner)}
