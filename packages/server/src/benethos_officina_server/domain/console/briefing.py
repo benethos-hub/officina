@@ -133,5 +133,8 @@ _REASONS = {
     NoticeReason.STOPPED: "Its line is held, since a person stopped run {run}.",
     NoticeReason.STAYED_OUT: "Its result was taken and could not be brought into the"
     " start of new threads. The thread is open again. This is known after run {run}:",
+    # The text below it says what came of it. A request can be there all the same.
+    NoticeReason.NOT_REQUESTED: "Its result was taken and was to go to the Git server"
+    " of the project. This is known after run {run}:",
     NoticeReason.ASKS: "The first agent of run {run} asks and waits for an answer:",
 }
