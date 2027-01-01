@@ -101,7 +101,9 @@ const STAYS = "What stands above is still here, but the agent does not see it an
 
 /** Why the history was compacted. */
 function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
-  const { asked_by: by, keep } = mark.data;
+  const { asked_by: cause, keep } = mark.data;
+  // A later worker can name a cause that this page does not know.
+  const by: string = cause;
   if (by === "person") {
     return (
       <div>
@@ -123,22 +125,30 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
       </div>
     );
   }
+  if (by === "too_large") {
+    return (
+      <div>
+        <p className="hint">
+          The provider refused a request as too large. {STAYS}
+          {kept.leftOut.length > 0 &&
+            " The newest results made it so, and the summary was written without them. The" +
+              " agent can ask for them again:"}
+        </p>
+        <ul className="without">
+          {kept.leftOut.map(({ id, tool }) => (
+            <li key={id}>
+              <code className="branch">{tool ?? id}</code>
+            </li>
+          ))}
+        </ul>
+        <FromEarlierWish keep={keep} />
+      </div>
+    );
+  }
   return (
     <div>
-      <p className="hint">
-        The provider refused a request as too large. {STAYS}
-        {kept.leftOut.length > 0 &&
-          " The newest results made it so, and the summary was written without them. The" +
-            " agent can ask for them again:"}
-      </p>
-      <ul className="without">
-        {kept.leftOut.map(({ id, tool }) => (
-          <li key={id}>
-            <code className="branch">{tool ?? id}</code>
-          </li>
-        ))}
-      </ul>
-      <FromEarlierWish keep={keep} />
+      <p className="hint">{STAYS}</p>
+      <Wish said="A person said what to keep. That held for this summary:" keep={keep} />
     </div>
   );
 }
@@ -148,12 +158,17 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
  * summary of the agent, until a wish without words takes them away.
  */
 function FromEarlierWish({ keep }: { keep: string | null }) {
+  const said =
+    "A person said at an earlier compaction what to keep. That held for this summary too:";
+  return <Wish said={said} keep={keep} />;
+}
+
+/** The words of a wish that held for a summary, behind a sentence about them. */
+function Wish({ said, keep }: { said: string; keep: string | null }) {
   if (keep === null) return null;
   return (
     <>
-      <p className="hint">
-        A person said at an earlier compaction what to keep. That held for this summary too:
-      </p>
+      <p className="hint">{said}</p>
       <p className="quoted">{showHidden(keep)}</p>
     </>
   );
