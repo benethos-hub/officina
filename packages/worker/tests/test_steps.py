@@ -42,9 +42,9 @@ from benethos_officina_common.messaging.turns import (
     Step,
     StepStored,
 )
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn

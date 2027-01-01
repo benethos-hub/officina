@@ -24,10 +24,10 @@ from pydantic_ai.models import override_allow_model_requests
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import AgentFailed, AgentPaused, Event
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.models import model_for
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.repeating import Repeated
 from benethos_officina_worker.turns.reporting import Reporter

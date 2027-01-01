@@ -25,12 +25,12 @@ from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.turns import Step, StepStored, Workplace
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.instructions import (
     LARGEST,
 )
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns import compacting
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.turns.beginning import beginning_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages
@@ -110,7 +110,7 @@ class Agent:
             lambda one: build_agent(one, FunctionModel(self._answer)),
             briefing,
             Conversation(self.steps, self._store, (), None),
-            PlaceOfAgent(self.copies, RUN, Tree(server, self.id, 1), own),
+            PlaceOfAgent(self.copies, RUN, Tree(server, self.id, 1), workplace=own),
             Reporter(RUN, self.id, 1, 0, report),
             "The project has one link.",
             beginning_for(
@@ -290,7 +290,7 @@ async def test_the_credential_of_the_remote_is_struck_out(
     assert agent.workplace is not None
     own = WorkplaceOfAgent(agent.workplace, own=True, new=True)
     tree: Any = None
-    place = PlaceOfAgent(agent.copies, RUN, tree, own, remote=remote)
+    place = PlaceOfAgent(agent.copies, RUN, tree, workplace=own, remote=remote)
     around = await place.open()
     assert str(around.from_repository).endswith("> Sign in with ***.")
 

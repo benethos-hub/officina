@@ -11,7 +11,7 @@ from uuid import UUID
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.states import PointChange, PointLevel, PointState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
+from benethos_officina_server.domain.memory.refusals import PointRefusedError
 from benethos_officina_server.domain.points.decisions import Decision
 from benethos_officina_server.shared.memory import PointInArchives
 

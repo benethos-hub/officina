@@ -22,11 +22,11 @@ from benethos_officina_common.messaging.events import (
     CompactionFailedData,
 )
 from benethos_officina_common.texts import MAX_NAMES, cut_text
-from benethos_officina_worker.agent import RunnableAgent
 from benethos_officina_worker.models import compact_at
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import given_id
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import RunnableAgent
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.conversation import Conversation
 from benethos_officina_worker.turns.failures import name_of, told_of

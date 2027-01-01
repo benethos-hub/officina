@@ -21,13 +21,13 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.shared.containers import Ended
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.commands import MAX_COMMAND, in_words, run_command
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import build_agent
 from given_messages import given, usual
 
 

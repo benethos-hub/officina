@@ -24,8 +24,8 @@ from benethos_officina_common.messaging.events import (
     ToolCalled,
     ToolReturned,
 )
-from benethos_officina_worker.agent import RunnableAgent
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import RunnableAgent
 from benethos_officina_worker.turns.conversation import Conversation
 from benethos_officina_worker.turns.reporting import (
     Reporter,

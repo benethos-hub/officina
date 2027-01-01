@@ -14,27 +14,18 @@ from pydantic_ai.models import Model
 
 from benethos_officina_common.messaging.giving_back import GiveTurnBack
 from benethos_officina_common.messaging.turns import (
-    AddStep,
     BeginTurn,
-    Briefing,
     BringIn,
     CloseCopy,
-    FindPage,
     NothingToDo,
     PackRepository,
-    ReadSteps,
     RemoveReadingCopy,
-    StartFound,
-    Step,
-    StepStored,
     Task,
 )
-from benethos_officina_worker.agent import RunnableAgent, build_agent
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.tasks import TakenTask
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
-from benethos_officina_worker.copies.repositories import Start
 from benethos_officina_worker.copies.sources import Sources
 from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.reader import Reader
@@ -44,28 +35,13 @@ from benethos_officina_worker.shared.errors import (
     ServerConnectionError,
     TurnOverError,
 )
-from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.places import kind_and_place
-from benethos_officina_worker.tools.calls import Tree
-from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
-from benethos_officina_worker.turns.beginning import beginning_for
+from benethos_officina_worker.turns.assembly import Means, work_on
 from benethos_officina_worker.turns.closing import bring_result_in, close_copy
-from benethos_officina_worker.turns.commands import commands_for
-from benethos_officina_worker.turns.conversation import Conversation, Messages
-from benethos_officina_worker.turns.files import files_for
 from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
-from benethos_officina_worker.turns.remote import SignIns, remote_for
-from benethos_officina_worker.turns.repeating import Repeated
 from benethos_officina_worker.turns.reporting import Reporter
-from benethos_officina_worker.turns.requests_to_merge import request_for
-from benethos_officina_worker.turns.signs import Signs, Watched
-from benethos_officina_worker.turns.skills import skills_for
-from benethos_officina_worker.turns.sources import SourcesOfAgent
-from benethos_officina_worker.turns.turn import work_turn
-from benethos_officina_worker.turns.web import WebOfAgent
-from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 
 # How often a task is reported as in progress when no briefing says how long it
 # may be silent. The server allows one second at the least. A task that is given to
@@ -121,20 +97,22 @@ class Worker:
         repeat_within: float = 600.0,
     ) -> None:
         self._connection = connection
-        self._model_for = model_for
         self._copies = copies
-        self._searcher = searcher
-        # What was found out about the image and about a file counts for all agents.
-        self._contents = self._reader = None
-        if copies.containers is not None:
-            self._contents = Contents(copies.containers)
-            self._reader = Reader(copies.containers)
-        self._disk = disk
-        self._folders = folders
-        self._sources = Sources(copies.folder, copies.containers)
+        containers = copies.containers
+        self._means = Means(
+            connection,
+            model_for,
+            copies,
+            searcher,
+            disk=disk,
+            folders=folders,
+            sources=Sources(copies.folder, containers),
+            contents=None if containers is None else Contents(containers),
+            reader=None if containers is None else Reader(containers),
+            sign_interval=sign_interval,
+            repeat_within=repeat_within,
+        )
         self._task_wait = task_wait
-        self._sign_interval = sign_interval
-        self._repeat_within = repeat_within
         self._presence = Presence(
             sign_of(models, copies, folders, searches=searcher is not None, disk=disk),
             folders_at(copies, folders),
@@ -256,7 +234,14 @@ class Worker:
             else:
                 _log.info("Agent %s began turn %s.", agent_id, briefing.turn)
                 async with _in_progress(taken, briefing.confirm_within / 3):
-                    await self._work_turn(begin.task, briefing, turn)
+                    turn.reporter = Reporter(
+                        begin.task.run_id,
+                        agent_id,
+                        briefing.turn,
+                        briefing.last_seq,
+                        self._connection.report,
+                    )
+                    await work_on(self._means, begin.task, briefing, turn.reporter)
                     turn.ended = True
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
@@ -325,153 +310,6 @@ class Worker:
                 return  # The task comes again, here or at another worker.
         with suppress(ServerConnectionError):
             await taken.confirm()
-
-    def _folders_for(
-        self, briefing: Briefing, attachments: AttachmentsOfAgent
-    ) -> Folders | None:
-        """Return the folders that an agent reads, with the source code behind links."""
-        if briefing.project_id is None:
-            return None
-        sources = SourcesOfAgent(self._sources, briefing.project_id, attachments.links)
-        find_source = sources.of if attachments.has_links else None
-        return Folders(self._folders, attachments.folders, find_source)
-
-    async def _work_turn(self, task: Task, briefing: Briefing, turn: _Turn) -> None:
-        async def store(step: Step, takes: Messages, meets: UUID | None) -> StepStored:
-            return await self._connection.add_step(
-                AddStep(
-                    agent_id=task.agent_id,
-                    turn=briefing.turn,
-                    step=step,
-                    takes=tuple(one.id for one in takes),
-                    meets=meets,
-                )
-            )
-
-        marks = Marks(task.run_id, task.agent_id, briefing.project_id)
-
-        def model_for(name: str) -> Model:
-            return self._model_for(name, marks)
-
-        reporter = Reporter(
-            task.run_id,
-            task.agent_id,
-            briefing.turn,
-            briefing.last_seq,
-            self._connection.report,
-        )
-        turn.reporter = reporter
-        signs = Signs(
-            task.run_id,
-            task.agent_id,
-            briefing.turn,
-            self._connection.show_sign,
-            self._sign_interval,
-        )
-        conversation = Conversation(
-            await self._stored_steps(task, briefing),
-            store,
-            briefing.messages,
-            briefing.wish,
-        )
-        tree = Tree(self._connection, task.agent_id, briefing.turn)
-        copies = self._copies.made_from(task.source)
-        own = None
-        if task.workplace is not None:
-            own = WorkplaceOfAgent(
-                task.workplace,
-                own=task.workplace.owner == task.agent_id,
-                new=briefing.last_step == 0,
-                broken_off=briefing.went_on in {"worker_lost", "worker_stopped"},
-            )
-        sign_ins = SignIns(self._connection, task.agent_id, briefing.turn)
-        remote = remote_for(
-            briefing, task.source, copies, task.workplace, sign_ins, reporter
-        )
-        request = request_for(briefing, remote)
-        if request is not None:
-            briefing = await request.begin(briefing)
-        commands = commands_for(
-            briefing, copies, task.workplace, model_for, reporter, remote
-        )
-
-        async def keep_start(start: Start) -> str:
-            return await self._connection.start_found(
-                StartFound(
-                    agent_id=task.agent_id,
-                    turn=briefing.turn,
-                    branch=start.branch,
-                    commit=start.commit,
-                    remote=start.remote,
-                )
-            )
-
-        async def find_page(address: str) -> bool:
-            return await self._connection.find_page(
-                FindPage(agent_id=task.agent_id, turn=briefing.turn, address=address)
-            )
-
-        attachments = AttachmentsOfAgent(
-            briefing, self._connection, task.agent_id, self._disk
-        )
-        web = None
-        if self._searcher is not None or attachments.has_links:
-            searcher = None if self._searcher is None else self._searcher(marks)
-            web = WebOfAgent(searcher, reporter, find_page, attachments.links)
-        papers = None if briefing.console is None else briefing.console.papers
-        workplace = PlaceOfAgent(
-            copies,
-            task.run_id,
-            tree,
-            own,
-            commands,
-            keep_start,
-            web,
-            papers,
-            sign_ins,
-            remote,
-            files_for(briefing, self._connection, task.agent_id, self._disk),
-            self._folders_for(briefing, attachments),
-            skills_for(
-                briefing,
-                self._connection,
-                task.agent_id,
-                reporter,
-                None if commands is None else self._contents,
-            ),
-            self._reader,
-            None if request is None else request.open,
-        )
-
-        def build(briefing: Briefing) -> RunnableAgent:
-            asked = Watched(model_for(briefing.type.model), signs)
-            model = Repeated(asked, self._repeat_within, at_most=briefing.repeat_within)
-            place = task.workplace
-            counts = place is None or place.keeps_work
-            return build_agent(briefing, model, work_counts=counts)
-
-        told = await attachments.told()
-        begin_anew = beginning_for(
-            briefing, self._connection, task.agent_id, attachments
-        )
-        await work_turn(
-            build, briefing, conversation, workplace, reporter, told, begin_anew
-        )
-
-    async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
-        """Return the steps from the newest mark on, or all when there is none."""
-        steps: list[Step] = []
-        # The mark is the first of them.
-        after = max(briefing.newest_mark - 1, 0)
-        while after < briefing.last_step:
-            page = await self._connection.read_steps(
-                ReadSteps(agent_id=task.agent_id, after=after)
-            )
-            if not page.steps:
-                raise ServerConnectionError("The server gave fewer steps than it has.")
-            steps += page.steps
-            after = page.steps[-1].number
-        return steps
 
 
 @asynccontextmanager

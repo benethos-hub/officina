@@ -32,10 +32,10 @@ from benethos_officina_common.messaging.events import (
 )
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Report, Reporter, checked
 from benethos_officina_worker.turns.turn import work_turn

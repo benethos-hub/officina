@@ -33,11 +33,11 @@ from benethos_officina_common.messaging.turns import (
     TypeChoice,
     WorkflowChoice,
 )
-from benethos_officina_worker.agent import build_agent, first_prompt
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.changes import write_in_temp
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import build_agent, first_prompt
 from given_briefings import briefing_of
 from given_messages import given
 

@@ -18,6 +18,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.points.offering import hand_over
 from benethos_officina_server.domain.points.pins import characters, pinned_in
 from benethos_officina_server.domain.projects.console import new_console
@@ -44,10 +45,6 @@ __all__ = [
     "RemoteRefusedError",
     "UnknownProjectError",
 ]
-
-
-class UnknownProjectError(Exception):
-    """There is no project with this id."""
 
 
 class NameTakenError(Exception):

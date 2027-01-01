@@ -27,11 +27,11 @@ from benethos_officina_common.messaging.turns import (
     Workplace,
 )
 from benethos_officina_server.domain.catalog import read_catalog
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn

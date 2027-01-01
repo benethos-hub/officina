@@ -73,6 +73,7 @@ class PlaceOfAgent:
         copies: Copies,
         run_id: UUID,
         tree: Tree,
+        *,
         workplace: WorkplaceOfAgent | None = None,
         commands: Commands | None = None,
         keep_start: KeepStart | None = None,

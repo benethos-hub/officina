@@ -9,18 +9,19 @@ from uuid import UUID
 from benethos_officina_common.points import DoneAbove, WorkMissing
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.by_subject import (
     DirectoryNow,
     directory_now,
 )
 from benethos_officina_server.domain.memory.clearing import Archive, archive_of
-from benethos_officina_server.domain.memory.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.listing import (
     ChosenPoints,
     WantedPoints,
     choose,
 )
 from benethos_officina_server.domain.memory.notes import console_in, notes_in
+from benethos_officina_server.domain.memory.refusals import UnknownPointError
 from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
 from benethos_officina_server.domain.points.missing_work import work_missing
@@ -42,10 +43,6 @@ __all__ = [
     "UnknownRunError",
     "WantedPoints",
 ]
-
-
-class UnknownPointError(Exception):
-    """There is no point with this number."""
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -25,6 +25,11 @@ from benethos_officina_server.shared.memory import Point
 from benethos_officina_server.shared.records import Project, Run, Thread
 
 
+def is_open_offer(point: Point) -> bool:
+    """Say whether the coordinator is to decide on a point."""
+    return point.state == PointState.OFFERED and not point.for_person
+
+
 async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -> bool:
     """Offer the points of a thread that were not offered yet. Return if there are any.
 

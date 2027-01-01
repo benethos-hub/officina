@@ -1003,15 +1003,16 @@ The modules lie in nine folders.
 | `files` | the files of a project on a disk | `shared` |
 | `reading` | what makes a picture or a document ready for a model | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other eight, `agent` and `models` |
+| `turns` | the work on a turn, from the task to the last event | the other eight and `models` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
-`tests/test_folders.py` holds which folder may import which.
+`tests/test_folders.py` holds which part may import which, and that no two parts need
+each other.
 
-Three modules stand beside the folders. `command` holds the command, `models` turns
-the logical name of a model into a model and `agent` builds an agent from its type. The
-first line of each module says what it holds.
+Two modules stand beside the folders. `command` holds the command and may import every
+part that it starts. `models` turns the logical name of a model into a model and imports
+`shared` alone. The first line of each module says what it holds.
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its
 name also goes into the shared contract, in `benethos_officina_common.descriptions.agent_types`, so

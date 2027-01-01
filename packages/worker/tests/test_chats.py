@@ -25,8 +25,8 @@ from benethos_officina_common.messaging.chats import Said, Talk
 from benethos_officina_common.messaging.events import AgentFinished, Event
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
-from benethos_officina_worker.agent import build_agent, first_prompt
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import build_agent, first_prompt
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.talk import (

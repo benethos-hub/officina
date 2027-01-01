@@ -33,12 +33,12 @@ from benethos_officina_common.messaging.tree import (
     SpawnAgent,
 )
 from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.shared.containers import Ended
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn

@@ -26,7 +26,6 @@ from benethos_officina_common.points import (
 )
 from benethos_officina_common.states import PointState
 from benethos_officina_common.texts import MAX_NUMBER, Name
-from benethos_officina_server.domain.memory import errors
 from benethos_officina_server.domain.memory.by_subject import DirectoryNow
 from benethos_officina_server.domain.memory.stories import (
     Change,
@@ -147,7 +146,7 @@ def add_point_routes(
         """
         try:
             now = await stories.directory(project_id)
-        except errors.UnknownProjectError:
+        except UnknownProjectError:
             raise unknown_project() from None
         directory = now.directory
         return MemoryDirectory(

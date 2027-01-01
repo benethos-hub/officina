@@ -25,7 +25,6 @@ from benethos_officina_common.messaging.memory import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.memory.by_subject import write_directory
-from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.from_below import (
     leave,
     set_outcome,
@@ -52,6 +51,7 @@ from benethos_officina_server.domain.memory.reading import (
     read_point,
     search,
 )
+from benethos_officina_server.domain.memory.refusals import PointRefusedError
 from benethos_officina_server.domain.memory.wording import write_undecided
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.texts import done

@@ -8,8 +8,8 @@ from uuid import UUID
 
 from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_worker.agent import first_prompt
 from benethos_officina_worker.connection.requests import Requests
+from benethos_officina_worker.turns.agent import first_prompt
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 
 

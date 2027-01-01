@@ -37,7 +37,6 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
     Workplace,
 )
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.reading.program import pictures
@@ -46,6 +45,7 @@ from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.striking import Struck
 from benethos_officina_worker.tools.surroundings import FileContent, Surroundings
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
@@ -178,7 +178,7 @@ class Project:
                 self.copies,
                 RUN,
                 Tree(no_server, agent_id, number),
-                WorkplaceOfAgent(self.workplace, own=True, new=False),
+                workplace=WorkplaceOfAgent(self.workplace, own=True, new=False),
                 files=files,
                 reader=reader,
             ),

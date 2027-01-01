@@ -43,7 +43,7 @@ async def _begin(
     copies.open(RUN, workplace, new=True)
     no_tree: Any = None
     one = WorkplaceOfAgent(workplace, new=False, **how)
-    around = await PlaceOfAgent(copies, RUN, no_tree, one).open()
+    around = await PlaceOfAgent(copies, RUN, no_tree, workplace=one).open()
     assert around.works_in is not None
     return workplace
 
@@ -97,7 +97,7 @@ async def test_a_command_of_a_lost_worker_does_not_come_to_its_end(
                 await asyncio.sleep(0.05)
         no_tree: Any = None
         one = WorkplaceOfAgent(workplace, own=True, new=False, broken_off=True)
-        await PlaceOfAgent(copies, RUN, no_tree, one).open()
+        await PlaceOfAgent(copies, RUN, no_tree, workplace=one).open()
         beats = (copy / "beats").stat().st_size
         await asyncio.sleep(1)
         assert (copy / "beats").stat().st_size == beats

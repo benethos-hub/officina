@@ -15,7 +15,6 @@ from benethos_officina_common.messaging.memory import (
 )
 from benethos_officina_common.states import PointLevel, PointState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.notes import (
     Note,
     note_in_a_list,
@@ -23,14 +22,19 @@ from benethos_officina_server.domain.memory.notes import (
     whole_note,
 )
 from benethos_officina_server.domain.memory.reach import Reach, reach_of, readable
+from benethos_officina_server.domain.memory.refusals import PointRefusedError
 from benethos_officina_server.domain.memory.wording import (
     INFORMATION,
     about_its_place,
     in_a_list,
     whole_point,
 )
+from benethos_officina_server.domain.memory.words import found_in, words_in
 from benethos_officina_server.domain.points.lines import origin_in
-from benethos_officina_server.domain.points.offering import entries_corrected
+from benethos_officina_server.domain.points.offering import (
+    entries_corrected,
+    is_open_offer,
+)
 from benethos_officina_server.shared.memory import Origin, Point
 from benethos_officina_server.shared.records import Agent
 
@@ -166,11 +170,6 @@ async def found_in_thread(
     ]
 
 
-def is_open_offer(point: Point) -> bool:
-    """Say whether the coordinator is to decide on a point."""
-    return point.state == PointState.OFFERED and not point.for_person
-
-
 def _page(
     points: Sequence[Point],
     reach: Reach,
@@ -203,33 +202,6 @@ def _page(
 
 def _behind(points: Sequence[Point], after: int | None) -> list[Point]:
     return [one for one in points if after is None or one.id < after]
-
-
-def words_in(text: str) -> list[str]:
-    """Return the words of a search, each once. A mark around one does not count."""
-    words = (one.strip(".,;:!?\"'`()[]{}") for one in text.casefold().split())
-    return list(dict.fromkeys(one for one in words if one))
-
-
-def found_in(points: Sequence[Point], words: Sequence[str]) -> list[Point]:
-    """Return the points that a search finds. Those with the most words come first.
-
-    A point has to hold at least half of the words.
-    """
-    hits = [(number, one) for one in points if (number := hits_in(one, words)) > 0]
-    fitting = [hit for hit in hits if hit[0] * 2 >= len(words)]
-    return [one for _, one in sorted(fitting, key=lambda hit: -hit[0])]
-
-
-def hits_in(point: Point, words: Sequence[str]) -> int:
-    parts = [
-        point.text,
-        point.line,
-        point.reason,
-        *(one.text for one in point.evidence),
-    ]
-    whole = "\n".join(parts).casefold()
-    return sum(word in whole for word in words)
 
 
 def _around(point: Point, words: Sequence[str]) -> str:
