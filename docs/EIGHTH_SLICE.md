@@ -359,8 +359,8 @@ parts.
   project names the product of its Git server. An agent writes the
   text. The worker pushes. At GitHub the push makes the branch
   alone, and a person opens the request.
-- The form for GitLab was read in its documentation and not tried.
-  Forgejo 15.0.15 and Gitea 29.0.0 were tried.
+- Forgejo 15.0.15 and Gitea 29.0.0 were tried, and GitLab with one
+  push to a real server on 2027-01-01.
 - Git does not show who made a request or whether it is open. The
   worker compares what is there before its push and after it. A
   request that somebody else opens at the same commit in between

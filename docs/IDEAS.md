@@ -858,9 +858,10 @@ documentation calls each of them a filter, not a security boundary.
   and whether the lasting branch of a thread stays as one choice.
   Open as well is what a thread does once its branch was merged or
   removed. Today the system does not learn of a merge. A thread
-  goes on at its branch, and when the branch is gone its next run
-  fails and holds the line. A person then closes the thread and
-  opens a new one.
+  goes on at its branch, and since 2027-01-01 at the start once
+  that holds all that the branch has. When the branch is gone,
+  its next run fails and holds the line. A person then closes the
+  thread and opens a new one.
 - **Idea, 2026-12-29.** The check for commands has a base that
   each type of agent extends, so that not every agent may do the
   same. A type names one check. Since 2027-01-01 a check can

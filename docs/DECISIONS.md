@@ -277,6 +277,10 @@ joins two decisions.
 - A result that somebody took over and that did not arrive stands among
   what waits for a person. It stays there until somebody asks for it
   again or leaves it on its branch. (2027-01-01)
+- A closed thread can be opened again, by a person on its page and by
+  the coordinator when it gives the thread a further task. What was
+  taken over before stays taken over. Later work is taken over anew,
+  and nothing leaves the system before that. (2027-01-01)
 - The end of a thread does not start a run of the coordinator when
   there is nothing for it to do. It learns of the end with its next
   run. (2027-01-01)
