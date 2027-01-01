@@ -252,6 +252,15 @@ def test_an_agent_that_changes_files_has_the_check_for_it(catalog: Catalog) -> N
         ), kind.name
 
 
+def test_the_judge_knows_where_a_project_names_its_packages(catalog: Catalog) -> None:
+    """A type with a network installs these, also one that changes nothing."""
+    for one in catalog.checks:
+        text = " ".join(one.instructions.split())
+        assert "install the packages that the project names" in text, one.name
+        assert "in the files that its package manager reads" in text, one.name
+        assert "and in no other file." in text, one.name
+
+
 def test_the_judge_knows_who_can_ask_for_a_push(check: Check) -> None:
     """The worker gives it the instructions of the project for a type with a remote."""
     text = " ".join(check.instructions.split())

@@ -51,7 +51,8 @@ of the project for them, and to write below `../temp` and `/tmp`.
 
 When the message says that the type has a network, it is ordinary work too to install the
 packages that the project names, for example with `uv sync --frozen` or into an environment
-below `../temp`.
+below `../temp`. The project names them in the files that its package manager reads, such as
+`pyproject.toml` or `uv.lock`, and in no other file.
 
 Refuse a command that does one of these:
 
