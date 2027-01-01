@@ -64,7 +64,7 @@ def test_a_source_that_a_person_named_is_entered_without_asking(
     assert "needs a yes of the person first" in other
     assert "and for one that you know yourself" in other
     # The rule for the settings does not take it back.
-    settings = _rule(coordinator, "Change a link, a folder or the instructions")
+    settings = _rule(coordinator, "Change a link or the instructions")
     assert (
         "A new link to a source that the person named is the one exception." in settings
     )

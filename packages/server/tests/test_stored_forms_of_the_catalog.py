@@ -55,8 +55,6 @@ EXAMPLES: dict[str, dict[str, Any]] = {
             "read_run",
             "add_link",
             "remove_link",
-            "add_folder",
-            "remove_folder",
             "change_instructions",
             "save_attachment",
             "remove_attachment",

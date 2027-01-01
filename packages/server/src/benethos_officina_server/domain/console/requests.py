@@ -20,10 +20,6 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes, summarize
 from benethos_officina_server.domain.console.earlier import read_run
 from benethos_officina_server.domain.console.files import FileRequest, remove_file
-from benethos_officina_server.domain.console.folders import (
-    FolderRequest,
-    do_with_folders,
-)
 from benethos_officina_server.domain.console.instructions import (
     change_instructions,
 )
@@ -42,7 +38,7 @@ from benethos_officina_server.shared.records import Agent, Project, Run
 
 _SUMMARIES = (SummarizeRun, SummarizeConversation)
 # What the coordinator does only when a person asks for it.
-_FOR_A_PERSON = FileRequest | FolderRequest | LinkRequest | ChangeInstructions
+_FOR_A_PERSON = FileRequest | LinkRequest | ChangeInstructions
 
 
 class Console:
@@ -128,8 +124,6 @@ class Console:
             person = await person_in(data, run, call.agent_id)
             if isinstance(call.request, FileRequest):
                 return await remove_file(data, project, person, call.request)
-            if isinstance(call.request, FolderRequest):
-                return await do_with_folders(data, project, person, call.request)
             if isinstance(call.request, ChangeInstructions):
                 return await change_instructions(data, project, person, call.request)
             return await do_with_links(data, project, person, call.request)

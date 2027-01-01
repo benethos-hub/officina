@@ -181,8 +181,6 @@ These tools are for the coordinator. The server answers each of them at once.
 | `read_run` | returns an earlier run of the console whole, by its number. In a thread it returns the task, the answers of the agents and what a person wrote, without the calls of tools. |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |
-| `add_folder` | adds a folder to the project, by the name that it has at the workers |
-| `remove_folder` | takes a folder away from the project. It stays where it lies. |
 | `change_instructions` | changes a passage of the instructions of the project, or adds a text at their end |
 | `save_attachment` | saves a text among the attachments of the project |
 | `remove_attachment` | removes a file among the attachments, with all its versions |
