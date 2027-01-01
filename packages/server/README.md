@@ -246,6 +246,13 @@ project.
 - `owner` of a project names the user. Everybody still works in every project.
 - A user who was removed or switched off while the request came in enters no project.
   The answer is 401.
+- `PUT /api/projects/{id}/owner` with a `user_id` gives the project to another user. Only
+  the owner does this, and no administrator does it for them. A token does not reach it.
+- The next owner has to be active. A project in the archive can be given too.
+- The credential for the remote is removed with it, since the owner before gave it. The
+  next run of a private repository fails until somebody gives a new one.
+- The act `handed_over` names both, the one who did it and in `about_user` the one who got
+  the project. Giving a project to the own user changes nothing.
 - A user who is switched off keeps the projects. Nothing else happens to them.
 - The database refuses to remove a user who owns a project.
 
@@ -1527,8 +1534,8 @@ session or the token of the request. No request names one.
   was entered, changed, archived or taken back, its links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
   chat that was taken in, a repository that was packed, a result that somebody asked for
-  or left on its branch, and a closed thread that was opened again. It names the thing or
-  the fields, and never a value. A change that changes nothing leaves no row.
+  or left on its branch, a closed thread that was opened again, and that it was handed
+  over. It names the thing, the fields or the user, and never a value. A change that changes nothing leaves no row.
 - The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
   confirmed result, or asked for one that nobody had confirmed, which confirms it. The act
   `result_left` stands for a use of `leave-result`.

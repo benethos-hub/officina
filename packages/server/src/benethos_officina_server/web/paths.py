@@ -28,6 +28,7 @@ _OPERATE = Needs(Right.OPERATE)
 _OWN = Needs(Right.OWN)
 # What makes a way in, or tells of one, and what changes all projects at once.
 _IN_PERSON = Needs(Right.SIGN_IN, token=False)
+_OWN_IN_PERSON = Needs(Right.OWN, token=False)
 _ADMINISTER = Needs(Right.ADMINISTER, token=False)
 
 PATHS: Final[Mapping[str, Needs]] = {
@@ -99,6 +100,7 @@ PATHS: Final[Mapping[str, Needs]] = {
     "PATCH /api/projects/{project_id}": _OWN,
     "POST /api/projects/{project_id}/archive": _OWN,
     "POST /api/projects/{project_id}/take-back": _OWN,
+    "PUT /api/projects/{project_id}/owner": _OWN_IN_PERSON,
     "PUT /api/projects/{project_id}/credential": _OWN,
     "DELETE /api/projects/{project_id}/credential": _OWN,
     "POST /api/projects/{project_id}/links": _OWN,

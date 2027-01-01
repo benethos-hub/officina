@@ -203,6 +203,15 @@ class FileReturn(BaseModel):
     name: FileName | None = None
 
 
+class NextOwner(BaseModel):
+    """What the owner gives to hand a project over."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The id of a user who is active.
+    user_id: UUID
+
+
 class ProjectReturn(BaseModel):
     """What a person gives to take a project out of the archive."""
 

@@ -81,6 +81,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
@@ -835,6 +836,7 @@ def app(
         PartsOfWeb(
             reader=stored_runs,
             projects=projects,
+            owners=Owners(database, live),
             credentials=credentials,
             files=files,
             removed_files=RemovedFiles(database, live),

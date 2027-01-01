@@ -28,6 +28,7 @@ from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
+from benethos_officina_server.web.owners import add_owner_routes
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
@@ -87,6 +88,7 @@ def create_app(
     add_factor_routes(app, parts.sign_in.entrance.factors)
     add_project_routes(app, parts.projects)
     add_archive_routes(app, parts.projects)
+    add_owner_routes(app, parts.owners)
     add_credential_routes(app, parts.credentials)
     add_file_routes(app, parts.files)
     add_removed_file_routes(app, parts.removed_files)

@@ -119,6 +119,7 @@ GET /api/waiting/results
 """
 
 CLOSED = """
+PUT /api/projects/{project_id}/owner
 PUT /api/settings
 PATCH /api/me
 PUT /api/me/password
