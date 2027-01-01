@@ -56,8 +56,8 @@ testpaths = [
 ]
 # The packages have tests with the same file names.
 addopts = "--import-mode=importlib"
-# Where the tests of the repository find what several of them use.
-pythonpath = ["tests"]
+# Where the tests find what several of them use. The second folder is for the worker.
+pythonpath = ["tests", "packages/worker/tests"]
 asyncio_mode = "auto"
 markers = ["nobody_signed_in: the test begins without a user"]
 asyncio_default_fixture_loop_scope = "function"
