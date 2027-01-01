@@ -33,7 +33,7 @@ refuse:
   # all at once and steps back from nothing, so a long command costs less time.
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*+\s+(pull|clone|submodule)\b.*'
   # A remote is only listed. What follows such a command is checked like any other.
-  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*+\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*+\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?(sudo|su|docker|podman)\b.*'
 judge: default
