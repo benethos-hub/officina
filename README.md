@@ -13,6 +13,12 @@ Officina is a team of AI agents that runs your digital projects.
 > stored data. From the alpha at the earliest, and maybe only from the beta,
 > data is carried over to a new version. Until then a new version can start
 > with empty data.
+>
+> Run it on one machine, for people you trust. In the set-up that comes with
+> it, the connection between the server and its workers is not encrypted. The
+> commands of some agents reach the network. The
+> [README of the server](packages/server/README.md) says what the server needs
+> before another machine reaches it.
 
 A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
