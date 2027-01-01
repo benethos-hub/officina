@@ -72,8 +72,8 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
+from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -164,7 +164,7 @@ class Server:
                     removed_files=RemovedFiles(database, live),
                     packs=RepositoryPacks(database, live, self),
                     waiting_files=WaitingFiles(database),
-                    folders_and_links=FoldersAndLinks(database, live),
+                    links=Links(database, live),
                     threads=Threads(database, live, self._tasks, catalog),
                     chats=Chats(database, live, self._tasks, catalog),
                     results=Results(database, live, self._tasks, catalog),
@@ -363,10 +363,7 @@ async def _look_at_the_server(client: Client) -> None:
     assert (state.workers, state.missing, state.nats_answers) == ([], None, False)
 
 
-async def _use_folders_and_links(client: Client, project_id: UUID) -> None:
-    await client.add_folder(project_id, "plans")
-    with pytest.raises(RefusedError, match="The field name is not valid"):
-        await client.add_folder(project_id, "../plans")
+async def _use_links(client: Client, project_id: UUID) -> None:
     docs = ProjectLink(name="docs", address="https://docs.example/")
     await client.add_link(project_id, docs)
     with pytest.raises(RefusedError, match="has a link docs already"):
@@ -374,13 +371,12 @@ async def _use_folders_and_links(client: Client, project_id: UUID) -> None:
     papers = docs.model_copy(update={"name": "papers", "inside": True})
     await client.change_link(project_id, "docs", papers)
     project = await client.project(project_id)
-    assert (project.folders, project.links) == (["plans"], [papers])
+    assert project.links == [papers]
     # The path has the name that the link had before.
     await client.change_link(project_id, "papers", docs)
     await client.remove_link(project_id, "docs")
-    await client.remove_folder(project_id, "plans")
     project = await client.project(project_id)
-    assert (project.folders, project.links) == ([], [])
+    assert project.links == []
 
 
 async def _use_the_memory(client: Client, project_id: UUID) -> None:
@@ -512,7 +508,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert not (await client.remove_credential(project.id)).has_credential
 
     removed = await _use_files(client, project.id)
-    await _use_folders_and_links(client, project.id)
+    await _use_links(client, project.id)
     await _use_notes(client, project.id)
     with pytest.raises(RefusedError, match="no run that is not summed up"):
         await client.fold_console(project.id, "The prices.")
@@ -550,7 +546,6 @@ async def _use_a_project(client: Client) -> dict[str, str]:
         str(project.id): "{project_id}",
         "/files/fees.csv": "/files/{name}",
         "/files/old.csv": "/files/{name}",
-        "/folders/plans": "/folders/{name}",
         "/links/docs": "/links/{name}",
         "/links/papers": "/links/{name}",
         str(thread.id): "{thread_id}",

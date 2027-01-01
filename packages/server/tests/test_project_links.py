@@ -13,8 +13,9 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import RemoveLink
 from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_common.messaging.links import MAX_LINKS, ProjectLink
+from benethos_officina_server.domain.copies import fitted
 from benethos_officina_server.domain.projects.agent_files import AgentFiles
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
@@ -65,12 +66,11 @@ async def test_two_persons_do_not_undo_each_other(api: AsyncClient) -> None:
         api.post(f"{url}/links", json=docs),
         api.delete(f"{url}/links/rules"),
         api.patch(url, json={"description": "All lots."}),
-        api.post(f"{url}/folders", json={"name": "plans"}),
     )
-    assert [one.status_code for one in answers] == [201, 204, 200, 201]
+    assert [one.status_code for one in answers] == [201, 204, 200]
     project = (await api.get(url)).json()
     assert [one["name"] for one in project["links"]] == ["wiki", "docs"]
-    assert (project["description"], project["folders"]) == ("All lots.", ["plans"])
+    assert project["description"] == "All lots."
     # So nobody sends the whole list any more.
     assert (await api.patch(url, json={"links": []})).status_code == 422
 
@@ -119,8 +119,6 @@ async def test_who_may_change_a_link_and_who_hears_of_it(
         ("POST", "links", WIKI),
         ("PUT", "links/wiki", WIKI),
         ("DELETE", "links/wiki", None),
-        ("POST", "folders", {"name": "plans"}),
-        ("DELETE", "folders/plans", None),
     ]
     for method, path, body in changes:
         answer = await api.request(method, f"{unknown}/{path}", json=body)
@@ -174,7 +172,7 @@ async def test_the_agents_of_a_project_learn_its_links(
     threads: Threads,
     work: Work,
     agent_files: AgentFiles,
-    folders_and_links: FoldersAndLinks,
+    links: Links,
 ) -> None:
     link = LinkFields(name="wiki", address="http://10.0.0.7:8080/fees", inside=True)
     project = await projects.enter("lots", links=(link,))
@@ -184,7 +182,7 @@ async def test_the_agents_of_a_project_learn_its_links(
     asks = ListFiles(agent_id=family.root, turn=turn, with_files=False)
     assert (await agent_files.list_files(asks)).links == (ProjectLink(**link),)
     # One that a person removes is gone at once.
-    await folders_and_links.remove_link(project.id, "wiki")
+    await links.remove_link(project.id, "wiki")
     assert (await agent_files.list_files(asks)).links == ()
     # A coordinator reads the papers alone.
     (console,) = [
@@ -194,3 +192,17 @@ async def test_the_agents_of_a_project_learn_its_links(
     turn = (await family.begin(family.root)).turn
     asks = ListFiles(agent_id=family.root, turn=turn)
     assert (await agent_files.list_files(asks)).links == ()
+
+
+async def test_an_agent_that_reads_links_keeps_the_tools_for_source_code(
+    projects: Projects, threads: Threads, work: Work
+) -> None:
+    link = LinkFields(name="parking", address="https://git.example/parking")
+    project = await projects.enter("lots", links=(link,))
+    thread = await threads.open(project.id, "Count", None)
+    family = await work(await threads.enter(thread.id, "a"))
+    kind = (await family.begin(family.root)).type
+    for tools in (("read_file", "list_folder"), ("read_file", "read_page")):
+        given = kind.model_copy(update={"tools": tools, "workplace": "none"})
+        kept = set(fitted(given, project).tools)
+        assert kept == (set(tools) if "read_page" in tools else set())

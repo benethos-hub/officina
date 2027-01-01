@@ -49,7 +49,6 @@ from benethos_officina_common.projects import (
     NewProject,
     Project,
     ProjectChange,
-    ProjectFolder,
     ProjectReturn,
 )
 from benethos_officina_common.skills import SkillList
@@ -199,16 +198,6 @@ class Client(
     def download_results(self, project_id: UUID) -> AsyncIterator[bytes]:
         """Return the results of a project as a ZIP archive, in pieces."""
         return self._parts(f"/api/projects/{project_id}/results/download")
-
-    async def add_folder(self, project_id: UUID, name: str) -> None:
-        """Name one more folder at the workers that the agents of a project read."""
-        body = body_of(ProjectFolder, name=name)
-        await self._ask("POST", f"/api/projects/{project_id}/folders", body)
-
-    async def remove_folder(self, project_id: UUID, name: str) -> None:
-        """Take a folder away from the agents. It stays at the workers."""
-        path = f"/api/projects/{project_id}/folders/{quote(name, safe='')}"
-        await self._ask("DELETE", path)
 
     async def add_link(self, project_id: UUID, link: ProjectLink) -> None:
         """Name one more page that the agents of a project read."""

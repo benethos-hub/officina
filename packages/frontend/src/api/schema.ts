@@ -1184,12 +1184,12 @@ export interface paths {
          *     in `removed` as long as it can be brought back. `files.md` lists every version.
          *     Files on a disk of the workers are listed there and are not in the archive.
          *
-         *     `project.md` holds the description, the links, the names of the folders and the
-         *     instructions. `project.json` holds every setting, and no credential.
-         *     `changes.md` tells what persons did with the project itself. The folder
-         *     `repository` holds the files of the repository when a pack of it is ready, and
-         *     `project.md` says so. The folder `memory` holds each point of the memory with
-         *     everything that was done with it.
+         *     `project.md` holds the description, the links and the instructions.
+         *     `project.json` holds every setting, and no credential. `changes.md` tells
+         *     what persons did with the project itself. The folder `repository` holds the
+         *     files of the repository when a pack of it is ready, and `project.md` says so.
+         *     The folder `memory` holds each point of the memory with everything that was
+         *     done with it.
          *
          *     The folders `threads`, `console` and `upkeep` hold what happened there. Each run
          *     has its steps in words and a file with every event. What has the form of a
@@ -1288,46 +1288,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/folders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Folder
-         * @description Name one more folder at the workers that the agents read.
-         */
-        post: operations["add_folder_api_projects__project_id__folders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/folders/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove Folder
-         * @description Take a folder away from the agents. It stays at the workers.
-         */
-        delete: operations["remove_folder_api_projects__project_id__folders__name__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2332,7 +2292,7 @@ export interface components {
          * @description What an agent or a project can need of a worker.
          * @enum {string}
          */
-        Ability: "model" | "search" | "commands" | "disk" | "repository" | "folder";
+        Ability: "model" | "search" | "commands" | "disk" | "repository";
         /**
          * Account
          * @description A user, as an administrator sees them.
@@ -4520,11 +4480,6 @@ export interface components {
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
-             * Folders
-             * @default []
-             */
-            folders: string[];
-            /**
              * Links
              * @default []
              */
@@ -5229,8 +5184,6 @@ export interface components {
             /** Archive Size */
             archive_size: number;
             files_at: components["schemas"]["FilePlace"];
-            /** Folders */
-            folders: string[];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
             /** Skills */
@@ -5249,13 +5202,13 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
          *
-         *     A folder and a link are added and removed one by one, each with its own request. A
-         *     whole list would undo what somebody else changed meanwhile.
+         *     A link is added and removed one by one, each with its own request. A whole list
+         *     would undo what somebody else changed meanwhile.
          */
         ProjectChange: {
             /**
@@ -5431,14 +5384,6 @@ export interface components {
          */
         ProjectFilter: "needs_person" | "working" | "at_rest" | "archived";
         /**
-         * ProjectFolder
-         * @description A folder at the workers that the agents of a project read.
-         */
-        ProjectFolder: {
-            /** Name */
-            name: string;
-        };
-        /**
          * ProjectForChat
          * @description A project that is entered together with the chat that goes into it.
          */
@@ -5528,8 +5473,6 @@ export interface components {
             /** Archive Size */
             archive_size: number;
             files_at: components["schemas"]["FilePlace"];
-            /** Folders */
-            folders: string[];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
             /** Skills */
@@ -9999,92 +9942,6 @@ export interface operations {
                 };
             };
             /** @description Unknown file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_folder_api_projects__project_id__folders_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProjectFolder"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectFolder"];
-                };
-            };
-            /** @description Unknown project */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The name is taken, or the project has the most it can have */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_folder_api_projects__project_id__folders__name__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unknown project or folder */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -1,4 +1,4 @@
-"""The requests for the folders and the links of a project."""
+"""The requests for the links of a project."""
 
 from __future__ import annotations
 
@@ -10,10 +10,9 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common.messaging.links import NewLink, ProjectLink
-from benethos_officina_common.projects import ProjectFolder
-from benethos_officina_server.domain.projects.folders_and_links import (
-    FoldersAndLinks,
+from benethos_officina_server.domain.projects.links import (
     LinkFields,
+    Links,
     NameRefusedError,
     UnknownNameError,
 )
@@ -24,39 +23,13 @@ from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_proje
 _FULL: dict[int | str, dict[str, Any]] = {
     409: {"description": "The name is taken, or the project has the most it can have"}
 }
-_UNKNOWN_FOLDER: dict[int | str, dict[str, Any]] = {
-    404: {"description": "Unknown project or folder"}
-}
 _UNKNOWN_LINK: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project or link"}
 }
 
 
-def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
-    """Add the requests that change one folder or one link. The project lists them."""
-
-    @app.post(
-        "/api/projects/{project_id}/folders",
-        status_code=201,
-        responses=UNKNOWN_PROJECT | _FULL,
-    )
-    async def add_folder(
-        project_id: UUID, folder: ProjectFolder, by: By
-    ) -> ProjectFolder:
-        """Name one more folder at the workers that the agents read."""
-        with _said_to_a_person():
-            await both.add_folder(project_id, folder.name, by=by)
-        return folder
-
-    @app.delete(
-        "/api/projects/{project_id}/folders/{name}",
-        status_code=204,
-        responses=_UNKNOWN_FOLDER,
-    )
-    async def remove_folder(project_id: UUID, name: str, by: By) -> None:
-        """Take a folder away from the agents. It stays at the workers."""
-        with _said_to_a_person():
-            await both.remove_folder(project_id, name, by=by)
+def add_link_routes(app: FastAPI, links: Links) -> None:
+    """Add the requests that change one link. The project lists them."""
 
     @app.post(
         "/api/projects/{project_id}/links",
@@ -66,7 +39,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     async def add_link(project_id: UUID, link: NewLink, by: By) -> ProjectLink:
         """Name one more page that the agents read."""
         with _said_to_a_person():
-            await both.add_link(project_id, _fields_of(link), by=by)
+            await links.add_link(project_id, _fields_of(link), by=by)
         return link
 
     @app.put("/api/projects/{project_id}/links/{name}", responses=_UNKNOWN_LINK | _FULL)
@@ -75,7 +48,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     ) -> ProjectLink:
         """Change a link. Its name can be a new one, and it keeps its place."""
         with _said_to_a_person():
-            await both.change_link(project_id, name, _fields_of(link), by=by)
+            await links.change_link(project_id, name, _fields_of(link), by=by)
         return link
 
     @app.delete(
@@ -85,7 +58,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
     )
     async def remove_link(project_id: UUID, name: str, by: By) -> None:
         with _said_to_a_person():
-            await both.remove_link(project_id, name, by=by)
+            await links.remove_link(project_id, name, by=by)
 
 
 def _fields_of(link: ProjectLink) -> LinkFields:

@@ -59,12 +59,12 @@ def add_download_routes(
         in `removed` as long as it can be brought back. `files.md` lists every version.
         Files on a disk of the workers are listed there and are not in the archive.
 
-        `project.md` holds the description, the links, the names of the folders and the
-        instructions. `project.json` holds every setting, and no credential.
-        `changes.md` tells what persons did with the project itself. The folder
-        `repository` holds the files of the repository when a pack of it is ready, and
-        `project.md` says so. The folder `memory` holds each point of the memory with
-        everything that was done with it.
+        `project.md` holds the description, the links and the instructions.
+        `project.json` holds every setting, and no credential. `changes.md` tells
+        what persons did with the project itself. The folder `repository` holds the
+        files of the repository when a pack of it is ready, and `project.md` says so.
+        The folder `memory` holds each point of the memory with everything that was
+        done with it.
 
         The folders `threads`, `console` and `upkeep` hold what happened there. Each run
         has its steps in words and a file with every event. What has the form of a

@@ -147,7 +147,7 @@ async def test_a_worker_is_there_until_it_leaves_or_is_silent(
 async def test_what_no_worker_can_do(
     api: AsyncClient, workers: Workers, projects: Projects, later: Any
 ) -> None:
-    link: Any = {"repository": "lot", "folders": ("plans",)}
+    link: Any = {"repository": "lot"}
     await projects.enter("parking", **link, coordinator_model="strong")
     await projects.enter("on-a-disk", files_at=FilePlace.DISK)
     # Nobody works in it.
@@ -162,21 +162,17 @@ async def test_what_no_worker_can_do(
         ("commands", None): ["helper"],
         ("disk", None): ["on-a-disk"],
         ("repository", "lot"): ["parking"],
-        ("folder", "plans"): ["parking"],
     }
     await workers.take(_sign())
-    # It has a place for both, and neither is there.
+    # It has a place for the repository, and it is not there.
     assert set(await _missing(api)) == {
         ("model", "strong"),
         ("repository", "lot"),
-        ("folder", "plans"),
     }
     # What one worker lacks another one can have.
     more = NOTHING | {
         "models": ("strong",),
         "repositories": Below(names=("Lot",), whole=True),
-        # The disk did not answer, so the folder may be there.
-        "folders": Below(names=(), whole=False),
     }
     await workers.take(_sign(**more))
     assert await _missing(api) == {}

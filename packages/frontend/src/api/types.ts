@@ -12,7 +12,7 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  * A project. The page can be newer than the server. A server that
  * knows no archive leaves the time of the archive out. One that keeps
  * every file itself leaves out where the files lie, and one that knows
- * no folders, no links or no skills leaves them out. One that makes no
+ * no links or no skills leaves them out. One that makes no
  * request to merge leaves out what runs at the remote.
  */
 export type Project = Omit<Schemas["Project"], Later> &
@@ -20,7 +20,6 @@ export type Project = Omit<Schemas["Project"], Later> &
 type Later =
   | "archived_at"
   | "files_at"
-  | "folders"
   | "git_server"
   | "links"
   | "moves_start"

@@ -195,9 +195,6 @@ def described(
     if project.links:
         links = [f"- {one['name']}: {one['address']}" for one in project.links]
         said += ["## Links", "\n".join(links)]
-    if project.folders:
-        folders = [f"- {name}" for name in project.folders]
-        said += ["## Folders at the workers", "\n".join(folders)]
     if project.instructions:
         said += ["## Instructions", project.instructions]
     return "\n\n".join(one for one in said if one) + "\n"

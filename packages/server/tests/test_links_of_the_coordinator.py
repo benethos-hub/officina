@@ -204,8 +204,7 @@ async def test_the_overview_has_room_for_everything(
         _link(f"{number:02}" + "n" * 98, f"https://docs.example/{'b' * 1_900}")
         for number in range(20)
     ]
-    folders = tuple(f"{number:02}" + "f" * 98 for number in range(20))
-    await coordinator.has(*links, folders=folders)
+    await coordinator.has(*links)
     _, console = await project.brief()
     assert links[-1]["name"] in console.overview
     assert console.overview.count("aaa [...]") == 30

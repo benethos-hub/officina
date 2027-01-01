@@ -72,7 +72,6 @@ projects = Table(
     Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
     one_of("files_place", FilePlace, nullable=False, key="files_at"),
-    Column("folders", ARRAY(Text), nullable=False),
     Column("links", JSONB, nullable=False),
     # The names of the skills that it allows. Missing when it allows all.
     Column("skills", ARRAY(Text)),

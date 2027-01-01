@@ -114,7 +114,7 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     # It works alone, reads the copy and nothing else.
     assert (briefing.spawns, briefing.workflows, briefing.skills) == ((), (), ())
     # Any other tool can open what the project has beside it. The worker tells an agent
-    # of the folders that its tools can open.
+    # of what its tools can open.
     assert briefing.type.tools == ("run_command",)
     assert (briefing.type.network, briefing.type.remote) == (False, True)
     assert (briefing.parts, briefing.from_memory) == (None, None)

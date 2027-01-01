@@ -90,8 +90,6 @@ class NewProject:
     archive_size: int = 10_000_000
     # Where its files lie.
     files_at: FilePlace = FilePlace.SERVER
-    # The folders at the workers that its agents read, by name.
-    folders: tuple[str, ...] = ()
     # The links to sources from outside that its agents read by name.
     links: tuple[LinkFields, ...] = ()
     # The skills that its agents may use, as far as their types allow them.

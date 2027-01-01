@@ -87,21 +87,17 @@ def test_it_says_what_becomes_of_a_result_at_a_git_server(
     assert STAYS not in text
 
 
-def test_folders_and_links_are_named() -> None:
+def test_links_are_named() -> None:
     link = {"name": "notice", "address": "https://example.org/", "inside": False}
     long = {"name": "wiki", "address": f"https://{'a' * 80}.example/", "inside": True}
     assert about_places(_project()) is None
-    text = about_places(_project(folders=("handbook", "plans"), links=(link, long)))
+    text = about_places(_project(links=(link, long)))
     assert text is not None
     assert (
-        "these folders: handbook, plans and these links to sources from outside: notice"
-        f" (https://example.org/), wiki (https://{'a' * 72}..., inside the network of"
-        " the workers)."
+        "these links to sources from outside: notice (https://example.org/), wiki"
+        f" (https://{'a' * 72}..., inside the network of the workers)."
     ) in text
     assert "You cannot." in text
-    text = about_places(_project(folders=("handbook",)))
-    assert text is not None
-    assert "links to sources from outside" not in text
 
 
 def test_a_project_without_a_repository_says_so() -> None:

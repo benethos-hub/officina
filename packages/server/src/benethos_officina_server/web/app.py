@@ -22,8 +22,8 @@ from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
 from benethos_officina_server.web.factors import add_factor_routes
 from benethos_officina_server.web.files import add_file_routes
-from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
 from benethos_officina_server.web.headers import OwnHeaders
+from benethos_officina_server.web.links import add_link_routes
 from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
@@ -100,7 +100,7 @@ def create_app(
         parts.every_file,
     )
     add_text_file_routes(app, parts.waiting_files)
-    add_folder_and_link_routes(app, parts.folders_and_links)
+    add_link_routes(app, parts.links)
     add_thread_routes(app, parts.reader, parts.threads, parts.results)
     add_console_routes(app, parts.reader, parts.console)
     add_chat_routes(app, parts.reader, parts.chats)

@@ -1,6 +1,6 @@
-"""Tell the coordinator what its project has: a repository, folders and links.
+"""Tell the coordinator what its project has: a repository and links.
 
-It has no Git itself and opens no folder and no link. Without this it gives a person
+It has no Git itself and opens no link. Without this it gives a person
 advice that does not fit, and a thread a task without what the thread needs.
 """
 
@@ -35,21 +35,17 @@ def about_repository(project: Project) -> str:
 
 
 def about_places(project: Project) -> str | None:
-    """Name the folders and links of a project, when it has any.
+    """Name the links of a project, when it has any.
 
     The addresses let the coordinator tell links apart. It opens none.
     """
-    names = (
-        ("folders", project.folders),
-        ("links to sources from outside", [_named(one) for one in project.links]),
-    )
-    has = [f"these {what}: {', '.join(those)}" for what, those in names if those]
-    if not has:
+    if not project.links:
         return None
+    links = ", ".join(_named(one) for one in project.links)
     return (
-        f"The project has {' and '.join(has)}. The agents of the threads can read them."
-        " You cannot. When a task needs one, give its name in the task and say that it"
-        " is a folder or a link of the project."
+        f"The project has these links to sources from outside: {links}. The agents of"
+        " the threads can read them. You cannot. When a task needs one, give its name"
+        " in the task and say that it is a link of the project."
     )
 
 

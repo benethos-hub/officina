@@ -207,8 +207,6 @@ class ProjectAct(StrEnum):
     CHANGED = "changed"
     ARCHIVED = "archived"
     TAKEN_BACK = "taken_back"
-    FOLDER_ADDED = "folder_added"
-    FOLDER_REMOVED = "folder_removed"
     LINK_ADDED = "link_added"
     LINK_CHANGED = "link_changed"
     LINK_REMOVED = "link_removed"
@@ -325,7 +323,6 @@ class Ability(StrEnum):
     # To reach the files of the projects whose files lie on a disk.
     DISK = "disk"
     REPOSITORY = "repository"
-    FOLDER = "folder"
 
 
 class AgentState(StrEnum):

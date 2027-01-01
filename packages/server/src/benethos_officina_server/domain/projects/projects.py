@@ -99,9 +99,8 @@ class ProjectFields(TypedDict, total=False):
 
 
 class NewProjectFields(ProjectFields, total=False):
-    """What a person says of a new project. Its folders and links change one by one."""
+    """What a person says of a new project. Its links change one by one."""
 
-    folders: tuple[str, ...]
     links: tuple[LinkFields, ...]
 
 
