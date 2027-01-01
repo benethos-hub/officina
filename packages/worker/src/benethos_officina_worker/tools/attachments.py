@@ -67,8 +67,8 @@ def write_attachments(briefing: Briefing, listed: Listed) -> str | None:
         )
     if below:
         lines.append(
-            f"You cannot open the {joined(below)} yourself. Give the names in the task"
-            " of an agent that can."
+            f"You cannot open the {joined(below)} yourself. An agent that can is told"
+            " of them by itself."
         )
     return "\n".join(lines)
 

@@ -262,7 +262,7 @@ async def test_what_a_person_gives_becomes_a_result(
 
 def _heard_and_seen(team: Team, cast: Any) -> None:
     # Everybody heard of the files with the first message. The first of the thread opens
-    # none and hands the names on.
+    # none, and each agent below it hears of them by itself.
     for who in ("coordinator", "dispatcher", "researcher"):
         for name in ATTACHMENTS:
             assert f"{name} (" in team.told[who], who
