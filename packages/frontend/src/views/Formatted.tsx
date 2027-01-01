@@ -1,11 +1,13 @@
-import Markdown from "react-markdown";
-import type { Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { toJsxRuntime } from "hast-util-to-jsx-runtime";
+import type { ReactNode } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 
 import { Guard } from "../blocks/Guard";
 import { LinkOutside } from "../blocks/Link";
 import "./formatted.css";
 import { showHidden } from "./hidden";
+import { treeOf } from "./markdownTree";
+import type { MarkdownTree } from "./markdownTree";
 
 interface Props {
   text: string;
@@ -39,35 +41,33 @@ const TOO_DEEP_WITHIN = /(?:\[[^[\]]*){51}\]|\*{501}|_{501}/;
  * it is.
  */
 export function Formatted({ text, ofFile = false }: Props) {
+  const tree = TOO_DEEP.test(text) || TOO_DEEP_WITHIN.test(text) ? null : treeOf(text);
   const asItIs = <pre>{text}</pre>;
   return (
     <div className={ofFile ? "formatted offile" : "formatted"}>
-      {TOO_DEEP.test(text) || TOO_DEEP_WITHIN.test(text) ? (
-        asItIs
-      ) : (
+      {tree ? (
         <Guard key={text} instead={asItIs}>
-          <Markdown
-            remarkPlugins={[remarkGfm]}
-            // Every address stays as it is. The two parts below decide on it.
-            urlTransform={(address) => address}
-            components={PARTS}
-          >
-            {text}
-          </Markdown>
+          <FromTree tree={tree} />
         </Guard>
+      ) : (
+        asItIs
       )}
     </div>
   );
 }
 
-const PARTS: Components = {
+function FromTree({ tree }: { tree: MarkdownTree }) {
+  return toJsxRuntime(tree, { Fragment, jsx, jsxs, components: PARTS }) as ReactNode;
+}
+
+const PARTS = {
   // The page has the headings of the first two levels.
   h1: "h3",
   h2: "h4",
   h3: "h5",
   h4: "h6",
   h5: "h6",
-  a({ href = "", children }) {
+  a({ href = "", children }: { href?: string; children?: ReactNode }) {
     if (!/^https?:\/\//i.test(href)) return <>{children}</>;
     return (
       // The address says where a link leads whose words say something else.
@@ -76,8 +76,7 @@ const PARTS: Components = {
       </LinkOutside>
     );
   },
-  img({ src, alt = "" }) {
-    const address = typeof src === "string" ? showHidden(src) : "";
-    return <span>{`${alt === "" ? "Picture" : alt} (${address})`}</span>;
+  img({ src = "", alt = "" }: { src?: string; alt?: string }) {
+    return <span>{`${alt === "" ? "Picture" : alt} (${showHidden(src)})`}</span>;
   },
 };

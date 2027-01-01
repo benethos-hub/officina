@@ -660,8 +660,8 @@ as the JSON that they are, and so is what was cut off. What the check said about
 stands with its call. A result that says no more than that is left out.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
-library `react-markdown` and its extension `remark-gfm` for tables. A line of an answer
-stays a line, while the lines of a paragraph in a file flow on. HTML in an answer
+library `unified`, its parts for Markdown and the extension `remark-gfm` for tables. A line of
+an answer stays a line, while the lines of a paragraph in a file flow on. HTML in an answer
 is shown as text. A picture is not loaded, since the browser would then ask an address
 that a model chose. Its address is shown in its place. Only an address that begins with
 `http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
