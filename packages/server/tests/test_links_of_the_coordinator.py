@@ -47,7 +47,7 @@ async def test_a_person_begins_a_run_and_asks_for_a_link(
     assert (link.name, link.address, link.inside) == ("docs", DOCS, False)
     await coordinator.family.finish(coordinator.id)
     run, console = await project.brief()
-    assert f"these links to pages: docs ({DOCS})." in console.overview
+    assert f"these links to sources from outside: docs ({DOCS})." in console.overview
     coordinator.family = run.family
     said = await coordinator.remove()
     assert said == f"The link docs is removed. Its address was:\n{DOCS}"
@@ -62,7 +62,7 @@ async def test_a_link_may_leave_out_whether_it_leads_inside(
     assert (await api.post(f"{url}/links", json=link)).status_code == 201
     assert await coordinator.links() == [_link()]
     _, console = await project.brief()
-    assert f"these links to pages: docs ({DOCS})." in console.overview
+    assert f"these links to sources from outside: docs ({DOCS})." in console.overview
 
 
 async def test_a_person_writes_to_the_coordinator_at_work(

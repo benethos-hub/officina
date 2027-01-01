@@ -1193,8 +1193,9 @@ A project names what its agents can read beside its files.
 
 - A folder is one at the workers, up to 20 for a project. The server knows the names and no
   path. Nothing says here whether a worker has them.
-- A link names a page, up to 20 for a project. It has a name, an address and the mark
-  `inside`. The server fetches none of them. The address holds no user and no password.
+- A link leads to a source from outside, such as a page or a public Git repository. A
+  project has up to 20. A link has a name, an address and the mark `inside`. The server
+  fetches none of them. The address holds no user and no password.
 - A new project can bring folders and links along. After that each one is changed by
   itself, so that nobody undoes what somebody else did meanwhile.
 

@@ -1,4 +1,4 @@
-"""The links of a project: pages that its agents read by name."""
+"""The links of a project: sources from outside that its agents read by name."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ LinkAddress = Annotated[PageAddress, AfterValidator(_of_a_page)]
 
 
 class ProjectLink(Message):
-    """A page that a person names for the agents of a project."""
+    """A link to a source from outside that the agents of a project read."""
 
     # One word. An agent gives it in place of an address.
     name: RepositoryName

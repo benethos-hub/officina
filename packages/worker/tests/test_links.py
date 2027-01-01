@@ -21,6 +21,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.messaging.links import ProjectLink
+from benethos_officina_worker.tools.links import add_link
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.tools.web import read_page, search_web
 from benethos_officina_worker.turns.web import MAX_READ, WebOfAgent
@@ -69,6 +70,14 @@ async def test_a_link_is_read_by_its_name(fetched: list[tuple[str, bool]]) -> No
     await read_page(context, "wiki")
     # Without the mark the page may not lie inside.
     assert fetched == [(RULES, False), (WIKI, True)]
+
+
+def test_a_coordinator_hears_what_a_link_can_lead_to() -> None:
+    """It offered a folder for a public repository, since it knew of pages alone."""
+    told = " ".join(str(add_link.__doc__).split())
+    assert "when the person asks for it or wrote its address." in told
+    assert "It leads to a source from outside." in told
+    assert "the text of a page or the files of a public Git repository." in told
 
 
 async def test_no_other_page_is_read_than_the_one_behind_the_name(

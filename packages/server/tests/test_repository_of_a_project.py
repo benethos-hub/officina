@@ -94,14 +94,14 @@ def test_folders_and_links_are_named() -> None:
     text = about_places(_project(folders=("handbook", "plans"), links=(link, long)))
     assert text is not None
     assert (
-        "these folders: handbook, plans and these links to pages: notice"
+        "these folders: handbook, plans and these links to sources from outside: notice"
         f" (https://example.org/), wiki (https://{'a' * 72}..., inside the network of"
         " the workers)."
     ) in text
     assert "You cannot." in text
     text = about_places(_project(folders=("handbook",)))
     assert text is not None
-    assert "links to pages" not in text
+    assert "links to sources from outside" not in text
 
 
 def test_a_project_without_a_repository_says_so() -> None:

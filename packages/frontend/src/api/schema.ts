@@ -5550,7 +5550,7 @@ export interface components {
         };
         /**
          * ProjectLink
-         * @description A page that a person names for the agents of a project.
+         * @description A link to a source from outside that the agents of a project read.
          */
         ProjectLink: {
             /** Name */

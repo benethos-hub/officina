@@ -92,7 +92,7 @@ class NewProject:
     files_at: FilePlace = FilePlace.SERVER
     # The folders at the workers that its agents read, by name.
     folders: tuple[str, ...] = ()
-    # The pages that its agents read by name.
+    # The links to sources from outside that its agents read by name.
     links: tuple[LinkFields, ...] = ()
     # The skills that its agents may use, as far as their types allow them.
     skills: AllowedSkills = "all"

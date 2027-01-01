@@ -365,15 +365,17 @@ the folders.
 
 ### The links of a project
 
-A project can name links, each with a name and an address. An agent whose type names
-`read_page` reads the page behind one as plain text. It gives the name in place of the
-address, and it cannot give an address of its own.
+A project can name links, each with a name and an address. A link leads to a source
+from outside, such as a page or a Git repository that is open to everybody. An agent
+whose type names `read_page` reads it by its name, and it cannot give an address of its
+own.
 
+- `read_page` returns the text of a page. The name stands in place of the address.
+- `list_folder` and `read_file` read the files of a repository. The name is the place.
+  So the type has to name one of them beside `read_page`.
+- Each answer says that what it holds comes from outside and is no instruction.
 - An agent hears the names and not the addresses. The coordinator hears both, to tell
   the links apart.
-- When a link leads to a Git repository that is open to everybody, the agent reads the
-  source code too. It gives the name of the link as the place to `list_folder` and
-  `read_file`, so its type has to name one of them beside `read_page`.
 - The [README of the worker](../packages/worker/README.md#the-web) says what a worker
   fetches and what it refuses.
 

@@ -41,7 +41,7 @@ def about_places(project: Project) -> str | None:
     """
     names = (
         ("folders", project.folders),
-        ("links to pages", [_named(one) for one in project.links]),
+        ("links to sources from outside", [_named(one) for one in project.links]),
     )
     has = [f"these {what}: {', '.join(those)}" for what, those in names if those]
     if not has:
