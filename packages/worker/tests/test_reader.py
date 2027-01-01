@@ -25,7 +25,7 @@ from benethos_officina_worker.reading.program.answers import (
 )
 from benethos_officina_worker.reading.program.main import prepared
 from benethos_officina_worker.reading.reader import MOST_PICTURES, SENTENCES, Reader
-from benethos_officina_worker.shared import containers
+from benethos_officina_worker.shared import containers, runtime
 from benethos_officina_worker.shared.containers import ContainerError, Containers
 
 
@@ -230,25 +230,29 @@ def test_the_program_sees_the_file_and_nothing_else(
 
 
 @pytest.mark.parametrize(
-    ("program", "codes"),
+    ("program", "within", "code"),
     [
-        ("import time; time.sleep(60)", {124}),
-        ("while True: pass", {124}),
-        ("x = b'x' * 2_000_000_000", {137}),
-        ("import os; os.abort()", {134}),
-        ("import sys; sys.exit(3)", {3}),
+        ("import time; time.sleep(60)", 2, 124),
+        ("while True: pass", 2, 124),
+        # Python alone can need seconds for its start on a busy machine.
+        ("x = b'x' * 2_000_000_000", 60, 137),
+        ("import os; os.abort()", 60, 134),
+        ("import sys; sys.exit(3)", 60, 3),
     ],
 )
 def test_a_program_ends_at_its_limits(
     program: str,
-    codes: set[int],
+    within: int,
+    code: int,
     sandbox_image: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(containers, "_ASK_ABOUT_WITHIN", 2)
+    monkeypatch.setattr(containers, "_ASK_ABOUT_WITHIN", within)
+    # The container can start slowly too, and that is not what ends the program here.
+    monkeypatch.setattr(runtime, "LEEWAY", 120)
     place = Containers(sandbox_image)
-    code, written = place.ask_about(b"", "python3", "-I", "-c", program)
-    assert (code in codes, written) == (True, b""), code
+    ended = place.ask_about(b"", "python3", "-I", "-c", program)
+    assert ended == (code, b"")
 
 
 def test_a_program_that_writes_without_an_end_is_removed(
