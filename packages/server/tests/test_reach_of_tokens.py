@@ -13,10 +13,10 @@ from httpx import AsyncClient
 from starlette.routing import Route
 
 from benethos_officina_server.domain.users.entrance import Entrance
+from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
-PASSWORD = "a password of my own"
 
 REACHED = """
 POST /api/agents/{agent_id}/answer
@@ -149,9 +149,7 @@ DELETE /api/users/{user_id}/tokens
 
 async def _token(api: AsyncClient, entrance: Entrance) -> str:
     made = await entrance.users.create_administrator("Ada")
-    body = {"name": "Ada", "password": made.password}
-    await api.post("/api/session", json=body, headers=OWN)
-    await api.put("/api/me/password", json={"new_password": PASSWORD}, headers=OWN)
+    await first_sign_in(api, "Ada", made.password, OWN)
     new = {"name": "a trial", "days": 1, "proof": {"password": PASSWORD}}
     answer = await api.post("/api/me/tokens", json=new, headers=OWN)
     api.cookies.clear()

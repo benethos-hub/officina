@@ -12,10 +12,9 @@ from httpx import AsyncClient
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.users.entrance import Entrance
-from given_browsers import another_browser
+from given_browsers import PASSWORD, another_browser, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
-PASSWORD = "a password of my own"
 
 
 async def _enter(api: AsyncClient, name: str, password: str, says: str) -> AsyncClient:
@@ -29,8 +28,9 @@ async def _enter(api: AsyncClient, name: str, password: str, says: str) -> Async
 
 async def _new_user(api: AsyncClient, entrance: Entrance, name: str) -> AsyncClient:
     made = await entrance.users.create_administrator(name)
-    browser = await _enter(api, name, made.password, "the first browser")
-    await browser.put("/api/me/password", json={"new_password": PASSWORD})
+    browser = another_browser(api)
+    browser.headers["User-Agent"] = "the first browser"
+    await first_sign_in(browser, name, made.password)
     return browser
 
 

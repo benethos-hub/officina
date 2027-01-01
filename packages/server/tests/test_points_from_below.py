@@ -19,7 +19,6 @@ from benethos_officina_common.messaging.memory import (
     ReadPoint,
     SetOutcome,
     TakeBackPoint,
-    TakeInPoint,
 )
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import PointAuthor, PointChange, PointState
@@ -27,6 +26,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.memory import Change, Point
+from given_memory import take_in
 
 FINDING = PointKind.FINDING
 
@@ -42,17 +42,12 @@ async def child(marking: Any) -> UUID:
     return UUID(str(await marking.spawn("all")))
 
 
-def _take(point: int, **fields: Any) -> TakeInPoint:
-    given = {"text": None, "reason": "", "replaces": None}
-    return TakeInPoint(point=point, **given | fields)
-
-
 def _settle(point: int, outcome: str = "settled", reason: str = "") -> SetOutcome:
     return SetOutcome(point=point, outcome=FindingOutcome(outcome), reason=reason)
 
 
 async def _taken(marking: Any, point: int, by: UUID | None = None, **more: Any) -> int:
-    text = await marking.told(_take(point, **more), by)
+    text = await marking.told(take_in(point, **more), by)
     return int(text.removesuffix(".").split()[-1])
 
 
@@ -119,7 +114,7 @@ async def test_a_parent_takes_a_point_in_and_words_it_shorter(
     marking: Any, child: UUID, database: Database
 ) -> None:
     number = await marking.mark(child)
-    reason = await marking.refused(_take(number))
+    reason = await marking.refused(take_in(number))
     assert "still works" in reason
     await marking.family.finish(child)
     entry_number = await _taken(marking, number, text="Rounded up.", reason="Needed.")
@@ -137,7 +132,7 @@ async def test_a_parent_takes_a_point_in_and_words_it_shorter(
         marking.root,
     )
     assert taken.reason == "Needed."
-    again = await marking.refused(_take(number))
+    again = await marking.refused(take_in(number))
     assert again == f"You took point {number} in as point {entry_number}."
     # The reference leads down to the original.
     assert f"point {number}, which" in await marking.told(ReadPoint(point=entry_number))
@@ -229,7 +224,7 @@ async def test_a_correction_takes_its_place_when_it_gets_there(
     assert (await _stored(database, wrong))[0].state == PointState.IN_USE
     await marking.family.finish(child)
     # The root gets the point of its child, and not the one below that.
-    assert "hands you a point" in await marking.refused(_take(right))
+    assert "hands you a point" in await marking.refused(take_in(right))
     entry = await _taken(marking, between)
     old, changes = await _stored(database, wrong)
     assert (old.state, old.replaced_by) == (PointState.OUT_OF_DATE, entry)
@@ -246,7 +241,7 @@ async def test_a_parent_names_the_own_point_that_is_replaced(
     old = await marking.mark(text="Two gates.")
     new = await marking.mark(child, text="Three gates.")
     await marking.family.finish(child)
-    assert "no point" in await marking.refused(_take(new, replaces=new))
+    assert "no point" in await marking.refused(take_in(new, replaces=new))
     async with database.transaction() as data:
         assert await data.points.made_from([new]) == []
     entry = await _taken(marking, new, replaces=old)
@@ -262,7 +257,7 @@ async def test_only_whoever_spawned_an_agent_decides_on_its_points(
     await marking.family.finish(grandchild)
     for stranger in (marking.root, beside):
         for request in (
-            _take(number),
+            take_in(number),
             LeavePoints(points=(number,), reason="No."),
             _settle(number),
         ):
@@ -276,14 +271,14 @@ async def test_a_secret_is_not_taken_in(marking: Any, child: UUID) -> None:
     await marking.family.finish(child)
     words = "The token is " + "glpat-" + "Ab1" * 8
     for request in (
-        _take(number, text=words),
-        _take(number, reason=words),
+        take_in(number, text=words),
+        take_in(number, reason=words),
         LeavePoints(points=(number,), reason=words),
         _settle(number, reason=words),
     ):
         assert "a token of GitLab" in await marking.refused(request)
     assert f"- {number}," in await marking.told(ListUndecided())
-    assert "at most 600" in await marking.refused(_take(number, text="a" * 601))
+    assert "at most 600" in await marking.refused(take_in(number, text="a" * 601))
 
 
 async def test_a_settled_finding_goes_no_further(

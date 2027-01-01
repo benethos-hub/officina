@@ -20,7 +20,8 @@ from benethos_officina_server.data.storage.address import (
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
 _OF_ANOTHER_VERSION = (
-    "The database belongs to another version of the server. Make a new one."
+    "The database belongs to another version of the server. Before the alpha no data is"
+    " carried over. Make a new database, and the command migrate makes its tables."
 )
 
 

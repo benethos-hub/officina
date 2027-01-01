@@ -34,16 +34,6 @@ async def queue(nats_client: Client, subject_prefix: str) -> TaskQueue:
 
 
 @pytest.fixture
-async def worker_client(
-    nats_address: str, nats_worker: tuple[str, str]
-) -> AsyncIterator[Client]:
-    user, password = nats_worker
-    client = await nats.connect(nats_address, user=user, password=password)
-    yield client
-    await client.close()
-
-
-@pytest.fixture
 async def workers(
     queue: TaskQueue,
     nats_address: str,

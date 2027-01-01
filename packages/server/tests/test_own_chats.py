@@ -29,11 +29,11 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.users import end_all
 from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.shared.records import StoredCall
+from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 COOKIE = "officina_session"
-PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
 WHY = {"reason": "So."}
 
@@ -89,10 +89,7 @@ class Person:
         )
 
     async def enter(self, name: str, password: str) -> Person:
-        given = {"name": name, "password": password}
-        await self.browser.post("/api/session", json=given)
-        new = {"new_password": PASSWORD}
-        assert (await self.browser.put("/api/me/password", json=new)).is_success
+        await first_sign_in(self.browser, name, password)
         return self
 
     async def ask(self, act: str, body: Any = None, **ids: Any) -> Response:

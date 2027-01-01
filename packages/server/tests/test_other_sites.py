@@ -7,11 +7,11 @@ from fastapi.routing import APIRoute
 from httpx import AsyncClient
 
 from benethos_officina_server.domain.users.entrance import Entrance
+from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 OTHER = {"Origin": "https://other.example"}
-PASSWORD = "a password of my own"
 
 
 async def _refuses_every_change(
@@ -39,9 +39,7 @@ async def test_the_page_of_another_site_changes_nothing(
     made = await entrance.users.create_administrator("Ada")
     await _refuses_every_change(api)
 
-    given = {"name": "Ada", "password": made.password}
-    await api.post("/api/session", json=given, headers=OWN)
-    await api.put("/api/me/password", json={"new_password": PASSWORD}, headers=OWN)
+    await first_sign_in(api, "Ada", made.password, OWN)
     new = {"name": "a trial", "days": 1, "proof": {"password": PASSWORD}}
     token = await api.post("/api/me/tokens", json=new, headers=OWN)
     await _refuses_every_change(api)

@@ -17,10 +17,10 @@ from websockets.exceptions import ConnectionClosed
 from benethos_officina_server.domain.users import tokens as module
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
-PASSWORD = "a password of my own"
 
 
 @pytest.fixture
@@ -32,9 +32,7 @@ def sign_in(entrance: Entrance) -> SignIn:
 async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
     """The page of a user who signed in and chose a password."""
     made = await entrance.users.create_administrator("Ada")
-    body = {"name": "Ada", "password": made.password}
-    await api.post("/api/session", json=body, headers=OWN)
-    await api.put("/api/me/password", json={"new_password": PASSWORD}, headers=OWN)
+    await first_sign_in(api, "Ada", made.password, OWN)
     return api
 
 
@@ -195,9 +193,7 @@ async def test_nobody_removes_the_token_of_another_user(
     bob = await entrance.users.create_administrator("Bob")
     other = _program(ada, "")
     del other.headers["Authorization"]
-    body = {"name": "Bob", "password": bob.password}
-    await other.post("/api/session", json=body, headers=OWN)
-    await other.put("/api/me/password", json={"new_password": PASSWORD}, headers=OWN)
+    await first_sign_in(other, "Bob", bob.password, OWN)
     assert (await other.get("/api/me/tokens")).json() == {"tokens": []}
     path = f"/api/me/tokens/{made['token']['id']}"
     assert (await other.delete(path, headers=OWN)).status_code == 404

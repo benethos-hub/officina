@@ -28,11 +28,11 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
+from given_browsers import PASSWORD, first_sign_in
 from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
-PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
 
 
@@ -50,10 +50,7 @@ class Person:
         self.user: dict[str, str] = {}
 
     async def enter(self, password: str) -> Person:
-        body = {"name": self.name, "password": password}
-        await self.browser.post("/api/session", json=body)
-        new = {"new_password": PASSWORD}
-        await self.browser.put("/api/me/password", json=new)
+        await first_sign_in(self.browser, self.name, password)
         found = (await self.get("/api/session"))["user"]
         self.user = {"id": found["id"], "name": self.name}
         return self

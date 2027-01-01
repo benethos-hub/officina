@@ -18,6 +18,11 @@ another version of it. They do so too when the database holds an agent type, a w
 a check that this server cannot read. A database that goes away later does not end the
 server.
 
+Before the alpha no data is carried over to another version. So `migrate` refuses a
+database of another version as well, and a new one is needed. The
+[README of the development services](../../containers/development/server/README.md) says
+how to remove the data of the database for development. That removes the data of NATS too.
+
 The server has three layers. The top one has two folders, one for each side
 it faces.
 

@@ -13,6 +13,7 @@ from itertools import count
 from typing import Any, Protocol, TypeVar
 from uuid import UUID, uuid4
 
+import nats
 import psycopg
 import pytest
 import uvicorn
@@ -50,6 +51,7 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
+from benethos_officina_common.states import RunState
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
@@ -98,6 +100,7 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
+from benethos_officina_server.shared import times
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -153,6 +156,19 @@ def until_waiting(tables: str) -> UntilWaiting:
                 await asyncio.sleep(0.02)
 
     return wait
+
+
+@pytest.fixture
+def in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write every time as the one in UTC, wherever a test runs."""
+    monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(UTC))
+
+
+@pytest.fixture
+def one_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let every time of this machine be the same one."""
+    at = datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)
+    monkeypatch.setattr(times, "of_this_machine", lambda _: at)
 
 
 @pytest.fixture
@@ -516,6 +532,16 @@ def begin_run(projects: Projects, threads: Threads) -> BeginRun:
 
 
 @pytest.fixture
+def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
+    """Return the states of the runs of a thread, by their place."""
+
+    async def states(thread_id: UUID) -> list[RunState]:
+        return [one.state for one in await threads.runs(thread_id)]
+
+    return states
+
+
+@pytest.fixture
 async def line(projects: Projects, threads: Threads) -> str:
     """The address at which runs are entered in the line of one thread."""
     project = await projects.enter("line", "Line")
@@ -576,6 +602,17 @@ async def nats_client(
 async def stream(nats_client: Client, subject_prefix: str) -> str:
     """The name of the stream of the test."""
     return await create_stream(nats_client, subject_prefix, max_bytes=1024 * 1024)
+
+
+@pytest.fixture
+async def worker_client(
+    nats_address: str, nats_worker: tuple[str, str]
+) -> AsyncIterator[Client]:
+    """A bare connection as the user ``worker``."""
+    user, password = nats_worker
+    client = await nats.connect(nats_address, user=user, password=password)
+    yield client
+    await client.close()
 
 
 @pytest.fixture

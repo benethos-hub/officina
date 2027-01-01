@@ -19,7 +19,6 @@ from benethos_officina_common.messaging.memory import (
     MarkOutOfDate,
     PointKind,
     SetOutcome,
-    TakeInPoint,
 )
 from benethos_officina_common.states import PointState
 from benethos_officina_server.data.storage.database import Database
@@ -27,6 +26,7 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.projects.projects import Projects
+from given_memory import take_in
 
 ADDRESS = "/api/waiting/points"
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
@@ -35,12 +35,6 @@ OFFERED = ListPoints(level="offered", point_kind=None, after=None)
 @pytest.fixture
 def catalog(console_types: Catalog) -> Catalog:
     return console_types
-
-
-def _take(point: int, **fields: Any) -> TakeInPoint:
-    return TakeInPoint(
-        point=point, **{"text": None, "reason": "", "replaces": None} | fields
-    )
 
 
 def _ask(point: int, against: int | None = None, **fields: Any) -> AskAboutPoint:
@@ -80,10 +74,10 @@ async def test_the_coordinator_asks_and_a_person_takes_the_new_one(
         await project.thread("Gates"), "Three gates.", "Red."
     )
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     said = await coordinator.told(_ask(new, old))
     assert said == f"A person decides on point {new}. Go on. A later run is told of it."
-    assert "A person decides" in await coordinator.refused(_take(new))
+    assert "A person decides" in await coordinator.refused(take_in(new))
     assert "A person decides" in await coordinator.refused(_ask(new))
     assert str(new) not in await coordinator.told(ListUndecided())
     assert "Three gates." not in await coordinator.told(OFFERED)
@@ -120,7 +114,7 @@ async def test_the_coordinator_asks_and_a_person_takes_the_new_one(
     assert told.startswith("You asked a person about these points.")
     assert "It is in the memory now. The reason: I counted them." in told
     assert "It was left out." in told
-    assert "by a person" in await coordinator.refused(_take(new))
+    assert "by a person" in await coordinator.refused(take_in(new))
     await coordinator.family.finish(coordinator.root)
     # It is told once.
     assert (await project.coordinate())[1] == ""
@@ -159,7 +153,7 @@ async def test_a_reader_waits_for_no_writer(project: Any, database: Database) ->
     (old,) = await project.leave(await project.thread(), "Two gates.")
     (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     await coordinator.told(_ask(new, old))
     below = (await project.entry(new))[0].made_from
     async with database.transaction() as writer:
@@ -178,7 +172,7 @@ async def test_a_question_shows_the_entry_as_it_is_now(
     (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
     coordinator, _ = await project.coordinate()
     assert "no entry" in await coordinator.refused(_ask(new, old))
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     await coordinator.told(_ask(new, old))
     await coordinator.told(MarkOutOfDate(point=old, reason="Rebuilt."))
     (question,) = await _questions(api)
@@ -198,13 +192,13 @@ async def test_a_person_sees_every_entry_that_is_replaced(
     fees = await project.thread()
     first, other = await project.leave(fees, "Two gates.", "Gates are red.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(first))
-    await coordinator.told(_take(other))
+    await coordinator.told(take_in(first))
+    await coordinator.told(take_in(other))
     run = await project.begin(await project.thread("Gates"))
     await run.mark(text="Four blue gates.", corrects=first)
     # Another one takes the place of the first entry meanwhile.
     (newer,) = await project.leave(await project.thread("Cars"), "Three gates.")
-    await coordinator.told(_take(newer, replaces=first))
+    await coordinator.told(take_in(newer, replaces=first))
     await run.family.finish(run.root)
     offer = (await project.entries())[-1].id
     await coordinator.told(_ask(offer, other))
@@ -223,7 +217,7 @@ async def test_both_can_hold(project: Any, api: AsyncClient) -> None:
     (old,) = await project.leave(await project.thread(), "Two gates.")
     (new,) = await project.leave(await project.thread("Gates"), "A side gate.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     await coordinator.told(_ask(new, old))
     await _decide(api, new, both_hold=True)
     states = {one.state for one in await project.entries()}
@@ -270,7 +264,7 @@ async def test_a_person_decides_on_every_point(
 
     coordinator, told = await project.coordinate()
     assert told == ""
-    assert "A person decides" in await coordinator.refused(_take(other))
+    assert "A person decides" in await coordinator.refused(take_in(other))
     assert "a person decides" in await coordinator.refused(
         MarkOutOfDate(point=before, reason="No.")
     )
@@ -292,7 +286,7 @@ async def test_a_person_decides_on_every_point(
     coordinator, told = await project.coordinate()
     assert "A car." in told
     assert "A fence." in told
-    await coordinator.told(_take(other))
+    await coordinator.told(take_in(other))
 
 
 async def test_what_the_coordinator_asked_stays_with_the_person(
@@ -346,4 +340,4 @@ async def test_a_mark_with_the_words_of_what_a_person_decides_goes_to_the_person
         ("in_use", False),
     ]
     again, _ = await project.coordinate()
-    assert "A person decides" in await again.refused(_take(made[marks[0]].id))
+    assert "A person decides" in await again.refused(take_in(made[marks[0]].id))

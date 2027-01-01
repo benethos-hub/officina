@@ -30,10 +30,9 @@ from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.users.signed_in import SignedIn
-from given_browsers import another_browser
+from given_browsers import PASSWORD, another_browser, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
-PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 
 
@@ -51,8 +50,7 @@ async def _second(browser: AsyncClient, **given: str) -> Response:
 async def _new_user(api: AsyncClient, entrance: Entrance, name: str) -> AsyncClient:
     made = await entrance.users.create_administrator(name)
     browser = another_browser(api)
-    await _enter(browser, name, made.password)
-    await browser.put("/api/me/password", json={"new_password": PASSWORD})
+    await first_sign_in(browser, name, made.password)
     return browser
 
 

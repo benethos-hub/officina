@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
 from typing import Any
 from uuid import uuid4
 
-import nats
 import pytest
 from nats.aio.client import Client
 
@@ -103,20 +101,9 @@ async def test_a_slow_page_gets_the_newest_sign_alone(live: Live, family: Any) -
                 await changes.next()
 
 
-@pytest.fixture
-async def bare(
-    nats_address: str, nats_worker: tuple[str, str]
-) -> AsyncIterator[Client]:
-    """A bare connection as the user ``worker``."""
-    user, password = nats_worker
-    client = await nats.connect(nats_address, user=user, password=password)
-    yield client
-    await client.close()
-
-
 async def test_the_signs_of_a_worker_arrive_in_their_order(
     nats_client: Client,
-    bare: Client,
+    worker_client: Client,
     subject_prefix: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -133,10 +120,10 @@ async def test_the_signs_of_a_worker_arrive_in_their_order(
     await take_signs(nats_client, subject_prefix, take)
     subject = show_sign(subject_prefix)
     known = {"run_id": uuid4(), "agent_id": uuid4(), "turn": 1, "tokens": 0}
-    await bare.publish(subject, b"private words")
+    await worker_client.publish(subject, b"private words")
     for seconds, phase in ((1, "waits"), (2, "thinks"), (3, None)):
         sign = RequestSign(**known, seconds=seconds, phase=phase)
-        await bare.publish(subject, to_bytes(sign))
+        await worker_client.publish(subject, to_bytes(sign))
     async with asyncio.timeout(5):
         await done.wait()
     # One that is broken or fails holds up no other one.

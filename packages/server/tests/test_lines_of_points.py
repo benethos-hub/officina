@@ -8,13 +8,12 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.memory import (
-    ChangePoint,
     ReadPoint,
     SearchMemory,
-    TakeInPoint,
     WriteNote,
 )
 from benethos_officina_server.domain.catalog import Catalog
+from given_memory import change_point, take_in
 
 LINE = "Read before you change a fee."
 SECRET = "sk-" + "a1B2c3D4" * 5
@@ -23,16 +22,6 @@ SECRET = "sk-" + "a1B2c3D4" * 5
 @pytest.fixture
 def catalog(console_types: Catalog) -> Catalog:
     return console_types
-
-
-def _take(point: int, **fields: Any) -> TakeInPoint:
-    given = {"text": None, "reason": "", "replaces": None}
-    return TakeInPoint(point=point, **given | fields)
-
-
-def _change(point: int, **fields: Any) -> ChangePoint:
-    given = {"text": None, "reason": None, "evidence": None}
-    return ChangePoint(point=point, **given | fields)
 
 
 async def _offered(project: Any, *texts: str) -> list[int]:
@@ -47,8 +36,8 @@ async def _offered(project: Any, *texts: str) -> list[int]:
 async def test_a_line_goes_with_a_point_up_to_the_project(project: Any) -> None:
     same, other = await _offered(project, "Round up.", "Round down.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(same, text="Round."))
-    await coordinator.told(_take(other, line="Read it."))
+    await coordinator.told(take_in(same, text="Round."))
+    await coordinator.told(take_in(other, line="Read it."))
     lines = {one.text: one.line for one in await project.entries()}
     assert lines == {"Round.": LINE, "Round down.": "Read it."}
     whole = await coordinator.told(ReadPoint(point=same))
@@ -61,9 +50,9 @@ async def test_a_line_goes_with_a_point_up_to_the_project(project: Any) -> None:
 async def test_an_agent_words_the_line_of_its_point_anew(project: Any) -> None:
     run = await project.begin(await project.thread())
     number = await run.mark(line=LINE)
-    await run.told(_change(number, line="Read it."))
+    await run.told(change_point(number, line="Read it."))
     assert "directory: Read it." in await run.told(ReadPoint(point=number))
-    await run.told(_change(number, text="Another."))
+    await run.told(change_point(number, text="Another."))
     assert "directory: Read it." in await run.told(ReadPoint(point=number))
 
 
@@ -74,8 +63,8 @@ async def test_a_line_with_the_form_of_a_secret_is_refused(project: Any) -> None
     coordinator, _ = await project.coordinate()
     for who, request in (
         (run, run.point(line=SECRET)),
-        (run, _change(number, line=SECRET)),
-        (coordinator, _take(offer, line=SECRET)),
+        (run, change_point(number, line=SECRET)),
+        (coordinator, take_in(offer, line=SECRET)),
     ):
         assert "secret" in await who.refused(request)
 
@@ -83,7 +72,9 @@ async def test_a_line_with_the_form_of_a_secret_is_refused(project: Any) -> None
 async def test_a_note_gets_no_line(project: Any) -> None:
     coordinator, _ = await project.coordinate()
     said = await coordinator.told(WriteNote(text="A goal."))
-    refused = await coordinator.refused(_change(int(said.split()[1]), line="Read it."))
+    refused = await coordinator.refused(
+        change_point(int(said.split()[1]), line="Read it.")
+    )
     assert "only its text can change" in refused
 
 
