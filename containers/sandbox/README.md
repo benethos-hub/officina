@@ -22,8 +22,9 @@ The image does not run as root. It holds no credential.
 
 A worker takes the image when the variable `OFFICINA_WORKER_SANDBOX_IMAGE` names
 it. The [README of the repository](../../README.md) says how to start such a
-worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod`,
-`dd` and `rm`, and Git. Its `sh` has to know the option `pipefail`.
+worker. An image of your own needs the commands `sh`, `cat`, `chmod`, `cut`, `dd`, `du`,
+`find`, `grep`, `ls`, `rm`, `sleep`, `tail`, `tar`, `timeout`, `tr` and `wc`, and Git.
+Its `sh` has to know the option `pipefail`.
 
 The worker also has a program of its own that makes a picture or a document ready for a
 model. The [README of the worker](../../packages/worker/README.md#pictures-and-documents)
