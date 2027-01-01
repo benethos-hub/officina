@@ -660,6 +660,8 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     # The user who asked before comes after them.
     names = [one.name for one in (await client.users()).users]
     assert names[:2] == ["Ada", "Bo"]
+    active = (await client.active_users()).users
+    assert [one.name for one in active] == names
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     changed = await client.give_role(user.id, Role.ADMINISTRATOR, own)
     assert changed.role == Role.ADMINISTRATOR

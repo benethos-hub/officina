@@ -316,6 +316,19 @@ class AccountList(BaseModel):
     users: list[Account]
 
 
+class ActiveUser(BaseModel):
+    """A user who is not switched off, as every other user sees them."""
+
+    id: UUID
+    name: str
+
+
+class ActiveUserList(BaseModel):
+    """The active users, in the order of their names."""
+
+    users: list[ActiveUser]
+
+
 class NewUser(BaseModel):
     """A user that is to be made."""
 

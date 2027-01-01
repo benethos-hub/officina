@@ -1468,6 +1468,12 @@ devices with a passkey, as WebAuthn describes it.
 - Adding or removing an app or a device ends the other sessions of the user.
 - The answers that show a secret, a picture or recovery codes show them once.
 
+### The names of the users
+
+`GET /api/users/active` gives the id and the name of every active user, and nothing else
+of them. Every user who is signed in reads it, to choose whom a project goes to. A token
+does not reach it.
+
 ### Managing the users
 
 An administrator does this. Everybody else gets 403, and so does a token.

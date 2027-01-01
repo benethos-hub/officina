@@ -19,13 +19,14 @@ from benethos_officina_server.domain.users.accounts import (
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.record import RecordPage
 from benethos_officina_server.domain.users.signed_in import SignedIn
-from benethos_officina_server.domain.users.users import UserRefusedError
+from benethos_officina_server.domain.users.users import UserRefusedError, Users
 from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.asking import (
     NOBODY,
     TOO_MANY,
     Managing,
     ReadingAll,
+    Somebody,
     given_with,
     refuse_what_does_not_hold,
 )
@@ -44,6 +45,16 @@ _ABOUT_ONE = _NOT_ALLOWED | _TAKEN | _UNKNOWN
 
 # The number of an entry that a reader of the record has.
 AfterEntry = Annotated[int | None, Query(ge=1, le=MAX_NUMBER)]
+
+
+def add_active_user_routes(app: FastAPI, users: Users) -> None:
+    @app.get(f"{_PATH}/active", responses=NOBODY)
+    async def list_active_users(asks: Somebody) -> sent.ActiveUserList:
+        """List the names of the active users, for whoever chooses one of them."""
+        found = await users.active()
+        return sent.ActiveUserList(
+            users=[sent.ActiveUser(id=one.id, name=one.name) for one in found]
+        )
 
 
 def add_user_routes(app: FastAPI, entrance: Entrance) -> None:

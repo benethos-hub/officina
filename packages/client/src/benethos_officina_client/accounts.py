@@ -8,6 +8,7 @@ from benethos_officina_client.connection import Connection, body_of, read
 from benethos_officina_common.users import (
     Account,
     AccountList,
+    ActiveUserList,
     MadeUser,
     NewUser,
     OneTimePassword,
@@ -20,7 +21,7 @@ from benethos_officina_common.users import (
 
 
 class AccountRequests(Connection):
-    """Manages the users. It needs the session of an administrator.
+    """Manages the users. All but one need the session of an administrator.
 
     ``proof`` is that of the administrator who asks: the password, and a second factor
     when there is one.
@@ -29,6 +30,10 @@ class AccountRequests(Connection):
     async def users(self) -> AccountList:
         """Return every user, in the order of their names."""
         return read(AccountList, await self._ask("GET", "/api/users"))
+
+    async def active_users(self) -> ActiveUserList:
+        """Return the names of the active users. Every user who signed in can ask."""
+        return read(ActiveUserList, await self._ask("GET", "/api/users/active"))
 
     async def make_user(
         self, name: str, proof: Proof, *, role: Role = Role.USER

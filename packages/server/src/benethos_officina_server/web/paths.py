@@ -60,6 +60,7 @@ PATHS: Final[Mapping[str, Needs]] = {
     "DELETE /api/me/second-factor/devices/{device_id}": _IN_PERSON,
     # Every user.
     "GET /api/users": _ADMINISTER,
+    "GET /api/users/active": _IN_PERSON,
     "POST /api/users": _ADMINISTER,
     "PATCH /api/users/{user_id}": _ADMINISTER,
     "DELETE /api/users/{user_id}": _ADMINISTER,

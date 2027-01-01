@@ -41,7 +41,7 @@ from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.text_files import add_text_file_routes
 from benethos_officina_server.web.threads import add_thread_routes
 from benethos_officina_server.web.tokens import add_token_routes
-from benethos_officina_server.web.users import add_user_routes
+from benethos_officina_server.web.users import add_active_user_routes, add_user_routes
 from benethos_officina_server.web.waiting import add_waiting_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
@@ -84,6 +84,7 @@ def create_app(
     add_session_routes(app, parts.sign_in)
     add_token_routes(app, parts.sign_in.entrance.tokens)
     add_user_routes(app, parts.sign_in.entrance)
+    add_active_user_routes(app, parts.sign_in.entrance.users)
     add_own_user_routes(app, parts.sign_in.entrance)
     add_factor_routes(app, parts.sign_in.entrance.factors)
     add_project_routes(app, parts.projects)

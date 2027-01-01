@@ -481,6 +481,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Users
+         * @description List the names of the active users, for whoever chooses one of them.
+         */
+        get: operations["list_active_users_api_users_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -2379,6 +2399,27 @@ export interface components {
         AccountList: {
             /** Users */
             users: components["schemas"]["Account"][];
+        };
+        /**
+         * ActiveUser
+         * @description A user who is not switched off, as every other user sees them.
+         */
+        ActiveUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ActiveUserList
+         * @description The active users, in the order of their names.
+         */
+        ActiveUserList: {
+            /** Users */
+            users: components["schemas"]["ActiveUser"][];
         };
         /** Agent */
         Agent: {
@@ -8125,6 +8166,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_active_users_api_users_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveUserList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1278,6 +1278,28 @@
         }
       }
     },
+    "/api/users/active": {
+      "get": {
+        "summary": "List Active Users",
+        "description": "List the names of the active users, for whoever chooses one of them.",
+        "operationId": "list_active_users_api_users_active_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveUserList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "summary": "Read Own User",
@@ -6671,6 +6693,43 @@
         ],
         "title": "AccountList",
         "description": "Every user, in the order of their names."
+      },
+      "ActiveUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ActiveUser",
+        "description": "A user who is not switched off, as every other user sees them."
+      },
+      "ActiveUserList": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveUser"
+            },
+            "type": "array",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "title": "ActiveUserList",
+        "description": "The active users, in the order of their names."
       },
       "Agent": {
         "properties": {
