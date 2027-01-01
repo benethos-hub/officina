@@ -30,7 +30,8 @@ WHY_PAUSED: Final[dict[PauseReason, str]] = {
     "provider_away": "the provider of its model is away",
     "money": "the money for its model is used up",
     "key": "the key for its model is refused",
-    "model": "its model is not known where the system asks for it",
+    "model": "its model is not known where the system asks for it, or the key may not"
+    " use it",
 }
 
 

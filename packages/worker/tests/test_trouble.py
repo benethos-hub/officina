@@ -167,6 +167,7 @@ def _refuse(provider: Any, status: int, error: dict[str, Any]) -> None:
             },
             "model",
         ),
+        (403, {"type": "team_model_access_denied", "code": "403"}, "model"),
     ],
 )
 async def test_an_agent_pauses_with_the_reason_of_the_gateway(
@@ -183,6 +184,23 @@ async def test_an_agent_pauses_with_the_reason_of_the_gateway(
     assert paused.data.reason == reason
     assert str(status) in paused.data.message.text
     assert MADE_UP not in paused.model_dump_json() + caplog.text
+
+
+@pytest.mark.usefixtures("protocol")
+async def test_a_model_that_a_key_may_not_use_is_no_refused_key(
+    provider: Any, folder: Path
+) -> None:
+    """LiteLLM answers so when a name is not in the list of the models of a key."""
+    message = (
+        "The requested model 'small-model' is not available for this API key, or the"
+        " model name is invalid. Check the models available to you and try again."
+    )
+    kind = {"type": "key_model_access_denied", "param": "model", "code": "403"}
+    provider.refused_with = 403
+    provider.refusals = [{"error": {"message": message, **kind}}]
+    paused = await _last_event(folder)
+    assert isinstance(paused, AgentPaused)
+    assert paused.data.reason == "model"
 
 
 @pytest.mark.usefixtures("protocol")

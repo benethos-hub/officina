@@ -276,10 +276,14 @@ def is_spent(error: ModelAPIError) -> bool:
 
 
 def is_unknown(error: ModelAPIError) -> bool:
-    """Say whether the gateway refuses since it does not know the model.
+    """Say whether the gateway does not serve the model under its name.
 
-    LiteLLM says it with the status of a wrong request.
+    LiteLLM says it with the status of a wrong request. When the key, or a group that it
+    belongs to, has a list of models, it refuses each name that is missing there as
+    forbidden. It does not say then whether it knows the name.
     """
+    if (error.provider_error_type or "").endswith("_model_access_denied"):
+        return True
     return "Invalid model name passed in" in str(error.body)
 
 

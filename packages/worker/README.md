@@ -826,8 +826,8 @@ An agent pauses then, and it says why. It fails only when its own request is at 
 |---|---|
 | `provider_away` | a lost connection, a time that ran out, an overload, an error of the server, a rate limit, and an answer that is empty or breaks the protocol |
 | `money` | the money or the quota is used up, or the gateway has reached its spending limit |
-| `key` | the key is refused, or it may not use the model. The status is 401 or 403 |
-| `model` | the model or the address is not known there |
+| `key` | the key is refused. The status is 401 or 403 |
+| `model` | the model or the address is not known there, or the key may not use the model |
 
 - For `provider_away` the request is repeated first. The waits are 2, 4, 8 seconds and so
   on, up to a minute. When the provider names a longer one, that one counts.
@@ -835,9 +835,11 @@ An agent pauses then, and it says why. It fails only when its own request is at 
   `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds. When the provider
   asks for a longer wait than is left, the pause begins at once.
 - The server lets a paused agent go on later, after its last stored step. The README of the
-  server says when, and when the agent fails for good. A turn after a pause repeats a
-  request for one minute at most.
+  server says when, and when the agent fails for good. After a pause with the reason
+  `provider_away` the next turn repeats a request for one minute at most.
 - For the other three reasons the pause begins at once, since asking again changes nothing.
+- A key of LiteLLM can have a list of models. A name that is not in it is refused with the
+  status 403, whether the gateway knows it or not. That counts as `model`.
 - An agent fails when the provider refuses its request for another reason or refuses what it
   says. It also fails when the settings of the worker have no entry for its model.
 - A history that is too large is compacted. When the summary meets one of these reasons,
