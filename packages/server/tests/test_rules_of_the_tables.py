@@ -13,6 +13,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Column,
     Connection,
     DateTime,
     LargeBinary,
@@ -47,7 +48,7 @@ ANYTHING: dict[type, Any] = {
 HOLDS: dict[str, dict[str, Any]] = {
     "agents": {"state": "ready"},
     "calls": {},
-    "directories": {},
+    "memory_directories": {},
     "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
     "notices": {"reason": "asks"},
     "person_messages": {},
@@ -82,7 +83,7 @@ TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
 }
 # The columns with a fixed list of words.
 LISTS = [
-    (table.name, column.name)
+    column
     for table in metadata.tables.values()
     for column in table.c
     if any(isinstance(one, CheckConstraint) for one in column.constraints)
@@ -105,7 +106,7 @@ WRITTEN = {
 RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
     ("calls", "ended", {"outcome": "finished", "result": ""}, {"result": None}),
-    ("directories", "written", WRITTEN, {"run_id": None}),
+    ("memory_directories", "written", WRITTEN, {"run_id": None}),
     ("files", "author", {}, {"by_id": SOME_ID}),
     ("files", "author", {}, {"run_id": None}),
     ("files", "place", {}, {"chat_id": SOME_ID}),
@@ -136,8 +137,8 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     (
         "threads",
         "moved",
-        {"from_chat_at": NOW, "from_chat_run": 1},
-        {"from_chat_at": None},
+        {"moved_at": NOW, "moved_after_place": 1},
+        {"moved_at": None},
     ),
     ("threads", "project_or_chat", CHAT, {"project_id": SOME_ID}),
     ("threads", "project_or_chat", {}, {"project_id": None}),
@@ -161,7 +162,7 @@ def _row(table: Table, **given: Any) -> dict[str, Any]:
         for one in table.c
         if not one.nullable and one.server_default is None and one.identity is None
     ]
-    filled = {one.name: ANYTHING[type(one.type)] for one in needed}
+    filled = {one.key: ANYTHING[type(one.type)] for one in needed}
     return filled | HOLDS.get(table.name, {}) | given
 
 
@@ -185,12 +186,13 @@ def test_a_row_that_breaks_no_rule_is_stored(
     assert _refused_by(connection, table) is None
 
 
-@pytest.mark.parametrize(("table", "column"), LISTS)
+@pytest.mark.parametrize("column", LISTS, ids=str)
 def test_a_word_that_stands_in_no_list_is_refused(
-    table: str, column: str, connection: Connection
+    column: Column[str], connection: Connection
 ) -> None:
-    given = TOGETHER.get((table, column), {}) | {column: "another"}
-    assert _refused_by(connection, table, **given) == f"{table}_{column}_check"
+    table = column.table.name
+    given = TOGETHER.get((table, column.key), {}) | {column.key: "another"}
+    assert _refused_by(connection, table, **given) == f"{table}_{column.name}_check"
 
 
 @pytest.mark.parametrize(("table", "rule", "given", "broken"), RULES)
@@ -218,7 +220,7 @@ def test_every_rule_is_tested() -> None:
 def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:
     users = metadata.tables["users"]
     connection.execute(insert(users).values(_row(users)))
-    names = ("sessions", "tokens", "apps", "devices", "recovery_codes")
+    names = ("sessions", "tokens", "code_apps", "passkey_devices", "recovery_codes")
     of_user = [metadata.tables[name] for name in names]
     for table in of_user:
         connection.execute(insert(table).values(_row(table)))

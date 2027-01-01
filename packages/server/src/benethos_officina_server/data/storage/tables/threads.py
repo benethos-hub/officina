@@ -60,16 +60,16 @@ threads = Table(
     one_of("kind", ThreadKind, nullable=False),
     one_of("opened_by", Author, nullable=False),
     # The users who opened and closed it.
-    Column("opened_by_id", Uuid),
-    Column("closed_by_id", Uuid),
+    Column("opened_by_user_id", Uuid, key="opened_by_id"),
+    Column("closed_by_user_id", Uuid),
     one_of("state", ThreadState, nullable=False),
     # The run behind which the others wait until somebody lets the line go on, and
     # why. It has no foreign key, since the runs refer to the threads.
-    Column("held_by", Uuid),
+    Column("held_by_run_id", Uuid, key="held_by"),
     one_of("held_for", HeldFor),
     # When it left the chats for its project, and its last run until then.
-    Column("from_chat_at", DateTime(timezone=True)),
-    Column("from_chat_run", BigInteger),
+    Column("moved_at", DateTime(timezone=True)),
+    Column("moved_after_place", BigInteger),
     # How many runs of a console notices began since the last text of a person.
     Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.
@@ -83,7 +83,7 @@ threads = Table(
     Column("result_branch", Text),
     Column("result_asked_at", DateTime(timezone=True)),
     # The user who asked to bring it in.
-    Column("result_asked_by_id", Uuid),
+    Column("result_asked_by_user_id", Uuid),
     # Why it stayed beside that branch or has no request to merge, and what the agent
     # said about it.
     one_of("result_reason", ResultReason),
@@ -93,10 +93,12 @@ threads = Table(
     set_by_clock("opened_at"),
     UniqueConstraint("project_id", "short"),
     CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
-    CheckConstraint("kind <> 'chat' OR opened_by_id IS NOT NULL", name="chat"),
-    CheckConstraint("(opened_by = 'person') = (opened_by_id IS NOT NULL)", name="user"),
-    CheckConstraint("(held_by IS NULL) = (held_for IS NULL)", name="held"),
-    CheckConstraint("(from_chat_at IS NULL) = (from_chat_run IS NULL)", name="moved"),
+    CheckConstraint("kind <> 'chat' OR opened_by_user_id IS NOT NULL", name="chat"),
+    CheckConstraint(
+        "(opened_by = 'person') = (opened_by_user_id IS NOT NULL)", name="user"
+    ),
+    CheckConstraint("(held_by_run_id IS NULL) = (held_for IS NULL)", name="held"),
+    CheckConstraint("(moved_at IS NULL) = (moved_after_place IS NULL)", name="moved"),
     Index(
         "threads_console_key",
         "project_id",
@@ -120,8 +122,8 @@ runs = Table(
     one_of("state", RunState, nullable=False),
     one_of("entered_by", Author, nullable=False),
     # The users who entered it and who stopped it.
-    Column("entered_by_id", Uuid),
-    Column("stopped_by_id", Uuid),
+    Column("entered_by_user_id", Uuid, key="entered_by_id"),
+    Column("stopped_by_user_id", Uuid),
     # A run that belongs to no thread has neither.
     Column("thread_id", Uuid, ForeignKey("threads.id")),
     Column("place", BigInteger),
@@ -147,7 +149,7 @@ runs = Table(
     set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
     CheckConstraint(
-        "(entered_by = 'person') = (entered_by_id IS NOT NULL)", name="user"
+        "(entered_by = 'person') = (entered_by_user_id IS NOT NULL)", name="user"
     ),
     CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
     CheckConstraint("keep IS NULL OR folds_to IS NOT NULL", name="keep"),
@@ -168,42 +170,42 @@ agents = Table(
     Column("check", JSONB(none_as_null=True)),
     # The agent that its workplace was made for, which can be itself, and the one whose
     # copy the copy there was made from.
-    Column("copy_owner", Uuid, ForeignKey("agents.id")),
-    Column("copy_origin", Uuid, ForeignKey("agents.id")),
+    Column("workplace_owner_id", Uuid, ForeignKey("agents.id")),
+    Column("workplace_origin_id", Uuid, ForeignKey("agents.id")),
     # Whether the workplace holds a copy of a repository.
-    Column("has_copy", Boolean, nullable=False),
+    Column("workplace_has_copy", Boolean, nullable=False),
     # The commit with which the copy begins, when that is the work of another agent.
-    Column("copy_start", Text),
+    Column("workplace_start_commit", Text),
     # Whether what changes in the workplace is stored as a branch.
-    Column("copy_counts", Boolean, nullable=False),
+    Column("workplace_keeps_work", Boolean, nullable=False),
     Column("task", Text, nullable=False),
     one_of("state", AgentState, nullable=False),
     # The number of the newest turn and whether it is still going on.
     Column("turn", BigInteger, nullable=False),
     Column("turn_open", Boolean, nullable=False),
     # The id of the request that began the newest turn.
-    Column("turn_request", Uuid),
+    Column("turn_request_id", Uuid),
     # How many turns in a row began and never ended.
     Column("lost_turns", BigInteger, nullable=False),
     # Why the newest turn began or, between two turns, why the next one will.
     one_of("went_on", get_args(WentOn)),
     # Since when its provider gave no answer, when it goes on and who ended its pause.
-    Column("paused_since", DateTime(timezone=True)),
+    Column("paused_at", DateTime(timezone=True)),
     Column("goes_on_at", DateTime(timezone=True)),
-    Column("went_on_by_id", Uuid),
+    Column("went_on_by_user_id", Uuid),
     Column("input_tokens", BigInteger, nullable=False),
     Column("output_tokens", BigInteger, nullable=False),
     # The tokens of its newest request, and how many the context of its model holds.
     Column("context_tokens", BigInteger),
     Column("context_window", BigInteger),
     # The size at which its history is compacted next.
-    Column("compacts_at", BigInteger),
+    Column("compacts_at_tokens", BigInteger),
     # A person asked to compact it: when, what to keep, and whether it has begun.
     Column("wish_id", Uuid),
     Column("wish_keep", Text),
-    Column("wish_time", DateTime(timezone=True)),
+    Column("wish_asked_at", DateTime(timezone=True)),
     Column("wish_begun", Boolean, nullable=False, server_default=false()),
-    Column("wish_by_id", Uuid),
+    Column("wish_by_user_id", Uuid),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
     # The branch with the work that it did in a copy of its own, and its last commit.
@@ -225,7 +227,7 @@ steps = Table(
     # The server does not look inside.
     Column("message", LargeBinary, nullable=False),
     # Whether it belongs to a compaction or is the mark that one left.
-    one_of("sort", get_args(StepSort), nullable=False),
+    one_of("kind", get_args(StepSort), nullable=False, key="sort"),
 )
 
 
@@ -268,7 +270,7 @@ calls = Table(
     # What an agent asked the level above.
     Column("question", Text),
     # The user who answered the question or decided on the command.
-    Column("answered_by_id", Uuid),
+    Column("answered_by_user_id", Uuid),
     CheckConstraint("(outcome IS NULL) = (result IS NULL)", name="ended"),
     # At most one call waits for an agent.
     Index(
@@ -288,12 +290,12 @@ person_messages = Table(
     Column("id", Uuid, nullable=False),
     Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
     Column("text", Text, nullable=False),
-    Column("time", DateTime(timezone=True), nullable=False),
+    Column("written_at", DateTime(timezone=True), nullable=False, key="time"),
     # Missing while it waits. Then a step of the agent holds it, or the agent came
     # to its end before.
     one_of("outcome", get_args(MessageOutcome)),
     # The user who wrote it.
-    Column("by_id", Uuid),
+    Column("by_user_id", Uuid),
     UniqueConstraint("id"),
     Index(
         "person_messages_waiting_idx",
@@ -313,10 +315,10 @@ notices = Table(
     Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
     # The thread that it tells of, and the run that ended there or asks.
     Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
-    Column("about", Uuid, ForeignKey("runs.id"), nullable=False),
+    Column("about_run_id", Uuid, ForeignKey("runs.id"), nullable=False, key="about"),
     one_of("reason", NoticeReason, nullable=False),
     Column("text", Text, nullable=False),
-    set_by_clock("time"),
+    set_by_clock("created_at", key="time"),
     Index(None, "run_id", "position"),
 )
 
@@ -343,11 +345,11 @@ events = Table(
     # Grows with every event. The browser asks for what comes after one.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     Column("agent_id", Uuid, nullable=False),
-    Column("seq", BigInteger, nullable=False),
+    Column("number", BigInteger, nullable=False, key="seq"),
     # It tells an event that is known from another one with the same number.
     Column("id", Uuid, nullable=False),
     Column("turn", BigInteger, nullable=False),
-    Column("time", DateTime(timezone=True), nullable=False),
+    Column("happened_at", DateTime(timezone=True), nullable=False, key="time"),
     # No list is held for it. The contract of the events refuses an unknown one, and a
     # new one comes often.
     Column("kind", Text, nullable=False),

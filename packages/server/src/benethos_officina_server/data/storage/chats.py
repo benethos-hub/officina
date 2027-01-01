@@ -71,7 +71,7 @@ class ChatTable:
     async def owner_of_place(self, chat_id: UUID) -> UUID | None:
         """Return who alone sees a chat, also one that moved into a project since."""
         was_one = or_(
-            threads.c.kind == ThreadKind.CHAT, threads.c.from_chat_at.is_not(None)
+            threads.c.kind == ThreadKind.CHAT, threads.c.moved_at.is_not(None)
         )
         found: UUID | None = await self._connection.scalar(
             select(threads.c.opened_by_id).where(threads.c.id == chat_id, was_one)
@@ -118,8 +118,8 @@ class ChatTable:
                 project_id=project_id,
                 short=short,
                 kind=ThreadKind.WORK,
-                from_chat_run=after_run,
-                from_chat_at=func.clock_timestamp(),
+                moved_after_place=after_run,
+                moved_at=func.clock_timestamp(),
             )
         )
 
@@ -201,7 +201,7 @@ def _from_its_time_as_a_chat(chat_id: UUID) -> ColumnElement[bool]:
 
     Such a chat is still a place in the list of chats, where it stood before.
     """
-    moved_after = select(threads.c.from_chat_run).where(threads.c.id == chat_id)
+    moved_after = select(threads.c.moved_after_place).where(threads.c.id == chat_id)
     return runs.c.place <= func.coalesce(moved_after.scalar_subquery(), runs.c.place)
 
 

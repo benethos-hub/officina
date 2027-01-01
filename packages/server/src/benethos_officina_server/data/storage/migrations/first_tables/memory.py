@@ -25,17 +25,17 @@ STATEMENTS: Final = (
                 'left_out', 'blocked')),
         outcome text CHECK (outcome IN ('open', 'settled', 'dropped')),
         outcome_reason text NOT NULL,
-        found_by uuid REFERENCES agents (id),
-        made_from bigint REFERENCES points (id) ON DELETE SET NULL,
-        corrects bigint REFERENCES points (id) ON DELETE SET NULL,
+        found_by_agent_id uuid REFERENCES agents (id),
+        made_from_point_id bigint REFERENCES points (id) ON DELETE SET NULL,
+        corrects_point_id bigint REFERENCES points (id) ON DELETE SET NULL,
         pinned boolean NOT NULL,
-        replaced_by bigint REFERENCES points (id) ON DELETE SET NULL,
+        replaced_by_point_id bigint REFERENCES points (id) ON DELETE SET NULL,
         original_removed boolean NOT NULL,
         for_person boolean NOT NULL,
         question text,
-        against bigint REFERENCES points (id) ON DELETE SET NULL,
+        against_point_id bigint REFERENCES points (id) ON DELETE SET NULL,
         against_instructions boolean NOT NULL,
-        told_in uuid REFERENCES runs (id),
+        told_in_run_id uuid REFERENCES runs (id),
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         CONSTRAINT points_finding_check
             CHECK ((kind = 'finding') = (outcome IS NOT NULL)),
@@ -46,35 +46,35 @@ STATEMENTS: Final = (
     "CREATE INDEX ON points (project_id, level, state)",
     "CREATE INDEX ON points (thread_id)",
     "CREATE INDEX ON points (agent_id)",
-    "CREATE INDEX ON points (made_from)",
-    "CREATE INDEX ON points (corrects)",
-    "CREATE INDEX ON points (replaced_by)",
-    "CREATE INDEX ON points (against)",
+    "CREATE INDEX ON points (made_from_point_id)",
+    "CREATE INDEX ON points (corrects_point_id)",
+    "CREATE INDEX ON points (replaced_by_point_id)",
+    "CREATE INDEX ON points (against_point_id)",
     """
     CREATE TABLE point_changes (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         point_id bigint NOT NULL REFERENCES points (id) ON DELETE CASCADE,
-        decision uuid NOT NULL,
+        decision_id uuid NOT NULL,
         what text NOT NULL
             CHECK (what IN ('marked', 'written', 'taken_in', 'handed_on', 'offered',
                 'reworded', 'taken_back', 'left', 'outcome_set', 'put_to_use',
                 'left_out', 'replaced', 'out_of_date', 'blocked', 'pinned', 'unpinned',
                 'asked', 'undone', 'original_removed')),
         by text NOT NULL CHECK (by IN ('agent', 'coordinator', 'person', 'server')),
-        by_id uuid,
+        by_user_id uuid,
         agent_id uuid REFERENCES agents (id),
         run_id uuid REFERENCES runs (id),
         reason text NOT NULL,
         before jsonb NOT NULL,
-        time timestamptz NOT NULL DEFAULT clock_timestamp(),
+        happened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         CONSTRAINT point_changes_user_check
-            CHECK ((by = 'person') = (by_id IS NOT NULL))
+            CHECK ((by = 'person') = (by_user_id IS NOT NULL))
     )
     """,
     "CREATE INDEX ON point_changes (point_id, position)",
-    "CREATE INDEX ON point_changes (decision)",
+    "CREATE INDEX ON point_changes (decision_id)",
     """
-    CREATE TABLE directories (
+    CREATE TABLE memory_directories (
         project_id uuid PRIMARY KEY REFERENCES projects (id),
         asked_to bigint NOT NULL,
         text text,
@@ -82,7 +82,7 @@ STATEMENTS: Final = (
         reaches_to bigint,
         run_id uuid REFERENCES runs (id),
         written_at timestamptz,
-        CONSTRAINT directories_written_check
+        CONSTRAINT memory_directories_written_check
             CHECK (num_nulls(text, subjects, reaches_to, run_id, written_at) IN (0, 5))
     )
     """,

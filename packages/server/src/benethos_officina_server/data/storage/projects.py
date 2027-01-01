@@ -23,17 +23,23 @@ from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables.projects import credentials, projects
+from benethos_officina_server.data.storage.tables.columns import by_key
+from benethos_officina_server.data.storage.tables.projects import (
+    project_credentials,
+    projects,
+)
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.records import NewProject, Project
 
 # A project and whether a credential for its remote is stored. The credential itself is
 # never read with it.
 PROJECTS = select(
-    projects,
-    exists().where(credentials.c.project_id == projects.c.id).label("has_credential"),
-    select(named(credentials.c.by_id, "by_user"))
-    .where(credentials.c.project_id == projects.c.id)
+    *by_key(*projects.c),
+    exists()
+    .where(project_credentials.c.project_id == projects.c.id)
+    .label("has_credential"),
+    select(named(project_credentials.c.set_by_user_id, "by_user"))
+    .where(project_credentials.c.project_id == projects.c.id)
     .correlate(projects)
     .scalar_subquery()
     .label("credential_by_user"),

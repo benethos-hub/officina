@@ -40,17 +40,17 @@ users = Table(
     Column("administrator", Boolean, nullable=False),
     Column("active", Boolean, nullable=False),
     # The hash with the numbers that it was made with.
-    Column("password", Text, nullable=False),
-    Column("one_time_until", DateTime(timezone=True)),
+    Column("password_hash", Text, nullable=False, key="password"),
+    Column("one_time_ends_at", DateTime(timezone=True), key="one_time_until"),
     # Missing while the user has a password that somebody else gave.
     Column("password_set_at", DateTime(timezone=True)),
     set_by_clock("created_at"),
     Column("last_sign_in_at", DateTime(timezone=True)),
     # What the agents of the user are to be told.
-    Column("text", Text, nullable=False, server_default=""),
+    Column("text_for_agents", Text, nullable=False, server_default="", key="text"),
     # A password is one that the user set, or one of somebody else that ends.
     CheckConstraint(
-        "(one_time_until IS NULL) <> (password_set_at IS NULL)", name="password"
+        "(one_time_ends_at IS NULL) <> (password_set_at IS NULL)", name="password"
     ),
 )
 
@@ -86,14 +86,14 @@ tokens = Table(
 
 
 # The apps of the users that show codes.
-apps = Table(
-    "apps",
+code_apps = Table(
+    "code_apps",
     metadata,
     Column("id", Uuid, primary_key=True),
     _of_user(),
     Column("name", Text, nullable=False),
     # Sealed with the key of the server.
-    Column("secret", LargeBinary, nullable=False),
+    Column("sealed_secret", LargeBinary, nullable=False, key="secret"),
     # The step of time whose code was used last. None counts twice.
     Column("last_step", BigInteger, nullable=False),
     Column("added_at", DateTime(timezone=True), nullable=False),
@@ -103,8 +103,8 @@ apps = Table(
 
 
 # The devices of the users that hold a passkey.
-devices = Table(
-    "devices",
+passkey_devices = Table(
+    "passkey_devices",
     metadata,
     Column("id", Uuid, primary_key=True),
     _of_user(),
@@ -135,14 +135,16 @@ recovery_codes = Table(
 sign_ins = Table(
     "sign_ins",
     metadata,
-    Column("number", BigInteger, Identity(always=True), primary_key=True),
-    Column("time", DateTime(timezone=True), nullable=False),
-    one_of("kind", Happened, nullable=False),
+    Column(
+        "position", BigInteger, Identity(always=True), primary_key=True, key="number"
+    ),
+    Column("happened_at", DateTime(timezone=True), nullable=False, key="time"),
+    one_of("what", Happened, nullable=False, key="kind"),
     Column("address", Text, nullable=False),
     # Missing for a name that nobody has.
     Column("user_id", Uuid),
     # Who did it, when that was somebody else.
-    Column("by_id", Uuid),
+    Column("by_user_id", Uuid, key="by_id"),
     # The name of a token or of a device.
     Column("about", Text),
     Index(None, "time"),

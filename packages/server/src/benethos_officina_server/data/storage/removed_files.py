@@ -44,7 +44,7 @@ class RemovedFileTable:
                 func.count().over(partition_by=files.c.removal).label("versions"),
                 files.c.removed_at,
                 files.c.removed_by,
-                named(files.c.removed_by_id, "removed_by_user"),
+                named(files.c.removed_by_user_id, "removed_by_user"),
                 is_taken.label("name_taken"),
             )
             .where(files.c.project_id == project_id)
@@ -74,7 +74,7 @@ class RemovedFileTable:
                 removed_at=None,
                 removal=None,
                 removed_by=None,
-                removed_by_id=None,
+                removed_by_user_id=None,
                 name=name,
             )
         )

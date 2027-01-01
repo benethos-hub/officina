@@ -16,7 +16,7 @@ from benethos_officina_common.states import (
     PointState,
 )
 from benethos_officina_server.data.storage.tables.memory import (
-    directories,
+    memory_directories,
     point_changes,
     points,
 )
@@ -51,17 +51,20 @@ class DirectoryTable:
     async def asked_to(self, project_id: UUID) -> int:
         """Return up to which change a run was told of the entries, or 0."""
         found: int | None = await self._connection.scalar(
-            select(directories.c.asked_to).where(directories.c.project_id == project_id)
+            select(memory_directories.c.asked_to).where(
+                memory_directories.c.project_id == project_id
+            )
         )
         return found or 0
 
     async def ask(self, project_id: UUID, up_to: int) -> None:
         """Keep up to which change a run is told of the entries."""
         await self._connection.execute(
-            insert(directories)
+            insert(memory_directories)
             .values(project_id=project_id, asked_to=up_to)
             .on_conflict_do_update(
-                index_elements=[directories.c.project_id], set_={"asked_to": up_to}
+                index_elements=[memory_directories.c.project_id],
+                set_={"asked_to": up_to},
             )
         )
 
@@ -103,12 +106,12 @@ class DirectoryTable:
     ) -> None:
         """Keep what a run wrote. It reaches to the change that the run was told of."""
         await self._connection.execute(
-            update(directories)
-            .where(directories.c.project_id == project_id)
+            update(memory_directories)
+            .where(memory_directories.c.project_id == project_id)
             .values(
                 text=text,
                 subjects=[asdict(one) for one in subjects],
-                reaches_to=directories.c.asked_to,
+                reaches_to=memory_directories.c.asked_to,
                 run_id=run_id,
                 written_at=func.clock_timestamp(),
             )
@@ -124,17 +127,17 @@ class DirectoryTable:
             select(point_changes.c.position)
             .join(points, points.c.id == point_changes.c.point_id)
             .where(
-                points.c.project_id == directories.c.project_id,
+                points.c.project_id == memory_directories.c.project_id,
                 points.c.level == PointLevel.PROJECT,
-                point_changes.c.position > directories.c.reaches_to,
+                point_changes.c.position > memory_directories.c.reaches_to,
                 point_changes.c.what == PointChange.BLOCKED,
                 point_changes.c.before["state"].astext == PointState.IN_USE,
             )
         )
         rows = await self._connection.execute(
-            select(directories)
-            .where(directories.c.project_id == project_id)
-            .where(directories.c.text.is_not(None))
+            select(memory_directories)
+            .where(memory_directories.c.project_id == project_id)
+            .where(memory_directories.c.text.is_not(None))
             .where(~exists(blocked))
         )
         row = rows.one_or_none()

@@ -26,6 +26,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.projects import moves_start
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
@@ -37,7 +38,8 @@ from benethos_officina_server.shared.memory import (
     Point,
 )
 
-_CHANGES = select(point_changes, named(point_changes.c.by_id, "by_user"))
+_POINTS = select(*by_key(*points.c))
+_CHANGES = select(*by_key(*point_changes.c), named(point_changes.c.by_id, "by_user"))
 
 
 class PointTable:
@@ -65,16 +67,14 @@ class PointTable:
         return number
 
     async def one(self, number: int) -> Point | None:
-        rows = await self._connection.execute(
-            select(points).where(points.c.id == number)
-        )
+        rows = await self._connection.execute(_POINTS.where(points.c.id == number))
         row = rows.one_or_none()
         return None if row is None else _point(row)
 
     async def lock(self, number: int) -> Point | None:
         """Return a point and hold back other writers of it until the end."""
         rows = await self._connection.execute(
-            select(points).where(points.c.id == number).with_for_update()
+            _POINTS.where(points.c.id == number).with_for_update()
         )
         row = rows.one_or_none()
         return None if row is None else _point(row)
@@ -163,8 +163,7 @@ class PointTable:
         of_project = points.c.level == PointLevel.PROJECT
         # Without an id a level leaves nothing.
         rows = await self._connection.execute(
-            select(points)
-            .where(points.c.state == PointState.IN_USE)
+            _POINTS.where(points.c.state == PointState.IN_USE)
             .where(
                 or_(
                     and_(of_agents, points.c.agent_id.in_(agent_ids)),
@@ -241,7 +240,7 @@ class PointTable:
         """
         newer = points.alias()
         rows = await self._connection.execute(
-            select(points.c.id, points.c.replaced_by)
+            select(*by_key(points.c.id, points.c.replaced_by))
             .join(newer, newer.c.id == points.c.replaced_by)
             .where(newer.c.id.in_(numbers), newer.c.level == points.c.level)
             .order_by(points.c.id)
@@ -302,7 +301,7 @@ class PointTable:
 
     async def _of(self, *which: Any, most: int | None = None) -> list[Point]:
         rows = await self._connection.execute(
-            select(points).where(*which).order_by(points.c.id).limit(most)
+            _POINTS.where(*which).order_by(points.c.id).limit(most)
         )
         return [_point(row) for row in rows]
 

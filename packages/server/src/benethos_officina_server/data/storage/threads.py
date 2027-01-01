@@ -18,6 +18,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
@@ -27,10 +28,10 @@ from benethos_officina_server.shared.results import MadeRequest, StoredResult
 # that reads its columns too.
 USERS_OF_THREAD = (
     named(threads.c.opened_by_id, "opened_by_user"),
-    named(threads.c.closed_by_id, "closed_by_user"),
-    named(threads.c.result_asked_by_id, "confirmed_by_user"),
+    named(threads.c.closed_by_user_id, "closed_by_user"),
+    named(threads.c.result_asked_by_user_id, "confirmed_by_user"),
 )
-_THREADS = select(threads, *USERS_OF_THREAD)
+_THREADS = select(*by_key(*threads.c), *USERS_OF_THREAD)
 
 
 class ThreadTable:
@@ -98,10 +99,10 @@ class ThreadTable:
         )
 
     async def close(self, thread_id: UUID, by: UUID | None) -> None:
-        await self._change(thread_id, state=ThreadState.CLOSED, closed_by_id=by)
+        await self._change(thread_id, state=ThreadState.CLOSED, closed_by_user_id=by)
 
     async def reopen(self, thread_id: UUID) -> None:
-        await self._change(thread_id, state=ThreadState.OPEN, closed_by_id=None)
+        await self._change(thread_id, state=ThreadState.OPEN, closed_by_user_id=None)
 
     async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
         """Hold the line behind a run."""
@@ -140,7 +141,7 @@ class ThreadTable:
             result_said=None,
             result_request_to_merge=None,
             result_asked_at=func.clock_timestamp(),
-            result_asked_by_id=by,
+            result_asked_by_user_id=by,
         )
 
     async def forget_result(self, thread_id: UUID) -> None:
@@ -183,13 +184,13 @@ def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
         **{
             name: row._mapping[name]
             for name in threads.c.keys()
-            if not name.startswith(("result_", "from_chat_", "closed_by_"))
+            if not name.startswith(("result_", "moved_", "closed_by_"))
         },
         "opened_by_user": user_in(row.opened_by_user),
         "closed_by_user": user_in(row.closed_by_user),
         "from_chat": None
-        if row.from_chat_at is None
-        else FromChat(after_run=row.from_chat_run, moved_at=row.from_chat_at),
+        if row.moved_at is None
+        else FromChat(after_run=row.moved_after_place, moved_at=row.moved_at),
         "result": _result_of(row),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),

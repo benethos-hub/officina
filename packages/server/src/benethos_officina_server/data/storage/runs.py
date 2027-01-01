@@ -42,7 +42,8 @@ from benethos_officina_server.data.storage.named import (
     user_in,
     user_of_event,
 )
-from benethos_officina_server.data.storage.tables.files import files, files_of_texts
+from benethos_officina_server.data.storage.tables.columns import by_key
+from benethos_officina_server.data.storage.tables.files import files, given_files
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     ENDS,
@@ -65,12 +66,12 @@ from benethos_officina_server.shared.run_states import AT_WORK, UNFINISHED
 # A run with the title of its thread and the name of its project.
 _RUNS = (
     select(
-        runs,
+        *by_key(*runs.c),
         threads.c.title.label("thread"),
         threads.c.project_id,
         projects.c.name.label("project"),
         named(runs.c.entered_by_id, "entered_by_user"),
-        named(runs.c.stopped_by_id, "stopped_by_user"),
+        named(runs.c.stopped_by_user_id, "stopped_by_user"),
         private_to().label("private_to"),
     )
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
@@ -112,7 +113,7 @@ class RunTable:
     async def stopped_by(self, run_id: UUID, by: UUID | None) -> None:
         """Keep who stopped a run."""
         await self._connection.execute(
-            update(runs).where(runs.c.id == run_id).values(stopped_by_id=by)
+            update(runs).where(runs.c.id == run_id).values(stopped_by_user_id=by)
         )
 
     async def set_place(self, run_id: UUID, place: int) -> None:
@@ -250,7 +251,7 @@ class RunTable:
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
         """Return the runs before a place that began, in the order of the line."""
         below = agents.alias()
-        given_files = files.alias()
+        sent = files.alias()
         ended = (AgentState.FAILED, AgentState.STOPPED)
         unfinished = (
             select(
@@ -258,7 +259,7 @@ class RunTable:
             )
             .where(below.c.run_id == runs.c.id, below.c.state.in_(ended))
             # The others went into the copy of another agent.
-            .where(below.c.branch.is_not(None), below.c.copy_origin.is_(None))
+            .where(below.c.branch.is_not(None), below.c.workplace_origin_id.is_(None))
             .scalar_subquery()
         )
         saved = (
@@ -268,14 +269,10 @@ class RunTable:
             .scalar_subquery()
         )
         given = (
-            select(
-                func.array_agg(
-                    aggregate_order_by(given_files.c.name, files_of_texts.c.place)
-                )
-            )
-            .join(files_of_texts, files_of_texts.c.file_id == given_files.c.id)
-            .where(files_of_texts.c.run_id == runs.c.id)
-            .where(given_files.c.removed_at.is_(None))
+            select(func.array_agg(aggregate_order_by(sent.c.name, given_files.c.place)))
+            .join(given_files, given_files.c.file_id == sent.c.id)
+            .where(given_files.c.run_id == runs.c.id)
+            .where(sent.c.removed_at.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(
@@ -346,7 +343,7 @@ class EventTable:
                 kind=event.kind,
                 data=event.data.model_dump(mode="json"),
             )
-            .on_conflict_do_nothing(index_elements=["agent_id", "seq"])
+            .on_conflict_do_nothing(index_elements=[events.c.agent_id, events.c.seq])
             .returning(events.c.position)
         )
         if position is None:
@@ -375,7 +372,9 @@ class EventTable:
         return await self._end(agent_id)
 
     async def _end(self, agent_id: UUID | ColumnElement[Any]) -> Event | None:
-        rows = await self._connection.execute(select(events).where(_ends(agent_id)))
+        rows = await self._connection.execute(
+            select(*by_key(*events.c)).where(_ends(agent_id))
+        )
         row = rows.one_or_none()
         return None if row is None else _stored_event(row).event
 
@@ -420,7 +419,7 @@ class EventTable:
     async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
         rows = await self._connection.execute(
-            select(events, user_of_event())
+            select(*by_key(*events.c), user_of_event())
             .where(events.c.run_id == run_id, events.c.position > after)
             .order_by(events.c.position)
             .limit(limit)
@@ -442,7 +441,7 @@ def _run(row: Row[*tuple[Any, ...]]) -> Run:
 def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
     # The one who stopped it is read with the name alone.
     fields = {**row._mapping}
-    del fields["stopped_by_id"]
+    del fields["stopped_by_user_id"]
     return {
         **fields,
         "entered_by_user": user_in(row.entered_by_user),

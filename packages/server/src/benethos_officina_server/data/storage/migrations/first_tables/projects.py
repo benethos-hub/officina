@@ -20,17 +20,17 @@ STATEMENTS: Final = (
         moves_start boolean NOT NULL,
         coordinator text,
         coordinator_model text,
-        notices boolean NOT NULL,
+        gets_notices boolean NOT NULL,
         threads_at_work bigint NOT NULL,
         papers text[] NOT NULL,
-        results text NOT NULL CHECK (results IN ('manual', 'auto', 'ai')),
-        questions text NOT NULL CHECK (questions IN ('manual', 'auto', 'ai')),
-        memory text NOT NULL CHECK (memory IN ('manual', 'auto')),
+        results_mode text NOT NULL CHECK (results_mode IN ('manual', 'auto', 'ai')),
+        questions_mode text NOT NULL CHECK (questions_mode IN ('manual', 'auto', 'ai')),
+        memory_mode text NOT NULL CHECK (memory_mode IN ('manual', 'auto')),
         pinned_size bigint NOT NULL,
         thread_points_size bigint NOT NULL,
         directory_size bigint NOT NULL,
         archive_size bigint NOT NULL,
-        files_at text NOT NULL CHECK (files_at IN ('server', 'disk')),
+        files_place text NOT NULL CHECK (files_place IN ('server', 'disk')),
         folders text[] NOT NULL,
         links jsonb NOT NULL,
         skills text[],
@@ -55,24 +55,24 @@ STATEMENTS: Final = (
         writing_rules text NOT NULL,
         answer_language text NOT NULL,
         new_project jsonb NOT NULL,
-        by_id uuid,
+        changed_by_user_id uuid,
         changed_at timestamptz,
         CONSTRAINT settings_for_all_only_check CHECK (is_only)
     )
     """,
     """
-    CREATE TABLE credentials (
+    CREATE TABLE project_credentials (
         project_id uuid PRIMARY KEY REFERENCES projects (id),
         sealed bytea NOT NULL,
-        by_id uuid NOT NULL
+        set_by_user_id uuid NOT NULL
     )
     """,
     """
     CREATE TABLE project_changes (
-        number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         project_id uuid NOT NULL REFERENCES projects (id),
-        time timestamptz NOT NULL DEFAULT clock_timestamp(),
-        by_id uuid NOT NULL,
+        happened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        by_user_id uuid NOT NULL,
         what text NOT NULL
             CHECK (what IN ('entered', 'changed', 'archived', 'taken_back',
                 'folder_added', 'folder_removed', 'link_added', 'link_changed',
@@ -82,7 +82,7 @@ STATEMENTS: Final = (
         about text[] NOT NULL
     )
     """,
-    "CREATE INDEX ON project_changes (project_id, number)",
+    "CREATE INDEX ON project_changes (project_id, position)",
     """
     CREATE TABLE repository_packs (
         id uuid PRIMARY KEY,

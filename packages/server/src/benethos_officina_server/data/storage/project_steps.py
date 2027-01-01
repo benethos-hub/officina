@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import project_changes
 from benethos_officina_server.shared.project_steps import ProjectStep
 
@@ -26,7 +27,7 @@ class ProjectStepTable:
         """Keep that a person did something, and the names of what it was done with."""
         await self._connection.execute(
             insert(project_changes).values(
-                project_id=project_id, what=what, by_id=by, about=list(about)
+                project_id=project_id, what=what, by_user_id=by, about=list(about)
             )
         )
 
@@ -40,11 +41,8 @@ class ProjectStepTable:
         table = project_changes.c
         query = (
             select(
-                table.number,
-                table.time,
-                table.what,
-                table.about,
-                named(table.by_id, "by_user"),
+                *by_key(table.number, table.time, table.what, table.about),
+                named(table.by_user_id, "by_user"),
             )
             .where(table.project_id == project_id)
             .order_by(table.number.desc())

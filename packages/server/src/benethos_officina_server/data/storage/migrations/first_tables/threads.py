@@ -14,13 +14,13 @@ STATEMENTS: Final = (
         kind text NOT NULL CHECK (kind IN ('work', 'console', 'chat', 'upkeep')),
         opened_by text NOT NULL
             CHECK (opened_by IN ('person', 'coordinator', 'server')),
-        opened_by_id uuid,
-        closed_by_id uuid,
+        opened_by_user_id uuid,
+        closed_by_user_id uuid,
         state text NOT NULL CHECK (state IN ('open', 'closed')),
-        held_by uuid,
+        held_by_run_id uuid,
         held_for text CHECK (held_for IN ('failure', 'notices')),
-        from_chat_at timestamptz,
-        from_chat_run bigint,
+        moved_at timestamptz,
+        moved_after_place bigint,
         notice_runs bigint NOT NULL,
         branch text,
         result_state text
@@ -31,7 +31,7 @@ STATEMENTS: Final = (
         result_commit text,
         result_branch text,
         result_asked_at timestamptz,
-        result_asked_by_id uuid,
+        result_asked_by_user_id uuid,
         result_reason text
             CHECK (result_reason IN ('no_agent', 'not_finished', 'gave_up',
                 'tests_failed', 'work_missing', 'refused', 'unsure', 'moved_again',
@@ -44,12 +44,13 @@ STATEMENTS: Final = (
         CONSTRAINT threads_project_or_chat_check
             CHECK ((project_id IS NULL) = (kind = 'chat')),
         CONSTRAINT threads_chat_check
-            CHECK (kind <> 'chat' OR opened_by_id IS NOT NULL),
+            CHECK (kind <> 'chat' OR opened_by_user_id IS NOT NULL),
         CONSTRAINT threads_user_check
-            CHECK ((opened_by = 'person') = (opened_by_id IS NOT NULL)),
-        CONSTRAINT threads_held_check CHECK ((held_by IS NULL) = (held_for IS NULL)),
+            CHECK ((opened_by = 'person') = (opened_by_user_id IS NOT NULL)),
+        CONSTRAINT threads_held_check
+            CHECK ((held_by_run_id IS NULL) = (held_for IS NULL)),
         CONSTRAINT threads_moved_check
-            CHECK ((from_chat_at IS NULL) = (from_chat_run IS NULL))
+            CHECK ((moved_at IS NULL) = (moved_after_place IS NULL))
     )
     """,
     """
@@ -69,8 +70,8 @@ STATEMENTS: Final = (
                 'stopped')),
         entered_by text NOT NULL
             CHECK (entered_by IN ('person', 'coordinator', 'server')),
-        entered_by_id uuid,
-        stopped_by_id uuid,
+        entered_by_user_id uuid,
+        stopped_by_user_id uuid,
         thread_id uuid REFERENCES threads (id),
         place bigint,
         start_branch text,
@@ -88,7 +89,7 @@ STATEMENTS: Final = (
         opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (thread_id, place),
         CONSTRAINT runs_user_check
-            CHECK ((entered_by = 'person') = (entered_by_id IS NOT NULL)),
+            CHECK ((entered_by = 'person') = (entered_by_user_id IS NOT NULL)),
         CONSTRAINT runs_work_check CHECK ((branch IS NULL) = (commit IS NULL)),
         CONSTRAINT runs_keep_check CHECK (keep IS NULL OR folds_to IS NOT NULL)
     )
@@ -101,35 +102,35 @@ STATEMENTS: Final = (
         type jsonb NOT NULL,
         workflow jsonb,
         "check" jsonb,
-        copy_owner uuid REFERENCES agents (id),
-        copy_origin uuid REFERENCES agents (id),
-        has_copy boolean NOT NULL,
-        copy_start text,
-        copy_counts boolean NOT NULL,
+        workplace_owner_id uuid REFERENCES agents (id),
+        workplace_origin_id uuid REFERENCES agents (id),
+        workplace_has_copy boolean NOT NULL,
+        workplace_start_commit text,
+        workplace_keeps_work boolean NOT NULL,
         task text NOT NULL,
         state text NOT NULL
             CHECK (state IN ('ready', 'working', 'waiting', 'paused', 'finished',
                 'failed', 'stopped')),
         turn bigint NOT NULL,
         turn_open boolean NOT NULL,
-        turn_request uuid,
+        turn_request_id uuid,
         lost_turns bigint NOT NULL,
         went_on text
             CHECK (went_on IN ('worker_lost', 'worker_stopped', 'results',
                 'provider_away')),
-        paused_since timestamptz,
+        paused_at timestamptz,
         goes_on_at timestamptz,
-        went_on_by_id uuid,
+        went_on_by_user_id uuid,
         input_tokens bigint NOT NULL,
         output_tokens bigint NOT NULL,
         context_tokens bigint,
         context_window bigint,
-        compacts_at bigint,
+        compacts_at_tokens bigint,
         wish_id uuid,
         wish_keep text,
-        wish_time timestamptz,
+        wish_asked_at timestamptz,
         wish_begun boolean NOT NULL DEFAULT false,
-        wish_by_id uuid,
+        wish_by_user_id uuid,
         question text,
         branch text,
         commit text,
@@ -144,7 +145,7 @@ STATEMENTS: Final = (
         number bigint NOT NULL,
         turn bigint NOT NULL,
         message bytea NOT NULL,
-        sort text NOT NULL CHECK (sort IN ('message', 'compaction', 'mark')),
+        kind text NOT NULL CHECK (kind IN ('message', 'compaction', 'mark')),
         PRIMARY KEY (agent_id, number)
     )
     """,
@@ -177,7 +178,7 @@ STATEMENTS: Final = (
         command text,
         reason text,
         question text,
-        answered_by_id uuid,
+        answered_by_user_id uuid,
         PRIMARY KEY (agent_id, step, call_id),
         CONSTRAINT calls_ended_check CHECK ((outcome IS NULL) = (result IS NULL))
     )
@@ -192,9 +193,9 @@ STATEMENTS: Final = (
         id uuid NOT NULL UNIQUE,
         agent_id uuid NOT NULL REFERENCES agents (id),
         text text NOT NULL,
-        time timestamptz NOT NULL,
+        written_at timestamptz NOT NULL,
         outcome text CHECK (outcome IN ('taken', 'returned')),
-        by_id uuid
+        by_user_id uuid
     )
     """,
     """
@@ -206,12 +207,12 @@ STATEMENTS: Final = (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         run_id uuid NOT NULL REFERENCES runs (id),
         thread_id uuid NOT NULL REFERENCES threads (id),
-        about uuid NOT NULL REFERENCES runs (id),
+        about_run_id uuid NOT NULL REFERENCES runs (id),
         reason text NOT NULL
             CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',
                 'not_requested')),
         text text NOT NULL,
-        time timestamptz NOT NULL DEFAULT clock_timestamp()
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
     )
     """,
     "CREATE INDEX ON notices (run_id, position)",
@@ -230,14 +231,14 @@ STATEMENTS: Final = (
         run_id uuid NOT NULL,
         position bigint GENERATED ALWAYS AS IDENTITY,
         agent_id uuid NOT NULL,
-        seq bigint NOT NULL,
+        number bigint NOT NULL,
         id uuid NOT NULL,
         turn bigint NOT NULL,
-        time timestamptz NOT NULL,
+        happened_at timestamptz NOT NULL,
         kind text NOT NULL,
         data jsonb NOT NULL,
         PRIMARY KEY (run_id, position),
-        UNIQUE (agent_id, seq),
+        UNIQUE (agent_id, number),
         FOREIGN KEY (run_id, agent_id) REFERENCES agents (run_id, id)
     )
     """,

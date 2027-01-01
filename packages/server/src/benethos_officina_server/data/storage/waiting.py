@@ -111,7 +111,7 @@ def every_held_line() -> Subquery:
             threads.c.kind,
             threads.c.project_id,
             projects.c.name.label("project"),
-            threads.c.held_by,
+            threads.c.held_by.label("held_by"),
             runs.c.place,
             runs.c.state,
             threads.c.held_for,

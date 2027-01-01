@@ -13,7 +13,7 @@ from benethos_officina_common.messaging.files import FILE_PART, FileSide
 from benethos_officina_server.data.storage.tables.files import (
     file_parts,
     files,
-    files_of_texts,
+    given_files,
 )
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import GivenFile
@@ -25,19 +25,19 @@ _FILES = select(
     files.c.size,
     files.c.version,
     files.c.saved_at,
-    files_of_texts.c.run_id,
+    given_files.c.run_id,
     runs.c.place.label("run_place"),
     # A file that is back under that name has no other one to be known by.
-    func.nullif(files_of_texts.c.named_before, files.c.name).label("named_before"),
-    files.c.by_id,
+    func.nullif(given_files.c.named_before, files.c.name).label("named_before"),
+    files.c.by_id.label("by_id"),
     # In a project it is private to nobody.
     case(
         (_WAITS, files.c.by_id),
         (files.c.chat_id.is_not(None), threads.c.opened_by_id),
     ).label("private_to"),
 ).select_from(
-    files.outerjoin(files_of_texts, files_of_texts.c.file_id == files.c.id)
-    .outerjoin(runs, runs.c.id == files_of_texts.c.run_id)
+    files.outerjoin(given_files, given_files.c.file_id == files.c.id)
+    .outerjoin(runs, runs.c.id == given_files.c.run_id)
     .outerjoin(threads, threads.c.id == files.c.chat_id)
 )
 
@@ -82,7 +82,7 @@ class GivenFileTable:
     async def of_thread(self, thread_id: UUID) -> Sequence[GivenFile]:
         """Return the files at the texts of a chat or a thread, in their order."""
         return await self._all(
-            files_of_texts.c.run_id.in_(
+            given_files.c.run_id.in_(
                 select(runs.c.id).where(runs.c.thread_id == thread_id)
             )
         )
@@ -139,7 +139,7 @@ class GivenFileTable:
         self, file_id: UUID, run_id: UUID, place: int, named_before: str | None
     ) -> None:
         await self._connection.execute(
-            insert(files_of_texts).values(
+            insert(given_files).values(
                 file_id=file_id, run_id=run_id, place=place, named_before=named_before
             )
         )
@@ -147,9 +147,9 @@ class GivenFileTable:
     async def name_before(self, file_id: UUID, name: str) -> None:
         """Keep the name that a text knows a file by. The first one counts."""
         await self._connection.execute(
-            update(files_of_texts)
-            .where(files_of_texts.c.file_id == file_id)
-            .where(files_of_texts.c.named_before.is_(None))
+            update(given_files)
+            .where(given_files.c.file_id == file_id)
+            .where(given_files.c.named_before.is_(None))
             .values(named_before=name)
         )
 
@@ -157,9 +157,9 @@ class GivenFileTable:
         """Keep the name that the texts know the files of a removal by."""
         gone = select(files.c.id).where(files.c.removal == removal)
         await self._connection.execute(
-            update(files_of_texts)
-            .where(files_of_texts.c.file_id.in_(gone))
-            .where(files_of_texts.c.named_before.is_(None))
+            update(given_files)
+            .where(given_files.c.file_id.in_(gone))
+            .where(given_files.c.named_before.is_(None))
             .values(named_before=name)
         )
 
@@ -179,7 +179,7 @@ class GivenFileTable:
     async def _all(self, which: ColumnElement[bool]) -> Sequence[GivenFile]:
         rows = await self._connection.execute(
             _FILES.where(which, files.c.removed_at.is_(None)).order_by(
-                runs.c.place, files_of_texts.c.place
+                runs.c.place, given_files.c.place
             )
         )
         return [GivenFile(**row._mapping) for row in rows]

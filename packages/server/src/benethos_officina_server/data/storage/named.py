@@ -40,13 +40,13 @@ def user_of_event() -> Label[Any]:
     """
     kind, data = events.c.kind, events.c.data
     message = (
-        select(person_messages.c.by_id)
+        select(person_messages.c.by_user_id)
         .where(person_messages.c.id == cast(data["id"].astext, Uuid))
         .correlate(events)
         .scalar_subquery()
     )
     call = (
-        select(calls.c.answered_by_id)
+        select(calls.c.answered_by_user_id)
         .where(calls.c.agent_id == events.c.agent_id)
         .where(calls.c.call_id == data["call_id"].astext)
         .order_by(calls.c.step.desc())
