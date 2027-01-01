@@ -44,6 +44,7 @@ def check(catalog: Catalog) -> Check:
         ("git merge officina/start2", None),
         ("git merge -s ours officina/start", None),
         ("git merge main", None),
+        ("git merge-base main HEAD", "allow"),
         ("git show HEAD:parking.py", "allow"),
         # The judge decides on the program of a skill.
         ("python ../skills/word-document/scripts/make_document.py a.md a.docx", None),

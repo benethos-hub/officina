@@ -8,7 +8,7 @@ allow:
   # A word with a quote or a backslash is not either. The shell could turn it
   # into such an option. The same holds for a pattern of file names, since a
   # file can be named like an option, and for a word that begins with @.
-  - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  - 'git (status|diff|log|show|merge-base)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
   # The forms of these two that only list. A word behind them is not among these, since
   # it names a branch or a remote to make, to change or to remove.
   - 'git branch( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*'
