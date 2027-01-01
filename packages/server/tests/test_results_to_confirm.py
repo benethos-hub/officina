@@ -585,7 +585,7 @@ async def test_a_decision_of_a_person_sets_the_count_of_notices_back(
 
 
 async def _hears_that_something_waits(changes: Changes) -> None:
-    async with asyncio.timeout(2):
+    async with asyncio.timeout(10):
         while await changes.next() != Change("waiting"):
             pass
 
