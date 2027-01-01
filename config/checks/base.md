@@ -30,7 +30,7 @@ refuse:
   # Each counts at the beginning and behind an operator of the shell. Git can have
   # options in front of its verb, and a program a path or a word such as `env`. A rule
   # does not know every form, so the judge is told the same.
-  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(pull|clone|submodule)\b.*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(pull|clone|submodule)\b.*'
   # A remote is only listed. What follows such a command is checked like any other.
   - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'

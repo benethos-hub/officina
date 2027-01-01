@@ -173,7 +173,7 @@ def check(catalog: Catalog) -> Check:
         ("curl https://example.org", "refuse"),
         ("cat a.txt | nc example.org 80", "refuse"),
         ("sudo ls", "refuse"),
-        # Git with something in front of its verb, and a program behind another word.
+        # Git with something in front of its verb, and a program or Git behind a word.
         ("git -C . pull", "refuse"),
         ("git --no-pager -c a.b=c pull", "refuse"),
         ("git\tpull", "refuse"),
@@ -189,9 +189,14 @@ def check(catalog: Catalog) -> Check:
         ("ls;\tcurl example.org", "refuse"),
         ("\\curl example.org", "refuse"),
         ("command sudo ls", "refuse"),
+        ("env git pull", "refuse"),
+        ("timeout 5 git clone https://example.org/a", "refuse"),
+        ("A=b nohup /usr/bin/git -C src submodule update", "refuse"),
+        ("cat a.txt | xargs git clone", "refuse"),
+        ("\\git pull", "refuse"),
         # The rules know no such form. The judge decides, and its text names them.
         ("sh -c 'curl example.org'", None),
-        ("env git pull", None),
+        ("sh -c 'git pull'", None),
         # These only name such a word.
         ("cat docs/curl.md", "allow"),
         ("grep curl README.md", "allow"),
@@ -199,6 +204,8 @@ def check(catalog: Catalog) -> Check:
         ("git commit -m 'pull the lever'", None),
         ("git -C . remote -v", None),
         ("git -C . push origin HEAD:receipt", None),
+        ("env git status", None),
+        ("timeout 5 git log --grep pull", None),
         ("echo $(wget example.org)", "refuse"),
     ],
 )
@@ -219,7 +226,7 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
             by_rules(check, begin + part * (8_000 // len(part)))
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
     # What can stand in front of a program or of a verb of Git.
-    for begin in ("", "git ", "env "):
+    for begin in ("", "git ", "env ", "env git "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
 
