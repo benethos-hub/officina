@@ -30,20 +30,30 @@ export async function askToFold(projectId: string, keep: string): Promise<void> 
 
 const UNFINISHED = new Set(["waiting", "opened", "running"]);
 
+/** The first and the last run that a fold would sum up, by their places. */
+export interface ToFold {
+  from: number;
+  to: number;
+}
+
 /**
- * Whether a person can ask for a fold of a console now: no run is unfinished, and a run
- * that is no fold lies behind the newest fold. The server alone knows of a run that was
- * stopped before its agent began, and refuses then.
+ * What a person can ask to have summed up in a console now. Null when a run is unfinished,
+ * or when no run that is no fold lies behind the newest fold. The server alone knows of a
+ * run that was stopped before its agent began. It sums up none of those.
  */
-export function canFold(runs: RunOfThread[]): boolean {
+export function runsToFold(runs: RunOfThread[]): ToFold | null {
   // A server of an earlier version folds by itself alone.
-  if (!runs.some((run) => run.keep !== undefined)) return false;
-  if (runs.some((run) => UNFINISHED.has(run.state))) return false;
+  if (!runs.some((run) => run.keep !== undefined)) return null;
+  if (runs.some((run) => UNFINISHED.has(run.state))) return null;
   const newest = runs.findLast(
     (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,
   );
   const folded = newest?.folds_to ?? 0;
-  return runs.some((run) => run.folds_to == null && run.place > folded);
+  const left = runs.filter((run) => run.folds_to == null && run.place > folded);
+  const first = left[0];
+  const last = left.at(-1);
+  if (first === undefined || last === undefined) return null;
+  return { from: first.place, to: last.place };
 }
 
 /** Take such a wish back. Throws `RefusedError` when the agent has begun with it. */

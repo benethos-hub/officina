@@ -112,6 +112,10 @@ interface FoldingProps {
  * agent. For a person both are the same thing.
  */
 function Folding({ run, name, to, project }: FoldingProps) {
+  const { inside } = usePersons();
+  // The server folds by itself too. Two marks can follow one press of a person.
+  const began =
+    run.entered_by === "person" ? `, as ${inside(run.entered_by_user)} asked` : " by itself";
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
@@ -119,7 +123,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
     return (
       <article className="turn" aria-label={name}>
         <HistoryMark
-          title={`The coordinator summed up ${runs}`}
+          title={`The coordinator summed up ${runs}${began}`}
           about={<Time value={run.opened_at} />}
         >
           <AskedFor run={run} />

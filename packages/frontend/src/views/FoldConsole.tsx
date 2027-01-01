@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button } from "../blocks/Button";
 import { askToFold } from "../live/compaction";
+import type { ToFold } from "../live/compaction";
 import { KeepForm } from "./KeepForm";
 import "./compact.css";
 import "./turn.css";
@@ -10,11 +11,14 @@ import "./turn.css";
  * The way to have the talk of a console summed up while the coordinator is at rest. No
  * agent is there then, so the server enters a run that does it.
  */
-export function FoldConsole({ projectId }: { projectId: string }) {
+export function FoldConsole({ projectId, runs }: { projectId: string; runs: ToFold }) {
   const [asking, setAsking] = useState(false);
+  const { from, to } = runs;
+  const left =
+    from === to ? `Run ${String(from)} is` : `Runs ${String(from)} to ${String(to)} are`;
   return (
     <div className="between">
-      <p className="meta">The coordinator is at rest. Its newest runs are not summed up yet.</p>
+      <p className="meta">The coordinator is at rest. {left} not summed up yet.</p>
       {asking ? (
         <KeepForm
           label="Compact the talk with the coordinator"
