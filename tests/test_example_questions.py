@@ -73,24 +73,23 @@ def test_the_dispatcher_sends_a_question_on_the_history_to_a_researcher(
     assert "run_command" in researcher.tools
 
 
-def test_the_cases_that_a_researcher_answers_alone(
+def test_a_researcher_judges_for_itself_whether_it_answers_alone(
     catalog: Catalog, researcher: AgentType
 ) -> None:
     way = catalog.workflow("question-about-files")
     assert way is not None
     text = " ".join(way.instructions.split())
-    assert "when up to five of them are enough" in text
-    assert "when a few commands give you the answer without your reading more" in text
-    # One command printed twelve pages, and they counted as read by nobody.
-    assert "find those that the question is about and count them" in text
-    assert "A command that prints files is reading them." in text
-    assert "when it asks about the history of the repository" in text
-    assert "The next two stages are for every other question." in text
-    # The type says the same cases, so that it does not narrow them to a few files.
+    # The type says the same, since an agent can spawn it without the workflow.
     own = " ".join(researcher.instructions.split())
-    assert "when you need the text of a few files alone" in own
-    assert "when a few commands give you the answer" in own
-    assert "when the question is about the history of the repository" in own
+    for one in (text, own):
+        assert "udge for yourself" in one
+        assert "when you can read what the question needs" in one
+        assert "when a few commands give you the answer" in one
+        assert "the history of the repository" in one
+        assert "can be answered apart from each other" in one
+        assert "more read than one agent can take in" in one
+        # No number of files decides it.
+        assert not re.search(r"(up to|few|more than) \w+( of them| files)", one)
 
 
 def test_the_commands_that_a_researcher_is_told_of_pass_by_a_rule(

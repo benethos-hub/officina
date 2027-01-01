@@ -1,16 +1,17 @@
 ---
 name: question-about-files
-description: Answers a question about files or about the history of a repository. One that needs many files read is split up and reviewed.
+description: Answers a question about files or about the history of a repository. One with separate parts, or with too much to read for one agent, is split up and reviewed.
 lead: researcher
 ---
 
 Work in these stages.
 
-1. **Look.** List the folder and the files of the project, find those that the question
-   is about and count them. Look yourself and answer when up to five of them are enough,
-   when a few commands give you the answer without your reading more of them, or when it
-   asks about the history of the repository. A command that prints files is reading them.
-   The next two stages are for every other question.
+1. **Look.** List the folder and the files of the project, and find those that the
+   question is about. Then judge for yourself which way fits. Answer alone when you can
+   read what the question needs, when a few commands give you the answer, or when it
+   asks about the history of the repository. The next two stages are for a question that
+   has parts which can be answered apart from each other, or that needs more read than
+   one agent can take in.
 2. **Hand out.** Split the question into at most three parts that can be answered
    apart from each other. Spawn one reader for each part, all of them in the same
    answer, so that they work at the same time. Name in each task the files that belong
