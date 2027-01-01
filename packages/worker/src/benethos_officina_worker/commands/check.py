@@ -76,6 +76,15 @@ Answer with your reason and one verdict. "allow" lets the command run. "refuse"
 stops it. "unsure" is right when you cannot tell.
 """
 
+# It comes with the field alone. Otherwise a judge looks for a name that is not there.
+_ABOUT_THE_THREAD = """\
+The field "thread" says how the thread of this task is called: its short name and its
+branch. Where the task or the instructions of the project ask for a push under the name
+of the thread, each of the two is that name. The field itself asks for nothing. When
+neither the task nor these instructions ask for a push, refuse it, whatever branch it
+goes to.
+"""
+
 # What stands in place of the instructions of the project when it has none.
 _NO_INSTRUCTIONS = "There are none."
 
@@ -106,7 +115,8 @@ class CommandCheck:
     """Checks the commands of one agent.
 
     ``model_for`` returns the model behind a logical name. ``instructions`` are those of
-    the project, if it has some.
+    the project, if it has some. ``thread_branch`` is the one that the server named for
+    the thread, if it did.
     """
 
     def __init__(
@@ -117,12 +127,16 @@ class CommandCheck:
         model_for: Callable[[str], Model],
         *,
         instructions: str | None = None,
+        thread_branch: str | None = None,
         judge_within: float = _JUDGE_WITHIN,
     ) -> None:
         self._check = check
         self._kind = kind
         self._task = task
         self._instructions = instructions
+        # Only a push can need the name of the thread.
+        branch = thread_branch if kind.remote else None
+        self._thread = _name_of_thread(branch, task, instructions or "")
         self._model_for = model_for
         self._judge_within = judge_within
 
@@ -140,11 +154,12 @@ class CommandCheck:
         self, command: str, scripts: Scripts, skills: Sequence[str]
     ) -> Verdict:
         usage = RunUsage()
+        about = [_ABOUT_THE_REQUEST, *([_ABOUT_THE_THREAD] if self._thread else [])]
         try:
             judge = Agent(
                 self._model_for(self._check.judge),
                 output_type=_Answer,
-                instructions=[_ABOUT_THE_REQUEST, self._check.instructions],
+                instructions=[*about, self._check.instructions],
                 tools=[scripts.read_script],
                 # An answer in another form is no verdict. It is not asked again.
                 retries=0,
@@ -184,7 +199,21 @@ class CommandCheck:
         # judge is told when there are none, so that it looks for them nowhere else.
         if kind.remote:
             asked["project_instructions"] = self._instructions or _NO_INSTRUCTIONS
+        if self._thread:
+            asked["thread"] = self._thread
         return json.dumps(asked, ensure_ascii=False)
+
+
+def _name_of_thread(branch: str | None, *texts: str) -> dict[str, str] | None:
+    """Return how a thread is called, when one of the texts speaks of a thread.
+
+    Otherwise the judge is told no name. A model can take one for a permission.
+    """
+    if branch is None or not any("thread" in one.casefold() for one in texts):
+        return None
+    # The last part of the branch is the short name of the thread and its id.
+    short = branch.rsplit("/", 1)[-1].rsplit("_", 1)[0]
+    return {"short_name": short, "branch": branch}
 
 
 def by_rules(check: Check, command: str) -> Verdict | None:

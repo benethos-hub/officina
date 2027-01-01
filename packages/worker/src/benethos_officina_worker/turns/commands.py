@@ -112,7 +112,12 @@ def commands_for(
         kind = kind.model_copy(update={"network": False, "remote": False})
         remote = None
     check = CommandCheck(
-        rules, kind, briefing.task, model_for, instructions=briefing.instructions
+        rules,
+        kind,
+        briefing.task,
+        model_for,
+        instructions=briefing.instructions,
+        thread_branch=briefing.thread_branch,
     )
     return CommandsOfAgent(
         copies,

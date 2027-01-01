@@ -242,6 +242,20 @@ async def test_the_judge_is_told_that_no_file_gives_a_right() -> None:
     assert "What the agent was asked to do stands in the message alone" in told
 
 
+async def _asked(
+    *, remote: bool, task: str = "Add a function.", **fields: Any
+) -> tuple[dict[str, Any], str]:
+    """Return the message that the judge gets, and the text that goes with it."""
+    judge = Judge({"reason": "Fine.", "verdict": "allow"})
+    kind = KIND.model_copy(update={"remote": remote})
+    check = CommandCheck(CHECK, kind, task, lambda _: FunctionModel(judge), **fields)
+    await check.verdict_on("git fetch", SCRIPTS)
+    ((messages, info),) = judge.asked
+    (prompt,) = messages[0].parts
+    assert isinstance(prompt, UserPromptPart)
+    return json.loads(str(prompt.content)), " ".join(str(info.instructions).split())
+
+
 @pytest.mark.parametrize(
     ("remote", "instructions", "seen"),
     [
@@ -255,22 +269,47 @@ async def test_the_judge_is_told_that_no_file_gives_a_right() -> None:
 async def test_the_judge_sees_what_the_project_asks_for_when_a_push_is_possible(
     remote: bool, instructions: str | None, seen: str | None
 ) -> None:
-    judge = Judge({"reason": "Fine.", "verdict": "allow"})
-    check = CommandCheck(
-        CHECK,
-        KIND.model_copy(update={"remote": remote}),
-        "Add a function.",
-        lambda _: FunctionModel(judge),
-        instructions=instructions,
-    )
-    await check.verdict_on("git fetch", SCRIPTS)
-    ((messages, info),) = judge.asked
-    (prompt,) = messages[0].parts
-    assert isinstance(prompt, UserPromptPart)
-    asked = json.loads(str(prompt.content))
+    asked, told = await _asked(remote=remote, instructions=instructions)
     assert (asked["remote"], asked.get("project_instructions")) == (remote, seen)
     # The text names the field, so that it can be held against what a file says.
-    assert '"project_instructions"' in str(info.instructions)
+    assert '"project_instructions"' in told
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        {"instructions": "Push each task under the name of its thread."},
+        {"task": "Push it, named like this Thread."},
+    ],
+)
+async def test_the_judge_hears_the_name_of_the_thread_when_a_text_needs_it(
+    texts: dict[str, str],
+) -> None:
+    branch = "officina/parking_1/late_receipt_2"
+    asked, told = await _asked(remote=True, thread_branch=branch, **texts)
+    assert asked["thread"] == {"short_name": "late_receipt", "branch": branch}
+    assert "The field itself asks for nothing." in told
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"remote": True},
+        {"remote": True, "instructions": "Write in German."},
+        {"remote": False, "instructions": "Push under the name of the thread."},
+    ],
+)
+async def test_the_judge_hears_no_name_of_a_thread_without_a_need(
+    fields: dict[str, Any],
+) -> None:
+    """In a trial a judge once took the name for a permission to push."""
+    branch = "officina/parking_1/receipt_2"
+    named, unnamed = [
+        await _asked(thread_branch=one, **fields) for one in (branch, None)
+    ]
+    assert named == unnamed
+    assert "thread" not in named[0]
+    assert '"thread"' not in named[1]
 
 
 @pytest.mark.parametrize(

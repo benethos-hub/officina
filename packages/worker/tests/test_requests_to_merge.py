@@ -367,7 +367,8 @@ def test_commands_of_such_a_run_reach_nothing(
             check=catalog.check_of(kind),
             type=kind,
             task="Do it.",
-            instructions="Push at the end.",
+            instructions="Push at the end, under the name of the thread.",
+            thread_branch="officina/parking_1/receipt_2",
         )
     )
     anything: Any = SimpleNamespace(runs_commands=True)
@@ -377,6 +378,7 @@ def test_commands_of_such_a_run_reach_nothing(
     # The judge is not told of a push that the project asks for.
     asked = json.loads(given["check"]._request("make", ()))
     assert ("project_instructions" in asked) is (ends is None)
+    assert ("thread" in asked) is (ends is None)
     rules = given["check"]._check
     for command in (
         f"git push origin {COMMIT}:refs/heads/main",
