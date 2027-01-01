@@ -6,7 +6,7 @@ from dataclasses import asdict
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Row, insert, select, update
+from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import (
@@ -33,6 +33,7 @@ USERS_OF_THREAD = (
 _THREADS = select(*by_key(*threads.c), *USERS_OF_THREAD, *RESULT_OF_THREAD).outerjoin(
     thread_results, thread_results.c.thread_id == threads.c.id
 )
+_NOT_CHECKED = {"checked_at": None, "checked_in": None}
 
 
 class ThreadTable:
@@ -128,10 +129,24 @@ class ThreadTable:
         return project_id
 
     async def close(self, thread_id: UUID, by: UUID | None) -> None:
+        """Close a thread. That its result was checked before stays with it."""
         await self._change(thread_id, state=ThreadState.CLOSED, closed_by_user_id=by)
 
     async def reopen(self, thread_id: UUID) -> None:
-        await self._change(thread_id, state=ThreadState.OPEN, closed_by_user_id=None)
+        opened = {"state": ThreadState.OPEN, "closed_by_user_id": None}
+        await self._change(thread_id, **opened, **_NOT_CHECKED)
+
+    async def set_checked(self, thread_id: UUID, run_id: UUID) -> None:
+        """Let the thread wait for a person who confirms its result.
+
+        ``run_id`` is the run of the console in which the coordinator found it right.
+        """
+        now = func.clock_timestamp()
+        await self._change(thread_id, checked_at=now, checked_in=run_id)
+
+    async def forget_check(self, thread_id: UUID) -> None:
+        """Take that back, since the thread goes on."""
+        await self._change(thread_id, **_NOT_CHECKED)
 
     async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
         """Hold the line behind a run."""
@@ -144,6 +159,10 @@ class ThreadTable:
     async def count_notice_run(self, thread_id: UUID) -> None:
         """Count one more run of a console that notices began."""
         await self._change(thread_id, notice_runs=threads.c.notice_runs + 1)
+
+    async def count_notice_runs_anew(self, thread_id: UUID) -> None:
+        """Begin that count again. A line that is held stays so."""
+        await self._change(thread_id, notice_runs=0)
 
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)

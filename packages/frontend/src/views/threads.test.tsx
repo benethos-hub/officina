@@ -5,7 +5,9 @@ import { App } from "../App";
 import type { Agent, Point, RunOfThread, Thread } from "../api/types";
 import {
   FakeServer,
+  aCheckedResult,
   aFile,
+  aMissingResult,
   aPoint,
   aPointPage,
   aProject,
@@ -317,6 +319,42 @@ test("what waits in the thread is answered on its page", async () => {
   expect(server.sent.map((one) => one.path)).toEqual([
     "/api/agents/agent%20of%20cars-1/answer",
   ]);
+});
+
+test("a result that the coordinator checked is decided on at its thread", async () => {
+  const list = "/api/waiting/results?project=parking";
+  server.gives.set(list, [aCheckedResult("other"), aCheckedResult("cars")]);
+  const checked = { checked_at: "2026-01-02T03:04:05Z", checked_in: "console-1" };
+  await open([FIRST], checked);
+  const head = page().getByRole("heading", { level: 1 }).closest("header");
+  expect(head?.querySelector(".chip")?.textContent).toBe("to confirm");
+  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  expect(waiting.getAllByRole("article")).toHaveLength(1);
+  // The page is that of the thread, so the way leads to the run of the coordinator alone.
+  const links = waiting.getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["the answer of its run", "#/runs/console-1"],
+  ]);
+  // Instead of a decision the thread can get a further task.
+  expect(nextTask()).toBeTruthy();
+  await press("Take the result", waiting);
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/threads/cars/close", body: { take_result: true } },
+  ]);
+  server.gives.set(list, [aCheckedResult("other")]);
+  give([FIRST], { ...checked, state: "closed" });
+  await tell({ what: "waiting" });
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
+  // That it was checked before says nothing of a closed thread.
+  expect(head?.querySelector(".chip")?.textContent).toBe("closed");
+});
+
+test("a result that did not arrive is asked for beside the runs of its thread", async () => {
+  const missing = aMissingResult("cars");
+  server.gives.set("/api/waiting/results?project=parking", [missing]);
+  await open([FIRST], { state: "closed" });
+  expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
 });
 
 test("a run on the branch of the thread names its commit alone", async () => {

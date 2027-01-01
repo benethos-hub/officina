@@ -4,6 +4,7 @@ import type { Look } from "../blocks/Chip";
 
 const WORDS: Record<ThreadStanding, [Look, string]> = {
   asks: ["wait", "asks"],
+  to_confirm: ["wait", "to confirm"],
   held: ["bad", "held"],
   working: ["run", "running"],
   closed: ["idle", "closed"],
@@ -51,6 +52,7 @@ export function ThreadChip(props: Props) {
 
 function standingOf({ thread, runs, asks }: Props): ThreadStanding {
   if (asks) return "asks";
+  if (thread.state === "open" && thread.checked_at != null) return "to_confirm";
   if (thread.held_by !== null) return "held";
   if (runs.some((run) => run.state === "running" || run.state === "opened")) {
     return "working";

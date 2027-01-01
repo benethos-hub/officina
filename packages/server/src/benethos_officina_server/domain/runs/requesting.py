@@ -45,7 +45,11 @@ from benethos_officina_server.domain.runs.line import (
     begin_waiting,
     thread_changed,
 )
-from benethos_officina_server.domain.runs.notices import last_words, tell_of_result
+from benethos_officina_server.domain.runs.notices import (
+    last_words,
+    tell_of_result,
+    tell_what_became,
+)
 from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
@@ -92,6 +96,8 @@ async def hand_out_requests(
         work = work_of(line)
         if work is None or work.commit is None:
             await data.results.set_state(thread.id, ResultState.NOTHING)
+            told = await tell_what_became(data, catalog, thread.id)
+            effect = effect.with_other(Effect(others=told))
             effect = effect.with_other(thread_changed(thread))
             continue
         await data.results.set_commit(thread.id, work.commit)
@@ -180,7 +186,8 @@ async def after_request(
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
         await data.results.set_state(thread.id, state, request_to_merge=made)
-        return thread_changed(thread)
+        told = await tell_what_became(data, catalog, thread.id)
+        return Effect(others=told).with_other(thread_changed(thread))
     said = shortened(await last_words(data, run.id), MAX_SAID)
     before = made if why == ResultReason.MADE_BEFORE else None
     effect = await _fail(data, catalog, thread, run, why, said, before)

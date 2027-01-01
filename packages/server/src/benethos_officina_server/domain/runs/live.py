@@ -170,9 +170,9 @@ class Changes:
 
     A change that comes again before it was taken is given once. What waits for a
     person follows from many events. So the lists are read again after each of them,
-    and only a difference counts. No event tells of a result that did not arrive, so a
-    change of a thread or a project has them read too. What is private to another user
-    than ``by`` is no change for this listener.
+    and only a difference counts. No event tells of a result on which a person decides,
+    so a change of a thread or a project has them read too. What is private to another
+    user than ``by`` is no change for this listener.
     """
 
     def __init__(self, reader: Reader, by: UUID) -> None:

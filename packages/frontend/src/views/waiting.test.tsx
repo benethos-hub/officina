@@ -2,9 +2,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { HeldLine, WaitingForPerson, WaitingResult } from "../api/types";
+import type {
+  HeldLine,
+  ResultNotThere,
+  ResultToConfirm,
+  WaitingForPerson,
+} from "../api/types";
 import {
   FakeServer,
+  aCheckedResult,
   aHeldLine,
   aMissingResult,
   aQuestion,
@@ -211,6 +217,80 @@ test("a person lets a held line go on", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
+test("a result that the coordinator checked leads to what it says of it", async () => {
+  server.gives.set("/api/waiting/results", [aCheckedResult("cars", { thread: "Count cars" })]);
+  await open({ ...COMMAND, since: "2026-01-02T03:04:04Z" });
+  await press("Results 1");
+  const [entry] = entries();
+  if (entry === undefined) throw new Error("The entry is missing.");
+  expect(entry.getAttribute("aria-label")).toBe("The result of Count cars in parking");
+  expect(within(entry).getByRole("heading").textContent).toBe(
+    "The coordinator checked this result",
+  );
+  const links = within(entry).getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["parking", "#/projects/parking"],
+    ["Count cars", "#/threads/cars"],
+    ["the answer of its run", "#/runs/console-1"],
+  ]);
+});
+
+const ON_ITS_BRANCH =
+  "The work stays on the branch of the thread. New threads do not start with it.";
+
+test.each<[string, Partial<ResultToConfirm>, string, string]>([
+  [
+    "the work goes to the Git server",
+    {},
+    "The work is pushed to Forgejo with a request to merge.",
+    ON_ITS_BRANCH,
+  ],
+  [
+    "the start of the project moves",
+    { git_server: null },
+    "The work comes into the start of the project. New threads then start with it.",
+    ON_ITS_BRANCH,
+  ],
+  [
+    "no work goes anywhere",
+    { moves_work: false },
+    "The result is confirmed. No work is moved.",
+    "The result is not confirmed.",
+  ],
+])("both decisions on a checked result say what follows: %s", async (_, fields, take, close) => {
+  server.gives.set("/api/waiting/results", [aCheckedResult("cars", fields)]);
+  await open();
+  const hintOf = (name: string) =>
+    document.getElementById(
+      page().getByRole("button", { name }).getAttribute("aria-describedby") ?? "",
+    )?.textContent;
+  expect(hintOf("Take the result")).toBe(take);
+  expect(hintOf("Close without the result")).toBe(close);
+});
+
+test.each([
+  ["Take the result", true],
+  ["Close without the result", false],
+])("a person decides on a checked result with: %s", async (name, take) => {
+  server.gives.set("/api/waiting/results", [aCheckedResult("cars")]);
+  await open();
+  const path = "/api/threads/cars/close";
+  const detail = "A run of the thread works or waits.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press(name);
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  server.answers.delete(path);
+  server.sent.length = 0;
+  await press(name);
+  expect(server.sent).toEqual([{ method: "POST", path, body: { take_result: take } }]);
+  // Nobody decides twice while the entry is still there.
+  const buttons = page().getAllByRole<HTMLButtonElement>("button", { name: /the result$/ });
+  expect(buttons.map((one) => one.disabled)).toEqual([true, true]);
+  server.gives.set("/api/waiting/results", []);
+  await tell({ what: "waiting" });
+  expect(entries()).toHaveLength(0);
+});
+
 test("a result that did not arrive says why, and a person asks for it again", async () => {
   const missing = aMissingResult("cars", {
     thread: "Count cars",
@@ -258,7 +338,7 @@ test("a result that did not arrive says why, and a person asks for it again", as
   expect(entries()).toHaveLength(0);
 });
 
-test.each<[string, Partial<WaitingResult>, string, string]>([
+test.each<[string, Partial<ResultNotThere>, string, string]>([
   ["the Git server shows none", {}, "shows no request to merge", "Try again"],
   [
     "it was taken before the server was named",

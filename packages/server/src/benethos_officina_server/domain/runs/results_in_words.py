@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Final
 
 from benethos_officina_common.states import ResultReason, ResultState
+from benethos_officina_server.domain.bringing_in import (
+    moves_start,
+    server_for_requests,
+)
+from benethos_officina_server.shared.records import Project
 from benethos_officina_server.shared.results import StoredResult
 
 WHAT_BECAME: Final = {
@@ -63,6 +68,17 @@ WHY_NO_REQUEST: Final = {
     " this Git server, so it was not pushed there.",
 }
 
+# Where a new thread finds a taken result that goes nowhere.
+NOT_MOVED: Final = (
+    "The project does not move the branch that new threads start from. So a new thread"
+    " does not find the result there."
+)
+NO_REPOSITORY: Final = (
+    "The project has no repository. What its agents saved stays in the files of the"
+    " project, and new threads find it there."
+)
+_ONCE_MERGED = "A new thread finds the result once somebody merged it there."
+
 
 def why_in_words(result: StoredResult) -> str | None:
     """Say why a result stayed out or has no request to merge, if it is so."""
@@ -70,3 +86,28 @@ def why_in_words(result: StoredResult) -> str | None:
         return None
     not_requested = result.state == ResultState.NOT_REQUESTED
     return (WHY_NO_REQUEST if not_requested else WHY_OUT)[result.reason]
+
+
+def decided_in_words(result: StoredResult, project: Project) -> str:
+    """Say what became of a result once a person had closed its thread."""
+    taken = "Its result was taken." if result.taken else "Its result was not taken."
+    if project.repository is None:
+        return f"{taken} {NO_REPOSITORY}"
+    if not result.taken:
+        return f"{taken} New threads do not start with it."
+    goes_nowhere = not moves_start(project) and server_for_requests(project) is None
+    if result.state == ResultState.NOT_ASKED and goes_nowhere:
+        return f"{taken} {NOT_MOVED}"
+    parts = [taken, WHAT_BECAME[result.state]]
+    if result.request_to_merge is not None:
+        parts.append(f"Its address is {result.request_to_merge.address}.")
+    if result.state in (ResultState.REQUESTED, ResultState.PUSHED):
+        parts.append(_ONCE_MERGED)
+    return " ".join(parts)
+
+
+def stayed_out_in_words(result: StoredResult) -> str:
+    """Say why a taken result did not come into the start, where no agent tried."""
+    parts = [WHAT_BECAME[result.state], why_in_words(result)]
+    parts.append("The thread stays closed. A person can ask for it again on its page.")
+    return " ".join(filter(None, parts))

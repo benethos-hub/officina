@@ -37,9 +37,6 @@ class Person:
     # Those of them that belong to this run: what the person wrote in it, the questions
     # that were answered in it, and the answer that its task replies to.
     of_this_run: tuple[str, ...] = ()
-    # What the person wrote in this run, and the questions that were answered in it.
-    # What the coordinator said without a question is not among them.
-    said: tuple[str, ...] = ()
 
     def saw(self, address: str) -> bool:
         """Say whether an address stands in one of the texts, and not a part of one."""
@@ -63,14 +60,11 @@ class Person:
         White space, capital letters, a full stop at the end and the marks of Markdown
         at the start of a line make no difference.
         """
-        return _stand_in(words, self.of_this_run, beside=r"\w")
-
-    def spoke_of(self, name: str) -> bool:
-        """Say whether the person wrote of a thing in this run or was asked about it.
-
-        ``name`` is its name or its title. It is no part of a longer name.
-        """
-        return _stand_in(name, self.said, beside=r"\w-")
+        wanted = _words(words).rstrip(".")
+        if not wanted:
+            return False
+        whole = re.compile(rf"(?<!\w){re.escape(wanted)}(?!\w)")
+        return any(whole.search(_words(text)) for text in self.of_this_run)
 
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
@@ -80,8 +74,6 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     took_part = run.entered_by == Author.PERSON or bool(wrote or answered)
     now: list[str | None] = [one.text for one in wrote]
     now += [text for call in answered for text in (call.question, call.result)]
-    by_person = run.entered_by == Author.PERSON
-    said = [*now, run.task if by_person else None]
     line = await data.runs.of_thread(run.thread_id)
     texts = [
         # The server wrote the task of a run that folds.
@@ -91,34 +83,20 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     ]
     newest = await data.conversations.newest_answered(run.thread_id, run.place)
     texts.append(None if newest is None else newest.answer)
-    if by_person:
+    if run.entered_by == Author.PERSON:
         # The task can be a yes to what the coordinator asked at the end.
         now += [run.task, None if newest is None else newest.answer]
-    return Person(took_part, _given(texts + now), _given(now), _given(said))
+    return Person(took_part, _given(texts + now), _given(now))
 
 
 def _given(texts: list[str | None]) -> tuple[str, ...]:
     return tuple(text for text in texts if text)
 
 
-def _stand_in(words: str, texts: tuple[str, ...], *, beside: str) -> bool:
-    """Say whether words stand in a text, with none of ``beside`` right next to them."""
-    wanted = _words(words).rstrip(".")
-    if not wanted:
-        return False
-    whole = re.compile(rf"(?<![{beside}]){re.escape(wanted)}(?![{beside}])")
-    return any(whole.search(_words(text)) for text in texts)
-
-
 # A quotation, a heading and an entry of a list.
 _MARKS = re.compile(
     r"^[ \t]*(?:>[ \t]*)*(?:(?:#{1,6}|[-*+]|\d+[.)])[ \t]+)?", re.MULTILINE
 )
-
-
-def same_words(one: str, other: str) -> bool:
-    """Say whether a person who writes one of these texts writes the other too."""
-    return _words(one).rstrip(".") == _words(other).rstrip(".")
 
 
 def is_mark(text: str) -> bool:

@@ -403,9 +403,11 @@ class Client(
     async def waiting_results(
         self, project_id: UUID | None = None
     ) -> list[WaitingResult]:
-        """Return the taken results that did not arrive, the oldest first.
+        """Return the results on which a person decides, the oldest first.
 
-        ``bring_in`` asks for one of them once more, and ``leave_result`` takes it off.
+        The coordinator checked one, and ``close_thread`` ends its thread with it or
+        without it. Or somebody took one, and it did not arrive. ``bring_in`` asks for
+        that one once more, and ``leave_result`` takes it off.
         """
         query = _in_project(project_id)
         answer = await self._ask("GET", "/api/waiting/results", None, **query)

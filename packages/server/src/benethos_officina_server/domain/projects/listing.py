@@ -175,6 +175,8 @@ def standing_of(one: ListedThread) -> ThreadStanding:
     """Say how a thread stands. What needs a person comes first."""
     if one.questions_waiting or one.commands_waiting:
         return ThreadStanding.ASKS
+    if one.thread.to_confirm:
+        return ThreadStanding.TO_CONFIRM
     if one.thread.held:
         return ThreadStanding.HELD
     if one.at_work:

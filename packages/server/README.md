@@ -240,7 +240,7 @@ task to bring a result in, since the next result of the project waits for it.
 `GET /api/overview/projects` lists projects with how each one stands.
 
 - A project needs a person when a question or a command waits for one, when the line of a
-  thread is held while runs wait in it, or when a taken result did not arrive. It works when
+  thread is held while runs wait in it, or when a person decides on a result. It works when
   a run is at work, and it is at rest when neither holds. One that needs a person can work
   too. Its `standing` names the first of them.
 - `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
@@ -266,10 +266,9 @@ project start from forward to it. That code merges nothing.
 - With a remote the threads start at the branch there. No worker moves it. An agent makes a
   request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
-- The setting `results` of a project says who confirms a result. With `manual` the
-  coordinator asks a person first. The server takes a result from it only when the person
-  wrote of the thread in the same run or answered a question about it. The name or the
-  title of the thread has to stand there. Whether the person said yes is not checked.
+- The setting `results` of a project says who confirms a result. With `manual` a person
+  does it, and the server takes none from the coordinator, as
+  [described below](#a-result-that-a-person-confirms).
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,
@@ -305,6 +304,21 @@ branch of its thread. The result stays confirmed, and its state is `not_asked` f
 on. So `bring-in` can still send it. The answer is 409 when the result is none of those
 that [wait for a person](#what-waits-for-a-person).
 
+### A result that a person confirms
+
+With `results` on `manual` the coordinator checks a result and asks to close the thread with
+it, as in every other project. The server does not close it. The thread is marked, and its
+result stands among [what waits for a person](#what-waits-for-a-person).
+
+- `checked_at` of the thread says when that was, and `checked_in` names the run of the
+  console. The answer of that run says what the coordinator checked.
+- The person closes the thread, with its result or without it. What a person writes in the
+  console confirms nothing.
+- The next task of the thread takes the mark away, whoever enters it.
+- The coordinator can still give a thread up by itself. That takes no result.
+- The coordinator gets a notice once it is settled what became of the result, as
+  [described below](#the-line-of-the-console). So it goes on with what builds on it.
+
 ### When the branch holds other work
 
 The server enters a run at the end of the line of the thread. Its agent merges the branch
@@ -331,7 +345,7 @@ with the work of the thread, not with what the agents made of it.
 
 | Reason | Meaning |
 |---|---|
-| `no_agent` | the folder of the types has no workflow `bring-together`. The thread stays closed, and there is no notice. |
+| `no_agent` | the folder of the types has no workflow `bring-together`. The thread stays closed. |
 | `not_finished` | an agent failed, was stopped or did not say how it went |
 | `gave_up` | the agent could not bring both together |
 | `tests_failed` | a test failed after the merge |
@@ -436,9 +450,16 @@ enters a notice into the line, and that becomes a run of the coordinator.
 - A thread rests when its line is empty or held.
 - The question of a first agent becomes a notice too, unless a person answers every
   question of the project.
+- A thread that a person closed becomes a notice once it is settled what became of its
+  result. When it is closed without its result, that is at once. A result that is to go into
+  the start of new threads or to the Git server has to arrive there first.
+- A taken result that no worker could bring in becomes a notice too, and the thread stays
+  closed.
+- Both of these are told of a thread of the coordinator alone. It opened the thread, entered
+  a task in it or checked its result.
 - Notices that wait together become one run.
 - After ten runs that notices began, the console is held until a person writes to it or
-  lets it go on.
+  lets it go on. A notice of a thread that a person closed begins that count anew.
 - A project can switch the notices off.
 
 ### Who decides in a project
@@ -453,8 +474,9 @@ to the question of a thread.
 | `ai` | the coordinator, in every case |
 
 The worker writes the mode into the instructions of the coordinator. The server itself
-holds one part of it: with `manual` no question reaches the coordinator, and an answer
-of it is refused. The modes do not cover a command that waits for a verdict.
+holds two parts of it. With `manual` no question reaches the coordinator, and an answer
+of it is refused. With `manual` no result is taken from it either. The modes do not cover a
+command that waits for a verdict.
 
 ### What needs a person in the run
 
@@ -509,7 +531,7 @@ and change them too. No other agent gets them.
 |---|---|
 | `GET /api/waiting` | the questions and the commands of the agents |
 | `GET /api/waiting/lines` | the threads whose line is held while at least one run waits in it, with the run that holds it, why, how many runs wait and since when |
-| `GET /api/waiting/results` | the results that somebody took and that did not arrive, with why and what the agent said. No run waits for them. |
+| `GET /api/waiting/results` | the results on which a person decides. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
@@ -518,12 +540,20 @@ The line of a console counts too, also when it is held since too many runs began
 notices. A line that is held with no run behind it is in no list, since it holds nobody
 up.
 
-A result waits when its thread is closed and its state is `not_requested`, `in_use`,
-`failed` or `beside`. `bring-in` asks for it once more, and `leave-result` leaves it on its
-branch. Both take it off the list. A result with the reason `made_before` does not wait,
-since the Git server has its request.
-No result of a project in the archive waits, and none of a project in which nothing
-follows from a confirmed result. The list of the projects says how many wait, in
+A result waits for one of two reasons, and `result_state` names it.
+
+- `to_confirm`: the coordinator checked it, and [a person confirms
+  it](#a-result-that-a-person-confirms). The thread is open. The person closes it, with its
+  result or without it. `checked_in` is the run of the console in which it was checked.
+- `not_requested`, `in_use`, `failed` or `beside`: somebody took it, and it did not arrive.
+  The thread is closed. `reason` says why, and `said` what the agent said. `bring-in` asks
+  for it once more, and `leave-result` leaves it on its branch. Both take it off the list. A
+  result with the reason `made_before` does not wait, since the Git server has its request.
+  Neither does one of a project in which nothing follows from a confirmed result.
+
+`moves_work` says whether work goes somewhere when the person takes the result. It goes to
+the Git server that `git_server` names, or into the branch that threads start from. No result
+of a project in the archive waits. The list of the projects says how many wait, in
 `results_waiting`.
 
 ## A long history of an agent
@@ -767,8 +797,9 @@ the one that was opened last first.
 - `state` is `open`, `closed`, `working`, `waiting` or `outside`. A thread can fit more than
   one of them.
 - `waiting` leaves the threads in which a question or a command waits for a person, those
-  whose line is held while runs wait in it, and those whose result was taken and did not
-  arrive. The `standing` of the second ones is `held`.
+  whose line is held while runs wait in it, and those on whose result a person decides. The
+  `standing` of the second ones is `held`. That of a thread whose result the coordinator
+  checked is `to_confirm`.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. An open one is there when its result stayed out. Only a project that moves

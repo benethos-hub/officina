@@ -32,6 +32,7 @@ from benethos_officina_server.domain.runs.line import (
     thread_changed,
 )
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.notices import tell_what_became
 from benethos_officina_server.domain.runs.results import hand_out, take_in
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.records import Project, Thread
@@ -85,7 +86,7 @@ async def end_thread(
         state = ResultState.NOT_ASKED
         confirmed_by = by if take_result else None
         await data.results.ask(thread.id, state, taken=take_result, by=confirmed_by)
-        return Effect()
+        return Effect(others=await tell_what_became(data, catalog, thread.id))
     await data.results.ask(thread.id, ResultState.WAITING, by=by)
     return await hand_out(data, catalog, project.id)
 
@@ -181,7 +182,7 @@ class Results:
         """
         async with self._database.transaction() as data:
             thread = known(await data.threads.lock(thread_id), thread_id)
-            if not await data.waiting_results.has(thread_id):
+            if not await data.waiting_results.did_not_arrive(thread_id):
                 raise ResultNotWaitingError(
                     "The result of the thread does not wait for a person. Somebody may"
                     " have asked for it again."

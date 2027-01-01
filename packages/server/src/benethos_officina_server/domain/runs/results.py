@@ -28,7 +28,10 @@ from benethos_officina_server.domain.runs.joining import (
     why_not,
 )
 from benethos_officina_server.domain.runs.line import ENDS, Effect, thread_changed
-from benethos_officina_server.domain.runs.notices import tell_of_result
+from benethos_officina_server.domain.runs.notices import (
+    tell_of_result,
+    tell_what_became,
+)
 from benethos_officina_server.domain.runs.requesting import (
     after_request,
     hand_out_requests,
@@ -76,8 +79,14 @@ async def _settle_with_remote(
     effect = Effect()
     for thread in waiting:
         await data.results.set_state(thread.id, ResultState.NOT_ASKED)
-        effect = effect.with_other(thread_changed(thread))
+        effect = effect.with_other(await _settled(data, catalog, thread))
     return effect
+
+
+async def _settled(data: Transaction, catalog: Catalog, thread: Thread) -> Effect:
+    """Tell the lists and the coordinator what became of a result."""
+    told = await tell_what_became(data, catalog, thread.id)
+    return Effect(others=told).with_other(thread_changed(thread))
 
 
 async def _closing(data: Transaction, project_id: UUID) -> set[UUID]:
@@ -107,7 +116,7 @@ async def _hand_out_next(
         found = await next_of(data, line)
         if found is None:
             await data.results.set_state(thread.id, ResultState.NOTHING)
-            effect = effect.with_other(thread_changed(thread))
+            effect = effect.with_other(await _settled(data, catalog, thread))
         elif joins and found.run.purpose is None:
             # The agent said that it was done and left no commit.
             missing = ResultReason.WORK_MISSING
@@ -154,7 +163,7 @@ async def take_in(
             effect = await _stay_out(data, catalog, thread, line, missing)
         case state:
             await data.results.set_state(thread.id, ResultState(state), answer.branch)
-            effect = Effect()
+            effect = Effect(others=await tell_what_became(data, catalog, thread.id))
     rest = await hand_out(data, catalog, thread.project_id)
     return effect.with_other(thread_changed(thread)).with_other(rest)
 
@@ -175,7 +184,7 @@ async def _join(
         # Nobody tried, so the thread stays as it was closed.
         state, why = ResultState.BESIDE, ResultReason.NO_AGENT
         await data.results.set_state(thread.id, state, branch, why)
-        return Effect()
+        return Effect(others=await tell_what_became(data, catalog, thread.id))
     rounds = [
         one
         for one in line
@@ -253,6 +262,6 @@ async def _stay_out(
     state = ResultState.BESIDE
     await data.results.set_state(thread.id, state, branch, reason, said or None)
     await data.threads.reopen(thread.id)
-    why = f"{WHY_OUT[reason]}\n{said}".strip()
+    why = f"{WHY_OUT[reason]} The thread is open again.\n{said}".strip()
     begun = await tell_of_result(data, catalog, thread, line[-1], why)
     return Effect(others=begun).with_other(thread_changed(thread))

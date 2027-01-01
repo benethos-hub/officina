@@ -127,6 +127,9 @@ async def enter_run(
     if thread.result is not None:
         # It stayed out, and the thread goes on from there.
         await data.results.forget(thread.id)
+    if thread.checked_at is not None:
+        # Nobody has to confirm what is not final any more.
+        await data.threads.forget_check(thread.id)
     if task.go_on:
         await data.threads.release(thread.id)
     if thread.kind == ThreadKind.CONSOLE:

@@ -102,6 +102,8 @@ def in_words(standing: Standing) -> str:
             parts.append(why)
         if (made := thread.result.request_to_merge) is not None:
             parts.append(f"Its address is {made.address}.")
+    if thread.to_confirm:
+        parts.append("You checked its result, and it waits for a person to confirm it.")
     parts += _line_of(standing)
     for one in standing.waiting:
         if one.command is not None:

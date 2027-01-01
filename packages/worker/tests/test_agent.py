@@ -689,7 +689,7 @@ async def test_an_agent_hears_where_the_work_of_its_thread_goes(
 @pytest.mark.parametrize(
     ("results", "questions", "said", "not_said"),
     [
-        ("manual", "ai", "a person confirms every result", "A person answers"),
+        ("manual", "ai", "puts the result before the person", "A person answers"),
         ("ai", "manual", "A person answers every question", "a person confirms"),
         ("auto", "auto", "When you are unsure, pass the question on", "every result"),
     ],

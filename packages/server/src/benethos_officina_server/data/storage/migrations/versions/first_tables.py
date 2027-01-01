@@ -12,7 +12,7 @@ from benethos_officina_server.data.storage.migrations.first_tables import (
     users,
 )
 
-revision = "1012"
+revision = "1014"
 down_revision = None
 branch_labels = None
 depends_on = None

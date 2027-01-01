@@ -82,6 +82,11 @@ class Thread(BaseModel):
     branch: str | None
     # Missing while the thread is open, unless its result stayed out.
     result: ResultOfThread | None
+    # When the coordinator found its result right, and the run of the console in which
+    # it did. Both are there only where a person confirms each result. An open thread
+    # waits for that person then. A further task takes both away.
+    checked_at: datetime | None = None
+    checked_in: UUID | None = None
     opened_at: datetime
     # Missing for a thread that was opened in its project.
     from_chat: FromChat | None = None

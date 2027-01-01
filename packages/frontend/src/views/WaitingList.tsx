@@ -29,9 +29,8 @@ function projectsOf(waiting: Waiting[]) {
 }
 
 /**
- * The questions and the commands of all runs that need a person, the points on which a
- * person decides, the lines that are held while runs wait in them, and the results that did
- * not arrive.
+ * The questions and the commands of all runs that need a person, the points and the results
+ * on which a person decides, and the lines that are held while runs wait in them.
  *
  * The filters work on what the page has loaded, which is all that waits.
  */
@@ -52,7 +51,7 @@ export function WaitingList() {
     <Page>
       <PageHead
         title="Waiting for you"
-        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, and results that did not arrive. The oldest come first."
+        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, and results of threads. The oldest come first."
       />
       {waiting.length > 0 && (
         <Tools slim>

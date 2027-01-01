@@ -41,8 +41,15 @@ type ToolForNotes = keyof typeof TO_NOTES;
 
 export interface Act {
   position: number;
-  /** Its tool, or what it did with a note of the memory or with a link that was there. */
-  did: (typeof TOOLS)[number] | (typeof TO_NOTES)[ToolForNotes] | "changed_link";
+  /**
+   * Its tool, or what it did with a note of the memory, with a link that was there or with
+   * a result that a person confirms.
+   */
+  did:
+    | (typeof TOOLS)[number]
+    | (typeof TO_NOTES)[ToolForNotes]
+    | "changed_link"
+    | "checked_result";
   /** The thread, by its short name or by the title that a new one got. */
   thread: { short: string } | { title: string } | null;
   /** The number of a note. */
@@ -90,7 +97,9 @@ export function actsIn(events: Event[]): Act[] {
         ? TO_NOTES[tool]
         : tool === "add_link" && old !== null
           ? "changed_link"
-          : TOOLS.find((one) => one === tool);
+          : tool === "close_thread" && result.result.text.includes(FOR_A_PERSON)
+            ? "checked_result"
+            : TOOLS.find((one) => one === tool);
     if (did === undefined || (WITH_FILES.has(did) && result.succeeded)) return [];
     const given = read(event.data.arguments.text);
     const removed = REMOVED[did];
@@ -143,6 +152,9 @@ function earlierIn(answer: string): string | null {
   if (at >= 0) return answer.slice(at + BEFORE.length);
   return answer.endsWith(NONE_BEFORE) ? "" : null;
 }
+
+/** The server says so when it closed no thread, since a person confirms the result. */
+const FOR_A_PERSON = "result waits for a person";
 
 /** What the server says of a link that had this mark. The mark belongs to an address. */
 const LOST_INSIDE = "does not lead into the network of the workers any more";

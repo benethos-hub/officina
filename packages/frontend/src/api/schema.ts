@@ -135,11 +135,12 @@ export interface paths {
         };
         /**
          * List Waiting Results
-         * @description List every result that somebody took and that did not arrive.
+         * @description List every result on which a person decides. No run waits there.
          *
-         *     It is not at the Git server of its project, or not in the branch that threads
-         *     start from. `bring-in` asks for it once more. No run waits there. `project`
-         *     leaves those of a project.
+         *     The coordinator checked one, and a person closes its thread with it or without
+         *     it. Or somebody took one, and it is not at the Git server of its project, or not
+         *     in the branch that threads start from. `bring-in` asks for that one once more.
+         *     `project` leaves those of a project.
          */
         get: operations["list_waiting_results_api_waiting_results_get"];
         put?: never;
@@ -4532,7 +4533,7 @@ export interface components {
          * @description Why the server tells the console about a thread.
          * @enum {string}
          */
-        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out" | "not_requested";
+        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out" | "not_requested" | "closed";
         /**
          * OneTimePassword
          * @description A password for another user, who has to choose one of their own with it.
@@ -6232,6 +6233,10 @@ export interface components {
             /** Branch */
             branch: string | null;
             result: components["schemas"]["ResultOfThread"] | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Checked In */
+            checked_in?: string | null;
             /**
              * Opened At
              * Format: date-time
@@ -6329,6 +6334,10 @@ export interface components {
             /** Branch */
             branch: string | null;
             result: components["schemas"]["ResultOfThread"] | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Checked In */
+            checked_in?: string | null;
             /**
              * Opened At
              * Format: date-time
@@ -6374,7 +6383,7 @@ export interface components {
          * @description How a thread stands. When several fit, the first of these holds.
          * @enum {string}
          */
-        ThreadStanding: "asks" | "held" | "working" | "closed" | "new" | "failed" | "stopped" | "finished";
+        ThreadStanding: "asks" | "to_confirm" | "held" | "working" | "closed" | "new" | "failed" | "stopped" | "finished";
         /**
          * ThreadState
          * @enum {string}
@@ -6685,9 +6694,10 @@ export interface components {
         };
         /**
          * WaitingResult
-         * @description The result of a closed thread that did not arrive where its project wants it.
+         * @description The result of a thread on which a person decides. No run waits for that.
          *
-         *     Somebody asks for it once more. No run waits for that.
+         *     The coordinator checked it, and the person confirms it. Or somebody took it, and it
+         *     did not arrive where its project wants it.
          */
         WaitingResult: {
             /**
@@ -6704,10 +6714,15 @@ export interface components {
             project_id: string;
             /** Project */
             project: string;
-            result_state: components["schemas"]["ResultState"];
+            /** Result State */
+            result_state: components["schemas"]["ResultState"] | "to_confirm";
             reason: components["schemas"]["ResultReason"] | null;
             /** Said */
             said: string | null;
+            /** Checked In */
+            checked_in: string | null;
+            /** Moves Work */
+            moves_work: boolean;
             git_server: components["schemas"]["GitServer"] | null;
             /**
              * Since

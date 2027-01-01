@@ -3,6 +3,7 @@
 import type {
   HeldLine,
   PointQuestion,
+  ResultToConfirm,
   WaitingForPerson,
   WaitingResult,
 } from "../api/types";
@@ -10,9 +11,9 @@ import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
 /**
- * A question or a command of an agent, a line that somebody has to let go on, a result that
- * did not arrive, or points for the memory of a project on which a person decides. No run
- * waits for the last two.
+ * A question or a command of an agent, a line that somebody has to let go on, or a result
+ * or points for the memory of a project on which a person decides. No run waits for the
+ * last two.
  */
 export type Waiting = WaitingForPerson | HeldLine | WaitingResult | PointQuestion;
 
@@ -57,6 +58,13 @@ export function useWaitingIn(projectId: string): AllWaiting {
 /** The questions and the commands of the agents alone. */
 export function useAsked(): WaitingForPerson[] {
   return useList<WaitingForPerson>("/api/waiting").data ?? [];
+}
+
+/** The result of a thread that the coordinator checked, while a person has to confirm it. */
+export function useResultToConfirm(projectId: string, threadId: string): ResultToConfirm | null {
+  const { data } = useList<WaitingResult>(`/api/waiting/results${ofProject(projectId)}`);
+  const found = data?.find((one) => one.thread_id === threadId);
+  return found?.result_state === "to_confirm" ? found : null;
 }
 
 /** The points of one project on which a person decides. */

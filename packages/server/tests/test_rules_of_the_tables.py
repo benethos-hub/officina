@@ -184,6 +184,12 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("threads", "held", {"held_by": SOME_ID, "held_for": "notices"}, {"held_by": None}),
     (
         "threads",
+        "checked",
+        {"checked_at": NOW, "checked_in": SOME_ID},
+        {"checked_in": None},
+    ),
+    (
+        "threads",
         "moved",
         {"moved_at": NOW, "moved_after_place": 1},
         {"moved_at": None},

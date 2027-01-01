@@ -114,7 +114,7 @@ class ListedProject:
 
     project: Project
     # How many of each wait for a person, how many lines are held while runs wait in
-    # them, how many results did not arrive, and in how many threads any of it is.
+    # them, on how many results a person decides, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
     lines_waiting: int
@@ -180,6 +180,10 @@ class Thread(NewThread):
     # goes on.
     result: StoredResult | None
     opened_at: datetime
+    # When the coordinator found its result right, where a person confirms each one, and
+    # the run of the console in which it did.
+    checked_at: datetime | None = None
+    checked_in: UUID | None = None
     # Missing for a thread that was opened in its project.
     from_chat: FromChat | None = None
     # The users who opened it and who closed it.
@@ -189,6 +193,11 @@ class Thread(NewThread):
     @property
     def held(self) -> bool:
         return self.held_by is not None
+
+    @property
+    def to_confirm(self) -> bool:
+        """Say whether a person has to confirm the result that was checked."""
+        return self.checked_at is not None and self.state == ThreadState.OPEN
 
 
 @dataclass(frozen=True, kw_only=True)

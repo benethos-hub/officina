@@ -97,7 +97,7 @@ class Reader(Protocol):
     async def waiting_results(
         self, project_id: UUID | None = None
     ) -> list[WaitingResult]:
-        """Return the taken results that did not arrive, the oldest first."""
+        """Return the results on which a person decides, the oldest first."""
         ...
 
 
