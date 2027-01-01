@@ -28,18 +28,12 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
 from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 class Person:

@@ -11,7 +11,6 @@ from typing import Any
 
 import psycopg
 import pytest
-import uvicorn
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from httpx import AsyncClient, Response
 from starlette.requests import HTTPConnection
@@ -376,24 +375,13 @@ async def test_a_second_sign_in_of_a_browser_ends_the_first(
         assert connection.execute("SELECT count(*) FROM sessions").fetchone() == (1,)
 
 
-@pytest.fixture
-async def address(ada: AsyncClient) -> AsyncIterator[str]:
-    """The same application behind a real port, for the live connections."""
-    app = ada._transport.app  # type: ignore[attr-defined]
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_config=None))
-    serving = asyncio.create_task(server.serve())
-    async with asyncio.timeout(5):
-        while not server.started:
-            await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    yield f"ws://127.0.0.1:{port}/api/live/changes"
-    server.should_exit = True
-    await serving
+def _follow(address: str, headers: dict[str, str]) -> connect:
+    return connect(f"{address}/api/live/changes", additional_headers=headers)
 
 
 async def _code(address: str, headers: dict[str, str]) -> int | None:
     async with asyncio.timeout(5):
-        async with connect(address, additional_headers=headers) as connection:
+        async with _follow(address, headers) as connection:
             with pytest.raises(ConnectionClosed) as closed:
                 await connection.recv()
     assert closed.value.rcvd is not None
@@ -404,7 +392,7 @@ async def test_a_live_connection_ends_with_its_session(
     ada: AsyncClient, address: str
 ) -> None:
     cookie = {"Cookie": f"{COOKIE}={ada.cookies[COOKIE]}"}
-    async with connect(address, additional_headers=cookie) as connection:
+    async with _follow(address, cookie) as connection:
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.3):
                 await connection.recv()
@@ -438,7 +426,7 @@ async def test_a_failed_look_at_the_session_is_repeated(
         return await find(secret, used=used)
 
     monkeypatch.setattr(entrance.sessions, "find", fails)
-    async with connect(address, additional_headers=cookie) as connection:
+    async with _follow(address, cookie) as connection:
         if failures == 1:
             with pytest.raises(TimeoutError):
                 async with asyncio.timeout(0.5):
@@ -464,7 +452,7 @@ async def test_a_live_connection_needs_a_session_and_the_own_page(
         "Origin": "https://other.example",
     }
     with pytest.raises(InvalidStatus):
-        async with connect(address, additional_headers=headers):
+        async with _follow(address, headers):
             pass
 
 

@@ -9,10 +9,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import another_browser
 
 NAME = "agents.example.org"
 pytestmark = pytest.mark.nobody_signed_in
@@ -22,22 +22,12 @@ COOKIE = "__Host-officina_session"
 
 
 @pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
-
-
-@pytest.fixture
 def public_address() -> str | None:
     return PAGE
 
 
-def _browser(api: AsyncClient, name: str = NAME, page: str = PAGE) -> AsyncClient:
-    app = api._transport.app  # type: ignore[attr-defined]
-    return AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url=f"http://{name}",
-        headers={"Origin": page},
-    )
+def _behind_the_proxy(api: AsyncClient) -> AsyncClient:
+    return another_browser(api, PAGE, f"http://{NAME}")
 
 
 async def _enter(browser: AsyncClient, password: str) -> Response:
@@ -62,9 +52,9 @@ async def test_the_cookie_travels_over_tls_alone(
     api: AsyncClient, entrance: Entrance
 ) -> None:
     made = await entrance.users.create_administrator("Ada")
-    behind = await _enter(_browser(api), made.password)
+    behind = await _enter(_behind_the_proxy(api), made.password)
     assert behind.status_code == 200
-    gone = await _browser(api).delete("/api/session")
+    gone = await _behind_the_proxy(api).delete("/api/session")
     for answer in (behind, gone):
         name, *said = answer.headers["set-cookie"].split("; ")
         # A browser takes a cookie with this name only with all of that.
@@ -73,7 +63,7 @@ async def test_the_cookie_travels_over_tls_alone(
         assert not any(one.lower().startswith("domain") for one in said)
     # On the machine itself there is no TLS, and a browser would drop such a cookie.
     made = await entrance.users.give_one_time_password("Ada")
-    own = _browser(api, "localhost:8400", "http://localhost:8400")
+    own = another_browser(api, "http://localhost:8400")
     beside = await _enter(own, made.password)
     assert beside.status_code == 200
     said = beside.headers["set-cookie"]
@@ -86,7 +76,7 @@ async def test_a_cookie_of_a_neighbour_is_not_read(
     api: AsyncClient, entrance: Entrance
 ) -> None:
     """The server of another name can set one for the domain above both."""
-    browser = _browser(api)
+    browser = _behind_the_proxy(api)
     await _ada(browser, entrance)
     own = browser.headers["Cookie"]
     value = own.partition("=")[2]
@@ -120,7 +110,7 @@ async def test_a_cookie_of_a_neighbour_is_not_read(
 async def test_the_page_is_the_one_with_tls(
     api: AsyncClient, entrance: Entrance, origin: str, status: int
 ) -> None:
-    browser = _browser(api)
+    browser = _behind_the_proxy(api)
     await _ada(browser, entrance)
     new = {"name": "parking"}
     answer = await browser.post("/api/projects", json=new, headers={"Origin": origin})
@@ -130,7 +120,7 @@ async def test_the_page_is_the_one_with_tls(
 async def test_a_passkey_belongs_to_the_public_name(
     api: AsyncClient, entrance: Entrance
 ) -> None:
-    browser = _browser(api)
+    browser = _behind_the_proxy(api)
     await _ada(browser, entrance)
     body: dict[str, Any] = {"proof": {"password": PASSWORD}}
     asked = await browser.post("/api/me/second-factor/devices/begin", json=body)

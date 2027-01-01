@@ -7,17 +7,11 @@ from fastapi.routing import APIRoute
 from httpx import AsyncClient
 
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 OTHER = {"Origin": "https://other.example"}
 PASSWORD = "a password of my own"
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 async def _refuses_every_change(

@@ -9,32 +9,18 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.shared.users import User
-from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
-OWN = {"Origin": "http://127.0.0.1"}
 PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
-
-
-def _browser(api: AsyncClient) -> AsyncClient:
-    """Another browser at the same server."""
-    app = api._transport.app  # type: ignore[attr-defined]
-    return AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://127.0.0.1", headers=OWN
-    )
 
 
 async def _enter(browser: AsyncClient, name: str, password: str) -> Response:
@@ -52,7 +38,7 @@ async def _settle(browser: AsyncClient, name: str, password: str) -> None:
 async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
     """The browser of an administrator."""
     made = await entrance.users.create_administrator("Ada")
-    browser = _browser(api)
+    browser = another_browser(api)
     await _settle(browser, "Ada", made.password)
     return browser
 
@@ -65,7 +51,7 @@ async def _make(ada: AsyncClient, name: str = "Bo", **changed: Any) -> Response:
 async def bo(ada: AsyncClient, api: AsyncClient) -> AsyncClient:
     """The browser of a user without the mark."""
     made = (await _make(ada)).json()
-    browser = _browser(api)
+    browser = another_browser(api)
     await _settle(browser, "Bo", made["password"])
     return browser
 
@@ -97,13 +83,13 @@ async def test_an_administrator_makes_a_user(
     listed = await ada.get("/api/users")
     assert made["password"] not in listed.text + caplog.text
     assert [one["name"] for one in listed.json()["users"]] == ["Ada", "Bo"]
-    await _settle(_browser(api), "Bo", made["password"])
+    await _settle(another_browser(api), "Bo", made["password"])
 
 
 async def test_the_list_says_what_belongs_to_a_user(
     ada: AsyncClient, bo: AsyncClient, api: AsyncClient
 ) -> None:
-    await _enter(_browser(api), "Bo", PASSWORD)
+    await _enter(another_browser(api), "Bo", PASSWORD)
     new = {"name": "a trial", "days": 1, "proof": PROOF}
     assert (await bo.post("/api/me/tokens", json=new)).status_code == 201
     found = await _account(ada)
@@ -242,7 +228,7 @@ async def test_the_mark_counts_at_once(ada: AsyncClient, bo: AsyncClient) -> Non
 async def _with_a_token(browser: AsyncClient, api: AsyncClient) -> AsyncClient:
     new = {"name": "a trial", "days": 1, "proof": PROOF}
     value = (await browser.post("/api/me/tokens", json=new)).json()["value"]
-    program = _browser(api)
+    program = another_browser(api)
     program.headers["Authorization"] = f"Bearer {value}"
     assert (await program.get("/api/projects")).status_code == 200
     return program
@@ -389,7 +375,7 @@ async def test_nothing_opens_with_a_one_time_password(
     api: AsyncClient, entrance: Entrance
 ) -> None:
     made = await entrance.users.create_administrator("Ada")
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser, "Ada", made.password)
     assert (await browser.get("/api/projects")).status_code == 403
     assert (await browser.get("/api/users")).status_code == 403

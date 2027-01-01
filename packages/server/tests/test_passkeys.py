@@ -22,7 +22,7 @@ from fido2.webauthn import (
     AttestedCredentialData,
     AuthenticatorData,
 )
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 from starlette.requests import Request
 
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -38,25 +38,13 @@ from benethos_officina_server.domain.users.passkeys import (
 from benethos_officina_server.domain.users.questions import Questions
 from benethos_officina_server.shared.users import Device
 from benethos_officina_server.web.asking import answer_of
-from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 PAGE = "http://localhost"
 FLAG = AuthenticatorData.FLAG
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
-
-
-def _browser(api: AsyncClient, page: str = PAGE) -> AsyncClient:
-    app = api._transport.app  # type: ignore[attr-defined]
-    return AsyncClient(
-        transport=ASGITransport(app=app), base_url=page, headers={"Origin": page}
-    )
 
 
 async def _enter(browser: AsyncClient, name: str = "Ada") -> dict[str, Any]:
@@ -66,7 +54,7 @@ async def _enter(browser: AsyncClient, name: str = "Ada") -> dict[str, Any]:
 
 async def _new_user(api: AsyncClient, entrance: Entrance, name: str) -> AsyncClient:
     made = await entrance.users.create_administrator(name)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     body = {"name": name, "password": made.password}
     await browser.post("/api/session", json=body)
     await browser.put("/api/me/password", json={"new_password": PASSWORD})
@@ -188,7 +176,7 @@ async def test_a_user_signs_in_with_a_passkey(
     assert len(added.json()["codes"]) == 10
     found = (await ada.get(PATH)).json()
     assert [one["name"] for one in found["devices"]] == ["a key"]
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     begun = await _enter(browser)
     assert begun["ways"] == ["passkey", "recovery_code"]
     asked = await _asked(browser)
@@ -203,7 +191,7 @@ async def test_a_user_signs_in_with_a_passkey(
 
 async def test_an_answer_counts_once(ada: AsyncClient, api: AsyncClient) -> None:
     key = await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     await _enter(browser)
     first = await _asked(browser)
     answer = key.sign(first)
@@ -240,7 +228,7 @@ async def test_an_answer_that_does_not_fit_is_refused(
     ada: AsyncClient, api: AsyncClient, changed: dict[str, Any]
 ) -> None:
     key = await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     await _enter(browser)
     assert await _second(browser, key.sign(await _asked(browser))) == 200
     await _enter(browser)
@@ -254,7 +242,7 @@ async def test_another_key_does_not_sign_for_a_device(
     ada: AsyncClient, api: AsyncClient
 ) -> None:
     key = await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     await _enter(browser)
     other = Key()
     assert await _second(browser, other.sign(await _asked(browser))) == 403
@@ -266,7 +254,7 @@ async def test_a_device_that_does_not_count_is_taken(
     ada: AsyncClient, api: AsyncClient
 ) -> None:
     key = await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     for _ in range(2):
         await _enter(browser)
         key.counter = -1
@@ -303,7 +291,7 @@ async def test_an_answer_that_is_broken_is_refused(
     # What was begun is used up.
     assert (await _send(ada, answer)).status_code == 409
     await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     await _enter(browser)
     await _asked(browser)
     assert await _second(browser, answer) == 403
@@ -334,7 +322,7 @@ async def test_an_answer_with_lists_in_lists_is_refused(
     await _begin(ada)
     assert (await _send(ada, answer)).status_code == 403
     await _add(ada)
-    browser = _browser(api)
+    browser = another_browser(api, PAGE)
     await _enter(browser)
     await _asked(browser)
     assert await _second(browser, answer) == 403
@@ -375,7 +363,7 @@ async def test_an_answer_for_one_session_does_not_count_in_another(
     ada: AsyncClient, api: AsyncClient
 ) -> None:
     key = await _add(ada)
-    other = _browser(api)
+    other = another_browser(api, PAGE)
     await _enter(other)
     assert await _second(other, key.sign(await _asked(other))) == 200
     answer = key.sign(await _asked(ada, PATH))
@@ -391,7 +379,7 @@ async def test_a_passkey_belongs_to_one_address(
 ) -> None:
     await _add(ada)
     # The same server under its number. Browsers make no passkey there.
-    browser = _browser(api, "http://127.0.0.1")
+    browser = another_browser(api)
     begun = await _enter(browser)
     assert begun["ways"] == ["recovery_code"]
     asked = await browser.post("/api/session/second-factor/passkey")
@@ -441,7 +429,7 @@ def test_a_passkey_answers_for_the_page_of_the_server_alone(other: str) -> None:
 async def test_no_device_is_asked_at_an_address_in_numbers(
     ada: AsyncClient, api: AsyncClient
 ) -> None:
-    browser = _browser(api, "http://127.0.0.1")
+    browser = another_browser(api)
     await _enter(browser)
     body = {"proof": {"password": PASSWORD}}
     refused = await browser.post(f"{PATH}/devices/begin", json=body)

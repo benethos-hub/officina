@@ -5,13 +5,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import psycopg
 import pytest
-import uvicorn
 from httpx import ASGITransport, AsyncClient, Response
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
@@ -277,27 +275,13 @@ async def test_a_use_is_not_stored_with_each_request(
     assert await used() > first
 
 
-@pytest.fixture
-async def address(ada: AsyncClient) -> AsyncIterator[str]:
-    """The same application behind a real port, for the live connections."""
-    app = ada._transport.app  # type: ignore[attr-defined]
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_config=None))
-    serving = asyncio.create_task(server.serve())
-    async with asyncio.timeout(5):
-        while not server.started:
-            await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    yield f"ws://127.0.0.1:{port}/api/live/changes"
-    server.should_exit = True
-    await serving
-
-
 async def test_a_live_connection_ends_with_its_token(
     ada: AsyncClient, address: str
 ) -> None:
     made = (await _make(ada)).json()
     headers = {"Authorization": f"Bearer {made['value']}"}
-    async with connect(address, additional_headers=headers) as connection:
+    there = f"{address}/api/live/changes"
+    async with connect(there, additional_headers=headers) as connection:
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.3):
                 await connection.recv()

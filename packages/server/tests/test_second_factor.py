@@ -16,7 +16,7 @@ import psycopg
 import pytest
 from cryptography.hazmat.primitives.hashes import SHA1
 from cryptography.hazmat.primitives.twofactor.totp import TOTP
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
@@ -30,26 +30,11 @@ from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.users.signed_in import SignedIn
-from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
-
-
-def _browser(api: AsyncClient) -> AsyncClient:
-    """Another browser at the same server."""
-    app = api._transport.app  # type: ignore[attr-defined]
-    return AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://127.0.0.1",
-        headers={"Origin": "http://127.0.0.1"},
-    )
 
 
 async def _enter(
@@ -65,7 +50,7 @@ async def _second(browser: AsyncClient, **given: str) -> Response:
 
 async def _new_user(api: AsyncClient, entrance: Entrance, name: str) -> AsyncClient:
     made = await entrance.users.create_administrator(name)
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser, name, made.password)
     await browser.put("/api/me/password", json={"new_password": PASSWORD})
     return browser
@@ -149,7 +134,7 @@ async def test_a_sign_in_takes_a_second_step(
     ada: AsyncClient, api: AsyncClient, tables: str
 ) -> None:
     app, _ = await _add(ada, tables)
-    browser = _browser(api)
+    browser = another_browser(api)
     begun = await _enter(browser)
     assert begun["state"] == "second_factor_due"
     assert begun["ways"] == ["code", "recovery_code"]
@@ -171,7 +156,7 @@ async def test_a_sign_in_takes_a_second_step(
     assert (done.json()["state"], done.json()["ways"]) == ("signed_in", [])
     assert (await browser.get("/api/projects")).status_code == 200
     # Nothing waits any more.
-    assert (await _second(_browser(api), code=app.code())).status_code == 401
+    assert (await _second(another_browser(api), code=app.code())).status_code == 401
     found = (await browser.get(PATH)).json()["apps"][0]
     assert found["last_used"] is not None
 
@@ -181,7 +166,7 @@ async def test_a_sign_in_that_waits_ends_after_five_wrong_tries(
 ) -> None:
     app, codes = await _add(ada, tables)
     assert codes is not None
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     for _ in range(5):
         wrong = await _second(browser, recovery_code="00000-00000-00000")
@@ -195,7 +180,7 @@ async def test_wrong_codes_make_the_user_wait_and_a_recovery_code_does_not(
 ) -> None:
     app, codes = await _add(ada, tables)
     assert codes is not None
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     for _ in range(5):
         assert (await _second(browser, code="12345")).status_code == 403
@@ -255,7 +240,7 @@ async def test_a_wait_for_codes_is_no_wrong_password(
 ) -> None:
     app, codes = await _add(ada, tables)
     assert codes is not None
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     for _ in range(5):
         assert (await _second(browser, code="12345")).status_code == 403
@@ -316,7 +301,7 @@ async def test_a_code_that_comes_after_the_time_is_refused(
 async def test_a_change_ends_the_other_sessions(
     ada: AsyncClient, api: AsyncClient, tables: str
 ) -> None:
-    other = _browser(api)
+    other = another_browser(api)
     await _enter(other)
     first, codes = await _add(ada, tables)
     assert codes is not None
@@ -363,7 +348,7 @@ async def test_an_app_that_cannot_be_added_says_why(
     begun = await ada.post(f"{PATH}/apps/begin", json=proof)
     code = App(begun.json()["secret"], tables).code_of_now()
     # It belongs to the session that began it.
-    other = _browser(api)
+    other = another_browser(api)
     await _enter(other)
     await _second(other, code=app.code())
     body = {"name": "A PHONE", "code": code}
@@ -415,7 +400,7 @@ async def test_a_one_time_password_does_not_get_around_the_second_factor(
 ) -> None:
     app, _ = await _add(ada, tables)
     given = await entrance.users.give_one_time_password("Ada")
-    browser = _browser(api)
+    browser = another_browser(api)
     begun = await _enter(browser, "Ada", given.password)
     assert begun["state"] == "second_factor_due"
     new = {"new_password": "another one of my own"}
@@ -435,7 +420,7 @@ async def test_a_password_from_an_administrator_ends_the_wait_for_codes(
     """Somebody else knew the password and tried codes until the user had to wait."""
     bo = await _new_user(api, entrance, "Bo")
     app, _ = await _add(bo, tables)
-    thief = _browser(api)
+    thief = another_browser(api)
     await _enter(thief, "Bo")
     for _ in range(5):
         assert (await _second(thief, code="12345")).status_code == 403
@@ -454,7 +439,7 @@ async def test_a_new_password_ends_a_sign_in_that_waits(
     ada: AsyncClient, api: AsyncClient, entrance: Entrance, tables: str
 ) -> None:
     app, _ = await _add(ada, tables)
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     await entrance.users.give_one_time_password("Ada")
     assert (await _second(browser, code=app.code())).status_code == 401
@@ -464,7 +449,7 @@ async def test_signing_out_ends_a_sign_in_that_waits(
     ada: AsyncClient, api: AsyncClient, tables: str
 ) -> None:
     app, _ = await _add(ada, tables)
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     kept = browser.cookies["officina_session"]
     await browser.delete("/api/session")
@@ -516,7 +501,7 @@ async def test_the_record_tells_of_the_second_factor(
 ) -> None:
     _, codes = await _add(ada, tables)
     assert codes is not None
-    browser = _browser(api)
+    browser = another_browser(api)
     await _enter(browser)
     await _second(browser, code="12345")
     await _second(browser, recovery_code=codes[0])

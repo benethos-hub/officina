@@ -10,7 +10,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-import uvicorn
 from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient, Response
 from websockets.asyncio.client import connect
@@ -386,20 +385,6 @@ async def test_a_chat_from_before_the_users_is_seen_by_nobody(
         assert await person.read("/api/waiting") == []
 
 
-@pytest.fixture
-async def address(api: AsyncClient) -> AsyncIterator[str]:
-    """The same application behind a real port, for the live connections."""
-    app = api._transport.app  # type: ignore[attr-defined]
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_config=None))
-    serving = asyncio.create_task(server.serve())
-    async with asyncio.timeout(5):
-        while not server.started:
-            await asyncio.sleep(0.01)
-    yield f"ws://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}/api/live"
-    server.should_exit = True
-    await serving
-
-
 async def _news(connection: Any, last: str) -> list[dict[str, Any]]:
     """Return what came until the project with this id was told of, without it."""
     found = []
@@ -413,7 +398,8 @@ async def test_the_news_of_a_chat_reach_its_user_alone(
     people: People, address: str, work: Work, database: Database, live: Any
 ) -> None:
     def follow(person: Person) -> connect:
-        return connect(f"{address}/changes", additional_headers=person.signed)
+        there = f"{address}/api/live/changes"
+        return connect(there, additional_headers=person.signed)
 
     async with (
         follow(people.bo) as bo,
@@ -464,7 +450,7 @@ async def test_a_run_of_a_chat_is_followed_by_its_user_alone(
     people: People, address: str, chat: dict[str, Any]
 ) -> None:
     async def closed(person: Person, run_id: Any) -> tuple[int, str]:
-        there = f"{address}/runs/{run_id}"
+        there = f"{address}/api/live/runs/{run_id}"
         async with connect(there, additional_headers=person.signed) as connection:
             with pytest.raises(ConnectionClosed) as end:
                 async with asyncio.timeout(5):
@@ -476,7 +462,7 @@ async def test_a_run_of_a_chat_is_followed_by_its_user_alone(
         refused = await closed(other, chat["run_id"])
         assert refused == await closed(other, uuid4())
         assert refused[0] == 4404
-    there = f"{address}/runs/{chat['run_id']}"
+    there = f"{address}/api/live/runs/{chat['run_id']}"
     for owner in (people.bo, people.program):
         async with connect(there, additional_headers=owner.signed) as connection:
             async with asyncio.timeout(5):

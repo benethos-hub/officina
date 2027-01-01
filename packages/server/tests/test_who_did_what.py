@@ -37,7 +37,6 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
 from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -62,11 +61,6 @@ NO_TRACE = {
 def catalog() -> Catalog:
     """The types of the repository, so that agents are told their real texts."""
     return read_catalog(Path(__file__).resolve().parents[3] / "config")
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 class Person:

@@ -15,6 +15,8 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+import uvicorn
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
@@ -27,69 +29,26 @@ from benethos_officina_common.descriptions.agent_types import (
 )
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messages import TurnOver
-from benethos_officina_common.messaging.console import (
-    AddLink,
-    AskConsole,
-    ConsoleAnswer,
-    ConsoleBriefing,
-    ConsoleRequest,
-    Done,
-    RemoveLink,
-)
 from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
-    AgentPaused,
     AgentStarted,
     AgentStartedData,
-    AgentWaits,
-    AgentWaitsData,
-    BranchStored,
-    BranchStoredData,
     Event,
     ModelRequested,
     ModelRequestedData,
-    ModelResponded,
-    ModelRespondedData,
-    WaitingCall,
 )
-from benethos_officina_common.messaging.memory import (
-    AskMemory,
-    Evidence,
-    MarkPoint,
-    MemoryRequest,
-    PointKind,
-)
-from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.messaging.subjects import tasks_stream
-from benethos_officina_common.messaging.tree import (
-    Accepted,
-    Answer,
-    NotAllowed,
-    Question,
-    SendMessage,
-    SpawnAgent,
-)
 from benethos_officina_common.messaging.turns import (
     AnyTask,
     BeginTurn,
-    Briefing,
     BringIn,
     CloseCopy,
-    CopyClosed,
-    NothingToDo,
     PackRepository,
     RemoveReadingCopy,
     Task,
-)
-from benethos_officina_common.states import (
-    PointLevel,
-    PointState,
-    RunState,
-    ThreadKind,
 )
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.messaging.connection import connect
@@ -102,7 +61,7 @@ from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
-from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.own import PointLimits
 from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
@@ -122,7 +81,7 @@ from benethos_officina_server.domain.projects.skills import SkillLists
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs.live import Live
-from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
+from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
@@ -138,13 +97,14 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
-from benethos_officina_server.shared.memory import Change, NewPoint, Point
-from benethos_officina_server.shared.records import LinkFields, Run, Thread
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.opening import connect as connect_worker
+from given_console import Coordinator
+from given_memory import Marking, Memories, Upkeep
 from given_messages import given
+from given_runs import Family, Work, Yard
 
 MakeEvent = Callable[..., Event]
 BeginRun = Callable[..., Awaitable[UUID]]
@@ -183,15 +143,20 @@ async def database(tables: str) -> AsyncIterator[Database]:
 
 
 @pytest.fixture
-def as_user(signed_in: Any) -> AsUser:
+def user_id(signed_in: Any) -> UUID:
+    """The user who acts in a test, also in one where nobody is signed in."""
+    return signed_in.user_id or uuid4()
+
+
+@pytest.fixture
+def as_user(user_id: UUID) -> AsUser:
     """Name the user of the test in each call that says who acts and names no one."""
-    user = signed_in.user_id or uuid4()
 
     def act[Part](part: Part) -> Part:
         for name, method in inspect.getmembers(part, inspect.ismethod):
             by = inspect.signature(method).parameters.get("by")
             if by is not None and not name.startswith("_"):
-                setattr(part, name, partial(method, by=user))
+                setattr(part, name, partial(method, by=user_id))
         return part
 
     return act
@@ -636,165 +601,6 @@ def make_event(published: list[Task]) -> MakeEvent:
     return make
 
 
-class Family:
-    """The agents of one run, moved by hand as their workers would."""
-
-    def __init__(
-        self,
-        root: Task,
-        turns: Turns,
-        tree: Tree,
-        messages: Messages,
-        events: Events,
-        tasks: Tasks,
-        published: list[Task],
-        reader: StoredRuns,
-    ) -> None:
-        self.root = root.agent_id
-        self.run_id = root.run_id
-        self._turns = turns
-        self._tree = tree
-        self._messages = messages
-        self._events = events
-        self._tasks = tasks
-        self._published = published
-        self._reader = reader
-        self._turn: dict[UUID, int] = {}
-        self._seq: dict[UUID, int] = {}
-
-    async def begin(self, agent_id: UUID) -> Briefing | NothingToDo:
-        """Begin a turn with the newest task of an agent."""
-        await self._tasks.publish()
-        task = [one for one in self._published if one.agent_id == agent_id][-1]
-        briefing = await self._turns.begin(BeginTurn(id=uuid4(), task=task))
-        if isinstance(briefing, Briefing):
-            self._turn[agent_id] = briefing.turn
-            self._seq[agent_id] = briefing.last_seq
-        return briefing
-
-    async def new_tasks(self) -> set[UUID]:
-        """Publish what is stored. Return the agents that got a task by it."""
-        before = len(self._published)
-        await self._tasks.publish()
-        return {task.agent_id for task in self._published[before:]}
-
-    async def spawn(
-        self, call_id: str, kind: str = "helper", by: UUID | None = None, **other: Any
-    ) -> Accepted | NotAllowed | TurnOver:
-        parent = by or self.root
-        fields = self._call(parent, call_id, 2) | {
-            "type": kind,
-            "task": f"part {call_id}",
-            "workflow": None,
-            "begins_from": None,
-        }
-        return await self._tree.spawn(SpawnAgent(**fields | other))
-
-    def turn_of(self, agent_id: UUID) -> int:
-        return self._turn[agent_id]
-
-    def _call(self, agent_id: UUID, call_id: str, step: int) -> dict[str, Any]:
-        turn = self._turn[agent_id]
-        return {"agent_id": agent_id, "turn": turn, "step": step, "call_id": call_id}
-
-    async def ask(
-        self,
-        agent_id: UUID,
-        question: str = "Why?",
-        call_id: str = "ask",
-        step: int = 2,
-    ) -> Accepted | NotAllowed | TurnOver:
-        call = self._call(agent_id, call_id, step)
-        return await self._messages.send(
-            SendMessage(**call, message=Question(text=question, tried="Nothing."))
-        )
-
-    async def answer(
-        self,
-        parent_id: UUID,
-        child_id: UUID,
-        answer: str = "So.",
-        call_id: str = "answer",
-    ) -> Accepted | NotAllowed | TurnOver:
-        call = self._call(parent_id, call_id, 4)
-        return await self._messages.send(
-            SendMessage(**call, message=Answer(to=child_id, text=answer))
-        )
-
-    def _frame(self, agent_id: UUID) -> dict[str, Any]:
-        self._seq[agent_id] += 1
-        return {
-            "id": uuid4(),
-            "run_id": self.run_id,
-            "agent_id": agent_id,
-            "turn": self._turn[agent_id],
-            "seq": self._seq[agent_id],
-            "time": datetime.now(UTC),
-        }
-
-    async def wait(self, *call_ids: str, agent_id: UUID | None = None) -> None:
-        calls = tuple(
-            WaitingCall(call_id=one, tool="a_tool", waits_for="result")
-            for one in call_ids
-        )
-        frame = self._frame(agent_id or self.root)
-        await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
-
-    async def requested(self) -> None:
-        data = given(ModelRequestedData, request=2)
-        await self._events.take(ModelRequested(**self._frame(self.root), data=data))
-
-    async def answered(self) -> None:
-        data = given(
-            ModelRespondedData,
-            text=cut_text(""),
-            tools=(),
-            tools_cut=False,
-            input_tokens=7,
-            output_tokens=3,
-            cache_read_tokens=0,
-            cache_write_tokens=0,
-            thinking_tokens=0,
-            context_window=100,
-        )
-        await self._events.take(ModelResponded(**self._frame(self.root), data=data))
-
-    async def finish(
-        self, agent_id: UUID, result: str = "done", outcome: Outcome | None = None
-    ) -> None:
-        data = AgentFinishedData(
-            result=cut_text(result),
-            requests=1,
-            input_tokens=2,
-            output_tokens=3,
-            outcome=outcome,
-        )
-        await self._events.take(AgentFinished(**self._frame(agent_id), data=data))
-
-    async def fail(self, agent_id: UUID) -> None:
-        data = AgentFailedData(error="Error", message=cut_text("broken"))
-        await self._events.take(AgentFailed(**self._frame(agent_id), data=data))
-
-    async def pause(self, agent_id: UUID | None = None) -> None:
-        """End the turn of an agent as its worker does when the provider is away."""
-        data = AgentFailedData(error="ModelServerError", message=cut_text("away"))
-        frame = self._frame(agent_id or self.root)
-        await self._events.take(AgentPaused(**frame, data=data))
-
-    async def agents(self) -> list[Agent]:
-        return await self._reader.agents(self.run_id)
-
-    async def children(self) -> list[UUID]:
-        return [one.id for one in await self.agents() if one.parent_id is not None]
-
-    async def state(self, agent_id: UUID | None = None) -> AgentState:
-        wanted = agent_id or self.root
-        return next(one.state for one in await self.agents() if one.id == wanted)
-
-
-Work = Callable[[UUID], Awaitable[Family]]
-
-
 @pytest.fixture
 def work(
     turns: Turns,
@@ -869,7 +675,7 @@ def sign_in(entrance: Entrance) -> SignIn:
 
 
 @pytest.fixture
-async def api(
+def app(
     stored_runs: StoredRuns,
     projects: Projects,
     credentials: Credentials,
@@ -892,9 +698,9 @@ async def api(
     sign_in: SignIn,
     public_address: str | None,
     packs: RepositoryPacks,
-    signed_in: Any,
-) -> AsyncIterator[AsyncClient]:
-    app = create_app(
+) -> FastAPI:
+    """The server of a test, without NATS."""
+    return create_app(
         stored_runs,
         projects,
         credentials,
@@ -925,13 +731,31 @@ async def api(
         sign_in,
         public_address=public_address,
     )
-    transport = ASGITransport(app=app)
+
+
+@pytest.fixture
+async def api(app: FastAPI, signed_in: Any) -> AsyncIterator[AsyncClient]:
+    """The page of the user of a test, which asks the server."""
     async with AsyncClient(
-        transport=transport,
+        transport=ASGITransport(app=app),
         base_url="http://127.0.0.1",
         headers=signed_in.headers,
     ) as client:
         yield client
+
+
+@pytest.fixture
+async def address(app: FastAPI) -> AsyncIterator[str]:
+    """The address of the server at a real port, for the live connections."""
+    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
+    server = uvicorn.Server(config)
+    serving = asyncio.create_task(server.serve())
+    async with asyncio.timeout(5):
+        while not server.started:
+            await asyncio.sleep(0.01)
+    yield f"ws://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    server.should_exit = True
+    await serving
 
 
 @pytest.fixture
@@ -948,97 +772,6 @@ def public_address() -> str | None:
     return None
 
 
-class Yard:
-    """A project whose threads leave work, and the queue of its tasks."""
-
-    def __init__(
-        self,
-        project_id: UUID,
-        api: AsyncClient,
-        threads: Threads,
-        work: Work,
-        events: Events,
-        tasks: Tasks,
-        closing: Closing,
-        queues: tuple[list[CloseCopy], list[BringIn]],
-        user: dict[str, str] | None,
-    ) -> None:
-        self.project_id = project_id
-        self.api = api
-        # Who asks through ``api``.
-        self.user = user
-        self._threads = threads
-        self._work = work
-        self._events = events
-        self._tasks = tasks
-        self._closing = closing
-        self._to_close, self._to_bring_in = queues
-
-    async def thread(self, title: str) -> UUID:
-        return (await self._threads.open(self.project_id, title, None)).id
-
-    async def run(
-        self, thread: UUID, commit: str | None = None, *, closed: bool = True
-    ) -> CloseCopy:
-        """Let a run finish and leave a commit. Return the task to close its copy."""
-        family = await self._work(await self._threads.enter(thread, "a", "engineer"))
-        if commit is not None:
-            await self._leave(family, commit)
-        await family.finish(family.root)
-        await self._tasks.publish()
-        task = self._to_close[-1]
-        if closed:
-            await self.close_copy(task)
-        return task
-
-    async def close_copy(self, task: CloseCopy) -> None:
-        owner = task.workplace.owner
-        await self._closing.closed(
-            given(CopyClosed, task=task.id, owner=owner, branch=None, kept=None)
-        )
-
-    async def close(self, thread: UUID, take: bool | None = True) -> Any:
-        """Close a thread and return its result."""
-        body = None if take is None else {"take_result": take}
-        answer = await self.api.post(f"/api/threads/{thread}/close", json=body)
-        assert answer.status_code == 200, answer.text
-        return answer.json()["result"]
-
-    async def result(self, thread: UUID) -> Any:
-        return (await self.api.get(f"/api/threads/{thread}")).json()["result"]
-
-    async def state(self, thread: UUID) -> Any:
-        return (await self.api.get(f"/api/threads/{thread}")).json()["state"]
-
-    async def begin_last(self, thread: UUID) -> Family:
-        """Begin the run at the end of the line of a thread."""
-        *_, last = (await self.api.get(f"/api/threads/{thread}/runs")).json()
-        return await self._work(UUID(last["id"]))
-
-    async def end(
-        self, family: Family, commit: str | None, outcome: Outcome | None, said: str
-    ) -> None:
-        """Let a run finish with a commit and with what the server acts on."""
-        if commit is not None:
-            await self._leave(family, commit)
-        await family.finish(family.root, said, outcome)
-        await self._tasks.publish()
-        await self.close_copy(self._to_close[-1])
-
-    async def _leave(self, family: Family, commit: str) -> None:
-        data = BranchStoredData(
-            branch=commit[:4], commit=commit, origin=None, thread=None
-        )
-        frame = family._frame(family.root)
-        await self._events.take(BranchStored(**frame, data=data))
-
-    async def handed_out(self) -> list[BringIn]:
-        """Return the tasks to bring a result in that are new since the last look."""
-        before = len(self._to_bring_in)
-        await self._tasks.publish()
-        return self._to_bring_in[before:]
-
-
 @pytest.fixture
 def yard_of(
     projects: Projects,
@@ -1051,6 +784,7 @@ def yard_of(
     to_close: list[CloseCopy],
     to_bring_in: list[BringIn],
     signed_in: Any,
+    user_id: UUID,
 ) -> Callable[..., Awaitable[Yard]]:
     async def yard(**fields: Any) -> Yard:
         project = await projects.enter("parking", **fields)
@@ -1065,6 +799,7 @@ def yard_of(
             closing,
             queues,
             signed_in.user,
+            user_id,
         )
 
     return yard
@@ -1095,96 +830,6 @@ def memory_types() -> list[AgentType]:
     ]
 
 
-class Marking:
-    """The agents of one run and what they ask of the memory."""
-
-    def __init__(self, memory: Memory, family: Any, database: Database) -> None:
-        self._memory = memory
-        self._database = database
-        self.family = family
-        self.root: UUID = family.root
-        self._step = 10
-
-    def point(self, **fields: Any) -> MarkPoint:
-        """Return a request that marks a point."""
-        known = {
-            "point_kind": PointKind.FACT,
-            "text": "The fee is rounded up.",
-            "reason": "Two tests depend on it.",
-            "evidence": (Evidence(sort="file", text="fees.py:12"),),
-            "corrects": None,
-        }
-        return given(MarkPoint, **known | fields)
-
-    async def ask(
-        self,
-        request: MemoryRequest,
-        agent_id: UUID | None = None,
-        turn: int | None = None,
-    ) -> ConsoleAnswer:
-        self._step += 2
-        return await self._memory.ask(self.call(request, agent_id, turn))
-
-    def call(
-        self,
-        request: MemoryRequest,
-        agent_id: UUID | None = None,
-        turn: int | None = None,
-    ) -> AskMemory:
-        return AskMemory(
-            agent_id=agent_id or self.root,
-            turn=turn or self.family.turn_of(agent_id or self.root),
-            step=self._step,
-            call_id="a",
-            request=request,
-        )
-
-    async def mark(self, agent_id: UUID | None = None, **fields: Any) -> int:
-        """Mark a point and return its number."""
-        answer = await self.ask(self.point(**fields), agent_id)
-        assert isinstance(answer, Done), answer
-        return int(answer.text.split()[1])
-
-    async def old_note(self, agent_id: UUID | None = None, text: str = "a") -> int:
-        """Store a note at the level of an agent, as every agent once marked one."""
-        async with self._database.transaction() as data:
-            run = await data.runs.one(self.family.run_id)
-            assert run is not None
-            return await data.points.add(
-                NewPoint(
-                    level=PointLevel.AGENT,
-                    project_id=run.project_id,
-                    thread_id=run.thread_id,
-                    agent_id=agent_id or self.root,
-                    turn=1,
-                    kind=PointKind.NOTE,
-                    text=text,
-                    found_by=agent_id or self.root,
-                )
-            )
-
-    async def told(self, request: MemoryRequest, agent_id: UUID | None = None) -> str:
-        answer = await self.ask(request, agent_id)
-        assert isinstance(answer, Done), answer
-        return answer.text
-
-    async def refused(
-        self, request: MemoryRequest, agent_id: UUID | None = None
-    ) -> str:
-        answer = await self.ask(request, agent_id)
-        assert isinstance(answer, NotAllowed), answer
-        return answer.reason
-
-    async def spawn(self, kind: str, by: UUID | None = None) -> UUID:
-        """Spawn an agent and begin its turn."""
-        before = {one.id for one in await self.family.agents()}
-        call_id = f"{kind}-{len(before)}"
-        await self.family.spawn(call_id, kind, by)
-        (new,) = {one.id for one in await self.family.agents()} - before
-        await self.family.begin(new)
-        return UUID(str(new))
-
-
 @pytest.fixture
 def by_person(
     database: Database,
@@ -1197,13 +842,13 @@ def by_person(
 
 
 @pytest.fixture
-def marking_of(memory: Memory, database: Database) -> Callable[[Any], Marking]:
+def marking_of(memory: Memory, database: Database) -> Callable[[Family], Marking]:
     return lambda family: Marking(memory, family, database)
 
 
 @pytest.fixture
 async def marking(
-    memory: Memory, threads: Threads, console: UUID, work: Any, database: Database
+    memory: Memory, threads: Threads, console: UUID, work: Work, database: Database
 ) -> Marking:
     """A run in a thread of a project."""
     project_id = (await threads.one(console)).project_id
@@ -1225,95 +870,18 @@ def console_types(memory_types: list[AgentType]) -> Catalog:
     return Catalog(types)
 
 
-class Memories:
-    """A project whose threads leave points and whose console decides on them."""
-
-    def __init__(
-        self,
-        database: Database,
-        threads: Threads,
-        work: Any,
-        marking_of: Callable[[Any], Any],
-        console: UUID,
-        project_id: UUID,
-    ) -> None:
-        self.database = database
-        self._threads = threads
-        self.work = work
-        self.marking_of = marking_of
-        self.console = console
-        self.project_id = project_id
-
-    async def thread(self, title: str = "Fees") -> UUID:
-        return UUID(str((await self._threads.open(self.project_id, title, None)).id))
-
-    async def begin(self, thread_id: UUID, *, go_on: bool = False) -> Any:
-        run_id = await self._threads.enter(thread_id, "a", go_on=go_on)
-        return self.marking_of(await self.work(run_id))
-
-    async def leave(
-        self, thread_id: UUID, *texts: str, go_on: bool = False
-    ) -> list[int]:
-        """Let a run mark points and end. Return the numbers of the offers."""
-        before = {one.id for one in await self.entries()}
-        run = await self.begin(thread_id, go_on=go_on)
-        for text in texts:
-            await run.mark(text=text)
-        await run.family.finish(run.root)
-        return [one.id for one in await self.entries() if one.id not in before]
-
-    async def coordinate(self) -> tuple[Any, str]:
-        """Begin the run of the console that is next. Return it and what it is told."""
-        run, console = await self.brief()
-        return run, console.points or ""
-
-    async def brief(self, *, go_on: bool = False) -> tuple[Any, ConsoleBriefing]:
-        """Begin the run of the console that is next. Return it and what it gets.
-
-        Its first turn is lost, and the second one is told the same.
-        """
-        line = await self._threads.runs(self.console)
-        waits = [one.id for one in line if one.state == "opened"]
-        run_id = (
-            waits[0]
-            if waits
-            else await self._threads.enter(self.console, "b", go_on=go_on)
-        )
-        family = await self.work(run_id)
-        briefing = await family.begin(family.root)
-        assert isinstance(briefing, Briefing)
-        assert briefing.console is not None
-        return self.marking_of(family), briefing.console
-
-    async def entries(self) -> list[Point]:
-        async with self.database.transaction() as data:
-            return await data.points.of_project(self.project_id)
-
-    async def entry(self, number: int) -> tuple[Point, list[Change]]:
-        async with self.database.transaction() as data:
-            point = await data.points.one(number)
-            assert point is not None
-            return point, await data.points.changes_of(number)
-
-    async def of_thread(self, thread_id: UUID) -> list[Point]:
-        async with self.database.transaction() as data:
-            return await data.points.of_thread(thread_id)
-
-    async def states(self, thread_id: UUID) -> set[PointState]:
-        return {one.state for one in await self.of_thread(thread_id)}
-
-
 @pytest.fixture
 async def project(
     database: Database,
     projects: Projects,
     threads: Threads,
-    work: Any,
-    marking_of: Callable[[Any], Any],
+    work: Work,
+    marking_of: Callable[[Family], Marking],
     console: UUID,
+    user_id: UUID,
 ) -> Memories:
     project_id = (await threads.one(console)).project_id
-    return Memories(database, threads, work, marking_of, console, project_id)
+    return Memories(database, threads, work, marking_of, console, project_id, user_id)
 
 
 @pytest.fixture
@@ -1340,144 +908,17 @@ def types_with_a_writer(
     return Catalog([*(one for one in types if one is not None), writer])
 
 
-class Upkeep:
-    """A project whose directory holds two lines."""
-
-    def __init__(self, project: Any, by_person: MemoryByPerson, runs: Runs) -> None:
-        self.project = project
-        self.by_person = by_person
-        self._runs = runs
-
-    async def write(self, *texts: str, **more: Any) -> list[int]:
-        """Let a person write entries."""
-        return [
-            await self.by_person.write(
-                self.project.project_id,
-                NewEntry(kind=PointKind.CONVENTION, text=one, **more),
-            )
-            for one in texts
-        ]
-
-    async def fill(self) -> list[int]:
-        """Write one entry more than fits."""
-        return await self.write(*["a" * 40] * 3)
-
-    async def thread(self) -> Thread | None:
-        async with self.project.database.transaction() as data:
-            threads = await data.threads.of_project(self.project.project_id)
-        return next((one for one in threads if one.kind == ThreadKind.UPKEEP), None)
-
-    async def runs(self) -> list[Run]:
-        thread = await self.thread()
-        if thread is None:
-            return []
-        async with self.project.database.transaction() as data:
-            return list(await data.runs.of_thread(thread.id))
-
-    async def states(self) -> list[RunState]:
-        return [one.state for one in await self.runs()]
-
-    async def begin(self) -> Any:
-        """Begin the newest run."""
-        return await self.project.work((await self.runs())[-1].id)
-
-    async def end(self, *, failed: bool = False) -> None:
-        family = await self.begin()
-        await (family.fail if failed else family.finish)(family.root)
-
-    async def stop(self) -> None:
-        await self._runs.stop((await self.runs())[-1].id)
-
-
 @pytest.fixture
 async def upkeep(
-    project: Any, by_person: MemoryByPerson, projects: Projects, runs: Runs
+    project: Memories,
+    by_person: MemoryByPerson,
+    projects: Projects,
+    runs: Runs,
+    user_id: UUID,
 ) -> Upkeep:
     # One line of the entries below has 62 characters with its end, so two of them fit.
     await projects.change(project.project_id, directory_size=130)
-    return Upkeep(project, by_person, runs)
-
-
-class Coordinator:
-    """The agent in the console of a project, moved by hand."""
-
-    def __init__(
-        self,
-        console: Console,
-        messages: Messages,
-        threads: Threads,
-        projects: Projects,
-        project: Any,
-    ) -> None:
-        self._console = console
-        self._messages = messages
-        self._threads = threads
-        self._projects = projects
-        self._project = project
-        self._step = 20
-        self.family: Any = None
-
-    async def begin(self, task: str = "Look around.") -> None:
-        """Begin a run that a person entered with a text."""
-        run_id = await self._threads.enter(self._project.console, task)
-        self.family = await self._project.work(run_id)
-
-    async def begin_by_notice(self) -> None:
-        """Begin the run that the server entered, since a thread came to rest."""
-        run, _ = await self._project.brief()
-        self.family = run.family
-
-    @property
-    def id(self) -> UUID:
-        return UUID(str(self.family.root))
-
-    def call(self, request: ConsoleRequest) -> AskConsole:
-        self._step += 2
-        return AskConsole(
-            agent_id=self.id,
-            turn=self.family.turn_of(self.id),
-            step=self._step,
-            call_id="a",
-            request=request,
-        )
-
-    async def send(self, call: AskConsole) -> str:
-        answer = await self._console.ask(call)
-        assert isinstance(answer, Done | NotAllowed)
-        return answer.text if isinstance(answer, Done) else answer.reason
-
-    async def add(
-        self, address: str = "https://docs.example/parking", name: str = "docs"
-    ) -> str:
-        """Add a link."""
-        return await self.send(self.call(AddLink(name=name, address=address)))
-
-    async def remove(self, name: str = "docs") -> str:
-        """Remove a link."""
-        return await self.send(self.call(RemoveLink(name=name)))
-
-    async def gets(self, text: str) -> None:
-        """Let a person write to the coordinator, which takes the text."""
-        await self._messages.write(self.id, text)
-        async with self._project.database.transaction() as data:
-            waits = await data.person_messages.waiting(self.id)
-            await data.person_messages.end(self.id, [one.id for one in waits], "taken")
-
-    async def asks(self, question: str, answer: str) -> None:
-        """Let the coordinator ask a person, who answers. Its next turn begins."""
-        await self.family.ask(self.id, question)
-        await self.family.wait("ask")
-        await self._messages.send_as_person(Answer(to=self.id, text=answer))
-        await self.family.begin(self.id)
-
-    async def links(self) -> list[LinkFields]:
-        return list((await self._projects.one(self._project.project_id)).links)
-
-    async def has(self, *links: LinkFields, folders: tuple[str, ...] = ()) -> None:
-        """Store links and folders of the project, in place of those before."""
-        fields = {"links": list(links), "folders": list(folders)}
-        async with self._project.database.transaction() as data:
-            await data.projects.change(self._project.project_id, fields)
+    return Upkeep(project, by_person, runs, user_id)
 
 
 @pytest.fixture
@@ -1486,6 +927,7 @@ def coordinator(
     messages: Messages,
     threads: Threads,
     projects: Projects,
-    project: Any,
+    project: Memories,
+    user_id: UUID,
 ) -> Coordinator:
-    return Coordinator(console_requests, messages, threads, projects, project)
+    return Coordinator(console_requests, messages, threads, projects, project, user_id)

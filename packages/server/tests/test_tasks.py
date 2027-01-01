@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy.exc import OperationalError
 
 from benethos_officina_common.messaging.turns import (
+    AnyTask,
     CloseCopy,
     CopyClosed,
     Source,
@@ -32,16 +33,19 @@ class Queue:
     """Refuses as many tasks as it is told to and keeps the others."""
 
     def __init__(self, refuse: int = 0) -> None:
-        self.kept: list[Task] = []
+        self.kept: list[AnyTask] = []
         self._refuse = refuse
         self._changed = asyncio.Event()
 
-    async def publish(self, task: Task) -> None:
+    async def publish(self, task: AnyTask) -> None:
         if self._refuse:
             self._refuse -= 1
             raise ConnectionError("private words")
         self.kept.append(task)
         self._changed.set()
+
+    async def tell_stopped(self, agent_id: UUID) -> None:
+        """Tell nobody, since no test of this file is about it."""
 
     async def wait_for(self, count: int) -> None:
         async with asyncio.timeout(5):
