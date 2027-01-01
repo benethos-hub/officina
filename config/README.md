@@ -318,6 +318,11 @@ on marking and on the points of spawned agents do not go to the coordinator. It 
 decides for the whole project. Its own file says how, and when it asks a person about a
 point. No code holds that.
 
+An entry of the project can come from a finding that is still open. When that finding is
+settled or dropped in its thread later, the server says so to the coordinator at each run
+of the console, until the entry is marked as out of date. Where a person decides on the
+memory of the project, the coordinator is to tell that person.
+
 ### The files of a project
 
 A project keeps files beside its repository, such as reports and tables. An agent works

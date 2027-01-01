@@ -37,7 +37,7 @@ class Origin:
 
 @dataclass
 class Pictures:
-    """How many pictures an agent has got, over all its turns."""
+    """How many pictures an agent has got. After a compaction the count begins again."""
 
     # Whether its model takes any.
     sees: bool = False

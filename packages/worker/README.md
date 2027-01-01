@@ -802,6 +802,7 @@ An agent does not fail because its provider or the gateway is away for a while.
 - The log names the kind of the error and its status for each attempt.
 - When an agent fails, its page and the agent above read the same two. What the provider
   or the gateway answered is not passed on, since it can hold a part of a key.
+  The lines of the worker in the log do not hold it either.
 - This holds for the requests of an agent. The judge of a command and the search of the web
   are asked once. A command that has no verdict counts as unsure.
 

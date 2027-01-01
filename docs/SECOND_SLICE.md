@@ -89,7 +89,8 @@ The slice has four parts. They are built in this order.
 - A command line tool for people.
 - A message to a running agent other than the answer to its question.
   Pausing and taking over.
-- Several pools of workers, and a working folder per task.
+- Tasks for some of the workers alone, and a working folder per
+  task.
 - A check by the server that a workflow was followed.
 
 ## 4. The layers of the server
@@ -341,7 +342,10 @@ Subjects, each behind the prefix of the system:
 | `server.agents.spawn` | worker | the request to spawn a child |
 | `server.agents.message` | worker | a message to another agent: a question for the level above or the answer to a child |
 
-- There is one pool with the name `default`.
+- There is one pool with the name `default`. The code has no word
+  for a pool today: all workers share the tasks, and
+  `tasks_for_workers` gives their subject. Where a later design
+  says pool, it means these workers.
 - The request to open a run is gone. A run starts at the HTTP API.
 - A worker may also ask the consumer of the tasks for a message and
   confirm it. It gets the right to publish on these two subjects of

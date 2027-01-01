@@ -191,6 +191,9 @@ unless the project says otherwise.
 | Answering a question of a work thread | `auto` |
 | Taking a point into the memory of the project, in the seventh slice | `auto` |
 
+The matter of the memory has no mode `ai`. It is on `manual` or
+`auto`.
+
 - In the modes `auto` and `ai` a question of a work thread reaches
   the coordinator as a notice. It answers with a tool or hands the
   question on to a person. The page of the console shows the
@@ -297,8 +300,8 @@ circle. So the console has a limit of its own:
 - The record alone forgets. A console lives as long as its project.
 - The record cuts a long answer at its end. That lost a question of
   the coordinator in the development system.
-  [Section 15](#15-the-conversation-of-a-console) proposes what
-  takes the place of the record.
+  [Section 15](#15-the-conversation-of-a-console) says what took
+  the place of the record. It is built.
 
 ### The files of the coordinator
 

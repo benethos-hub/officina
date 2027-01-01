@@ -1,1 +1,1 @@
-"""The points that agents keep, and who may do what with them."""
+"""What agents and persons ask of the memory."""

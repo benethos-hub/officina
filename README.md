@@ -77,7 +77,9 @@ built of each. [docs/DECISIONS.md](docs/DECISIONS.md) says what is decided, and
 | the web interface | keeps the projects with their threads, files and settings, starts and stops runs, shows their agents and events as they arrive, and takes answers to questions and verdicts on commands |
 
 - Several workers can run, also on other machines. A worker reaches the
-  server through NATS alone and never the database.
+  server through NATS alone and never the database. All workers share one
+  user of NATS, so each can read what the server answers to the others. Run a
+  worker only on a machine and for a person whom all the others can trust.
 - An agent that hands work to others gives up its worker while it waits.
   One worker is enough for a whole run. More of them let agents work at the
   same time.
@@ -200,8 +202,8 @@ A program can use the API too. The package
 ### A worker for changes and commands
 
 The worker above only reads. For changes it needs a folder with the repositories
-of the projects and a folder for the workplaces. For commands it also needs
-Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
+of the projects, a folder for the workplaces and Git 2.48 or newer. For commands it
+also needs Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
 Linux, with Docker there. The two folders below then belong on the file system
 of Linux.
 
