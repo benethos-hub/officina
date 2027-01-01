@@ -1751,10 +1751,14 @@ Accepted as a direction, not decided in detail.
     for such a file. It is plain Markdown without required fields.
     A folder can hold one of its own, and the file nearest to the
     changed file counts. The Agentic AI Foundation under the Linux
-    Foundation keeps the format. Open is whether the system reads
-    other names too, how such a file stands beside the instructions
-    of a project at the server, and which of the two counts when
-    they differ.
+    Foundation keeps the format.
+  - **Built in part.** An agent with a working copy gets the file at
+    the top of the repository, as it was at the start of the run.
+    The README of the package `worker` says how. The instructions of
+    the project count where the two differ. Files in folders below
+    are not read. Still open are other names, such as `CLAUDE.md`,
+    agents without a working copy, and a place in the web interface
+    that shows the file.
 - **Environment per repository.** Install dependencies, run a set-up
   script, keep environments.
 - **Triggers.** Start a run from a ticket, a webhook, a schedule or a
