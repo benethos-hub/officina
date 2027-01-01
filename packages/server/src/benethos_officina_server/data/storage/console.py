@@ -19,7 +19,7 @@ from benethos_officina_common.messaging.console import (
 )
 from benethos_officina_common.messaging.memory import AskMemory
 from benethos_officina_common.states import Author, NoticeReason
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.threads import (
     answered_requests,
     notices,
     runs,

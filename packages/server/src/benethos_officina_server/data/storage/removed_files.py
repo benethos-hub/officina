@@ -11,10 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author
-from benethos_officina_server.data.storage.file_tables import (
-    files,
-)
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.files import files
 from benethos_officina_server.shared.files import RemovedFile
 
 

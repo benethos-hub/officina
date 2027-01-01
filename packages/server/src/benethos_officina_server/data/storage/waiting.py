@@ -20,11 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
 from benethos_officina_server.data.storage.chats import seen_by
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import (
     agents,
     calls,
     events,
-    projects,
     runs,
     threads,
 )

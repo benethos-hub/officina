@@ -11,7 +11,8 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.projects import moves_start
-from benethos_officina_server.data.storage.tables import projects, runs, threads
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 
 # What became of a result that is on its way, that is there or that never was.
 _SETTLED = (

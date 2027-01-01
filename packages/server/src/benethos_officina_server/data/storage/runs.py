@@ -37,19 +37,16 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.chats import private_to, seen_by
-from benethos_officina_server.data.storage.file_tables import (
-    files,
-    files_of_texts,
-)
 from benethos_officina_server.data.storage.named import (
     named,
     user_in,
     user_of_event,
 )
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.files import files, files_of_texts
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import (
     agents,
     events,
-    projects,
     runs,
     threads,
 )
@@ -360,7 +357,7 @@ class EventTable:
                     kind=event.kind,
                     data=event.data.model_dump(mode="json"),
                 )
-                .on_conflict_do_nothing(constraint="events_id")
+                .on_conflict_do_nothing(index_elements=["id"])
                 .returning(events.c.position)
             )
         except IntegrityError:

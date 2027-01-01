@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.states import ThreadKind, ThreadState
 from benethos_officina_server.data.storage.chats import seen_by
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
-from benethos_officina_server.data.storage.tables import projects, threads
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.chats import ChatHit
 from benethos_officina_server.shared.records import Project, ThreadHit
 

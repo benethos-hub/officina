@@ -26,8 +26,8 @@ from benethos_officina_common.messaging.turns import Task
 from benethos_officina_common.users import Happened
 from benethos_officina_server import service
 from benethos_officina_server.command import main
+from benethos_officina_server.data.storage import revisions
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.users import sessions
 from benethos_officina_server.domain.users.record import Record
 from benethos_officina_server.service import serve
@@ -400,13 +400,16 @@ def test_tables_of_another_version_are_named(
 ) -> None:
     monkeypatch.setenv(f"{PREFIX}DATABASE_URL", empty_postgres_url)
     monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", uuid4().hex)
-    upgrade(empty_postgres_url, "0060")
+    revisions.upgrade(empty_postgres_url)
     older = (
         "The tables of the database are older than this server. The command migrate"
         " brings them up to date."
     )
-    for command in (["serve"], USERS):
-        assert _refused(command, capsys) == older
+    # There is one revision so far. So the server is told of a later one.
+    with monkeypatch.context() as later:
+        later.setattr(revisions, "newest_revision", lambda: "a later one")
+        for command in (["serve"], USERS):
+            assert _refused(command, capsys) == older
     assert main(["migrate"]) == 0
     with psycopg.connect(empty_postgres_url) as connection:
         connection.execute("UPDATE alembic_version SET version_num = 'unknown'")

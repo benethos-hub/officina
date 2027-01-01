@@ -55,6 +55,7 @@ from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.data.storage.tables.all_tables import metadata
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
@@ -129,14 +130,7 @@ def tables(postgres_url: str) -> str:
 async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
-        connection.execute(
-            "TRUNCATE settings_for_all, projects, credentials, files, files_of_texts,"
-            " file_parts, repository_packs, repository_pack_parts, directories,"
-            " threads, runs, agents, steps, tasks, calls, person_messages,"
-            " notices, answered_requests, events, points, point_changes, users,"
-            " sessions, tokens, sign_ins, apps, recovery_codes, devices,"
-            " project_changes"
-        )
+        connection.execute(f"TRUNCATE {', '.join(metadata.tables)}")
     database = Database(tables)
     yield database
     await database.close()

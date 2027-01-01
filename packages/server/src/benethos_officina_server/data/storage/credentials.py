@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.tables import credentials
+from benethos_officina_server.data.storage.tables.projects import credentials
 
 
 class CredentialTable:

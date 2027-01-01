@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.tables import events
+from benethos_officina_server.data.storage.tables.threads import events
 from benethos_officina_server.shared.skill_loads import SkillLoad
 
 _KIND = "skill_load_ended"

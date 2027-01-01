@@ -1,0 +1,18 @@
+"""Every table of the database.
+
+A module enters its tables in the metadata when it is imported. Whoever needs all of
+them takes the metadata from here.
+"""
+
+from __future__ import annotations
+
+from benethos_officina_server.data.storage.tables import (
+    files,
+    memory,
+    projects,
+    threads,
+    users,
+)
+from benethos_officina_server.data.storage.tables.metadata import metadata
+
+__all__ = ["files", "memory", "metadata", "projects", "threads", "users"]

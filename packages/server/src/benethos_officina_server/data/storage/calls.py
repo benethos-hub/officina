@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.tables import agents, calls
+from benethos_officina_server.data.storage.tables.threads import agents, calls
 from benethos_officina_server.shared.records import StoredCall
 
 

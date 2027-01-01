@@ -1,0 +1,56 @@
+"""The tables of the files, as the first revision makes them."""
+
+from __future__ import annotations
+
+from typing import Final
+
+STATEMENTS: Final = (
+    """
+    CREATE TABLE files (
+        id uuid PRIMARY KEY,
+        project_id uuid REFERENCES projects (id),
+        chat_id uuid REFERENCES threads (id),
+        name text NOT NULL,
+        belongs_to text NOT NULL,
+        version bigint,
+        size bigint NOT NULL,
+        run_id uuid REFERENCES runs (id),
+        copy_of text,
+        by_id uuid,
+        saved_at timestamptz NOT NULL DEFAULT now(),
+        removed_at timestamptz,
+        removal uuid,
+        removed_by text,
+        removed_by_id uuid,
+        CONSTRAINT files_removed_together_check
+            CHECK ((removed_at IS NULL) = (removal IS NULL)),
+        CONSTRAINT files_in_one_place_check
+            CHECK (project_id IS NULL OR chat_id IS NULL)
+    )
+    """,
+    """
+    CREATE UNIQUE INDEX files_version_key ON files (project_id, name, version)
+    WHERE removed_at IS NULL
+    """,
+    """
+    CREATE UNIQUE INDEX files_chat_version_key ON files (chat_id, name, version)
+    WHERE chat_id IS NOT NULL
+    """,
+    """
+    CREATE TABLE files_of_texts (
+        file_id uuid PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
+        run_id uuid NOT NULL REFERENCES runs (id),
+        place bigint NOT NULL,
+        named_before text
+    )
+    """,
+    "CREATE INDEX ON files_of_texts (run_id)",
+    """
+    CREATE TABLE file_parts (
+        file_id uuid NOT NULL REFERENCES files (id) ON DELETE CASCADE,
+        number bigint NOT NULL,
+        content bytea NOT NULL,
+        PRIMARY KEY (file_id, number)
+    )
+    """,
+)

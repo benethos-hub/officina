@@ -1,0 +1,100 @@
+"""The tables of the projects, as the first revision makes them."""
+
+from __future__ import annotations
+
+from typing import Final
+
+STATEMENTS: Final = (
+    """
+    CREATE TABLE projects (
+        id uuid PRIMARY KEY,
+        name text NOT NULL,
+        description text NOT NULL,
+        instructions text NOT NULL,
+        repository text,
+        makes_repository boolean NOT NULL,
+        start_branch text,
+        remote text,
+        git_server text,
+        lasting_branches boolean NOT NULL,
+        moves_start boolean NOT NULL,
+        coordinator text,
+        coordinator_model text,
+        notices boolean NOT NULL,
+        threads_at_work bigint NOT NULL,
+        papers jsonb NOT NULL,
+        results text NOT NULL,
+        questions text NOT NULL,
+        memory text NOT NULL,
+        pinned_size bigint NOT NULL,
+        thread_points_size bigint NOT NULL,
+        directory_size bigint NOT NULL,
+        archive_size bigint NOT NULL,
+        files_at text NOT NULL,
+        folders jsonb NOT NULL,
+        links jsonb NOT NULL,
+        skills jsonb NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        archived_at timestamptz
+    )
+    """,
+    """
+    CREATE UNIQUE INDEX projects_name_key ON projects (name)
+    WHERE archived_at IS NULL
+    """,
+    """
+    CREATE TABLE settings_for_all (
+        is_only boolean PRIMARY KEY,
+        writing_rules text NOT NULL,
+        answer_language text NOT NULL,
+        new_project jsonb NOT NULL,
+        by_id uuid,
+        changed_at timestamptz,
+        CONSTRAINT settings_for_all_only_check CHECK (is_only)
+    )
+    """,
+    """
+    CREATE TABLE credentials (
+        project_id uuid PRIMARY KEY REFERENCES projects (id),
+        sealed bytea NOT NULL,
+        by_id uuid
+    )
+    """,
+    """
+    CREATE TABLE project_changes (
+        number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        project_id uuid NOT NULL REFERENCES projects (id),
+        time timestamptz NOT NULL DEFAULT clock_timestamp(),
+        by_id uuid,
+        what text NOT NULL,
+        about jsonb NOT NULL
+    )
+    """,
+    "CREATE INDEX ON project_changes (project_id, number)",
+    """
+    CREATE TABLE repository_packs (
+        id uuid PRIMARY KEY,
+        project_id uuid NOT NULL UNIQUE REFERENCES projects (id),
+        state text NOT NULL,
+        attempt bigint NOT NULL,
+        asked_at timestamptz NOT NULL DEFAULT now(),
+        changed_at timestamptz NOT NULL DEFAULT now(),
+        published_at timestamptz,
+        commit text,
+        committed_at timestamptz,
+        branch text,
+        size bigint,
+        left_out jsonb NOT NULL,
+        more_left_out bigint NOT NULL,
+        reason text
+    )
+    """,
+    """
+    CREATE TABLE repository_pack_parts (
+        pack_id uuid NOT NULL REFERENCES repository_packs (id) ON DELETE CASCADE,
+        number bigint NOT NULL,
+        content bytea NOT NULL,
+        PRIMARY KEY (pack_id, number)
+    )
+    """,
+)

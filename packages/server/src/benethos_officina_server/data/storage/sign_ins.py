@@ -9,7 +9,7 @@ from sqlalchemy import ColumnElement, and_, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.users import Happened
-from benethos_officina_server.data.storage.user_tables import sign_ins, users
+from benethos_officina_server.data.storage.tables.users import sign_ins, users
 from benethos_officina_server.shared.users import Named, SignInEntry
 
 _others = users.alias("others")

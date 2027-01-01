@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, insert, select, union_all, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.user_tables import (
+from benethos_officina_server.data.storage.tables.users import (
     apps,
     devices,
     recovery_codes,

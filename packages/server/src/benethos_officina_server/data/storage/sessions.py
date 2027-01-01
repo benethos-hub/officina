@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.user_tables import sessions
+from benethos_officina_server.data.storage.tables.users import sessions
 from benethos_officina_server.shared.users import Session
 
 # What the browser holds is no part of a session that is read, and neither is its hash.

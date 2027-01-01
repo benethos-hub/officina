@@ -9,7 +9,7 @@ from sqlalchemy import Row, and_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import Author, RunState
-from benethos_officina_server.data.storage.tables import agents, events, runs
+from benethos_officina_server.data.storage.tables.threads import agents, events, runs
 from benethos_officina_server.shared.chats import UsedTool
 from benethos_officina_server.shared.records import Failure, Fold, RunOfConsole
 

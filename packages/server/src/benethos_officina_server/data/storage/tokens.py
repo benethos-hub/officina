@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.user_tables import tokens
+from benethos_officina_server.data.storage.tables.users import tokens
 from benethos_officina_server.shared.users import Token
 
 # The hash of the value is no part of a token that is read.

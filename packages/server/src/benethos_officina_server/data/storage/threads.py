@@ -18,7 +18,8 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import projects, threads
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 from benethos_officina_server.shared.results import MadeRequest, StoredResult
 

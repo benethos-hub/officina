@@ -1,0 +1,125 @@
+"""The tables of the memory."""
+
+from __future__ import annotations
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Table,
+    Text,
+    Uuid,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+
+from benethos_officina_server.data.storage.tables.metadata import metadata
+
+
+def _to_point(name: str) -> Column[int]:
+    """Refer to another point, which can be removed."""
+    return Column(name, BigInteger, ForeignKey("points.id", ondelete="SET NULL"))
+
+
+points = Table(
+    "points",
+    metadata,
+    # An agent names a point with it.
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("level", Text, nullable=False),
+    # Missing for the agents of a run without a project.
+    Column("project_id", Uuid, ForeignKey("projects.id")),
+    Column("thread_id", Uuid, ForeignKey("threads.id")),
+    Column("agent_id", Uuid, ForeignKey("agents.id")),
+    Column("turn", BigInteger),
+    Column("kind", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    # What a later agent needs it for. Empty when nobody said it.
+    Column("line", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("evidence", JSONB, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("outcome", Text),
+    Column("outcome_reason", Text, nullable=False),
+    Column("found_by", Uuid, ForeignKey("agents.id")),
+    _to_point("made_from"),
+    _to_point("corrects"),
+    Column("pinned", Boolean, nullable=False),
+    _to_point("replaced_by"),
+    Column("original_removed", Boolean, nullable=False),
+    # Whether a person decides on it, and what the coordinator says about that.
+    Column("for_person", Boolean, nullable=False),
+    Column("question", Text),
+    _to_point("against"),
+    Column("against_instructions", Boolean, nullable=False),
+    # The run of the console that was told of it last.
+    Column("told_in", Uuid, ForeignKey("runs.id")),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    ),
+    Index(None, "project_id", "level", "state"),
+    Index(None, "thread_id"),
+    Index(None, "agent_id"),
+    Index(None, "made_from"),
+    # Without these three the removal of a point reads the whole table.
+    Index(None, "corrects"),
+    Index(None, "replaced_by"),
+    Index(None, "against"),
+)
+
+
+point_changes = Table(
+    "point_changes",
+    metadata,
+    Column("position", BigInteger, Identity(always=True), primary_key=True),
+    Column(
+        "point_id",
+        BigInteger,
+        ForeignKey("points.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    # The same for everything that was done together.
+    Column("decision", Uuid, nullable=False),
+    Column("what", Text, nullable=False),
+    Column("by", Text, nullable=False),
+    # The user, when a person did it.
+    Column("by_id", Uuid),
+    Column("agent_id", Uuid, ForeignKey("agents.id")),
+    Column("run_id", Uuid, ForeignKey("runs.id")),
+    Column("reason", Text, nullable=False),
+    # The fields that it changed, as they were before.
+    Column("before", JSONB, nullable=False),
+    Column(
+        "time",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    ),
+    Index(None, "point_id", "position"),
+    Index(None, "decision"),
+)
+
+
+# The directory of the memory of a project by subject, as an agent wrote it last.
+directories = Table(
+    "directories",
+    metadata,
+    Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
+    # Up to which change of a point the last run was told of the entries that was to
+    # write one.
+    Column("asked_to", BigInteger, nullable=False),
+    # These are missing until one was written: the text and what it was made from, up to
+    # which change it reaches, and the run that wrote it.
+    Column("text", Text),
+    Column("subjects", JSONB(none_as_null=True)),
+    Column("reaches_to", BigInteger),
+    Column("run_id", Uuid, ForeignKey("runs.id")),
+    Column("written_at", DateTime(timezone=True)),
+)

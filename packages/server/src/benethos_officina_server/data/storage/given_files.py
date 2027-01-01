@@ -10,12 +10,12 @@ from sqlalchemy import ColumnElement, case, delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FILE_PART, FileSide
-from benethos_officina_server.data.storage.file_tables import (
+from benethos_officina_server.data.storage.tables.files import (
     file_parts,
     files,
     files_of_texts,
 )
-from benethos_officina_server.data.storage.tables import runs, threads
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.users import NOBODY
 

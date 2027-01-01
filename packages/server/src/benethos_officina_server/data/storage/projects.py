@@ -24,12 +24,8 @@ from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import (
-    credentials,
-    projects,
-    runs,
-    threads,
-)
+from benethos_officina_server.data.storage.tables.projects import credentials, projects
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.records import NewProject, Project
 
 # A project and whether a credential for its remote is stored. The credential itself is

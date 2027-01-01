@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.user_tables import users
+from benethos_officina_server.data.storage.tables.users import users
 from benethos_officina_server.shared.users import User
 
 # The hash of the password is no part of a user that is read.

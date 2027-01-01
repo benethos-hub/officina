@@ -32,8 +32,8 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
-from benethos_officina_server.data.storage.memory_tables import point_changes, points
-from benethos_officina_server.data.storage.tables import agents, runs, threads
+from benethos_officina_server.data.storage.tables.memory import point_changes, points
+from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
 from benethos_officina_server.shared.memory import PointInArchives
 from benethos_officina_server.shared.run_states import UNFINISHED
 

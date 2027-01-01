@@ -1,0 +1,214 @@
+"""The tables of the threads and the runs, as the first revision makes them."""
+
+from __future__ import annotations
+
+from typing import Final
+
+STATEMENTS: Final = (
+    """
+    CREATE TABLE threads (
+        id uuid PRIMARY KEY,
+        project_id uuid REFERENCES projects (id),
+        title text NOT NULL,
+        short text NOT NULL,
+        kind text NOT NULL,
+        opened_by text NOT NULL,
+        opened_by_id uuid,
+        closed_by_id uuid,
+        state text NOT NULL,
+        held_by uuid,
+        held_for text,
+        from_chat_at timestamptz,
+        from_chat_run bigint,
+        notice_runs bigint NOT NULL,
+        branch text,
+        result_state text,
+        result_taken boolean,
+        result_commit text,
+        result_branch text,
+        result_asked_at timestamptz,
+        result_asked_by_id uuid,
+        result_reason text,
+        result_said text,
+        result_request_to_merge jsonb,
+        opened_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (project_id, short),
+        CONSTRAINT threads_project_or_chat_check
+            CHECK ((project_id IS NULL) = (kind = 'chat'))
+    )
+    """,
+    """
+    CREATE UNIQUE INDEX threads_console_key ON threads (project_id)
+    WHERE kind = 'console'
+    """,
+    """
+    CREATE UNIQUE INDEX threads_upkeep_key ON threads (project_id)
+    WHERE kind = 'upkeep'
+    """,
+    """
+    CREATE TABLE runs (
+        id uuid PRIMARY KEY,
+        task text NOT NULL,
+        state text NOT NULL,
+        entered_by text NOT NULL,
+        entered_by_id uuid,
+        stopped_by_id uuid,
+        thread_id uuid REFERENCES threads (id),
+        place bigint,
+        start_branch text,
+        start_commit text,
+        remote_branch text,
+        remote_commit text,
+        branch text,
+        commit text,
+        summary text,
+        folds_to bigint,
+        keep text,
+        purpose text,
+        conversation text,
+        opened_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (thread_id, place)
+    )
+    """,
+    """
+    CREATE TABLE agents (
+        id uuid PRIMARY KEY,
+        run_id uuid NOT NULL REFERENCES runs (id),
+        parent_id uuid REFERENCES agents (id),
+        type jsonb NOT NULL,
+        workflow jsonb,
+        "check" jsonb,
+        copy_owner uuid REFERENCES agents (id),
+        copy_origin uuid REFERENCES agents (id),
+        has_copy boolean NOT NULL,
+        copy_start text,
+        copy_counts boolean NOT NULL,
+        task text NOT NULL,
+        state text NOT NULL,
+        turn bigint NOT NULL,
+        turn_open boolean NOT NULL,
+        turn_request uuid,
+        lost_turns bigint NOT NULL,
+        went_on text,
+        paused_since timestamptz,
+        goes_on_at timestamptz,
+        went_on_by_id uuid,
+        input_tokens bigint NOT NULL,
+        output_tokens bigint NOT NULL,
+        context_tokens bigint,
+        context_window bigint,
+        compacts_at bigint,
+        wish_id uuid,
+        wish_keep text,
+        wish_time timestamptz,
+        wish_begun boolean NOT NULL DEFAULT false,
+        wish_by_id uuid,
+        question text,
+        branch text,
+        commit text,
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    )
+    """,
+    "CREATE INDEX ON agents (run_id, created_at)",
+    """
+    CREATE TABLE steps (
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        number bigint NOT NULL,
+        turn bigint NOT NULL,
+        message bytea NOT NULL,
+        sort text NOT NULL DEFAULT 'message',
+        PRIMARY KEY (agent_id, number)
+    )
+    """,
+    """
+    CREATE TABLE tasks (
+        id uuid PRIMARY KEY,
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        kind text NOT NULL,
+        ended boolean NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        published_at timestamptz
+    )
+    """,
+    "CREATE INDEX ON tasks (agent_id)",
+    """
+    CREATE INDEX tasks_to_publish_idx ON tasks (created_at)
+    WHERE published_at IS NULL
+    """,
+    """
+    CREATE TABLE calls (
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        step bigint NOT NULL,
+        call_id text NOT NULL,
+        child_id uuid REFERENCES agents (id),
+        outcome text,
+        result text,
+        command text,
+        reason text,
+        question text,
+        answered_by_id uuid,
+        PRIMARY KEY (agent_id, step, call_id)
+    )
+    """,
+    """
+    CREATE UNIQUE INDEX calls_open_child_key ON calls (child_id)
+    WHERE outcome IS NULL
+    """,
+    """
+    CREATE TABLE person_messages (
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        id uuid NOT NULL UNIQUE,
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        text text NOT NULL,
+        time timestamptz NOT NULL,
+        outcome text,
+        by_id uuid
+    )
+    """,
+    """
+    CREATE INDEX person_messages_waiting_idx ON person_messages (agent_id, position)
+    WHERE outcome IS NULL
+    """,
+    """
+    CREATE TABLE notices (
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        run_id uuid NOT NULL REFERENCES runs (id),
+        thread_id uuid NOT NULL REFERENCES threads (id),
+        about uuid NOT NULL REFERENCES runs (id),
+        reason text NOT NULL,
+        text text NOT NULL,
+        time timestamptz NOT NULL DEFAULT clock_timestamp()
+    )
+    """,
+    "CREATE INDEX ON notices (run_id, position)",
+    """
+    CREATE TABLE answered_requests (
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        step bigint NOT NULL,
+        call_id text NOT NULL,
+        request jsonb NOT NULL,
+        answer jsonb NOT NULL,
+        PRIMARY KEY (agent_id, step, call_id)
+    )
+    """,
+    """
+    CREATE TABLE events (
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        id uuid NOT NULL UNIQUE,
+        run_id uuid NOT NULL REFERENCES runs (id),
+        agent_id uuid NOT NULL REFERENCES agents (id),
+        turn bigint NOT NULL,
+        seq bigint NOT NULL,
+        time timestamptz NOT NULL,
+        kind text NOT NULL,
+        data jsonb NOT NULL,
+        received_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (run_id, agent_id, seq)
+    )
+    """,
+    "CREATE INDEX ON events (run_id, position)",
+    """
+    CREATE INDEX events_skill_idx ON events ((data ->> 'skill'), position)
+    WHERE kind = 'skill_load_ended'
+    """,
+)

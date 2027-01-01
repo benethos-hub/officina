@@ -26,7 +26,7 @@ from benethos_officina_common.messaging.packs import (
 from benethos_officina_common.messaging.turns import PackRepository, Remote
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.data.storage.pack_tables import (
+from benethos_officina_server.data.storage.tables.projects import (
     repository_pack_parts,
     repository_packs,
 )
