@@ -39,6 +39,8 @@ benethos-officina-worker work --repositories path/to/repositories --copies path/
   lasting one of the thread, the one that the last run of the thread left, or the
   one that the project names. Without any it is what is checked out in the
   repository.
+- Once the start of new threads holds all that the branch of a thread has, the next run of
+  that thread begins there. So it has the work of its thread and what came since.
 - A project can ask for a repository that the system makes. The server gives it the name
   of the project and its id. The first worker that looks up the start of a run makes it
   in the folder of repositories, with the branch `main` and one empty commit. Two
@@ -211,8 +213,9 @@ the worker is still needed. The remote comes on top of it.
   choose one for an archive. No agent sees them and no run needs them. So the run starts
   without them when they do not come within 30 seconds.
 - The run starts at the branch of the remote that the project names, or at the one
-  that the remote names itself. When the thread has left work, the run starts at that
-  work in the folder. The server keeps what the remote pointed to at that time.
+  that the remote names itself. When the thread has left work that this branch does not
+  hold, the run starts at that work in the folder. The server keeps what the remote pointed
+  to at that time.
 - A repository that the system made has no remote, also not later. The server refuses
   one.
 - The worker asks the server for the credential of the remote and keeps it in memory.
