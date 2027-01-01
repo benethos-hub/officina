@@ -21,8 +21,9 @@ class Beginning:
     new: NewBeginning
 
 
-# Asks for it. What the memory and the project have can have changed.
-AskBeginning = Callable[[], Awaitable[Beginning]]
+# Asks for it. What the memory and the project have can have changed. What the
+# repository says to agents stays the same in a run, so it is handed in.
+AskBeginning = Callable[[str | None], Awaitable[Beginning]]
 
 
 def beginning_for(
@@ -37,7 +38,7 @@ def beginning_for(
     if briefing.talk is not None and briefing.talk.folds_to_size is not None:
         return None
 
-    async def ask() -> Beginning:
+    async def ask(from_repository: str | None) -> Beginning:
         new = await server.begin_anew(BeginAnew(agent_id=agent_id, turn=briefing.turn))
         now = briefing.model_copy(
             update={
@@ -46,6 +47,7 @@ def beginning_for(
                 "console": new.console,
             }
         )
-        return Beginning(first_prompt(now, await attachments.now()), new)
+        prompt = first_prompt(now, await attachments.now(), from_repository)
+        return Beginning(prompt, new)
 
     return ask

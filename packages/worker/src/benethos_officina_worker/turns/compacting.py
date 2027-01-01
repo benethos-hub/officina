@@ -161,7 +161,7 @@ class Compacting:
         if keeps:
             await requests.ask(ask_for_points(notes=notes), "points", _FOR_POINTS)
         # It is asked for behind the points, since it names them.
-        beginning = await begin()
+        beginning = await begin(self._around.from_repository)
         # A new wish takes the place of the last one, also when it names nothing.
         new, keep = beginning.new, conversation.keep if wish is None else wish.keep
         summary = await _summary(

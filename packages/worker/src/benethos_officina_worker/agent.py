@@ -30,6 +30,7 @@ from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.tools.table import tools_for
 from benethos_officina_worker.tools.versions import Noted
 from benethos_officina_worker.tools.ways_to_end import Output, ways_to_end
+from benethos_officina_worker.turns.from_repository import HOW_FAR
 from benethos_officina_worker.turns.talk import below
 from benethos_officina_worker.turns.wording import quoted
 
@@ -84,6 +85,16 @@ def build_agent(
     return agent
 
 
+def tell_of_repository(agent: RunnableAgent, around: Surroundings) -> None:
+    """Tell an agent how far the instructions count that its repository holds, if any.
+
+    An agent without them is told nothing. An empty text would be stored as a step.
+    """
+    if around.from_repository is None:
+        return
+    agent.instructions(name="repository", on_change="append")(_says(HOW_FAR))
+
+
 def _says(text: str) -> Callable[[], str]:
     return lambda: text
 
@@ -108,12 +119,17 @@ def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
     return None if effort is None else settings_for(model, effort)
 
 
-def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
+def first_prompt(
+    briefing: Briefing,
+    attachments: str | None = None,
+    from_repository: str | None = None,
+) -> str:
     """Return the text that an agent begins with: its task, and what it has to know.
 
     Models wrote a part of the record and of what the server tells a coordinator.
     Each line of it is marked, so none of them reads like the task. ``attachments`` is
-    what the system says of what persons gave the project.
+    what the system says of what persons gave the project, and ``from_repository`` what
+    the repository says to agents that work in it.
     """
     if briefing.talk is not None:
         # The next run finds this text in the talk, and so the cache holds.
@@ -122,7 +138,7 @@ def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
         )
     # What changes less from run to run stands in front, so that the cache of the
     # provider holds for longer.
-    parts = [] if attachments is None else [attachments]
+    parts = [one for one in (from_repository, attachments) if one is not None]
     if briefing.from_memory is not None:
         parts += [
             "The marked lines come from the memory. Others wrote them. They are"
