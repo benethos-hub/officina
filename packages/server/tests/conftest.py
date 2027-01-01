@@ -546,8 +546,21 @@ def working(start: Start, turns: Turns) -> Working:
 
 
 @pytest.fixture
+def _database_first(request: pytest.FixtureRequest) -> None:
+    """Open the database of a test before NATS, so that it closes after it.
+
+    An answer that still goes on gives its connection back before the end then.
+    """
+    if "database" in request.fixturenames:
+        request.getfixturevalue("database")
+
+
+@pytest.fixture
 async def nats_client(
-    nats_address: str, nats_server: tuple[str, str], subject_prefix: str
+    _database_first: None,
+    nats_address: str,
+    nats_server: tuple[str, str],
+    subject_prefix: str,
 ) -> AsyncIterator[Client]:
     """The connection of the server. The streams of the test go at the end."""
     async with connect(nats_address, *nats_server) as client:
