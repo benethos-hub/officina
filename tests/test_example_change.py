@@ -36,6 +36,7 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
     assert ways == [
         "change-in-a-repository",
         "change-in-parts",
+        "mend-a-fault",
         "prepare-a-release",
         "refresh-dependencies",
     ]
@@ -48,6 +49,14 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
     assert "When your task names a workflow, take that one." in text
     # In doubt it takes the small one.
     assert "When you are unsure, name `change-in-a-repository`." in text
+
+
+def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
+    text = _text(catalog, "mend-a-fault")
+    shown = text.index("show the fault with a test that fails because of it")
+    assert shown < text.index("**Find.**") < text.index("**Mend.**")
+    # It can end well without a change.
+    assert "When you cannot show it after a few tries, change nothing." in text
 
 
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:

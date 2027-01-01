@@ -581,6 +581,7 @@ end.
 | What is wanted | Workflow | Who works |
 |---|---|---|
 | an answer from the files | `question-about-files` | A `researcher` reads a few files itself. When it needs many, it has a `reader` work on each part of the question and a `reviewer` check the joined answer. |
+| something in a repository that does what it should again | `mend-a-fault` | An `engineer` shows the fault with a test that fails, looks for the cause and mends that. A `change-reviewer` looks at the change. When the fault cannot be shown, nothing is changed. |
 | one change in a repository | `change-in-a-repository` | An `engineer` makes it in a copy of its own, runs the tests and commits. A `change-reviewer` looks at it in the same copy. |
 | a change with several large parts that can be built apart from each other | `change-in-parts` | An `engineer` commits what the parts have in common and spawns up to three agents of the type `builder` at once. A `package-integrator` merges their work, and a `change-reviewer` looks at the whole. |
 | a large change whose new areas have to fit together, or a design to see first | `change-with-a-design` | An `architect` writes the design. An `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
