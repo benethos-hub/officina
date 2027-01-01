@@ -58,6 +58,7 @@ from benethos_officina_server.data.messaging.stream import create_stream, stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.data.storage.tables.all_tables import metadata
+from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
@@ -101,7 +102,6 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
-from benethos_officina_server.shared import times
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn

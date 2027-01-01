@@ -18,13 +18,13 @@ from benethos_officina_common.messaging.memory import (
     TakeBackPoint,
 )
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.memory import written_out
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.shared import times
 from benethos_officina_server.shared.memory import SubjectOfMemory
 
 
