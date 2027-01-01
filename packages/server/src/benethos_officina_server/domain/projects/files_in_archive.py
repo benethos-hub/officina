@@ -163,12 +163,9 @@ def _version(file: StoredFile) -> str:
 
 
 def _removal(file: RemovedFile) -> str:
-    by = ""
-    if file.removed_by == Author.COORDINATOR:
-        by = " by the coordinator"
-    elif file.removed_by is not None:
-        by = f" by {name_of(file.removed_by_user)}"
+    by_coordinator = file.removed_by == Author.COORDINATOR
+    by = "the coordinator" if by_coordinator else name_of(file.removed_by_user)
     return (
-        f", removed{by} on {when(file.removed_at)}. It can be brought back until"
+        f", removed by {by} on {when(file.removed_at)}. It can be brought back until"
         f" {when(gone_at(file))}."
     )

@@ -264,14 +264,14 @@ class RunTable:
         saved = (
             select(func.array_agg(distinct(files.c.name)))
             .where(files.c.run_id == runs.c.id, files.c.version.is_not(None))
-            .where(files.c.removed_at.is_(None))
+            .where(files.c.removal.is_(None))
             .scalar_subquery()
         )
         given = (
             select(func.array_agg(aggregate_order_by(sent.c.name, given_files.c.place)))
             .join(given_files, given_files.c.file_id == sent.c.id)
             .where(given_files.c.run_id == runs.c.id)
-            .where(sent.c.removed_at.is_(None))
+            .where(sent.c.removal.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(

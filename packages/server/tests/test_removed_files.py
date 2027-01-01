@@ -79,16 +79,17 @@ async def _wait(database: Database, days: int) -> None:
     async with database.transaction() as data:
         await data.files._connection.execute(
             text(
-                "UPDATE files SET removed_at = removed_at - make_interval(days => :d)"
+                "UPDATE file_removals"
+                " SET removed_at = removed_at - make_interval(days => :d)"
             ),
             {"d": days},
         )
 
 
-async def _stored(database: Database) -> int:
+async def _stored(database: Database, table: str = "files") -> int:
+    query = text(f"SELECT count(*) FROM {table}")
     async with database.transaction() as data:
-        found = await data.files._connection.scalar(text("SELECT count(*) FROM files"))
-    return int(found or 0)
+        return int(await data.files._connection.scalar(query) or 0)
 
 
 async def test_a_removed_file_comes_back_with_its_versions(
@@ -239,6 +240,20 @@ async def test_a_file_is_deleted_for_good(pages: Pages, database: Database) -> N
     assert (await pages.delete(gone["id"])).status_code == 404
     assert await _stored(database) == 1
     assert await pages.names() == ["plan.md"]
+
+
+async def test_a_removal_is_stored_as_long_as_its_versions(
+    pages: Pages, database: Database
+) -> None:
+    await pages.save("fees.csv", b"one", b"two")
+    await pages.save("plan.md", b"a", b"b")
+    await pages.remove("fees.csv", "plan.md")
+    assert await _stored(database, "file_removals") == 2
+    plan, fees = (await pages.removed())["files"]
+    assert (await pages.bring_back(fees["id"])).status_code == 200
+    assert (await pages.delete(plan["id"])).status_code == 204
+    assert await _stored(database, "file_removals") == 0
+    assert await _stored(database) == 2
 
 
 async def test_after_30_days_a_file_is_gone(

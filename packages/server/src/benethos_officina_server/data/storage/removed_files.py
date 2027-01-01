@@ -5,14 +5,14 @@ from __future__ import annotations
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables.files import files
+from benethos_officina_server.data.storage.tables.files import file_removals, files
 from benethos_officina_server.shared.files import RemovedFile
 
 
@@ -31,33 +31,35 @@ class RemovedFileTable:
             select(other.c.id)
             .where(other.c.project_id == files.c.project_id)
             .where(other.c.name == files.c.name)
-            .where(other.c.version.is_not(None), other.c.removed_at.is_(None))
+            .where(other.c.version.is_not(None), other.c.removal.is_(None))
             .exists()
         )
         # Of the versions that went together the newest one stands for the file.
         rows = await self._connection.execute(
             select(
-                files.c.removal.label("id"),
+                file_removals.c.id,
                 files.c.name,
                 files.c.belongs_to,
                 files.c.size,
                 func.count().over(partition_by=files.c.removal).label("versions"),
-                files.c.removed_at,
-                files.c.removed_by,
-                named(files.c.removed_by_user_id, "removed_by_user"),
+                file_removals.c.removed_at,
+                file_removals.c.removed_by,
+                named(file_removals.c.removed_by_user_id, "removed_by_user"),
                 is_taken.label("name_taken"),
             )
-            .where(files.c.project_id == project_id)
-            .where(files.c.removed_at > func.now() - kept_for)
-            .ext(distinct_on(files.c.removal))
-            .order_by(files.c.removal, files.c.version.desc())
+            .select_from(file_removals)
+            .join(files, files.c.removal == file_removals.c.id)
+            .where(file_removals.c.project_id == project_id)
+            .where(file_removals.c.removed_at > func.now() - kept_for)
+            .ext(distinct_on(file_removals.c.id))
+            .order_by(file_removals.c.id, files.c.version.desc())
         )
         found = [
             RemovedFile(
                 **{
                     **row._mapping,
                     "belongs_to": FileSide(row.belongs_to),
-                    "removed_by": row.removed_by and Author(row.removed_by),
+                    "removed_by": Author(row.removed_by),
                     "removed_by_user": user_in(row.removed_by_user),
                 }
             )
@@ -70,21 +72,18 @@ class RemovedFileTable:
         await self._connection.execute(
             update(files)
             .where(files.c.removal == removal)
-            .values(
-                removed_at=None,
-                removal=None,
-                removed_by=None,
-                removed_by_user_id=None,
-                name=name,
-            )
+            .values(removal=None, name=name)
         )
+        await self._delete(file_removals.c.id == removal)
 
     async def delete(self, removal: UUID) -> None:
         """Delete the versions that went together, with their content."""
-        await self._connection.execute(delete(files).where(files.c.removal == removal))
+        await self._delete(file_removals.c.id == removal)
 
     async def delete_older(self, than: timedelta) -> None:
         """Delete in every project what was removed so long ago."""
-        await self._connection.execute(
-            delete(files).where(files.c.removed_at <= func.now() - than)
-        )
+        await self._delete(file_removals.c.removed_at <= func.now() - than)
+
+    async def _delete(self, which: ColumnElement[bool]) -> None:
+        """Delete removals. The versions that still belong to one go with it."""
+        await self._connection.execute(delete(file_removals).where(which))

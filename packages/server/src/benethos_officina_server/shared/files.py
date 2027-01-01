@@ -79,9 +79,8 @@ class RemovedFile:
     size: int
     versions: int
     removed_at: datetime
-    # Whether a person or the coordinator removed it, and the user. Of one that was
-    # removed before this was kept nobody can say it.
-    removed_by: Author | None
+    # Whether a person or the coordinator removed it, and the user.
+    removed_by: Author
     removed_by_user: Named | None
     # Whether a file of the project has its name by now.
     name_taken: bool
