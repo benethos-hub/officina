@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.stored_events import Event
 from benethos_officina_common.users import NamedUser
 from benethos_officina_server.domain.chats import chats
+from benethos_officina_server.domain.memory.clearing import is_full
 from benethos_officina_server.domain.projects import files, listing, projects, threads
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.files import GivenFile
@@ -108,9 +109,11 @@ def project_list_sent(found: listing.ProjectList) -> lists.ProjectList:
 
 def _listed_project(one: listing.ListedProject) -> lists.ProjectInList:
     counted = asdict(one)
+    size = counted.pop("archive_bytes")
     return lists.ProjectInList(
         **counted.pop("project"),
         **counted,
+        archive_full=is_full(size, one.project.archive_size),
         standing=listing.standing_of_project(one),
     )
 

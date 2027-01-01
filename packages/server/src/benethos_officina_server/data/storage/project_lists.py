@@ -55,7 +55,7 @@ class ProjectListTable:
                 threads_waiting=row.threads_waiting,
                 lines_waiting=row.lines_waiting,
                 points_waiting=row.points_waiting,
-                archive_full=row.archive_bytes >= row.archive_size,
+                archive_bytes=int(row.archive_bytes),
                 runs_working=row.runs_working,
                 threads_working=row.threads_working,
                 threads_outside=row.threads_outside,

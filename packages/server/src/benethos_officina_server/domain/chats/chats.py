@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, time
+from typing import Final
 from uuid import UUID, uuid4
 
 from benethos_officina_common.api import MAX_CHAT_TITLE
@@ -53,6 +54,9 @@ __all__ = [
     "UnknownChatError",
 ]
 
+# A chat gets a short name of its own when it goes into a project.
+_SHORT: Final = "chat"
+
 
 class UnknownChatError(Exception):
     """There is no chat with this id, or the one who asks does not see it."""
@@ -82,7 +86,7 @@ class Chats:
         chat_id = uuid4()
         async with self._database.transaction() as data:
             await _hold(data, by)
-            await data.chats.add(chat_id, _title_of(text), by)
+            await data.chats.add(chat_id, _title_of(text), _SHORT, by)
             chat = _known(await data.chats.lock(chat_id), chat_id, by)
             run_id, begun = await self._enter(data, chat, text, files, by)
         self._tell(chat)

@@ -121,7 +121,8 @@ class ListedProject:
     threads_waiting: int
     # On how many points for the memory a person decides.
     points_waiting: int
-    archive_full: bool
+    # How much the archives of its memory hold.
+    archive_bytes: int
     # How many runs are at work, and in how many threads.
     runs_working: int
     threads_working: int

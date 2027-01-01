@@ -52,7 +52,7 @@ class Wishes:
                 raise WishRefusedError(
                     "The agent makes a request to merge. It is not told what to keep."
                 )
-            if not await data.steps.has_worked(agent_id):
+            if not await _has_worked(data, agent_id):
                 raise WishRefusedError(
                     "The agent did nothing yet since its beginning or since its history"
                     " was compacted."
@@ -72,6 +72,15 @@ class Wishes:
                 raise WishRefusedError("The agent has begun to compact its history.")
             await data.agents.change(replace(agent, wish=None))
         await self._live.tell(agent.run_id, run_changed=False)
+
+
+async def _has_worked(data: Transaction, agent_id: UUID) -> bool:
+    """Say whether an agent did something since its beginning or its newest mark.
+
+    The history begins with one message that is no answer. A mark is one too.
+    """
+    mark = await data.steps.newest_mark(agent_id)
+    return await data.steps.messages_after(agent_id, mark) > (0 if mark else 1)
 
 
 async def _locked(data: Transaction, agent_id: UUID, by: UUID | None) -> Agent:
