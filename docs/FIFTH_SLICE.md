@@ -191,6 +191,9 @@ unless the project says otherwise.
 | Answering a question of a work thread | `auto` |
 | Taking a point into the memory of the project, in the seventh slice | `auto` |
 
+The matter of the memory has no mode `ai`. It is on `manual` or
+`auto`.
+
 - In the modes `auto` and `ai` a question of a work thread reaches
   the coordinator as a notice. It answers with a tool or hands the
   question on to a person. The page of the console shows the

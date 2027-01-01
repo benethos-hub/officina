@@ -156,7 +156,9 @@ Each user has one role: administrator or user. There are no others.
 - An administrator can also end the sessions of another user, or the
   tokens, and leave the rest.
 - A user who is switched off cannot sign in. Their sessions and
-  tokens end, and switching on again brings none of them back.
+  tokens end, and switching on again brings none of them back. What
+  works or waits in the chats of that user is stopped in the same
+  step.
 - A user who is removed loses the name, the password, the devices
   and the tokens. What they did stays and names a person who is gone.
   What works or waits in the chats of that user is stopped in the same
