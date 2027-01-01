@@ -60,7 +60,10 @@ def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
     assert "When you cannot show it after a few tries, change nothing." in text
     # A search for the words of the fault does not find it where other words say it.
     assert "read the places that work out the same kind of thing" in text
-    assert "Say in your answer which ones you read." in text
+    # An agent words its answer by the sentence that says what the answer holds. A
+    # wish in one of the stages did not reach it.
+    closing = text.split("Answer with ")[1]
+    assert "which places you read for the same mistake" in closing
 
 
 def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) -> None:
