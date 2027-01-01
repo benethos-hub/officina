@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Final
 
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.models import Model
@@ -19,15 +20,25 @@ from benethos_officina_worker.turns.reporting import Reporter, checked
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
-# What Git is refused in a run that opens a request to merge. Another word or a path can
-# stand in front of it, and an option in front of its verb.
+# Another word or a path can stand in front of Git.
 _BEFORE = (
     r"(.*[;&|(\n`{][ \t]*)?"
-    r"((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*)\s+)*"
+    r"((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*"
     r"([^\s;&|(`{]*/|\\)?"
 )
-_GIT = rf"{_BEFORE}git(\s+-\S+(\s+[^\s-]\S*)?)*\s+"
-_NO_PUSH = (rf"{_GIT}(push|config)\b.*", rf"{_GIT}(-c|--config-env)\b.*")
+# How a rule begins that looks for a verb of Git. The rules in config/checks begin in
+# the same way. The options that are named here take the next word as their value. One
+# that Git gets later has to be added in both places. Until then the judge decides.
+GIT: Final = (
+    rf"{_BEFORE}git(\s+-(([Cc]|-(git-dir|work-tree|namespace))\s+\S+|\S+))*+\s+"
+)
+# The same, but it ends in front of an option that sets something.
+_GIT_THAT_SETS = (
+    rf"{_BEFORE}git(\s+-((C|-(git-dir|work-tree|namespace))\s+\S+"
+    r"|(?!c\b|-config-env\b)\S+))*+\s+"
+)
+# What Git is refused in a run that opens a request to merge.
+_NO_PUSH = (rf"{GIT}(push|config)\b.*", rf"{_GIT_THAT_SETS}(-c|--config-env)\b.*")
 
 
 class CommandsOfAgent:
