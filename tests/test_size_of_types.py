@@ -32,7 +32,7 @@ def test_it_prints_every_type_with_the_largest_first(
         monkeypatch.setenv(variable, "1")
     main()
     head, *lines = [line.split() for line in capsys.readouterr().out.splitlines()]
-    assert head == ["type", "system", "own", "memory", "worker", "tools", "all"]
+    assert head == ["type", "system", "own", "parts", "worker", "tools", "all"]
     names = {kind.name for kind in read_catalog(CONFIG).types}
     assert {name for name, *_ in lines} == names
     counted = [[int(one) for one in numbers] for _, *numbers in lines]

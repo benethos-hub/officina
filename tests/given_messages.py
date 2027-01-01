@@ -39,7 +39,7 @@ _USUAL: Final[dict[type[BaseModel], dict[str, Any]]] = {
     AgentStartedData: {"from_memory": None, "attachments": None},
     Briefing: {
         "system": None,
-        "memory": None,
+        "parts": None,
         "point_kinds": (),
         "files": (),
         "today": None,

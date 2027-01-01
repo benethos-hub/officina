@@ -195,7 +195,7 @@ async def test_a_run_that_folds_asks_nobody_and_ends_in_no_other_way() -> None:
 
     server: Any = Server()
     console = CONSOLE.model_copy(update={"folds": True})
-    folds = _briefing(console=console).model_copy(update={"memory": "The memory."})
+    folds = _briefing(console=console).model_copy(update={"parts": "The shared parts."})
     agent = build_agent(folds, FunctionModel(answer))
     tree = Tree(server, uuid4(), 1)
     tree.step = 2
@@ -205,7 +205,7 @@ async def test_a_run_that_folds_asks_nobody_and_ends_in_no_other_way() -> None:
     assert [one.name for one in info.output_tools] == ["end_fold"]
     assert not info.allow_text_output
     assert "at most 20 characters" in str(info.instructions)
-    assert "The memory." not in str(info.instructions)
+    assert "The shared parts." not in str(info.instructions)
 
 
 async def test_only_a_coordinator_ends_this_way() -> None:

@@ -9,18 +9,13 @@ import pytest
 
 from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
-    FOLDING_TOOLS,
-    MEMORY_TOOLS,
     AgentType,
 )
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_server.domain.catalog import DescriptionError, read_catalog
 from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.domain.runs.first_agents import (
-    coordinator_of,
-    reads_earlier_runs,
-)
+from benethos_officina_server.domain.runs.first_agents import coordinator_of
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 READER = """\
@@ -471,34 +466,73 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
             assert (tool in kind.tools) == (gets_points or decides)
 
 
-def test_each_type_is_told_of_the_memory_what_fits_it(folder: Path) -> None:
-    text = "---\nreads: |\n  Look.\nmarks: Mark.\nspawns: Decide.\n---\nThe memory.\n"
-    (folder / "memory.md").write_text(text, encoding="utf-8")
-    _write(folder, "marks.md", "name: marks", *HEAD[1:], "tools: [mark_point]")
-    tools = "tools: [mark_point, search_memory, take_in_point]"
-    _write(folder, "leads.md", "name: leads", *HEAD[1:], tools)
+PART = ["name: first", "description: For some.", "place: 1", "when: {}"]
+OTHER = ["name: other", "description: For some.", "place: 2"]
+
+
+def _write_part(folder: Path, name: str, *fields: str, body: str = "Do it.") -> None:
+    (folder / "parts").mkdir(exist_ok=True)
+    _write(folder, name, *fields, body=body, kind="parts")
+
+
+def test_a_part_goes_to_the_types_that_it_fits_in_its_place(folder: Path) -> None:
+    reads = "when: {tools: [read_file]}"
+    copy = "when: {tools: [read_file], repository: true}"
+    _write_part(folder, "a.md", *OTHER[:2], "place: 30", "when: {}", body="Last.")
+    _write_part(folder, "b.md", *PART[:3], reads, body="Read.")
+    _write_part(folder, "c.md", "name: copy", *OTHER[1:], copy, body="Copy.")
     catalog = read_catalog(folder)
-    told = {
-        name: catalog.memory_text(kind)
-        for name in ("marks", "leads", "reader")
-        if (kind := catalog.type(name)) is not None
-    }
-    assert told == {
-        "marks": "The memory.\n\nMark.",
-        "leads": "The memory.\n\nLook.\n\nMark.\n\nDecide.",
-        # It has a memory and no tool for it.
-        "reader": None,
-    }
+    reader = catalog.type("reader")
+    assert reader is not None
+    assert catalog.parts_for(reader, repository=True) == "Read.\n\nCopy.\n\nLast."
+    assert catalog.parts_for(reader, repository=False) == "Read.\n\nLast."
+    assert catalog.parts_for(catalog.root, repository=True) == "Last."
+    assert [(one.name, catalog.types_with(one)) for one in catalog.parts] == [
+        ("first", ["reader"]),
+        ("copy", ["reader"]),
+        ("other", ["chat-partner", "coordinator", "dispatcher", "reader"]),
+    ]
 
 
-def test_a_text_on_the_memory_that_is_wrong_stops_the_start(folder: Path) -> None:
-    file = folder / "memory.md"
-    file.write_text("---\nwrites: So.\n---\nThe memory.\n", encoding="utf-8")
-    with pytest.raises(DescriptionError, match=r"The field writes of the file"):
+def test_the_parts_may_be_missing(folder: Path) -> None:
+    catalog = read_catalog(folder)
+    assert catalog.parts == []
+    assert catalog.parts_for(catalog.root, repository=True) is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "body", "sentence"),
+    [
+        (OTHER, "x", "The field when of the file parts/other.md is wrong"),
+        ([*OTHER[:2], "when: {}"], "x", "The field place of"),
+        ([*OTHER, "when: {}", "tools: []"], "x", "The field tools of"),
+        ([*OTHER, "when: {tool: [read_file]}"], "x", "The field when.tool of"),
+        ([*OTHER, "when: {tools: [shell]}"], "x", "The field when.tools of"),
+        ([*OTHER, "when: {network: maybe}"], "x", "The field when.network of"),
+        ([*OTHER, "when: {spawns: [writer]}"], "x", "names the unknown type writer"),
+        ([*OTHER, "when: {}"], " ", "has a body that cannot be used"),
+        ([PART[0], *OTHER[1:], "when: {}"], "x", "have the same name first"),
+        ([*OTHER[:2], *PART[2:]], "x", "have the same place 1"),
+    ],
+)
+def test_a_part_that_is_wrong_is_named(
+    fields: list[str], body: str, sentence: str, folder: Path
+) -> None:
+    _write_part(folder, "first.md", *PART)
+    _write_part(folder, "other.md", *fields, body=body)
+    with pytest.raises(DescriptionError) as failure:
         read_catalog(folder)
-    file.write_text(f"---\nmarks: {'a' * 16_000}\n---\nSo.\n", encoding="utf-8")
-    _write(folder, "other.md", *HEAD, "tools: [mark_point]")
-    with pytest.raises(DescriptionError, match="characters for one type"):
+    assert sentence in str(failure.value)
+    assert "parts/other.md" in str(failure.value)
+
+
+def test_parts_that_are_too_long_together_are_refused(folder: Path) -> None:
+    _write_part(folder, "first.md", *PART, body="a" * 8_000)
+    # Two line breaks stand between them.
+    _write_part(folder, "other.md", *OTHER, "when: {}", body="a" * 7_998)
+    assert len(read_catalog(folder).parts) == 2
+    _write_part(folder, "other.md", *OTHER, "when: {}", body="a" * 7_999)
+    with pytest.raises(DescriptionError, match="more than 16000 characters together"):
         read_catalog(folder)
 
 
@@ -526,33 +560,3 @@ def test_a_text_on_the_system_that_is_wrong_stops_the_start(
     with pytest.raises(DescriptionError, match=sentence) as failure:
         read_catalog(folder)
     assert "system-prompt.md" in str(failure.value)
-
-
-def test_the_example_tells_each_type_only_of_tools_that_it_has() -> None:
-    catalog = read_catalog(SHIPPED)
-    for file in (SHIPPED / "agent-types").glob("*.md"):
-        kind = catalog.type(file.stem)
-        assert kind is not None
-        text = catalog.memory_text(kind) or ""
-        assert bool(text) == bool(MEMORY_TOOLS & set(kind.tools))
-        named = {tool for tool in MEMORY_TOOLS if f"`{tool}`" in text}
-        assert named <= set(kind.tools)
-
-
-def test_a_later_run_of_a_thread_is_told_the_same_of_the_memory() -> None:
-    catalog = read_catalog(SHIPPED)
-    for file in (SHIPPED / "agent-types").glob("*.md"):
-        kind = catalog.type(file.stem)
-        assert kind is not None
-        assert catalog.memory_text(reads_earlier_runs(kind)) == catalog.memory_text(
-            kind
-        )
-
-
-def test_a_coordinator_that_folds_is_told_no_rules_of_other_agents() -> None:
-    catalog = read_catalog(SHIPPED)
-    coordinator = catalog.type("coordinator")
-    assert coordinator is not None
-    tools = tuple(one for one in coordinator.tools if one in FOLDING_TOOLS)
-    folds = coordinator.model_copy(update={"tools": tools})
-    assert catalog.memory_text(folds) == catalog.memory_text(coordinator)

@@ -409,10 +409,10 @@ def _of_the_type(briefing: Briefing) -> str:
     """Return what the files of the configuration say to an agent of this type."""
     system = () if briefing.system is None else (briefing.system,)
     parts = [*system, briefing.type.instructions]
-    # The task of a run that folds the conversation says what it does with the memory.
+    # A run that folds the conversation writes a summary and notes. Its task says how.
     folds = briefing.console is not None and briefing.console.folds
-    if briefing.memory is not None and not folds:
-        parts.append(briefing.memory)
+    if briefing.parts is not None and not folds:
+        parts.append(briefing.parts)
     return "\n\n".join(parts)
 
 

@@ -113,7 +113,7 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
     # of the folders that its tools can open.
     assert briefing.type.tools == ("run_command",)
     assert (briefing.type.network, briefing.type.remote) == (False, True)
-    assert (briefing.memory, briefing.from_memory) == (None, None)
+    assert (briefing.parts, briefing.from_memory) == (None, None)
     assert briefing.workflow.name == "request-to-merge"
     asked = briefing.request_to_merge
     assert (asked.git_server, asked.commit, asked.title) == ("forgejo", ONE, title)

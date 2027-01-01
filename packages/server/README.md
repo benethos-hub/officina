@@ -55,7 +55,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
 The modules beside these folders are for all of them: in `domain` the
-`catalog` of the types, checks and workflows, the `workers` that are there, the `system`
+`catalog` of the types, checks and workflows, the `parts` that types share, the `workers`
+that are there, the `system`
 with how the server stands, the `skills`, the `tasks` for the
 workers, the
 `copies` in which agents work, `bringing_in` for what follows from the result of a thread and
@@ -84,7 +85,7 @@ arrives.
 
 - `GET /api/config` shows the agent types, the workflows and the checks that the server
   read when it started, with their texts. The skills have `GET /api/skills`. The text on
-  the system and the one on the memory are not shown.
+  the system and the shared parts are not shown.
 - `GET /api/state` says when the server started, which revision the tables have and which
   one the server was built for, whether NATS answers, and how many tasks wait for a worker
   or are at work.
@@ -104,9 +105,9 @@ arrives.
 - None of these answers holds a key, an address of a provider, a path or the name of a
   machine.
 
-The agent types, the checks, the workflows and the skills are files. The server reads them
-at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the
-folder that `OFFICINA_SERVER_CONFIG_FOLDER` names. The
+The agent types, their shared parts, the checks, the workflows and the skills are files.
+The server reads them at its start from the folders `agent-types`, `parts`, `checks`,
+`workflows` and `skills` below the folder that `OFFICINA_SERVER_CONFIG_FOLDER` names. The
 [README of the folder `config`](../../config/README.md) describes them. A file
 that is wrong stops the start with a sentence that names it. A skill that is wrong does
 not. The section on skills says more.

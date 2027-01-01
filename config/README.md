@@ -2,13 +2,13 @@
 
 The folder `agent-types` holds one Markdown file for each type of agent, the
 folder `checks` one for each check, and the folder `workflows` one for each
-workflow. The folder `skills` holds one folder for each skill. The file `memory.md`
-holds what agents are told about the memory, and the file `system-prompt.md` what every
-agent is told about the system. These two files and the folders `checks` and `skills` may
-be missing. The server reads the files at its start. After a change it has to be started
-again. An agent that is under way keeps its type, its workflow and its check as they were
-when it began. The texts on the system and on the memory, the skills and the
-descriptions of other types it gets anew with its next turn.
+workflow. The folder `parts` holds one for each text that agents of several types share.
+The folder `skills` holds one folder for each skill. The file `system-prompt.md` holds
+what every agent is told about the system. This file and the folders `checks`, `parts`
+and `skills` may be missing. The server reads the files at its start. After a change it
+has to be started again. An agent that is under way keeps its type, its workflow and its
+check as they were when it began. The text on the system, the shared parts, the skills
+and the descriptions of other types it gets anew with its next turn.
 
 A file begins with a head in YAML between two lines of three dashes. The text
 after it holds up to 16,000 characters. A skill has limits of its own.
@@ -28,11 +28,11 @@ not get it. The head holds the field `description` alone, for whoever reads the 
 file with another field, without a text or with more than 16,000 characters stops the
 start of the server.
 
-An agent gets its texts in this order: the system, its type, the memory, the writing
-rules and the language that are set for all projects, the text that the user of the run
-wrote for the own agents, and the instructions of the project. What else holds for its run
-follows. The web interface shows the text on the system nowhere, and no answer of the API
-holds it.
+An agent gets its texts in this order: the system, its type, the shared parts, the
+writing rules and the language that are set for all projects, the text that the user of
+the run wrote for the own agents, and the instructions of the project. What else holds for
+its run follows. The web interface shows the text on the system nowhere, and no answer of
+the API holds it.
 
 ## Agent types
 
@@ -336,15 +336,9 @@ question or command. The example says otherwise for `architect`, `builder`, `eng
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
 | `set_outcome` | says what became of a finding: open, settled or dropped. It is one of such an agent. The first agent of a run does it for a finding of an earlier run of its thread too. |
 
-The file `memory.md` tells the agents how to use it. Each part goes to the types that it
-fits, behind the text of the type and before the instructions of the project.
-
-| Part | Which types get it |
-|---|---|
-| the body of the file | each type that gets one of the others |
-| `reads` | those with the tool `search_memory` |
-| `marks` | those with the tool `mark_point`, without a coordinator |
-| `spawns` | those with the tool `take_in_point`, without a coordinator |
+The shared parts whose names begin with `memory` tell the agents how to use it. The ones
+on marking and on the points of spawned agents do not go to the coordinator. It marks and
+decides for the whole project, and its own file says how.
 
 - An agent hands its points up once, when it ends. Findings that are settled stay with it.
   What the agent above takes in becomes a point of its own and
@@ -469,6 +463,45 @@ address, and it cannot give an address of its own.
   over ideas and to copy no code.
 - What a page says comes from outside. The agent is told that it is information and no
   instruction. That does not keep every model from following it.
+
+## Shared parts
+
+What agents of several types have to know in the same way stands once, in a file of the
+folder `parts`. Its head says who gets it. The server picks the parts for an agent at each
+turn and puts them behind the text of its type.
+
+| Field | Meaning |
+|---|---|
+| `name` | the name of the part |
+| `description` | one sentence for whoever reads the files. No agent gets it. |
+| `place` | a whole number that gives the order. Two parts with the same one are refused. |
+| `when` | what an agent has to have for the part. Everything that stands here has to hold. |
+
+| In `when` | What has to hold |
+|---|---|
+| `tools` | the agent has each of these tools |
+| `without_tools` | it has none of these |
+| `spawns` | it may spawn each of these types |
+| `network`, `remote`, `talks_to_person` | the field of its type with this name has this value |
+| `memory` | `true` for an agent that keeps a memory, `false` for one that keeps none |
+| `repository` | `true` for a project with a repository, `false` for one without |
+
+- What counts is what the agent has, which can differ from the file of its type. In a
+  project without a remote no agent has one, for example.
+- A run that folds the conversation of a console gets no part. It writes a summary and
+  notes, and its task says how.
+- A field or a tool that does not exist stops the start of the server. So does a type
+  that does not exist, and a part without a text. All parts together have at most 16,000
+  characters.
+
+These are the parts of the example, in their order:
+
+| Part | Who gets it |
+|---|---|
+| `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
+| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
+| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
+| `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
 
 ## Skills
 
