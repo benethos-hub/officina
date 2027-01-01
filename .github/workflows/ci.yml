@@ -30,9 +30,9 @@ jobs:
     with:
       python-versions: '["3.11", "3.12", "3.13", "3.14"]'
 
-  # All tests but those that start a sandbox, the Git server or a worker with its
-  # server. Each job runs every third test, in four processes. The two servers run on
-  # the machine of the job, with passwords that it makes for itself.
+  # All tests but those that start a sandbox or the Git server. Each job runs every
+  # third test, in four processes. The two servers run on the machine of the job, with
+  # passwords that it makes for itself.
   test-with-servers:
     name: With PostgreSQL and NATS, part ${{ matrix.part }}
     runs-on: ubuntu-latest
@@ -69,7 +69,7 @@ jobs:
           COVERAGE_FILE: coverage.part-${{ matrix.part }}
         run: >-
           uv run --frozen pytest -q --part "$PART" --cov --cov-report= --cov-fail-under=0
-          -m "not sandbox and not git_server and not whole_server"
+          -m "not sandbox and not git_server"
 
       - name: Hand over the coverage of this part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
