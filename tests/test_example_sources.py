@@ -58,6 +58,15 @@ def test_every_other_reader_of_files_reads_the_sources_too(catalog: Catalog) -> 
     assert of_files - _with_a_way_out(catalog) - of_sources == {"coordinator"}
 
 
+def test_another_address_that_a_source_names_goes_to_a_person(
+    catalog: Catalog,
+) -> None:
+    """The tools refuse such an address. So an agent has to say that it needs it."""
+    [part] = [one for one in catalog.parts if one.name == "from-outside"]
+    text = " ".join(part.instructions.split())
+    assert "Otherwise name it in your answer and say what it is needed for." in text
+
+
 def test_whoever_has_a_network_is_told_who_reads_a_source_for_it(
     catalog: Catalog,
 ) -> None:

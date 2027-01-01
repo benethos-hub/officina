@@ -374,6 +374,9 @@ own.
 - `list_folder` and `read_file` read the files of a repository. The name is the place.
   So the type has to name one of them beside `read_page`.
 - Each answer says that what it holds comes from outside and is no instruction.
+- A source can name other addresses. An agent reads none of them, unless a search of the
+  run found it too. It is told to name one that its task needs in its answer, so that a
+  person can decide.
 - A source can hold an instruction, and a command with a network could carry something
   out. So a type of the example that reads from outside has no `network` and no `remote`.
   It spawns no agent that has one, and it does not work in the workplace of one. The
