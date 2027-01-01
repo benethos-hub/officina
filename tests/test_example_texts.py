@@ -159,6 +159,8 @@ def test_the_dispatcher_has_a_line_for_each_way(catalog: Catalog) -> None:
     assert leads.keys() <= set(re.findall(r"`([a-z-]+)`", text))
     # Also the types that lead no workflow.
     assert set(root.spawns) == set(re.findall(r"\ban? ([a-z-]+) with(?:out)?\b", text))
+    # So nothing else describes a workflow to it.
+    assert catalog.workflows_for(root) == ()
 
 
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:

@@ -4,6 +4,7 @@ description: Picks a way to work on a task and hands the task on.
 model: default
 tools: [read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [researcher, engineer, architect, web-researcher, repository-reviewer, writer, product-owner, memory-keeper]
+workflows: []
 memory: all
 talks_to_person: true
 ---
