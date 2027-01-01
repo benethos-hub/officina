@@ -28,11 +28,11 @@ from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     catalog_entries,
     runs,
-    thread_results,
     threads,
 )
 from benethos_officina_server.shared.memory import (

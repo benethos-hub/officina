@@ -34,8 +34,6 @@ from benethos_officina_common.states import (
     Author,
     HeldFor,
     NoticeReason,
-    ResultReason,
-    ResultState,
     RunPurpose,
     RunState,
     ThreadKind,
@@ -123,40 +121,6 @@ threads = Table(
     # The chats of a user.
     Index(
         "threads_chats_idx", "opened_by_id", postgresql_where=Column("kind") == "chat"
-    ),
-)
-
-
-# What became of the result of a thread. A thread gets one when it is closed. It loses
-# it when it goes on with more work.
-thread_results = Table(
-    "thread_results",
-    metadata,
-    Column(
-        "thread_id",
-        Uuid,
-        ForeignKey("threads.id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-    one_of("state", ResultState, nullable=False),
-    # Whether it was confirmed. A thread that was given up has none to take.
-    Column("taken", Boolean, nullable=False),
-    # The user who confirmed it. Missing when the coordinator did.
-    Column("confirmed_by_user_id", Uuid),
-    # The commit that is to be brought in, and the branch that it is to go into.
-    Column("commit", Text),
-    Column("start_branch", Text),
-    # Why it stayed beside that branch or has no request to merge, and what the agent
-    # said about it.
-    one_of("reason", ResultReason),
-    Column("said", Text),
-    # Its request to merge.
-    Column("request_number", BigInteger),
-    Column("request_address", Text),
-    # When somebody asked for it the last time.
-    set_by_clock("asked_at"),
-    CheckConstraint(
-        "(request_number IS NULL) = (request_address IS NULL)", name="request"
     ),
 )
 

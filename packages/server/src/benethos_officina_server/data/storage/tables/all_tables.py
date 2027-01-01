@@ -10,9 +10,10 @@ from benethos_officina_server.data.storage.tables import (
     files,
     memory,
     projects,
+    results,
     threads,
     users,
 )
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
-__all__ = ["files", "memory", "metadata", "projects", "threads", "users"]
+__all__ = ["files", "memory", "metadata", "projects", "results", "threads", "users"]

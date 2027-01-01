@@ -12,9 +12,9 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import (
     runs,
-    thread_results,
     threads,
 )
 

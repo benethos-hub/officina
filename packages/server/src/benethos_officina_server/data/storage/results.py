@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ResultReason, ResultState
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables.threads import thread_results
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.shared.results import MadeRequest, StoredResult
 
 # The result of a thread, for a query that reads the thread and joins its result.

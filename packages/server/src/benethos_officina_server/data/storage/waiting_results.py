@@ -35,7 +35,8 @@ from benethos_officina_server.data.storage.projects import (
     server_for_requests,
 )
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.threads import thread_results, threads
+from benethos_officina_server.data.storage.tables.results import thread_results
+from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.waiting import TO_CONFIRM, WaitingResult
 
 # What became of a taken result that is not where it was to go.
