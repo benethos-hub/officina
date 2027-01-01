@@ -16,21 +16,22 @@ STATEMENTS: Final = (
         size bigint NOT NULL,
         run_id uuid REFERENCES runs (id),
         copy_of text,
-        by_id uuid,
+        saved_by_user_id uuid,
         saved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         removed_at timestamptz,
-        removal uuid,
+        removal_id uuid,
         removed_by text CHECK (removed_by IN ('person', 'coordinator', 'server')),
-        removed_by_id uuid,
+        removed_by_user_id uuid,
         CONSTRAINT files_removed_together_check
-            CHECK ((removed_at IS NULL) = (removal IS NULL)),
+            CHECK ((removed_at IS NULL) = (removal_id IS NULL)),
         CONSTRAINT files_place_check
             CHECK (CASE
                 WHEN project_id IS NOT NULL THEN chat_id IS NULL
-                WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal IS NULL
-                ELSE by_id IS NOT NULL AND version IS NULL AND removal IS NULL
+                WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal_id IS NULL
+                ELSE saved_by_user_id IS NOT NULL AND version IS NULL
+                    AND removal_id IS NULL
                 END),
-        CONSTRAINT files_author_check CHECK (num_nonnulls(run_id, by_id) = 1)
+        CONSTRAINT files_author_check CHECK (num_nonnulls(run_id, saved_by_user_id) = 1)
     )
     """,
     """
@@ -42,14 +43,14 @@ STATEMENTS: Final = (
     WHERE chat_id IS NOT NULL
     """,
     """
-    CREATE TABLE files_of_texts (
+    CREATE TABLE given_files (
         file_id uuid PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
         run_id uuid NOT NULL REFERENCES runs (id),
         place bigint NOT NULL,
         named_before text
     )
     """,
-    "CREATE INDEX ON files_of_texts (run_id)",
+    "CREATE INDEX ON given_files (run_id)",
     """
     CREATE TABLE file_parts (
         file_id uuid NOT NULL REFERENCES files (id) ON DELETE CASCADE,

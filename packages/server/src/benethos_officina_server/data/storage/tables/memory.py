@@ -28,9 +28,10 @@ from benethos_officina_server.data.storage.tables.columns import one_of, set_by_
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 
-def _to_point(name: str) -> Column[int]:
+def _to_point(name: str, *, key: str) -> Column[int]:
     """Refer to another point, which can be removed."""
-    return Column(name, BigInteger, ForeignKey("points.id", ondelete="SET NULL"))
+    other = ForeignKey("points.id", ondelete="SET NULL")
+    return Column(name, BigInteger, other, key=key)
 
 
 points = Table(
@@ -53,19 +54,19 @@ points = Table(
     one_of("state", PointState, nullable=False),
     one_of("outcome", FindingOutcome),
     Column("outcome_reason", Text, nullable=False),
-    Column("found_by", Uuid, ForeignKey("agents.id")),
-    _to_point("made_from"),
-    _to_point("corrects"),
+    Column("found_by_agent_id", Uuid, ForeignKey("agents.id"), key="found_by"),
+    _to_point("made_from_point_id", key="made_from"),
+    _to_point("corrects_point_id", key="corrects"),
     Column("pinned", Boolean, nullable=False),
-    _to_point("replaced_by"),
+    _to_point("replaced_by_point_id", key="replaced_by"),
     Column("original_removed", Boolean, nullable=False),
     # Whether a person decides on it, and what the coordinator says about that.
     Column("for_person", Boolean, nullable=False),
     Column("question", Text),
-    _to_point("against"),
+    _to_point("against_point_id", key="against"),
     Column("against_instructions", Boolean, nullable=False),
     # The run of the console that was told of it last.
-    Column("told_in", Uuid, ForeignKey("runs.id")),
+    Column("told_in_run_id", Uuid, ForeignKey("runs.id"), key="told_in"),
     set_by_clock("created_at"),
     CheckConstraint("(kind = 'finding') = (outcome IS NOT NULL)", name="finding"),
     CheckConstraint(
@@ -93,26 +94,26 @@ point_changes = Table(
         nullable=False,
     ),
     # The same for everything that was done together.
-    Column("decision", Uuid, nullable=False),
+    Column("decision_id", Uuid, nullable=False, key="decision"),
     one_of("what", PointChange, nullable=False),
     one_of("by", PointAuthor, nullable=False),
     # The user, when a person did it.
-    Column("by_id", Uuid),
+    Column("by_user_id", Uuid, key="by_id"),
     Column("agent_id", Uuid, ForeignKey("agents.id")),
     Column("run_id", Uuid, ForeignKey("runs.id")),
     Column("reason", Text, nullable=False),
     # The fields that it changed, as they were before.
     Column("before", JSONB, nullable=False),
-    set_by_clock("time"),
-    CheckConstraint("(by = 'person') = (by_id IS NOT NULL)", name="user"),
+    set_by_clock("happened_at", key="time"),
+    CheckConstraint("(by = 'person') = (by_user_id IS NOT NULL)", name="user"),
     Index(None, "point_id", "position"),
     Index(None, "decision"),
 )
 
 
 # The directory of the memory of a project by subject, as an agent wrote it last.
-directories = Table(
-    "directories",
+memory_directories = Table(
+    "memory_directories",
     metadata,
     Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
     # Up to which change of a point the last run was told of the entries that was to

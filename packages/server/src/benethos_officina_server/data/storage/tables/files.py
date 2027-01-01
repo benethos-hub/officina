@@ -40,18 +40,18 @@ files = Table(
     # The path in the repository of what an agent copied from there.
     Column("copy_of", Text),
     # The user who saved it, or who sent it for a text.
-    Column("by_id", Uuid),
+    Column("saved_by_user_id", Uuid, key="by_id"),
     # Until all parts are there it says when the first one came.
     set_by_clock("saved_at"),
     # When the file was removed, and one id for all versions that went together. They
     # are missing on a file that is there.
     Column("removed_at", DateTime(timezone=True)),
-    Column("removal", Uuid),
+    Column("removal_id", Uuid, key="removal"),
     # Whether a person or the coordinator removed it, and the user.
     one_of("removed_by", Author),
-    Column("removed_by_id", Uuid),
+    Column("removed_by_user_id", Uuid),
     CheckConstraint(
-        "(removed_at IS NULL) = (removal IS NULL)", name="removed_together"
+        "(removed_at IS NULL) = (removal_id IS NULL)", name="removed_together"
     ),
     # A name that was removed is free for another file.
     Index(
@@ -74,18 +74,19 @@ files = Table(
     # its user.
     CheckConstraint(
         "CASE WHEN project_id IS NOT NULL THEN chat_id IS NULL"
-        " WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal IS NULL"
-        " ELSE by_id IS NOT NULL AND version IS NULL AND removal IS NULL END",
+        " WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal_id IS NULL"
+        " ELSE saved_by_user_id IS NOT NULL AND version IS NULL"
+        " AND removal_id IS NULL END",
         name="place",
     ),
     # Either an agent saved it or a person did.
-    CheckConstraint("num_nonnulls(run_id, by_id) = 1", name="author"),
+    CheckConstraint("num_nonnulls(run_id, saved_by_user_id) = 1", name="author"),
 )
 
 
 # The files that went along with the text of a person, which is the task of a run.
-files_of_texts = Table(
-    "files_of_texts",
+given_files = Table(
+    "given_files",
     metadata,
     Column(
         "file_id", Uuid, ForeignKey("files.id", ondelete="CASCADE"), primary_key=True

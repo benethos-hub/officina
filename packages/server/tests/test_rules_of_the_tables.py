@@ -48,7 +48,7 @@ ANYTHING: dict[type, Any] = {
 HOLDS: dict[str, dict[str, Any]] = {
     "agents": {"state": "ready"},
     "calls": {},
-    "directories": {},
+    "memory_directories": {},
     "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
     "notices": {"reason": "asks"},
     "person_messages": {},
@@ -106,7 +106,7 @@ WRITTEN = {
 RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
     ("calls", "ended", {"outcome": "finished", "result": ""}, {"result": None}),
-    ("directories", "written", WRITTEN, {"run_id": None}),
+    ("memory_directories", "written", WRITTEN, {"run_id": None}),
     ("files", "author", {}, {"by_id": SOME_ID}),
     ("files", "author", {}, {"run_id": None}),
     ("files", "place", {}, {"chat_id": SOME_ID}),

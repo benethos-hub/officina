@@ -15,15 +15,22 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, ThreadKind
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.files import file_parts, files
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
 # What a file of a project says nothing of.
-_NOT_TOLD: Final = {"removed_at", "removal", "removed_by", "removed_by_id", "chat_id"}
+_NOT_TOLD: Final = {
+    "chat_id",
+    "removal",
+    "removed_at",
+    "removed_by",
+    "removed_by_user_id",
+}
 _FILES = (
     select(
-        *(one for one in files.c if one.name not in _NOT_TOLD),
+        *by_key(*(one for one in files.c if one.key not in _NOT_TOLD)),
         runs.c.thread_id,
         runs.c.place,
         threads.c.title.label("thread"),
@@ -243,7 +250,7 @@ class FileTable:
                 removed_at=func.now(),
                 removal=uuid4(),
                 removed_by=author,
-                removed_by_id=by,
+                removed_by_user_id=by,
             )
             .returning(files.c.id)
         )

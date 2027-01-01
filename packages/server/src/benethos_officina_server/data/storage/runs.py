@@ -42,7 +42,7 @@ from benethos_officina_server.data.storage.named import (
     user_in,
     user_of_event,
 )
-from benethos_officina_server.data.storage.tables.files import files, files_of_texts
+from benethos_officina_server.data.storage.tables.files import files, given_files
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     ENDS,
@@ -250,7 +250,7 @@ class RunTable:
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
         """Return the runs before a place that began, in the order of the line."""
         below = agents.alias()
-        given_files = files.alias()
+        sent = files.alias()
         ended = (AgentState.FAILED, AgentState.STOPPED)
         unfinished = (
             select(
@@ -268,14 +268,10 @@ class RunTable:
             .scalar_subquery()
         )
         given = (
-            select(
-                func.array_agg(
-                    aggregate_order_by(given_files.c.name, files_of_texts.c.place)
-                )
-            )
-            .join(files_of_texts, files_of_texts.c.file_id == given_files.c.id)
-            .where(files_of_texts.c.run_id == runs.c.id)
-            .where(given_files.c.removed_at.is_(None))
+            select(func.array_agg(aggregate_order_by(sent.c.name, given_files.c.place)))
+            .join(given_files, given_files.c.file_id == sent.c.id)
+            .where(given_files.c.run_id == runs.c.id)
+            .where(sent.c.removed_at.is_(None))
             .scalar_subquery()
         )
         rows = await self._connection.execute(

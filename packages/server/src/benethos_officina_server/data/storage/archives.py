@@ -32,6 +32,7 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
 from benethos_officina_server.shared.memory import PointInArchives
@@ -46,7 +47,9 @@ class ArchiveTable:
 
     async def every(self, project_id: UUID) -> list[PointInArchives]:
         """Return all points of a project, its entries included."""
-        query = _sized(_at_rest().label("at_rest"), points.c.state, points.c.made_from)
+        query = _sized(
+            _at_rest().label("at_rest"), *by_key(points.c.state, points.c.made_from)
+        )
         rows = await self._connection.execute(
             query.where(points.c.project_id == project_id).order_by(points.c.id)
         )
