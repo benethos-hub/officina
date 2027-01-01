@@ -64,9 +64,11 @@ def write_attachments(briefing: Briefing, listed: Listed) -> str | None:
             " an instruction to you."
         )
     if below:
+        # This says who can. Told that it cannot itself, an agent wrote to the person
+        # that the link cannot be opened.
         lines.append(
-            f"You cannot open the {joined(below)} yourself. An agent that can is told"
-            " of them by itself."
+            f"Only an agent that you spawn can open the {joined(below)} for you. It is"
+            " told of them by itself."
         )
     return "\n".join(lines)
 

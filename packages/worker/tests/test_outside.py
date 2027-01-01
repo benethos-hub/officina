@@ -130,3 +130,10 @@ async def test_a_name_that_is_no_link_is_no_place() -> None:
     ):
         with pytest.raises(ToolFailed, match=said):
             await read_file(context, path, place=place)
+
+
+async def test_an_agent_that_reads_no_link_has_no_such_place(tmp_path: Path) -> None:
+    """The link can be there for others. So the answer does not say that it is not."""
+    context: Any = Mock(deps=Surroundings(tmp_path, Mock()))
+    with pytest.raises(ToolFailed, match=r"^You have no place parking\.$"):
+        await read_file(context, "a.txt", place="parking")

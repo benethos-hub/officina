@@ -280,7 +280,8 @@ class Surroundings:
         if place is None:
             return Folder(self.directory(path=path))
         if self.folders is None:
-            raise PartGoneError(f"There is no place {place}.")
+            # It can be the name of a link that other agents read.
+            raise PartGoneError(f"You have no place {place}.")
         return await self.folders.of(place)
 
 
