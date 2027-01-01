@@ -13,6 +13,7 @@ import base64
 import hashlib
 import os
 import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -388,6 +389,25 @@ class SignedIn:
     user: dict[str, str] | None = None
     # What the browser of the user sends with each request.
     headers: dict[str, str] = field(default_factory=dict)
+
+
+@pytest.fixture
+def free_port() -> Iterator[int]:
+    """A port for the server that a test starts.
+
+    On Linux the test keeps the port for itself until it ends. Its socket does not
+    listen, and with this option a server can listen beside it. No other program gets
+    the port in between. Elsewhere the port is let go at once, since a second socket is
+    refused there.
+    """
+    with socket.socket() as kept:
+        if sys.platform == "linux":
+            kept.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        kept.bind(("127.0.0.1", 0))
+        port: int = kept.getsockname()[1]
+        if sys.platform != "linux":
+            kept.close()
+        yield port
 
 
 @pytest.fixture(scope="session")

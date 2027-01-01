@@ -7,7 +7,6 @@ import json
 import os
 import re
 import secrets
-import socket
 import subprocess
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
@@ -587,6 +586,7 @@ async def whole_server(
     nats_address: str,
     nats_server: tuple[str, str],
     subject_prefix: str,
+    free_port: int,
     let_in: Any,
 ) -> AsyncIterator[WholeServer]:
     """The server of a test.
@@ -597,11 +597,8 @@ async def whole_server(
     """
     mark = request.node.get_closest_marker("confirm_within")
     await asyncio.to_thread(upgrade, empty_postgres_url)
-    with socket.socket() as free:
-        free.bind(("127.0.0.1", 0))
-        port = free.getsockname()[1]
     user, password = nats_server
-    signed_in = let_in(empty_postgres_url, port)
+    signed_in = let_in(empty_postgres_url, free_port)
     key_file = tmp_path_factory.mktemp("key") / "key"
     key_file.write_text(secrets.token_hex(32))
     settings = ServerSettings.model_validate(
@@ -616,7 +613,7 @@ async def whole_server(
             "config_folder": config_folder,
             "credentials_key_file": key_file,
             "remotes_without_tls": without_tls,
-            "port": port,
+            "port": free_port,
         }
     )
     server = WholeServer(settings)
