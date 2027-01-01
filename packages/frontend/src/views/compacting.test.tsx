@@ -213,6 +213,20 @@ test.each([
   expect(mark().querySelector("summary b")?.textContent).toBe(title);
 });
 
+const STAYS = "What stands above is still here, but the agent does not see it any more.";
+
+test.each([
+  [null, STAYS],
+  [
+    "The prices.",
+    `${STAYS}A person said what to keep. That held for this summary:The prices.`,
+  ],
+])("a mark of an unknown cause says nothing of a cause inside, with %s", async (keep, why) => {
+  const cause = "another" as Compacted["data"]["asked_by"];
+  await open(started(), compacted(4, { asked_by: cause, keep }));
+  expect(mark().querySelector(".inmark")?.firstElementChild?.textContent).toBe(why);
+});
+
 test("a mark says who asked for it and what stays word for word", async () => {
   await open(
     started(),
