@@ -32,6 +32,10 @@ projects = Table(
     "projects",
     metadata,
     Column("id", Uuid, primary_key=True),
+    # A user who owns a project cannot be removed.
+    Column(
+        "owner_user_id", Uuid, ForeignKey("users.id"), nullable=False, key="owner_id"
+    ),
     Column("name", Text, nullable=False),
     Column("description", Text, nullable=False),
     Column("instructions", Text, nullable=False),
@@ -88,6 +92,7 @@ projects = Table(
         unique=True,
         postgresql_where=text("archived_at IS NULL"),
     ),
+    Index(None, "owner_id"),
 )
 
 
@@ -131,6 +136,12 @@ project_changes = Table(
     one_of("what", ProjectAct, nullable=False),
     # The names of what it was done with, such as fields, a link or a file.
     Column("about", ARRAY(Text), nullable=False),
+    # The user who got the project, when it was handed over.
+    Column("about_user_id", Uuid),
+    CheckConstraint(
+        f"(about_user_id IS NOT NULL) = (what = '{ProjectAct.HANDED_OVER}')",
+        name="about_user",
+    ),
     Index(None, "project_id", "number"),
 )
 

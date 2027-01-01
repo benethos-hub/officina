@@ -47,6 +47,8 @@ class Project(BaseModel):
     """Threads that belong together, and what holds for all of them."""
 
     id: UUID
+    # Who entered it, or got it from the owner before.
+    owner: NamedUser
     name: str
     description: str
     # Every agent of the project gets them, behind the instructions of its type.
@@ -117,6 +119,8 @@ class ProjectStep(BaseModel):
     # The name is missing once the user is removed. The whole is missing when nobody was
     # signed in.
     by_user: NamedUser | None
+    # The user who got the project, when it was handed over.
+    about_user: NamedUser | None
 
 
 class NewProject(BaseModel):

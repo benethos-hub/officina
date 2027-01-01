@@ -1937,6 +1937,7 @@
       },
       "post": {
         "summary": "Enter Project",
+        "description": "Enter a project. It belongs to the user who does it.",
         "operationId": "enter_project_api_projects_post",
         "requestBody": {
           "required": true,
@@ -13160,6 +13161,9 @@
             "format": "uuid",
             "title": "Id"
           },
+          "owner": {
+            "$ref": "#/components/schemas/NamedUser"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -13342,6 +13346,7 @@
         "type": "object",
         "required": [
           "id",
+          "owner",
           "name",
           "description",
           "instructions",
@@ -13393,7 +13398,8 @@
           "repository_packed",
           "result_asked_for",
           "result_left",
-          "thread_opened_again"
+          "thread_opened_again",
+          "handed_over"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -13873,6 +13879,9 @@
             "format": "uuid",
             "title": "Id"
           },
+          "owner": {
+            "$ref": "#/components/schemas/NamedUser"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -14114,6 +14123,7 @@
         "type": "object",
         "required": [
           "id",
+          "owner",
           "name",
           "description",
           "instructions",
@@ -14259,6 +14269,16 @@
                 "type": "null"
               }
             ]
+          },
+          "about_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14267,7 +14287,8 @@
           "time",
           "what",
           "about",
-          "by_user"
+          "by_user",
+          "about_user"
         ],
         "title": "ProjectStep",
         "description": "One thing that a person did with a project itself."

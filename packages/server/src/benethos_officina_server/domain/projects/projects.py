@@ -21,6 +21,7 @@ from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.points.offering import hand_over
 from benethos_officina_server.domain.points.pins import characters, pinned_in
 from benethos_officina_server.domain.projects.console import new_console
+from benethos_officina_server.domain.rights import UserGoneError
 from benethos_officina_server.domain.runs.first_agents import coordinator_of
 from benethos_officina_server.domain.runs.line import (
     begin_waiting,
@@ -131,12 +132,12 @@ class Projects:
         With ``makes_repository`` it gets an empty repository, and with a remote a
         clone of it. A worker makes either one. Raise ``NameTakenError`` when its name
         is not free, ``UnknownTypeError`` when it names an unknown type for its
-        coordinator, and ``RemoteRefusedError``.
+        coordinator, ``RemoteRefusedError``, and ``UserGoneError``.
         """
-        new = new_project(name, makes_repository=makes_repository, **fields)
+        new = new_project(name, by=by, makes_repository=makes_repository, **fields)
         self._refuse_unusable(new)
         async with self._database.transaction() as data:
-            await add_project(data, new, by=by)
+            await add_project(data, new)
             project = _known(await data.projects.one(new.id), new.id)
         self._live.put(Change("project", project_id=project.id))
         return project
@@ -292,10 +293,14 @@ def refuse_remote(project: NewProject, without_tls: Collection[str]) -> None:
 def new_project(
     name: str,
     *,
+    by: UUID,
     makes_repository: bool = False,
     **fields: Unpack[NewProjectFields],
 ) -> NewProject:
-    """Make a project that is not stored yet. Nobody looks at the fields."""
+    """Make a project that is not stored yet. Nobody looks at the fields.
+
+    ``by`` is the user who enters it and owns it from then on.
+    """
     project_id = uuid4()
     repository = None
     if makes_repository or fields.get("remote") is not None:
@@ -303,6 +308,7 @@ def new_project(
         repository = f"{name}_{project_id}"
     return NewProject(
         id=project_id,
+        owner_id=by,
         name=name,
         repository=repository,
         makes_repository=makes_repository,
@@ -310,15 +316,18 @@ def new_project(
     )
 
 
-async def add_project(data: Transaction, new: NewProject, *, by: UUID) -> None:
-    """Store a project with its console. ``by`` is the user who enters it.
+async def add_project(data: Transaction, new: NewProject) -> None:
+    """Store a project with its console.
 
-    Raise ``NameTakenError`` when its name is not free.
+    Raise ``NameTakenError`` when its name is not free, and ``UserGoneError``.
     """
+    # Whoever enters it can be removed at the same moment.
+    if not await data.users.hold(new.owner_id):
+        raise UserGoneError
     if not await data.projects.add(new):
         raise NameTakenError(new.name)
     await data.threads.add(new_console(new.id))
-    await data.project_steps.add(new.id, ProjectAct.ENTERED, by)
+    await data.project_steps.add(new.id, ProjectAct.ENTERED, new.owner_id)
 
 
 async def _keep_change(

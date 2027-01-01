@@ -196,6 +196,13 @@ def user_id(signed_in: Any) -> UUID:
 
 
 @pytest.fixture
+def stored_user_id(signed_in: Any, tables: str, let_in: Any) -> UUID:
+    """A user that the database knows, also in a test where nobody is signed in."""
+    found: UUID = signed_in.user_id or let_in(tables).user_id
+    return found
+
+
+@pytest.fixture
 def as_user(user_id: UUID) -> AsUser:
     """Name the user of the test in each call that says who acts and names no one."""
 
@@ -603,9 +610,9 @@ def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
 
 
 @pytest.fixture
-async def line(projects: Projects, threads: Threads) -> str:
+async def line(projects: Projects, threads: Threads, stored_user_id: UUID) -> str:
     """The address at which runs are entered in the line of one thread."""
-    project = await projects.enter("line", makes_repository=True)
+    project = await projects.enter("line", by=stored_user_id, makes_repository=True)
     return f"/api/threads/{(await threads.open(project.id, 'Line', None)).id}/runs"
 
 

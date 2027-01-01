@@ -780,7 +780,10 @@ export interface paths {
          */
         get: operations["list_projects_api_projects_get"];
         put?: never;
-        /** Enter Project */
+        /**
+         * Enter Project
+         * @description Enter a project. It belongs to the user who does it.
+         */
         post: operations["enter_project_api_projects_post"];
         delete?: never;
         options?: never;
@@ -5149,6 +5152,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            owner: components["schemas"]["NamedUser"];
             /** Name */
             name: string;
             /** Description */
@@ -5207,7 +5211,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again" | "handed_over";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -5430,6 +5434,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            owner: components["schemas"]["NamedUser"];
             /** Name */
             name: string;
             /** Description */
@@ -5556,6 +5561,7 @@ export interface components {
             /** About */
             about: string[];
             by_user: components["schemas"]["NamedUser"] | null;
+            about_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * ProjectStepPage

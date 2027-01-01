@@ -34,7 +34,6 @@ from benethos_officina_server.domain.projects.projects import (
     RemoteRefusedError,
     UnknownProjectError,
 )
-from benethos_officina_server.domain.rights import UserGoneError
 from benethos_officina_server.domain.runs.reading import Reader
 from benethos_officina_server.web.answers import (
     chat_page_sent,
@@ -43,7 +42,11 @@ from benethos_officina_server.web.answers import (
     thread_sent,
 )
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.refusals import refuse_waiting_files, unknown_project
+from benethos_officina_server.web.refusals import (
+    refuse_gone,
+    refuse_waiting_files,
+    unknown_project,
+)
 
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
 _REFUSED: dict[int | str, dict[str, Any]] = {
@@ -92,7 +95,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     @app.post("/api/chats", status_code=201, responses=_REFUSED)
     async def begin_chat(new: TextForChat, by: By) -> Chat:
         """Begin a chat with its first text. Its first line becomes the title."""
-        with _refuse_gone(), refuse_waiting_files():
+        with refuse_gone(), refuse_waiting_files():
             chat = await chats.begin(new.text, new.attachments, by=by)
         return chat_sent(chat, await chats.runs(chat.id, by=by))
 
@@ -122,7 +125,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         There is no way back. The server refuses it while a run of the chat works or
         waits.
         """
-        with _refuse_unknown(), _refuse_move(), refuse_waiting_files():
+        with refuse_gone(), _refuse_unknown(), _refuse_move(), refuse_waiting_files():
             return thread_sent(await chats.move(chat_id, _goal_of(move), by=by))
 
     @app.post(
@@ -130,7 +133,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     )
     async def write_into_chat(chat_id: UUID, new: TextForChat, by: By) -> Run:
         """Enter the next text of a person. It waits while the agent answers."""
-        with _refuse_gone(), _refuse_unknown(), refuse_waiting_files():
+        with refuse_gone(), _refuse_unknown(), refuse_waiting_files():
             run_id = await chats.write(chat_id, new.text, new.attachments, by=by)
         return run_sent(await reader.run(run_id, by=by))
 
@@ -160,14 +163,6 @@ def _refuse_move() -> Iterator[None]:
         raise HTTPException(
             409, "A run of the chat works or waits. Wait for its answer or stop it."
         ) from None
-
-
-@contextmanager
-def _refuse_gone() -> Iterator[None]:
-    try:
-        yield
-    except UserGoneError:
-        raise HTTPException(401, "Nobody is signed in.") from None
 
 
 @contextmanager

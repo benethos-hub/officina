@@ -64,10 +64,13 @@ async def test_the_own_text_reaches_the_agents_of_the_own_runs(
     projects: Projects,
     threads: Threads,
     work: Any,
+    stored_user_id: UUID,
 ) -> None:
     bo = await _new_user(api, entrance, "Bo")
     await ada.patch("/api/me", json={"text": "Answer in short sentences.\n"})
-    project = await projects.enter("parking", instructions="Write English.")
+    project = await projects.enter(
+        "parking", by=stored_user_id, instructions="Write English."
+    )
 
     async def begun(run_id: Any) -> tuple[Any, str | None]:
         family = await work(UUID(str(run_id)))

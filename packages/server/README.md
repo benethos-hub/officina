@@ -43,7 +43,7 @@ it faces.
   the thread, then the run. To lock a thread locks its project too, and to lock
   a run locks both. This holds for every event that is stored as well. So the
   writes of one project follow each other, and two of them never wait for each
-  other.
+  other. What has to hold a user as well holds the user before all of these.
 
 Two layers have folders of their own. `web` and `intake` are flat.
 
@@ -237,6 +237,17 @@ So that nobody waits for good, a worker gives up after three attempts. The work 
 in a folder that an event names. A task to close a copy that did not end within ten
 minutes is handed out once more, since the queue can have lost it. The same holds for a
 task to bring a result in, since the next result of the project waits for it.
+
+## The owner of a project
+
+Each project belongs to one user. That is who entered it, also by taking a chat into a new
+project.
+
+- `owner` of a project names the user. Everybody still works in every project.
+- A user who was removed or switched off while the request came in enters no project.
+  The answer is 401.
+- A user who is switched off keeps the projects. Nothing else happens to them.
+- The database refuses to remove a user who owns a project.
 
 ## The archive
 

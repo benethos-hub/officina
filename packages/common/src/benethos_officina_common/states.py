@@ -216,6 +216,8 @@ class ProjectAct(StrEnum):
     RESULT_LEFT = "result_left"
     # A person opened a closed thread again.
     THREAD_OPENED_AGAIN = "thread_opened_again"
+    # The project got another owner.
+    HANDED_OVER = "handed_over"
 
 
 class NoticeReason(StrEnum):

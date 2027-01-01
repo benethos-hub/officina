@@ -14,6 +14,7 @@ from benethos_officina_server.domain.console.repository import (
     about_repository,
 )
 from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.users import Named
 
 NO_REMOTE = "It has no remote. So there is no origin"
 MOVES = "a worker moves that branch forward"
@@ -28,6 +29,8 @@ def _about(**fields: Any) -> str:
 def _project(**fields: Any) -> Project:
     return Project(
         id=uuid4(),
+        owner_id=(owner := uuid4()),
+        owner=Named(owner, "Pat"),
         name="parking",
         has_credential=False,
         created_at=datetime.now(UTC),

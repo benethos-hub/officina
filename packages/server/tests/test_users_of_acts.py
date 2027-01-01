@@ -26,6 +26,7 @@ from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects import waiting_files
 from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.rights import UserGoneError
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
@@ -107,7 +108,8 @@ async def test_no_request_takes_a_user(
 async def test_a_removed_user_leaves_the_id_and_no_name(
     ada: Person, bo: Person
 ) -> None:
-    project = await bo.post("/api/projects", {"name": "parking"})
+    project = await ada.post("/api/projects", {"name": "parking"})
+    await bo.post(f"/api/projects/{project['id']}/archive", {"archived": True})
     changes = f"/api/projects/{project['id']}/changes"
     assert (await ada.get(changes))["steps"][0]["by_user"] == bo.user
     path = f"/api/users/{bo.user['id']}"
@@ -120,6 +122,54 @@ async def test_a_removed_user_leaves_the_id_and_no_name(
     assert gone.is_success, gone.text
     nameless = bo.user | {"name": None}
     assert (await ada.get(changes))["steps"][0]["by_user"] == nameless
+
+
+async def test_a_project_belongs_to_the_user_who_enters_it(
+    ada: Person, bo: Person, line: str
+) -> None:
+    project = await bo.post("/api/projects", {"name": "parking"})
+    assert project["owner"] == bo.user
+    path = f"/api/projects/{project['id']}"
+    # Everybody works in it, and it stays with its owner.
+    changed = await ada.browser.patch(path, json={"description": "Counts cars."})
+    assert changed.json()["owner"] == bo.user
+    (found,) = [one for one in await ada.get("/api/projects") if one["id"] in path]
+    assert found["owner"] == bo.user
+    page = await ada.get("/api/overview/projects")
+    owners = {one["name"]: one["owner"] for one in page["projects"]}
+    assert owners.pop("parking") == bo.user
+    assert owners != {"line": bo.user}
+
+
+async def test_a_chat_that_begins_a_project_gives_it_its_user(
+    bo: Person, database: Database
+) -> None:
+    chat = await bo.post("/api/chats", {"text": "Heat pumps"})
+    await bo.post(f"/api/runs/{chat['runs'][0]['id']}/stop")
+    to = {"new_project": {"name": "yard"}}
+    moved = await bo.post(f"/api/chats/{chat['id']}/move", to)
+    project = await bo.get(f"/api/projects/{moved['project_id']}")
+    assert project["owner"] == bo.user
+
+
+async def test_a_user_who_is_gone_enters_no_project(projects: Projects) -> None:
+    with pytest.raises(UserGoneError):
+        await projects.enter("parking", by=uuid4())
+    assert await projects.every() == []
+
+
+async def test_who_was_just_removed_is_told_so_at_a_new_project(
+    bo: Person, projects: Projects, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def gone(*given: Any, **named: Any) -> None:
+        raise UserGoneError
+
+    monkeypatch.setattr(projects, "enter", gone)
+    answer = await bo.browser.post("/api/projects", json={"name": "parking"})
+    assert (answer.status_code, answer.json()) == (
+        401,
+        {"detail": "Nobody is signed in."},
+    )
 
 
 async def test_an_administrator_alone_changes_the_settings(
@@ -248,9 +298,9 @@ async def test_the_changes_of_a_project_come_in_pages(ada: Person, bo: Person) -
 
 
 async def test_what_no_person_did_names_no_user(
-    ada: Person, projects: Projects, database: Database
+    ada: Person, projects: Projects, database: Database, stored_user_id: UUID
 ) -> None:
-    project = await projects.enter("parking")
+    project = await projects.enter("parking", by=stored_user_id)
     path = f"/api/projects/{project.id}"
     saved = await ada.browser.post(f"{path}/files/plan.csv", content=b"1;2")
     assert saved.json()["by_user"] == ada.user

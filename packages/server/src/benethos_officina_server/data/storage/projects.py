@@ -35,6 +35,7 @@ from benethos_officina_server.shared.projects import NewProject, Project
 # never read with it.
 PROJECTS = select(
     *by_key(*projects.c),
+    named(projects.c.owner_id, "owner"),
     exists()
     .where(project_credentials.c.project_id == projects.c.id)
     .label("has_credential"),
@@ -160,6 +161,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     names = [*projects.c.keys(), "has_credential"]
     fields: dict[str, Any] = {
         **{name: row._mapping[name] for name in names},
+        "owner": user_in(row.owner),
         "credential_by_user": user_in(row.credential_by_user),
         "papers": tuple(row.papers),
         "results": Mode(row.results),
