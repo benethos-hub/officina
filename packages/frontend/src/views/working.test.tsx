@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import { FakeServer, aQuestion, aRun, join } from "../live/fakeServer";
+import { FakeServer, aQuestion, aRun, aWaitingPause, join } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -67,12 +67,24 @@ test("the runs at work are listed with their thread, their project and their sta
   expect(states.getAllByRole("button").map((button) => button.textContent)).toEqual([
     "All 3",
     "Running 2",
-    "Asks 1",
+    "Waits for you 1",
   ]);
-  fireEvent.click(states.getByRole("button", { name: "Asks 1" }));
+  fireEvent.click(states.getByRole("button", { name: "Waits for you 1" }));
   expect(rows().map(([address]) => address)).toEqual(["#/runs/b"]);
   fireEvent.click(states.getByRole("button", { name: "Running 2" }));
   expect(rows().map(([address]) => address)).toEqual(["#/runs/a", "#/runs/c"]);
+});
+
+test("a run with an agent that is paused until a person acts is told from the others", async () => {
+  server.gives.set("/api/runs?at_work=true", [
+    aRun("a", { state: "running" }),
+    aRun("b", { state: "running" }),
+  ]);
+  server.gives.set("/api/waiting/pauses", [aWaitingPause("b")]);
+  await open();
+  expect(rows().map(([, , mark]) => mark)).toEqual(["running", "paused"]);
+  fireEvent.click(page().getByRole("button", { name: "Waits for you 1" }));
+  expect(rows().map(([address]) => address)).toEqual(["#/runs/b"]);
 });
 
 test("many runs at work come in parts", async () => {
@@ -88,7 +100,7 @@ test("many runs at work come in parts", async () => {
   fireEvent.click(page().getByRole("button", { name: "Show more" }));
   expect(rows()).toHaveLength(40);
   // A filter counts all runs, also those that do not stand there yet.
-  fireEvent.click(page().getByRole("button", { name: "Asks 1" }));
+  fireEvent.click(page().getByRole("button", { name: "Waits for you 1" }));
   expect(rows().map(([address]) => address)).toEqual(["#/runs/r30"]);
   expect(rest()).toBeUndefined();
   fireEvent.click(page().getByRole("button", { name: "All 45" }));

@@ -14,7 +14,7 @@ import { useEntriesFrom } from "../live/memory";
 import { usePointsOfThread } from "../live/points";
 import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
-import { useAsked, useResultToConfirm } from "../live/waiting";
+import { useAsked, usePauses, useResultToConfirm } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
 import { Branch } from "./Branch";
@@ -83,9 +83,11 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const asked = useAsked().filter((one) => one.thread_id === thread.id);
+  const pauses = usePauses().filter((one) => one.thread_id === thread.id);
   const asking = new Set(asked.map((one) => one.run_id));
   const toConfirm = useResultToConfirm(thread.project_id, thread.id);
-  const waiting: Waiting[] = toConfirm === null ? asked : [...asked, toConfirm];
+  const waiting: Waiting[] = [...asked, ...pauses];
+  if (toConfirm !== null) waiting.push(toConfirm);
   const [task, setTask, addToTask] = useNextText();
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
@@ -104,7 +106,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
         lead={sayOpened(thread, persons)}
         within={thread.project_id}
       >
-        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />
+        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
         {/* What is not known is said beside the runs, where it has room. */}
         {project !== null && runs !== null && thread.result != null && (
           <ResultChip thread={thread} project={project} left={leftWork(runs)} />

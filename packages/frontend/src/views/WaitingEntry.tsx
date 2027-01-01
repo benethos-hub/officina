@@ -1,6 +1,6 @@
-import type { WaitingForPerson } from "../api/types";
+import type { PausedForPerson, WaitingForPerson } from "../api/types";
 import type { Step } from "../blocks/PageHead";
-import { isLine, isOnPoints, isResult } from "../live/waiting";
+import { isLine, isOnPoints, isPause, isResult } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { CheckedResult } from "./CheckedResult";
@@ -10,6 +10,7 @@ import { MissingResult } from "./MissingResult";
 import { OnPoints } from "./OnPoints";
 import { Question } from "./Question";
 import { Time } from "./Time";
+import { WaitingPause } from "./WaitingPause";
 
 /** What tells one entry from the others. The key empties the field for the next. */
 export function nameOf(one: Waiting): string {
@@ -21,12 +22,13 @@ export function nameOf(one: Waiting): string {
     const asked = one.question === null ? "all" : String(one.points[0]?.id);
     return `points ${one.project_id} ${one.thread_id ?? ""} ${asked}`;
   }
+  if (isPause(one)) return `pause ${one.agent_id} ${one.pause_reason}`;
   const what = one.command === null ? one.question : keyOf(one.command);
   return `${one.agent_id} ${what ?? ""}`;
 }
 
 /** The way to what waits: its project, its thread and its run. */
-function wayTo(one: WaitingForPerson, from: From): Step[] | undefined {
+function wayTo(one: WaitingForPerson | PausedForPerson, from: From): Step[] | undefined {
   if (from === "run") return undefined;
   const run = { label: `Run ${String(one.place)}`, address: runAddress(one.run_id) };
   if (from === "thread" || one.project_id === null) return [run];
@@ -60,6 +62,7 @@ export function WaitingEntry({ one, note, from = "all", short = false }: Props) 
     );
   }
   if (isOnPoints(one)) return <OnPoints question={one} short={short} />;
+  if (isPause(one)) return <WaitingPause pause={one} way={wayTo(one, from)} />;
   const asked = {
     way: wayTo(one, from),
     since: (

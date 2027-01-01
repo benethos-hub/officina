@@ -17,7 +17,7 @@ import type { Persons } from "./persons";
 import { ProjectHead } from "./ProjectHead";
 import { wordsOf } from "./result";
 import { useSending } from "./sending";
-import { StandingChip } from "./ThreadChip";
+import { StandingChip, isPaused } from "./ThreadChip";
 import { Time } from "./Time";
 import { Unknown } from "./Unknown";
 
@@ -133,7 +133,11 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
                     href={threadAddress(thread.id)}
                     title={thread.title}
                     about={aboutOf(thread, project, persons)}
-                    state={<StandingChip thread={thread} standing={thread.standing} />}
+                    state={<StandingChip
+                        thread={thread}
+                        standing={thread.standing}
+                        paused={isPaused(thread)}
+                      />}
                     when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
                   />
                 ))}

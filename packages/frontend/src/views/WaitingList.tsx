@@ -3,17 +3,19 @@ import { useState } from "react";
 import { Picks } from "../blocks/Filters";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
-import { isLine, isOnPoints, isResult, useWaiting } from "../live/waiting";
+import { isLine, isOnPoints, isPause, isResult, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { LastAct } from "./LastAct";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
+import { EveryPause } from "./WaitingPause";
 
-type Kind = "question" | "command" | "points" | "line" | "result";
+type Kind = "question" | "command" | "points" | "line" | "pause" | "result";
 
 function kindOf(one: Waiting): Kind {
   if (isLine(one)) return "line";
   if (isResult(one)) return "result";
   if (isOnPoints(one)) return "points";
+  if (isPause(one)) return "pause";
   return one.command === null ? "question" : "command";
 }
 
@@ -30,7 +32,8 @@ function projectsOf(waiting: Waiting[]) {
 
 /**
  * The questions and the commands of all runs that need a person, the points and the results
- * on which a person decides, and the lines that are held while runs wait in them.
+ * on which a person decides, the lines that are held while runs wait in them, and the agents
+ * that are paused until a person ends that.
  *
  * The filters work on what the page has loaded, which is all that waits.
  */
@@ -51,7 +54,7 @@ export function WaitingList() {
     <Page>
       <PageHead
         title="Waiting for you"
-        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, and results of threads. The oldest come first."
+        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, agents that are paused until you put something in order, and results of threads. The oldest come first."
       />
       {waiting.length > 0 && (
         <Tools slim>
@@ -63,6 +66,7 @@ export function WaitingList() {
               { value: "command", label: "Commands", count: count("command") },
               { value: "points", label: "Memory", count: count("points") },
               { value: "line", label: "Held lines", count: count("line") },
+              { value: "pause", label: "Pauses", count: count("pause") },
               { value: "result", label: "Results", count: count("result") },
             ]}
             picked={kind}
@@ -88,6 +92,7 @@ export function WaitingList() {
           {waiting.length > 0 && shown.length === 0 && (
             <None>Nothing of this kind waits for you.</None>
           )}
+          <EveryPause pauses={shown.filter(isPause)} />
           {shown.map((one) => (
             <WaitingEntry key={nameOf(one)} one={one} />
           ))}

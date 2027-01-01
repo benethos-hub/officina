@@ -14,7 +14,14 @@ import {
 import type { ThreadsAtWork } from "../live/projects";
 import { runsToFold } from "../live/compaction";
 import { enterTask, useRunsOfThread } from "../live/threads";
-import { isAsked, isLine, isOnPoints, isResult, useWaitingIn } from "../live/waiting";
+import {
+  isAsked,
+  isLine,
+  isOnPoints,
+  isPause,
+  isResult,
+  useWaitingIn,
+} from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
@@ -28,7 +35,7 @@ import { ProjectHead } from "./ProjectHead";
 import { movesStart } from "./result";
 import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
-import { StandingChip } from "./ThreadChip";
+import { StandingChip, isPaused } from "./ThreadChip";
 import { ResultChip } from "./ThreadResult";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -76,8 +83,8 @@ function Known({ project, console, threads }: KnownProps) {
 
   function noteOn(one: Waiting): string | undefined {
     const told = runs ?? [];
-    // The coordinator decides on no point, and it asks for no result again.
-    if (isOnPoints(one) || isResult(one)) return undefined;
+    // The coordinator decides on no point, ends no pause and asks for no result again.
+    if (isOnPoints(one) || isPause(one) || isResult(one)) return undefined;
     if (isAsked(one)) return whoHas(one, project, console, told);
     const thread = threads.find((other) => other.id === one.thread_id);
     return whoLets(one, project, console, told, thread);
@@ -234,7 +241,11 @@ function AtWork({ project, threads, atWork }: ThreadsAsideProps & { atWork: Thre
                     {group === "Working" && isOnItsWay(thread) ? (
                       <ResultChip thread={thread} project={project} left />
                     ) : (
-                      <StandingChip thread={thread} standing={thread.standing} />
+                      <StandingChip
+                        thread={thread}
+                        standing={thread.standing}
+                        paused={isPaused(thread)}
+                      />
                     )}
                   </>
                 }

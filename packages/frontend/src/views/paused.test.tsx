@@ -103,6 +103,22 @@ test("a person reads why an agent is paused and until when, and lets it go on", 
   expect(card().queryByRole("button", { name: /go on now$/ })).toBeNull();
 });
 
+test("a pause that waits for a person says what to do and names no time", async () => {
+  await open(aPausedAgent("a", null, { pause_reason: "money", goes_on_at: null }));
+  expect(card().getByRole("status").textContent).toBe(
+    "The money for the model is used up." +
+      `The model has given no answer since ${said("2026-01-02T03:14:05Z")}.` +
+      " Raise the limit or add money, then let the work go on." +
+      "Go on now",
+  );
+  fireEvent.click(goOn());
+  await settle();
+  expect(server.sent).toEqual([{ method: "POST", path: GO_ON, body: undefined }]);
+  // Somebody is asked now, so the mark has the colour of that.
+  const tree = within(page().getByRole("region", { name: "Agents" }));
+  expect(tree.getByText("paused").className).toBe("chip wait");
+});
+
 test("a pause that was over before is no error, and the next one begins anew", async () => {
   await open(aPausedAgent("a", null));
   const detail = "The agent is not paused any more.";
@@ -205,6 +221,17 @@ test("the timeline has a pause among the messages, with its error", async () => 
   expect(entries()).toEqual([]);
   fireEvent.click(page().getByRole("button", { name: "Messages" }));
   expect(entries()).toEqual([PAUSED]);
+});
+
+test("the timeline says why an agent paused that waits for a person", async () => {
+  const event = paused(1);
+  if (event.kind !== "agent_paused") throw new Error("This is no pause.");
+  await open({ ...event, data: { ...event.data, reason: "key" } });
+  expect(entries()).toEqual([
+    "The agent paused, since the key for its model was refused" +
+      " The last error was ModelHTTPError. The agent waits until a person lets it go on." +
+      ` ${ANSWER}`,
+  ]);
 });
 
 test("the newest end of a pause names the person who ended it", async () => {

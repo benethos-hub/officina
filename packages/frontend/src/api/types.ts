@@ -54,14 +54,15 @@ export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
 /** The products at a remote that the server knows. */
 export type GitServer = Schemas["GitServer"];
 /**
- * A server of an earlier version counts no lines that are held and no results that did not
- * arrive, and it has no memory.
+ * A server of an earlier version counts no held lines, no pauses and no results that did
+ * not arrive, and it has no memory.
  */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
 type LaterInList =
   | "lines_waiting"
   | "results_waiting"
+  | "pauses_waiting"
   | "points_waiting"
   | "archive_full"
   | "git_server"
@@ -124,13 +125,16 @@ export type ThreadPage = Omit<Schemas["ThreadPage"], "threads"> & {
   threads: ThreadInPage[];
 };
 /** A thread in a page of the list, with how it stands. */
-export type ThreadInPage = Omit<Schemas["ThreadInPage"], "result"> &
-  Partial<Pick<Schemas["ThreadInPage"], "result">>;
+export type ThreadInPage = Omit<Schemas["ThreadInPage"], "result" | "pauses_waiting"> &
+  Partial<Pick<Schemas["ThreadInPage"], "result" | "pauses_waiting">>;
 export type ThreadStanding = Schemas["ThreadStanding"];
 /** A question or a command of an agent. */
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
+/** An agent that is paused until a person puts the reason in order. */
+export type PausedForPerson = Schemas["PausedForPerson"];
+export type PauseReason = PausedForPerson["pause_reason"];
 /** A result that the coordinator checked. A person confirms it. */
 export type ResultToConfirm = Omit<Schemas["WaitingResult"], "result_state" | "checked_in"> & {
   result_state: "to_confirm";

@@ -8,7 +8,7 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
 import { useRunsAtWork } from "../live/runs";
-import { useAsked } from "../live/waiting";
+import { useAsked, usePauses } from "../live/waiting";
 import { runAddress } from "./address";
 import { RunChip } from "./RunChip";
 import { Time } from "./Time";
@@ -30,10 +30,12 @@ export function Working() {
   const loaded = useRunsAtWork();
   const runs = loaded ?? [];
   const asking = new Set(useAsked().map((one) => one.run_id));
+  const paused = new Set(usePauses().map((one) => one.run_id));
+  const needsPerson = (run: Run) => asking.has(run.id) || paused.has(run.id);
   const [state, setState] = useState<State>("all");
-  const asks = runs.filter((run) => asking.has(run.id));
+  const asks = runs.filter(needsPerson);
   const fitting = runs.filter(
-    (run) => state === "all" || (state === "asks") === asking.has(run.id),
+    (run) => state === "all" || (state === "asks") === needsPerson(run),
   );
   const soFar = useSoFar({ filter: state, all: loaded === null ? null : fitting.length });
   const shown = fitting.slice(0, soFar.most);
@@ -41,7 +43,7 @@ export function Working() {
     <Page>
       <PageHead
         title="Working now"
-        lead="The runs that are at work or begin next, in all projects. A run that asks stands still until it has its answer."
+        lead="The runs that are at work or begin next, in all projects. A run that asks or is paused stands still until you act."
       />
       {runs.length > 0 && (
         <Tools>
@@ -50,7 +52,7 @@ export function Working() {
             choices={[
               { value: "all", label: "All", count: runs.length },
               { value: "running", label: "Running", count: runs.length - asks.length },
-              { value: "asks", label: "Asks", count: asks.length },
+              { value: "asks", label: "Waits for you", count: asks.length },
             ]}
             picked={state}
             pick={setState}
@@ -76,6 +78,8 @@ export function Working() {
                     state={
                       asking.has(run.id) ? (
                         <Chip look="wait">asks</Chip>
+                      ) : paused.has(run.id) ? (
+                        <Chip look="wait">paused</Chip>
                       ) : (
                         <RunChip state={run.state} />
                       )

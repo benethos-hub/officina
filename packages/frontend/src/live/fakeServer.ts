@@ -33,6 +33,7 @@ import type {
   Thread,
   ThreadInPage,
   ThreadPage,
+  PausedForPerson,
   WaitingForPerson,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
@@ -69,6 +70,7 @@ export class FakeServer {
     ["/api/waiting", []],
     ["/api/waiting/lines", []],
     ["/api/waiting/results", []],
+    ["/api/waiting/pauses", []],
     ["/api/waiting/points", []],
   ]);
   /** The answers to the requests that change something, by their path. */
@@ -387,6 +389,27 @@ export function aQuestion(
     agent: "dispatcher",
     question: "Which one?",
     command: null,
+    since: "2026-01-02T03:04:05Z",
+    run_id: runId,
+    task: `task ${runId}`,
+    place: 1,
+    thread_id: "fees",
+    thread: "thread fees",
+    project_id: null,
+    project: null,
+    ...changes,
+  };
+}
+
+/** An agent of a run that is paused until a person ends that. */
+export function aWaitingPause(
+  runId: string,
+  changes: Partial<PausedForPerson> = {},
+): PausedForPerson {
+  return {
+    agent_id: `agent of ${runId}`,
+    agent: "reader",
+    pause_reason: "money",
     since: "2026-01-02T03:04:05Z",
     run_id: runId,
     task: `task ${runId}`,

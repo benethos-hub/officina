@@ -74,6 +74,13 @@ const WENT_ON = {
   pause_over: "Its pause is over. It goes on after the last stored step.",
 };
 
+const PAUSED = {
+  provider_away: "The agent paused, since the provider of its model was away",
+  money: "The agent paused, since the money for its model was used up",
+  key: "The agent paused, since the key for its model was refused",
+  model: "The agent paused, since its model was not known",
+};
+
 const STAGE = { rules: "The rules", judge: "The judge" };
 
 const VERDICT = {
@@ -384,10 +391,15 @@ function describe({
       };
     case "agent_paused":
       return {
-        title: "The agent paused, since the provider of its model was away",
+        title: PAUSED[event.data.reason],
         body: (
           <>
-            <p>The last error was {event.data.error}. The agent goes on later by itself.</p>
+            <p>
+              The last error was {event.data.error}. The agent{" "}
+              {event.data.reason === "provider_away"
+                ? "goes on later by itself."
+                : "waits until a person lets it go on."}
+            </p>
             <Block text={event.data.message} />
           </>
         ),
