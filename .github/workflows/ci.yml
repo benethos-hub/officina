@@ -32,6 +32,16 @@ jobs:
       python-versions: '["3.13", "3.14", "3.15"]'
       coverage-python: "3.15"
       cov-fail-under: 60
+      badge: true
+
+  # The coverage badge of the README, as coverage.json on the branch badges. It shows
+  # the coverage of the job above. A push to main alone writes it.
+  coverage-badge:
+    if: github.event_name == 'push'
+    needs: test
+    uses: benethos-hub/.github/.github/workflows/coverage-badge.yml@main
+    permissions:
+      contents: write # push coverage.json to the branch badges
 
   # Every version in uv.lock against the lists of known vulnerabilities. The one
   # that is waived is of pillow 13.0.0, which has no fixed version yet. It is about
