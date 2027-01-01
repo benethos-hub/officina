@@ -53,24 +53,17 @@ function ended(what: State | ResultOfThread | null | undefined, changes = {}) {
   };
 }
 
-const moving = aProject("parking", { repository: "Parking", moves_start: true });
-const still = aProject("parking", { repository: "Parking" });
+const moving = aProject("parking", { repository: "Parking" });
 const remote = aProject("parking", {
   repository: "Parking",
-  moves_start: true,
   remote: "https://git.example.org/one/parking.git",
 });
 const text = aProject("parking");
 
-test("a project moves its start with a repository, the setting and no remote", () => {
+test("a project moves its start with a repository and no remote", () => {
   expect(movesStart(moving)).toBe(true);
-  expect(movesStart(still)).toBe(false);
   expect(movesStart(remote)).toBe(false);
   expect(movesStart(text)).toBe(false);
-  // A server of an earlier version says nothing, and nothing moves there.
-  const older = aProject("parking", { repository: "Parking" });
-  delete older.moves_start;
-  expect(movesStart(older)).toBe(false);
 });
 
 test("a run that the server enters is no work of the thread", () => {
@@ -117,12 +110,11 @@ test("a result that stayed out says why, without a word of Git", () => {
 test("a result that nobody asked for reads by what the project does", () => {
   const words = (project: Project) => wordsOf(ended("not_asked"), project);
   expect(words(moving)?.long).toMatch(/^Nobody took the result/);
-  expect(words(still)).toEqual({
+  expect(words(remote)).toEqual({
     look: "idle",
     short: "on its branch",
-    long: "This project moves nothing. The work stays on the branch of the thread.",
+    long: whyNothingMoves(remote),
   });
-  expect(words(remote)?.long).toBe(whyNothingMoves(remote));
   expect(whyNothingMoves(remote)).toMatch(/start at its remote/);
   expect(whyNothingMoves(text)).toBe(
     "This project has no repository, so nothing is moved.",
@@ -136,7 +128,7 @@ test("a thread of before the results were kept says that nothing is known", () =
   // There is nothing to say about an open thread, without work, or where nothing moves.
   expect(wordsOf(ended(null, { state: "open" }), moving)).toBeNull();
   expect(wordsOf(ended(null, { left: false }), moving)).toBeNull();
-  expect(wordsOf(ended(null), still)).toBeNull();
+  expect(wordsOf(ended(null), remote)).toBeNull();
   // A server of an earlier version leaves the result out.
   expect(wordsOf(ended(undefined), moving)).toBeNull();
   expect(wordsOf(ended("not_asked"), text)).toBeNull();
@@ -172,7 +164,7 @@ test("an open thread says up to which run its result was taken", () => {
 test.each([
   [moving, "New threads do not start with it. The work is kept"],
   [requests, "It does not go to the Git server. A person can push the branch by hand."],
-  [still, "This project moves nothing. The work stays"],
+  [remote, "The threads of this project start at its remote."],
 ])("a thread that was closed without the work of later runs says so", (project, follows) => {
   const words = wordsOf(ended("not_asked", BEFORE), project);
   expect(words?.short).toBe("not taken after run 3");
@@ -187,7 +179,7 @@ test("later runs without work have nothing that somebody could take", () => {
   expect(wayIn(nothing, moving)).toBeNull();
   // Later work that was brought in reads as any other.
   expect(wordsOf(ended("brought_in", BEFORE), moving)?.short).toBe("brought in");
-  expect(wordsOf(ended(result("not_asked", { taken: true }), BEFORE), still)?.short).toBe(
+  expect(wordsOf(ended(result("not_asked", { taken: true }), BEFORE), remote)?.short).toBe(
     "on its branch",
   );
 });
@@ -207,7 +199,7 @@ test("the button that opens a thread again says what happens with its result", (
     expect(stays(there, requests)).toBe(true);
   }
   expect(stays(result("not_requested", { reason: "made_before" }), requests)).toBe(true);
-  expect(stays(taken, still)).toBe(true);
+  expect(stays(taken, remote)).toBe(true);
   // A person left it on its branch, where it could have gone somewhere.
   expect(stays(taken, moving)).toBe(false);
   expect(stays(taken, requests)).toBe(false);
@@ -241,7 +233,6 @@ test("a person can bring in whatever the start lacks", () => {
 
 test("there is no way in where the server would refuse it", () => {
   for (const what of [...STATES, null, undefined]) {
-    expect(wayIn(ended(what), still)).toBeNull();
     expect(wayIn(ended(what), remote)).toBeNull();
     expect(wayIn(ended(what), text)).toBeNull();
     const archived = { ...moving, archived_at: "2026-01-02T03:04:05Z" };

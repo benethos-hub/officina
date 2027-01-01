@@ -4,11 +4,19 @@ import type { Chat, MoveOfChat, Project } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Picks } from "../blocks/Filters";
-import { Check, Form, Input, Select } from "../blocks/Form";
+import { Form, Input, Select } from "../blocks/Form";
 import { Link } from "../blocks/Link";
 import { moveChat } from "../live/chats";
 import { useProjects } from "../live/projects";
 import { ALL_SETTINGS, threadAddress } from "./address";
+import {
+  NO_REPOSITORY,
+  NotStored,
+  RepositoryChoice,
+  credentialOf,
+  keepCredential,
+} from "./RepositoryChoice";
+import { whyNot as whyNotRepository } from "./repositoryRule";
 import { useSending } from "./sending";
 import "./chat.css";
 import "./turn.css";
@@ -54,7 +62,9 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
   const [way, setWay] = useState<To | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [makes, setMakes] = useState(false);
+  const [repository, setRepository] = useState(NO_REPOSITORY);
+  // The project that the chat is in now, though its credential was not stored.
+  const [notStored, setNotStored] = useState<{ id: string; why: string } | null>(null);
   const { sending, failed, send } = useSending();
   // Without a project there is none to pick.
   const to = way ?? (projects.length === 0 ? "new" : "there");
@@ -63,17 +73,33 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
   const files = chat.runs.reduce((count, run) => count + (run.attachments?.length ?? 0), 0);
   const why = whyNot(chat);
 
+  const server = to === "new" && repository.kind === "server";
+  const address = repository.remote.trim();
+  const wrong = server ? whyNotRepository({ remote: address }) : null;
+
   function go() {
     if (why !== null) return;
     const where: MoveOfChat | null =
       to === "new"
-        ? { new_project: { name, makes_repository: makes } }
+        ? {
+            new_project: {
+              name,
+              makes_repository: repository.kind === "empty",
+              ...(server && { remote: address }),
+            },
+          }
         : target === undefined
           ? null
           : { project_id: target.id };
     if (where === null) return;
     void send(async () => {
-      await moveChat(chat.id, where);
+      const thread = await moveChat(chat.id, where);
+      const credential = to === "new" ? credentialOf(repository) : null;
+      const failed = await keepCredential(thread.project_id, credential);
+      if (failed !== null) {
+        setNotStored({ id: thread.project_id, why: failed });
+        return;
+      }
       // The chat is a thread now, with the id that it had. The way back has no chat.
       window.location.replace(threadAddress(chat.id));
     });
@@ -104,12 +130,7 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
             title="Small letters and digits, with single hyphens between them."
             hint="Small letters, digits and hyphens. It cannot be changed later."
           />
-          <Check
-            label="The system makes a repository for it"
-            hint="Without one its agents work on text alone. For a repository that exists, enter the project on the overview first and pick it here."
-            checked={makes}
-            change={setMakes}
-          />
+          <RepositoryChoice typed={repository} change={setRepository} />
         </>
       )}
       {why === null ? (
@@ -123,7 +144,14 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
         <Button
           look="main"
           type="submit"
-          disabled={sending || why !== null || (to === "new" && name === "")}
+          disabled={
+            sending ||
+            why !== null ||
+            notStored !== null ||
+            (to === "new" && name === "") ||
+            (server && address === "") ||
+            wrong !== null
+          }
         >
           {target === undefined
             ? "Enter the project and continue there"
@@ -131,7 +159,9 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
         </Button>
         <Button onClick={cancel}>Stay in the chat</Button>
       </Buttons>
+      {wrong !== null && <p role="alert">{wrong}</p>}
       {failed !== null && <p role="alert">{failed}</p>}
+      {notStored !== null && <NotStored projectId={notStored.id} why={notStored.why} />}
     </Form>
   );
 }

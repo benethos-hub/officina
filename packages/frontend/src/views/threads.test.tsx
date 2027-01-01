@@ -524,7 +524,7 @@ test("a run of a server that knows no files shows none", async () => {
 function giveMoving(changes: Parameters<typeof aProject>[1] = {}) {
   server.gives.set(
     "/api/projects/parking",
-    aProject("parking", { repository: "Parking", moves_start: true, ...changes }),
+    aProject("parking", { repository: "Parking", ...changes }),
   );
 }
 
@@ -579,17 +579,7 @@ test("closing a thread asks whether its result is taken", async () => {
   expect(page().queryByRole("button", { name: "Close the thread" })).toBeNull();
 });
 
-test("in a project that moves nothing the question says what taking means", async () => {
-  await open([FIRST]);
-  await press("Close the thread");
-  const asked = within(page().getByRole("article", { name: "Close the thread" }));
-  expect(
-    asked.getByText(
-      "The result is confirmed. This project moves nothing. The work stays on the branch of the thread.",
-    ),
-  ).toBeTruthy();
-
-  cleanup();
+test("with a remote that names no Git server the question says what taking means", async () => {
   giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST]);
   await press("Close the thread");
@@ -952,9 +942,9 @@ test("a result that nobody took is taken later", async () => {
     { method: "POST", path: "/api/threads/cars/bring-in", body: undefined },
   ]);
 
-  // Where the project moves nothing, the server would refuse it.
+  // With a remote nothing moves, and the server would refuse it.
   cleanup();
-  giveMoving({ moves_start: false });
+  giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST], {
     state: "closed",
     result: { state: "not_asked", taken: false, commit: null, start_branch: null },
@@ -973,6 +963,7 @@ test("a thread of before the results were kept says so and can be taken in", asy
 });
 
 test("a closed thread without a word on its result says nothing about it", async () => {
+  giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST], { state: "closed", result: null });
   expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
   expect(within(page().getByRole("banner")).getByText("closed")).toBeTruthy();

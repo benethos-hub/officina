@@ -10,13 +10,12 @@ import { GIT_SERVERS, GIT_SERVER_CHOICES, ON_NAMING, requestsAt } from "./gitSer
 import { usePersons } from "./persons";
 import { whyNot } from "./repositoryRule";
 import { useSending } from "./sending";
-import { MOVES_WHEN, startsAt } from "./startsAt";
+import { startsAt } from "./startsAt";
 
 /** Where the work of the project lies, with a way to change it. */
 export function RepositoryCard({ project }: { project: Project }) {
   const { inside } = usePersons();
   const [changing, setChanging] = useState(false);
-  // A server of an earlier version says nothing about a remote.
   const remote = project.remote ?? "";
   if (project.repository === null) {
     return (
@@ -66,9 +65,7 @@ export function RepositoryCard({ project }: { project: Project }) {
                 ? "each thread has one with a lasting name"
                 : "each run leaves its own"}
             </Fact>
-            {project.moves_start !== undefined && (
-              <Fact name="Results">{onResults(project, remote)}</Fact>
-            )}
+            <Fact name="Results">{onResults(project, remote)}</Fact>
             {remote !== "" && (
               <>
                 <Fact name="Remote">
@@ -89,13 +86,11 @@ export function RepositoryCard({ project }: { project: Project }) {
               </>
             )}
           </Facts>
-          {project.makes_repository && (
-            <p className="hint">
-              The system makes this repository. A worker creates it when the first run
-              begins, in the folder of repositories of the workers and under the name
-              above. It takes no remote, so the work lies in that folder alone.
-            </p>
-          )}
+          <p className="hint">
+            {project.makes_repository
+              ? "A worker made it empty, or makes it when the first run begins. It lies in the folder of repositories of the workers under the name above. It takes no remote, so the work lies in that folder alone."
+              : "A worker clones it from the remote when the first run begins, into the folder of repositories of the workers and under the name above. Without a credential nothing can be pushed."}
+          </p>
           {requestsAt(project) !== null && !project.has_credential && (
             <p className="hint">
               The push of a result needs a credential, and none is stored.
@@ -113,13 +108,8 @@ function onResults(project: Project, remote: string): string {
   const at = requestsAt(project);
   if (at === "github") return "are pushed to GitHub when they are taken";
   if (at !== null) return `become requests to merge at ${GIT_SERVERS[at]} when they are taken`;
-  if (project.moves_start !== true) return "stay on the branches of their threads";
-  if (remote !== "") {
-    return "would move the start of new threads, but nothing moves with a remote";
-  }
-  return project.makes_repository
-    ? "a result that is taken moves the start of new threads. That is fixed for a repository that the system makes"
-    : "a result that is taken moves the start of new threads";
+  if (remote !== "") return "stay on the branches of their threads";
+  return "a result that is taken moves the start of new threads";
 }
 
 function Fields({ project, done }: { project: Project; done: () => void }) {
@@ -127,17 +117,13 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [branch, setBranch] = useState(project.start_branch ?? "");
   const [remote, setRemote] = useState(before);
   const [lasting, setLasting] = useState(project.lasting_branches);
-  const [moves, setMoves] = useState(project.moves_start === true);
   const [server, setServer] = useState<string>(project.git_server ?? "");
-  // The server takes no remote for a repository that the system makes.
-  const takesRemote = !project.makes_repository;
+  // Only a clone has a remote. A repository that began empty gets none.
+  const takesRemote = before !== "";
   // A server of an earlier version makes no request to merge.
   const canName = project.git_server !== undefined && remote.trim() !== "";
   const isNamedAnew =
     remote.trim() !== before || server !== (project.git_server ?? "");
-  // The system moves the start of a repository that it made. A server of an
-  // earlier version knows no such setting.
-  const canMove = project.moves_start !== undefined && !project.makes_repository;
   const { sending, failed, send } = useSending();
   // An address that stays is not sent, so nothing is said of it.
   const wrong = whyNot({
@@ -150,7 +136,6 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
       await changeProject(project.id, {
         start_branch: orNull(branch),
         lasting_branches: lasting,
-        ...(canMove && { moves_start: moves }),
         // An address that stays is not sent. Another one needs its credential anew.
         ...(remote.trim() !== before && { remote: orNull(remote) }),
         // The server drops the name with the address, unless it comes along.
@@ -174,8 +159,8 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
           label="Address of the remote"
           value={remote}
           change={setRemote}
-          placeholder="none"
-          hint="The address of the repository at a Git server, without a name and a password. A run then starts there. Another address needs its credential anew."
+          required
+          hint="The address of the repository at a Git server, without a name and a password. It can be changed, and it cannot be taken away. Another address needs its credential anew."
         />
       )}
       {canName && (
@@ -192,17 +177,13 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         checked={lasting}
         change={setLasting}
       />
-      {canMove && (
-        <Check
-          label="A result that is taken moves the branch that threads start from"
-          hint={MOVES_WHEN}
-          checked={moves}
-          change={setMoves}
-        />
-      )}
       {wrong !== null && <p role="alert">{wrong}</p>}
       <Buttons>
-        <Button look="main" type="submit" disabled={sending || wrong !== null}>
+        <Button
+          look="main"
+          type="submit"
+          disabled={sending || wrong !== null || (takesRemote && remote.trim() === "")}
+        >
           Keep the settings
         </Button>
         <Button onClick={done}>Cancel</Button>

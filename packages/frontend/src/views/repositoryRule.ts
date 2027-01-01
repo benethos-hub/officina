@@ -1,14 +1,11 @@
-// The repository of a project, the branch that its threads start at and its remote, by
-// the rule of the server.
+// The branch that the threads of a project start at and its remote, by the rule of the
+// server.
 
-/** The most characters of the name of a repository. */
-export const MAX_REPOSITORY = 100;
 /** The most characters of the name of a branch. */
 export const MAX_BRANCH = 250;
 /** The most characters of the address of a remote. */
 export const MAX_REMOTE = 500;
 
-const REPOSITORY = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const BRANCH = /^[A-Za-z0-9_][A-Za-z0-9_./+-]*$/;
 // A host, with a port or without, and the path of the repository behind it.
 const REMOTE =
@@ -16,7 +13,6 @@ const REMOTE =
 
 /** What a form holds of a repository. An empty field names nothing. */
 export interface Named {
-  repository?: string;
   branch?: string;
   remote?: string;
 }
@@ -25,22 +21,11 @@ export interface Named {
  * Say why the server would refuse what a form names, or null when it takes it. Nothing
  * is said of a field that is empty.
  */
-export function whyNot({ repository = "", branch = "", remote = "" }: Named): string | null {
+export function whyNot({ branch = "", remote = "" }: Named): string | null {
   return (
-    (repository === "" ? null : wrongRepository(repository)) ??
     (branch === "" ? null : wrongBranch(branch)) ??
     (remote === "" ? null : wrongRemote(remote))
   );
-}
-
-function wrongRepository(name: string): string | null {
-  if (name.length > MAX_REPOSITORY) {
-    return `The name of a repository has at most ${String(MAX_REPOSITORY)} characters.`;
-  }
-  if (!REPOSITORY.test(name) || name.includes("..")) {
-    return `"${name}" is no name of a repository. A name is one word of letters, digits, points, hyphens and underscores, and it begins with a letter or a digit.`;
-  }
-  return null;
 }
 
 function wrongBranch(name: string): string | null {

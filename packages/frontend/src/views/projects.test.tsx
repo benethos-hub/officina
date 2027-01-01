@@ -47,6 +47,11 @@ async function press(name: string | RegExp) {
   await settle();
 }
 
+/** Say where the repository of a new project comes from. */
+function choose(name: "No repository" | "An empty one" | "From a Git server") {
+  fireEvent.click(page().getByRole("button", { name }));
+}
+
 test("a project is entered and its page opens", async () => {
   await open("#/projects");
   expect(page().getByText("There is no project yet.")).toBeTruthy();
@@ -59,11 +64,11 @@ test("a project is entered and its page opens", async () => {
   const lasting = page().getByLabelText<HTMLInputElement>(/lasting name/);
   // Without a repository there is no branch.
   expect(lasting.disabled).toBe(true);
-  fill("Repository", "Parking");
+  choose("From a Git server");
   expect(lasting.disabled).toBe(false);
   fireEvent.click(lasting);
   fill("Threads start at the branch", "team/next");
-  fill("Address of the remote", " https://git.example.org/one/parking.git ");
+  fill("Address of the repository", " https://git.example.org/one/parking.git ");
   await press("Enter the project");
   expect(server.sent).toEqual([
     {
@@ -73,7 +78,6 @@ test("a project is entered and its page opens", async () => {
         name: "parking",
         description: "Lots.",
         instructions: "Write English.\nTest first.",
-        repository: "Parking",
         lasting_branches: true,
         start_branch: "team/next",
         remote: "https://git.example.org/one/parking.git",
@@ -87,37 +91,44 @@ test("the form says in words what the server would refuse of a repository", asyn
   await open("#/overview/new");
   fill("Name", "parking");
   const enter = () => page().getByRole<HTMLButtonElement>("button", { name: "Enter the project" });
-  fill("Repository", "a folder");
-  expect(page().getByRole("alert").textContent).toMatch(/^"a folder" is no name of a repository\./);
+  choose("From a Git server");
+  // A Git server needs the address.
   expect(enter().disabled).toBe(true);
-  fill("Repository", "Parking");
-  expect(page().queryByRole("alert")).toBeNull();
   fill("Threads start at the branch", "a branch");
   expect(page().getByRole("alert").textContent).toMatch(/^"a branch" is no name of a branch\./);
   fill("Threads start at the branch", " main ");
-  fill("Address of the remote", "git@example.org:one/parking.git");
+  fill("Address of the repository", "git@example.org:one/parking.git");
   expect(page().getByRole("alert").textContent).toBe(
     "The address of a remote begins with http:// or https://.",
   );
   expect(enter().disabled).toBe(true);
   // What is not sent is not held against the form.
-  fireEvent.click(page().getByLabelText("The system makes the repository"));
+  choose("An empty one");
   expect(page().queryByRole("alert")).toBeNull();
   expect(enter().disabled).toBe(false);
-  fireEvent.click(page().getByLabelText("The system makes the repository"));
-  fill("Address of the remote", "https://git.example.org/one/parking.git");
+  choose("From a Git server");
+  fill("Address of the repository", "https://git.example.org/one/parking.git");
   server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
   await press("Enter the project");
-  expect(server.sent[0]?.body).toMatchObject({ repository: "Parking", start_branch: "main" });
+  expect(server.sent[0]?.body).toMatchObject({
+    remote: "https://git.example.org/one/parking.git",
+    start_branch: "main",
+  });
 });
 
-test("a project can ask for a repository that the system makes", async () => {
+test("a project can ask for an empty repository", async () => {
   await open("#/overview/new");
   fill("Name", "parking");
-  fill("Repository", "Parking");
-  fireEvent.click(page().getByLabelText("The system makes the repository"));
-  // The server refuses a name, a branch and a remote beside it.
-  for (const label of ["Repository", "Threads start at the branch", "Address of the remote"]) {
+  choose("From a Git server");
+  fill("Address of the repository", "https://git.example.org/one/parking.git");
+  fill("Token or password", "0123456789");
+  choose("An empty one");
+  // The server refuses a branch and a remote beside it.
+  for (const label of [
+    "Address of the repository",
+    "Threads start at the branch",
+    "Token or password",
+  ]) {
     expect(page().queryByLabelText(label)).toBeNull();
   }
   const lasting = page().getByLabelText<HTMLInputElement>(/lasting name/);
@@ -134,6 +145,47 @@ test("a project can ask for a repository that the system makes", async () => {
       lasting_branches: true,
     },
   ]);
+});
+
+/** Fill in a project whose repository asks for a credential. */
+async function enterWithCredential() {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  choose("From a Git server");
+  fill("Address of the repository", "https://git.example.org/one/parking.git");
+  fill("Token or password", "0123456789");
+  fill("Name of the user", " someone ");
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+}
+
+test("the credential for the repository is stored once the project is there", async () => {
+  await enterWithCredential();
+  await press("Enter the project");
+  expect(server.sent.slice(1)).toEqual([
+    {
+      method: "PUT",
+      path: "/api/projects/parking/credential",
+      body: { secret: "0123456789", user: "someone" },
+    },
+  ]);
+  expect(server.sent[0]?.body).not.toHaveProperty("secret");
+  expect(window.location.hash).toBe("#/projects/parking");
+});
+
+test("a project whose credential is not stored says so and is not entered twice", async () => {
+  await enterWithCredential();
+  const detail = "The server keeps no credentials.";
+  server.answers.set("/api/projects/parking/credential", { status: 409, body: { detail } });
+  await press("Enter the project");
+  const said = page().getByRole("alert");
+  expect(said.textContent).toContain(`its credential was not stored. ${detail}`);
+  expect(within(said).getByRole("link").getAttribute("href")).toBe(
+    "#/projects/parking/settings",
+  );
+  expect(
+    page().getByRole<HTMLButtonElement>("button", { name: "Enter the project" }).disabled,
+  ).toBe(true);
+  expect(window.location.hash).toBe("#/overview/new");
 });
 
 test("the reason of the server is shown when a project is refused", async () => {
@@ -321,7 +373,7 @@ test("an address leads to the threads whose results stayed out", async () => {
 test("a closed thread says in its row what became of its result", async () => {
   server.gives.set(
     "/api/projects/parking",
-    aProject("parking", { repository: "Parking", moves_start: true }),
+    aProject("parking", { repository: "Parking" }),
   );
   const result = (state: "brought_in" | "beside" | "not_asked") => ({
     state,
@@ -430,41 +482,6 @@ test("a thread is opened and its page opens", async () => {
   expect(window.location.hash).toBe("#/threads/count-cars");
 });
 
-test("a new project can move its start with each result that is taken", async () => {
-  await open("#/overview/new");
-  fill("Name", "parking");
-  const moves = page().getByLabelText<HTMLInputElement>(/moves the branch that threads start/);
-  // Without a repository there is no start.
-  expect(moves.disabled).toBe(true);
-  fill("Repository", "Parking");
-  expect(moves.disabled).toBe(false);
-  expect(page().getByText(/only while that branch is checked out nowhere/)).toBeTruthy();
-  fireEvent.click(moves);
-  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
-  await press("Enter the project");
-  expect(server.sent[0]?.body).toEqual({
-    name: "parking",
-    description: "",
-    instructions: "",
-    repository: "Parking",
-    lasting_branches: false,
-    moves_start: true,
-  });
-});
-
-test("a repository that the system makes needs no switch for its start", async () => {
-  await open("#/overview/new");
-  fill("Name", "parking");
-  fireEvent.click(page().getByLabelText("The system makes the repository"));
-  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
-  expect(
-    page().getByText(/moves the start of new threads in a repository that the system makes/),
-  ).toBeTruthy();
-  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
-  await press("Enter the project");
-  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
-});
-
 test("the form for a thread can be put away, and an archived project has none", async () => {
   giveProject();
   await open("#/projects/parking/threads");
@@ -534,7 +551,7 @@ test("a new project begins with the values of the settings for all projects", as
   expect(page().getByLabelText<HTMLInputElement>("Model of the coordinator").value).toBe("sonnet");
   // The branches of threads have one field, and it begins with the value too.
   expect(page().getAllByLabelText(/lasting name/)).toHaveLength(1);
-  fill("Repository", "Parking");
+  choose("An empty one");
   expect(page().getByLabelText<HTMLInputElement>(/lasting name/).checked).toBe(true);
   fill("Threads that work side by side", "4");
   server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
@@ -543,7 +560,7 @@ test("a new project begins with the values of the settings for all projects", as
     name: "parking",
     description: "",
     instructions: "",
-    repository: "Parking",
+    makes_repository: true,
     lasting_branches: true,
     results: "manual",
     questions: "auto",

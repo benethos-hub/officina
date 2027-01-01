@@ -266,7 +266,7 @@ test("a closed thread says who took its result", async () => {
   };
   server.gives.set(
     "/api/projects/parking",
-    aProject("parking", { repository: "parking", moves_start: true }),
+    aProject("parking", { repository: "parking" }),
   );
   const run = { state: "finished", branch: "officina/a", commit: "2222222bbbb" } as const;
   server.gives.set("/api/threads/cars/runs", [aRunOf("cars", 1, run)]);

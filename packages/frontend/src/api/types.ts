@@ -20,7 +20,6 @@ type Later =
   | "archived_at"
   | "git_server"
   | "links"
-  | "moves_start"
   | "skills"
   | OfMemory;
 /** How the memory of a project is kept. A server of an earlier version has none. */

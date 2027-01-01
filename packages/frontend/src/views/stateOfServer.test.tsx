@@ -101,8 +101,7 @@ test("the page names what no worker can do and who needs it", async () => {
           { id: "p2", name: "parking" },
         ],
       },
-      { ability: "repository", name: "lot", types: [], projects: [{ id: "p2", name: "parking" }] },
-      { ability: "repository", name: "Parking", types: [], projects: [] },
+      { ability: "repository", name: null, types: [], projects: [{ id: "p2", name: "parking" }] },
     ],
   });
   const lacks = within(part("Workers").getByRole("note", { name: "What no worker can do" }));
@@ -110,8 +109,7 @@ test("the page names what no worker can do and who needs it", async () => {
     "No worker searches the web. It is needed by the type web-researcher.",
     "No worker has the model opus. It is needed by the types coordinator and adviser.",
     "No worker has the model haiku. It is needed by the project invoice-export and the project parking.",
-    "No worker has the repository lot. It is needed by the project parking.",
-    "No worker has the repository Parking.",
+    "No worker has a folder for repositories. It is needed by the project parking.",
   ]);
   expect(lacks.getAllByRole("link", { name: "parking" })[0]?.getAttribute("href")).toBe(
     "#/projects/p2",
