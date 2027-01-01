@@ -83,6 +83,8 @@ async def test_the_first_turn_brings_a_briefing(
         record=None,
         thread_branch=None,
         lacks_repository=False,
+        # The run works in an empty repository, which takes no large file.
+        largest_file=10_000_000,
         last_step=0,
         last_seq=0,
         confirm_within=30,

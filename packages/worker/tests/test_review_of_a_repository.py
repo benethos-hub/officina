@@ -152,7 +152,7 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     shutil.copytree(trial_repository, source)
     copies.mkdir()
     before = run_git(source, "for-each-ref")
-    line = await open_line(name="parking", repository="parking")
+    line = await open_line(name="parking", repository=source)
     project = (await api.get("/api/projects")).json()[0]
     run_id = await line.enter("Review the repository.")
     team = Team()

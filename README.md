@@ -201,20 +201,18 @@ A program can use the API too. The package
 
 ### A worker for changes and commands
 
-The worker above only reads. For changes it needs a folder with the repositories
-of the projects, a folder for the workplaces and Git 2.48 or newer. For commands it
+The worker above only reads. For changes it needs a folder in which it keeps the
+repositories of the projects, a folder for the workplaces and Git 2.48 or newer. For commands it
 also needs Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
 Linux, with Docker there. The two folders below then belong on the file system
 of Linux.
 
 The first line builds the image. The next two make the folder for the
-repositories, with a small repository in it to try it on. One function is
-missing there. The last line makes the folder for the copies.
+repositories and the folder for the copies.
 
 ```
 sh containers/sandbox/build.sh
 mkdir ~/repositories
-uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
 mkdir ~/copies
 ```
 
@@ -226,10 +224,9 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 ```
 
 The log says at the start whether the worker runs commands. Work on a repository
-happens in a project, which the next section describes. A task there such as
-"Add the function receipt that the README describes" ends as a branch whose name
-begins with `officina/`. In `~/repositories/parking` the command `git branch`
-lists it, and `git merge` takes it over. The [README of the
+happens in a project, which the next section describes. A task there ends as a
+branch whose name begins with `officina/`. It lies in the repository of the project
+below `~/repositories`, where the command `git branch` lists it. The [README of the
 worker](packages/worker/README.md) says what a command can reach.
 
 - An environment of uv belongs to one system. Where Windows and Linux share the
@@ -245,24 +242,32 @@ worker](packages/worker/README.md) says what a command can reach.
 
 ### A worker for projects
 
-A project names a repository and holds threads. The runs of a thread follow each
-other, and each of them builds on what the one before it left. The worker gets one
-folder for the repositories of all projects. The name of a folder directly below it
-is the name that a project gives.
+A project holds threads. The runs of a thread follow each other, and each of them
+builds on what the one before it left. The form for a new project asks where its
+repository comes from:
 
-The worker of the section above has that folder already, with the repository
-`parking` in it.
+- **No repository.** The agents work on text alone.
+- **An empty one.** A worker makes it when the first run begins.
+- **From a Git server.** A person gives the address, and a branch and a credential
+  when they are needed. A worker clones it when the first run begins.
+
+Nobody names a folder. The server names the repository after the project, and the
+worker keeps it below its folder of repositories under that name. In the API the
+fields `makes_repository` and `remote` ask for one.
 
 1. Enter a project with the button "New project" on the overview, the first page of the
-   web interface. Give it a name, and `parking` as its repository. With "Each thread
+   web interface. Give it a name and pick "An empty one". With "Each thread
    gets a branch with a lasting name" one branch grows with every run of a thread.
    Without it each run leaves a branch of its own.
 2. Open a thread with the button "New thread" on the page "Threads" of the
    project. The instructions on its page "Context" go to every agent of the
    project.
 3. Enter the tasks on the page of the thread. More than one can wait in line. A task
-   can say "Add the function receipt that the README describes", and the next one
-   "Describe it in the README with one example".
+   can say "Write a function that adds two prices, with a test", and the next one
+   "Describe it in a README with one example".
+
+The [trial repository](trial-repository/README.md) is a small one with a gap to close.
+Its README says how a project gets it through a Git server.
 
 - A message goes to the agent that is at work, from the page of the thread or that of
   the run. The agent reads it before its next request to the model.
@@ -270,16 +275,12 @@ The worker of the section above has that folder already, with the repository
   lets it go on.
 - A closed thread can be opened again on its page. What was confirmed of it stays
   confirmed. What comes then is confirmed anew.
-- A project can ask for a repository of its own in place of naming one. The form for a
-  new project has the field "The system makes the repository" for that, and the API
-  the field `makes_repository`. A worker makes the repository when the first run
-  begins.
 - A project can have no repository. An agent that works on files then has an empty
   folder, which is removed when the agent ends. Its answer lasts, and what it saved to
   the files of the project.
-- A project can also name a remote, with the address of its repository at a Git server.
-  A run then starts at what the remote has. The page "Settings" of the project takes the
-  credential for it. The engineer of the example pushes a branch when the task says so.
+- In a project from a Git server a run starts at what the remote has. The page
+  "Settings" of the project takes another address and the credential. The engineer of
+  the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
   project. The worker does not push it by itself. In a project with a remote, a
   confirmed result can go to the Git server as a request to merge.
@@ -349,7 +350,7 @@ leads to it.
 - It reads the files and folders of the repository that the settings name as papers,
   and nothing else there.
 - When a thread is closed with its result confirmed, the branch that new threads start
-  from can move forward to it. In a repository that the system made it always does.
+  from moves forward to it.
 - When that branch holds other work by then, an agent brings both together. When it had to
   do more than Git does by itself, or could not run the tests, a second agent checks that.
   Nobody is asked. When it does not work, the branch stays and the thread is open again,
@@ -367,9 +368,8 @@ In a project an agent reads what is committed in the repository, at the commit w
 the run starts. When its type has the tools for them, it also reads the attachments of
 the project, which are files and links, and the files that agents saved to it.
 What it reads goes to the model and to the server.
-Do not name a repository that holds passwords or keys, and add no such file.
-The root of this repository is one, once `.env` and the folders named `secrets` are
-there.
+Do not give a project a repository that holds passwords or keys, and add no such
+file.
 
 Everybody signs in at the server, also on its own machine. The server listens on the
 loopback address only. The [README of the server](packages/server/README.md) says what

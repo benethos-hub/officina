@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
@@ -80,8 +81,10 @@ async def _packed(
 
 
 @pytest.fixture
-async def project(projects: Projects, packs: RepositoryPacks) -> Project:
-    project = await projects.enter("parking", repository="parking-lot")
+async def project(
+    with_repository: Callable[[str], Awaitable[Project]], packs: RepositoryPacks
+) -> Project:
+    project = await with_repository("parking")
     await _packed(packs, project, _zipped(TREE, {"latest": b"src/web"}))
     return project
 
@@ -151,9 +154,11 @@ async def test_no_folder_is_told_that_the_pack_does_not_have(
 
 
 async def test_a_large_folder_is_told_in_part(
-    api: AsyncClient, projects: Projects, packs: RepositoryPacks
+    api: AsyncClient,
+    with_repository: Callable[[str], Awaitable[Project]],
+    packs: RepositoryPacks,
 ) -> None:
-    project = await projects.enter("cars", repository="cars")
+    project = await with_repository("cars")
     tree = {f"f{n:03}/a.txt": b"" for n in range(600)}
     await _packed(
         packs, project, _zipped(tree | {f"{n:03}.txt": b"" for n in range(600)})
@@ -196,9 +201,11 @@ async def test_a_pack_that_cannot_be_read_counts_as_none(
 
 
 async def test_an_empty_repository_has_an_empty_top(
-    api: AsyncClient, projects: Projects, packs: RepositoryPacks
+    api: AsyncClient,
+    with_repository: Callable[[str], Awaitable[Project]],
+    packs: RepositoryPacks,
 ) -> None:
-    project = await projects.enter("cars", repository="cars")
+    project = await with_repository("cars")
     await _packed(packs, project, _zipped({}))
     top = await _folder(api, f"/api/projects/{project.id}/repository-pack")
     assert (top["folders"], top["files"], top["more"]) == ([], [], 0)

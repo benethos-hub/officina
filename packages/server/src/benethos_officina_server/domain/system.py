@@ -9,7 +9,7 @@ from typing import Protocol
 from uuid import UUID
 
 from benethos_officina_common.descriptions.agent_types import AgentType
-from benethos_officina_common.messaging.signs import Below, WorkerSign
+from benethos_officina_common.messaging.signs import WorkerSign
 from benethos_officina_common.states import Ability
 from benethos_officina_common.system import ProjectDefaults
 from benethos_officina_server.data.storage.database import Database
@@ -38,8 +38,6 @@ class Queue(Protocol):
 class _Need:
     ability: Ability
     name: str | None = None
-    # A repository that a worker makes when it is missing.
-    is_made: bool = False
 
 
 @dataclass(frozen=True)
@@ -156,8 +154,8 @@ def _needs_of_project(project: Project) -> Iterator[_Need]:
     if project.coordinator_model is not None:
         yield _Need(Ability.MODEL, project.coordinator_model)
     if project.repository is not None:
-        made = project.makes_repository
-        yield _Need(Ability.REPOSITORY, project.repository, is_made=made)
+        # Every worker with a folder for repositories can make it.
+        yield _Need(Ability.REPOSITORY)
 
 
 def _values_of(settings: SettingsForAll) -> tuple[str, str, ProjectDefaults]:
@@ -178,14 +176,4 @@ def _meets(sign: WorkerSign, need: _Need) -> bool:
         case Ability.COMMANDS:
             return sign.runs_commands
         case Ability.REPOSITORY:
-            return _can_be_in(sign.repositories, need)
-
-
-def _can_be_in(below: Below | None, need: _Need) -> bool:
-    """Say whether a worker may have a folder. Only a whole list can deny it."""
-    if below is None:
-        return False
-    if need.is_made or not below.whole or need.name is None:
-        return True
-    # Some machines tell capital letters apart and some do not.
-    return need.name.casefold() in {name.casefold() for name in below.names}
+            return sign.repositories

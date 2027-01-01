@@ -36,7 +36,7 @@ async def project(projects: Projects) -> Project:
         "parking",
         description="Counts cars.",
         instructions="## Tone\n\nWrite short sentences.",
-        repository="parking-lot",
+        makes_repository=True,
         links=({"name": "docs", "address": "https://docs.example/", "inside": False},),
     )
 
@@ -146,7 +146,8 @@ async def test_what_is_written_about_a_project(
 ) -> None:
     assert described(project) == (
         "# parking\n\nCounts cars.\n\n"
-        "## Repository\n\nThe project has the repository `parking-lot`. It is not in"
+        f"## Repository\n\nThe project has the repository `{project.repository}`."
+        " It is not in"
         " this archive.\n\n"
         "## Links\n\n- docs: https://docs.example/\n\n"
         "## Instructions\n\n## Tone\n\nWrite short sentences.\n"

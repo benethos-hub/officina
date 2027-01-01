@@ -108,6 +108,7 @@ class Server:
     def __init__(self, database: Database) -> None:
         self.asked: list[tuple[str, str]] = []
         self._published: list[AnyTask] = []
+        self._database = database
         reader = StoredRuns(database)
         live = Live(reader)
         self._tasks = Tasks(database, self)
@@ -198,6 +199,11 @@ class Server:
     async def answer(self, request: httpx.Request) -> httpx.Response:
         self.asked.append((request.method, request.url.path))
         return await self._app.handle_async_request(request)
+
+    async def note_start(self, run_id: UUID) -> None:
+        """Note where a run starts. Only then its repository can be packed."""
+        async with self._database.transaction() as data:
+            await data.runs.set_start(run_id, "main", "0a" * 20, None)
 
     async def ask_a_person(self, run_id: UUID) -> UUID:
         """Begin the first turn of a run and let its agent ask."""
@@ -295,7 +301,6 @@ async def client(server: Server, signed_in: Any) -> AsyncIterator[Client]:
 
 async def _use_files(client: Client, project_id: UUID) -> dict[str, str]:
     """Use each request for files. Return which part of a path stands for which id."""
-    await _use_the_pack(client, project_id)
     with pytest.raises(RefusedError, match="no such file"):
         await client.save_file(project_id, "fees.csv", b"1", FileSide.RESULTS)
     file = await client.save_file(project_id, "fees.csv", b"1;2")
@@ -487,10 +492,23 @@ async def _take_back(client: Client, project_id: UUID) -> None:
     assert older.steps[0].number < page.steps[1].number
 
 
-async def _use_a_project(client: Client) -> dict[str, str]:
+async def _use_the_remote(client: Client, project_id: UUID, address: str) -> None:
+    """Change the address of the remote, and set and remove its credential."""
+    remote = ProjectChange(remote=address)
+    assert not (await client.change_project(project_id, remote)).has_credential
+    secret = secrets.token_hex()
+    assert (await client.set_credential(project_id, secret, "one")).has_credential
+    with pytest.raises(RefusedError) as refused:
+        await client.set_credential(project_id, f"{secret} ")
+    assert secret not in str(refused.value)
+    assert not (await client.remove_credential(project_id)).has_credential
+
+
+async def _use_a_project(client: Client, server: Server) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
+    address = "https://git.example/parking"
     project = await client.enter_project(
-        NewProject(name="parking", description="Lots.", repository="Parking")
+        NewProject(name="parking", description="Lots.", remote=address)
     )
     assert await client.projects() == [project]
     change = ProjectChange(instructions="Write English.")
@@ -498,15 +516,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (project.description, project.instructions) == ("Lots.", "Write English.")
     assert await client.project(project.id) == project
 
-    remote = ProjectChange(remote="https://git.example/parking")
-    assert not (await client.change_project(project.id, remote)).has_credential
-    secret = secrets.token_hex()
-    assert (await client.set_credential(project.id, secret, "one")).has_credential
-    with pytest.raises(RefusedError) as refused:
-        await client.set_credential(project.id, f"{secret} ")
-    assert secret not in str(refused.value)
-    assert not (await client.remove_credential(project.id)).has_credential
-
+    await _use_the_remote(client, project.id, f"{address}.git")
     removed = await _use_files(client, project.id)
     await _use_links(client, project.id)
     await _use_notes(client, project.id)
@@ -535,6 +545,9 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert closed.result is not None
     assert closed.result.state == ResultState.NOT_ASKED
     await _nothing_follows_from_the_result(client, thread.id)
+    # Something of the repository can be packed once a run has started in it.
+    await server.note_start(begun.id)
+    await _use_the_pack(client, project.id)
     with pytest.raises(RefusedError, match="Runs at work: 1"):
         await client.archive_project(project.id)
     await client.stop_run(last.id)
@@ -715,7 +728,7 @@ async def _nothing_follows_from_the_result(client: Client, thread_id: UUID) -> N
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
-    ids = await _use_a_project(client)
+    ids = await _use_a_project(client, server)
     run = await _begin_a_run(client)
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run

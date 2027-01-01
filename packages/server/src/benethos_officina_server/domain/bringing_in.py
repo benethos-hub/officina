@@ -32,11 +32,7 @@ def moves_start(project: Project) -> bool:
 
     With a remote they start at the branch there, which no worker moves.
     """
-    return (
-        project.repository is not None
-        and project.remote is None
-        and project.moves_start
-    )
+    return project.repository is not None and project.remote is None
 
 
 def server_for_requests(project: Project) -> GitServer | None:

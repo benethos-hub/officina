@@ -82,11 +82,13 @@ async def test_a_coordinator_reads_the_papers_that_the_project_names(
     assert briefing.console.papers == papers
     assert published[0].source == given(
         Source,
-        repository="Yard",
+        repository=f"yard_{project}",
         branch="main",
         commit=None,
         thread_branch=None,
         remote=None,
+        make=True,
+        largest_file=10_000_000,
         start_branch="main",
     )
 
@@ -104,7 +106,7 @@ async def test_the_console_of_a_project_with_lasting_branches_gets_none(
     projects: Projects, threads: Threads, begin: Begin, published: list[Task]
 ) -> None:
     project = await projects.enter(
-        "parking", "Parking", lasting_branches=True, papers=("docs",)
+        "parking", makes_repository=True, lasting_branches=True, papers=("docs",)
     )
     (console,) = await threads.of_project(project.id)
     await begin(await threads.enter(console.id, "a"))

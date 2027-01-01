@@ -106,6 +106,7 @@ test("the chat goes into the picked project and the page shows its thread", asyn
   );
   server.gives.delete(PATH);
   server.gives.set("/api/threads/c1", aThread("c1"));
+  server.answers.set(`${PATH}/move`, { status: 200, body: aThread("c1") });
   fireEvent.click(form.getByRole("button", { name: "Continue in parking" }));
   await settle();
   expect(server.sent).toEqual([
@@ -131,13 +132,84 @@ test("a new project gets a name and the choice of a repository", async () => {
   fireEvent.change(form.getByRole("textbox", { name: "Name" }), {
     target: { value: "table-files" },
   });
-  fireEvent.click(form.getByRole("checkbox", { name: "The system makes a repository for it" }));
+  fireEvent.click(form.getByRole("button", { name: "An empty one" }));
   expect(follows()[0]).toMatch(/a thread of table-files/);
+  server.answers.set(`${PATH}/move`, { status: 200, body: aThread("c1") });
   fireEvent.click(go);
   await settle();
-  expect(server.sent[0]?.body).toEqual({
-    new_project: { name: "table-files", makes_repository: true },
+  expect(server.sent.map((one) => one.body)).toEqual([
+    { new_project: { name: "table-files", makes_repository: true } },
+  ]);
+});
+
+const REMOTE = "https://git.example.org/team/tables.git";
+
+/** Ask for a new project whose repository is at a Git server. */
+async function moveToRepositoryOfServer() {
+  give([aText(1)]);
+  const form = await open();
+  fireEvent.click(form.getByRole("button", { name: "A new project" }));
+  fireEvent.change(form.getByRole("textbox", { name: "Name" }), {
+    target: { value: "table-files" },
   });
+  fireEvent.click(form.getByRole("button", { name: "From a Git server" }));
+  const go = form.getByRole<HTMLButtonElement>("button", {
+    name: "Enter the project and continue there",
+  });
+  // A Git server needs the address.
+  expect(go.disabled).toBe(true);
+  fireEvent.change(form.getByLabelText("Address of the repository"), {
+    target: { value: "team/tables" },
+  });
+  expect(form.getByRole("alert").textContent).toMatch(/begins with http/);
+  expect(go.disabled).toBe(true);
+  fireEvent.change(form.getByLabelText("Address of the repository"), {
+    target: { value: REMOTE },
+  });
+  fireEvent.change(form.getByLabelText("Token or password"), {
+    target: { value: "0123456789" },
+  });
+  server.answers.set(`${PATH}/move`, {
+    status: 200,
+    body: aThread("c1", { project_id: "tables" }),
+  });
+  server.gives.set("/api/threads/c1", aThread("c1", { project_id: "tables" }));
+  return { form, go };
+}
+
+test("a chat goes into a new project with a repository of a Git server", async () => {
+  const { go } = await moveToRepositoryOfServer();
+  fireEvent.click(go);
+  await settle();
+  expect(server.sent).toEqual([
+    {
+      method: "POST",
+      path: `${PATH}/move`,
+      body: {
+        new_project: { name: "table-files", makes_repository: false, remote: REMOTE },
+      },
+    },
+    {
+      method: "PUT",
+      path: "/api/projects/tables/credential",
+      body: { secret: "0123456789" },
+    },
+  ]);
+  expect(window.location.hash).toBe(threadAddress("c1"));
+});
+
+test("a credential that is not stored is said after the chat has moved", async () => {
+  const { form, go } = await moveToRepositoryOfServer();
+  const detail = "The server keeps no credentials.";
+  server.answers.set("/api/projects/tables/credential", { status: 409, body: { detail } });
+  fireEvent.click(go);
+  await settle();
+  const said = form.getByRole("alert");
+  expect(said.textContent).toContain(`its credential was not stored. ${detail}`);
+  expect(within(said).getByRole("link").getAttribute("href")).toBe(
+    "#/projects/tables/settings",
+  );
+  expect(go.disabled).toBe(true);
 });
 
 test("without a project the form asks for a new one alone", async () => {

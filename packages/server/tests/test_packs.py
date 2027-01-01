@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any
@@ -173,8 +174,8 @@ def worker(
 
 
 @pytest.fixture
-async def project(projects: Projects) -> Project:
-    return await projects.enter("parking", repository="parking-lot", start_branch="dev")
+async def project(with_repository: Callable[..., Awaitable[Project]]) -> Project:
+    return await with_repository("parking", start_branch="dev")
 
 
 @pytest.fixture
@@ -216,7 +217,7 @@ async def _stands(api: AsyncClient, url: str) -> Any:
 
 
 async def test_a_person_asks_and_a_worker_packs(
-    api: AsyncClient, url: str, worker: Worker
+    api: AsyncClient, url: str, project: Project, worker: Worker
 ) -> None:
     assert await _stands(api, url) is None
     asked = await _ask(api, url)
@@ -227,7 +228,7 @@ async def test_a_person_asks_and_a_worker_packs(
     )
     task = await worker.task()
     assert task.source.model_dump() == {
-        "repository": "parking-lot",
+        "repository": project.repository,
         "branch": "dev",
         "commit": None,
         "thread_branch": None,
@@ -326,11 +327,11 @@ async def test_a_pack_that_cannot_be_unpacked_safely_fails(
 
 
 async def test_the_archive_says_what_is_missing_and_how_old_it_can_be(
-    projects: Projects, packs: RepositoryPacks, worker: Worker
+    with_repository: Callable[..., Awaitable[Project]],
+    packs: RepositoryPacks,
+    worker: Worker,
 ) -> None:
-    project = await projects.enter(
-        "cars", repository="cars", remote="https://git.example/cars.git"
-    )
+    project = await with_repository("cars", remote="https://git.example/cars.git")
     await packs.ask(project.id)
     left = (
         LeftOut(path="lib", what="repository"),
@@ -347,13 +348,13 @@ async def test_the_archive_says_what_is_missing_and_how_old_it_can_be(
 
 
 async def test_a_worker_is_asked_for_the_branch_of_the_remote(
-    projects: Projects, packs: RepositoryPacks, worker: Worker
+    with_repository: Callable[..., Awaitable[Project]],
+    packs: RepositoryPacks,
+    worker: Worker,
 ) -> None:
     address = "https://git.example/cars.git"
     for name, branch in (("cars", None), ("lots", "trunk")):
-        project = await projects.enter(
-            name, repository="cars", remote=address, start_branch=branch
-        )
+        project = await with_repository(name, remote=address, start_branch=branch)
         await packs.ask(project.id)
         source = (await worker.task()).source
         assert source.remote == Remote(address=address, branch=branch)
@@ -450,7 +451,7 @@ async def test_a_pack_that_is_too_large_is_not_taken(
 @pytest.mark.parametrize(
     ("why", "words"),
     [
-        ("no_repository", "have no repository parking-lot. A person puts it"),
+        ("no_repository", "The workers that were asked have no repository parking_"),
         ("no_commit", "has no branch dev."),
         ("never_fetched", "A run of an agent that works with the repository does so."),
         ("too_large", "at most 2 gigabytes before."),
@@ -474,39 +475,20 @@ async def test_a_person_is_told_why_there_is_no_pack(
     assert (await _ask(api, url))["reason"] is None
 
 
-async def test_no_person_brings_a_repository_that_the_system_makes(
-    projects: Projects,
+async def test_a_repository_without_a_named_branch_can_be_empty(
+    with_repository: Callable[..., Awaitable[Project]],
     packs: RepositoryPacks,
-    threads: Threads,
-    database: Database,
     worker: Worker,
 ) -> None:
-    project = await projects.enter("cars", makes_repository=True)
-    thread = await threads.open(project.id, "Count", None)
-    run_id = await threads.enter(thread.id, "Count the cars.")
-    async with database.transaction() as data:
-        await data.runs.set_start(run_id, "main", COMMIT, None)
-    await packs.ask(project.id)
-    task = await worker.task()
-    await worker.begin(task.id)
-    await worker.fail(task.id, "no_repository")
-    stands = await packs.of_project(project.id)
-    assert stands is not None
-    name = f"cars_{project.id}"
-    assert stands.reason == f"The workers that were asked have no repository {name}."
-
-
-async def test_a_repository_without_a_named_branch_can_be_empty(
-    projects: Projects, packs: RepositoryPacks, worker: Worker
-) -> None:
-    project = await projects.enter("cars", repository="cars")
+    project = await with_repository("cars")
     await packs.ask(project.id)
     task = await worker.task()
     await worker.begin(task.id)
     await worker.fail(task.id, "no_commit")
     stands = await packs.of_project(project.id)
     assert stands is not None
-    assert stands.reason == "The repository cars has no commit to pack."
+    name = project.repository
+    assert stands.reason == f"The repository {name} has no commit to pack."
 
 
 async def test_no_pack_waits_for_ever(

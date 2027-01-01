@@ -300,7 +300,7 @@ def _at_work(pack: StoredPack) -> bool:
 async def _refuse(data: Transaction, project: Project) -> None:
     if project.repository is None:
         raise PackRefusedError(_NO_REPOSITORY)
-    if project.makes_repository and not await data.runs.any_started(project.id):
+    if not await data.runs.any_started(project.id):
         raise PackRefusedError(_NOTHING_YET)
 
 
@@ -393,14 +393,8 @@ def _in_words(
         return "The project is not there any more."
     name, branch = project.repository, project.start_branch
     match told.reason:
-        case "no_repository" if project.makes_repository:
-            return f"The workers that were asked have no repository {name}."
         case "no_repository":
-            # No run makes it, also not for a project with a remote.
-            return (
-                f"The workers that were asked have no repository {name}. A person puts"
-                " it into the folder of repositories of a worker, under this name."
-            )
+            return f"The workers that were asked have no repository {name}."
         case "no_such_state":
             return _not_there(name, wanted)
         case "no_commit" if branch is not None:

@@ -80,7 +80,7 @@ from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
-from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.skills import SkillLists
@@ -444,9 +444,37 @@ def chats(
 
 
 @pytest.fixture
+def with_repository(
+    projects: Projects, threads: Threads, database: Database
+) -> Callable[..., Awaitable[Project]]:
+    """Enter a project in whose repository a run has started.
+
+    Only then something of it can be packed. The repository is empty, or with
+    ``remote`` a clone of that.
+    """
+
+    async def enter(
+        name: str, remote: str | None = None, start_branch: str | None = None
+    ) -> Project:
+        project = await projects.enter(
+            name,
+            makes_repository=remote is None,
+            remote=remote,
+            start_branch=start_branch,
+        )
+        thread = await threads.open(project.id, "Begin", None)
+        run_id = await threads.enter(thread.id, "Begin.")
+        async with database.transaction() as data:
+            await data.runs.set_start(run_id, "main", "0a" * 20, None)
+        return project
+
+    return enter
+
+
+@pytest.fixture
 async def console(projects: Projects, threads: Threads) -> UUID:
     """The console of a project that has no other thread."""
-    project = await projects.enter("yard", "Yard")
+    project = await projects.enter("yard", makes_repository=True)
     (thread,) = await threads.of_project(project.id)
     return thread.id
 
@@ -555,7 +583,7 @@ def begin_run(projects: Projects, threads: Threads) -> BeginRun:
 
     async def begin(task: str, kind: str | None = None) -> UUID:
         name = f"alone-{next(numbers)}"
-        project = await projects.enter(name, name)
+        project = await projects.enter(name, makes_repository=True)
         thread = await threads.open(project.id, "The only one", None)
         return await threads.enter(thread.id, task, kind)
 
@@ -575,7 +603,7 @@ def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
 @pytest.fixture
 async def line(projects: Projects, threads: Threads) -> str:
     """The address at which runs are entered in the line of one thread."""
-    project = await projects.enter("line", "Line")
+    project = await projects.enter("line", makes_repository=True)
     return f"/api/threads/{(await threads.open(project.id, 'Line', None)).id}/runs"
 
 

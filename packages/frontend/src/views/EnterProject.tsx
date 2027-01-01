@@ -9,8 +9,16 @@ import { Area, Check, Form, Input } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { useSettings } from "../live/settings";
 import { projectAddress } from "./address";
+import {
+  NO_REPOSITORY,
+  NotStored,
+  RepositoryChoice,
+  credentialOf,
+  keepCredential,
+} from "./RepositoryChoice";
+import type { RepositoryTyped } from "./RepositoryChoice";
 import { whyNot } from "./repositoryRule";
-import { MOVES_WHEN, startsAt } from "./startsAt";
+import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
 import { ValueFields, typedOf, valuesOf } from "./ValueFields";
 import type { ValuesTyped } from "./ValueFields";
@@ -19,35 +27,23 @@ const EMPTY = {
   name: "",
   description: "",
   instructions: "",
-  makes_repository: false,
-  repository: "",
-  start_branch: "",
-  remote: "",
   lasting_branches: false,
-  moves_start: false,
 };
 
 type Fields = typeof EMPTY;
-type Ticked = "lasting_branches" | "makes_repository" | "moves_start";
 
 /** Leave out what the form does not ask for. The server fills in the rest. */
-function projectOf(fields: Fields): NewProject {
+function projectOf(fields: Fields, repository: RepositoryTyped): NewProject {
   const project: NewProject = {
     name: fields.name,
     description: fields.description,
     instructions: fields.instructions,
-    lasting_branches: false,
+    lasting_branches: repository.kind !== "none" && fields.lasting_branches,
   };
-  if (fields.makes_repository) {
-    // The server refuses a name, a branch and a remote beside this.
-    project.makes_repository = true;
-    project.lasting_branches = fields.lasting_branches;
-  } else if (fields.repository !== "") {
-    project.repository = fields.repository;
-    project.lasting_branches = fields.lasting_branches;
-    if (fields.start_branch.trim() !== "") project.start_branch = fields.start_branch.trim();
-    if (fields.remote !== "") project.remote = fields.remote.trim();
-    if (fields.moves_start) project.moves_start = true;
+  if (repository.kind === "empty") project.makes_repository = true;
+  if (repository.kind === "server") {
+    project.remote = repository.remote.trim();
+    if (repository.branch.trim() !== "") project.start_branch = repository.branch.trim();
   }
   return project;
 }
@@ -75,6 +71,9 @@ function withValues(project: NewProject, values: ProjectDefaults): NewProject {
 /** The form for a new project. The page of the project opens. */
 export function EnterProject() {
   const [fields, setFields] = useState(EMPTY);
+  const [repository, setRepository] = useState(NO_REPOSITORY);
+  // The project that is there, though its credential was not stored.
+  const [notStored, setNotStored] = useState<{ id: string; why: string } | null>(null);
   // A server of an earlier version has no values to begin with. The form is as it was then.
   const begin = useSettings(0).data?.new_project ?? null;
   const [typed, setTyped] = useState<ValuesTyped | null>(null);
@@ -84,16 +83,18 @@ export function EnterProject() {
 
   function enter() {
     void send(async () => {
-      const project = projectOf({ ...fields, lasting_branches: lasting });
+      const project = projectOf({ ...fields, lasting_branches: lasting }, repository);
       const values = begin === null ? null : valuesOf(typed ?? typedOf(begin), begin);
       const entered = await enterProject(
         values === null ? project : withValues(project, values),
       );
-      window.location.hash = projectAddress(entered.id);
+      const why = await keepCredential(entered.id, credentialOf(repository));
+      if (why === null) window.location.hash = projectAddress(entered.id);
+      else setNotStored({ id: entered.id, why });
     });
   }
 
-  function text(name: Exclude<keyof Fields, Ticked>) {
+  function text(name: Exclude<keyof Fields, "lasting_branches">) {
     return {
       value: fields[name],
       change(value: string) {
@@ -102,16 +103,11 @@ export function EnterProject() {
     };
   }
 
-  const named = fields.repository !== "";
-  // A branch and a remote go along with a repository that a person named, and only then.
-  const wrong =
-    named && !fields.makes_repository
-      ? whyNot({
-          repository: fields.repository,
-          branch: fields.start_branch.trim(),
-          remote: fields.remote.trim(),
-        })
-      : null;
+  const server = repository.kind === "server";
+  const wrong = server
+    ? whyNot({ branch: repository.branch.trim(), remote: repository.remote.trim() })
+    : null;
+  const lacksAddress = server && repository.remote.trim() === "";
   return (
     <Card title="New project">
       <Form label="New project" send={enter}>
@@ -133,68 +129,21 @@ export function EnterProject() {
           maxLength={MAX_INSTRUCTIONS}
           hint="Every agent of this project gets them. They can be changed later."
         />
-        <Check
-          label="The system makes the repository"
-          hint={
-            fields.makes_repository
-              ? "The server gives the repository a name. A worker makes it when the first run begins."
-              : undefined
-          }
-          checked={fields.makes_repository}
-          change={(makes) => {
-            setFields({ ...fields, makes_repository: makes });
-          }}
+        <RepositoryChoice
+          typed={repository}
+          change={setRepository}
+          withBranch
+          startsAt={startsAt(repository.remote)}
         />
-        {!fields.makes_repository && (
-          <>
-            <Input
-              label="Repository"
-              {...text("repository")}
-              short
-              maxLength={100}
-              hint="The name of a folder below the folder of repositories of the workers. Without one the agents work on text alone. It cannot be changed later."
-            />
-            <Input
-              label="Threads start at the branch"
-              {...text("start_branch")}
-              short
-              disabled={!named}
-              placeholder={startsAt(fields.remote)}
-            />
-            <Input
-              label="Address of the remote"
-              {...text("remote")}
-              disabled={!named}
-              placeholder="none"
-              hint="The address of the repository at a Git server, without a name and a password. A run then starts there. The settings of the project take the credential and the name of the Git server."
-            />
-          </>
-        )}
         <Check
           label="Each thread gets a branch with a lasting name"
           checked={lasting}
-          disabled={!named && !fields.makes_repository}
+          disabled={repository.kind === "none"}
           change={(picked) => {
             setLastingPicked(true);
             setFields({ ...fields, lasting_branches: picked });
           }}
         />
-        {fields.makes_repository ? (
-          <p className="hint">
-            A result that is taken moves the start of new threads in a repository that the
-            system makes.
-          </p>
-        ) : (
-          <Check
-            label="A result that is taken moves the branch that threads start from"
-            hint={MOVES_WHEN}
-            checked={fields.moves_start}
-            disabled={!named}
-            change={(moves) => {
-              setFields({ ...fields, moves_start: moves });
-            }}
-          />
-        )}
         {begin !== null && (
           <Fold summary="What it begins with, from the settings for all projects">
             {/* The fold is no part of the grid of the form. Its fields get one of their own. */}
@@ -208,12 +157,15 @@ export function EnterProject() {
           <Button
             look="main"
             type="submit"
-            disabled={sending || fields.name === "" || wrong !== null}
+            disabled={
+              sending || fields.name === "" || lacksAddress || wrong !== null || notStored !== null
+            }
           >
             Enter the project
           </Button>
         </Buttons>
         {failed !== null && <p role="alert">{failed}</p>}
+        {notStored !== null && <NotStored projectId={notStored.id} why={notStored.why} />}
       </Form>
     </Card>
   );

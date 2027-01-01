@@ -99,7 +99,9 @@ async def test_an_agent_gets_its_parts_with_each_turn(
         ("Parking", "On commands.\n\nOn copy."),
         (None, "On commands."),
     ):
-        project = await projects.enter(repository or "reading", repository)
+        project = await projects.enter(
+            repository or "reading", makes_repository=repository is not None
+        )
         thread = await threads.open(project.id, "Count", None)
         family = await work(await threads.enter(thread.id, "Count.", "engineer"))
         briefing = await family.begin(family.root)

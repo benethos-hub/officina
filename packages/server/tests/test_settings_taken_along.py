@@ -27,7 +27,6 @@ FIELDS = {
     "git_server",
     "has_credential",
     "lasting_branches",
-    "moves_start",
     "coordinator",
     "coordinator_model",
     "notices",
@@ -58,7 +57,6 @@ async def project(projects: Projects) -> Project:
     return await projects.enter(
         "parking",
         description="Counts \u00c4 cars.",
-        repository="parking",
         remote="https://git.example/ada/parking.git",
         links=({"name": "docs", "address": "https://docs.example/", "inside": False},),
     )

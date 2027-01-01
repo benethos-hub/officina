@@ -194,7 +194,9 @@ async def _serve(
                 waiting_files=waiting_files,
                 links=Links(database, live),
                 threads=Threads(database, live, tasks, catalog),
-                chats=Chats(database, live, tasks, catalog),
+                chats=Chats(
+                    database, live, tasks, catalog, settings.remotes_without_tls
+                ),
                 results=results,
                 lists=Lists(database),
                 runs=runs,

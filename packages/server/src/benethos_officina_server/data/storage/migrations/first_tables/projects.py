@@ -17,7 +17,6 @@ STATEMENTS: Final = (
         remote text,
         git_server text CHECK (git_server IN ('forgejo', 'gitea', 'gitlab', 'github')),
         lasting_branches boolean NOT NULL,
-        moves_start boolean NOT NULL,
         coordinator text,
         coordinator_model text,
         gets_notices boolean NOT NULL,
@@ -35,8 +34,7 @@ STATEMENTS: Final = (
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         archived_at timestamptz,
         CONSTRAINT projects_made_repository_check
-            CHECK (NOT makes_repository OR (repository IS NOT NULL AND remote IS NULL
-                AND moves_start)),
+            CHECK (NOT makes_repository OR (repository IS NOT NULL AND remote IS NULL)),
         CONSTRAINT projects_remote_check
             CHECK (remote IS NULL OR repository IS NOT NULL),
         CONSTRAINT projects_git_server_of_remote_check

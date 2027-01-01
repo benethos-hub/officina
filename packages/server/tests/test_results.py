@@ -230,17 +230,8 @@ async def test_an_open_thread_has_no_result_to_bring_in(yard: Any) -> None:
     ("fields", "moves"),
     [
         ({}, False),
-        ({"repository": "parking"}, False),
-        ({"moves_start": True}, False),
-        ({"repository": "parking", "moves_start": True}, True),
-        (
-            {
-                "repository": "parking",
-                "moves_start": True,
-                "remote": "https://git.example/parking",
-            },
-            False,
-        ),
+        ({"makes_repository": True}, True),
+        ({"remote": "https://git.example/parking"}, False),
     ],
 )
 async def test_the_project_says_whether_its_start_moves(
@@ -256,35 +247,7 @@ async def test_the_project_says_whether_its_start_moves(
         return
     assert await yard.close(thread) == _result(yard, "waiting", ONE)
     (task,) = await yard.handed_out()
-    assert (task.start_branch, task.with_files) == ("team/next", False)
-
-
-async def test_a_result_at_a_worker_stays_as_it_is_until_the_report(
-    yard_of: YardOf, results: Results
-) -> None:
-    yard = await yard_of(notices=False, repository="parking", moves_start=True)
-    first, second = await yard.thread("One"), await yard.thread("Two")
-    await yard.run(first, ONE)
-    await yard.close(first)
-    (task,) = await yard.handed_out()
-    to_close = await yard.run(second, TWO, closed=False)
-    await yard.close(second)
-    url = f"/api/projects/{yard.project_id}"
-    changed = await yard.api.patch(url, json={"moves_start": False})
-    assert changed.status_code == 200
-    # The close of the copy hands out what waits.
-    await yard.close_copy(to_close)
-    assert (await yard.result(second))["state"] == "not_asked"
-    assert (await yard.result(first))["state"] == "waiting"
-    await results.brought_in(_brought(task))
-    assert await yard.result(first) == _result(yard, "brought_in", ONE, "main")
-
-
-async def test_a_made_repository_always_moves(yard: Any) -> None:
-    url = f"/api/projects/{yard.project_id}"
-    assert (await yard.api.get(url)).json()["moves_start"]
-    changed = await yard.api.patch(url, json={"moves_start": False})
-    assert changed.json()["moves_start"]
+    assert (task.start_branch, task.with_files) == ("team/next", True)
 
 
 async def test_the_console_and_an_unknown_task_have_no_result(
@@ -328,15 +291,12 @@ async def test_work_that_new_threads_lack_can_be_found(
     assert await _outside(yard) == (titles, 3, 3)
 
 
-async def test_a_project_that_moves_nothing_misses_no_work(yard_of: YardOf) -> None:
-    yard = await yard_of(repository="parking", notices=False)
+async def test_a_project_with_a_remote_misses_no_work(yard_of: YardOf) -> None:
+    yard = await yard_of(remote="https://git.example/parking", notices=False)
     thread = await yard.thread("Count")
     await yard.run(thread, ONE)
     await yard.close(thread)
     assert await _outside(yard) == ([], 0, 0)
-    url = f"/api/projects/{yard.project_id}"
-    await yard.api.patch(url, json={"moves_start": True})
-    assert await _outside(yard) == (["Count"], 1, 1)
 
 
 async def test_an_archived_project_moves_nothing(yard: Any, projects: Projects) -> None:

@@ -38,9 +38,10 @@ async def test_an_agent_with_a_copy_of_its_own_gets_a_new_one(family: Any) -> No
 async def test_an_agent_has_the_remote_when_type_and_project_name_one(
     projects: Projects, threads: Threads, work: Any
 ) -> None:
-    project = await projects.enter("parking", "Parking")
-    for remote in (None, "https://git.example/parking"):
-        await projects.change(project.id, remote=remote)
+    for name, remote in (("parking", None), ("cars", "https://git.example/cars")):
+        project = await projects.enter(
+            name, makes_repository=remote is None, remote=remote
+        )
         thread = await threads.open(project.id, "Count", None)
         family = await work(await threads.enter(thread.id, "a", "engineer"))
         await _spawned(family, "engineer", family.root)

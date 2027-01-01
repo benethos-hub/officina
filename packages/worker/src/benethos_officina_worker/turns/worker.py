@@ -107,7 +107,6 @@ class Worker:
         self._task_wait = task_wait
         self._presence = Presence(
             sign_of(models, copies, searches=searcher is not None),
-            copies.names_of_repositories,
             connection.send_worker_sign,
         )
 

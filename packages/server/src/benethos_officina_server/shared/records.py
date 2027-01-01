@@ -51,7 +51,8 @@ class NewProject:
     name: str
     # The name of the repository that its agents work on.
     repository: str | None = None
-    # Whether the system makes that repository. A worker does so in the first run.
+    # Whether the system began that repository empty. One with a remote is a clone.
+    # A worker makes either one in the first run.
     makes_repository: bool = False
     description: str = ""
     # Every agent of the project gets them, behind the instructions of its type.
@@ -65,8 +66,6 @@ class NewProject:
     git_server: GitServer | None = None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool = False
-    # Whether a confirmed result moves the branch that threads start from.
-    moves_start: bool = False
     # The type of the agent in its console, and the logical name of its model.
     # Without them the server and the type say it.
     coordinator: str | None = None

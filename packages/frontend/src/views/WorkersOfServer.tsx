@@ -82,7 +82,7 @@ function OneWorker({ worker }: { worker: SeenWorker }) {
 const LACKS: Record<Ability, (name: string) => string> = {
   search: () => "No worker searches the web.",
   commands: () => "No worker runs commands.",
-  repository: (name) => `No worker has the repository ${name}.`,
+  repository: () => "No worker has a folder for repositories.",
   model: (name) => `No worker has the model ${name}.`,
 };
 

@@ -12,7 +12,6 @@ from benethos_officina_common.messaging.events import (
     BranchStoredData,
 )
 from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
-from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import BringIn, Remote, Source, Workplace
 from benethos_officina_worker.copies.branches import (
     CommitGoneError,
@@ -96,10 +95,6 @@ class Copies:
     @property
     def has_repositories(self) -> bool:
         return self._repositories.has_folder
-
-    def names_of_repositories(self) -> Below | None:
-        """Return the names of the repositories, as ``Repositories.names`` does."""
-        return self._repositories.names()
 
     @property
     def folder(self) -> Path | None:

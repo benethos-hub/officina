@@ -40,6 +40,7 @@ from benethos_officina_common.texts import (
     GivenId,
     Name,
     PlainName,
+    RemoteAddress,
 )
 from benethos_officina_common.users import NamedUser
 
@@ -277,8 +278,9 @@ class ProjectForChat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: PlainName
-    # Asks for a repository that the system makes.
+    # Asks for an empty repository. A remote in its place asks for a clone of it.
     makes_repository: bool = False
+    remote: RemoteAddress | None = None
 
 
 class MoveOfChat(BaseModel):

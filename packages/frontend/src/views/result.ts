@@ -47,11 +47,7 @@ export function isAtWork(runs: Pick<RunOfThread, "state">[]): boolean {
  * to merge at most, so nothing moves.
  */
 export function movesStart(project: Project): boolean {
-  return (
-    project.repository !== null &&
-    project.moves_start === true &&
-    (project.remote ?? "") === ""
-  );
+  return project.repository !== null && (project.remote ?? "") === "";
 }
 
 /** What follows at the Git server when a result is taken, or null where nothing does. */
@@ -71,10 +67,7 @@ export function whyNothingMoves(project: Project): string {
   if (project.repository === null) {
     return "This project has no repository, so nothing is moved.";
   }
-  if ((project.remote ?? "") !== "") {
-    return "The threads of this project start at its remote. The project does not name what runs there, so no request to merge is made and nothing is pushed. The work stays on the branch of the thread.";
-  }
-  return "This project moves nothing. The work stays on the branch of the thread.";
+  return "The threads of this project start at its remote. The project does not name what runs there, so no request to merge is made and nothing is pushed. The work stays on the branch of the thread.";
 }
 
 interface Words {

@@ -129,7 +129,7 @@ async def scene(
         sent = git_server.git(source, "push", address, "main", token=token)
         assert sent.returncode == 0
         git_server.wait_for_branch(name, "main")
-        fields = {"repository": "parking", "remote": address}
+        fields = {"repository": source, "remote": address}
         line = await open_line(name="parking", git_server="forgejo", **fields)
         (project,) = (await api.get("/api/projects")).json()
         credential = {"user": git_server.user, "secret": token.get_secret_value()}

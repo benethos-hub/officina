@@ -138,6 +138,12 @@ the server knows none of these addresses. The older addresses `#/projects` and
 instructions. The address `#/projects/<id>/settings/memory` leads to the memory, since that
 had a card in the settings once, and `#/projects/<id>/files` leads to the files of a person.
 
+The form for a new project, and the form that takes a chat into a new one, ask where the
+repository comes from: none, an empty one, or one from a Git server. For the last one they
+take the address and a credential, and the form for a project the branch too. The
+credential goes to the server in a second request. When that fails, the page says that
+the project is there and leads to its settings.
+
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
 whether there is one.
@@ -228,9 +234,9 @@ row. A tile of the overview says how many there are. A person can have brought s
 in by hand, and the server does not see that. So these places say what the server did and
 nothing about new threads.
 
-The card of the repository says whether a result that is taken moves the start of new
-threads. For a repository that the system makes this is fixed and no switch. The server takes
-no remote for such a repository, so the form has no field for one.
+The card of the repository says what a result that is taken does. In a repository without
+a remote it moves the start of new threads. A repository that began empty gets no remote,
+so the form has no field for one. A remote can be changed and not taken away.
 
 A project with a remote can name what runs there. The card of the repository offers
 Forgejo, Gitea, GitLab and GitHub, and it says what naming it does. A result that is taken

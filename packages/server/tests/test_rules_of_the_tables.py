@@ -92,7 +92,7 @@ LISTS = [
     for column in table.c
     if any(isinstance(one, CheckConstraint) for one in column.constraints)
 ]
-MADE = {"makes_repository": True, "moves_start": True, "repository": "Gates"}
+MADE = {"makes_repository": True, "repository": "Gates"}
 REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
 BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
 CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
@@ -174,7 +174,6 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("points", "place", OF_AGENT, {"level": "thread"}),
     ("points", "place", {}, {"thread_id": SOME_ID}),
     ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
-    ("projects", "made_repository", MADE, {"moves_start": False}),
     ("projects", "made_repository", MADE, {"repository": None}),
     ("projects", "made_repository", MADE, REMOTE),
     ("projects", "remote", REMOTE, {"repository": None}),

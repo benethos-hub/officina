@@ -92,6 +92,17 @@ async def test_a_chat_goes_into_a_new_project(
     assert kinds == {ThreadKind.WORK, ThreadKind.CONSOLE}
 
 
+async def test_a_chat_goes_into_a_new_project_with_a_repository_of_a_git_server(
+    chats: Chats, projects: Projects, work: Any
+) -> None:
+    chat = await _say(chats, work, None, "Heat pumps")
+    remote = "https://git.example.org/team/yard.git"
+    moved = await chats.move(chat, ProjectForChat("yard", remote=remote))
+    project = await projects.one(moved.project_id)
+    assert (project.remote, project.makes_repository) == (remote, False)
+    assert project.repository == f"yard_{project.id}"
+
+
 async def test_a_chat_that_cannot_go_stays(
     chats: Chats, projects: Projects, work: Any
 ) -> None:
@@ -227,6 +238,15 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
     both = {"project_id": project, "new_project": {"name": "new"}}
     for wrong in ({}, both, {"new_project": {"name": "a b"}}):
         assert (await api.post(path, json=wrong)).status_code == 422
+    for scheme, makes, why in (
+        ("http", False, "begins with https://"),
+        ("https", True, "has no remote"),
+    ):
+        remote = f"{scheme}://git.example.org/team/new.git"
+        new = {"name": "new", "remote": remote, "makes_repository": makes}
+        refused = await api.post(path, json={"new_project": new})
+        assert (refused.status_code, why in refused.json()["detail"]) == (422, True)
+    assert [one["name"] for one in (await api.get("/api/projects")).json()] == ["yard"]
     unknown = {"project_id": str(uuid4())}
     assert (await api.post(path, json=unknown)).status_code == 404
     taken = await api.post(path, json={"new_project": {"name": "yard"}})

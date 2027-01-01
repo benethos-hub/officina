@@ -35,9 +35,9 @@ projects = Table(
     Column("name", Text, nullable=False),
     Column("description", Text, nullable=False),
     Column("instructions", Text, nullable=False),
-    # The name of a folder that every worker knows, and no path.
+    # The name of a folder that a worker makes, and no path.
     Column("repository", Text),
-    # Whether the system makes that folder.
+    # Whether the system began it empty. One with a remote is a clone.
     Column("makes_repository", Boolean, nullable=False),
     Column("start_branch", Text),
     # The address of the repository at a Git server.
@@ -46,9 +46,6 @@ projects = Table(
     one_of("git_server", GitServer),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
-    # Whether a confirmed result moves the branch that threads start from, unless the
-    # project has a remote.
-    Column("moves_start", Boolean, nullable=False),
     # The type of the agent in its console and its model. Without them the server
     # and the type say it.
     Column("coordinator", Text),
@@ -76,10 +73,9 @@ projects = Table(
     set_by_clock("created_at"),
     # An archived project takes no task, and its name is free.
     Column("archived_at", DateTime(timezone=True)),
-    # Nobody else works in a repository that the system makes, so its start moves.
+    # An empty repository is no clone of a remote.
     CheckConstraint(
-        "NOT makes_repository"
-        " OR (repository IS NOT NULL AND remote IS NULL AND moves_start)",
+        "NOT makes_repository OR (repository IS NOT NULL AND remote IS NULL)",
         name="made_repository",
     ),
     CheckConstraint("remote IS NULL OR repository IS NOT NULL", name="remote"),

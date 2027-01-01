@@ -1194,7 +1194,7 @@ test("a closed thread whose agent still works says so", async () => {
 function giveMoving() {
   server.gives.set(
     "/api/projects/parking",
-    aProject("parking", { repository: "Parking", moves_start: true }),
+    aProject("parking", { repository: "Parking" }),
   );
 }
 
@@ -1253,7 +1253,8 @@ test("without such a thread, or where nothing moves, nothing is said of them", a
 
   cleanup();
   server.asked.length = 0;
-  server.gives.set("/api/projects/parking", aProject("parking", { repository: "Parking" }));
+  const remote = "https://git.example.org/one/parking.git";
+  server.gives.set("/api/projects/parking", aProject("parking", { repository: "Parking", remote }));
   await open();
   expect(page().getByRole("region", { name: "Threads at work" })).toBeTruthy();
   expect(server.asked).not.toContain(OUTSIDE);

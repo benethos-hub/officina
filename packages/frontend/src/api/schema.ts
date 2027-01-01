@@ -4427,8 +4427,6 @@ export interface components {
              * @default
              */
             instructions: string;
-            /** Repository */
-            repository?: string | null;
             /**
              * Makes Repository
              * @default false
@@ -4444,11 +4442,6 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
-            /**
-             * Moves Start
-             * @default false
-             */
-            moves_start: boolean;
             /** Coordinator */
             coordinator?: string | null;
             /** Coordinator Model */
@@ -5175,8 +5168,6 @@ export interface components {
             has_credential: boolean;
             /** Lasting Branches */
             lasting_branches: boolean;
-            /** Moves Start */
-            moves_start: boolean;
             /** Coordinator */
             coordinator: string | null;
             /** Coordinator Model */
@@ -5245,11 +5236,6 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
-            /**
-             * Moves Start
-             * @default false
-             */
-            moves_start: boolean;
             /** Coordinator */
             coordinator?: string | null;
             /** Coordinator Model */
@@ -5407,6 +5393,8 @@ export interface components {
              * @default false
              */
             makes_repository: boolean;
+            /** Remote */
+            remote?: string | null;
         };
         /**
          * ProjectHit
@@ -5461,8 +5449,6 @@ export interface components {
             has_credential: boolean;
             /** Lasting Branches */
             lasting_branches: boolean;
-            /** Moves Start */
-            moves_start: boolean;
             /** Coordinator */
             coordinator: string | null;
             /** Coordinator Model */

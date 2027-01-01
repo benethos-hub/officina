@@ -27,10 +27,11 @@ from pydantic_ai.models.function import AgentInfo
 from answering import answer_beside
 from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_common.messaging.turns import Remote, RemoteState, Source
+from benethos_officina_worker.copies import repositories as repository_module
 from benethos_officina_worker.copies.branches import clone, unpack
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.git import OnMachine
-from benethos_officina_worker.copies.remotes import fetch, place_of
+from benethos_officina_worker.copies.remotes import fetch, place_of, tags_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
 from benethos_officina_worker.shared.signing_in import SignIn
 from given_messages import given
@@ -165,7 +166,8 @@ def test_a_remote_that_gives_nothing_is_explained(
     remote = Remote(address=address, branch=branch)
     wrong = Credential(user="one", secret=SecretStr(git_remote.secret[::-1]))
     assert _reason(source, remote, None) == (
-        "The remote asks for a credential, and the project has none."
+        "The remote asks for a credential, and the project has none. When the"
+        " repository is open to everybody, look at the address."
     )
     assert _reason(source, remote, SignIn(address, wrong)) == (
         "The remote refused the credential of the project."
@@ -180,7 +182,8 @@ def test_a_remote_that_gives_nothing_is_explained(
     assert "no such repository" in _reason(source, other, unknown)
     git_remote.__exit__()
     assert _reason(source, remote, sign_in) == (
-        "The remote of the project could not be reached."
+        "The remote of the project could not be reached. The address has to be the one"
+        " for cloning, which at some servers ends with .git."
     )
     assert "Git failed" in caplog.text
     assert git_remote.secret not in caplog.text
@@ -236,6 +239,142 @@ def test_an_empty_remote_has_nothing_to_start_from(
         Repositories(source.parent).start_of(_source(git_remote.address, None), sign_in)
 
 
+def _cloning(address: str, *, make: bool = True) -> Source:
+    return given(
+        Source,
+        repository="cloned",
+        branch=None,
+        commit=None,
+        thread_branch=None,
+        remote=Remote(address=address, branch=None),
+        make=make,
+    )
+
+
+def test_a_repository_that_is_missing_is_cloned(
+    source: Path, git_remote: Any, ahead: str, sign_in: SignIn, tmp_path: Path
+) -> None:
+    git_remote.git("branch", "team", "main")
+    git_remote.git("tag", "first", "main")
+    repositories = Repositories(source.parent)
+    address = git_remote.address
+    start = repositories.start_of(_cloning(address), sign_in)
+    assert start == Start("main", ahead, RemoteState(branch="main", commit=ahead))
+    folder = source.parent / "cloned"
+    # What is checked out is the start, and no branch or commit is its own.
+    assert run_git(folder, "rev-parse", "HEAD") == ahead
+    assert run_git(folder, "for-each-ref", "refs/heads") == ""
+    place, tags = place_of(address), tags_of(address)
+    named = ("for-each-ref", "--format=%(refname)")
+    assert run_git(folder, *named, place).split() == [f"{place}main", f"{place}team"]
+    assert run_git(folder, *named, tags).split() == [f"{tags}first"]
+    # The credential is in no file of the folder.
+    for file in folder.rglob("*"):
+        if file.is_file():
+            assert git_remote.secret.encode() not in file.read_bytes()
+    # A copy knows the branches of the remote and gets none beside them.
+    copy = tmp_path / "copy"
+    clone(folder, copy, "work", uuid4(), ahead, place)
+    refs = run_git(copy, "for-each-ref", "--format=%(refname)").splitlines()
+    assert refs == [
+        "refs/heads/work",
+        "refs/remotes/origin/main",
+        "refs/remotes/origin/team",
+    ]
+    # From then on it is one as every other.
+    assert repositories.start_of(_cloning(address), sign_in) == start
+    assert repositories.start_of(_cloning(address, make=False), sign_in) == start
+    assert sorted(one.name for one in source.parent.iterdir()) == ["cloned", "parking"]
+
+
+def test_a_repository_that_everybody_reads_is_cloned_without_a_credential(
+    source: Path, git_remote_at: Callable[..., Any]
+) -> None:
+    with git_remote_at("127.0.0.1", public=True) as remote:
+        remote.take(source, "main")
+        start = Repositories(source.parent).start_of(_cloning(remote.address))
+    assert start.commit == run_git(source, "rev-parse", "main")
+
+
+def test_a_remote_that_names_its_commits_the_longer_way_is_cloned(
+    source: Path, git_remote: Any, sign_in: SignIn, tmp_path: Path
+) -> None:
+    longer = tmp_path / "longer"
+    longer.mkdir()
+    run_git(longer, "init", "--quiet", "--object-format=sha256", "-b", "main")
+    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
+    run_git(longer, *author, "commit", "--quiet", "--allow-empty", "-m", "Begin")
+    shutil.rmtree(git_remote.repository)
+    run_git(
+        tmp_path, "clone", "--quiet", "--bare", str(longer), str(git_remote.repository)
+    )
+    start = Repositories(source.parent).start_of(_cloning(git_remote.address), sign_in)
+    assert start.commit == run_git(longer, "rev-parse", "main")
+
+
+@pytest.mark.parametrize(
+    ("signed_in", "reason"),
+    [(False, "asks for a credential"), (True, "has no branch to start from")],
+)
+def test_a_clone_that_fails_leaves_no_folder(
+    signed_in: bool, reason: str, source: Path, git_remote: Any, sign_in: SignIn
+) -> None:
+    repositories = Repositories(source.parent)
+    with pytest.raises(CopyError, match=reason):
+        repositories.start_of(
+            _cloning(git_remote.address), sign_in if signed_in else None
+        )
+    assert list(source.parent.iterdir()) == [source]
+
+
+def test_a_clone_that_breaks_off_leaves_no_folder(
+    source: Path,
+    git_remote: Any,
+    ahead: str,
+    sign_in: SignIn,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(*arguments: Any) -> None:
+        raise OSError
+
+    monkeypatch.setattr(repository_module, "fetch", fail)
+    with pytest.raises(CopyError, match="could not be made"):
+        Repositories(source.parent).start_of(_cloning(git_remote.address), sign_in)
+    assert list(source.parent.iterdir()) == [source]
+
+
+def test_two_workers_that_clone_at_once_make_one_repository(
+    source: Path,
+    git_remote: Any,
+    ahead: str,
+    sign_in: SignIn,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The one that comes second takes the clone of the first."""
+    repositories, wanted = Repositories(source.parent), _cloning(git_remote.address)
+    rename, first = Path.rename, []
+
+    def after_another(self: Path, target: Path) -> Path:
+        monkeypatch.setattr(Path, "rename", rename)
+        first.append(repositories.start_of(wanted, sign_in))
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", after_another)
+    assert [repositories.start_of(wanted, sign_in)] == first
+    assert sorted(one.name for one in source.parent.iterdir()) == ["cloned", "parking"]
+
+
+def test_a_thread_whose_work_was_lost_with_the_folder_is_told_the_branch(
+    source: Path, git_remote: Any, ahead: str, sign_in: SignIn
+) -> None:
+    lost = _cloning(git_remote.address).model_copy(update={"branch": "officina/one"})
+    with pytest.raises(CopyError, match="at the branch officina/one"):
+        Repositories(source.parent).start_of(lost, sign_in)
+    # The clone stays, and a new thread starts there.
+    start = Repositories(source.parent).start_of(_cloning(git_remote.address), sign_in)
+    assert start.commit == ahead
+
+
 class TestOfARun:
     """The server hands the credential to the worker that has the first turn."""
 
@@ -268,7 +407,7 @@ class TestOfARun:
 
         copies = tmp_path / "copies"
         copies.mkdir()
-        fields = {"repository": "parking", "remote": git_remote.address}
+        fields = {"repository": source, "remote": git_remote.address}
         line = await open_line(name="parking", **fields)
         await line.enter("read it", "reader")
         async with run_worker(answer, copies, copies, repositories=source.parent):
@@ -276,7 +415,8 @@ class TestOfARun:
             assert await line.ended() == ["failed"]
             reason = (await line.events())[-1]["data"]["message"]["text"]
             assert reason == (
-                "The remote asks for a credential, and the project has none."
+                "The remote asks for a credential, and the project has none. When the"
+                " repository is open to everybody, look at the address."
             )
             (project,) = (await api.get("/api/projects")).json()
             url = f"/api/projects/{project['id']}/credential"

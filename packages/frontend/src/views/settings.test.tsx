@@ -173,34 +173,28 @@ test("the page says on which repository the project works", async () => {
 
 const REMOTE = "https://git.example.org/one/parking.git";
 
-test("the remote of a project is entered and taken away", async () => {
-  giveProject({ repository: "Parking" });
+test("the remote of a project can be changed and not taken away", async () => {
+  giveProject({ repository: "parking_1f2e", remote: REMOTE });
   await open();
-  expect(page().queryByText("Credential")).toBeNull();
-  await press("Change", card("Repository"));
-  fill("Address of the remote", REMOTE);
-  fill("Threads start at the branch", " team/next ");
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).toEqual({
-    start_branch: "team/next",
-    lasting_branches: false,
-    moves_start: false,
-    remote: REMOTE,
-    git_server: null,
-  });
-
-  giveProject({ repository: "Parking", remote: REMOTE });
-  await tell({ what: "project", project_id: "parking" });
   expect(page().getByText(REMOTE)).toBeTruthy();
   expect(page().getByText("the branch that the remote names")).toBeTruthy();
+  expect(card("Repository").getByText("stay on the branches of their threads")).toBeTruthy();
+  expect(card("Repository").getByText(/^A worker clones it from the remote/)).toBeTruthy();
   await press("Change", card("Repository"));
+  fill("Threads start at the branch", " team/next ");
+  await press("Keep the settings");
   // An address that stays is not sent.
-  await press("Keep the settings");
-  expect(server.sent[1]?.body).not.toHaveProperty("remote");
+  expect(server.sent[0]?.body).toEqual({ start_branch: "team/next", lasting_branches: false });
+
   await press("Change", card("Repository"));
+  const keep = () => page().getByRole<HTMLButtonElement>("button", { name: "Keep the settings" });
   fill("Address of the remote", "");
+  expect(keep().disabled).toBe(true);
+  fill("Address of the remote", "https://git.example.org/two/parking.git");
   await press("Keep the settings");
-  expect(server.sent[2]?.body).toMatchObject({ remote: null });
+  expect(server.sent[1]?.body).toMatchObject({
+    remote: "https://git.example.org/two/parking.git",
+  });
 });
 
 test("a person names what runs at the remote", async () => {
@@ -247,13 +241,10 @@ test("a person names what runs at the remote", async () => {
   fill("Address of the remote", "https://git.example.org/two/parking.git");
   await press("Keep the settings");
   expect(server.sent[2]?.body).toMatchObject({ git_server: "forgejo" });
-  // Without a remote there is nothing to name.
+  // Without an address there is nothing to name.
   await press("Change", card("Repository"));
   fill("Address of the remote", "");
   expect(page().queryByLabelText("Git server")).toBeNull();
-  await press("Keep the settings");
-  expect(server.sent[3]?.body).toMatchObject({ remote: null });
-  expect(server.sent[3]?.body).not.toHaveProperty("git_server");
 });
 
 test("the settings say in words what the server would refuse of a branch or a remote", async () => {
@@ -372,85 +363,19 @@ test("a project comes back from the archive, under a new name when its own is ta
   ]);
 });
 
-test("a repository that the system makes says where the work lies", async () => {
+test("a repository that began empty says where the work lies", async () => {
   giveProject({ repository: "parking_1f2e", makes_repository: true });
   await open();
   expect(card("Repository").getByText("parking_1f2e")).toBeTruthy();
-  const words = card("Repository").getByText(/The system makes this repository/);
+  const words = card("Repository").getByText(/^A worker made it empty, or makes it/);
   expect(words.textContent).toMatch(/in the folder of repositories of the workers/);
   expect(words.textContent).toMatch(/no remote, so the work lies in that folder alone\.$/);
-
-  // A repository that a person named says nothing of that kind.
-  giveProject({ repository: "Parking" });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Repository").queryByText(/The system makes this repository/)).toBeNull();
-});
-
-test("a project says whether a taken result moves the start of new threads", async () => {
-  giveProject({ repository: "Parking" });
-  await open();
-  expect(card("Repository").getByText("stay on the branches of their threads")).toBeTruthy();
-  await press("Change", card("Repository"));
-  const moves = page().getByLabelText<HTMLInputElement>(/moves the branch that threads start/);
-  expect(moves.checked).toBe(false);
-  expect(
-    card("Repository").getByText(
-      /only while that branch is checked out nowhere, and it does nothing with a remote/,
-    ),
-  ).toBeTruthy();
-  fireEvent.click(moves);
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).toEqual({
-    start_branch: null,
-    lasting_branches: false,
-    moves_start: true,
-  });
-  giveProject({ repository: "Parking", moves_start: true });
-  await tell({ what: "project", project_id: "parking" });
   expect(
     card("Repository").getByText("a result that is taken moves the start of new threads"),
   ).toBeTruthy();
-
-  // With a remote nothing moves, whatever the setting says.
-  giveProject({
-    repository: "Parking",
-    moves_start: true,
-    remote: "https://git.example.org/one/parking.git",
-  });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Repository").getByText(/nothing moves with a remote/)).toBeTruthy();
-});
-
-test("a repository that the system makes takes no remote", async () => {
-  const made = { repository: "parking_1f2e", makes_repository: true };
-  giveProject(made);
-  await open();
   await press("Change", card("Repository"));
   expect(page().getByLabelText("Threads start at the branch")).toBeTruthy();
   expect(page().queryByLabelText("Address of the remote")).toBeNull();
   await press("Keep the settings");
   expect(server.sent[0]?.body).not.toHaveProperty("remote");
-});
-
-test("a repository that the system makes always moves its start", async () => {
-  giveProject({ repository: "parking_1f2e", makes_repository: true, moves_start: true });
-  await open();
-  expect(card("Repository").getByText(/That is fixed for a repository that the system makes/)).toBeTruthy();
-  await press("Change", card("Repository"));
-  // It is no switch there, and nothing is sent about it.
-  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
-});
-
-test("a server that knows no moving of the start gets no word and no switch for it", async () => {
-  const older = aProject("parking", { repository: "Parking" });
-  delete older.moves_start;
-  server.gives.set(PATH, older);
-  await open();
-  expect(card("Repository").queryByText("Results")).toBeNull();
-  await press("Change", card("Repository"));
-  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
 });

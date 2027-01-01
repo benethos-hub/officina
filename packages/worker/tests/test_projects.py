@@ -150,7 +150,7 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
     shutil.copytree(trial_repository, source)
     copies.mkdir()
     before = run_git(source, "rev-parse", "HEAD")
-    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    line = await open_line(name="parking", repository=source, lasting_branches=True)
     _, second, _ = [await line.enter(task) for task in TASKS]
     team = Team()
     async with run_worker(team, copies, copies, containers, source.parent):

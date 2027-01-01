@@ -109,11 +109,32 @@ async def person(api: AsyncClient, entrance: Entrance) -> Person:
 
 @pytest.fixture
 async def project(person: Person) -> str:
-    # One that the system makes would take no remote later.
-    body = {"name": "parking", "repository": "parking", "moves_start": True}
+    body = {"name": "parking", "makes_repository": True}
     entered = await person.do("POST /api/projects", body)
     assert await person.newest_change(entered["id"]) == ("entered", [])
     return str(entered["id"])
+
+
+async def _change_the_remote(person: Person) -> None:
+    """Do every act at the remote, in a project that has one from its start."""
+    body = {"name": "cars", "remote": "https://git.example.org/cars.git"}
+    project = (await person.do("POST /api/projects", body))["id"]
+    at = {"project_id": project}
+
+    async def does(act: str, body: Any = None) -> Any:
+        await person.do(act, body, **at)
+        return await person.newest_change(project)
+
+    path = "/api/projects/{project_id}"
+    other = {"remote": "https://git.example.org/lorries.git", "description": "Cars."}
+    assert await does(f"PATCH {path}", other) == ("changed", ["description", "remote"])
+    product = {"git_server": "gitea"}
+    assert await does(f"PATCH {path}", product) == ("changed", ["git_server"])
+    secret = {"secret": "made-up-one", "user": "git"}
+    assert await does(f"PUT {path}/credential", secret) == ("credential_set", [])
+    kept = await person.read(f"/api/projects/{project}")
+    assert kept["credential_by_user"] == person.user
+    assert await does(f"DELETE {path}/credential") == ("credential_removed", [])
 
 
 async def _change_the_project(person: Person, project: str) -> None:
@@ -124,19 +145,8 @@ async def _change_the_project(person: Person, project: str) -> None:
         return await person.newest_change(project)
 
     path = "/api/projects/{project_id}"
-    remote = {"remote": "https://git.example.org/parking.git", "description": "Cars."}
-    assert await does(f"PATCH {path}", remote) == ("changed", ["description", "remote"])
-    product = {"git_server": "gitea"}
-    assert await does(f"PATCH {path}", product) == ("changed", ["git_server"])
-    secret = {"secret": "made-up-one", "user": "git"}
-    assert await does(f"PUT {path}/credential", secret) == ("credential_set", [])
-    kept = await person.read(f"/api/projects/{project}")
-    assert kept["credential_by_user"] == person.user
-    assert await does(f"DELETE {path}/credential") == ("credential_removed", [])
-    # Without a remote a confirmed result moves the branch, which a later act needs.
-    # The product goes with it.
-    gone = await does(f"PATCH {path}", {"remote": None})
-    assert gone == ("changed", ["remote", "git_server"])
+    described = await does(f"PATCH {path}", {"description": "Cars."})
+    assert described == ("changed", ["description"])
     link = {"name": "docs", "address": "https://docs.example/parking"}
     assert await does(f"POST {path}/links", link) == ("link_added", ["docs"])
     link["name"] = "guide"
@@ -342,7 +352,6 @@ async def _ask_for_a_request(yard: Yard, database: Database) -> None:
     person, own = yard.person, yard.project
     body = {
         "name": "fees",
-        "repository": "fees",
         "remote": "https://git.example.org/fees.git",
         "git_server": "gitea",
     }
@@ -518,6 +527,7 @@ async def test_every_act_says_who_did_it_and_no_agent_learns_of_it(
     request: pytest.FixtureRequest,
 ) -> None:
     person = yard.person
+    await _change_the_remote(person)
     await _change_the_project(person, yard.project)
     await _change_files(person, yard.project)
     thread = await _work_in_threads(yard, verdicts, turns)

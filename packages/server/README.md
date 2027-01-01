@@ -107,8 +107,7 @@ arrives.
     heard yet.
   - Each thing is looked at by itself. A task needs all of its things at one worker, and
     the server does not check that.
-  - A repository counts as missing only when every worker with a place for it listed that
-    place whole. Upper and lower case are the same here.
+  - A repository counts as missing when no worker has a folder for repositories.
   - That a worker names a model does not say that the model answers.
 - None of these answers holds a key, an address of a provider, a path or the name of a
   machine.
@@ -280,10 +279,9 @@ project start from forward to it. That code merges nothing.
 
 - The branch moves only when it holds nothing that the result does not. Otherwise agents
   bring both together first, as described below.
-- It moves in every repository that the system made. The files that are checked out there
-  go along.
-- For a repository that a person named, the project says so with `moves_start`. The branch
-  then moves only while it is checked out nowhere, since a person can work there.
+- It moves in every repository without a remote, which is one that began empty. The files
+  that are checked out there go along. It stays when that would write over a file that
+  somebody changed there and did not commit.
 - With a remote the threads start at the branch there. No worker moves it. An agent makes a
   request to merge instead, when the project names its Git server, as described below.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
@@ -405,6 +403,9 @@ with the work of the thread, not with what the agents made of it.
 
 ### When the project names its Git server
 
+A project gets its remote when it is entered, with the field `remote`. The address can be
+changed and not taken away.
+
 The field `git_server` of a project says which product runs at its remote: `forgejo`,
 `gitea`, `gitlab` or `github`. A project without a remote has none. When the address of the
 remote changes, the product goes unless the same request names one. A wrong product can
@@ -477,9 +478,9 @@ papers it loses `read_file` and `list_folder` too.
 
 - The summaries of the runs before it, the newest answer of the coordinator whole, the
   threads of the project with their state, and the list of the notes.
-- What kind of repository the project has: none, one that the system made, or one that a
-  person named. The address of the remote or that there is none, the branch at which new
-  threads start, and whether a confirmed result moves that branch.
+- Whether the project has a repository. The address of the remote or that there is none,
+  the branch at which new threads start, and whether a confirmed result moves that
+  branch.
 - The papers, when the project names some. These are files and folders in the
   repository. The coordinator reads them with `read_file` and `list_folder`, when its
   type names these tools, and nothing else of the repository. It reads the state at the
@@ -977,9 +978,9 @@ A chat goes on in a project when a person moves it there. It is a thread of the 
 then on, with the same id, the same title and all its runs. There is no way back.
 
 - The request names a project with `project_id`, or a new one with `new_project`. A new one
-  has a name, and `makes_repository` asks for a repository that the system makes. Such a
-  project has no remote, also not later. The project and the move are one step, so none
-  stays behind when the chat cannot go.
+  has a name. `makes_repository` asks for an empty repository, and `remote` for one from a
+  Git server. A project with an empty one gets no remote later. The project and the move
+  are one step, so none stays behind when the chat cannot go.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
   archive, for a name that another project has and when the project cannot take the files of
   the chat.
@@ -1134,8 +1135,7 @@ person asks for it. The server keeps both in PostgreSQL.
   - The server reads the names in a pack when its last part arrives. With a name that would
     not land in the folder `repository` the whole pack is `failed`, and also when it cannot
     be read. A worker leaves out such names before, so then something is wrong with the pack.
-  - The answer is 409 without a repository, and when the system makes the repository and no
-    run has started yet.
+  - The answer is 409 without a repository, and before the first run of the project.
   - A project has one pack. A new one takes the place of one that ended. A download of the
     one before breaks off then.
   - A pack has at most 200 megabytes, and its files at most 2 gigabytes before they are

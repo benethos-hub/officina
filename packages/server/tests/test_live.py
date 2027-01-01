@@ -230,7 +230,7 @@ async def test_the_list_learns_about_new_runs_and_states(
         }
         # The run was opened and began. Both can be one change. The change of another
         # project comes behind them, however long they take.
-        await projects.enter("another", "Another")
+        await projects.enter("another", makes_repository=True)
         while (await _receive(connection, 1))[0]["what"] != "project":
             pass
         await system.add(make_event(run_id, 1, "agent_started"))

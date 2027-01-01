@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
 from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
-from benethos_officina_common.messaging.signs import Below
-from benethos_officina_common.messaging.turns import RemoteState, Source
+from benethos_officina_common.messaging.turns import Remote, RemoteState, Source
 from benethos_officina_worker.copies.branches import commit_of, holds, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder, sweep_repositories
@@ -16,6 +17,7 @@ from benethos_officina_worker.copies.git import GitError, OnMachine
 from benethos_officina_worker.copies.remotes import (
     fetch,
     fetched_branch,
+    object_format,
     place_of,
     tags_of,
 )
@@ -24,7 +26,6 @@ from benethos_officina_worker.copies.states import (
     commit_of_state,
     states_in,
 )
-from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.shared.signing_in import SignIn
 
 _AUTHOR = ("-c", "user.name=Officina", "-c", "user.email=officina@example.org")
@@ -92,24 +93,20 @@ class Repositories:
         if self._folder is not None:
             sweep_repositories(self._folder)
 
-    def names(self) -> Below | None:
-        """Return the names that a project can give, or ``None`` without a folder.
-
-        Nobody looks whether each one is a repository. Raise ``OSError``.
-        """
-        if self._folder is None:
-            return None
-        return names_below(self._folder, with_links=True)
-
     def start_of(self, source: Source, sign_in: SignIn | None = None) -> Start:
         """Look up where a run starts, or raise ``CopyError``.
 
-        A repository that the system makes is made here when it is missing. For a
-        project with a remote it fetches first. A run goes on where its thread ended.
-        Once the start of new threads holds that work, the run begins there.
+        A repository that may be made is made here when it is missing. It is empty, or
+        a clone of the remote of the project. For a project with a remote it fetches
+        first. A run goes on where its thread ended. Once the start of new threads
+        holds that work, the run begins there.
         """
         if source.make and self._folder is not None:
-            _make(self._folder / source.repository)
+            if source.remote is None:
+                fill = _begin_empty
+            else:
+                fill = partial(_take_remote, remote=source.remote, sign_in=sign_in)
+            _make(self._folder / source.repository, fill)
         folder = self.of(source)
         repository, remote = OnMachine(folder), None
         if source.remote is not None:
@@ -130,9 +127,7 @@ class Repositories:
             return of_new_threads
         if source.remote is None:
             raise CopyError("The start of the run could not be looked up.")
-        named = source.remote.branch
-        what = "branch to start from" if named is None else f"branch {named}"
-        raise CopyError(f"The remote of the project has no {what}.")
+        raise _no_start_at(source.remote)
 
     def known_start(self, source: Source) -> tuple[Path, Start]:
         """Return the folder of a project and where a run would start there now.
@@ -213,18 +208,24 @@ def _start_known(folder: Path, source: Source) -> Start | None:
     return None if commit is None else Start(branch, commit)
 
 
-def _make(folder: Path) -> None:
-    """Make a repository with one empty commit, unless something is there already."""
+def _no_start_at(remote: Remote) -> CopyError:
+    named = remote.branch
+    what = "branch to start from" if named is None else f"branch {named}"
+    return CopyError(f"The remote of the project has no {what}.")
+
+
+def _make(folder: Path, fill: Callable[[Path], None]) -> None:
+    """Make a repository, unless something is there already.
+
+    ``fill`` puts it into a folder of another name, which gets its own as the last
+    step. So a worker that is lost in the middle leaves none that looks whole.
+    """
     if folder.exists():
         return
-    # A worker that is lost in the middle leaves none that looks whole.
     unfinished = folder.with_name(f".{folder.name}.{uuid4().hex}")
     try:
         unfinished.mkdir()
-        repository = OnMachine(unfinished)
-        repository.git("init", "--quiet", "--template=", "--initial-branch=main")
-        begin = ("commit", "--quiet", "--allow-empty", "--message", "Begin")
-        repository.git(*_AUTHOR, *begin)
+        fill(unfinished)
         unfinished.rename(folder)
     except (GitError, OSError):
         # Another worker can have been faster.
@@ -235,6 +236,33 @@ def _make(folder: Path) -> None:
     finally:
         if unfinished.exists():
             remove_folder(unfinished)
+
+
+def _begin_empty(folder: Path) -> None:
+    """Make a repository with one empty commit."""
+    repository = OnMachine(folder)
+    repository.git("init", "--quiet", "--template=", "--initial-branch=main")
+    begin = ("commit", "--quiet", "--allow-empty", "--message", "Begin")
+    repository.git(*_AUTHOR, *begin)
+
+
+def _take_remote(folder: Path, *, remote: Remote, sign_in: SignIn | None) -> None:
+    """Make a repository with what the remote of a project holds.
+
+    It gets no commit and no branch of its own. A copy of an agent would have such a
+    branch beside those of the remote. What is checked out is the commit at which a
+    run starts.
+    """
+    names = object_format(folder, remote.address, sign_in)
+    repository = OnMachine(folder)
+    repository.git(
+        *("init", "--quiet", "--template=", "--initial-branch=main"),
+        f"--object-format={names}",
+    )
+    found = fetch(folder, remote, sign_in)
+    if found is None:
+        raise _no_start_at(remote)
+    repository.git("update-ref", "--no-deref", "HEAD", found.commit)
 
 
 def _is_repository(folder: Path) -> bool:

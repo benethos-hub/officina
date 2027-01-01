@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, time
 from typing import Final
 from uuid import UUID, uuid4
@@ -70,12 +70,19 @@ class Chats:
     """
 
     def __init__(
-        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+        self,
+        database: Database,
+        live: Live,
+        tasks: Tasks,
+        catalog: Catalog,
+        without_tls: Collection[str] = (),
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
+        # The hosts whose remotes a new project can reach over plain HTTP.
+        self._without_tls = frozenset(without_tls)
 
     async def begin(self, text: str, files: Sequence[UUID] = (), *, by: UUID) -> Chat:
         """Begin a chat with its first text, which gives it its title.
@@ -174,7 +181,7 @@ class Chats:
         ``move_chat`` raise. The files of the chat become attachments.
         """
         async with self._database.transaction() as data:
-            project_id = await hold_project(data, to, by)
+            project_id = await hold_project(data, to, by, self._without_tls)
             chat = _known(await data.chats.lock(chat_id), chat_id, by)
             thread = await move_chat(data, chat, project_id, by)
         if isinstance(to, ProjectForChat):

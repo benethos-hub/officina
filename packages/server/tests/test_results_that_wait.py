@@ -39,7 +39,7 @@ def catalog() -> Catalog:
 @pytest.fixture
 async def with_server(yard_of: YardOf) -> Any:
     """A project whose results become requests to merge."""
-    fields = {"repository": "parking", "remote": REMOTE, "git_server": "forgejo"}
+    fields = {"remote": REMOTE, "git_server": "forgejo"}
     return await yard_of(notices=False, **fields)
 
 
@@ -114,7 +114,7 @@ async def test_a_result_without_its_request_waits_until_somebody_asks_again(
         "git_server": "forgejo",
     }
     # One project can be asked for alone.
-    other = await projects.enter("trains", None)
+    other = await projects.enter("trains")
     assert await _waiting(with_server, project=str(other.id)) == []
     assert len(await _waiting(with_server, project=str(with_server.project_id))) == 1
 

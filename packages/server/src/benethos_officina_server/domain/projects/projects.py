@@ -75,7 +75,6 @@ class ProjectFields(TypedDict, total=False):
     remote: str | None
     git_server: GitServer | None
     lasting_branches: bool
-    moves_start: bool
     coordinator: str | None
     coordinator_model: str | None
     notices: bool
@@ -121,7 +120,6 @@ class Projects:
     async def enter(
         self,
         name: str,
-        repository: str | None = None,
         *,
         by: UUID,
         makes_repository: bool = False,
@@ -129,11 +127,12 @@ class Projects:
     ) -> Project:
         """Store a project with its console.
 
-        With ``makes_repository`` it gets one of its own, which a worker makes. Raise
-        ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
-        names an unknown type for its coordinator, and ``RemoteRefusedError``.
+        With ``makes_repository`` it gets an empty repository, and with a remote a
+        clone of it. A worker makes either one. Raise ``NameTakenError`` when its name
+        is not free, ``UnknownTypeError`` when it names an unknown type for its
+        coordinator, and ``RemoteRefusedError``.
         """
-        new = new_project(name, repository, makes_repository=makes_repository, **fields)
+        new = new_project(name, makes_repository=makes_repository, **fields)
         self._refuse_unusable(new)
         async with self._database.transaction() as data:
             await add_project(data, new, by=by)
@@ -222,13 +221,16 @@ class Projects:
         async with self._database.transaction() as data:
             before = _known(await data.projects.lock(project_id), project_id)
             if fields.get("remote", before.remote) != before.remote:
+                if fields.get("remote") is None:
+                    # A new thread would start at the state of the first clone.
+                    raise RemoteRefusedError(
+                        "The remote of a project cannot be taken away. It can be"
+                        " changed."
+                    )
                 # It was given for the other address and must not reach a new one.
                 await data.credentials.remove(project_id)
                 # A wrong product takes a push and says nothing of it.
                 fields.setdefault("git_server", None)
-            if before.makes_repository:
-                # It moves its start in any case.
-                fields.pop("moves_start", None)
             self._refuse_unusable(replace(before, **fields))
             if "pinned_size" in fields:
                 pinned = await pinned_in(data, project_id)
@@ -256,42 +258,48 @@ class Projects:
         """Refuse a project that nobody can work with, before it is stored."""
         if project.coordinator is not None:
             coordinator_of(self._catalog, project)
-        if project.remote is not None:
-            self._refuse_remote(project, project.remote)
-        elif project.git_server is not None:
+        refuse_remote(project, self._without_tls)
+
+
+def refuse_remote(project: NewProject, without_tls: Collection[str]) -> None:
+    """Refuse a remote that the project cannot have, or raise nothing.
+
+    ``without_tls`` names the hosts that can be reached over plain HTTP, each with its
+    port.
+    """
+    address = project.remote
+    if address is None:
+        if project.git_server is not None:
             raise RemoteRefusedError(
                 "Only a project with a remote names what runs there."
             )
-
-    def _refuse_remote(self, project: NewProject, address: str) -> None:
-        if project.makes_repository:
-            raise RemoteRefusedError(
-                "A repository that the system makes has no remote."
-            )
-        if project.repository is None:
-            raise RemoteRefusedError("Only a project with a repository has a remote.")
-        scheme, _, rest = address.partition("://")
-        if scheme != "https" and rest.partition("/")[0] not in self._without_tls:
-            raise RemoteRefusedError(
-                "The address of a remote begins with https://. The server names no"
-                " other host that is reached without it."
-            )
+        return
+    if project.makes_repository:
+        raise RemoteRefusedError(
+            "A repository that the system began empty has no remote."
+        )
+    if project.repository is None:
+        raise RemoteRefusedError("A project gets its remote when it is entered.")
+    scheme, _, rest = address.partition("://")
+    if scheme != "https" and rest.partition("/")[0] not in without_tls:
+        raise RemoteRefusedError(
+            "The address of a remote begins with https://. The server names no"
+            " other host that is reached without it."
+        )
 
 
 def new_project(
     name: str,
-    repository: str | None = None,
     *,
     makes_repository: bool = False,
     **fields: Unpack[NewProjectFields],
 ) -> NewProject:
     """Make a project that is not stored yet. Nobody looks at the fields."""
     project_id = uuid4()
-    if makes_repository:
+    repository = None
+    if makes_repository or fields.get("remote") is not None:
         # No other project ever has this name.
         repository = f"{name}_{project_id}"
-        # Nobody else works there, so a confirmed result moves its start.
-        fields["moves_start"] = True
     return NewProject(
         id=project_id,
         name=name,

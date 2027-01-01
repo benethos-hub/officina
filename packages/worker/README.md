@@ -23,17 +23,27 @@ updates, because a worker is to reach only what its settings name.
 A worker without options works on chats and on projects that have no repository. An agent
 whose type asks for a workplace fails there and says why. It needs the option `--copies`.
 
-A project can name a repository. The option `--repositories` names a folder, and
-the folder of that name directly below it is the repository of the project:
+A project can have a repository. The system makes it and names it after the project and
+its id. A worker for such projects needs the option `--repositories`, which names the
+folder in which it keeps them, each in a folder of that name directly below it:
 
 ```
 benethos-officina-worker work --repositories path/to/repositories --copies path/to/copies
 ```
 
-- A name holds letters, digits, dots, underscores and hyphens. It begins with a
-  letter or a digit and holds no two dots in a row, so it leads to no other place.
-- An agent fails and says why when the worker has no such folder, or when the
-  folder is no Git repository with a commit.
+- An empty repository begins with the branch `main` and one empty commit. The first
+  worker that looks up the start of a run makes it. Two workers that begin at once
+  make one. Once a run has started there, no worker makes it again, so a folder that
+  is lost is noticed.
+- A repository from a Git server is cloned by the first worker that misses it, with the
+  credential of the project when it has one. The clone has no branch and no commit of
+  its own. A folder that is lost is cloned again. Work that was never pushed is gone
+  with it.
+- A worker takes what lies under the name when it is a Git repository with a commit.
+  So a worker that was started with another folder than before clones anew there and
+  does not fail.
+- An agent fails and says why when the worker was started without the folder, or when
+  what lies under the name is no Git repository with a commit.
 - A run starts at one commit. The first worker of the run looks it up and tells the
   server, and every agent of the run starts there. The server names the branch: the
   lasting one of the thread, the one that the last run of the thread left, or the
@@ -41,15 +51,11 @@ benethos-officina-worker work --repositories path/to/repositories --copies path/
   repository.
 - Once the start of new threads holds all that the branch of a thread has, the next run of
   that thread begins there. So it has the work of its thread and what came since.
-- A project can ask for a repository that the system makes. The server gives it the name
-  of the project and its id. The first worker that looks up the start of a run makes it
-  in the folder of repositories, with the branch `main` and one empty commit. Two
-  workers that begin at once make one. Once a run has started there, no worker makes it
-  again, so a folder that is lost is noticed.
-- In such a repository a file above 10 megabytes is not committed. A hook in each copy
-  refuses the commit of an agent and names the file. When the worker commits what an
-  agent left, it leaves such a file out, and the file is removed with the workplace. An
-  agent can go around the hook, and nothing looks at its commits again.
+- In a repository that began empty, a file above 10 megabytes is not committed. A hook
+  in each copy refuses the commit of an agent and names the file. When the worker
+  commits what an agent left, it leaves such a file out, and the file is removed with
+  the workplace. An agent can go around the hook, and nothing looks at its commits
+  again.
 - An agent without a workplace reads the files of that commit. They lie in a
   folder of their own below `--copies`, without the history. What a person did not
   commit is not in it. A worker removes the folder once the run has ended.
@@ -168,8 +174,9 @@ An agent reads and saves the files of its project with tools. The README of the 
 
 ## The remote of a project
 
-A project can also name the address of its repository at a Git server. The folder at
-the worker is still needed. The remote comes on top of it.
+A project from a Git server has the address of its repository there. The worker clones
+it into its folder of repositories and works there. The address can be changed and not
+taken away.
 
 - The first worker of a run fetches every branch of the remote before the run starts.
   It does so itself, and not in a container. What it fetched lies in the folder below
@@ -181,7 +188,7 @@ the worker is still needed. The remote comes on top of it.
   that the remote names itself. When the thread has left work that this branch does not
   hold, the run starts at that work in the folder. The server keeps what the remote pointed
   to at that time.
-- A repository that the system made has no remote, also not later. The server refuses
+- A repository that began empty has no remote, also not later. The server refuses
   one.
 - The worker asks the server for the credential of the remote and keeps it in memory.
   Git gets it through its environment, so no list of processes shows it.

@@ -57,7 +57,7 @@ def catalog() -> Catalog:
 
 @pytest.fixture
 async def yard(yard_of: YardOf) -> Any:
-    fields = {"repository": "parking", "remote": REMOTE, "git_server": "forgejo"}
+    fields = {"remote": REMOTE, "git_server": "forgejo"}
     return await yard_of(notices=False, **fields)
 
 
@@ -482,7 +482,6 @@ async def test_a_run_that_is_stopped_makes_no_request(yard: Any, runs: Runs) -> 
         ({"remote": OTHER, "git_server": "forgejo"}, "no_request"),
         ({"git_server": "github"}, "not_pushed"),
         ({"git_server": None}, "no_request"),
-        ({"remote": None}, "no_request"),
     ],
 )
 async def test_a_request_counts_at_the_remote_that_the_project_has(
@@ -536,11 +535,6 @@ async def test_a_push_does_not_count_when_the_remote_changed_meanwhile(
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        # It was confirmed for a branch of this system.
-        (
-            {"remote": None, "moves_start": True},
-            {"remote": REMOTE, "git_server": "forgejo"},
-        ),
         # Here it was confirmed for another server.
         ({}, {"remote": OTHER, "git_server": "forgejo"}),
         ({}, {"git_server": "gitlab"}),
@@ -564,21 +558,6 @@ async def test_a_result_goes_only_to_the_server_that_it_was_confirmed_for(
     assert WHY_NO_REQUEST[ResultReason.CONFIRMED_BEFORE] in await _told(yard, database)
     # Somebody asks for it there on purpose.
     assert (await _again(yard, thread))["state"] == "requesting"
-
-
-@pytest.mark.parametrize("moves", [True, False])
-async def test_a_result_that_waits_moves_the_start_only_where_the_project_does(
-    moves: bool, yard: Any
-) -> None:
-    """The remote goes away while the result waits."""
-    await _change(yard, moves_start=moves)
-    thread = await yard.thread("Count")
-    to_close = await yard.run(thread, ONE, closed=False)
-    await yard.close(thread)
-    await _change(yard, remote=None)
-    await yard.close_copy(to_close)
-    assert len(await yard.handed_out()) == moves
-    assert (await yard.result(thread))["state"] == ("waiting" if moves else "not_asked")
 
 
 async def test_nothing_follows_once_the_project_names_no_product(yard: Any) -> None:
@@ -650,7 +629,7 @@ async def _notices(yard: Any) -> list[Any]:
 async def test_the_coordinator_hears_that_there_is_no_request(
     take: bool, outcome: Any, text: str, yard_of: YardOf, database: Database
 ) -> None:
-    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    yard = await yard_of(remote=REMOTE, git_server="forgejo")
     thread = await open_as_coordinator(database, yard.project_id, "Count")
     await yard.run(thread, ONE)
     await yard.close(thread, take)
@@ -666,7 +645,7 @@ async def test_the_coordinator_hears_that_there_is_no_request(
 async def test_a_run_of_the_console_begins_with_such_a_notice(
     yard_of: YardOf, database: Database
 ) -> None:
-    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    yard = await yard_of(remote=REMOTE, git_server="forgejo")
     thread = await open_as_coordinator(database, yard.project_id, "Count")
     console = await _console(yard)
     await yard.run(thread, ONE)
@@ -700,7 +679,7 @@ async def test_a_notice_names_the_way_to_ask_only_where_there_is_one(
     stays: bool, outcome: Any, reason: str, yard_of: YardOf, database: Database
 ) -> None:
     """The project can lose its Git server while the agent works."""
-    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    yard = await yard_of(remote=REMOTE, git_server="forgejo")
     thread = await open_as_coordinator(database, yard.project_id, "Count")
     await _confirmed(yard, thread=thread)
     family = await yard.begin_last(thread)
@@ -719,7 +698,7 @@ async def test_a_notice_names_the_way_to_ask_only_where_there_is_one(
 async def test_a_notice_names_the_way_to_the_server_of_today(
     yard_of: YardOf, database: Database
 ) -> None:
-    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    yard = await yard_of(remote=REMOTE, git_server="forgejo")
     thread = await open_as_coordinator(database, yard.project_id, "Count")
     to_close = await yard.run(thread, ONE, closed=False)
     await yard.close(thread)

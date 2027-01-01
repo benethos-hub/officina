@@ -100,19 +100,16 @@ async def test_each_project_works_on_its_own_repository(
             return ModelResponse([TextPart(str(last.content))])
         return ModelResponse([ToolCallPart("read_file", {"path": "name.txt"})])
 
-    names = ("parking", "library", "missing")
-    lines = [await open_line(name=one, repository=one) for one in names]
+    names = ("parking", "library")
+    lines = [await open_line(name=one, repository=folder / one) for one in names]
     for line in lines:
         await line.enter("Read name.txt.", "reader")
     async with run_worker(answer, tmp_path, copies, repositories=folder):
         states = [await line.ended() for line in lines]
-    assert states == [["finished"], ["finished"], ["failed"]]
-    parking, library, missing = [(await line.events())[-1]["data"] for line in lines]
+    assert states == [["finished"], ["finished"]]
+    parking, library = [(await line.events())[-1]["data"] for line in lines]
     assert "This is parking." in parking["result"]["text"]
     assert "This is library." in library["result"]["text"]
-    assert missing["message"]["text"] == (
-        "This worker has no repository with the name missing."
-    )
 
 
 async def test_an_agent_of_a_project_without_a_repository_has_a_folder_for_work(

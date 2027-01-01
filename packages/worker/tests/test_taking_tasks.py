@@ -154,7 +154,7 @@ def _shown() -> Any:
         return None
 
     sign: Any = SimpleNamespace(model_copy=lambda update: None)
-    presence = Presence(sign, lambda: (None, None), send)
+    presence = Presence(sign, send)
     return presence.shown()
 
 
