@@ -12,11 +12,7 @@ export const GIT_SERVERS: Record<GitServer, string> = {
 /** What a person can name, each with its line in the choice. */
 export const GIT_SERVER_CHOICES: [string, string][] = [
   ["", "not named"],
-  ["forgejo", GIT_SERVERS.forgejo],
-  ["gitea", GIT_SERVERS.gitea],
-  ["github", GIT_SERVERS.github],
-  // Nobody tried the way to GitLab at a real server yet.
-  ["gitlab", `${GIT_SERVERS.gitlab} (not tried yet)`],
+  ...Object.entries(GIT_SERVERS),
 ];
 
 /** What naming the product does. */

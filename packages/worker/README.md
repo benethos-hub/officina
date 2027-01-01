@@ -293,8 +293,10 @@ with a push. So it needs no API of the server and no further credential.
 - The title and the text leave the system. Everybody who reads the project at its Git
   server can read them.
 
-Forgejo 15.0.15 and Gitea 29.0.0 were tried. The form for GitLab was read in its
-documentation and not tried.
+Forgejo 15.0.15 and Gitea 29.0.0 were tried, and GitLab once with a real server on
+2027-01-01. At GitLab the first push into an empty repository needs a token with the role
+Maintainer, and the scopes `read_repository` and `write_repository` are enough. A text with
+a slash in a push option was not tried there.
 
 A second push of another commit for the same thread was tried with both servers by hand. No
 way of the system leads there today, since a thread stays closed once its request was made.
