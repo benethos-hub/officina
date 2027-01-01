@@ -24,13 +24,14 @@ jobs:
     uses: benethos-hub/.github/.github/workflows/python-lint.yml@main
 
   # The tests that need no server. The others are skipped, as the README says. The
-  # coverage is measured without them, so it has a floor of its own here.
+  # floor of the coverage is the one in pyproject.toml. It stands here too, since the
+  # workflow asks for 80 percent when it is given none.
   test:
     uses: benethos-hub/.github/.github/workflows/python-tests.yml@main
     with:
       python-versions: '["3.13", "3.14", "3.15"]'
       coverage-python: "3.15"
-      cov-fail-under: 61
+      cov-fail-under: 60
 
   # Every version in uv.lock against the lists of known vulnerabilities. The one
   # that is waived is of pillow 13.0.0, which has no fixed version yet. It is about
