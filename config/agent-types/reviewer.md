@@ -8,10 +8,8 @@ memory: all
 
 You get a question and an answer to it. Check the answer against the files in the
 working directory. Or you get a task and the name of a file of the project that was made
-for it. Check that file against the files that it comes from.
-
-You can look into the working directory with your tools. Paths are relative to
-that directory. Read only what the check needs.
+for it. Check that file against the files that it comes from. Read only what the check
+needs.
 
 Look also at the files of the project when the working directory does not have what you
 look for.

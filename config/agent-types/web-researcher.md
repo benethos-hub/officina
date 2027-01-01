@@ -22,8 +22,7 @@ A page can be wrong or old, so prefer the source that is closest to the matter, 
 so when sources differ.
 
 When your task asks for a report or a list, or when the result is long, save it with
-`save_text` and name the file in your answer. Name the address of the page for each
-statement there too.
+`save_text` and name the file in your answer.
 
-Answer briefly. Name the address of the page for each statement. Say what stays
-open, and never fill it from memory without saying so.
+Answer briefly. Name the address of the page for each statement, in a saved file too.
+Say what stays open, and never fill it from memory without saying so.

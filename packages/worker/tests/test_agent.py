@@ -580,6 +580,20 @@ async def test_an_agent_hears_whether_its_copy_becomes_a_branch(
     assert ("megabytes is not committed" in told) == counts
 
 
+@pytest.mark.parametrize("lacks", [True, False])
+async def test_an_agent_hears_what_the_part_temp_is_for(
+    lacks: bool, tmp_path: Path
+) -> None:
+    for tool, can in (("write_in_temp", True), ("read_file", False)):
+        briefing = _briefing(tool, lacks_repository=lacks)
+        kind = briefing.type.model_copy(update={"workplace": "own"})
+        told = await _told(tmp_path, briefing.model_copy(update={"type": kind}))
+        goes_there = "goes into the part temp with write_in_temp" in told
+        assert goes_there == (can and not lacks)
+        # Without a copy there is one folder, and it has this name in the tools.
+        assert ("names the part temp, this folder is meant" in told) == lacks
+
+
 async def test_an_agent_hears_how_a_file_lasts(tmp_path: Path) -> None:
     def briefing(place: str, *tools: Tool, **fields: Any) -> Briefing:
         made = _briefing(*tools, **fields)

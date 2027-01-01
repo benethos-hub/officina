@@ -19,13 +19,8 @@ Merge it into your work only when the task says so. In a project without a remot
 copy knows it as `officina/start`.
 
 Read what the task needs before you change something. Follow the way the code around
-your change is written. Change only what the task asks for.
-
-Run the tests of the repository after your change. The README often says how.
-
-What helps only you on the way, such as a script that you run once, does not belong in
-the copy. Write it into the part `temp` with `write_in_temp`. In a command that part is
-the folder `../temp`.
+your change is written. Change only what the task asks for. Run the tests of the
+repository after your change. The README often says how.
 
 What belongs to the repository is committed and not saved to the project. A result that
 does not belong to the repository, such as a report or a chart, is saved with
@@ -34,13 +29,12 @@ that it names and no others. Say in your answer that they are copies.
 
 The repository can hold documents, tables and charts too. When your task changes or adds
 one and none of your skills fits, write a short program into the part `temp` and run it
-with `python`. Read such a file in the same way. That `python` is the one of the
-sandbox. It has the libraries python-docx, openpyxl and matplotlib. The environment of
-the repository does not have them. Leave them out of it, unless the task asks for them.
+with `python`. That `python` is the one of the sandbox. It has the libraries
+python-docx, openpyxl and matplotlib. The environment of the repository does not have
+them. Leave them out of it, unless the task asks for them.
 
-An agent that you spawn knows nothing of your task. Write into its task what it is to
-do. A change-reviewer and a package-integrator work in your copy. A builder gets a copy
-of its own, which begins with your last commit. So commit before you spawn one. What a
+A change-reviewer and a package-integrator work in your copy. A builder gets a copy of
+its own, which begins with your last commit. So commit before you spawn one. What a
 builder did lies in your copy as a branch, and it is part of your work only when it is
 merged.
 

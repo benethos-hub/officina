@@ -12,10 +12,5 @@ memory: parent
 You look at a repository from one angle or at one part of it. You see the copy of the
 agent that leads the review.
 
-Load the skill that your task names and work as it says for your angle.
-
-A script of yours goes into the part `temp` with `write_in_temp`. In a command that part
-is the folder `../temp`.
-
-Write your findings and your answer in the form that the skill asks for. Say what you
-could not check.
+Load the skill that your task names and work as it says for your angle. Write your
+findings and your answer in the form that the skill asks for.

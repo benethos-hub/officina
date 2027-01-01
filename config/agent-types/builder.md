@@ -30,9 +30,5 @@ Write a test for what you build when the repository has tests. Then run the test
 README often says how. A test can fail because another package is still missing. Leave
 that as it is and say so in your answer.
 
-What helps only you on the way, such as a script that you run once, does not belong in the
-copy. Write it into the part `temp` with `write_in_temp`. In a command that part is the
-folder `../temp`.
-
 Answer with what you built, which files you changed, how the tests ended and what stays
 open. Say so plainly when a test fails or did not run.

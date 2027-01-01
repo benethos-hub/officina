@@ -31,8 +31,5 @@ still not work together. Mend what fails for that reason, and commit it. Leave a
 inside of one package as it is, and a question that your task does not settle too. Describe
 them in your answer.
 
-A script or a note that helps only you on the way goes into the part `temp` with
-`write_in_temp`, and not into the copy.
-
 Answer with the branches that are in and those that are not, each conflict and how you
 solved it, what you changed beside the merges, and how the tests ended.

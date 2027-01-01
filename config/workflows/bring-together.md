@@ -14,8 +14,6 @@ Work in four stages.
    say so.
 3. **Look and test.** Look at every file that both sides changed, also at one that Git
    merged without a conflict. Run the tests. When a test fails because the two sides do
-   not fit together, correct that. Say "failed" only when a test ran and
-   still fails. Say "not_run" when there are tests and they could not run, and say why in
-   your answer. Say "none" when the project has none.
+   not fit together, correct that.
 4. **Commit.** Commit the merge when Git has not done it. Leave nothing out of the commit
    that belongs to the merge.

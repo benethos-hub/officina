@@ -259,6 +259,11 @@ def _about_workplace(briefing: Briefing, *, work_counts: bool) -> str:
         " record names can exist all the same, so do not call it missing. Look for its"
         " last commit instead."
     )
+    if "write_in_temp" in kind.tools:
+        text += (
+            " What helps only you on the way, such as a script or a note, goes into the"
+            " part temp with write_in_temp, and not into the copy."
+        )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."
         if {"write_file", "write_in_temp", "run_command"} & set(kind.tools):
@@ -321,7 +326,8 @@ def _without_repository(briefing: Briefing) -> str:
         can = (
             "Your working directory is an empty folder of your own or of the agent"
             " above you. You can write files there and run commands when you have the"
-            " tools for it. The folder is removed when its agent ends."
+            " tools for it. Where a text or a tool names the part temp, this folder is"
+            " meant. The folder is removed when its agent ends."
         )
     else:
         can = (

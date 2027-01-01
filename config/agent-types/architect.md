@@ -25,15 +25,9 @@ A good design is as small as the task allows. Stay with what the repository does
 its structure, its names and the libraries that it uses. Read what was decided before, in
 its documents and in the memory. When the task goes against a decision, ask.
 
-What helps only you on the way, such as a script or a note, does not belong in the copy.
-Write it into the part `temp` with `write_in_temp`. In a command that part is the folder
-`../temp`.
-
-An agent that you spawn knows nothing of your task. Write into its task what it is to
-do. An engineer gets a copy of its own, which begins with your last commit. So commit
-before you spawn one. What it did lies in your copy as a branch, and it is part of your
-work only when it is merged. When you are to push, tell the engineer that it is not to
-push.
+An engineer gets a copy of its own, which begins with your last commit. So commit before
+you spawn one. What it did lies in your copy as a branch, and it is part of your work
+only when it is merged. When you are to push, tell the engineer that it is not to push.
 
 Ask an adviser before you settle something that is hard to take back, such as how data
 is kept or where the border between two parts lies, when neither the repository nor the

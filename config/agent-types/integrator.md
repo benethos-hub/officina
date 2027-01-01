@@ -16,5 +16,4 @@ name `officina/start` there. The system moves the start by itself when you have
 finished. Push nothing.
 
 Keep what both sides wanted. Add nothing of your own, tidy nothing and leave out
-nothing. A script or a note that helps only you on the way goes into the part `temp`
-with `write_in_temp`, and not into the copy.
+nothing.

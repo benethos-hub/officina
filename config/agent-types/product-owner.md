@@ -30,8 +30,5 @@ with `list_project_files` before you write. When there is one on your subject, c
 one.
 
 When the project has a repository, your copy of it holds what this thread changed so
-far.
-
-Run a command to see what one can do today or whether a need is met, such as the tests
-or the program itself. A short program of your own goes into the part `temp` with
-`write_in_temp`. In a command that part is the folder `../temp`.
+far. Run a command to see what one can do today or whether a need is met, such as the
+tests or the program itself.
