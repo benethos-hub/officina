@@ -53,7 +53,7 @@ def store(database: Database, marking: Any) -> Store:
                 "kind": PointKind.FACT,
                 "text": text,
             }
-            if level == PointLevel.THREAD:
+            if level != PointLevel.PROJECT:
                 given["thread_id"] = run.thread_id
             return await data.points.add(NewPoint(**given | fields))
 

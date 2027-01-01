@@ -28,6 +28,9 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.memory.errors import PointRefusedError
+from benethos_officina_server.domain.memory.own import PointLimits, mark
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.shared.memory import NewPoint, Point
 from given_messages import given
@@ -37,7 +40,8 @@ FILE = Evidence(sort="file", text="fees.py:12")
 
 @pytest.fixture
 def catalog(memory_types: list[AgentType]) -> Catalog:
-    return Catalog(memory_types)
+    partner = memory_types[0].model_copy(update={"name": "chat-partner"})
+    return Catalog([*memory_types, partner])
 
 
 def _mark(**fields: Any) -> MarkPoint:
@@ -217,6 +221,18 @@ async def test_a_type_without_a_memory_or_a_tool_marks_nothing(
     agent = await marking.spawn("none")
     reason = "Your type does not do this with the memory."
     assert await marking.refused(_mark(), agent) == reason
+
+
+async def test_an_agent_of_a_chat_marks_nothing(
+    chats: Chats, work: Any, database: Database
+) -> None:
+    """Its type has no memory. A chat has no project that could keep a point."""
+    chat = await chats.begin("How many cars?")
+    (agent,) = await (await work((await chats.runs(chat.id))[-1].id)).agents()
+    assert agent.type.memory == "none"
+    async with database.transaction() as data:
+        with pytest.raises(PointRefusedError, match="without a project"):
+            await mark(data, agent, _mark(), PointLimits())
 
 
 @pytest.mark.parametrize("field", ["text", "reason", "evidence"])

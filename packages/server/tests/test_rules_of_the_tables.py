@@ -95,6 +95,7 @@ CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
 REMOVED = {"removed_at": NOW, "removal": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
 WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
+OF_AGENT = {"level": "agent", "agent_id": SOME_ID, "thread_id": SOME_ID}
 WRITTEN = {
     "text": "",
     "subjects": [],
@@ -117,6 +118,9 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
     ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
     ("points", "pin", {"pinned": True}, {"state": "offered"}),
+    ("points", "place", OF_AGENT, {"thread_id": None}),
+    ("points", "place", OF_AGENT, {"level": "thread"}),
+    ("points", "place", {}, {"thread_id": SOME_ID}),
     ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
     ("projects", "made_repository", MADE, {"moves_start": False}),
     ("projects", "made_repository", MADE, {"repository": None}),
@@ -218,7 +222,8 @@ def test_every_rule_is_tested() -> None:
 
 
 @pytest.mark.parametrize(
-    ("table", "missing"), [("runs", "thread_id"), ("runs", "place")]
+    ("table", "missing"),
+    [("points", "project_id"), ("runs", "thread_id"), ("runs", "place")],
 )
 def test_a_row_without_what_it_belongs_to_is_refused(
     table: str, missing: str, connection: Connection

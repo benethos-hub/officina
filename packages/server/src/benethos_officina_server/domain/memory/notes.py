@@ -182,8 +182,7 @@ async def note_of(data: Transaction, agent: Agent, number: int) -> Point | None:
         or found.thread_id != console_id
     ):
         return None
-    if found.project_id is not None:
-        await data.projects.lock(found.project_id)
+    await data.projects.lock(found.project_id)
     note = await data.points.lock(number)
     if note is None or note.state != PointState.IN_USE:
         raise PointRefusedError(f"Note {number} is not in use any more.")

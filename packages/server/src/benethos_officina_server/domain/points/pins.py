@@ -32,11 +32,9 @@ async def characters_over(
     ``entry`` counts as pinned, with fields as they are to be. Nothing comes back when
     all of them fit.
     """
-    project = None
-    if entry.project_id is not None:
-        project = await data.projects.one(entry.project_id)
+    project = await data.projects.one(entry.project_id)
     if project is None:
-        raise LookupError(f"point {entry.id} belongs to no project")
+        raise LookupError(f"there is no project {entry.project_id}")
     others = [one for one in await pinned_in(data, project.id) if one.id != entry.id]
     count = await characters(data, [*others, replace(entry, **new)])
     return None if count <= project.pinned_size else (count, project.pinned_size)

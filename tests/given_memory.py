@@ -94,6 +94,7 @@ class Marking:
         async with self._database.transaction() as data:
             run = await data.runs.one(self.family.run_id)
             assert run is not None
+            assert run.project_id is not None
             return await data.points.add(
                 NewPoint(
                     level=PointLevel.AGENT,

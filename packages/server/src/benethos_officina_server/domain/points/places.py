@@ -21,7 +21,7 @@ async def entries_that_go(data: Transaction, point: Point) -> list[Point]:
     be an offer on which nobody decided yet. When there is none, the entries that it
     speaks of come back as they are.
     """
-    if point.level != PointLevel.PROJECT or point.project_id is None:
+    if point.level != PointLevel.PROJECT:
         return []
     if point.state in (PointState.OFFERED, PointState.LEFT_OUT):
         named = {one for one in (point.corrects, point.against) if one is not None}
@@ -68,7 +68,7 @@ async def _from_its_thread(data: Transaction, entry: Point) -> list[Point]:
     """Return the entry or the open offer of what its thread put in its place."""
     below = await _below(data, entry)
     after = None if below is None else await _after_in_thread(data, below)
-    if after is None or entry.project_id is None:
+    if after is None:
         return []
     if after.replaced_by is not None:
         # An entry of the project took the place of that one.

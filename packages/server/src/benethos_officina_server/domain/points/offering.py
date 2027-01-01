@@ -157,7 +157,7 @@ async def standing_for(
 
 async def entries_corrected(data: Transaction, offer: Point) -> list[Point]:
     """Return the entry that an offer corrects, and those that took its place since."""
-    if offer.corrects is None or offer.project_id is None:
+    if offer.corrects is None:
         return []
     entries = await standing_for(data, offer.corrects, offer.project_id)
     # What a person blocked is not told.

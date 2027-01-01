@@ -69,8 +69,6 @@ class PointQuestions:
 async def _question(data: Transaction, points: Sequence[Point]) -> PointQuestion:
     first = points[0]
     stories = await stories_of(data, points)
-    if first.project_id is None:
-        raise LookupError("a point of a project names none")
     project = await data.projects.one(first.project_id)
     if project is None:
         raise LookupError(f"there is no project {first.project_id}")
