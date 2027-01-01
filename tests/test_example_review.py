@@ -115,6 +115,7 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         # It looks for a commit and merges nothing.
         ("git merge-base main HEAD", "allow"),
         ("git merge-base main HEAD && git merge main", "refuse"),
+        ("git blame shop/fees.py", "allow"),
         ("git diff --output=shop/fees.py", None),
         ("date +%F", "allow"),
         ("date --set=2030-01-01", None),
@@ -138,7 +139,6 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("uv run ruff check .", None),
         ("uv sync --frozen", None),
         ("uvx ruff check .", None),
-        ("git blame shop/fees.py", None),
         ("rm shop/fees.py", None),
         # Several agents read one copy, so nobody changes it.
         ("git add .", "refuse"),

@@ -9,6 +9,11 @@ allow:
   # into such an option. The same holds for a pattern of file names, since a
   # file can be named like an option, and for a word that begins with @.
   - 'git (status|diff|log|show|merge-base)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # What a look into the history needs beside that: since when, by whom, with which words
+  # and in which lines. The value of such an option can stand in quotes. An option with a
+  # value behind a space is not among these, but for the three short ones, which always
+  # take the next word as their value.
+  - 'git (log|show|blame)( (--|-[a-zCM0-9]+|(-[SGL] ?|--(since|until|author|grep|format|date)=)("[^"\\]*"|''[^'']*''|[^\s"''\\*?\[])+|--(follow|all|reverse|stat|oneline)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
   # The forms of these two that only list. A word behind them is not among these, since
   # it names a branch or a remote to make, to change or to remove.
   - 'git branch( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*'
