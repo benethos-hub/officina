@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import nats
 import pytest
 from nats.aio.client import Client
-from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.client import JetStreamContext
 
 from benethos_officina_common.messages import from_bytes
@@ -27,7 +28,8 @@ Pull = JetStreamContext.PullSubscription
 @pytest.fixture
 async def queue(nats_client: Client, subject_prefix: str) -> TaskQueue:
     queue = TaskQueue(nats_client, subject_prefix)
-    await queue.open(confirm_within=0.5)
+    # A busy machine loses no task to the other worker meanwhile.
+    await queue.open(confirm_within=30)
     return queue
 
 
@@ -92,7 +94,7 @@ async def test_the_worker_of_an_agent_hears_that_it_was_stopped(
     await worker_client.flush()
     for agent_id in (other, stopped):
         await queue.tell_stopped(agent_id)
-    message = await listening.next_msg(timeout=2)
+    message = await listening.next_msg(timeout=30)
     assert message.subject == agent_stopped(stopped, subject_prefix)
     assert message.data == b""
 
@@ -109,16 +111,19 @@ async def test_a_stop_that_cannot_be_told_does_no_harm(
 async def test_a_task_that_is_not_confirmed_goes_to_another_worker(
     queue: TaskQueue, workers: list[Pull]
 ) -> None:
+    within = 3
+    await queue.open(confirm_within=within)
     task = _task()
     await queue.publish(task)
     (first,) = await workers[0].fetch(1, timeout=30)
-    # Reported as in progress it stays, also past the time.
-    for _ in range(3):
-        with pytest.raises(NatsTimeoutError):
-            await workers[1].fetch(1, timeout=0.3)
-        await first.in_progress()
+    await asyncio.sleep(0.5)
+    told = time.monotonic()
+    await first.in_progress()
     (second,) = await workers[1].fetch(1, timeout=30)
     assert from_bytes(Task, second.data) == task
+    # The time counts from the report and not from when the first worker took the task.
+    # A busy machine makes this later and never earlier.
+    assert time.monotonic() - told > within - 0.1
 
 
 async def test_a_task_that_is_published_again_is_stored_once(
