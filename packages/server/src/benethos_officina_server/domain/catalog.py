@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Container, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -35,6 +35,8 @@ from benethos_officina_server.data.description_files import (
 )
 from benethos_officina_server.domain.parts import Part, When, text_for
 from benethos_officina_server.domain.skills import Skills, read_skills
+
+Described = TypeVar("Described", bound=AgentType | Workflow | Check | Part)
 
 __all__ = ["Catalog", "DescriptionError", "read_catalog"]
 
@@ -346,7 +348,7 @@ def _parts(folder: Path, types: dict[str, tuple[str, AgentType]]) -> list[Part]:
     return found
 
 
-def _by_name[Described: AgentType | Workflow | Check | Part](
+def _by_name(
     folder: Path, read: Callable[[Description], Described]
 ) -> dict[str, tuple[str, Described]]:
     """Read a folder. Return the file and what it describes for each name."""

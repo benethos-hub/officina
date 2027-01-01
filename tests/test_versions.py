@@ -18,7 +18,7 @@ SHOP = """\
 [project]
 name = "shop"
 version = "0"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "idna",
     "attrs>=22,<23",  # the report still needs the old names
@@ -52,7 +52,7 @@ def shop(repository: Repository, sources: Sources) -> Repository:
     sources.package("packaging", "23.0", Release("26.0", ago=1))
     sources.package("deep", "1.0", "1.4")
     sources.vulnerability(Known("GHSA-aaaa-bbbb-cccc", "idna", ("3.4",), "3.7"))
-    sources.language("python", ("3.15", "3.15.3", 1700), ("3.12", "3.12.16", 600))
+    sources.language("python", ("3.15", "3.15.3", 1700), ("3.11", "3.11.18", 300))
     return repository
 
 
@@ -108,7 +108,7 @@ def test_the_whole_list_names_what_the_short_one_counts(
     whole = (shop.lists / "versions.md").read_text(encoding="utf-8")
     assert whole.startswith(f"# Versions\n\nMeasured on {day(0)}.")
     assert f"- deep: 1.0 -> 1.4, minor, released {day(400)} (uv.lock)" in whole
-    assert "- lowest version of python 3.12 (pyproject.toml, line 4)" in whole
+    assert "- lowest version of python 3.11 (pyproject.toml, line 4)" in whole
 
 
 def test_the_name_of_a_private_package_goes_to_nobody(
@@ -282,7 +282,7 @@ def test_a_vulnerability_belongs_to_the_version_that_has_it(
             "b/pyproject.toml": text.format("idna<4"),
             "b/uv.lock": lock_file("idna 3.9"),
             "c/pyproject.toml": text.format("idna<3.5"),
-            "c/uv.lock": lock_file("idna 3.4").replace(">=3.12", "<3.10"),
+            "c/uv.lock": lock_file("idna 3.4").replace(">=3.11", "<3.10"),
             "package-lock.json": node,
         }
     )

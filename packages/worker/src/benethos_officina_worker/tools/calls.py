@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -20,6 +20,8 @@ from benethos_officina_common.messaging.tree import (
     TreeCall,
 )
 from benethos_officina_common.texts import cut_name, cut_text
+
+Request = TypeVar("Request", bound=TreeCall)
 
 
 class TreeServer(Protocol):
@@ -106,7 +108,7 @@ class Tree:
         answer = await self._server.ask_memory(request)
         return answer.text if isinstance(answer, Done) else ""
 
-    def _request[Request: TreeCall](
+    def _request(
         self, form: type[Request], call_id: str, fields: dict[str, Any]
     ) -> Request:
         """Build a request, or tell the model what the contract refuses."""

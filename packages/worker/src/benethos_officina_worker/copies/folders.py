@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import time
 from collections.abc import Callable
 from contextlib import suppress
@@ -30,12 +31,15 @@ def remove_folder(folder: Path) -> None:
     A link is removed and what it leads to stays as it is.
     """
 
-    def again(remove: Callable[[str], object], path: str, _: BaseException) -> None:
+    def again(remove: Callable[[str], object], path: str, _: object) -> None:
         if not os.path.islink(path):
             os.chmod(path, stat.S_IRWXU)
         remove(path)
 
-    shutil.rmtree(folder, onexc=again)
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(folder, onexc=again)
+    else:
+        shutil.rmtree(folder, onerror=again)
 
 
 def sweep(folder: Path) -> None:

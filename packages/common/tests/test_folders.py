@@ -22,6 +22,7 @@ SOURCE = Path(benethos_officina_common.__file__).parent
 IMPORTS: dict[str, set[str]] = {
     "texts": set(),
     "forms_of_secrets": set(),
+    "links": set(),
     "states": set(),
     "messages": {"texts"},
     "descriptions": {"messages", "texts"},

@@ -28,7 +28,7 @@ Its `sh` has to know the option `pipefail`.
 
 The worker also has a program of its own that makes a picture or a document ready for a
 model. The [README of the worker](../../packages/worker/README.md#pictures-and-documents)
-describes it. For that an image needs `python3` in version 3.13 or newer and the
+describes it. For that an image needs `python3` in version 3.11 or newer and the
 libraries below apart from `matplotlib`. A photo in the format HEIC needs
 `heif-thumbnailer` as well. Without a library or that program the kind of file that needs
 it is not read.

@@ -107,7 +107,8 @@ def _run(work: Coroutine[None, None, None]) -> None:
     # The asynchronous side of psycopg does not work with the default loop
     # of Windows.
     loop = asyncio.SelectorEventLoop if sys.platform == "win32" else None
-    asyncio.run(work, loop_factory=loop)
+    with asyncio.Runner(loop_factory=loop) as runner:
+        runner.run(work)
 
 
 def _about_settings(error: ValidationError) -> str:

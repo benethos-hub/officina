@@ -7,7 +7,7 @@ import json
 import logging
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, TypeVar
 from uuid import uuid4
 
 import pytest
@@ -45,6 +45,8 @@ from benethos_officina_worker.turns.requests_to_merge import (
 )
 from example_config import CONFIG
 from given_messages import given, usual
+
+T = TypeVar("T")
 
 COMMIT, OTHER = "c" * 40, "d" * 40
 BRANCH = "officina/parking_1/count-cars_2"
@@ -95,7 +97,7 @@ class Remote:
         return text.replace("the-credential", "[credential]")
 
 
-def _given[T](answer: T | Exception) -> T:
+def _given(answer: T | Exception) -> T:
     if isinstance(answer, Exception):
         raise answer
     return answer

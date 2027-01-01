@@ -10,7 +10,7 @@ from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import count
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 from uuid import UUID, uuid4
 
 import psycopg
@@ -107,6 +107,8 @@ from given_memory import Marking, Memories, Upkeep
 from given_messages import given
 from given_runs import Family, Work, Yard
 
+Part = TypeVar("Part")
+
 MakeEvent = Callable[..., Event]
 BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
@@ -117,7 +119,7 @@ UntilWaiting = Callable[[int], Awaitable[None]]
 class AsUser(Protocol):
     """Let a part of the server act for the user of a test."""
 
-    def __call__[Part](self, part: Part) -> Part: ...
+    def __call__(self, part: Part) -> Part: ...
 
 
 @pytest.fixture(scope="session")
@@ -163,7 +165,7 @@ def user_id(signed_in: Any) -> UUID:
 def as_user(user_id: UUID) -> AsUser:
     """Name the user of the test in each call that says who acts and names no one."""
 
-    def act[Part](part: Part) -> Part:
+    def act(part: Part) -> Part:
         for name, method in inspect.getmembers(part, inspect.ismethod):
             by = inspect.signature(method).parameters.get("by")
             if by is not None and not name.startswith("_"):

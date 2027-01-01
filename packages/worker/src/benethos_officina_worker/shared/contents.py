@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Sequence
-from typing import Final, Literal
+from typing import Final, Literal, TypeAlias
 
 from benethos_officina_worker.shared.containers import Containers
 
-type Kind = Literal["program", "package"]
+Kind: TypeAlias = Literal["program", "package"]
 
 # It runs in the container. The names are its arguments and no part of its text. It
 # writes those that are there.

@@ -26,5 +26,6 @@ def day_in_words(now: datetime) -> str:
 
     The server does not know the zone of a person, so it always names its own.
     """
-    zone = f"UTC{now:%:z}" if now.utcoffset() else "UTC"
+    # The end of this form is the offset, such as "+01:00".
+    zone = f"UTC{now.isoformat()[-6:]}" if now.utcoffset() else "UTC"
     return f"{_DAYS[now.weekday()]}, {now.date().isoformat()} ({zone})"

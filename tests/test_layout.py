@@ -41,6 +41,8 @@ TYPED_TESTS = {"common", "client"}
 OTHER_PACKAGES = {"frontend"}
 # The state of the project. The main README says what follows from it.
 STATE = "Development Status :: 2 - Pre-Alpha"
+# The versions of Python that the packages are tried on, the lowest one first.
+PYTHONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 
 MAX_LINES = 500
 
@@ -92,9 +94,17 @@ def test_a_python_package_is_named_after_its_folder(folder: str, name: str) -> N
 
 
 @pytest.mark.parametrize("folder", sorted(PYTHON_PACKAGES))
-def test_a_python_package_names_the_state_of_the_project(folder: str) -> None:
-    settings = _toml(PACKAGES / folder / "pyproject.toml")
-    assert settings["project"]["classifiers"] == [STATE]
+def test_a_python_package_names_its_state_and_its_pythons(folder: str) -> None:
+    project = _toml(PACKAGES / folder / "pyproject.toml")["project"]
+    pythons = [f"Programming Language :: Python :: {one}" for one in PYTHONS]
+    assert project["classifiers"] == [STATE, *pythons]
+    assert project["requires-python"] == f">={PYTHONS[0]}"
+
+
+def test_the_checks_read_the_code_as_the_lowest_python() -> None:
+    tool = _toml(ROOT / "pyproject.toml")["tool"]
+    assert tool["mypy"]["python_version"] == PYTHONS[0]
+    assert tool["ruff"]["target-version"] == f"py{PYTHONS[0].replace('.', '')}"
 
 
 def test_the_workspace_lists_every_python_package() -> None:

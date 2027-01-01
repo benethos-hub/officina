@@ -239,7 +239,7 @@ def lock_file(*packages: str, private: tuple[str, ...] = ()) -> str:
     """Return a lock file of uv. A package is given as "fastapi 0.135.2 pydantic"."""
     public = 'registry = "https://pypi.org/simple"'
     other = 'registry = "https://packages.example.org/simple"'
-    texts = ['version = 1\nrevision = 3\nrequires-python = ">=3.12"\n']
+    texts = ['version = 1\nrevision = 3\nrequires-python = ">=3.11"\n']
     texts.append(
         '[[package]]\nname = "shop"\nversion = "0"\nsource = { virtual = "." }'
     )

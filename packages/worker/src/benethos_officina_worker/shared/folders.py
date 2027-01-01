@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection
 from pathlib import Path
 
+from benethos_officina_common.links import is_link
 from benethos_officina_common.messaging.signs import MAX_LISTED, Below
 from benethos_officina_common.texts import is_repository_name
 
@@ -56,7 +57,7 @@ class Folders:
             raise FolderError("This worker does not reach the folders of the project.")
         folder = self._root / name
         # A link would lead out of the folder of all folders.
-        if _is_link(folder) or not folder.is_dir():
+        if is_link(folder) or not folder.is_dir():
             raise FolderError(f"This worker has no folder {name}.")
         return folder
 
@@ -72,10 +73,6 @@ def names_below(folder: Path, *, with_links: bool = False) -> Below:
         for one in folder.iterdir()
         if is_repository_name(one.name)
         and one.is_dir()
-        and (with_links or not _is_link(one))
+        and (with_links or not is_link(one))
     )
     return Below(names=tuple(names[:MAX_LISTED]), whole=len(names) <= MAX_LISTED)
-
-
-def _is_link(folder: Path) -> bool:
-    return folder.is_symlink() or folder.is_junction()

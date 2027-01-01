@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
+from typing import TypeAlias, TypeVar
 from uuid import UUID
 
 from pydantic_ai.messages import (
@@ -34,9 +35,11 @@ from benethos_officina_worker.turns.marks import Mark
 from benethos_officina_worker.turns.pictures import without_pictures
 from benethos_officina_worker.turns.size import next_size, size_of
 
+Message = TypeVar("Message", bound=ModelMessage)
+
 _log = logging.getLogger(__name__)
 
-type Messages = tuple[PersonMessage, ...]
+Messages: TypeAlias = tuple[PersonMessage, ...]
 # Stores a step that holds these messages of persons, or that begins to meet the wish
 # with this id. Returns what waits.
 StoreStep = Callable[[Step, Messages, UUID | None], Awaitable[StepStored]]
@@ -294,7 +297,7 @@ def instructions_noted_in(messages: Sequence[ModelMessage]) -> list[ModelRequest
     return []
 
 
-def _to_store[Message: ModelMessage](
+def _to_store(
     message: Message, before: Sequence[ModelRequest] = ()
 ) -> tuple[Message, bytes]:
     """Return a message as the history keeps it, and as a step does.
