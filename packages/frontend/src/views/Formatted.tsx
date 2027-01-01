@@ -1,5 +1,5 @@
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 
@@ -33,7 +33,7 @@ interface Props {
  * until a person follows a link. A text that cannot be formatted stands there as
  * it is.
  */
-export function Formatted({ text, ofFile = false }: Props) {
+export const Formatted = memo(function Formatted({ text, ofFile = false }: Props) {
   const tree = useTree(text);
   const asItIs = <pre className={tree === undefined ? "meanwhile" : undefined}>{text}</pre>;
   return (
@@ -47,7 +47,7 @@ export function Formatted({ text, ofFile = false }: Props) {
       )}
     </div>
   );
-}
+});
 
 /**
  * The tree of a text. Null means that it has none, and undefined that it is on its way.
