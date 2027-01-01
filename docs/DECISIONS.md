@@ -310,7 +310,8 @@ joins two decisions.
   that. The coordinator reads no source itself. (2027-01-01)
 - An agent follows what a source names only below the address that a
   person named. It names every other address in its answer, and the
-  person decides. (2027-01-01)
+  person decides. A page that a search of the same run found is read
+  as before. (2027-01-01)
 - An agent is told at its start which attachments there are. It reads
   the files among them, and what lies behind a link by the rule on
   sources from outside. It changes none, apart from the coordinator. A
