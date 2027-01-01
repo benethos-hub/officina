@@ -26,7 +26,7 @@ Patterns = Annotated[tuple[Pattern, ...], Field(max_length=MAX_NAMES)]
 
 # The server stores it for the agents whose commands have to pass it, and reads it with
 # this class. It cannot read one that names a field that is gone from here, or one that
-# lacks a field without a default.
+# lacks a field without a default. Such a change raises the revision of the tables.
 class Check(Message):
     name: GivenId
     # One sentence for a reader.

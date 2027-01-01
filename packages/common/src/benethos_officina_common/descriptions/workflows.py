@@ -12,7 +12,7 @@ from benethos_officina_common.texts import BoundedText, GivenId
 
 # The server stores it for the agents that lead it, and reads it with this class. It
 # cannot read one that names a field that is gone from here, or one that lacks a field
-# without a default.
+# without a default. Such a change raises the revision of the tables.
 class Workflow(Message):
     name: GivenId
     # One sentence on the kind of problem, for the agent that chooses.
