@@ -608,7 +608,7 @@ end.
 
 | What is wanted | Workflow | Who works |
 |---|---|---|
-| an answer from the files or from the history of the repository | `question-about-files` | A `researcher` answers alone when up to five files answer the question or a few commands give the answer without more files being read, and a question about the history too. For any other it has a `reader` work on each part of the question and a `reviewer` check the joined answer. |
+| an answer from the files or from the history of the repository | `question-about-files` | A `researcher` judges for itself whether it answers alone. It does when it can read what the question needs, when a few commands give the answer, or when the question is about the history. When the question has parts that can be answered apart from each other, or needs more read than one agent can take in, it has a `reader` work on each part and a `reviewer` check the joined answer. |
 | something in a repository that does what it should again | `mend-a-fault` | An `engineer` shows the fault with a test that fails, looks for the cause and mends that. A `change-reviewer` looks at the change. When the fault cannot be shown, nothing is changed. |
 | one change in a repository | `change-in-a-repository` | An `engineer` makes it in a copy of its own, runs the tests and commits. A `change-reviewer` looks at it in the same copy. |
 | a change with several large parts that can be built apart from each other | `change-in-parts` | An `engineer` commits what the parts have in common and spawns up to three agents of the type `builder` at once. A `package-integrator` merges their work, and a `change-reviewer` looks at the whole. |
