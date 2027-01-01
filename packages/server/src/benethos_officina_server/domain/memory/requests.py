@@ -56,7 +56,8 @@ from benethos_officina_server.domain.memory.wording import write_undecided
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.texts import done
 from benethos_officina_server.domain.tree.waiting import agent_at_work
-from benethos_officina_server.shared.records import Agent, Project
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent
 
 # What changes the memory of a project or a note, when the coordinator asks it.
 _DECISIONS = (

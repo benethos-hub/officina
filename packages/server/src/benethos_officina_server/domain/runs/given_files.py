@@ -15,12 +15,8 @@ from benethos_officina_common.texts import MAX_FILE_NAME
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.rights import may_use_waiting
 from benethos_officina_server.shared.files import GivenFile
-from benethos_officina_server.shared.records import (
-    Project,
-    Run,
-    RunOfConsole,
-    RunOfThread,
-)
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Run, RunOfConsole, RunOfThread
 
 # In bytes, over all versions of all files of a project, and over the files of a chat.
 MOST_IN_ONE_PLACE: Final = 1_000_000_000

@@ -42,7 +42,8 @@ from benethos_officina_server.shared.chats import (
     ChatPage,
     WantedChats,
 )
-from benethos_officina_server.shared.records import NewRun, RunOfThread, Thread
+from benethos_officina_server.shared.projects import Thread
+from benethos_officina_server.shared.runs import NewRun, RunOfThread
 
 # The layers above take this from here and not from the data.
 __all__ = [

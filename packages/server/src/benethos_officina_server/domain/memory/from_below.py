@@ -35,7 +35,7 @@ from benethos_officina_server.domain.points.decisions import Decision, set_field
 from benethos_officina_server.domain.points.handing_on import goes_up, withdraw
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 async def handed_up(data: Transaction, child_id: UUID) -> list[Point]:

@@ -11,7 +11,8 @@ from uuid import UUID
 from benethos_officina_common.states import PointLevel, PointState, ThreadKind
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Agent, Project
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent
 
 
 @dataclass(frozen=True)

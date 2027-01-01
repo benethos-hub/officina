@@ -32,7 +32,7 @@ from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, threa
 from benethos_officina_server.data.storage.waiting import every_waiting
 from benethos_officina_server.data.storage.waiting_pauses import every_waiting_pause
 from benethos_officina_server.data.storage.waiting_results import waits_for_person
-from benethos_officina_server.shared.records import (
+from benethos_officina_server.shared.projects import (
     LastRun,
     ListedThread,
     Thread,

@@ -50,7 +50,7 @@ from benethos_officina_server.domain.tree.messages import (
 from benethos_officina_server.domain.tree.pauses import NotPausedError, Pauses
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 from given_messages import given
 
 PAUSED, READY = AgentState.PAUSED, AgentState.READY

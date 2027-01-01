@@ -17,7 +17,7 @@ from benethos_officina_server.domain.runs.person import (
     Person,
 )
 from benethos_officina_server.shared.files import StoredFile
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 FileRequest = RemoveAttachment | RemoveResult
 

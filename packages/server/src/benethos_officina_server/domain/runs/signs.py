@@ -9,7 +9,7 @@ from __future__ import annotations
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.live import Live
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 class Signs:

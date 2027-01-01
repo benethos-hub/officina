@@ -41,7 +41,7 @@ from benethos_officina_server.domain.runs.states import (
 from benethos_officina_server.domain.runs.stopping import stop_below
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.waiting import after_turn
-from benethos_officina_server.shared.records import Agent, Run
+from benethos_officina_server.shared.runs import Agent, Run
 
 
 class EventRefusedError(Exception):

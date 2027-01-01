@@ -27,7 +27,7 @@ from benethos_officina_server.data.storage.database import (
 )
 from benethos_officina_server.domain.bringing_in import bring_in_for
 from benethos_officina_server.domain.copies import source_for
-from benethos_officina_server.shared.records import StoredTask
+from benethos_officina_server.shared.runs import StoredTask
 
 _PAGE = 100
 # When a task to close a copy or to bring a result in counts as lost. The queue can have

@@ -79,8 +79,9 @@ connects the parts to one process.
 
 The folder `shared` holds what several layers use and what belongs to none of
 them, such as `settings`, which reads the settings from environment variables,
-and `records`, which describes what is stored. Every layer may import it. It
-imports no other part of the server and knows no HTTP, no SQL and no NATS.
+and `projects` and `runs`, which describe what is stored of projects with their
+threads and of runs with their agents. Every layer may import it. It imports no
+other part of the server and knows no HTTP, no SQL and no NATS.
 
 While a model answers, its worker sends signs of how far the answer is. The server
 hands each one on to the open pages and stores none. The next sign makes the one

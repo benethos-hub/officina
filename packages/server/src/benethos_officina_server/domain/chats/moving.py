@@ -22,7 +22,7 @@ from benethos_officina_server.domain.projects.projects import (
 from benethos_officina_server.domain.runs.given_files import move_to_project
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.shared.chats import Chat
-from benethos_officina_server.shared.records import Thread
+from benethos_officina_server.shared.projects import Thread
 
 
 class ChatAtWorkError(Exception):

@@ -23,7 +23,7 @@ from benethos_officina_server.domain.points.decisions import (
 )
 from benethos_officina_server.domain.points.offering import enter_own
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Run
+from benethos_officina_server.shared.runs import Run
 
 
 def goes_up(point: Point) -> bool:

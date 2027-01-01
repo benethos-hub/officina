@@ -30,9 +30,7 @@ from benethos_officina_server.domain.texts import CUT
 from benethos_officina_server.shared.notices import (
     Notice,
 )
-from benethos_officina_server.shared.records import (
-    Run,
-)
+from benethos_officina_server.shared.runs import Run
 
 # The characters of one part. With the words around it, it fits into one answer.
 PART = 15_000

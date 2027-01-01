@@ -16,7 +16,7 @@ from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.shared.projects import LinkFields
 from given_memory import Memories
 from given_runs import Family
 

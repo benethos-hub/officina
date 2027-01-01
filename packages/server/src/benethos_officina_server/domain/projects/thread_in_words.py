@@ -16,8 +16,9 @@ from benethos_officina_server.domain import times
 from benethos_officina_server.domain.archives import quoted
 from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.notices import Notice
-from benethos_officina_server.shared.records import RunOfThread, Thread
+from benethos_officina_server.shared.projects import Thread
 from benethos_officina_server.shared.results import StoredResult
+from benethos_officina_server.shared.runs import RunOfThread
 from benethos_officina_server.shared.users import Named
 
 # A text of a list stands below its line.

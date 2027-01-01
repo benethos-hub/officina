@@ -19,7 +19,7 @@ from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.runs.runs import Runs
-from benethos_officina_server.shared.records import RunOfThread
+from benethos_officina_server.shared.runs import RunOfThread
 
 # Each text and each answer below has 10 characters.
 SIZES = SummarySizes(texts_of_chat=50, chat=20)

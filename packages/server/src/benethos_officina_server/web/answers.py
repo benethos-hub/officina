@@ -17,7 +17,7 @@ from benethos_officina_server.domain.memory.clearing import is_full
 from benethos_officina_server.domain.projects import files, listing, projects, threads
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.files import GivenFile
-from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.runs import StoredCall
 from benethos_officina_server.shared.users import Named
 
 

@@ -23,7 +23,7 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     when,
 )
 from benethos_officina_server.shared.files import StoredFile
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 # Files, each with its path in the archive.
 Placed: TypeAlias = Mapping[str, StoredFile]

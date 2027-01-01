@@ -31,7 +31,7 @@ from benethos_officina_server.domain.tree.messages import MessageRefusedError, M
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.chats import UsedTool
-from benethos_officina_server.shared.records import RunOfConsole
+from benethos_officina_server.shared.runs import RunOfConsole
 from given_messages import given
 
 

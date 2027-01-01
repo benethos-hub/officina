@@ -11,7 +11,7 @@ from benethos_officina_server.domain.bringing_in import (
     moves_start,
     server_for_requests,
 )
-from benethos_officina_server.shared.records import LinkFields, Project
+from benethos_officina_server.shared.projects import LinkFields, Project
 
 _NO_REPOSITORY = (
     "The project has no repository. An agent whose type works on files has an empty"

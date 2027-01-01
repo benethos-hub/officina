@@ -23,7 +23,7 @@ from benethos_officina_server.domain.tree.messages import (
     UnknownReceiverError,
     lock_run_of,
 )
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 _log = logging.getLogger(__name__)
 

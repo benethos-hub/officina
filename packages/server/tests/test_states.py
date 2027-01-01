@@ -30,13 +30,14 @@ from benethos_officina_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
+from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.domain.runs.states import (
     agent_after,
     is_at_end,
     state_of_run,
 )
-from benethos_officina_server.shared.records import Agent, AgentState, RunState
+from benethos_officina_server.shared.runs import Agent
 from given_messages import given
 
 AGENT = Agent(

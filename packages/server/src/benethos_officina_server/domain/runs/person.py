@@ -14,7 +14,7 @@ from uuid import UUID
 
 from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Run
+from benethos_officina_server.shared.runs import Run
 
 # What the coordinator is told that wants to change something by itself, and that wants
 # to change more than the person named.

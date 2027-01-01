@@ -13,7 +13,7 @@ from benethos_officina_server.domain.runs.person import (
     begins_with_mark,
     is_mark,
 )
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 
 async def change_instructions(

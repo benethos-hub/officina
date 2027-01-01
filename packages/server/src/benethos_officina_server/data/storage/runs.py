@@ -54,7 +54,7 @@ from benethos_officina_server.data.storage.tables.threads import (
     threads,
 )
 from benethos_officina_server.data.storage.threads import ThreadTable
-from benethos_officina_server.shared.records import (
+from benethos_officina_server.shared.runs import (
     EarlierRun,
     Failure,
     NewRun,

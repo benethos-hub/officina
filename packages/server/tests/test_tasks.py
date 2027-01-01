@@ -25,7 +25,7 @@ from benethos_officina_server.domain.copies import source_for
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
-from benethos_officina_server.shared.records import StoredTask
+from benethos_officina_server.shared.runs import StoredTask
 from given_messages import given
 
 

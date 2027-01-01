@@ -33,7 +33,7 @@ from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.data.storage.waiting import every_held_line, every_waiting
 from benethos_officina_server.data.storage.waiting_pauses import every_waiting_pause
 from benethos_officina_server.data.storage.waiting_results import every_waiting_result
-from benethos_officina_server.shared.records import ListedProject, WantedProjects
+from benethos_officina_server.shared.projects import ListedProject, WantedProjects
 
 
 class ProjectListTable:

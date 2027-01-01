@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from benethos_officina_server.shared.records import Thread
+from benethos_officina_server.shared.projects import Thread
 
 
 class NotDoneError(Exception):

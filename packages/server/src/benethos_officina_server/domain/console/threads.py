@@ -62,7 +62,8 @@ from benethos_officina_server.domain.tree.messages import (
     deliver,
     write_to,
 )
-from benethos_officina_server.shared.records import Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import Run
 
 ThreadRequest = (
     ListThreads

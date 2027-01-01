@@ -19,7 +19,7 @@ from benethos_officina_server.domain.projects.packs import (
     StoredPack,
 )
 from benethos_officina_server.shared.files import StoredFile
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 # An entry of an archive, and what it holds in pieces.
 _Entries = AsyncIterator[tuple[ZipInfo, AsyncIterator[bytes]]]

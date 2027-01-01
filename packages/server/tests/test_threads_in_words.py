@@ -27,13 +27,9 @@ from benethos_officina_server.domain.projects.thread_in_words import (
 from benethos_officina_server.shared.files import GivenFile, StoredFile
 from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.notices import Notice
-from benethos_officina_server.shared.records import (
-    Failure,
-    FromChat,
-    RunOfThread,
-    Thread,
-)
+from benethos_officina_server.shared.projects import FromChat, Thread
 from benethos_officina_server.shared.results import MadeRequest, StoredResult
+from benethos_officina_server.shared.runs import Failure, RunOfThread
 from benethos_officina_server.shared.users import Named
 
 pytestmark = pytest.mark.usefixtures("in_utc")

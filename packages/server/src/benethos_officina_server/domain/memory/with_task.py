@@ -19,7 +19,7 @@ from benethos_officina_server.domain.points.lines import (
     what_for,
 )
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 # The most characters of the first line of a point of a thread or an agent.
 _FIRST_LINE = 200

@@ -35,7 +35,7 @@ from benethos_officina_server.domain.runs.pausing import paused
 from benethos_officina_server.domain.runs.results import after_run_for_result
 from benethos_officina_server.domain.runs.upkeep import write_directory_when_due
 from benethos_officina_server.shared.agent_states import ENDED
-from benethos_officina_server.shared.records import Agent, Run
+from benethos_officina_server.shared.runs import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
 MAX_LOST_TURNS = 3

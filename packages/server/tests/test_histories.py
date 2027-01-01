@@ -21,7 +21,8 @@ from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns.events import Events
-from benethos_officina_server.shared.records import NewRun, NewThread
+from benethos_officina_server.shared.projects import NewThread
+from benethos_officina_server.shared.runs import NewRun
 from given_messages import given
 
 # What the fixture ``one_time`` says.

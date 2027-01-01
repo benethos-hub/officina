@@ -15,7 +15,7 @@ from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_common.texts import Text, cut_text
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.projects.steps_in_words import Steps
-from benethos_officina_server.shared.records import Agent, RunOfThread, StoredEvent
+from benethos_officina_server.shared.runs import Agent, RunOfThread, StoredEvent
 from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.answers import event_sent
 from given_messages import given

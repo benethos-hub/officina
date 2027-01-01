@@ -32,7 +32,8 @@ from benethos_officina_server.domain.points.directory import (
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.domain.runs.upkeep import runs_for_directory
 from benethos_officina_server.shared.memory import Point, SubjectOfMemory
-from benethos_officina_server.shared.records import Agent, Project, Run
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent, Run
 
 # How many characters the lines of the entries have that the writer gets. With the
 # directory before, all of it fits into what comes from the memory.

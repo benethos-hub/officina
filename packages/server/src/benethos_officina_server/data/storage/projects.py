@@ -29,7 +29,7 @@ from benethos_officina_server.data.storage.tables.projects import (
     projects,
 )
 from benethos_officina_server.data.storage.tables.threads import runs, threads
-from benethos_officina_server.shared.records import NewProject, Project
+from benethos_officina_server.shared.projects import NewProject, Project
 
 # A project and whether a credential for its remote is stored. The credential itself is
 # never read with it.

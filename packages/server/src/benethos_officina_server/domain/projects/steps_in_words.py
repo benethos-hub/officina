@@ -25,7 +25,7 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     when,
 )
 from benethos_officina_server.domain.runs.pausing import WHY_PAUSED
-from benethos_officina_server.shared.records import Agent, RunOfThread, StoredEvent
+from benethos_officina_server.shared.runs import Agent, RunOfThread, StoredEvent
 
 # What an event holds, in the form of the API and without its secrets.
 Held: TypeAlias = Mapping[str, Any]

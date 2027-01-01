@@ -41,7 +41,7 @@ from benethos_officina_server.domain.runs.states import agent_after
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns import beginning as module
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.shared.records import Agent, StoredCall
+from benethos_officina_server.shared.runs import Agent, StoredCall
 from given_messages import given
 
 Start = Callable[..., Awaitable[Task]]

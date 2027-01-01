@@ -40,7 +40,7 @@ from benethos_officina_server.domain.points.decisions import (
 )
 from benethos_officina_server.domain.points.lines import cut_line, in_one_line
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 # How much of the first line of a note stands in a list.
 _FIRST_LINE = 100

@@ -17,7 +17,7 @@ from benethos_officina_server.domain.memory.from_below import undecided
 from benethos_officina_server.domain.memory.with_task import first_lines
 from benethos_officina_server.domain.memory.wording import write_undecided
 from benethos_officina_server.domain.turns.day import day_in_words
-from benethos_officina_server.shared.records import Agent, Run
+from benethos_officina_server.shared.runs import Agent, Run
 
 One = TypeVar("One", PersonMessage, AnsweredQuestion)
 

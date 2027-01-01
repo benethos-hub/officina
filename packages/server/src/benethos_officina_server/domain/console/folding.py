@@ -23,7 +23,8 @@ from benethos_officina_server.domain.runs.first_agents import (
     first_agent,
 )
 from benethos_officina_server.domain.texts import how_many_leave
-from benethos_officina_server.shared.records import NewRun, Run, RunOfConsole, Thread
+from benethos_officina_server.shared.projects import Thread
+from benethos_officina_server.shared.runs import NewRun, Run, RunOfConsole
 
 _ASKED = (
     "A person asks you to sum up the conversation. Fold the summaries of your earlier"

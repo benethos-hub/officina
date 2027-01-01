@@ -9,7 +9,7 @@ from benethos_officina_server.domain.bringing_in import (
     moves_start,
     server_for_requests,
 )
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 from benethos_officina_server.shared.results import StoredResult
 
 WHAT_BECAME: Final = {

@@ -31,7 +31,7 @@ from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.shared.memory import Change, Origin, Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 __all__ = [
     "Change",

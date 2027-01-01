@@ -11,6 +11,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.exc import IntegrityError
 
+from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
@@ -22,7 +23,7 @@ from benethos_officina_server.domain.runs.reading import (
     UnknownRunError,
 )
 from benethos_officina_server.domain.runs.runs import Runs
-from benethos_officina_server.shared.records import NewAgent, RunState
+from benethos_officina_server.shared.runs import NewAgent
 
 BeginRun = Callable[..., Awaitable[UUID]]
 

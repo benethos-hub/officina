@@ -10,7 +10,7 @@ from benethos_officina_common.messaging.links import MAX_LINKS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person
-from benethos_officina_server.shared.records import LinkFields, Project
+from benethos_officina_server.shared.projects import LinkFields, Project
 
 LinkRequest = AddLink | RemoveLink
 

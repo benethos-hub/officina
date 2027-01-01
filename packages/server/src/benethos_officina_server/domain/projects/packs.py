@@ -34,7 +34,7 @@ from benethos_officina_server.domain.projects.unpacking import (
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.tasks import Queue
 from benethos_officina_server.shared.packs import StoredPack
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 # The layers above take the last one from here and not from the data.
 __all__ = [

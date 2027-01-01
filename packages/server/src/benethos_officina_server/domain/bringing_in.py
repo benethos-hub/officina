@@ -10,7 +10,8 @@ from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import BringIn, Source
 from benethos_officina_common.states import ResultReason, RunPurpose, RunState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Project, Run, StoredTask
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Run, StoredTask
 
 
 @dataclass(frozen=True)
