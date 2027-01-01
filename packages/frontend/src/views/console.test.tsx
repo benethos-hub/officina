@@ -302,6 +302,7 @@ test("a fold is a mark across the talk with the summary of the conversation", as
     // What a run wrote that then failed does not count.
     aRunOf("talk", 4, { ...fold, state: "failed", conversation }),
     aRunOf("talk", 5, { ...fold, state: "running" }),
+    aRunOf("talk", 6, { ...fold, entered_by: "person", state: "running" }),
   ]);
   await open();
   const title = "The coordinator summed up the runs up to 2 by itself";
@@ -317,8 +318,11 @@ test("a fold is a mark across the talk with the summary of the conversation", as
   ).toBeTruthy();
   expect(turn(4).queryByText("cars")).toBeNull();
   expect(
-    turn(5).getByText("The coordinator sums up the runs up to 2."),
+    turn(5).getByText("The coordinator sums up the runs up to 2 by itself."),
   ).toBeTruthy();
+  // Where a person asked for it, a line of its own says so.
+  expect(turn(6).getByText("The coordinator sums up the runs up to 2.")).toBeTruthy();
+  expect(turn(6).getByText(/A person asked for it/)).toBeTruthy();
   for (const place of [3, 4, 5]) {
     expect(turn(place).queryByText(/Fold them|Written/)).toBeNull();
   }

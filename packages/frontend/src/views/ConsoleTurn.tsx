@@ -114,8 +114,8 @@ interface FoldingProps {
 function Folding({ run, name, to, project }: FoldingProps) {
   const { inside } = usePersons();
   // The server folds by itself too. Two marks can follow one press of a person.
-  const began =
-    run.entered_by === "person" ? `, as ${inside(run.entered_by_user)} asked` : " by itself";
+  const asked = run.entered_by === "person";
+  const began = asked ? `, as ${inside(run.entered_by_user)} asked` : " by itself";
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
@@ -147,7 +147,8 @@ function Folding({ run, name, to, project }: FoldingProps) {
           <Link href={runAddress(run.id)}>{name}</Link>
           <small>
             {atWork
-              ? `The coordinator sums up ${runs}.`
+              ? // Who asked for it stands below.
+                `The coordinator sums up ${runs}${asked ? "" : began}.`
               : `It did not sum up ${runs}. It tries again.`}
           </small>
         </div>

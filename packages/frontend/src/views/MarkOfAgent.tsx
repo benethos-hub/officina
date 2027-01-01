@@ -31,14 +31,19 @@ const BEGAN: Partial<Record<string, string>> = {
   too_large: " by itself, after a request was too large",
 } satisfies Record<AgentCompacted["data"]["asked_by"], string>;
 
+/** Who or what began a compaction, in words that follow what is said of it. */
+export function beganBy(mark: AgentCompacted): string {
+  // A later worker can name a cause that this page does not know.
+  return BEGAN[mark.data.asked_by] ?? "";
+}
+
 /** The mark of a compaction: what the agent goes on with, and how that came about. */
 export function MarkOfAgent({ mark, name, after, kept, points }: Props) {
   const { data } = mark;
   const before = data.context_tokens;
   return (
     <HistoryMark
-      // A later worker can name a cause that this page does not know.
-      title={`${name} compacted its history${BEGAN[data.asked_by] ?? ""}`}
+      title={`${name} compacted its history${beganBy(mark)}`}
       about={
         <>
           {after === undefined
@@ -111,6 +116,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
           A person asked for it{keep !== null && " and said what to keep"}. {STAYS}
         </p>
         {keep !== null && <p className="quoted">{showHidden(keep)}</p>}
+        <LeftOut kept={kept} />
       </div>
     );
   }
@@ -121,6 +127,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
           Its context had reached the size at which the history of this agent is compacted.{" "}
           {STAYS}
         </p>
+        <LeftOut kept={kept} />
         <FromEarlierWish keep={keep} />
       </div>
     );
@@ -134,13 +141,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
             " The newest results made it so, and the summary was written without them. The" +
               " agent can ask for them again:"}
         </p>
-        <ul className="without">
-          {kept.leftOut.map(({ id, tool }) => (
-            <li key={id}>
-              <code className="branch">{tool ?? id}</code>
-            </li>
-          ))}
-        </ul>
+        <Without leftOut={kept.leftOut} />
         <FromEarlierWish keep={keep} />
       </div>
     );
@@ -148,8 +149,36 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
   return (
     <div>
       <p className="hint">{STAYS}</p>
+      <LeftOut kept={kept} />
       <Wish said="A person said what to keep. That held for this summary:" keep={keep} />
     </div>
+  );
+}
+
+/** The results that a summary was written without, whatever began the compaction. */
+function LeftOut({ kept }: Pick<Props, "kept">) {
+  if (kept.leftOut.length === 0) return null;
+  return (
+    <>
+      <p className="hint">
+        The summary was written without these results. The agent can ask for them again:
+      </p>
+      <Without leftOut={kept.leftOut} />
+    </>
+  );
+}
+
+/** Such results, each named by its tool. */
+function Without({ leftOut }: { leftOut: Kept["leftOut"] }) {
+  if (leftOut.length === 0) return null;
+  return (
+    <ul className="without">
+      {leftOut.map(({ id, tool }) => (
+        <li key={id}>
+          <code className="branch">{tool ?? id}</code>
+        </li>
+      ))}
+    </ul>
   );
 }
 

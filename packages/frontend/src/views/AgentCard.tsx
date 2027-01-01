@@ -4,7 +4,7 @@ import type { AgentCompacted } from "../live/compaction";
 import { sayTokens } from "./answers";
 import { AskToCompact } from "./AskToCompact";
 import { ContextUsed } from "./ContextUsed";
-import { markId } from "./MarkOfAgent";
+import { beganBy, markId } from "./MarkOfAgent";
 import { Paused } from "./Paused";
 import "./compact.css";
 
@@ -77,27 +77,47 @@ export function AgentCard(props: Props) {
   );
 }
 
-/** The marks of an agent, each as a way to its place in the timeline. */
+/** The marks of an agent, each with its cause. */
 function Marks({ marks }: { marks: AgentCompacted[] }) {
+  const [first] = marks;
+  if (marks.length === 1 && first !== undefined) {
+    return (
+      <>
+        once, at <WayToMark mark={first} />
+      </>
+    );
+  }
+  // A cause holds a comma of its own, so each mark has a line.
   return (
     <>
-      {marks.length === 1 ? "once, at " : `${String(marks.length)} times, at `}
-      {marks.map((mark, index) => (
-        <span key={mark.position}>
-          {index > 0 && (index === marks.length - 1 ? " and " : ", ")}
-          <button
-            type="button"
-            className="link jump"
-            onClick={() => {
-              const place = document.getElementById(markId(mark.position));
-              place?.scrollIntoView({ block: "center" });
-              place?.querySelector("summary")?.focus({ preventScroll: true });
-            }}
-          >
-            {new Date(mark.time).toLocaleTimeString()}
-          </button>
-        </span>
-      ))}
+      {`${String(marks.length)} times:`}
+      <ul className="marklist">
+        {marks.map((mark) => (
+          <li key={mark.position}>
+            at <WayToMark mark={mark} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** The time of a mark as a way to its place in the timeline, and what began it. */
+function WayToMark({ mark }: { mark: AgentCompacted }) {
+  return (
+    <>
+      <button
+        type="button"
+        className="link jump"
+        onClick={() => {
+          const place = document.getElementById(markId(mark.position));
+          place?.scrollIntoView({ block: "center" });
+          place?.querySelector("summary")?.focus({ preventScroll: true });
+        }}
+      >
+        {new Date(mark.time).toLocaleTimeString()}
+      </button>
+      {beganBy(mark)}
     </>
   );
 }

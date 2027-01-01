@@ -304,6 +304,25 @@ test("a mark names the results that were too large for the summary", async () =>
   expect(calls).toEqual(["read_file", "c9"]);
 });
 
+// Only a request that was too large leaves results out today. The page lists what a mark
+// names, whatever began the compaction.
+test.each(["person", "limit", "another"])(
+  "a mark of the cause %s names results that were left out",
+  async (cause) => {
+    const asked = cause as Compacted["data"]["asked_by"];
+    await open(
+      started(),
+      called(2, "c1", "read_file", { path: "all.csv" }),
+      returned(3, "c1", "read_file", "many rows"),
+      compacted(4, { asked_by: asked, left_out: ["c1"] }),
+    );
+    const said = "The summary was written without these results.";
+    expect(within(mark()).getByText(said, { exact: false })).toBeTruthy();
+    const calls = [...mark().querySelectorAll(".without code")].map((one) => one.textContent);
+    expect(calls).toEqual(["read_file"]);
+  },
+);
+
 function entries(): string[] {
   return [...document.querySelectorAll(".event")].map((one) => {
     const said = [...one.querySelectorAll("strong, p")].map((part) => part.textContent);
@@ -395,10 +414,17 @@ test("the card of an agent shows its context up to the next compaction", async (
   const seen = vi.fn();
   (mark().parentElement as HTMLElement).scrollIntoView = seen;
   const marks = card().getByText("Compacted").nextElementSibling as HTMLElement;
-  expect(marks.textContent).toMatch(/^once, at /);
+  expect(marks.textContent).toMatch(/^once, at .+ by itself, at its size limit$/);
   fireEvent.click(within(marks).getByRole("button"));
   expect(seen).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(mark().querySelector("summary"));
+
+  // Each of two marks has a line with its cause.
+  follow(compacted(7, { asked_by: "person" }));
+  expect(marks.textContent).toMatch(/^2 times:/);
+  const lines = within(marks).getAllByRole("listitem");
+  expect(lines[0]?.textContent).toMatch(/^at .+ by itself, at its size limit$/);
+  expect(lines[1]?.textContent).toMatch(/^at .+, as a person asked$/);
 });
 
 test("an agent that is never compacted has its context in words", async () => {
