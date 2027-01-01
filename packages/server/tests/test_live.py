@@ -26,6 +26,7 @@ from benethos_officina_server.domain.runs.reading import Run, StoredEvent, Store
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 
@@ -281,7 +282,7 @@ async def test_projects_and_threads_are_told_with_their_ids(
 
 
 async def test_only_another_list_of_what_waits_is_a_change(
-    live: Live, family: Any, messages: Messages
+    live: Live, family: Any, messages: Messages, pauses: Pauses
 ) -> None:
     async def next_one() -> str:
         """Return the next change that is not about the notice to the console."""
@@ -308,6 +309,16 @@ async def test_only_another_list_of_what_waits_is_a_change(
         await messages.send_as_person(Answer(to=family.root, text="So."))
         assert await next_one() == "waiting"
         assert await nothing_comes()
+        # A pause counts when a person has to end it.
+        await family.begin(family.root)
+        await family.pause()
+        assert await nothing_comes()
+        await pauses.go_on(family.root)
+        await family.begin(family.root)
+        await family.pause(reason="money")
+        assert await next_one() == "waiting"
+        await pauses.go_on(family.root)
+        assert await next_one() == "waiting"
 
 
 async def test_an_agent_keeps_what_its_newest_request_sent(family: Any) -> None:

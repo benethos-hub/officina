@@ -167,6 +167,7 @@ def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
         last_run=None if last is None else lists.LastRun(**asdict(last)),
         questions_waiting=one.questions_waiting,
         commands_waiting=one.commands_waiting,
+        pauses_waiting=one.pauses_waiting,
         work_branch=one.thread.branch or one.last_branch,
     )
 
@@ -237,6 +238,10 @@ def waiting_sent(one: reading.WaitingForPerson) -> api.WaitingForPerson:
     return api.WaitingForPerson(
         **asdict(replace(one, command=None)) | {"command": command}
     )
+
+
+def pause_sent(one: reading.PausedForPerson) -> lists.PausedForPerson:
+    return lists.PausedForPerson(**asdict(one))
 
 
 def held_line_sent(one: reading.HeldLine) -> lists.HeldLine:

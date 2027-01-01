@@ -69,7 +69,7 @@ class FileOrder(StrEnum):
 class ThreadStanding(StrEnum):
     """How a thread stands. When several fit, the first of these holds."""
 
-    # A question or a command waits for a person.
+    # A question, a command or a pause waits for a person.
     ASKS = "asks"
     # The coordinator checked its result, and a person confirms it.
     TO_CONFIRM = "to_confirm"

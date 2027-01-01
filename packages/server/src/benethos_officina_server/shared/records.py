@@ -118,6 +118,7 @@ class ListedProject:
     # them, on how many results a person decides, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
@@ -223,6 +224,7 @@ class ListedThread:
     # How many of each wait for a person.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     last_run: LastRun | None
     # The state of the last run that does not wait in the line.
     last_state: RunState | None

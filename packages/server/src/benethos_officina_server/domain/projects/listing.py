@@ -173,7 +173,7 @@ def standing_of_project(one: ListedProject) -> ProjectFilter:
 
 def standing_of(one: ListedThread) -> ThreadStanding:
     """Say how a thread stands. What needs a person comes first."""
-    if one.questions_waiting or one.commands_waiting:
+    if one.questions_waiting or one.commands_waiting or one.pauses_waiting:
         return ThreadStanding.ASKS
     if one.thread.to_confirm:
         return ThreadStanding.TO_CONFIRM

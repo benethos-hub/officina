@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Final, Literal
 from uuid import UUID
 
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import (
     HeldFor,
@@ -31,6 +32,26 @@ class WaitingForPerson:
     question: str | None
     command: StoredCall | None
     # When the agent began to wait.
+    since: datetime
+    run_id: UUID
+    # The task of the run.
+    task: str
+    place: int
+    thread_id: UUID
+    thread: str
+    # Missing for a chat.
+    project_id: UUID | None
+    project: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PausedForPerson:
+    """An agent that is paused until somebody puts the reason in order."""
+
+    agent_id: UUID
+    # The name of its type.
+    agent: str
+    pause_reason: PauseReason
     since: datetime
     run_id: UUID
     # The task of the run.

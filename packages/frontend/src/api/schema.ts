@@ -151,6 +151,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting/pauses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting Pauses
+         * @description List every paused agent that waits for a person.
+         *
+         *     Money, a key or the model is the reason. An agent whose provider is away goes on
+         *     by itself and is not here. Those of the chats of others are left out. `project`
+         *     leaves those of a project.
+         */
+        get: operations["list_waiting_pauses_api_waiting_pauses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -2277,6 +2301,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/go-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Every Pause
+         * @description Let all agents go on now that are paused for this reason.
+         *
+         *     Those of the chats of others stay paused.
+         */
+        post: operations["end_every_pause_api_agents_go_on_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3544,6 +3590,17 @@ export interface components {
          */
         Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentCompacted"] | components["schemas"]["CompactionFailed"] | components["schemas"]["CompactionNotDone"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentPaused"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
+         * EveryPause
+         * @description Which pauses end: those of every agent that is paused for this reason.
+         */
+        EveryPause: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "provider_away" | "money" | "key" | "model";
+        };
+        /**
          * Evidence
          * @description One thing that a point rests on.
          */
@@ -4726,6 +4783,51 @@ export interface components {
             new_password: string;
         };
         /**
+         * PausedForPerson
+         * @description An agent that is paused until somebody puts the reason in order.
+         *
+         *     An agent whose provider is away is none of them. It goes on by itself.
+         */
+        PausedForPerson: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent */
+            agent: string;
+            /**
+             * Pause Reason
+             * @enum {string}
+             */
+            pause_reason: "provider_away" | "money" | "key" | "model";
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Task */
+            task: string;
+            /** Place */
+            place: number;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread */
+            thread: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Project */
+            project: string | null;
+        };
+        /**
          * PersonMessageData
          * @description What a person wrote to an agent while its run went on.
          */
@@ -5425,6 +5527,8 @@ export interface components {
             questions_waiting: number;
             /** Commands Waiting */
             commands_waiting: number;
+            /** Pauses Waiting */
+            pauses_waiting: number;
             /** Lines Waiting */
             lines_waiting: number;
             /** Results Waiting */
@@ -6374,6 +6478,8 @@ export interface components {
             questions_waiting: number;
             /** Commands Waiting */
             commands_waiting: number;
+            /** Pauses Waiting */
+            pauses_waiting: number;
             /** Work Branch */
             work_branch: string | null;
         };
@@ -7083,6 +7189,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitingResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_waiting_pauses_api_waiting_pauses_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PausedForPerson"][];
                 };
             };
             /** @description Validation Error */
@@ -12141,6 +12278,37 @@ export interface operations {
             };
             /** @description The agent is not paused */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_every_pause_api_agents_go_on_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EveryPause"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

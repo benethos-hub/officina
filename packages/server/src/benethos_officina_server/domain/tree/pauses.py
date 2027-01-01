@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.database import (
     Database,
@@ -52,6 +54,18 @@ class Pauses:
                 raise NotPausedError(str(agent_id))
             await _go_on(data, agent, by)
         await self._tell(run.id)
+
+    async def every_go_on(self, reason: PauseReason, *, by: UUID) -> None:
+        """Let all agents go on now that are paused for a reason.
+
+        These are those on which the user ``by`` decides. Each goes on by itself, so one
+        whose pause ended meanwhile holds up no other.
+        """
+        async with self._database.transaction() as data:
+            found = await data.waiting_pauses.with_reason(reason, by=by)
+        for agent_id in found:
+            with suppress(NotPausedError, UnknownReceiverError):
+                await self.go_on(agent_id, by=by)
 
     async def end_due(self) -> None:
         """Let every agent go on whose time has come.

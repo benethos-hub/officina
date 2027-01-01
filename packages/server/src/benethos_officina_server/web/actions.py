@@ -15,6 +15,7 @@ from benethos_officina_common.api import (
     Run,
     Verdict,
 )
+from benethos_officina_common.lists import EveryPause
 from benethos_officina_common.messaging.tree import Answer as AnswerToAgent
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.domain.runs.runs import NotWaitingError, Runs
@@ -72,7 +73,7 @@ def add_action_routes(
 
     _add_routes_to_agents(app, messages, verdicts)
     _add_routes_to_histories(app, wishes)
-    _add_route_to_pauses(app, pauses)
+    _add_routes_to_pauses(app, pauses)
 
 
 def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) -> None:
@@ -173,7 +174,7 @@ def _add_routes_to_histories(app: FastAPI, wishes: Wishes) -> None:
             await wishes.take_back(agent_id, by=by)
 
 
-def _add_route_to_pauses(app: FastAPI, pauses: Pauses) -> None:
+def _add_routes_to_pauses(app: FastAPI, pauses: Pauses) -> None:
     @app.post(
         "/api/agents/{agent_id}/go-on",
         status_code=204,
@@ -190,6 +191,14 @@ def _add_route_to_pauses(app: FastAPI, pauses: Pauses) -> None:
             raise HTTPException(404, "There is no agent with this id.") from None
         except NotPausedError:
             raise HTTPException(409, "The agent is not paused any more.") from None
+
+    @app.post("/api/agents/go-on", status_code=204)
+    async def end_every_pause(body: EveryPause, by: By) -> None:
+        """Let all agents go on now that are paused for this reason.
+
+        Those of the chats of others stay paused.
+        """
+        await pauses.every_go_on(body.reason, by=by)
 
 
 @contextmanager

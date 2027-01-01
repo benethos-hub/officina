@@ -14,7 +14,7 @@ import time
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypeAlias
 from uuid import UUID
 
 from benethos_officina_common.messaging.signs import SIGN_LASTS, RequestSign
@@ -22,6 +22,7 @@ from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import (
     Agent,
     HeldLine,
+    PausedForPerson,
     Reader,
     StoredEvent,
     WaitingForPerson,
@@ -34,7 +35,12 @@ _PAGE = 100
 _log = logging.getLogger(__name__)
 
 # Everything that waits for a person, but for the points of a memory.
-_Waiting = tuple[list[WaitingForPerson], list[HeldLine], list[WaitingResult]]
+_Waiting: TypeAlias = tuple[
+    list[WaitingForPerson],
+    list[PausedForPerson],
+    list[HeldLine],
+    list[WaitingResult],
+]
 
 
 @dataclass(frozen=True)
@@ -180,7 +186,7 @@ class Changes:
         self._by = by
         self._changes: dict[Change, None] = {}
         self._signs: dict[UUID, RequestSign] = {}
-        self._waiting: _Waiting = [], [], []
+        self._waiting: _Waiting = [], [], [], []
         self._look = False
         self._filled = asyncio.Event()
 
@@ -210,8 +216,9 @@ class Changes:
 
     async def _read(self) -> _Waiting:
         waiting = await self._reader.waiting(by=self._by)
+        pauses = await self._reader.waiting_pauses(by=self._by)
         lines = await self._reader.held_lines()
-        return waiting, lines, await self._reader.waiting_results()
+        return waiting, pauses, lines, await self._reader.waiting_results()
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""

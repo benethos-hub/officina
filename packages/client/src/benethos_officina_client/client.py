@@ -32,15 +32,18 @@ from benethos_officina_common.api import (
     WaitingForPerson,
 )
 from benethos_officina_common.lists import (
+    EveryPause,
     Found,
     HeldLine,
     Opener,
+    PausedForPerson,
     ProjectList,
     ProjectStepPage,
     ThreadPage,
     WaitingResult,
 )
 from benethos_officina_common.messaging.links import ProjectLink
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.projects import (
     NewCredential,
     NewProject,
@@ -67,6 +70,7 @@ _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
 _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
+_WAITING_PAUSES = TypeAdapter(list[PausedForPerson])
 _WAITING_RESULTS = TypeAdapter(list[WaitingResult])
 
 
@@ -400,6 +404,17 @@ class Client(
             _HELD_LINES, await self._ask("GET", "/api/waiting/lines", None, **query)
         )
 
+    async def waiting_pauses(
+        self, project_id: UUID | None = None
+    ) -> list[PausedForPerson]:
+        """Return the agents that are paused until a person acts, the oldest first.
+
+        ``end_pause`` lets one of them go on, and ``end_every_pause`` all with a reason.
+        """
+        query = _in_project(project_id)
+        answer = await self._ask("GET", "/api/waiting/pauses", None, **query)
+        return read(_WAITING_PAUSES, answer)
+
     async def waiting_results(
         self, project_id: UUID | None = None
     ) -> list[WaitingResult]:
@@ -443,8 +458,12 @@ class Client(
         await self._ask("DELETE", f"/api/agents/{agent_id}/compaction", None)
 
     async def end_pause(self, agent_id: UUID) -> None:
-        """Let an agent go on now that is paused, since its provider was away."""
+        """Let an agent go on now that is paused, whatever the reason is."""
         await self._ask("POST", f"/api/agents/{agent_id}/go-on")
+
+    async def end_every_pause(self, reason: PauseReason) -> None:
+        """Let every agent go on now that is paused for this reason."""
+        await self._ask("POST", "/api/agents/go-on", body_of(EveryPause, reason=reason))
 
     async def decide_on_command(
         self,

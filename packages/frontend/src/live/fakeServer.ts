@@ -344,6 +344,7 @@ export function aProjectInList(
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,
+    pauses_waiting: 0,
     lines_waiting: 0,
     results_waiting: 0,
     points_waiting: 0,
@@ -642,6 +643,7 @@ export function aThreadInPage(
     last_run: null,
     questions_waiting: 0,
     commands_waiting: 0,
+    pauses_waiting: 0,
     work_branch: null,
     ...changes,
   };
