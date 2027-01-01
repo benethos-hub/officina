@@ -231,10 +231,14 @@ version = "0.0.0"
 source = { editable = "packages/common" }
 dependencies = [
     { name = "pydantic" },
+    { name = "typing-extensions" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pydantic", specifier = ">=2.14.4" }]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "typing-extensions", specifier = ">=4.16.0" },
+]
 
 [[package]]
 name = "benethos-officina-server"
