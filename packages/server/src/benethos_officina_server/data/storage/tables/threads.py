@@ -64,8 +64,10 @@ threads = Table(
     Column("closed_by_user_id", Uuid),
     one_of("state", ThreadState, nullable=False),
     # The run behind which the others wait until somebody lets the line go on, and
-    # why. It has no foreign key, since the runs refer to the threads.
-    Column("held_by_run_id", Uuid, key="held_by"),
+    # why. The runs refer to the threads, so the key is added after both are there.
+    Column(
+        "held_by_run_id", Uuid, ForeignKey("runs.id", use_alter=True), key="held_by"
+    ),
     one_of("held_for", HeldFor),
     # When it left the chats for its project, and its last run until then.
     Column("moved_at", DateTime(timezone=True)),

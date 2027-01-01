@@ -93,6 +93,7 @@ STATEMENTS: Final = (
         CONSTRAINT runs_keep_check CHECK (keep IS NULL OR folds_to IS NOT NULL)
     )
     """,
+    "ALTER TABLE threads ADD FOREIGN KEY (held_by_run_id) REFERENCES runs (id)",
     """
     CREATE TABLE agents (
         id uuid PRIMARY KEY,

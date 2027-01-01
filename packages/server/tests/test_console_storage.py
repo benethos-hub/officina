@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -56,6 +56,10 @@ async def test_a_line_says_why_it_is_held(
     assert free is not None
     assert (held.held_by, held.held_for) == (run_id, HeldFor.NOTICES)
     assert (free.held_by, free.held_for) == (None, None)
+    # Somebody has to be able to read the run.
+    with pytest.raises(IntegrityError):
+        async with database.transaction() as data:
+            await data.threads.hold(console, uuid4(), HeldFor.NOTICES)
 
 
 async def test_the_notices_of_a_run_keep_their_order(
