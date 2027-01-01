@@ -343,6 +343,38 @@ def test_a_clone_that_breaks_off_leaves_no_folder(
     assert list(source.parent.iterdir()) == [source]
 
 
+def test_two_workers_that_clone_at_once_make_one_repository(
+    source: Path,
+    git_remote: Any,
+    ahead: str,
+    sign_in: SignIn,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The one that comes second takes the clone of the first."""
+    repositories, wanted = Repositories(source.parent), _cloning(git_remote.address)
+    rename, first = Path.rename, []
+
+    def after_another(self: Path, target: Path) -> Path:
+        monkeypatch.setattr(Path, "rename", rename)
+        first.append(repositories.start_of(wanted, sign_in))
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", after_another)
+    assert [repositories.start_of(wanted, sign_in)] == first
+    assert sorted(one.name for one in source.parent.iterdir()) == ["cloned", "parking"]
+
+
+def test_a_thread_whose_work_was_lost_with_the_folder_is_told_the_branch(
+    source: Path, git_remote: Any, ahead: str, sign_in: SignIn
+) -> None:
+    lost = _cloning(git_remote.address).model_copy(update={"branch": "officina/one"})
+    with pytest.raises(CopyError, match="at the branch officina/one"):
+        Repositories(source.parent).start_of(lost, sign_in)
+    # The clone stays, and a new thread starts there.
+    start = Repositories(source.parent).start_of(_cloning(git_remote.address), sign_in)
+    assert start.commit == ahead
+
+
 class TestOfARun:
     """The server hands the credential to the worker that has the first turn."""
 
