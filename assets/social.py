@@ -17,7 +17,7 @@ SIZE = (1280, 640)
 
 # The words.
 NAME = "Officina"
-LINE = "AI agents that work together on projects and tasks"
+LINE = "A team of AI agents for your digital projects"
 # The status of the project, in one word. It is the only word on the image that
 # ages. An empty one leaves the label out.
 STATUS = "pre-alpha"

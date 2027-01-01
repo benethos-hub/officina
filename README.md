@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/github/license/benethos-hub/officina?logo=opensourceinitiative&logoColor=white)](https://github.com/benethos-hub/officina/blob/main/LICENSE)
 
-Officina is a system of AI agents that work together on projects and tasks.
+Officina is a team of AI agents that runs your digital projects.
 
 > **Status: pre-alpha.** Everything can still change, also the form of the
 > stored data. From the alpha at the earliest, and maybe only from the beta,
