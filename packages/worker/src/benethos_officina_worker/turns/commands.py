@@ -20,10 +20,10 @@ from benethos_officina_worker.turns.reporting import Reporter, checked
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
-# Another word or a path can stand in front of Git.
+# Another word or a path can stand in front of Git, on the same line.
 _BEFORE = (
     r"(.*[;&|(\n`{][ \t]*)?"
-    r"((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*"
+    r"((command|env|exec|nohup|time(out\s+\S+)?|xargs|[A-Za-z_]+=\S*+)[ \t]+)*"
     r"([^\s;&|(`{]*/|\\)?"
 )
 # How a rule begins that looks for a verb of Git. The rules in config/checks begin in
