@@ -111,6 +111,7 @@ MakeEvent = Callable[..., Event]
 BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
+UntilWaiting = Callable[[int], Awaitable[None]]
 
 
 class AsUser(Protocol):
@@ -134,6 +135,22 @@ async def database(tables: str) -> AsyncIterator[Database]:
     database = Database(tables)
     yield database
     await database.close()
+
+
+@pytest.fixture
+def until_waiting(tables: str) -> UntilWaiting:
+    """Wait until so many connections of the database wait for a lock."""
+    query = (
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+
+    async def wait(wanted: int) -> None:
+        with psycopg.connect(tables, autocommit=True) as connection:
+            while connection.execute(query).fetchone() != (wanted,):
+                await asyncio.sleep(0.02)
+
+    return wait
 
 
 @pytest.fixture
