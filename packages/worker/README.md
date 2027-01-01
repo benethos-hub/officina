@@ -559,8 +559,9 @@ that begins neither as a picture nor as a document takes no container.
   text, so the agent need not open it. This holds for the first agent of the run and when
   its type names `read_project_file`. A picture that came with a message or with an answer
   the agent opens with the tool. When one cannot be shown, a sentence says why.
-- An agent gets at most 20 pictures over all its turns, since each request to its model
-  holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
+- An agent has at most 20 pictures in its history, since each request to its model holds
+  all of them. After a compaction the count begins again. `MOST_PICTURES` in
+  `reading/reader.py` is the one place for this
   number. A request with 20 pictures and 61 megabytes passed the gateway on 2026-12-30.
   The provider names 128 megabytes as its own limit.
 - A picture costs about one token for each field. A photo of 1,659 by 2,212 pixels added
