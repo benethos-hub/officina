@@ -86,6 +86,14 @@ container takes part.
 An agent reads and saves the files of its project with tools. The README of the folder
 `config` lists them.
 
+- An agent hears with its first message what persons gave the project: the 30 files
+  saved last and how many more there are, the links and the folders. It hears of what
+  its tools can open and of what an agent that it can spawn opens. The coordinator hears
+  of the files there. The text stands in the timeline of the run.
+- The instructions of an agent name none of it. They stay the same when a person adds
+  something, and with them the cache of the provider.
+- An agent that works already is not told of a new file, link or folder. It can open one
+  at once when somebody names it, and one that a person removed is gone at once.
 - A file goes to the server and comes from it in parts, over the same connection as
   everything else.
 - `save_result` takes a file from the workplace. It follows no link out of it, and it takes
@@ -97,19 +105,32 @@ An agent reads and saves the files of its project with tools. The README of the 
   Such a file is saved without a path. So is one of which Git can say nothing, and one in
   a repository that was begun inside of the copy.
 - An agent knows the version of a file that it read, fetched or saved as the newest one.
-  It saves a whole file only on top of a version that it knows. The stored steps hold the
-  number, and the model does not see it. So it also counts after the agent has waited, or
-  when another worker goes on.
+  It saves a whole file only on top of a version that it knows. The stored steps hold
+  the number, and the model does not see it. So it also counts after the agent has
+  waited, or when another worker goes on. Otherwise nothing is saved. The agent is told
+  from whom the newest version is, and that another document needs another name.
+- A copy of a file in the repository also follows another copy of the same file, since
+  the repository decides there. It does not follow a version of a person that the agent
+  has not seen.
+- A file that holds the same as the newest version gets no new one.
+- Two can change a file at the same time. `change_project_file` then makes its change
+  anew on the newer version, up to three times.
 - A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
   says that it is a text and when it holds no control character. The answer names the
   encoding. A text in a third one is not recognized, so some of its letters come out
   wrong. `change_project_file` refuses all of them, since it would save them in UTF-8.
-- An agent that would leave a file behind is reminded once before it ends. So is one
-  that did not merge a branch of an agent below it, in the same reminder. An event of
-  the run holds what it was told. When a worker is lost between the stored step and its
-  report, this event is missing, as that of a message of a person is.
+- An agent that would leave a file behind is reminded once before it ends, when it has a
+  workplace of its own and the tool `save_result`. It hears of the files in `temp` when
+  it saved nothing, and of files that are too large for a commit. Whether it then saves
+  one is its choice. A folder of `temp` that has the name of a skill which the agent
+  loaded is left out.
+- The same reminder names the branches of agents below it that it did not merge, and
+  their points that it did not decide on. It comes once and costs one more request to
+  the model. An event of the run holds what the agent was told. When a worker is lost
+  between the stored step and its report, this event is missing, as that of a message of
+  a person is.
 
 ## The files of a project on a disk
 

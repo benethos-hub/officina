@@ -122,7 +122,8 @@ Every agent is told at its start which day it is, in a line right before its tas
 `Today is Monday, 2026-12-28 (UTC+01:00).` It is the day on the machine of the server, in
 the zone that is set there. The server does not know the zone of a person, so the line
 always names its own. The line is written once and stored with the first step. An agent
-that works past midnight keeps its first day.
+that works past midnight keeps its first day. The agent of a chat has the line in its
+instructions.
 
 ## A turn that does not begin or does not end
 
@@ -387,6 +388,105 @@ named its product.
 | `confirmed_before` | the result was confirmed before the project named this Git server |
 | `target_refused` | the branch to merge into has a name that no command is to hold. When the server knows that name, no run begins. |
 
+## The console of a project
+
+Every project has a console, a thread in which one agent works, the coordinator. The
+[README of the folder `config`](../../config/README.md#the-coordinator-of-a-project)
+says which type it has and which tools are for it alone.
+
+### What a run of the console gets
+
+- The summaries of the runs before it, the newest answer of the coordinator whole, the
+  threads of the project with their state, and the list of the notes.
+- What kind of repository the project has: none, one that the system made, or one that a
+  person named. The address of the remote or that there is none, the branch at which new
+  threads start, and whether a confirmed result moves that branch.
+- The papers, when the project names some. These are files and folders in the
+  repository. The coordinator reads them with `read_file` and `list_folder`, when its
+  type names these tools, and nothing else of the repository. It reads the state at the
+  branch that the project names. What a thread changed there it sees once that work is
+  in the branch.
+- At most 100,000 characters in all. When it would be more, the oldest runs are named
+  and not told.
+
+### The line of the console
+
+The texts of a person and the notices of the server share the line of the console. A
+text goes before the notices that wait there. It does not break off a run that works.
+
+The coordinator does not wait for a thread. When a thread comes to rest, the server
+enters a notice into the line, and that becomes a run of the coordinator.
+
+- A thread rests when its line is empty or held.
+- The question of a first agent becomes a notice too, unless a person answers every
+  question of the project.
+- Notices that wait together become one run.
+- After ten runs that notices began, the console is held until a person writes to it or
+  lets it go on.
+- A project can switch the notices off.
+
+### Who decides in a project
+
+A project says for two matters who decides: the confirmation of a result, and the answer
+to the question of a thread.
+
+| Mode | Who decides |
+|---|---|
+| `manual` | a person, in every case |
+| `auto` | the coordinator, which asks a person when it is unsure. This holds unless the project says otherwise. |
+| `ai` | the coordinator, in every case |
+
+The worker writes the mode into the instructions of the coordinator. The server itself
+holds one part of it: with `manual` no question reaches the coordinator, and an answer
+of it is refused. The modes do not cover a command that waits for a verdict.
+
+### What needs a person in the run
+
+The coordinator changes links, folders, instructions and attachments, and it removes
+files. It does so only in a run in which a person took part. That person began the run,
+wrote to the coordinator or answered a question of it.
+
+- **What opens something new, or cannot be taken back, takes more.** A new address has
+  to stand in what that person wrote, or in a question or the newest answer that the
+  person got. The same holds for the name of a folder that is added, and for the name of
+  a file that is to go.
+- **The instructions of the project reach every agent of every later run.** So the exact
+  words have to have stood before the person in this very run, those that come and those
+  that go: in what the person wrote, in a question that the person answered, or in the
+  answer that the task of the run replies to. The coordinator gets the earlier text
+  back. It stands in the timeline of the run and nowhere else.
+- **A link cannot lead into the network of the workers through the coordinator.** One
+  that gets a new address loses the mark for that.
+- When the files of the project lie on a disk, the coordinator changes no attachment and
+  removes no file.
+
+### Summaries and notes
+
+The coordinator writes the summary of a run together with its answer, with at most 1,000
+characters. `OFFICINA_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot count
+characters, so the server takes up to a quarter more. It refuses a longer one and cuts
+none. When a run left no summary, its text and its answer stand in for it.
+
+When these texts pass 6,000 characters together, the server enters a run of the console
+that folds the oldest into the summary of the conversation. It does so when nothing
+waits in the console.
+
+- In that run the coordinator first writes its notes and marks points for the memory of
+  the project. These points are only offered, and its next run decides on them.
+- Then it writes the summary, with at most 4,000 characters and the same quarter. The
+  later runs get it in front of the summaries that stayed. Until then they get every
+  summary.
+- A fold that fails holds nothing up. It is tried again after the next run.
+- `OFFICINA_SERVER_SUMMARIES_OF_RUNS` and `OFFICINA_SERVER_SUMMARY_OF_CONVERSATION` set
+  other limits.
+
+The notes are points of the memory that the coordinator keeps for its later runs. It
+writes one with `write_note`. It reads a note, words it anew and takes it back with the
+tools for points, by its number. A run gets the list of the notes with the first line of
+each, and the one that was changed last comes first. A project has up to 30 of them. One
+has at most 8,000 characters, and all together have at most 60,000. A person can read
+and change them too. No other agent gets them.
+
 ## What waits for a person
 
 | Path | What it lists |
@@ -420,7 +520,8 @@ worker package says how. A person can ask for it earlier:
   is at it. `compacts_at` is the size of the context at which it compacts by itself.
 - When the agent ends before, the event `compaction_not_done` says so.
 
-The coordinator folds the summaries of a console by itself when they have become long.
+The coordinator folds the summaries of a console by itself when they have become long,
+as [above](#summaries-and-notes).
 `POST /api/projects/{project_id}/console/fold` has it done now, also when they are short.
 It takes the same field `keep` and answers with the run that folds. That run carries
 `entered_by` as `person` and the field `keep`. The server refuses it with the status 409
@@ -428,6 +529,30 @@ while a run of the console works or waits, for a project in the archive, and whe
 is left that was not folded. A line that a failed run holds goes on with it.
 
 ## The points of the memory
+
+The memory has three levels: an agent, a thread and a project. An agent writes into its
+own alone. The [README of the folder `config`](../../config/README.md#the-memory) names
+the tools for it and says how far each type reads.
+
+- When an agent ends, the one that spawned it gets its points beside the answer and
+  decides on each. What it takes in becomes a point of its own and names the one that it
+  was made from. What it leaves stays stored and goes no further. An agent hands its
+  points up once.
+- An agent that is about to end is reminded once of the points that it did not decide
+  on.
+- At every end of a run, also when it failed or was stopped, the points of its first
+  agent go into the memory of the thread. A thread that comes to rest offers its points
+  to the project.
+- A point has a number. An agent that may not read it gets the same answer as for a
+  number that does not exist.
+- A point has at most 600 characters, a reason 400 and a line 120. An agent marks at
+  most 20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit.
+- `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`,
+  for a question that stays open, is in use only when it stands there.
+- A text that has the form of a password, a token or a key is refused. A secret of
+  another form is not recognized.
+- What an agent gets of the points of others is marked as information. That does not
+  keep every model from following it.
 
 | Path | What it returns |
 |---|---|
@@ -438,9 +563,8 @@ is left that was not folded. A line that a failed run holds goes on with it.
 
 - Each point has `steps`: what was done with it, by whom, in which run, when and why. A
   step that changed the words has the earlier ones in `words_before`.
-- At every end of a run the server hands the points of its first agent on to the thread.
-  Settled findings stay behind. A point that corrects one of the thread takes its
-  place.
+- Settled findings do not go along, neither to the agent above nor to the thread. A
+  point that corrects one of the thread takes its place there.
 - `above` says what the level above did with a point that it was handed. An agent has
   `taken_in` it, `left` it or is `undecided`. The first agent of a run has its points
   `handed_on`. It is missing when the point was not handed up.
@@ -473,8 +597,12 @@ single one to a person.
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
-- What the coordinator marks itself goes into use at the end of its run. A person decides
-  on it when it has the words of a point that a person left out or still decides on.
+- A finding of a thread that a later run settled or dropped is not offered. An offer
+  that nobody decided on yet is taken back.
+- The coordinator gets the offers with its run. What it marks itself goes into use at
+  the end of its run. A person decides on it when it has the words of a point that a
+  person left out or still decides on. What it marks while it folds the conversation, or
+  in a run that failed or was stopped, is only offered.
 - `entries` holds the entries whose place a point takes when a person puts it to use. They
   are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
   waits for a person has it, and so has the answer for a single point.
@@ -492,9 +620,9 @@ single one to a person.
   one gets the pin when it fits.
 - A later run of a thread can settle or drop a finding that is an entry of the project
   already. The entry stays as it is, since no agent of a thread changes one. Each run of
-  the coordinator is told of it until the entry is out of date.
+  the coordinator that does not fold is told of it until the entry is out of date.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
-  the thread was `given_up`.
+  the thread was `given_up`. An agent that gets the entry is told the same in words.
 - The pinned entries come with the task of every agent whose type reads the project, as
   many as fit into `pinned_size` characters. Behind them comes a directory of the other
   entries in use, the newest first, up to `directory_size` characters. It has the number,
@@ -589,6 +717,22 @@ lets an agent sort them by subject.
   would go by then, nothing is removed and the answer has the status 409.
 - An undo skips a removed original. The decision before it can be taken back, and the
   entry stays without its original.
+
+## What a later run of a thread gets
+
+The first agent of a later run gets a record of the runs before it in the thread, in
+front of its task. The server writes the record, and no model shortens it.
+
+- It holds what each run was asked and answered, the files that it saved and the branch
+  in which its work lies.
+- The newest answer and the newest task of a person or a coordinator are in it whole, up
+  to 4,000 characters each, as far as the record has room. The middle of a longer one is
+  left out.
+- When the record gets too long, the oldest runs are left out. It says how many.
+- With the tool `read_run` the agent reads an earlier run whole.
+- A run of a console gets the summaries of its coordinator in its place, as
+  [above](#the-console-of-a-project). A run that makes a request to merge and one that
+  writes the directory of a memory get none.
 
 ## Threads in pages
 
@@ -776,6 +920,8 @@ person asks for it. The server keeps both in PostgreSQL.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
   an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
   person means a result that is not there.
+- The server hands no file to an agent whose type names no tool for it, and takes none
+  from it. Which files there are it tells every agent of the project.
 - No other agent changes an attachment. A worker that saves under the name of one is
   refused, also when a person was faster between two parts of its file.
 - A result can be a copy of a file in the repository. The field `copy_of` of a version
