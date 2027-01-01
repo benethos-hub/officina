@@ -2617,7 +2617,21 @@ export interface components {
              * @enum {string}
              */
             kind: "agent_paused";
-            data: components["schemas"]["AgentFailedData"];
+            data: components["schemas"]["AgentPausedData"];
+        };
+        /**
+         * AgentPausedData
+         * @description The last error before the pause, without the words of the provider.
+         */
+        AgentPausedData: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "provider_away" | "money" | "key" | "model";
+            /** Error */
+            error: string;
+            message: components["schemas"]["Text"];
         };
         /** AgentReminded */
         AgentReminded: {

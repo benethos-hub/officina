@@ -30,6 +30,7 @@ from benethos_officina_common.messaging.events import (
     WaitingCall,
 )
 from benethos_officina_common.messaging.outcomes import Outcome
+from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.messaging.tree import (
     Accepted,
     Answer,
@@ -206,7 +207,9 @@ class Family:
 
     async def pause(self, agent_id: UUID | None = None) -> None:
         """End the turn of an agent as its worker does when the provider is away."""
-        data = AgentFailedData(error="ModelServerError", message=cut_text("away"))
+        data = AgentPausedData(
+            reason="provider_away", error="ModelServerError", message=cut_text("away")
+        )
         frame = self._frame(agent_id or self.root)
         await self._events.take(AgentPaused(**frame, data=data))
 

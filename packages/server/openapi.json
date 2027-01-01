@@ -7310,7 +7310,7 @@
             "default": "agent_paused"
           },
           "data": {
-            "$ref": "#/components/schemas/AgentFailedData"
+            "$ref": "#/components/schemas/AgentPausedData"
           }
         },
         "additionalProperties": false,
@@ -7328,6 +7328,37 @@
           "data"
         ],
         "title": "AgentPaused"
+      },
+      "AgentPausedData": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "provider_away",
+              "money",
+              "key",
+              "model"
+            ],
+            "title": "Reason"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Error"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "error",
+          "message"
+        ],
+        "title": "AgentPausedData",
+        "description": "The last error before the pause, without the words of the provider."
       },
       "AgentReminded": {
         "properties": {

@@ -6,7 +6,12 @@ import secrets
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from benethos_officina_common.messaging.events import AgentFailed, AgentPaused, Event
+from benethos_officina_common.messaging.events import (
+    AgentFailed,
+    AgentFailedData,
+    AgentPaused,
+    Event,
+)
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.shared.records import Agent
 
@@ -58,4 +63,5 @@ def or_failure(agent: Agent, event: Event, at_most: timedelta, now: datetime) ->
     if now - (agent.paused_since or now) < at_most:
         return event
     fields = {name: getattr(event, name) for name in type(event).model_fields}
-    return AgentFailed.model_validate(fields | {"kind": "agent_failed"})
+    data = AgentFailedData(error=event.data.error, message=event.data.message)
+    return AgentFailed.model_validate(fields | {"kind": "agent_failed", "data": data})

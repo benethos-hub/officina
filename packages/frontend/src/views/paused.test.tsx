@@ -167,7 +167,11 @@ function at(position: number) {
 const ANSWER = "The model did not answer. The status was 503 (ModelHTTPError).";
 
 function paused(position: number): Event {
-  const data = { error: "ModelHTTPError", message: { text: ANSWER, cut: false } };
+  const data = {
+    reason: "provider_away" as const,
+    error: "ModelHTTPError",
+    message: { text: ANSWER, cut: false },
+  };
   return { ...at(position), kind: "agent_paused", data };
 }
 

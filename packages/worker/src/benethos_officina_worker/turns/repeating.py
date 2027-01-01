@@ -5,37 +5,20 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from pydantic_ai.exceptions import (
-    ModelConnectionError,
-    ModelRateLimitError,
-    ModelServerError,
-    ModelUnavailableError,
-)
+from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 
-from benethos_officina_worker.models import is_spent
 from benethos_officina_worker.turns.failures import name_of
+from benethos_officina_worker.turns.trouble import pause_reason
 
-# What can be over in a while. An overload and a time that ran out belong to these.
-_PASSES = (
-    ModelConnectionError,
-    ModelRateLimitError,
-    ModelServerError,
-    ModelUnavailableError,
-)
 # The seconds before the first repeated request. Each further wait is twice as long.
 _FIRST_WAIT = 2.0
 _LONGEST_WAIT = 60.0
 
 _log = logging.getLogger(__name__)
-
-
-def is_away(error: Exception) -> bool:
-    """Say whether an error comes from a provider that can answer again later."""
-    return isinstance(error, _PASSES) and not is_spent(error)
 
 
 class Repeated(WrapperModel):
@@ -73,12 +56,14 @@ class Repeated(WrapperModel):
                 return await self.wrapped.request(
                     messages, model_settings, model_request_parameters
                 )
-            except _PASSES as error:
+            except ModelAPIError as error:
+                if pause_reason(error) != "provider_away":
+                    raise
                 if until is None:
                     until = now() + self._within
                 asked = error.retry_after or 0
                 left = until - now()
-                if left <= 0 or asked > left or is_spent(error):
+                if left <= 0 or asked > left:
                     raise
                 pause = min(max(wait, asked), left)
                 _log.warning(

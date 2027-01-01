@@ -245,7 +245,11 @@ TOLD: dict[type, tuple[Any, str]] = {
         "was reminded before it ended:\n\n  > Save a.md.",
     ),
     kinds.AgentPaused: (
-        kinds.AgentFailedData(error="ModelServerError", message=cut_text("Away.")),
+        kinds.AgentPausedData(
+            reason="provider_away",
+            error="ModelServerError",
+            message=cut_text("Away."),
+        ),
         "paused, since its provider was away with ModelServerError:\n\n  > Away.",
     ),
     kinds.AgentFinished: (_finished("Seven."), "finished:\n\n  > Seven."),

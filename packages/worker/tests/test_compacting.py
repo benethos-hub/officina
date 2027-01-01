@@ -12,6 +12,7 @@ import pytest
 from pydantic_ai.exceptions import (
     ModelContextWindowExceededError,
     ModelHTTPError,
+    ModelQuotaExceededError,
 )
 from pydantic_ai.messages import (
     BinaryImage,
@@ -38,6 +39,7 @@ from benethos_officina_common.messaging.events import (
     AgentCompacted,
     AgentCompactedData,
     AgentFinished,
+    AgentPaused,
     CompactionFailed,
     Event,
     ModelRequested,
@@ -573,6 +575,24 @@ async def test_an_agent_fails_when_its_model_refuses_the_summary_too(
     (*_, last) = await server.turn(folder)
     assert last.kind == "agent_failed"
     assert not any(isinstance(one, CompactionFailed) for one in server.events)
+
+
+async def test_an_agent_pauses_when_its_summary_meets_trouble_with_the_gateway(
+    folder: Path,
+) -> None:
+    spent = ModelHTTPError.for_category(
+        ModelQuotaExceededError, status_code=402, model_name="small"
+    )
+    server = Server(_reads(5), TOO_LARGE, spent)
+    (*_, last) = await server.turn(folder)
+    assert isinstance(last, AgentPaused)
+    assert last.data.reason == "money"
+    assert server.failed().data.asked_by == "too_large"
+    # The same request is refused again, and the summary can be written now.
+    server.answers = [TOO_LARGE, _said("done"), _said("Words."), _said("End.")]
+    (*_, last) = await server.turn(folder, turn=2, went_on="provider_away")
+    assert last.kind == "agent_finished"
+    assert server.compacted().asked_by == "too_large"
 
 
 def test_a_small_result_stays_beside_a_large_one() -> None:

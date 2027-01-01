@@ -17,6 +17,7 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentPaused,
 )
+from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.messaging.turns import (
     AddStep,
     Briefing,
@@ -205,7 +206,7 @@ async def test_a_provider_that_is_away_for_too_long_ends_the_agent(
 
 async def test_a_pause_that_lasts_no_time_is_a_failure(family: Any) -> None:
     now = datetime.now(UTC)
-    data = AgentFailedData(error="ModelServerError", message=cut_text("away"))
+    last = {"error": "ModelServerError", "message": cut_text("away")}
     event = AgentPaused(
         id=uuid4(),
         run_id=family.run_id,
@@ -213,12 +214,13 @@ async def test_a_pause_that_lasts_no_time_is_a_failure(family: Any) -> None:
         turn=1,
         seq=1,
         time=now,
-        data=data,
+        data=AgentPausedData(reason="provider_away", **last),
     )
     agent = await _agent(family)
     failed = or_failure(agent, event, timedelta(0), now)
     assert isinstance(failed, AgentFailed)
-    assert (failed.id, failed.seq, failed.data) == (event.id, 1, data)
+    assert (failed.id, failed.seq) == (event.id, 1)
+    assert failed.data == AgentFailedData(**last)
     assert or_failure(agent, event, HOUR, now) is event
 
 

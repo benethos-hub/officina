@@ -56,6 +56,7 @@ from benethos_officina_common.messaging.events import (
     ModelResponded,
     ToolReturned,
 )
+from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.texts import cut_name, cut_text
@@ -79,7 +80,6 @@ from benethos_officina_worker.turns.conversation import (
 from benethos_officina_worker.turns.failures import name_of, told_of
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures, with_those_given
-from benethos_officina_worker.turns.repeating import is_away
 from benethos_officina_worker.turns.reporting import (
     Reporter,
     decided,
@@ -91,6 +91,7 @@ from benethos_officina_worker.turns.reporting import (
 )
 from benethos_officina_worker.turns.results import can_be_reminded, reminder
 from benethos_officina_worker.turns.talk import as_messages
+from benethos_officina_worker.turns.trouble import pause_reason
 from benethos_officina_worker.turns.whole import refuse_cut
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 
@@ -160,9 +161,7 @@ async def work_turn(
     except (ServerConnectionError, TurnOverError):
         raise
     except Exception as error:
-        # The server says when an agent goes on whose provider is away.
-        end = AgentPaused if is_away(error) else AgentFailed
-        await reporter.add(end, _failure(error, conversation))
+        await _report_trouble(error, conversation, reporter)
         return
     if isinstance(output, DeferredToolRequests):
         await reporter.add(AgentWaits, waits(output))
@@ -190,6 +189,21 @@ def _refuse_cut(conversation: Conversation) -> None:
     """Raise when the last answer calls no tool and is not whole."""
     if conversation.has_answered:
         refuse_cut(conversation.responses[-1])
+
+
+async def _report_trouble(
+    error: Exception, conversation: Conversation, reporter: Reporter
+) -> None:
+    """Report a pause when the request can be answered later, and a failure else."""
+    failure, reason = _failure(error, conversation), pause_reason(error)
+    if reason is None:
+        await reporter.add(AgentFailed, failure)
+        return
+    # The server says when the agent goes on.
+    paused = AgentPausedData(
+        reason=reason, error=failure.error, message=failure.message
+    )
+    await reporter.add(AgentPaused, paused)
 
 
 def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
