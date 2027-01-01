@@ -12,11 +12,11 @@ from benethos_officina_common.messaging.memory import (
     LeavePoints,
     MarkOutOfDate,
     PointKind,
-    TakeInPoint,
 )
 from benethos_officina_common.states import PointState
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
+from given_memory import take_in
 
 
 @pytest.fixture
@@ -64,12 +64,6 @@ class Person:
 @pytest.fixture
 def person(api: AsyncClient, project: Any) -> Person:
     return Person(api, project.project_id)
-
-
-def _take(point: int, **fields: Any) -> TakeInPoint:
-    return TakeInPoint(
-        point=point, **{"text": None, "reason": "", "replaces": None} | fields
-    )
 
 
 async def test_a_person_writes_and_changes_an_entry(person: Person) -> None:
@@ -185,7 +179,7 @@ async def test_a_pin_goes_to_the_one_that_takes_the_place(
         await project.thread(), "Three gates.", "Four gates. " * 40
     )
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(short, replaces=old["id"]))
+    await coordinator.told(take_in(short, replaces=old["id"]))
     assert not (await person.read(old["id"]))["pinned"]
     entry = await person.read(short)
     assert entry["pinned"]
@@ -193,7 +187,7 @@ async def test_a_pin_goes_to_the_one_that_takes_the_place(
     size = {"pinned_size": entry["characters"]}
     changed = await api.patch(f"/api/projects/{project.project_id}", json=size)
     assert changed.status_code == 200
-    await coordinator.told(_take(long, replaces=short))
+    await coordinator.told(take_in(long, replaces=short))
     assert not (await person.read(long))["pinned"]
     assert (await person.memory())["pinned_characters"] == 0
     # An undo brings the pin back, since it fits.
@@ -210,8 +204,8 @@ async def test_an_undo_takes_a_whole_decision_back(
     (old,) = await project.leave(thread, "Two gates.")
     (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
-    await coordinator.told(_take(new, text="3 gates.", replaces=old))
+    await coordinator.told(take_in(old))
+    await coordinator.told(take_in(new, text="3 gates.", replaces=old))
     assert await project.states(thread) == {PointState.OUT_OF_DATE}
 
     # It can be asked of either of the two.
@@ -222,7 +216,7 @@ async def test_an_undo_takes_a_whole_decision_back(
     offer = await person.read(new)
     assert (offer["state"], offer["text"]) == ("offered", "Three gates.")
     assert offer["for_person"]
-    assert "A person decides" in await coordinator.refused(_take(new))
+    assert "A person decides" in await coordinator.refused(take_in(new))
     again = await person.refused("POST", f"/api/points/{new}/undo")
     assert again == "The newest decision was taken back already."
     await person.do(new, "decision", answer="leave")
@@ -235,8 +229,8 @@ async def test_a_later_decision_has_to_go_first(person: Person, project: Any) ->
     (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
     assert "Nobody decided" in await person.refused("POST", f"/api/points/{new}/undo")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
-    await coordinator.told(_take(new, replaces=old))
+    await coordinator.told(take_in(old))
+    await coordinator.told(take_in(new, replaces=old))
     await person.change(new, text="3 gates.")
     refused = await person.refused("POST", f"/api/points/{old}/undo")
     assert refused.startswith(f"Point {new} was changed with it and once more since.")
@@ -262,7 +256,7 @@ async def test_a_blocked_entry_reaches_nobody_and_can_come_back(
     thread = await project.thread()
     (entry, left) = await project.leave(thread, "Two gates.", "Red.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(entry))
+    await coordinator.told(take_in(entry))
     await coordinator.told(LeavePoints(points=(left,), reason="No."))
     blocked = await person.do(entry, "block", reason="It is wrong.")
     assert blocked["state"] == "blocked"
@@ -289,9 +283,9 @@ async def test_an_entry_is_used_again(
     (old,) = await project.leave(thread, "Two gates.")
     (new,) = await project.leave(beside, "Three gates.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     await person.change(old, pinned=True)
-    await coordinator.told(_take(new, replaces=old))
+    await coordinator.told(take_in(new, replaces=old))
     await person.change(new, reason="Counted.")
     back = await person.do(old, "use-again", both_hold=both_hold)
     assert (back["state"], back["replaced_by"]) == ("in_use", None)
@@ -314,8 +308,8 @@ async def test_a_point_names_what_goes_when_it_is_put_to_use(
     thread = await project.thread()
     old, beside = await project.leave(thread, "Two gates.", "Cars.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
-    await coordinator.told(_take(beside))
+    await coordinator.told(take_in(old))
+    await coordinator.told(take_in(beside))
     run = await project.begin(thread)
     await run.mark(text="Three gates.", corrects=old)
     await run.family.finish(run.root)
@@ -326,7 +320,7 @@ async def test_a_point_names_what_goes_when_it_is_put_to_use(
 
     assert await goes(new) == [old]
     assert await goes(old) == await goes(beside) == []
-    await coordinator.told(_take(new))
+    await coordinator.told(take_in(new))
     assert (await person.read(new))["took_place_of"] == [old]
     assert (await goes(new), await goes(old)) == ([], [new])
     of_agent = (await person.read(new))["originals"][-1]
@@ -340,7 +334,7 @@ async def test_a_single_point_that_was_left_out_is_put_to_use(
     thread = await project.thread()
     (old,) = await project.leave(thread, "Two gates.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(old))
+    await coordinator.told(take_in(old))
     await person.change(old, pinned=True)
     run = await project.begin(thread)
     await run.mark(text="Three gates.", corrects=old)
@@ -363,7 +357,7 @@ async def test_an_entry_without_a_successor_is_used_again(
 ) -> None:
     (entry,) = await project.leave(await project.thread(), "Two gates.")
     coordinator, _ = await project.coordinate()
-    await coordinator.told(_take(entry))
+    await coordinator.told(take_in(entry))
     path = f"/api/points/{entry}/use-again"
     assert "not out of date" in await person.refused("POST", path)
     await coordinator.told(MarkOutOfDate(point=entry, reason="Rebuilt."))

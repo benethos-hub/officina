@@ -16,10 +16,12 @@ from benethos_officina_common.messaging.console import (
 )
 from benethos_officina_common.messaging.memory import (
     AskMemory,
+    ChangePoint,
     Evidence,
     MarkPoint,
     MemoryRequest,
     PointKind,
+    TakeInPoint,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import (
@@ -36,6 +38,16 @@ from benethos_officina_server.shared.memory import Change, Point
 from benethos_officina_server.shared.records import Run, Thread
 from given_messages import given
 from given_runs import Family, Work
+
+
+def take_in(point: int, **fields: Any) -> TakeInPoint:
+    """Return a request that takes a point up one level, with no other words."""
+    return given(TakeInPoint, point=point, **fields)
+
+
+def change_point(point: int, **fields: Any) -> ChangePoint:
+    """Return a request that changes what is named of a point."""
+    return given(ChangePoint, point=point, **fields)
 
 
 class Marking:

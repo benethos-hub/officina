@@ -9,7 +9,6 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.memory import (
-    ChangePoint,
     Evidence,
     ListPoints,
     PointKind,
@@ -25,6 +24,7 @@ from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.shared.memory import NewPoint
+from given_memory import change_point
 
 IN_THREAD = ListPoints(level="thread", point_kind=None, after=None)
 GOALS = "Know how many cars there are.\nThe thread count-cars serves this."
@@ -38,12 +38,6 @@ def catalog(console_types: Catalog) -> Catalog:
 @pytest.fixture
 def url(project: Any) -> str:
     return f"/api/projects/{project.project_id}/notes"
-
-
-def _change(note: int, **fields: Any) -> ChangePoint:
-    return ChangePoint(
-        point=note, **{"text": None, "reason": None, "evidence": None} | fields
-    )
 
 
 def _back(note: int, reason: str = "") -> TakeBackPoint:
@@ -81,7 +75,9 @@ async def test_a_note_lives_through_runs_and_a_person_has_the_last_word(
     heading, *lines = whole.splitlines()
     assert heading.startswith(f"Note {number}, written by you on ")
     assert lines == [f"> {line}" for line in GOALS.splitlines()]
-    changed = await second.told(_change(number, text="Know the cars and bicycles."))
+    changed = await second.told(
+        change_point(number, text="Know the cars and bicycles.")
+    )
     assert changed == f"Note {number} is changed."
 
     other = await project.begin(await project.thread())
@@ -109,7 +105,7 @@ async def test_the_list_begins_with_the_note_that_was_changed_last(
     run, _ = await _list(project)
     goals = await _write(run, "\n  Goals:  all cars.\nMore.")
     plan = await _write(run, "b" * 200)
-    assert await run.told(_change(goals, text="Goals: all cars.")) is not None
+    assert await run.told(change_point(goals, text="Goals: all cars.")) is not None
     of_person = (await api.post(url, json={"text": "Ask Ann."})).json()["id"]
     lines = [
         f"- {of_person}, note, of this console, changed last by a person: Ask Ann.",
@@ -162,9 +158,11 @@ async def test_a_note_is_no_point_for_others(project: Any) -> None:
     assert corrects == f"You read no point {note} above you, so you cannot correct it."
     fields: dict[str, Any]
     for fields in ({"reason": "So."}, {"evidence": (Evidence(sort="run", text="3"),)}):
-        said = await run.refused(_change(note, text="Ask Ben.", **fields))
+        said = await run.refused(change_point(note, text="Ask Ben.", **fields))
         assert said == "A note has words alone, so only its text can change."
-    assert await run.refused(_change(note)) == f"Nothing would change in note {note}."
+    assert (
+        await run.refused(change_point(note)) == f"Nothing would change in note {note}."
+    )
 
 
 # One test for each way in which another agent could get at a note.
@@ -201,7 +199,7 @@ async def test_no_other_agent_gets_a_note_by_its_number(
     for run, agent in others:
         for request in (
             ReadPoint(point=note),
-            _change(note, text="Mine."),
+            change_point(note, text="Mine."),
             _back(note),
             run.point(corrects=note),
         ):
@@ -275,14 +273,14 @@ async def test_the_notes_have_limits(project: Any, api: AsyncClient, url: str) -
     ):
         assert text == f"{full} take it back."
     # One that is worded anew counts once.
-    await run.told(_change(longs[0], text="a" * 8_000))
+    await run.told(change_point(longs[0], text="a" * 8_000))
     await run.told(_back(longs[1]))
     more = await _write(run, "b" * 8_000)
     # The words that come back need room as well.
     await _write(run, "c" * 3_000)
     undo = f"/api/points/{longs[1]}/undo"
     assert (await _refused(api, "POST", undo)).startswith(full)
-    await run.told(_change(more, text="b"))
+    await run.told(change_point(more, text="b"))
     assert (await api.post(undo, json={})).status_code == 200
 
 
@@ -316,7 +314,7 @@ async def test_no_note_holds_a_secret(project: Any, api: AsyncClient, url: str) 
     secret = "the password is " + "Tr0ub4dor" + "x9"
     for said in (
         await run.refused(WriteNote(text=secret)),
-        await run.refused(_change(number, text=secret)),
+        await run.refused(change_point(number, text=secret)),
         await run.refused(_back(number, secret)),
         await _refused(api, "POST", url, text=secret),
         await _refused(api, "PATCH", f"/api/points/{number}", text=secret),
@@ -335,7 +333,7 @@ async def test_a_person_changes_a_note_and_an_undo_takes_each_step_back(
 ) -> None:
     run, _ = await _list(project)
     number = await _write(run, "Ask Ann.")
-    await run.told(_change(number, text="Ask Ben."))
+    await run.told(change_point(number, text="Ask Ben."))
     path = f"/api/points/{number}"
     # What the coordinator did can be taken back too.
     assert (await api.post(f"{path}/undo", json={})).json()["text"] == "Ask Ann."
@@ -345,7 +343,7 @@ async def test_a_person_changes_a_note_and_an_undo_takes_each_step_back(
     assert "written by you" in whole
     assert "changed last by a person" in whole
     # The coordinator changes what a person wrote.
-    await run.told(_change(number, text="Ask Eve soon."))
+    await run.told(change_point(number, text="Ask Eve soon."))
     steps = (await api.get(path)).json()["steps"]
     assert [(one["what"], one["by"], one["words_before"]) for one in steps] == [
         ("written", "coordinator", None),
@@ -446,7 +444,7 @@ async def test_who_looks_at_the_memory_hears_of_a_note(
         number = await _write(run, "Ask Ann.")
         path = f"/api/points/{number}"
         heard = [await changes.next()]
-        await run.told(_change(number, text="Ask Ben."))
+        await run.told(change_point(number, text="Ask Ben."))
         heard.append(await changes.next())
         await api.patch(path, json={"text": "Ask Eve."})
         heard.append(await changes.next())

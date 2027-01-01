@@ -11,7 +11,6 @@ from benethos_officina_common.descriptions.agent_types import (
 )
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.memory import (
-    ChangePoint,
     Evidence,
     FindingOutcome,
     MarkPoint,
@@ -32,6 +31,7 @@ from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.own import PointLimits, mark
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.shared.memory import NewPoint, Point
+from given_memory import change_point
 from given_messages import given
 
 FILE = Evidence(sort="file", text="fees.py:12")
@@ -52,11 +52,6 @@ def _mark(**fields: Any) -> MarkPoint:
         "corrects": None,
     }
     return given(MarkPoint, **known | fields)
-
-
-def _change(point: int, **fields: Any) -> ChangePoint:
-    given = {"text": None, "reason": None, "evidence": None}
-    return ChangePoint(point=point, **given | fields)
 
 
 async def _point(database: Database, number: int) -> Point:
@@ -115,8 +110,8 @@ async def test_a_point_is_worded_anew_and_keeps_its_earlier_words(
     marking: Any, database: Database
 ) -> None:
     number = await marking.mark()
-    await marking.ask(_change(number, text="A fee is rounded up to a whole euro."))
-    await marking.ask(_change(number, reason="", evidence=()))
+    await marking.ask(change_point(number, text="A fee is rounded up to a whole euro."))
+    await marking.ask(change_point(number, reason="", evidence=()))
     point = await _point(database, number)
     assert point.text == "A fee is rounded up to a whole euro."
     assert (point.reason, point.evidence) == ("", ())
@@ -128,10 +123,10 @@ async def test_a_point_is_worded_anew_and_keeps_its_earlier_words(
 
 async def test_a_change_that_does_not_fit_is_refused(marking: Any) -> None:
     number = await marking.mark()
-    same = _change(number, text="The fee is rounded up.")
+    same = change_point(number, text="The fee is rounded up.")
     assert "Nothing would change" in await marking.refused(same)
     long = "a" * 601
-    reason = await marking.refused(_change(number, text=long))
+    reason = await marking.refused(change_point(number, text=long))
     assert reason.startswith("A point has at most 600 characters.")
 
 
@@ -147,7 +142,10 @@ async def test_a_point_is_taken_back_and_stays_stored(
         PointChange.TAKEN_BACK,
         "It was the other file.",
     )
-    for request in (TakeBackPoint(point=number, reason=""), _change(number, text="a")):
+    for request in (
+        TakeBackPoint(point=number, reason=""),
+        change_point(number, text="a"),
+    ):
         assert "not in use any more" in await marking.refused(request)
 
 
@@ -164,7 +162,7 @@ async def test_nobody_changes_a_point_of_another_agent(
     ):
         for other in others:
             for request in (
-                _change(number, text="Something else."),
+                change_point(number, text="Something else."),
                 TakeBackPoint(point=number, reason=""),
             ):
                 reason = await marking.refused(request, other)
@@ -240,7 +238,7 @@ async def test_a_text_with_the_form_of_a_secret_is_refused(
     words = f"The token is {secret}"
     given: Any = (Evidence(sort="words", text=words),) if field == "evidence" else words
     number = await marking.mark()
-    for request in (_mark(**{field: given}), _change(number, **{field: given})):
+    for request in (_mark(**{field: given}), change_point(number, **{field: given})):
         reason = await marking.refused(request)
         assert "a token of GitLab" in reason
         assert secret not in reason

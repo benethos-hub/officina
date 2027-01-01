@@ -16,7 +16,11 @@ from benethos_officina_common.messaging.events import (
     ModelRespondedData,
 )
 from benethos_officina_common.messaging.files import SavePart
-from benethos_officina_common.messaging.memory import MarkPoint
+from benethos_officina_common.messaging.memory import (
+    ChangePoint,
+    MarkPoint,
+    TakeInPoint,
+)
 from benethos_officina_common.messaging.packs import SavePackPart
 from benethos_officina_common.messaging.turns import (
     AddStep,
@@ -59,6 +63,7 @@ _USUAL: Final[dict[type[BaseModel], dict[str, Any]]] = {
     },
     BringIn: {"joins": None, "in_doubt": False},
     BroughtIn: {"start": None, "files": (), "more": False},
+    ChangePoint: {"text": None, "reason": None, "evidence": None},
     ConsoleBriefing: {"points": None},
     CopyClosed: {"left": ()},
     MarkPoint: {"line": ""},
@@ -70,6 +75,7 @@ _USUAL: Final[dict[type[BaseModel], dict[str, Any]]] = {
     Source: {"make": False, "largest_file": None, "start_branch": None},
     Step: {"sort": "message"},
     StepStored: {"wish": None},
+    TakeInPoint: {"text": None, "reason": "", "replaces": None},
     Talk: {"said": ()},
     TypeChoice: {"tools": (), "memory": "none"},
     Workplace: {"has_copy": True, "start": None, "keeps_work": True},
