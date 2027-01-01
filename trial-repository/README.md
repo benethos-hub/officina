@@ -20,18 +20,6 @@ python trial-repository/make.py ../parking --name "Trial" --address trial@exampl
 The script reads no configuration of Git on the machine. The author goes into the
 one commit that it makes. Take an address on a domain reserved for examples.
 
-A worker can know several repositories below one folder. The option `--as` makes the
-repository below the folder that is named, under a name of its own. Call the script
-once for each:
-
-```
-python trial-repository/make.py ../repositories --as parking --name "Trial" --address trial@example.org
-python trial-repository/make.py ../repositories --as garage --name "Trial" --address trial@example.org
-```
-
-The README of such a repository ends with its name. In everything else they are the
-same, so this file tells them apart.
-
 The folder `content` holds the files of this repository. One of its six tests
 fails until the gap is closed:
 
@@ -39,6 +27,29 @@ fails until the gap is closed:
 cd ../parking
 python -m unittest
 ```
+
+## In a run
+
+The quickest trial needs neither of these. A new project can ask for an empty
+repository, and a first task can ask for a small module with its test.
+
+A project gets one of these through a Git server. It then names the address of the
+repository there. There are two ways to such an address.
+
+A plain web server is enough to fetch from it. Nothing can be pushed there:
+
+```
+cd ../parking
+git update-server-info
+python -m http.server --bind 127.0.0.1 8000
+```
+
+The address is `http://127.0.0.1:8000/.git`. It has no TLS, so the server of Officina
+needs `OFFICINA_SERVER_REMOTES_WITHOUT_TLS=127.0.0.1:8000`. A later commit is served
+after `git update-server-info` ran again. The worker has to run on the same machine.
+
+The [Git server for trials and tests](../containers/test-git-server/README.md) holds
+the parking repository from its set-up on, and it takes a push.
 
 ## Old packages
 
