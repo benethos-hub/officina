@@ -216,8 +216,8 @@ test("a person names what runs at the remote", async () => {
     "not named",
     "Forgejo",
     "Gitea",
+    "GitLab",
     "GitHub",
-    "GitLab (not tried yet)",
   ]);
   expect(page().getByText(/^When a result is taken, it is pushed there/)).toBeTruthy();
   fireEvent.change(choice(), { target: { value: "forgejo" } });
@@ -255,20 +255,6 @@ test("a person names what runs at the remote", async () => {
   await press("Keep the settings");
   expect(server.sent[3]?.body).toMatchObject({ remote: null });
   expect(server.sent[3]?.body).not.toHaveProperty("git_server");
-});
-
-test("the choice alone says that the way to GitLab was not tried", async () => {
-  giveProject({ repository: "Parking", remote: REMOTE });
-  await open();
-  await press("Change", card("Repository"));
-  fireEvent.change(page().getByLabelText("Git server"), { target: { value: "gitlab" } });
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).toMatchObject({ git_server: "gitlab" });
-
-  giveProject({ repository: "Parking", remote: REMOTE, git_server: "gitlab" });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Repository").getByText("GitLab")).toBeTruthy();
-  expect(card("Repository").getByText(/^become requests to merge at GitLab/)).toBeTruthy();
 });
 
 test("the settings say in words what the server would refuse of a branch or a remote", async () => {
