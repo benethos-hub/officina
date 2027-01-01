@@ -40,10 +40,10 @@ from benethos_officina_server.domain.catalog import (
     Catalog,
     read_catalog,
 )
+from benethos_officina_server.domain.copies import fitted
 from benethos_officina_server.domain.runs.first_agents import (
     chat_partner,
     coordinator_of,
-    first_type,
 )
 from benethos_officina_server.domain.skills import in_a_list
 from benethos_officina_server.shared.memory import KINDS_IN_USE
@@ -110,7 +110,7 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
         kind = chat_partner(catalog)
         more |= {"project_id": None, "talk": given(Talk)}
     else:
-        kind = first_type(catalog, name, _PROJECT)
+        [kind] = [fitted(one, _PROJECT) for one in catalog.types if one.name == name]
         more["ends"] = _end_of(catalog, name)
         if more["ends"] == "request_to_merge":
             more["request_to_merge"] = _REQUEST
