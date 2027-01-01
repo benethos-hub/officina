@@ -524,17 +524,17 @@ THERE = (
 )
 
 
+async def _console(yard: Any) -> UUID:
+    path = f"/api/projects/{yard.project_id}/threads"
+    threads = (await yard.api.get(path)).json()
+    return UUID(next(one["id"] for one in threads if one["kind"] == "console"))
+
+
 async def _notices(yard: Any) -> list[Any]:
     """Return what the coordinator is told of results without a request."""
-    path = f"/api/projects/{yard.project_id}/threads"
-    console = next(
-        one["id"]
-        for one in (await yard.api.get(path)).json()
-        if one["kind"] == "console"
-    )
     return [
         notice
-        for run in await _runs(yard, UUID(console))
+        for run in await _runs(yard, await _console(yard))
         for notice in run["notices"]
         if notice["reason"] == "not_requested"
     ]
@@ -563,6 +563,22 @@ async def test_the_coordinator_hears_that_there_is_no_request(
     for notice in told:
         assert notice["thread_id"] == str(thread)
         assert notice["text"] == text
+
+
+async def test_a_run_of_the_console_begins_with_such_a_notice(yard_of: YardOf) -> None:
+    yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
+    thread, console = await yard.thread("Count"), await _console(yard)
+    await yard.run(thread, ONE)
+    before = await yard.begin_last(console)
+    await before.finish(before.root)
+    await yard.close(thread)
+    making = await yard.begin_last(thread)
+    await yard.end(making, None, _none("remote_silent"), "No answer came.")
+    briefing = await (await yard.begin_last(console)).briefing()
+    assert briefing.console.notices == (
+        "Thread count: Count. Opened by a person. Its result was taken and was to go to"
+        f" the Git server of the project. This is known after run 2:\n{SILENT}"
+    )
 
 
 CAN_ASK = "A person can ask for the request on its page."

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -387,6 +388,13 @@ def _notice(place: int, text: str) -> Notice:
         opened_by=Author.COORDINATOR,
         place=place,
     )
+
+
+@pytest.mark.parametrize("reason", NoticeReason)
+def test_every_reason_of_a_notice_has_words(reason: NoticeReason) -> None:
+    text = write_notices([replace(_notice(1, "Why."), reason=reason)])
+    assert text.startswith("Thread count-cars: Count cars. Opened by you. ")
+    assert text.endswith("\nWhy.")
 
 
 @pytest.mark.parametrize(("count", "whole"), [(2, True), (5, True), (30, True)])
