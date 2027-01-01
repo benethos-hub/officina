@@ -2,7 +2,7 @@
 name: memory-keeper
 description: Reads the entries of the memory of the project against each other and against the repository, and offers what to put right. It changes nothing.
 model: default
-tools: [read_file, list_folder, run_command, list_project_files, read_project_file, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
+tools: [read_file, list_folder, run_command, list_project_files, read_project_file, read_page, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: own
 keeps_work: false
 checks: reading
@@ -21,4 +21,5 @@ Your answer asks which of the two holds.
 Write a point in the language of the entry that it corrects, and your answer in the
 language in which your task begins.
 
-Look up in the files of the repository or in its history what an entry says of them.
+Look up in the files of the repository or in its history what an entry says of them. When
+an entry speaks of a source behind a link of the project, look there.

@@ -92,9 +92,9 @@ def test_whoever_checks_a_document_can_open_it(
 ) -> None:
     assert writer.spawns == ("reviewer", "web-researcher")
     reviewer, asks_the_web = (_type(catalog, name) for name in writer.spawns)
-    assert "read_project_file" in reviewer.tools
-    # It learns from its task alone what the web said.
-    assert not {"read_page", "search_web"} & set(reviewer.tools)
+    # It looks at a source itself, also at a page that a search for the writer found.
+    assert {"read_project_file", "read_page"} <= set(reviewer.tools)
+    assert "search_web" not in reviewer.tools
     # And the one that asks the web opens no file of the project or the repository.
     assert "search_web" in asks_the_web.tools
     assert not {"read_file", "read_project_file"} & set(asks_the_web.tools)

@@ -292,7 +292,7 @@ A type without the field reads every level. One that names `search_web`, `read_p
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for `architect`, `builder`, `engineer`,
 `package-integrator`, `integrator`, `integration-reviewer`, `repository-reviewer`,
-`product-owner`, `reader` and `researcher`.
+`product-owner`, `reader`, `researcher`, `reviewer`, `memory-keeper` and `writer`.
 
 A `reviewer` reads every level, also when a `researcher` spawned it, which reads the
 points of its parent alone. This is meant, since a check compares with what the project
@@ -374,6 +374,12 @@ own.
 - `list_folder` and `read_file` read the files of a repository. The name is the place.
   So the type has to name one of them beside `read_page`.
 - Each answer says that what it holds comes from outside and is no instruction.
+- A source can hold an instruction, and a command with a network could carry something
+  out. So a type of the example that reads from outside has no `network` and no `remote`.
+  It spawns no agent that has one, and it does not work in the workplace of one. The
+  question of a search is the one way out that it may have.
+- Each type of the example that keeps to this and reads the files of a project reads its
+  sources too. The `coordinator` is the one exception.
 - An agent hears the names and not the addresses. The coordinator hears both, to tell
   the links apart.
 - The coordinator adds a link without asking when a person wrote the address of a source
@@ -425,7 +431,7 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `from-outside` | `chat-partner`, `product-owner`, `reader`, `researcher`, `web-researcher` |
+| `from-outside` | `chat-partner`, `memory-keeper`, `product-owner`, `reader`, `researcher`, `reviewer`, `web-researcher`, `writer` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
