@@ -168,6 +168,9 @@ class AgentType(Message):
     tools: tuple[Tool, ...]
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]
+    # The workflows that are described to its agents, of those that they can have led.
+    # Without it these are all of them.
+    workflows: tuple[GivenId, ...] | None = None
     workplace: Place = "none"
     # Whether what it changes in a copy of its own comes back as a branch.
     keeps_work: bool = True

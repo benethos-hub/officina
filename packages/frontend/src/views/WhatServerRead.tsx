@@ -144,6 +144,9 @@ function OneType({ type, parts }: OneTypeProps) {
           </Fact>
           <Fact name="Tools">{listed(type.tools)}</Fact>
           <Fact name="May spawn">{listed(type.spawns)}</Fact>
+          {type.workflows != null && (
+            <Fact name="Is told of the workflows">{listed(type.workflows)}</Fact>
+          )}
           <Fact name="Workplace">
             {WORKS[type.workplace]}
             {type.workplace === "own" && !type.keeps_work && ", and its work does not count"}

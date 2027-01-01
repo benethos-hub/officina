@@ -134,7 +134,7 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
         max_requests=50,
         spawns=catalog.choices(kind.spawns),
         skills=in_a_list(catalog.skills.for_type(kind, "all")),
-        workflows=catalog.workflows_led_by(kind.spawns),
+        workflows=catalog.workflows_for(kind),
         workflow=None,
         check=catalog.check_of(kind),
         results=None,

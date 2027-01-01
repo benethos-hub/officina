@@ -115,8 +115,11 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
     # An adviser is no stage of a way. The type says when it is asked.
     assert architect.spawns == (*stages, "adviser")
     text = _text(catalog, "change-with-a-design")
-    for name in (*stages, "change-in-a-repository", "change-in-parts"):
+    ways = ("change-in-a-repository", "change-in-parts")
+    for name in (*stages, *ways):
         assert f"`{name}`" in text
+    # An engineer and a researcher lead others too. None of them builds a design.
+    assert tuple(one.name for one in catalog.workflows_for(architect)) == ways
     # Its work and that of the engineer meet in its own copy.
     assert (architect.workplace, architect.keeps_work) == ("own", True)
     assert (architect.network, architect.remote) == (True, True)

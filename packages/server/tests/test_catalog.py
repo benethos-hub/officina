@@ -188,6 +188,57 @@ def test_a_workflow_is_read_with_its_fields_and_its_body(folder: Path) -> None:
     assert catalog.workflows_led_by(["other"]) == ()
 
 
+LED = "spawns: [reader]"
+
+
+@pytest.mark.parametrize(
+    ("fields", "told"),
+    [
+        ([LED], ["read", "search"]),
+        ([LED, "workflows: []"], []),
+        ([LED, "workflows: [search]"], ["search"]),
+        # Its agents get them in the order in which it names them.
+        ([LED, "workflows: [search, read]"], ["search", "read"]),
+        ([], []),
+    ],
+)
+def test_a_type_says_which_workflows_its_agents_are_told_of(
+    fields: list[str], told: list[str], folder: Path
+) -> None:
+    _write(folder, "read.md", *WORKFLOW, kind="workflows")
+    _write(folder, "search.md", "name: search", *WORKFLOW[1:], kind="workflows")
+    _write(folder, "other.md", *HEAD, *fields)
+    catalog = read_catalog(folder)
+    kind = catalog.type("other")
+    assert kind is not None
+    assert [one.name for one in catalog.workflows_for(kind)] == told
+    # A type that was stored before can name one that is gone by now.
+    before = kind.model_copy(update={"workflows": ("gone", "read")})
+    left = [one.name for one in catalog.workflows_for(before)]
+    assert left == (["read"] if kind.spawns else [])
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        [LED, "workflows: [write]"],
+        # It does not spawn the lead.
+        ["workflows: [read]"],
+        # The server alone begins this one.
+        [LED, "workflows: [bring-together]"],
+    ],
+)
+def test_a_type_names_only_a_workflow_that_it_can_have_led(
+    fields: list[str], folder: Path
+) -> None:
+    _write(folder, "read.md", *WORKFLOW, kind="workflows")
+    of_server = "name: bring-together"
+    _write(folder, "join.md", of_server, *WORKFLOW[1:], kind="workflows")
+    _write(folder, "other.md", *HEAD, *fields)
+    with pytest.raises(DescriptionError, match="other.md names the workflow .* cannot"):
+        read_catalog(folder)
+
+
 @pytest.mark.parametrize(
     ("fields", "sentence"),
     [
