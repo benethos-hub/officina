@@ -1,4 +1,4 @@
-"""A worker that starts removes what lost ones left half made."""
+"""A worker that starts removes what others left half made or half removed."""
 
 from __future__ import annotations
 
@@ -26,9 +26,13 @@ def _make(folder: Path, name: str, hours: int) -> Path:
 
 
 @pytest.mark.parametrize(
-    "name", ["{id}.{end}", "{id}.reading.{end}", "sources/a/.{end}"]
+    "name",
+    [
+        *("{id}.{end}", "{id}.reading.{end}", "sources/a/.{end}"),
+        *("{id}.removed", "{id}.reading.removed"),
+    ],
 )
-def test_what_is_half_made_goes_after_a_day(name: str, tmp_path: Path) -> None:
+def test_what_is_left_goes_after_a_day(name: str, tmp_path: Path) -> None:
     old, young = [
         _make(tmp_path, name.format(id=uuid4(), end=uuid4().hex), hours)
         for hours in (25, 23)
@@ -39,7 +43,7 @@ def test_what_is_half_made_goes_after_a_day(name: str, tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["{id}", "{id}.closing", "{id}.removed", "{id}.reading", "sources/a/17", "other"],
+    ["{id}", "{id}.closing", "{id}.reading", "sources/a/17", "other", "other.removed"],
 )
 def test_every_other_folder_stays(name: str, tmp_path: Path) -> None:
     place = _make(tmp_path, name.format(id=uuid4()), 100)
