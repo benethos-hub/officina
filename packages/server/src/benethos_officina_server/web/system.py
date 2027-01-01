@@ -47,14 +47,14 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
         )
 
     @app.get("/api/state")
-    async def read_state() -> ServerState:
+    async def read_state(by: By) -> ServerState:
         """Say how the server stands, which workers are there and what is missing.
 
         `missing` names what a type or a project needs and no worker can do. Projects in
         the archive do not count. It is `null` in the first 45 seconds after a start,
         since the server may not have heard every worker by then.
         """
-        standing = await known.standing()
+        standing = await known.standing(by=by)
         waiting, at_work = standing.load or (None, None)
         lacks = standing.lacks
         return ServerState(

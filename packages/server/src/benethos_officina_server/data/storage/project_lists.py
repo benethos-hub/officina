@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
@@ -27,6 +28,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.archives import archive_sizes
 from benethos_officina_server.data.storage.outside import threads_outside
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
+from benethos_officina_server.data.storage.readable import in_readable
 from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.memory import points
 from benethos_officina_server.data.storage.tables.threads import runs, threads
@@ -42,9 +44,9 @@ class ProjectListTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def every(self, wanted: WantedProjects) -> list[ListedProject]:
-        """Return the projects that are wanted, in the order of the names."""
-        every = _counted(wanted.text)
+    async def every(self, wanted: WantedProjects, *, by: UUID) -> list[ListedProject]:
+        """Return the wanted projects that a user reads, in the order of the names."""
+        every = _counted(wanted.text, by)
         rows = await self._connection.execute(
             select(every)
             .where(_in_state(every, wanted.state))
@@ -69,9 +71,9 @@ class ProjectListTable:
             for row in rows
         ]
 
-    async def counts(self, text: str) -> Mapping[str, int]:
-        """Count what each filter for the state would show under a text."""
-        every, number = _counted(text), func.count()
+    async def counts(self, text: str, *, by: UUID) -> Mapping[str, int]:
+        """Count what each filter for the state would show a user under a text."""
+        every, number = _counted(text, by), func.count()
         states = [None, *ProjectFilter]
         rows = await self._connection.execute(
             select(*(number.filter(_in_state(every, one)) for one in states))
@@ -80,7 +82,7 @@ class ProjectListTable:
         return {one or "every": count for one, count in found}
 
 
-def _counted(text: str) -> Subquery:
+def _counted(text: str, by: UUID) -> Subquery:
     """Select the projects with the numbers of their runs and what waits."""
     # Nobody asked for the upkeep of a project, and no list shows it.
     is_shown = threads.c.kind != ThreadKind.UPKEEP
@@ -166,6 +168,7 @@ def _counted(text: str) -> Subquery:
         .outerjoin(of_points, of_points.c.project_id == projects.c.id)
         .outerjoin(of_archives, of_archives.c.project_id == projects.c.id)
         .outerjoin(of_outside, of_outside.c.project_id == projects.c.id)
+        .where(in_readable(by, projects.c.id))
     )
     if text:
         in_text = (

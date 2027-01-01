@@ -37,9 +37,11 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     """Add the requests that read and change projects."""
 
     @app.get("/api/projects")
-    async def list_projects(archived: bool = False) -> list[Project]:
+    async def list_projects(by: By, archived: bool = False) -> list[Project]:
         """List the projects. With `archived` those in the archive are among them."""
-        return [project_sent(one) for one in await projects.every(archived=archived)]
+        return [
+            project_sent(one) for one in await projects.every(by=by, archived=archived)
+        ]
 
     @app.post(
         "/api/projects",

@@ -89,12 +89,12 @@ class Lists:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def projects(self, wanted: WantedProjects) -> ProjectList:
-        """Return the projects that are wanted, in the order of the names."""
+    async def projects(self, wanted: WantedProjects, *, by: UUID) -> ProjectList:
+        """Return the wanted projects that a user reads, in the order of the names."""
         async with self._database.transaction() as data:
             return ProjectList(
-                projects=await data.project_lists.every(wanted),
-                by_state=await data.project_lists.counts(wanted.text),
+                projects=await data.project_lists.every(wanted, by=by),
+                by_state=await data.project_lists.counts(wanted.text, by=by),
             )
 
     async def threads(
@@ -141,7 +141,8 @@ class Lists:
         """Return what holds a text, at most so many of each kind.
 
         A project holds it in its name or its description, a thread and a chat in the
-        title. A chat that is private to another user than ``by`` is not found.
+        title. A chat that is private to another user than ``by`` is not found, nor
+        anything of a project that ``by`` does not read.
         Without a text there is nothing to find.
         """
         projects: list[Project] = []
@@ -149,8 +150,8 @@ class Lists:
         chats: list[ChatHit] = []
         if text:
             async with self._database.transaction() as data:
-                projects = await data.search.projects(text, most + 1)
-                threads = await data.search.threads(text, most + 1)
+                projects = await data.search.projects(text, most + 1, by)
+                threads = await data.search.threads(text, most + 1, by)
                 chats = await data.search.chats(text, most + 1, by)
         return Found(
             projects=projects[:most],
