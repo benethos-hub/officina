@@ -356,7 +356,8 @@ planned here.
 - What a person changes in a project itself has a list of its own:
   entered, changed, archived, the links and folders, the credential, a
   removed file, a cleared archive, a repository that was packed. It
-  names what was changed and holds no value.
+  names what was changed and holds no value. Since 2027-01-01 a
+  project names no folder of a worker, so the list holds none.
 - Two acts leave no trace: another title for a chat, and letting a line
   of runs go on.
 - A file that waits for its text can be used and removed by the user

@@ -110,7 +110,8 @@ This is the state before the slice was built.
    repository it holds that place alone.
 4. A person puts a paper into the files of a project and takes a
    result out, both in the web interface.
-5. A project names folders. Its agents read them.
+5. A project names folders. Its agents read them. Since 2027-01-01 a
+   project names no folder of a worker.
 6. A project names links. Its agents read what lies behind them.
 7. An agent makes a document, a table or a chart with a command
    and saves it to the files of its project.
