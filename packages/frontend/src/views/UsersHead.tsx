@@ -4,6 +4,7 @@ import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useUser } from "../live/session";
 import { OVERVIEW, SIGN_INS, USERS } from "./address";
+import { isAdministrator } from "./role";
 
 interface Props {
   open: "users" | "sign-ins";
@@ -32,7 +33,7 @@ export function UsersHead({ open, count, children }: Props) {
 
 /** Shows a page to an administrator alone. The server refuses its requests to others. */
 export function ForAdministrators({ children }: { children: ReactNode }) {
-  if (useUser().administrator) return children;
+  if (isAdministrator(useUser())) return children;
   return (
     <Page>
       <PageHead steps={[{ label: "Overview", address: OVERVIEW }]} title="Users" />

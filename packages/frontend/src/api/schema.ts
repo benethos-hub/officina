@@ -2248,8 +2248,7 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Administrator */
-            administrator: boolean;
+            role: components["schemas"]["Role"];
             /**
              * State
              * @enum {string}
@@ -4435,11 +4434,8 @@ export interface components {
         NewUser: {
             /** Name */
             name: string;
-            /**
-             * Administrator
-             * @default false
-             */
-            administrator: boolean;
+            /** @default user */
+            role: components["schemas"]["Role"];
             proof: components["schemas"]["Proof"];
         };
         /**
@@ -4617,8 +4613,7 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Administrator */
-            administrator: boolean;
+            role: components["schemas"]["Role"];
             /** Text */
             text: string;
             /** Password Set At */
@@ -5663,6 +5658,12 @@ export interface components {
          * @enum {string}
          */
         ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed" | "requesting" | "requested" | "pushed" | "not_requested";
+        /**
+         * Role
+         * @description What a user may do. Each user has one role.
+         * @enum {string}
+         */
+        Role: "administrator" | "user";
         /** Run */
         Run: {
             /**
@@ -5969,8 +5970,7 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Administrator */
-            administrator: boolean;
+            role: components["schemas"]["Role"];
         };
         /**
          * Skill
@@ -6468,7 +6468,7 @@ export interface components {
         };
         /**
          * UserChange
-         * @description One change of a user: another name, the mark, or whether they can sign in.
+         * @description One change of a user: another name, another role, or whether they can sign in.
          *
          *     What opens a way in, or changes one, needs the proof of the administrator who does
          *     it. That is all but switching off.
@@ -6476,8 +6476,7 @@ export interface components {
         UserChange: {
             /** Name */
             name?: string | null;
-            /** Administrator */
-            administrator?: boolean | null;
+            role?: components["schemas"]["Role"] | null;
             /** Switched Off */
             switched_off?: boolean | null;
             proof?: components["schemas"]["Proof"] | null;

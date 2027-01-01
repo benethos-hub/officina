@@ -10,6 +10,7 @@ import { OVERVIEW } from "./address";
 import { AnswerLanguage } from "./AnswerLanguage";
 import { NewProjectValues } from "./NewProjectValues";
 import { usePersons } from "./persons";
+import { isAdministrator } from "./role";
 import { StandingOfServer } from "./StandingOfServer";
 import { Time } from "./Time";
 import { WhatServerRead } from "./WhatServerRead";
@@ -22,7 +23,7 @@ export function AllSettings() {
   const { data: settings, unknown } = useSettings(stand);
   // A server of an earlier version says nothing of itself. The parts are left out then.
   const { data: state } = useStateOfServer();
-  const mayChange = useUser().administrator;
+  const mayChange = isAdministrator(useUser());
 
   async function keep(change: Partial<SettingsForAll>) {
     if (settings === null) return;

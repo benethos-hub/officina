@@ -7,8 +7,8 @@ import { FakeSocket } from "../live/fakeSocket";
 import { page } from "../live/session";
 import { Entrance } from "./Entrance";
 
-const ROBIN = { id: "u1", name: "Robin", administrator: true };
-const KIM = { id: "u2", name: "Kim", administrator: false };
+const ROBIN = { id: "u1", name: "Robin", role: "administrator" } as const;
+const KIM = { id: "u2", name: "Kim", role: "user" } as const;
 const IN = { state: "signed_in", user: ROBIN, users_exist: true };
 const DUE = { ...IN, state: "password_due" };
 const NOBODY = { ...IN, state: "nobody", user: null };

@@ -13,6 +13,7 @@ from benethos_officina_common.users import (
     OneTimePassword,
     Proof,
     ProofOfAsker,
+    Role,
     SignInPage,
     UserChange,
 )
@@ -30,22 +31,19 @@ class AccountRequests(Connection):
         return read(AccountList, await self._ask("GET", "/api/users"))
 
     async def make_user(
-        self, name: str, proof: Proof, *, administrator: bool = False
+        self, name: str, proof: Proof, *, role: Role = Role.USER
     ) -> MadeUser:
         """Make a user with a one-time password. No later answer holds it."""
-        body = body_of(NewUser, name=name, administrator=administrator, proof=proof)
+        body = body_of(NewUser, name=name, role=role, proof=proof)
         answer = await self._ask("POST", "/api/users", body)
         return read(MadeUser, answer)
 
     async def rename_user(self, user_id: UUID, name: str, proof: Proof) -> Account:
         return await self._change(user_id, body_of(UserChange, name=name, proof=proof))
 
-    async def mark_administrator(
-        self, user_id: UUID, proof: Proof, *, administrator: bool
-    ) -> Account:
-        """Give another user the mark of an administrator, or take it."""
-        body = body_of(UserChange, administrator=administrator, proof=proof)
-        return await self._change(user_id, body)
+    async def give_role(self, user_id: UUID, role: Role, proof: Proof) -> Account:
+        """Put a role in place of the one that another user has."""
+        return await self._change(user_id, body_of(UserChange, role=role, proof=proof))
 
     async def switch_user_off(self, user_id: UUID) -> Account:
         """Switch another user off. The sessions and the tokens end."""

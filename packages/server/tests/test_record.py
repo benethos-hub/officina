@@ -83,8 +83,8 @@ async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
     given = await ada.post(f"{path}/password", json={"proof": PROOF})
     for body in (
         {"name": "Bob", "proof": PROOF},
-        {"administrator": True, "proof": PROOF},
-        {"administrator": False, "proof": PROOF},
+        {"role": "administrator", "proof": PROOF},
+        {"role": "user", "proof": PROOF},
         {"switched_off": True},
         {"switched_off": False, "proof": PROOF},
     ):

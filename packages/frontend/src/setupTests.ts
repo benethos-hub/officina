@@ -35,6 +35,6 @@ Object.assign(HTMLDialogElement.prototype, FakeDialog);
 vi.mock("./live/session", async (original) => {
   const { use } = await import("react");
   const session = await original<typeof import("./live/session")>();
-  const reader = { id: "reader", name: "Reader", administrator: true };
+  const reader = { id: "reader", name: "Reader", role: "administrator" } as const;
   return { ...session, useUser: () => use(session.UserContext) ?? reader };
 });

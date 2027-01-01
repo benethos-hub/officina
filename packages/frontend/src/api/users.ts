@@ -10,6 +10,8 @@ type Schemas = components["schemas"];
  * shows both.
  */
 export type Proof = Schemas["Proof"];
+/** What a user may do. */
+export type Role = Schemas["Role"];
 /** A user as an administrator sees them. */
 export type Account = Schemas["Account"];
 /** A password that the server says this one time. No page keeps it. */
@@ -25,12 +27,8 @@ function pathOf(id: string, part = ""): string {
   return `${USERS_PATH}/${encodeURIComponent(id)}${part}`;
 }
 
-export async function makeUser(
-  name: string,
-  administrator: boolean,
-  proof: Proof,
-): Promise<OneTime> {
-  const user: Schemas["NewUser"] = { name, administrator, proof };
+export async function makeUser(name: string, role: Role, proof: Proof): Promise<OneTime> {
+  const user: Schemas["NewUser"] = { name, role, proof };
   const answer = await post(USERS_PATH, user);
   return (await answer.json()) as OneTime;
 }
@@ -48,8 +46,8 @@ export async function renameUser(id: string, name: string, proof: Proof) {
   await change(id, { name, proof });
 }
 
-export async function markAdministrator(id: string, administrator: boolean, proof: Proof) {
-  await change(id, { administrator, proof });
+export async function giveRole(id: string, role: Role, proof: Proof) {
+  await change(id, { role, proof });
 }
 
 /** It needs no proof, so that a user can be shut out at once. */

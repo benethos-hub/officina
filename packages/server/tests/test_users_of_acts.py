@@ -78,7 +78,7 @@ async def ada(api: AsyncClient, entrance: Entrance) -> Person:
 
 @pytest.fixture
 async def bo(api: AsyncClient, ada: Person) -> Person:
-    """A user without the mark of an administrator."""
+    """A user who is no administrator."""
     made = await ada.post("/api/users", {"name": "Bo", "proof": PROOF})
     return await Person(api, "Bo", OWN).enter(made["password"])
 
@@ -140,8 +140,8 @@ async def test_settings_that_stay_as_they_are_keep_who_changed_them(
     ada: Person, bo: Person
 ) -> None:
     path = f"/api/users/{bo.user['id']}"
-    mark = {"administrator": True, "proof": PROOF}
-    assert (await ada.browser.patch(path, json=mark)).is_success
+    role = {"role": "administrator", "proof": PROOF}
+    assert (await ada.browser.patch(path, json=role)).is_success
 
     async def sets(person: Person, **settings: Any) -> dict[str, Any]:
         answer = await person.browser.put("/api/settings", json=settings)

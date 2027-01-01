@@ -15,6 +15,7 @@ import { useAccounts } from "../live/users";
 import { userAddress } from "./address";
 import { OneTimePassword } from "./OneTimePassword";
 import { ProofForm } from "./ProofForm";
+import { isAdministrator } from "./role";
 import { Time } from "./Time";
 import { MAX_NAME } from "./userName";
 import { ForAdministrators, UsersHead } from "./UsersHead";
@@ -78,7 +79,7 @@ function Users() {
                     key={user.id}
                     href={userAddress(user.id)}
                     title={user.id === own ? `${user.name}, you` : user.name}
-                    about={user.administrator ? "Administrator" : undefined}
+                    about={isAdministrator(user) ? "Administrator" : undefined}
                     state={<StateOfUser user={user} />}
                     when={
                       user.last_sign_in === null ? (
@@ -138,7 +139,7 @@ function NewUser({ made, close }: NewUserProps) {
         button="Make the user"
         cancel={close}
         send={async (proof) => {
-          setGiven(await makeUser(called, administrator, proof));
+          setGiven(await makeUser(called, administrator ? "administrator" : "user", proof));
           made();
         }}
       >

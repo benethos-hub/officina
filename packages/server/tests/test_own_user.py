@@ -47,7 +47,8 @@ async def test_a_text_for_the_own_agents_is_kept(
     ada: AsyncClient, api: AsyncClient, entrance: Entrance
 ) -> None:
     found = (await ada.get("/api/me")).json()
-    assert (found["name"], found["administrator"], found["text"]) == ("Ada", True, "")
+    assert (found["name"], found["role"]) == ("Ada", "administrator")
+    assert found["text"] == ""
     assert found["password_set_at"] is not None
     changed = await ada.patch("/api/me", json={"text": "Answer in short.\n"})
     assert changed.json() == found | {"text": "Answer in short.\n"}
@@ -97,7 +98,7 @@ async def test_the_own_text_reaches_the_agents_of_the_own_runs(
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"text": "x" * 10_001}, {"text": "a\0b"}, {"text": "", "administrator": True}],
+    [{}, {"text": "x" * 10_001}, {"text": "a\0b"}, {"text": "", "role": "user"}],
 )
 async def test_nothing_but_a_text_that_fits_is_taken(
     ada: AsyncClient, body: dict[str, Any]

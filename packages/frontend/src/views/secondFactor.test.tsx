@@ -7,7 +7,7 @@ import { FakeServer, join, settle } from "../live/fakeServer";
 import { UserContext } from "../live/session";
 import { Entrance } from "./Entrance";
 
-const KIM = { id: "u2", name: "Kim", administrator: false };
+const KIM = { id: "u2", name: "Kim", role: "user" } as const;
 const TIME = "2026-01-02T03:04:05Z";
 const SESSION = "/api/session";
 const SECOND = `${SESSION}/second-factor`;

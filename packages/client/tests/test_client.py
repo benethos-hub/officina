@@ -57,7 +57,7 @@ from benethos_officina_common.states import (
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.system import SettingsForAll
 from benethos_officina_common.texts import cut_text
-from benethos_officina_common.users import Proof
+from benethos_officina_common.users import Proof, Role
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
@@ -630,8 +630,8 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     names = [one.name for one in (await client.users()).users]
     assert names[:2] == ["Ada", "Bo"]
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
-    marked = await client.mark_administrator(user.id, own, administrator=True)
-    assert marked.administrator
+    changed = await client.give_role(user.id, Role.ADMINISTRATOR, own)
+    assert changed.role == Role.ADMINISTRATOR
     given = await client.give_one_time_password(user.id, own)
     assert given.password != made.password
     assert (await client.switch_user_off(user.id)).state == "switched_off"
