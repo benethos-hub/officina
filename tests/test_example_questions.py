@@ -73,6 +73,22 @@ def test_the_dispatcher_sends_a_question_on_the_history_to_a_researcher(
     assert "run_command" in researcher.tools
 
 
+def test_the_cases_that_a_researcher_answers_alone(
+    catalog: Catalog, researcher: AgentType
+) -> None:
+    way = catalog.workflow("question-about-files")
+    assert way is not None
+    text = " ".join(way.instructions.split())
+    assert "when up to five of them are enough" in text
+    assert "when a few commands show you all that the question needs" in text
+    assert "when it asks about the history of the repository" in text
+    assert "The next two stages are for every other question." in text
+    # The type says the same cases, so that it does not narrow them to a few files.
+    own = " ".join(researcher.instructions.split())
+    assert "when a few files or a few commands show you all" in own
+    assert "when it is about the history of the repository" in own
+
+
 def test_the_commands_that_a_researcher_is_told_of_pass_by_a_rule(
     researcher: AgentType, check: Check
 ) -> None:
