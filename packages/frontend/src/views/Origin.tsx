@@ -19,7 +19,7 @@ export function Origin({ point }: { point: Point }) {
       ? `Written by ${inside(writerOf(point))}`
       : isOfConsole(point)
         ? "From the console"
-        : `From the thread ${showHidden(who.thread ?? "")}`;
+        : `From the thread ${showHidden(who.thread)}`;
   const changed = lastChange(point);
   return (
     <>

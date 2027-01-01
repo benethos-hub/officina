@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { Agent, Point, ResultOfThread, RunOfThread, Thread } from "../api/types";
+import type { Agent, Point, RunOfThread, Thread } from "../api/types";
 import {
   FakeServer,
   aFile,
@@ -510,7 +510,10 @@ test("closing a thread asks whether its result is taken", async () => {
   expect(server.sent).toEqual([
     { method: "POST", path: "/api/threads/cars/close", body: { take_result: true } },
   ]);
-  give([FIRST], { state: "closed", result: { state: "waiting", commit: null, start_branch: null } });
+  give([FIRST], {
+    state: "closed",
+    result: { state: "waiting", taken: true, commit: null, start_branch: null },
+  });
   await tell({ what: "thread", thread_id: "cars" });
   expect(page().queryByRole("article", { name: "Close the thread" })).toBeNull();
   expect(page().queryByRole("button", { name: "Close the thread" })).toBeNull();
@@ -646,7 +649,7 @@ test("who gives a result up reads which entries of the memory stay in use", asyn
 test("a thread whose result was given up leads to its entries in use", async () => {
   giveMoving();
   giveEntries(2, { work_missing: "given_up" });
-  const result: ResultOfThread = { state: "not_asked", commit: null, start_branch: null };
+  const result = { state: "not_asked", taken: false, commit: null, start_branch: null } as const;
   await open([FIRST], { state: "closed", result });
   const said = () =>
     page().getByRole("region", { name: "Result of the thread" }).textContent;
@@ -705,7 +708,12 @@ test("a closed thread says what became of its result", async () => {
   giveMoving();
   await open([FIRST], {
     state: "closed",
-    result: { state: "brought_in", commit: "0123456789abcdef", start_branch: "main" },
+    result: {
+      state: "brought_in",
+      taken: true,
+      commit: "0123456789abcdef",
+      start_branch: "main",
+    },
   });
   const head = within(page().getByRole("banner"));
   expect(head.getByText("closed")).toBeTruthy();
@@ -733,7 +741,7 @@ test("a closed thread leads to the agent that brings its result together", async
   giveMoving();
   await open([FIRST, { ...JOINING, state: "running", branch: null, commit: null }], {
     state: "closed",
-    result: { state: "joining", commit: null, start_branch: "main" },
+    result: { state: "joining", taken: true, commit: null, start_branch: "main" },
   });
   // A run works, so the head does not say that all is over.
   const head = within(page().getByRole("banner"));
@@ -765,7 +773,7 @@ test("what the server lets an agent make is not the work of the thread", async (
   giveMoving();
   await open([FIRST, JOINING], {
     state: "closed",
-    result: { state: "joining", commit: null, start_branch: "main" },
+    result: { state: "joining", taken: true, commit: null, start_branch: "main" },
   });
   const work = within(page().getByRole("region", { name: "Work of the thread" }));
   expect(work.getByText("2222222")).toBeTruthy();
@@ -800,6 +808,7 @@ test("a result that stayed out says why, and the open thread asks again", async 
   await open([FIRST, JOINING], {
     result: {
       state: "beside",
+      taken: true,
       commit: null,
       start_branch: "main",
       reason: "tests_failed",
@@ -829,7 +838,7 @@ test("a result that stayed out says why, and the open thread asks again", async 
 
 test("a long text of the agent is folded, and none is asked for when nothing was said", async () => {
   giveMoving();
-  const beside = { state: "beside", commit: null, start_branch: "main" } as const;
+  const beside = { state: "beside", taken: true, commit: null, start_branch: "main" } as const;
   await open([FIRST, JOINING], {
     result: { ...beside, reason: "refused", said: "It is wrong. ".repeat(40) },
   });
@@ -849,7 +858,7 @@ test("after a folder in use or a failure a person asks again", async () => {
   giveMoving();
   await open([FIRST], {
     state: "closed",
-    result: { state: "in_use", commit: null, start_branch: "main" },
+    result: { state: "in_use", taken: true, commit: null, start_branch: "main" },
   });
   expect(theResult().getByText(/Someone works in the folder of the repository/)).toBeTruthy();
   await press("Ask again", theResult());
@@ -858,7 +867,7 @@ test("after a folder in use or a failure a person asks again", async () => {
   ]);
   give([FIRST], {
     state: "closed",
-    result: { state: "failed", commit: null, start_branch: null },
+    result: { state: "failed", taken: true, commit: null, start_branch: null },
   });
   await tell({ what: "thread", thread_id: "cars" });
   expect(theResult().getByText("not brought in")).toBeTruthy();
@@ -874,7 +883,7 @@ test("a result that nobody took is taken later", async () => {
   giveMoving();
   await open([FIRST], {
     state: "closed",
-    result: { state: "not_asked", commit: null, start_branch: null },
+    result: { state: "not_asked", taken: false, commit: null, start_branch: null },
   });
   expect(theResult().getByText("not taken")).toBeTruthy();
   await press("Take the result", theResult());
@@ -887,7 +896,7 @@ test("a result that nobody took is taken later", async () => {
   giveMoving({ moves_start: false });
   await open([FIRST], {
     state: "closed",
-    result: { state: "not_asked", commit: null, start_branch: null },
+    result: { state: "not_asked", taken: false, commit: null, start_branch: null },
   });
   expect(theResult().getByText("on its branch")).toBeTruthy();
   expect(theResult().queryByRole("button")).toBeNull();
@@ -943,9 +952,11 @@ test.each([
 });
 
 function closedWith(result: Partial<NonNullable<Thread["result"]>>): Partial<Thread> {
+  const { state = "not_asked" } = result;
+  const taken = state !== "not_asked";
   return {
     state: "closed",
-    result: { state: "not_asked", commit: null, start_branch: null, ...result },
+    result: { state, taken, commit: null, start_branch: null, ...result },
   };
 }
 

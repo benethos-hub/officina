@@ -323,6 +323,7 @@ test("a closed thread says in its row what became of its result", async () => {
   );
   const result = (state: "brought_in" | "beside" | "not_asked") => ({
     state,
+    taken: state !== "not_asked",
     commit: null,
     start_branch: "main",
   });

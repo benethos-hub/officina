@@ -127,12 +127,12 @@ test("a skill says how its newest load went", async () => {
     "/api/runs/other",
     aRun("other", { ...ofThread, project_id: "trains", project: "trains" }),
   );
-  server.gives.set("/api/runs/alone", aRun("alone"));
+  server.gives.set("/api/runs/of-chat", aRun("of-chat", { project_id: null, project: null }));
   await open([
     aSkill("good", { newest_load: load({ missing: { programs: [], python_packages: [] } }) }),
     aSkill("added", { newest_load: load({ run_id: "other", missing: lacks }) }),
     aSkill("refused", { newest_load: load({ loaded: false, missing: lacks }) }),
-    aSkill("why", { newest_load: load({ loaded: false, run_id: "alone" }) }),
+    aSkill("why", { newest_load: load({ loaded: false, run_id: "of-chat" }) }),
   ]);
   expect(lines().map((line) => line?.replace(/^.*well\./, ""))).toEqual([
     "on",
@@ -149,7 +149,7 @@ test("a skill says how its newest load went", async () => {
     `It was loaded in run 2 of Count cars, ${when}`,
     `It was loaded in run 2 of Count cars in the project trains, ${when}${lacked}`,
     `It could not be loaded in run 2 of Count cars, ${when}${lacked}`,
-    `It could not be loaded in a run without a project, ${when}The timeline of the run says why.`,
+    `It could not be loaded in run 1 of thread fees, ${when}The timeline of the run says why.`,
   ]);
   expect(rows()[0]?.querySelector("a")?.getAttribute("href")).toBe("#/runs/cars-2");
   // A run that loads one tells of itself.

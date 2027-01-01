@@ -187,7 +187,7 @@ class RemovedFile(BaseModel):
     removed_at: datetime
     # Whether a person or the coordinator removed it, and the user. The user is missing
     # when the coordinator did.
-    removed_by: Author | None
+    removed_by: Author
     removed_by_user: NamedUser | None
     # From then on nobody can bring it back.
     gone_at: datetime

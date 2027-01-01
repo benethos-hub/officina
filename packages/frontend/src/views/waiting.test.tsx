@@ -125,7 +125,7 @@ test("each entry leads to its run", async () => {
       ["Count cars", "#/threads/cars"],
       ["Run 2", "#/runs/a"],
     ],
-    [["Run: task b", "#/runs/b"]],
+    [["Run 1", "#/runs/b"]],
   ]);
   expect(entries()[0]?.textContent).toContain("rm -r build \\u{202e}");
   expect(entries()[0]?.textContent).toContain("It deletes.");

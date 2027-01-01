@@ -7,7 +7,6 @@ import { WaitingCommand, keyOf } from "./Commands";
 import { HeldEntry } from "./Held";
 import { OnPoints } from "./OnPoints";
 import { Question } from "./Question";
-import { shortOf } from "./short";
 import { Time } from "./Time";
 
 /** What tells one entry from the others. The key empties the field for the next. */
@@ -22,19 +21,14 @@ export function nameOf(one: Waiting): string {
   return `${one.agent_id} ${what ?? ""}`;
 }
 
-/** A run without a thread is known by its task alone. */
-function sayRun(one: WaitingForPerson): string {
-  return one.place === null ? `Run: ${shortOf(one.task)}` : `Run ${String(one.place)}`;
-}
-
 /** The way to what waits: its project, its thread and its run. */
 function wayTo(one: WaitingForPerson, from: From): Step[] | undefined {
   if (from === "run") return undefined;
-  const run = { label: sayRun(one), address: runAddress(one.run_id) };
-  if (from === "thread" || one.project_id === null || one.thread_id === null) return [run];
+  const run = { label: `Run ${String(one.place)}`, address: runAddress(one.run_id) };
+  if (from === "thread" || one.project_id === null) return [run];
   return [
     { label: one.project ?? "", address: projectAddress(one.project_id) },
-    { label: one.thread ?? "", address: threadAddress(one.thread_id) },
+    { label: one.thread, address: threadAddress(one.thread_id) },
     run,
   ];
 }

@@ -116,7 +116,7 @@ function Turns({ runs, offer }: TurnsProps) {
   return (
     <LongList soFar={soFar} shown={shown.length} of={texts.length} upwards>
       {shown.map((run) => {
-        const mark = run.place === null ? undefined : marks.get(run.place);
+        const mark = marks.get(run.place);
         return [
           <ChatTurn key={run.id} run={run} offer={offer} />,
           mark !== undefined && <Folded key={mark.id} run={mark} />,

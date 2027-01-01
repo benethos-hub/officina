@@ -92,7 +92,7 @@ def when(time: datetime) -> str:
 
 
 def name_of(user: Named | None) -> str:
-    # The user can be removed since, or nobody kept who it was.
+    # The user can be removed since.
     return "a person" if user is None or user.name is None else user.name
 
 

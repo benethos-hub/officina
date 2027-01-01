@@ -38,7 +38,7 @@ function wayTo({ project_id: id, project, thread_id: threadId, thread }: PointQu
 /** The run in which an agent marked the point. */
 function runOf({ points, thread_id: thread }: PointQuestion): Step[] {
   const found = points[0]?.found_by;
-  if (found?.place == null) return [];
+  if (found == null) return [];
   const label = `Run ${String(found.place)}${thread === null ? " of the console" : ""}`;
   return [{ label, address: runAddress(found.run_id) }];
 }

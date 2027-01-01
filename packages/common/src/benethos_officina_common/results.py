@@ -25,7 +25,7 @@ class ResultOfThread(BaseModel):
 
     state: ResultState
     # Whether the result was taken, which means that it was confirmed.
-    taken: bool | None = None
+    taken: bool
     # The commit that was brought in or pushed, or was to be.
     commit: str | None
     # The branch that threads start from, once a worker looked it up.

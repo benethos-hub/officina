@@ -6,10 +6,8 @@ import { entryAddress, pointAddress, pointOfThread } from "./address";
 /** A way to the page where a point stands: that of its run, its thread or its own. */
 export function LinkToPoint({ point }: { point: Point }) {
   const { id, level, project_id: project, thread_id: thread, agent } = point;
-  if (level === "project" && project !== null) {
-    return <LinkToEntry projectId={project} number={id} />;
-  }
-  if (isNote(point) && project !== null) return <LinkToNote projectId={project} number={id} />;
+  if (level === "project") return <LinkToEntry projectId={project} number={id} />;
+  if (isNote(point)) return <LinkToNote projectId={project} number={id} />;
   const words = `point ${String(id)}`;
   if (level === "thread" && thread !== null) {
     return <Link href={pointOfThread(thread, id)}>{words}</Link>;
