@@ -389,9 +389,8 @@ class NewAgent:
 class Agent(NewAgent):
     created_at: datetime
     state: AgentState
-    # The number of the newest turn and whether it is still going on.
+    # The number of the newest turn.
     turn: int
-    turn_open: bool
     # The id of the request that began the newest turn.
     turn_request: UUID | None
     # How many turns in a row began and never ended.
@@ -426,6 +425,11 @@ class Agent(NewAgent):
     wish_by_user: Named | None = None
     went_on_by_id: UUID | None = None
     went_on_by_user: Named | None = None
+
+    @property
+    def turn_open(self) -> bool:
+        """Whether the newest turn is still going on."""
+        return self.state == AgentState.WORKING
 
 
 TaskKind = Literal["turn", "close_copy", "bring_in", "remove_reading_copy"]

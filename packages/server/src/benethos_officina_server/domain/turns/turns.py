@@ -156,7 +156,6 @@ class Turns:
                     agent,
                     state=AgentState.WORKING,
                     turn=agent.turn + 1,
-                    turn_open=True,
                     turn_request=request.id,
                 )
                 await data.agents.change(agent)
@@ -180,7 +179,7 @@ class Turns:
                 await data.agents.change(agent)
                 return
             if not agent.turn_open:
-                agent = replace(agent, turn=agent.turn + 1, turn_open=True)
+                agent = replace(agent, state=AgentState.WORKING, turn=agent.turn + 1)
             why = (
                 f"The server could not begin the turn, because of an error of its own:"
                 f" {error}. The log of the server says where it happened."

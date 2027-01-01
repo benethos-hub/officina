@@ -199,9 +199,8 @@ agents = Table(
     Column("workplace_keeps_work", Boolean, nullable=False),
     Column("task", Text, nullable=False),
     one_of("state", AgentState, nullable=False),
-    # The number of the newest turn and whether it is still going on.
+    # The number of the newest turn. It goes on as long as the agent works.
     Column("turn", BigInteger, nullable=False),
-    Column("turn_open", Boolean, nullable=False),
     # The id of the request that began the newest turn.
     Column("turn_request_id", Uuid),
     # How many turns in a row began and never ended.

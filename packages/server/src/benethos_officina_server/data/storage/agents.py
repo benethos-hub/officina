@@ -76,7 +76,6 @@ class AgentTable:
                 task=agent.task,
                 state=state,
                 turn=0,
-                turn_open=False,
                 lost_turns=0,
                 input_tokens=0,
                 output_tokens=0,
@@ -130,7 +129,6 @@ class AgentTable:
             .values(
                 state=agent.state,
                 turn=agent.turn,
-                turn_open=agent.turn_open,
                 turn_request_id=agent.turn_request,
                 lost_turns=agent.lost_turns,
                 went_on=agent.went_on,
@@ -363,7 +361,6 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         created_at=row.created_at,
         state=AgentState(row.state),
         turn=row.turn,
-        turn_open=row.turn_open,
         turn_request=row.turn_request_id,
         lost_turns=row.lost_turns,
         went_on=row.went_on,

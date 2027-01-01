@@ -37,7 +37,7 @@ async def test_a_started_run_has_one_agent_that_is_ready(
     assert (agent.run_id, agent.parent_id) == (run_id, None)
     assert agent.type == catalog.root
     assert (agent.task, agent.state) == ("Read a file.", AgentState.READY)
-    assert (agent.turn, agent.turn_open, agent.lost_turns) == (0, False, 0)
+    assert (agent.turn, agent.lost_turns) == (0, 0)
 
 
 async def test_the_newest_run_comes_first(

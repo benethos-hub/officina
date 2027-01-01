@@ -120,7 +120,6 @@ STATEMENTS: Final = (
             CHECK (state IN ('ready', 'working', 'waiting', 'paused', 'finished',
                 'failed', 'stopped')),
         turn bigint NOT NULL,
-        turn_open boolean NOT NULL,
         turn_request_id uuid,
         lost_turns bigint NOT NULL,
         went_on text

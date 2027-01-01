@@ -56,7 +56,6 @@ AGENT = Agent(
     created_at=datetime.now(UTC),
     state=AgentState.WORKING,
     turn=3,
-    turn_open=True,
     turn_request=uuid4(),
     lost_turns=2,
     went_on="worker_lost",
@@ -174,7 +173,7 @@ def test_three_events_end_the_turn(
     event: Event, state: AgentState, tokens: tuple[int, int]
 ) -> None:
     after = agent_after(AGENT, event)
-    assert (after.state, after.turn, after.turn_open) == (state, 3, False)
+    assert (after.state, after.turn) == (state, 3)
     assert after.lost_turns == 0
     assert (after.input_tokens, after.output_tokens) == tokens
     assert is_at_end(after) is (state != AgentState.WAITING)

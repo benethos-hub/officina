@@ -96,7 +96,7 @@ async def test_the_first_turn_brings_a_briefing(
         messages=(),
     )
     (agent,) = await stored_runs.agents(task.run_id)
-    assert (agent.state, agent.turn, agent.turn_open) == (AgentState.WORKING, 1, True)
+    assert (agent.state, agent.turn) == (AgentState.WORKING, 1)
     assert (await stored_runs.run(task.run_id)).state == RunState.RUNNING
 
 
@@ -148,7 +148,7 @@ async def test_three_lost_turns_fail_the_agent(
     assert await turns.begin(_begin(task)) == NothingToDo()
 
     (agent,) = await stored_runs.agents(task.run_id)
-    assert (agent.state, agent.turn_open) == (AgentState.FAILED, False)
+    assert agent.state == AgentState.FAILED
     assert (await stored_runs.run(task.run_id)).state == RunState.FAILED
     last = (await stored_runs.events(task.run_id, after=0, limit=10))[-1].event
     assert isinstance(last, AgentFailed)
@@ -174,7 +174,7 @@ async def test_turns_that_were_given_back_do_not_count_as_lost(
         # The worker has let go of it.
         assert await turns.add_step(_add(task.agent_id, turn, 1)) == TurnOver()
         (agent,) = await stored_runs.agents(task.run_id)
-        assert (agent.state, agent.turn_open) == (AgentState.READY, False)
+        assert agent.state == AgentState.READY
     assert (await stored_runs.run(task.run_id)).state == RunState.RUNNING
 
 
@@ -212,13 +212,13 @@ async def test_a_turn_stays_open_until_its_last_event_is_read(
     for seq, kind in ((1, "agent_started"), (2, "model_requested")):
         assert await turns.give_back(request) == EventsOnTheWay()
         (agent,) = await stored_runs.agents(task.run_id)
-        assert (agent.state, agent.turn_open) == (AgentState.WORKING, True)
+        assert agent.state == AgentState.WORKING
         await events.take(make_event(task.run_id, seq, kind, turn=2))
     # The same request again gives the same answer once the turn is over.
     for _ in range(2):
         assert await turns.give_back(request) == TurnOver()
     (agent,) = await stored_runs.agents(task.run_id)
-    assert (agent.state, agent.turn_open) == (AgentState.READY, False)
+    assert agent.state == AgentState.READY
 
 
 async def test_only_the_open_turn_of_the_same_worker_is_given_back(
@@ -236,7 +236,7 @@ async def test_only_the_open_turn_of_the_same_worker_is_given_back(
     unknown = GiveTurnBack(agent_id=uuid4(), begun_by=new.id)
     assert await turns.give_back(unknown) == TurnOver()
     (agent,) = await stored_runs.agents(task.run_id)
-    assert (agent.state, agent.turn_open) == (AgentState.WORKING, True)
+    assert agent.state == AgentState.WORKING
 
     await events.take(make_event(task.run_id, 1, "agent_finished", turn=2))
     await turns.give_back(_give_back(new))

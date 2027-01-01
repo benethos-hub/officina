@@ -70,7 +70,6 @@ def _agent(name: str, parent: Agent | None = None) -> Agent:
         created_at=AT,
         state=AgentState.FINISHED,
         turn=1,
-        turn_open=False,
         turn_request=None,
         lost_turns=0,
         went_on=None,

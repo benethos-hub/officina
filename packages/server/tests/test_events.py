@@ -151,7 +151,7 @@ async def test_the_agent_and_its_run_follow_the_events(
     await events.take(make_event(run_id, 2, f"agent_{end}"))
     assert (await stored_runs.run(run_id)).state == end
     (agent,) = await stored_runs.agents(run_id)
-    assert (agent.state, agent.turn_open) == (end, False)
+    assert agent.state == end
     assert (await stored_runs.run(other)).state == RunState.RUNNING
 
 

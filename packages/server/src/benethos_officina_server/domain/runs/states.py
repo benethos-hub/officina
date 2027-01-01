@@ -110,13 +110,11 @@ def given_back(agent: Agent) -> Agent:
     The turn was not lost, and it brought no end either. So the number of the
     lost turns in a row stays.
     """
-    return replace(
-        agent, state=AgentState.READY, turn_open=False, went_on="worker_stopped"
-    )
+    return replace(agent, state=AgentState.READY, went_on="worker_stopped")
 
 
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:
-    ended = replace(agent, state=state, turn_open=False, lost_turns=0)
+    ended = replace(agent, state=state, lost_turns=0)
     if state == AgentState.PAUSED:
         return ended
     return replace(ended, paused_since=None, goes_on_at=None)

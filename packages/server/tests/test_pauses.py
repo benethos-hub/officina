@@ -84,7 +84,7 @@ async def test_an_agent_without_its_provider_pauses_and_goes_on_by_itself(
     before = datetime.now(UTC)
     await family.pause()
     agent = await _agent(family)
-    assert (agent.state, agent.turn_open) == (PAUSED, False)
+    assert agent.state == PAUSED
     assert agent.paused_since is not None
     assert before <= agent.paused_since <= datetime.now(UTC)
     assert agent.goes_on_at is not None
