@@ -315,6 +315,8 @@ designed in [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md), sections 7 and
 - A change counts from the next turn of an agent on, as that of the
   instructions of a project does.
 - Without a sign-in the texts hold for everyone who uses the server.
+  Since 2026-12-31 the server requires a sign-in. The texts still hold
+  for every user.
 
 ### What a new project begins with
 
@@ -343,7 +345,8 @@ stand folded. A project that exists keeps its own.
 - The state of the server: the revision of the database, whether NATS
   answers, and how many tasks wait for a worker.
 - No key, no address of a provider and no path of a machine is shown.
-  The server has no sign-in.
+  The server had no sign-in when this was written. Since 2026-12-31
+  it requires one.
 - The choice of light or dark stays in the browser.
 
 ## 10. The API and the web interface
@@ -395,6 +398,8 @@ One run against a real model proves parts 2 to 4 together.
   and with it to a provider. The type tells the agent to put nothing
   private into it. That is a request to a model and no border.
 - Without a sign-in everyone who reaches the server reads all chats.
+  Since 2026-12-31 the server requires a sign-in, and a user sees the
+  own chats alone.
 - A chat cannot be removed. The same holds for a thread.
 - An agent of a chat does not know what tools returned before. It can
   say something that it can no longer show.

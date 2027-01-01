@@ -848,7 +848,10 @@ The first runs brought up one point.
 1. Whether the entries of a project come with a task by their first
    line, as the points of a thread do. An agent learns only how many
    there are. [Section 13](#13-what-the-build-showed) says how many
-   agents looked them up.
+   agents looked them up. Settled by the directory of the memory,
+   built on 2026-12-31: each entry has a line, and an agent gets these
+   lines with its task. See
+   [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md).
 
 ## 13. What the build showed
 

@@ -14,8 +14,9 @@ it is a proposal for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-open-points) lists what is
 open.
-[Section 15](#15-the-conversation-of-a-console) proposes how a
-console carries its conversation from run to run. It is not built.
+[Section 15](#15-the-conversation-of-a-console) says how a console
+carries its conversation from run to run. It was built on
+2026-12-29.
 
 **Contents**
 
@@ -353,7 +354,9 @@ circle. So the console has a limit of its own:
   notice. A project that needs none can switch the notices off and
   use its threads by hand.
 - The threads that a coordinator opens for one goal each leave a
-  branch. Nothing brings them together.
+  branch. Nothing brought them together when this was written.
+  Since 2026-12-30 a confirmed result comes into the branch that new
+  threads start from.
 - The coordinator sees the papers at one branch. It does not see
   what a thread changed there until that work is merged.
 
@@ -438,8 +441,10 @@ building or differ from the text above.
    When the type is missing later, the notice is left out and an
    error is logged.
 9. The buttons of the draft to confirm a result and to send it back
-   are not built. The coordinator asks a free question, and a person
-   writes the answer.
+   were not built. The coordinator asks a free question, and a person
+   writes the answer. Since then a person who closes a thread takes
+   its result or gives it up with a button. No button sends a result
+   back.
 10. The page says who has a question of a thread: the coordinator
     reads it next, is at it, left it open or was not told, or a
     person answers all.
@@ -479,9 +484,9 @@ every other agent the cheapest one.
 
 ## 15. The conversation of a console
 
-Written 2026-12-29, after the slice was built. This section is a
-proposal and is not built. Once built, it takes the place of the
-record of the console in section 9.
+Written 2026-12-29, after the slice was built. This section was a
+proposal when it was written. It was built on 2026-12-29 and takes
+the place of the record of the console in section 9.
 
 ### What went wrong
 

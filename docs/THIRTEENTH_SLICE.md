@@ -467,7 +467,8 @@ tells of it.
 - In a project without a repository, some types get the tools that read
   a folder only when the project has one. An agent that works already
   does not get them with the first folder.
-- A result that is removed is gone.
+- A result that is removed is gone. Since 2026-12-31 a person can
+  bring it back for 30 days.
 - A person can change the instructions or the skills of a project while
   an agent works. The agent is told so from its next turn on. The cache
   of the provider then holds only for what stands before the change.
@@ -495,6 +496,7 @@ differently.
 9. A document becomes text for every model, also for one that takes a
    PDF itself.
 10. A result that the coordinator removes cannot be brought back.
+    Since 2026-12-31 a person can bring it back for 30 days.
 11. Context leads to the memory while something waits there. The limits
     and the archive of the memory stand on that page and not in the
     settings.
@@ -507,10 +509,10 @@ differently.
 
 ## 13. Open points
 
-1. Whether the coordinator also adds, changes and removes files of a
-   person and folders when a person asks for it. That is an idea of
-   2026-12-30. A change is a new version. A file that is removed is
-   gone, so a way to bring one back would belong to it.
+1. Decided on 2026-12-30 and built: the coordinator also adds,
+   changes and removes files of a person and folders when a person
+   asks for it. A change is a new version. Since 2026-12-31 a
+   removed file can be brought back for 30 days.
 2. Whether a text is made of the pages of a scan, for an agent whose
    model takes no pictures.
 3. Whether an agent can search through the source code behind a link.

@@ -204,7 +204,10 @@ Proposed border:
 - The record of a console grows for as long as the project lives.
   The idea so far: it is shortened by the strategy for compacting
   that holds for every agent. The coordinator may get a memory of
-  its own for what concerns the coordination.
+  its own for what concerns the coordination. Since 2026-12-29 a
+  console folds its conversation, as section 15 of
+  [FIFTH_SLICE.md](FIFTH_SLICE.md) says. Since 2026-12-31 the history
+  of an agent is compacted, see [NINTH_SLICE.md](NINTH_SLICE.md).
 
 ## 9. The ways a person and agents talk
 
@@ -273,7 +276,8 @@ Proposed border:
 2. What a workplace is in a project without a repository. The
    sixth slice has an answer for now.
 3. What the strategy for compacting is. It is an open question of
-   the project as a whole.
+   the project as a whole. Answered since by the ninth slice and by
+   the fold of a console, both built by 2026-12-31.
 4. Which settings a project may narrow.
 5. Which files the coordinator may read and which it may write.
 6. Whether the order in section 2 holds.
