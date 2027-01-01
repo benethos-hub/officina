@@ -161,6 +161,19 @@ def test_the_dispatcher_has_a_line_for_each_way(catalog: Catalog) -> None:
     assert set(root.spawns) == set(re.findall(r"\ban? ([a-z-]+) with(?:out)?\b", text))
 
 
+def test_the_dispatcher_hands_on_what_a_person_gave_and_no_more(
+    catalog: Catalog,
+) -> None:
+    """The worker tells it of files and links, and to name them in a task.
+
+    Each agent below it is told of those that it can open, and some can open none.
+    """
+    text = " ".join(catalog.root.instructions.split())
+    # The server writes the files of a text behind its words.
+    assert "all of them and unchanged, with the files that came with them" in text
+    assert "no other file or link of the project" in text
+
+
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
     about = CONFIG / "README.md"
     network = {one.name for one in catalog.types if one.network}

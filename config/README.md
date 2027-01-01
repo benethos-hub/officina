@@ -587,10 +587,11 @@ end.
 
 | What is wanted | Workflow | Who works |
 |---|---|---|
-| an answer from the files | `question-about-files` | A `researcher` reads a few files itself. When it needs many, it has a `reader` work on each part of the question and a `reviewer` check the joined answer. |
+| an answer from the files or from the history of the repository | `question-about-files` | A `researcher` reads a few files itself, and it looks into the history. When it needs many files, it has a `reader` work on each part of the question and a `reviewer` check the joined answer. |
+| something in a repository that does what it should again | `mend-a-fault` | An `engineer` shows the fault with a test that fails, looks for the cause and mends that. A `change-reviewer` looks at the change. When the fault cannot be shown, nothing is changed. |
 | one change in a repository | `change-in-a-repository` | An `engineer` makes it in a copy of its own, runs the tests and commits. A `change-reviewer` looks at it in the same copy. |
 | a change with several large parts that can be built apart from each other | `change-in-parts` | An `engineer` commits what the parts have in common and spawns up to three agents of the type `builder` at once. A `package-integrator` merges their work, and a `change-reviewer` looks at the whole. |
-| a large change whose new areas have to fit together, or a design to see first | `change-with-a-design` | An `architect` writes the design. An `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
+| a design or an architecture, or a large change whose new areas have to fit together | `change-with-a-design` | An `architect` writes the design. Unless that alone is asked for, an `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
 | newer versions of what a project depends on | `refresh-dependencies` | An `engineer` works as the skill of this name says. Nobody reviews it. |
 | a new version to publish | `prepare-a-release` | An `engineer` writes the list of changes and the number, and runs the tests. A `change-reviewer` compares the list with the history. A person sets the tag and publishes. |
 | a list of what to change in a repository | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. |
@@ -600,8 +601,9 @@ end.
 | a tidy memory of a project | `go-through-the-memory` | A `memory-keeper` compares the entries with each other and with the repository. It changes none and offers points. The coordinator or a person decides. |
 
 Two kinds of questions have no workflow. One that only the web can answer goes to a
-`web-researcher`, and one that needs a command or Git goes to an `engineer`. The server
-alone begins the workflows `bring-together` and `request-to-merge`.
+`web-researcher`, and one that needs another command, such as a run of the tests, goes to
+an `engineer`. The server alone begins the workflows `bring-together` and
+`request-to-merge`.
 
 - **The way in parts** costs more than one engineer alone, and for small parts it saves no
   time. An engineer that finds no large parts does the work alone.
@@ -609,7 +611,8 @@ alone begins the workflows `bring-together` and `request-to-merge`.
   task asks for the design alone, or when something shows that the person wants to see it
   first or to approve it. The design is a file in the branch of the thread then, with a copy
   among the results of the project. The next task has it built or changed. When the
-  instructions of a project name a folder for designs, each design becomes a file there.
+  instructions of a project name a folder for designs, each design becomes a file there. In
+  a project without a repository a writer makes it as a file of the project.
 - **The tree** of a change with a design has four levels. That is what the server allows
   without another setting.
 - **A review** changes nothing. Its list has packages, and the coordinator can hand out each

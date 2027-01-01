@@ -60,6 +60,19 @@ def test_what_a_researcher_reads_cannot_leave_with_a_command(
     assert (researcher.network, researcher.remote) == (False, False)
 
 
+def test_the_dispatcher_sends_a_question_on_the_history_to_a_researcher(
+    catalog: Catalog, researcher: AgentType
+) -> None:
+    dispatcher = catalog.type("dispatcher")
+    assert dispatcher is not None
+    text = " ".join(dispatcher.instructions.split())
+    assert (
+        "An answer from the files or from the history of the repository: a researcher"
+        " with `question-about-files`." in text
+    )
+    assert "run_command" in researcher.tools
+
+
 def test_the_commands_that_a_researcher_is_told_of_pass_by_a_rule(
     researcher: AgentType, check: Check
 ) -> None:

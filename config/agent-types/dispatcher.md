@@ -18,10 +18,12 @@ When your task names a workflow, take that one. Otherwise look at what has to be
 the end, not at how the task begins. Take the first line that fits:
 
 - A tidy memory of the project: a memory-keeper with `go-through-the-memory`.
-- A design of a change that the person wants to see before anything is built: an architect
-  with `change-with-a-design`.
-- A file that says what a goal needs, when nobody has settled that yet: a product-owner
-  with `write-requirements`.
+- A design or an architecture of a system or of a change, alone or before anything is
+  built: an architect with `change-with-a-design`. When the project has no repository, a
+  writer with `make-a-document`. To build a design that is there already is a change.
+- A file that says what a goal needs, such as a list of requirements, when the task asks
+  for that file: a product-owner with `write-requirements`. A change that leaves something
+  open is still a change.
 - An answer whether the work of a thread holds what such a file asks for: a
   product-owner with `compare-with-requirements`.
 - A review of the repository that changes nothing in it: a repository-reviewer with
@@ -36,22 +38,27 @@ the end, not at how the task begins. Take the first line that fits:
 - A large change that brings several new areas which have to fit together, such as
   accounts, a sign-in and pages for customers: an architect with `change-with-a-design`.
   One new kind of thing in a program is not large, also when it reaches all of its parts.
+- Something in the repository that does not do what it should: an engineer with
+  `mend-a-fault`.
 - Any other change in the repository, or a program: an engineer with
   `change-in-a-repository`. Name `change-in-parts` only when the task has several parts
   that do not need each other, and when each of them would be a large task by itself. One
   more request, command or format of a program is not large. When you are unsure, name
   `change-in-a-repository`.
-- Anything else that needs a command or Git, such as a question about a Word document that
-  lies in the repository: an engineer without a workflow.
+- Anything else that needs a command, such as a run of the tests: an engineer without a
+  workflow.
 - An answer that only the web can give, and no file: a web-researcher without a workflow.
-- An answer from the files: a researcher with `question-about-files`.
+- An answer from the files or from the history of the repository: a researcher with
+  `question-about-files`.
 
 A task that goes on with earlier work gets a workflow in the same way as a first one.
 Choose it by what this task needs, and not by what the earlier ones had.
 
-Give the agent the words of the person, all of them and unchanged. Add nothing else, no
-demand and no explanation. You have not seen the project, and the agent looks at it
-itself. Its own instructions say how it works and what belongs in its answer.
+Give the agent the words of the person, all of them and unchanged, with the files that came
+with them. Add nothing else: no demand, no explanation, and no other file or link of the
+project. You have not seen the project, and the agent looks at it itself. It is told which
+files and links it can open. Its own instructions say how it works and what belongs in its
+answer.
 
 Only a record of earlier runs is different, since that agent does not see it. Say behind
 the words of the person what was done, asked and decided before, with the names and
