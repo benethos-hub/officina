@@ -28,7 +28,7 @@ from pydantic import SecretStr
 from benethos_officina_client import Client, RefusedError, ServerAwayError
 from benethos_officina_common.messaging.subjects import tasks_stream
 from benethos_officina_common.projects import NewProject
-from benethos_officina_common.users import Proof
+from benethos_officina_common.users import Proof, Role
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import stream_name
 
@@ -214,16 +214,16 @@ class Ada:
 
 
 async def _make_bo(ada: Ada, bo: Client) -> UUID:
-    """Make another user, who gets the mark and loses it."""
+    """Make another user, who is an administrator for a while."""
     made = await ada.client.make_user("Bo", ada.proof())
     ada.secrets.append(made.password)
     await bo.sign_in("Bo", made.password)
     await bo.change_password(BO)
     assert await _refused(bo, "users") == 403
     user_id = made.user.id
-    await ada.client.mark_administrator(user_id, ada.proof(), administrator=True)
+    await ada.client.give_role(user_id, Role.ADMINISTRATOR, ada.proof())
     assert [one.name for one in (await bo.users()).users] == ["Ada", "Bo"]
-    await ada.client.mark_administrator(user_id, ada.proof(), administrator=False)
+    await ada.client.give_role(user_id, Role.USER, ada.proof())
     assert await _refused(bo, "users") == 403
     return user_id
 

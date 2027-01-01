@@ -315,9 +315,9 @@ def let_in() -> Callable[..., SignedIn]:
         secret, user, name = secrets.token_urlsafe(32), uuid4(), "Pat"
         with psycopg.connect(url) as connection:
             connection.execute(
-                "INSERT INTO users (id, name, name_key, administrator, active,"
-                " password_hash, password_set_at)"
-                " VALUES (%s, %s, %s, true, true, '', now())",
+                "INSERT INTO users (id, name, name_key, role, active, password_hash,"
+                " password_set_at)"
+                " VALUES (%s, %s, %s, 'administrator', true, '', now())",
                 (user, name, name.casefold()),
             )
             connection.execute(

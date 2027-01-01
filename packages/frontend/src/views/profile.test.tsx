@@ -6,7 +6,7 @@ import type { Me, OwnSession, Token } from "../api/me";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { UserContext } from "../live/session";
 
-const KIM = { id: "u2", name: "Kim", administrator: false };
+const KIM = { id: "u2", name: "Kim", role: "user" } as const;
 const TIME = "2026-01-02T03:04:05Z";
 const SECRET = "made-up-value-of-a-token"; // pragma: allowlist secret
 const PROOF = { password: "my own long password" };

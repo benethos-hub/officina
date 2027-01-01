@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from benethos_officina_common.users import Happened
+from benethos_officina_common.users import Happened, Role
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,7 @@ class User:
 
     id: UUID
     name: str
-    administrator: bool
+    role: Role
     # One that is switched off cannot sign in.
     active: bool
     # Until when a one-time password holds. It is over once somebody signed in with it.

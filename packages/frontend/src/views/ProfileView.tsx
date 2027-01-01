@@ -11,6 +11,7 @@ import { OwnSecondFactor } from "./OwnSecondFactor";
 import { OwnSessions } from "./OwnSessions";
 import { OwnText } from "./OwnText";
 import { OwnTokens } from "./OwnTokens";
+import { isAdministrator } from "./role";
 import { SignIns } from "./SignIns";
 
 /** The page of the user who is signed in. */
@@ -23,7 +24,7 @@ export function ProfileView() {
         title="Your profile"
       />
       <Sheet slim>
-        <Profile name={user.name} administrator={user.administrator} />
+        <Profile name={user.name} administrator={isAdministrator(user)} />
       </Sheet>
     </Page>
   );

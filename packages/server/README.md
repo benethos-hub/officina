@@ -1145,8 +1145,8 @@ start. The README of the folder `config` says what a skill is.
 
 ## The users
 
-A user has a name, a password and maybe the mark of an administrator. Three commands work
-on the machine of the server:
+A user has a name, a password and a role: administrator or user. Three commands work on
+the machine of the server:
 
 | Command | What it does |
 |---|---|
@@ -1345,7 +1345,7 @@ An administrator does this. Everybody else gets 403, and so does a token.
 |---|---|
 | `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
 | `POST /api/users` | makes a user. It needs `proof`. |
-| `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` or `switched_off`. All but switching off needs `proof`. |
+| `PATCH /api/users/{id}` | changes one thing: `name`, `role` or `switched_off`. All but switching off needs `proof`. |
 | `POST /api/users/{id}/password` | gives a one-time password and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
@@ -1354,12 +1354,12 @@ An administrator does this. Everybody else gets 403, and so does a token.
 
 - What opens a way in or changes one needs `proof`. What only closes one does not:
   switching off, and ending the sessions or the tokens.
-- `domain/rights.py` answers whether a user may do something. The mark is read with
+- `domain/rights.py` answers whether a user may do something. The role is read with
   each request, so a change of it counts at once.
 - The answer that makes a one-time password shows it once.
 - Nobody changes the own user this way, except for the name. An administrator is looked up
-  once more while all of them are held. So one is left, also when two take the mark from
-  each other at the same time.
+  once more while all of them are held. So one is left, also when two of them change each
+  other at the same time.
 - A one-time password ends the sessions and the tokens of the user. Taking the second
   factor away does so too, and it leaves the password. When somebody else took a user
   over, give a one-time password as well.

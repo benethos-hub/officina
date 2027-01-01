@@ -247,7 +247,7 @@ test("a user who is no administrator reads the settings and changes none", async
   give();
   window.location.hash = ALL_SETTINGS;
   render(
-    <UserContext value={{ id: "u2", name: "Kim", administrator: false }}>
+    <UserContext value={{ id: "u2", name: "Kim", role: "user" }}>
       <App />
     </UserContext>,
   );
@@ -265,7 +265,7 @@ test("an administrator changes them and reads who did so last", async () => {
   give();
   window.location.hash = ALL_SETTINGS;
   render(
-    <UserContext value={{ id: "u1", name: "Ada", administrator: true }}>
+    <UserContext value={{ id: "u1", name: "Ada", role: "administrator" }}>
       <App />
     </UserContext>,
   );

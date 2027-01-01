@@ -64,7 +64,7 @@ def test_what_the_database_counts_is_an_id_or_a_position() -> None:
 
 
 def test_a_word_from_a_fixed_list_is_checked() -> None:
-    listed = re.compile(r"(.+_)?(by|kind|mode|state|what)")
+    listed = re.compile(r"(.+_)?(by|kind|mode|role|state|what)")
     free = {
         str(one)
         for one in COLUMNS

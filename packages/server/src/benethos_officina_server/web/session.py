@@ -233,6 +233,6 @@ def _sent(found: SignedIn | FirstStep | None, *, users_exist: bool) -> Session:
     return Session(
         state=state,
         ways=ways,
-        user=SignedInUser(id=user.id, name=user.name, administrator=user.administrator),
+        user=SignedInUser(id=user.id, name=user.name, role=user.role),
         users_exist=users_exist,
     )

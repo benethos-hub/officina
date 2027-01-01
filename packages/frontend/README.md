@@ -54,9 +54,9 @@ person has to sign in, the live connections rest and nothing is loaded.
 
 A one-time password for another user and the token for a program are shown once, when they are
 made. The page keeps each only while it stands there. What lasts longer than a session asks
-for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
-mark of an administrator does not see the pages of the users, and the page asks the server
-for nothing there.
+for the own password again: `views/ProofForm.tsx` is the form for that. A user who is no
+administrator does not see the pages of the users, and the page asks the server for
+nothing there.
 Such a user reads the settings for all projects and gets no button to change them.
 A user with a second factor shows it in a second step of the sign-in, and in each such form.
 `views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
@@ -124,7 +124,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
-| one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
+| one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds

@@ -5,6 +5,7 @@ import { page, useUser } from "../live/session";
 import { ALL_SETTINGS, PROFILE, USERS } from "./address";
 import { useColours } from "./colours";
 import type { Colours } from "./colours";
+import { isAdministrator } from "./role";
 import { useSending } from "./sending";
 
 const COLOURS: [Colours, string][] = [
@@ -21,6 +22,7 @@ const COLOURS: [Colours, string][] = [
 export function AccountMenu({ onSettings }: { onSettings: boolean }) {
   const [colours, setColours] = useColours();
   const user = useUser();
+  const administrator = isAdministrator(user);
   const { failed, send } = useSending();
   const button = (
     <>
@@ -29,7 +31,7 @@ export function AccountMenu({ onSettings }: { onSettings: boolean }) {
         {user.name}
         <small>
           {failed === null
-            ? user.administrator
+            ? administrator
               ? "Administrator"
               : "Signed in"
             : `Not signed out. ${failed}`}
@@ -46,7 +48,7 @@ export function AccountMenu({ onSettings }: { onSettings: boolean }) {
       <MenuItem icon="settings" href={ALL_SETTINGS} current={onSettings}>
         Settings for all projects
       </MenuItem>
-      {user.administrator && (
+      {administrator && (
         <MenuItem icon="users" href={USERS}>
           Users
         </MenuItem>

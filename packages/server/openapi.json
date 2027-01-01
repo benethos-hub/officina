@@ -6375,9 +6375,8 @@
             "type": "string",
             "title": "Name"
           },
-          "administrator": {
-            "type": "boolean",
-            "title": "Administrator"
+          "role": {
+            "$ref": "#/components/schemas/Role"
           },
           "state": {
             "type": "string",
@@ -6447,7 +6446,7 @@
         "required": [
           "id",
           "name",
-          "administrator",
+          "role",
           "state",
           "one_time_until",
           "password_set_at",
@@ -9662,7 +9661,7 @@
           "user_made",
           "renamed",
           "made_administrator",
-          "mark_taken",
+          "removed_as_administrator",
           "switched_off",
           "switched_on",
           "sessions_ended",
@@ -11277,10 +11276,9 @@
             "minLength": 1,
             "title": "Name"
           },
-          "administrator": {
-            "type": "boolean",
-            "title": "Administrator",
-            "default": false
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "default": "user"
           },
           "proof": {
             "$ref": "#/components/schemas/Proof"
@@ -11755,9 +11753,8 @@
             "type": "string",
             "title": "Name"
           },
-          "administrator": {
-            "type": "boolean",
-            "title": "Administrator"
+          "role": {
+            "$ref": "#/components/schemas/Role"
           },
           "text": {
             "type": "string",
@@ -11780,7 +11777,7 @@
         "required": [
           "id",
           "name",
-          "administrator",
+          "role",
           "text",
           "password_set_at"
         ],
@@ -14682,6 +14679,15 @@
         "title": "ResultState",
         "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it.\nWhen the project names its Git server, a request to merge is made there instead."
       },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "administrator",
+          "user"
+        ],
+        "title": "Role",
+        "description": "What a user may do. Each user has one role."
+      },
       "Run": {
         "properties": {
           "id": {
@@ -15595,16 +15601,15 @@
             "type": "string",
             "title": "Name"
           },
-          "administrator": {
-            "type": "boolean",
-            "title": "Administrator"
+          "role": {
+            "$ref": "#/components/schemas/Role"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "administrator"
+          "role"
         ],
         "title": "SignedInUser"
       },
@@ -16819,16 +16824,15 @@
             ],
             "title": "Name"
           },
-          "administrator": {
+          "role": {
             "anyOf": [
               {
-                "type": "boolean"
+                "$ref": "#/components/schemas/Role"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Administrator"
+            ]
           },
           "switched_off": {
             "anyOf": [
@@ -16855,7 +16859,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "UserChange",
-        "description": "One change of a user: another name, the mark, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
+        "description": "One change of a user: another name, another role, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
       },
       "ValidationError": {
         "properties": {

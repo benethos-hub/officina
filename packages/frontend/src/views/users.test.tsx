@@ -8,7 +8,7 @@ import { FakeServer, join, settle } from "../live/fakeServer";
 import { UserContext, page } from "../live/session";
 import { sayWhat } from "./SignIns";
 
-const ROBIN = { id: "u1", name: "Robin", administrator: true };
+const ROBIN = { id: "u1", name: "Robin", role: "administrator" } as const;
 const TIME = "2026-01-02T03:04:05Z";
 const SECRET = "maple orbit seven lantern";
 
@@ -16,7 +16,7 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
-  give([anAccount("u1", "Robin", { administrator: true }), anAccount("u2", "Kim")]);
+  give([anAccount("u1", "Robin", { role: "administrator" }), anAccount("u2", "Kim")]);
   server.gives.set("/api/sign-ins", aRecord([]));
   server.gives.set("/api/sign-ins?user=u1", aRecord([]));
   server.gives.set("/api/sign-ins?user=u2", aRecord([]));
@@ -33,7 +33,7 @@ function anAccount(id: string, name: string, changes: Partial<Account> = {}): Ac
   return {
     id,
     name,
-    administrator: false,
+    role: "user",
     state: "active",
     one_time_until: null,
     password_set_at: TIME,
@@ -96,7 +96,7 @@ function card(title: string) {
 
 test("the list names each user, how they stand and who one is", async () => {
   give([
-    anAccount("u1", "Robin", { administrator: true }),
+    anAccount("u1", "Robin", { role: "administrator" }),
     anAccount("u2", "Kim", { state: "switched_off" }),
     anAccount("u3", "Sam", { state: "password_due", last_sign_in: null }),
   ]);
@@ -136,7 +136,7 @@ test("a new user gets a one-time password that is shown once and stays nowhere",
     {
       method: "POST",
       path: "/api/users",
-      body: { name: "Sam", administrator: true, proof: PROOF },
+      body: { name: "Sam", role: "administrator", proof: PROOF },
     },
   ]);
   expect(card("Sam can sign in now").getByText(SECRET)).toBeDefined();
@@ -197,16 +197,23 @@ test("the page of a user gives them a new one-time password", async () => {
   expect(document.documentElement.outerHTML).not.toContain(SECRET);
 });
 
-test("the mark of an administrator changes with the own password", async () => {
+test("the role of another user changes with the own password", async () => {
   await open("#/users/u2");
   await press("Change whether this is an administrator");
-  give([anAccount("u2", "Kim", { administrator: true })]);
+  give([anAccount("u2", "Kim", { role: "administrator" })]);
   await prove("Make them an administrator");
   expect(server.sent).toEqual([
-    { method: "PATCH", path: "/api/users/u2", body: { administrator: true, proof: PROOF } },
+    { method: "PATCH", path: "/api/users/u2", body: { role: "administrator", proof: PROOF } },
   ]);
   expect(card("Administrator").getByText(/^Yes\./)).toBeDefined();
   expect(screen.queryByLabelText("Your own password")).toBeNull();
+  await press("Change whether this is an administrator");
+  await prove("Remove them as an administrator");
+  expect(server.sent[1]).toEqual({
+    method: "PATCH",
+    path: "/api/users/u2",
+    body: { role: "user", proof: PROOF },
+  });
 });
 
 test("what a user has open is ended, and the second factor needs the password", async () => {
@@ -271,7 +278,7 @@ test("a user is removed with the own password, and the page leads back to the li
 
 test("nobody ends, unmarks or resets the own user, but the own name can change", async () => {
   const anew = vi.spyOn(page, "beginAnew").mockImplementation(() => undefined);
-  give([anAccount("u1", "Robin", { administrator: true, sessions: 1, tokens: ["editor"] })]);
+  give([anAccount("u1", "Robin", { role: "administrator", sessions: 1, tokens: ["editor"] })]);
   await open("#/users/u1");
   const sheet = screen.getByRole("main");
   expect(
@@ -363,15 +370,17 @@ test("each kind of entry has words, and an unknown one stands there as it is", (
   const by = { id: "u1", name: "Robin" };
   const said = (kind: SignInEntry["kind"]) => sayWhat(anEntry(1, { kind, by }));
   expect(said("one_time_password_given")).toBe("was given a one-time password by Robin");
-  expect(said("mark_taken")).toBe("was removed as an administrator by Robin");
+  expect(said("removed_as_administrator")).toBe(
+    "was removed as an administrator by Robin",
+  );
   expect(said("sessions_ended")).toBe("was signed out everywhere by Robin");
   expect(sayWhat({ ...anEntry(1), kind: "passkey_renamed" as "renamed" })).toBe("passkey renamed");
 });
 
 test.each(["#/users", "#/users/u2", "#/sign-ins"])(
-  "a user without the mark asks for nothing at %s",
+  "a user who is no administrator asks for nothing at %s",
   async (address) => {
-    await open(address, { id: "u2", name: "Kim", administrator: false });
+    await open(address, { id: "u2", name: "Kim", role: "user" });
     expect(screen.getByText("Only an administrator manages the users.")).toBeDefined();
     expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
     fireEvent.click(screen.getByTitle("Account"));

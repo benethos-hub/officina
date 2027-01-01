@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+from benethos_officina_common.users import Role
 from benethos_officina_server.domain.users.second_step import (
     SecondSteps,
     StepOverError,
@@ -20,7 +21,7 @@ def user() -> User:
     return User(
         uuid4(),
         "Ada",
-        administrator=False,
+        role=Role.USER,
         active=True,
         one_time_until=None,
         password_set_at=now,

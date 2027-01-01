@@ -9,8 +9,8 @@ import { OVERVIEW, USERS } from "./address";
 import { SignIns } from "./SignIns";
 import { AccessOfUser } from "./AccessOfUser";
 import { EndOfUser } from "./EndOfUser";
-import { MarkOfUser } from "./MarkOfUser";
 import { NameOfUser } from "./NameOfUser";
+import { RoleOfUser } from "./RoleOfUser";
 import { ForAdministrators } from "./UsersHead";
 import { OLDER, StateOfUser } from "./UsersView";
 
@@ -73,7 +73,7 @@ function OneUser({ id }: { id: string }) {
       <Sheet slim>
         <Section title={user.name} bare>
           <NameOfUser {...given} />
-          <MarkOfUser {...given} />
+          <RoleOfUser {...given} />
           <AccessOfUser {...given} />
           {!own && <EndOfUser {...given} />}
         </Section>

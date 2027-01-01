@@ -94,7 +94,7 @@ async def test_the_way_from_a_one_time_password_to_a_session(
     assert chosen.json() == (await api.get("/api/session")).json()
     assert chosen.json()["state"] == "signed_in"
     assert chosen.json()["user"]["name"] == "Ada"
-    assert chosen.json()["user"]["administrator"] is True
+    assert chosen.json()["user"]["role"] == "administrator"
     assert (await api.get("/api/runs")).json() == []
 
     assert (await api.delete("/api/session", headers=OWN)).status_code == 204

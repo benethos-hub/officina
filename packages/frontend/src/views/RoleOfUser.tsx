@@ -1,18 +1,19 @@
 import { useState } from "react";
 
-import { markAdministrator } from "../api/users";
+import { giveRole } from "../api/users";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { ProofForm } from "./ProofForm";
+import { isAdministrator } from "./role";
 import type { OfUser } from "./UserView";
 
 /** Whether a user is an administrator, with a way to change that. */
-export function MarkOfUser({ user, own, changed }: OfUser) {
+export function RoleOfUser({ user, own, changed }: OfUser) {
   const [changing, setChanging] = useState(false);
   const close = () => {
     setChanging(false);
   };
-  const { administrator } = user;
+  const administrator = isAdministrator(user);
   return (
     <Card
       title="Administrator"
@@ -39,17 +40,19 @@ export function MarkOfUser({ user, own, changed }: OfUser) {
       {changing && (
         <ProofForm
           label="Change whether this is an administrator"
-          button={administrator ? "Take the mark away" : "Make them an administrator"}
+          button={
+            administrator ? "Remove them as an administrator" : "Make them an administrator"
+          }
           cancel={close}
           send={async (proof) => {
-            await markAdministrator(user.id, !administrator, proof);
+            await giveRole(user.id, administrator ? "user" : "administrator", proof);
             close();
             changed();
           }}
         />
       )}
       <p className="hint">
-        {own ? "Nobody takes the mark from themselves." : "A change counts at once."}
+        {own ? "Nobody changes this for themselves." : "A change counts at once."}
       </p>
     </Card>
   );

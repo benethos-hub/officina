@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, exists, select, update
+from sqlalchemy import Row, delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_common.users import Role
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.users import users
 from benethos_officina_server.shared.users import User
@@ -18,7 +20,7 @@ from benethos_officina_server.shared.users import User
 _USER = by_key(
     users.c.id,
     users.c.name,
-    users.c.administrator,
+    users.c.role,
     users.c.active,
     users.c.one_time_until,
     users.c.password_set_at,
@@ -41,7 +43,7 @@ class UserTable:
         password: str,
         one_time_until: datetime,
         *,
-        administrator: bool,
+        role: Role,
     ) -> User | None:
         """Store a user with the hash of a one-time password.
 
@@ -53,7 +55,7 @@ class UserTable:
                 id=user_id,
                 name=name,
                 name_key=name_key,
-                administrator=administrator,
+                role=role,
                 active=True,
                 password=password,
                 one_time_until=one_time_until,
@@ -62,7 +64,7 @@ class UserTable:
             .returning(*_USER)
         )
         row = rows.one_or_none()
-        return None if row is None else User(**row._mapping)
+        return None if row is None else _user(row)
 
     async def exist(self) -> bool:
         """Say whether there is any user."""
@@ -73,12 +75,12 @@ class UserTable:
             select(*_USER).where(users.c.id == user_id)
         )
         row = rows.one_or_none()
-        return None if row is None else User(**row._mapping)
+        return None if row is None else _user(row)
 
     async def all(self) -> list[User]:
         """Return every user, in the order of the names."""
         rows = await self._connection.execute(select(*_USER).order_by(users.c.name_key))
-        return [User(**row._mapping) for row in rows]
+        return [_user(row) for row in rows]
 
     async def id_of(self, name_key: str) -> UUID | None:
         """Return the id of the user with a name."""
@@ -100,7 +102,7 @@ class UserTable:
             select(*_USER).where(users.c.name_key == name_key).with_for_update()
         )
         row = rows.one_or_none()
-        return None if row is None else User(**row._mapping)
+        return None if row is None else _user(row)
 
     async def lock_administrators(self) -> set[UUID]:
         """Return the active administrators and hold back other writers of them.
@@ -110,7 +112,7 @@ class UserTable:
         """
         rows = await self._connection.execute(
             select(users.c.id)
-            .where(users.c.administrator, users.c.active)
+            .where(users.c.role == Role.ADMINISTRATOR, users.c.active)
             .order_by(users.c.id)
             .with_for_update()
         )
@@ -122,7 +124,7 @@ class UserTable:
             select(*_USER).where(users.c.id == user_id).with_for_update()
         )
         row = rows.one_or_none()
-        return None if row is None else User(**row._mapping)
+        return None if row is None else _user(row)
 
     async def hold(self, user_id: UUID) -> bool:
         """Keep a user from being removed or switched off until the end.
@@ -150,12 +152,10 @@ class UserTable:
             return False
         return True
 
-    async def mark(self, user_id: UUID, *, administrator: bool) -> None:
-        """Give a user the mark of an administrator, or take it."""
+    async def give_role(self, user_id: UUID, role: Role) -> None:
+        """Put a role in place of the one that a user has."""
         await self._connection.execute(
-            update(users)
-            .where(users.c.id == user_id)
-            .values(administrator=administrator)
+            update(users).where(users.c.id == user_id).values(role=role)
         )
 
     async def switch(self, user_id: UUID, *, active: bool) -> None:
@@ -212,3 +212,7 @@ class UserTable:
         await self._connection.execute(
             update(users).where(users.c.id == user_id).values(one_time_until=time)
         )
+
+
+def _user(row: Row[*tuple[Any, ...]]) -> User:
+    return User(**{**row._mapping, "role": Role(row.role)})

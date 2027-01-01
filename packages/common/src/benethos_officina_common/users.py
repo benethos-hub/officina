@@ -171,10 +171,17 @@ class MadeToken(BaseModel):
     value: str
 
 
+class Role(StrEnum):
+    """What a user may do. Each user has one role."""
+
+    ADMINISTRATOR = "administrator"
+    USER = "user"
+
+
 class SignedInUser(BaseModel):
     id: UUID
     name: str
-    administrator: bool
+    role: Role
 
 
 class Session(BaseModel):
@@ -315,7 +322,7 @@ class NewUser(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     name: GivenName
-    administrator: bool = False
+    role: Role = Role.USER
     # That of the administrator who makes the user.
     proof: Proof
 
@@ -335,7 +342,7 @@ class MadeUser(OneTimePassword):
 
 
 class UserChange(BaseModel):
-    """One change of a user: another name, the mark, or whether they can sign in.
+    """One change of a user: another name, another role, or whether they can sign in.
 
     What opens a way in, or changes one, needs the proof of the administrator who does
     it. That is all but switching off.
@@ -344,13 +351,13 @@ class UserChange(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     name: GivenName | None = None
-    administrator: bool | None = None
+    role: Role | None = None
     switched_off: bool | None = None
     proof: Proof | None = None
 
     @model_validator(mode="after")
     def _one_change(self) -> Self:
-        changes = (self.name, self.administrator, self.switched_off)
+        changes = (self.name, self.role, self.switched_off)
         if sum(one is not None for one in changes) != 1:
             raise ValueError("a request holds one change")
         if (self.switched_off is True) != (self.proof is None):
@@ -375,7 +382,7 @@ class Happened(StrEnum):
     USER_MADE = "user_made"
     RENAMED = "renamed"
     MADE_ADMINISTRATOR = "made_administrator"
-    MARK_TAKEN = "mark_taken"
+    REMOVED_AS_ADMINISTRATOR = "removed_as_administrator"
     SWITCHED_OFF = "switched_off"
     SWITCHED_ON = "switched_on"
     SESSIONS_ENDED = "sessions_ended"

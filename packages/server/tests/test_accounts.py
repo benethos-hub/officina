@@ -49,7 +49,7 @@ async def _make(ada: AsyncClient, name: str = "Bo", **changed: Any) -> Response:
 
 @pytest.fixture
 async def bo(ada: AsyncClient, api: AsyncClient) -> AsyncClient:
-    """The browser of a user without the mark."""
+    """The browser of a user who is no administrator."""
     made = (await _make(ada)).json()
     browser = another_browser(api)
     await _settle(browser, "Bo", made["password"])
@@ -74,7 +74,7 @@ async def test_an_administrator_makes_a_user(
     assert answer.headers["cache-control"] == "no-store"
     made = answer.json()
     user = made["user"]
-    assert (user["name"], user["administrator"]) == ("Bo", False)
+    assert (user["name"], user["role"]) == ("Bo", "user")
     assert user["state"] == "password_due"
     assert user["one_time_until"] == made["until"]
     holds = datetime.fromisoformat(made["until"]) - datetime.now(UTC)
@@ -130,7 +130,7 @@ async def test_a_user_without_the_mark_manages_nobody(
 @pytest.mark.parametrize(
     ("method", "path", "body"),
     [
-        ("PATCH", "", {"administrator": False, "proof": PROOF}),
+        ("PATCH", "", {"role": "user", "proof": PROOF}),
         ("PATCH", "", {"switched_off": True}),
         ("POST", "/password", {"proof": PROOF}),
         ("DELETE", "/sessions", None),
@@ -147,7 +147,7 @@ async def test_nobody_does_it_to_the_own_user(
     answer = await ada.request(method, f"/api/users/{unknown}{path}", json=body)
     assert answer.status_code == 404
     found = await _account(ada, "Ada")
-    assert (found["administrator"], found["state"]) == (True, "active")
+    assert (found["role"], found["state"]) == ("administrator", "active")
 
 
 async def test_a_wrong_password_makes_no_way_in(
@@ -158,7 +158,7 @@ async def test_a_wrong_password_makes_no_way_in(
     wrong = {"proof": {"password": "a wrong password"}}
     for answer in (
         await _make(ada, "Cy", **wrong),
-        await ada.patch(path, json={"administrator": True} | wrong),
+        await ada.patch(path, json={"role": "administrator"} | wrong),
         await ada.patch(path, json={"name": "Cy"} | wrong),
         await ada.patch(path, json={"switched_off": False} | wrong),
         await ada.post(f"{path}/password", json=wrong),
@@ -169,7 +169,7 @@ async def test_a_wrong_password_makes_no_way_in(
     # Without any proof nothing is even looked at.
     for answer in (
         await ada.post("/api/users", json={"name": "Cy"}),
-        await ada.patch(path, json={"administrator": True}),
+        await ada.patch(path, json={"role": "administrator"}),
         await ada.post(f"{path}/password", json={}),
         await ada.delete(path),
     ):
@@ -216,12 +216,12 @@ async def test_a_request_changes_one_thing(
     assert PASSWORD not in answer.text
 
 
-async def test_the_mark_counts_at_once(ada: AsyncClient, bo: AsyncClient) -> None:
+async def test_the_role_counts_at_once(ada: AsyncClient, bo: AsyncClient) -> None:
     path = f"/api/users/{(await _account(ada))['id']}"
-    for mark, status in ((True, 200), (False, 403)):
-        body = {"administrator": mark, "proof": PROOF}
+    for role, status in (("administrator", 200), ("user", 403)):
+        body = {"role": role, "proof": PROOF}
         changed = await ada.patch(path, json=body)
-        assert changed.json()["administrator"] is mark
+        assert changed.json()["role"] == role
         assert (await bo.get("/api/users")).status_code == status
 
 
@@ -316,7 +316,7 @@ async def test_an_administrator_ends_the_sessions_and_the_tokens(
 async def test_one_administrator_is_left_when_two_change_each_other(
     ada: AsyncClient, entrance: Entrance, database: Database
 ) -> None:
-    await _make(ada, administrator=True)
+    await _make(ada, role="administrator")
     async with database.transaction() as data:
         users = await data.users.all()
     first, second = users

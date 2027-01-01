@@ -28,7 +28,7 @@ import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
 import { knownOf } from "./ofPoints";
 
-const ROBIN = { id: "u1", name: "Robin", administrator: true };
+const ROBIN = { id: "u1", name: "Robin", role: "administrator" } as const;
 const OWN: NamedUser = { id: "u1", name: "Robin" };
 const KIM: NamedUser = { id: "u2", name: "Kim" };
 const REMOVED: NamedUser = { id: "u3", name: null };
