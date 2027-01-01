@@ -49,9 +49,8 @@ export function runsToFold(runs: RunOfThread[]): ToFold | null {
     (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,
   );
   const folded = newest?.folds_to ?? 0;
-  // A server of an earlier version does not say whether an agent began.
   const left = runs.filter(
-    (run) => run.began !== false && run.folds_to == null && run.place > folded,
+    (run) => run.began && run.folds_to == null && run.place > folded,
   );
   const first = left[0];
   const last = left.at(-1);
