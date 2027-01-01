@@ -625,6 +625,9 @@ async def test_an_agent_hears_how_a_file_lasts(tmp_path: Path) -> None:
         told = await _told(tmp_path, briefing("parent", tool))
         assert "You share both parts" in told
         assert ("When your result is long" in told) == can
+        own = "Files of write_in_temp go into a folder of your own in the part temp."
+        assert (own in told) == (tool == "write_in_temp")
+        assert own not in await _told(tmp_path, briefing("own", tool))
 
 
 async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(

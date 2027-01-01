@@ -264,7 +264,10 @@ README of the package `worker` says more.
 ### A long result
 
 An agent in the workplace of the agent above it shares the part `temp` with that one. It
-writes a long result into a file there and names the file in its answer.
+writes a long result into a file there and names the file in its answer. `write_in_temp` and
+`fetch_project_file` put its files into a folder of its own there, so several agents that
+work at the same time replace no file of each other. That folder is no border. Everybody in
+the workplace reads the whole part, and a command can write anywhere in it.
 
 The tool `write_in_temp` writes a text into `temp` and nowhere else. `write_file` can write
 there too, and into the working copy as well. A type that must not change the copy names

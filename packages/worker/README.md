@@ -354,6 +354,11 @@ benethos-officina-worker work --copies path/to/copies
   of the other part. Every agent with a workplace is told of both parts.
 - A workplace lasts as long as its agent and is removed after the work is stored. An
   agent that works in the copy of the agent above shares the whole workplace.
+- What `write_in_temp` and `fetch_project_file` write for such an agent lies in a folder of
+  its own in `temp`, such as `temp/agent-1f0c22ab`. The name ends with the beginning of the
+  id of the agent. So agents that work side by side replace no file of each other. It is no
+  border: reading begins at the top of `temp` for everybody, and `write_file` and a command
+  write where they are told to.
 - A command can put a link in the place of a part. The worker looks at a part before
   each use and refuses a link. The tools for files open the folders of a path one after
   the other and follow no link there. So a command does not lead them out, also when it

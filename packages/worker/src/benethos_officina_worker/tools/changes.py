@@ -9,7 +9,12 @@ from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_common.messaging.files import MAX_FILE
 from benethos_officina_worker.shared.below import open_to_read, root_of, write
-from benethos_officina_worker.shared.parts import TEMP, Place, is_of_git
+from benethos_officina_worker.shared.parts import (
+    TEMP,
+    PartGoneError,
+    Place,
+    is_of_git,
+)
 from benethos_officina_worker.tools.files import (
     FileRefusedError,
     directory_of,
@@ -47,14 +52,24 @@ async def write_in_temp(context: Context, path: str, text: str) -> str:
     """Write a text file into the part temp of the workplace, and nowhere else.
 
     Use it for work in between, such as a script that you run once, and for a long
-    result. Name the file of a result in your answer. A file that is there already is
-    replaced as a whole. Folders that are missing are made.
+    result. Name the file of a result in your answer as this tool names it. A file that
+    is there already is replaced as a whole. Folders that are missing are made.
 
     Args:
-        path: The path of the file, relative to the part temp.
+        path: The path of the file, relative to the part temp or to your folder in it.
         text: The whole text of the file.
     """
-    return await write_file(context, path, text, TEMP)
+    own = context.deps.temp_folder
+    if own is None:
+        return await write_file(context, path, text, TEMP)
+    refuse_without_workplace(context)
+    # An agent can give a path as an answer named it.
+    path = path.removeprefix(f"../{TEMP}/").removeprefix(f"{own}/")
+    try:
+        said = await asyncio.to_thread(write_text, temp_to_write(context), path, text)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+    return f"../{TEMP}/{own}/{said}"
 
 
 async def change_file(
@@ -80,6 +95,14 @@ async def change_file(
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+
+
+def temp_to_write(context: Context) -> Path:
+    """Return where a tool writes work in between, or raise ``FileRefusedError``."""
+    try:
+        return context.deps.temp_to_write()
+    except PartGoneError as error:
+        raise FileRefusedError(str(error)) from None
 
 
 def refuse_without_workplace(context: Context) -> None:

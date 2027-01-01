@@ -356,6 +356,14 @@ async def test_a_file_goes_from_the_workplace_to_the_project_and_back(
     assert (parts.temp / "fees.xlsx").read_bytes() == b"new"
     await tools.fetch_project_file(context, "fees.xlsx", 1)
     assert (parts.temp / "fees.xlsx").read_bytes() == b"\x00\xff"
+    # An agent in the workplace of another one has a folder of its own there.
+    context.deps = replace(context.deps, temp_folder="agent-1")
+    said = await tools.fetch_project_file(context, "fees.xlsx")
+    assert said == (
+        "fees.xlsx, version 2, lies in the folder ../temp/agent-1 now. It has 3 bytes."
+    )
+    assert (parts.temp / "agent-1" / "fees.xlsx").read_bytes() == b"new"
+    assert (parts.temp / "fees.xlsx").read_bytes() == b"\x00\xff"
 
 
 async def test_a_result_names_its_place_in_the_repository(

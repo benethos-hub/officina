@@ -54,6 +54,9 @@ class WorkplaceOfAgent:
     new: bool
     # Whether the worker of its last turn was lost or stopped in the middle of it.
     broken_off: bool = False
+    # The folder in the part temp for what the tools write for it. Missing when the
+    # workplace is its own.
+    temp_folder: str | None = None
 
 
 class PlaceOfAgent:
@@ -140,6 +143,7 @@ class PlaceOfAgent:
             strike=None if self._remote is None else self._remote.strike,
             holds=None if self._remote is None else self._remote.holds,
             ask_to_merge=self._ask_to_merge,
+            temp_folder=one.temp_folder,
         )
 
     async def _from_repository(self, workplace: Workplace) -> str | None:

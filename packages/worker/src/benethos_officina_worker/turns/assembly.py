@@ -200,11 +200,14 @@ async def _place_for(
 def _workplace_of(task: Task, briefing: Briefing) -> WorkplaceOfAgent | None:
     if task.workplace is None:
         return None
+    own = task.workplace.owner == task.agent_id
     return WorkplaceOfAgent(
         task.workplace,
-        own=task.workplace.owner == task.agent_id,
+        own=own,
         new=briefing.last_step == 0,
         broken_off=briefing.went_on in {"worker_lost", "worker_stopped"},
+        # The agent above hears this id with the result.
+        temp_folder=None if own else f"agent-{task.agent_id.hex[:8]}",
     )
 
 

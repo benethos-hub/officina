@@ -21,6 +21,7 @@ from benethos_officina_worker.shared.containers import Ended
 from benethos_officina_worker.shared.folders import Folder, Folders
 from benethos_officina_worker.shared.parts import (
     PLACES,
+    TEMP,
     PartGoneError,
     Parts,
     Place,
@@ -235,10 +236,19 @@ class Surroundings:
     # became of it, for the server and in words. Missing when the run is for something
     # else, or when there is no remote any more.
     ask_to_merge: Callable[[str], Awaitable[tuple[Requested, str]]] | None = None
+    # The folder in the part temp that the tools write into for the agent. Missing when
+    # the workplace is its own. They write into the part itself then.
+    temp_folder: str | None = None
 
     @property
     def may_change(self) -> bool:
         return isinstance(self.works_in, Parts)
+
+    def temp_to_write(self) -> Path:
+        """Return where a tool writes work in between, or raise ``PartGoneError``."""
+        if self.temp_folder is None or not isinstance(self.works_in, Parts):
+            return self.directory(TEMP)
+        return self.works_in.below_temp(self.temp_folder)
 
     def directory(self, place: Place | None = None, path: str = "") -> Path:
         """Return the folder that a path may not leave, or raise ``PartGoneError``.

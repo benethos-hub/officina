@@ -45,13 +45,12 @@ Write into each task:
 - the documents that hold the rules
 - the two lists of step 2, so that nobody reports again what was mended or decided
 - what came out of the checks, and the command that runs a single test without a network, when the tests ran for you
-- a word with which its files in the part `temp` begin, such as `security`, since all of you share that part
 
 When you cannot spawn a `part-reviewer`, go through the angles yourself, one after the other.
 
 ### 4. Check what comes back
 
-Each agent writes every finding into a file of its own in the part `temp`, and its answer names them. Read them with `read_file`, such as `../temp/security-1.md`. An agent that failed left the files that it had until then. `list_folder` shows them with the place `temp`.
+Each agent writes every finding into a file of its own, and its answer names them. They lie in a folder of this agent in the part `temp`. Read them with `read_file`, such as `../temp/agent-1f0c22ab/security-1.md`. An agent that failed left the files that it had until then. `list_folder` shows its folder with the place `temp`, and the name of that folder ends with the beginning of the id of the agent.
 
 Go through every finding yourself. Read several files and look at several places in the same answer, since the number of your answers is limited. Take what is High and Medium first.
 
