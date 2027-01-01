@@ -438,7 +438,10 @@ its product. `leave-result` leaves it on its branch.
 
 Every project has a console, a thread in which one agent works, the coordinator. The
 [README of the folder `config`](../../config/README.md#the-coordinator-of-a-project)
-says which type it has and which tools are for it alone.
+says which type it has and which tools are for it alone. Whatever its type says, it starts
+no agent and has no workplace, no network and no remote. It loses the tools that need a
+workplace, such as `run_command`, and `read_page` and `search_web`. In a project without
+papers it loses `read_file` and `list_folder` too.
 
 ### What a run of the console gets
 

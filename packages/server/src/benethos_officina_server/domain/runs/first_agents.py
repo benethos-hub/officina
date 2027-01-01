@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from benethos_officina_common.descriptions.agent_types import (
     CHANGING_TOOLS,
     FILE_TOOLS,
+    OUTSIDE_TOOLS,
     AgentType,
     Tool,
 )
@@ -61,15 +62,16 @@ def coordinator_of(catalog: Catalog, project: NewProject) -> AgentType:
     """Return the type of the agent that works in the console of a project.
 
     The project can name the type and the model. The agent works alone and has no
-    workplace, whatever its type says. It reads files when the project names papers
-    in a repository. Raise ``UnknownTypeError`` when there is no such type.
+    workplace, whatever its type says, and it reads nothing from outside. It reads files
+    when the project names papers in a repository. Raise ``UnknownTypeError`` when there
+    is no such type.
     """
     name = project.coordinator or COORDINATOR_TYPE
     kind = catalog.type(name)
     if kind is None:
         raise UnknownTypeError(name)
     reads = project.repository is not None and bool(project.papers)
-    without = CHANGING_TOOLS if reads else FILE_TOOLS
+    without = OUTSIDE_TOOLS | (CHANGING_TOOLS if reads else FILE_TOOLS)
     return kind.model_copy(
         update={
             "model": project.coordinator_model or kind.model,

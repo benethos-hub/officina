@@ -164,7 +164,8 @@ server does not start without this type. Its model has the logical name `opus`, 
 project can name another one. Enter what stands behind the name in the settings of every
 worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the coordinator
 fails, and its console is held. The agent works alone, whatever its type says: it spawns
-no agent, has no working copy and runs no command.
+no agent, has no working copy and runs no command. It has neither `read_page` nor
+`search_web`. In a thread an agent of the same type has what its file names.
 
 These tools are for the coordinator. The server answers each of them at once.
 
