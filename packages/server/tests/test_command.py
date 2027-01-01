@@ -411,11 +411,19 @@ def test_tables_of_another_version_are_named(
         for command in (["serve"], USERS):
             assert _refused(command, capsys) == older
     assert main(["migrate"]) == 0
-    with psycopg.connect(empty_postgres_url) as connection:
-        connection.execute("UPDATE alembic_version SET version_num = 'unknown'")
-    other = "The database belongs to another version of the server. Make a new one."
-    for command in (["serve"], USERS, ["migrate"]):
-        assert _refused(command, capsys) == other
+    other = (
+        "The database belongs to another version of the server. Before the alpha no"
+        " data is carried over. Make a new database, and the command migrate makes its"
+        " tables."
+    )
+    # No script leads from an earlier state of the first tables to the one of today.
+    for revision in ("unknown", "1010"):
+        with psycopg.connect(empty_postgres_url) as connection:
+            connection.execute(
+                "UPDATE alembic_version SET version_num = %s", [revision]
+            )
+        for command in (["serve"], USERS, ["migrate"]):
+            assert _refused(command, capsys) == other
 
 
 @pytest.mark.parametrize("command", ["serve", "migrate"])
