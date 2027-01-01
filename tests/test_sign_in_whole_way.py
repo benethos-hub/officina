@@ -9,7 +9,6 @@ import asyncio
 import os
 import secrets
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -64,6 +63,7 @@ def address(
     nats_address: str,
     nats_server: tuple[str, str],
     subject_prefix: str,
+    free_port: int,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> str:
@@ -71,9 +71,6 @@ def address(
     key = tmp_path / "key"
     key.write_text(secrets.token_hex(32), encoding="utf-8")
     key.chmod(0o600)
-    with socket.socket() as free:
-        free.bind(("127.0.0.1", 0))
-        port = free.getsockname()[1]
     for name, value in {
         "DATABASE_URL": empty_postgres_url,
         "NATS_ADDRESS": nats_address,
@@ -83,10 +80,10 @@ def address(
         "STREAM_MAX_BYTES": str(1024 * 1024),
         "CONFIG_FOLDER": str(ROOT / "config"),
         "CREDENTIALS_KEY_FILE": str(key),
-        "PORT": str(port),
+        "PORT": str(free_port),
     }.items():
         monkeypatch.setenv(f"OFFICINA_SERVER_{name}", value)
-    return f"http://127.0.0.1:{port}"
+    return f"http://127.0.0.1:{free_port}"
 
 
 @contextmanager

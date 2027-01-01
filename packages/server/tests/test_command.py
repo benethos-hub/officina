@@ -6,7 +6,6 @@ import asyncio
 import os
 import re
 import signal
-import socket
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -43,12 +42,10 @@ def variables(
     nats_address: str,
     nats_server: tuple[str, str],
     subject_prefix: str,
+    free_port: int,
     monkeypatch: pytest.MonkeyPatch,
 ) -> dict[str, str]:
     """Set every variable of the server for the servers of the tests."""
-    with socket.socket() as free:
-        free.bind(("127.0.0.1", 0))
-        port = free.getsockname()[1]
     user, password = nats_server
     variables = {
         "DATABASE_URL": tables,
@@ -57,7 +54,7 @@ def variables(
         "NATS_PASSWORD": password,
         "SUBJECT_PREFIX": subject_prefix,
         "STREAM_MAX_BYTES": str(1024 * 1024),
-        "PORT": str(port),
+        "PORT": str(free_port),
     }
     for name, value in variables.items():
         monkeypatch.setenv(PREFIX + name, value)
