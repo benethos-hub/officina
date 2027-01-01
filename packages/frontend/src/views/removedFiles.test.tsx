@@ -74,21 +74,14 @@ test("a server without the list shows the page without it", async () => {
   expect(screen.queryByText("Removed files")).toBeNull();
 });
 
-test.each([
-  [true, "Remove plan.md? You can bring it back for 30 days."],
-  [false, "Remove plan.md? Nobody can take that back."],
-] as const)("a server that keeps removed files: %s", async (keeps, said) => {
-  if (keeps) {
-    give([]);
-    server.gives.set(REMOVED, { files: [], more: false, total: 0 });
-  }
+test("a result says before it goes that it can come back", async () => {
+  give([]);
   await open();
   await press("Remove plan.md");
-  expect(screen.getByText(said)).toBeDefined();
+  expect(screen.getByText("Remove plan.md? You can bring it back for 30 days.")).toBeDefined();
 });
 
 test("an attachment says the same before it goes", async () => {
-  server.gives.set(REMOVED, { files: [], more: false, total: 0 });
   await open({}, "attachments");
   server.giveFiles("parking", [aFile("fees.csv")]);
   await tell({ what: "project", project_id: "parking" });

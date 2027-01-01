@@ -87,8 +87,8 @@ export function ChatList() {
 }
 
 /**
- * The newest chats on the overview, with the same filters. A server that knows no chats
- * leaves the part out.
+ * The newest chats on the overview, with the same filters. Before they are there, the
+ * part is not there either.
  */
 export function RecentChats() {
   const { filter, fields } = useFilters();

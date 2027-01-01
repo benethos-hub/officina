@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Account } from "../api/users";
+import { Loading } from "../blocks/Loading";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useUser } from "../live/session";
@@ -34,7 +35,7 @@ export function UserView({ id }: { id: string }) {
 
 function OneUser({ id }: { id: string }) {
   const [stand, setStand] = useState(0);
-  const { data } = useAccounts(stand);
+  const { data, unknown } = useAccounts(stand);
   const own = useUser().id === id;
   const user = data?.users.find((one) => one.id === id);
   const steps = [
@@ -42,7 +43,7 @@ function OneUser({ id }: { id: string }) {
     { label: "Users", address: USERS },
   ];
   if (user === undefined) {
-    if (data === null) return null;
+    if (data === null) return <Loading unknown={unknown} />;
     return (
       <Page>
         <PageHead steps={steps} title="No such user" />
