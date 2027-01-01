@@ -14,7 +14,12 @@ import openpyxl
 import pytest
 from openpyxl.chart import BarChart, Reference
 
-from benethos_officina_common.descriptions.agent_types import AgentType, Tool
+from benethos_officina_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
+    OUTSIDE_TOOLS,
+    AgentType,
+    Tool,
+)
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_worker.commands.check import by_rules
 
@@ -61,6 +66,13 @@ def _commands_in(text: str) -> list[str]:
 def _to_spawn(text: str) -> set[str]:
     """Return the types that a text says to spawn, as in "Spawn one reviewer"."""
     return set(re.findall(r"[Ss]pawn\s+one\s+(?:more\s+)?([a-z-]+)", text))
+
+
+def _named_in(file: Path, begin: str, end: str) -> set[str]:
+    """Return what stands in backticks in the part of a sentence between two others."""
+    text = " ".join(file.read_text(encoding="utf-8").split())
+    [part] = re.findall(f"{re.escape(begin)}([^.]*?){re.escape(end)}", text)
+    return set(re.findall(r"`([a-z_-]+)`", part))
 
 
 def _marks_of(chart: Any, names: set[str]) -> Counter[str]:
@@ -126,6 +138,26 @@ def test_the_dispatcher_has_a_line_for_each_way(catalog: Catalog) -> None:
     assert leads.keys() <= set(re.findall(r"`([a-z-]+)`", text))
     # Also the types that lead no workflow.
     assert set(root.spawns) == set(re.findall(r"\ban? ([a-z-]+) with(?:out)?\b", text))
+
+
+def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
+    about = CONFIG / "README.md"
+    network = {one.name for one in catalog.types if one.network}
+    named = _named_in(ROOT / "README.md", "Of the types of the example ", " have it,")
+    assert named == network
+    every_skill = {one.name for one in catalog.types if one.skills == "all"}
+    assert _named_in(about, "The types ", " may use every skill.") == every_skill
+    # What these read of the memory could leave with a question or a command.
+    web = {one.name for one in catalog.types if OUTSIDE_TOOLS & set(one.tools)}
+    near = {one.name for one in catalog.types if one.memory in {"own", "none"}}
+    far = _named_in(about, "The example says otherwise for ", ".")
+    assert far == (network | web) - near
+
+
+def test_the_readme_names_the_tools_that_need_a_workplace() -> None:
+    about = CONFIG / "README.md"
+    named = _named_in(about, "A type that names ", " without a workplace is refused")
+    assert named == CHANGING_TOOLS
 
 
 def test_the_page_on_the_memory_names_who_does_not_read_all(catalog: Catalog) -> None:

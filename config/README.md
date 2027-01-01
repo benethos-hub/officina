@@ -28,9 +28,11 @@ not get it. The head holds the field `description` alone, for whoever reads the 
 file with another field, without a text or with more than 16,000 characters stops the
 start of the server.
 
-An agent gets its texts in this order: the system, its type, the memory, the instructions
-of the project. What else holds for its run follows. The web interface shows the text on
-the system nowhere, and no answer of the API holds it.
+An agent gets its texts in this order: the system, its type, the memory, the writing
+rules and the language that are set for all projects, the text that the user of the run
+wrote for the own agents, and the instructions of the project. What else holds for its run
+follows. The web interface shows the text on the system nowhere, and no answer of the API
+holds it.
 
 ## Agent types
 
@@ -85,8 +87,10 @@ the project. Every agent is told so, the coordinator too. The tools for the web 
 A person can write to any agent that is not at its end. The text reaches the model
 with its next request, in the role of the user.
 
-Every agent can ask the level above a question. That is the agent that
-spawned it, or a person for the first agent of a run.
+An agent can ask the level above a question. That is the agent that spawned it, or a
+person for the first agent of a run. Nobody can be asked in a chat, in a run that folds
+the conversation of a console, and in the runs that the server begins for the directory of
+a memory, for bringing a result in and for a request to merge.
 
 An agent whose type names others in `spawns` can hand them parts of its task. It
 waits until all of them have ended, and goes on with their results. Those that it spawns
@@ -237,7 +241,7 @@ answers there. The server does not start without it.
   chats, and none did.
 - Of the tools that its type names it gets `search_web`, `read_page` and `read_project_file`
   alone. With the last one it reads the files that the person sent into the chat. It spawns
-  nobody, has no workplace and reads no memory. The skills that its type names it can use.
+  nobody, has no workplace and no skills, and reads no memory, whatever its type says.
 - It has no `ask_above`. A question to the person stands in its answer.
 
 ### An adviser with a larger model
@@ -258,12 +262,14 @@ further type an adviser:
    that asked gets the reason.
 4. Start the server and the workers again.
 
+### The workplace
+
 A tool that changes something needs a workplace. That is a folder of the agent. It
 holds a working copy, which is a clone of the repository of the project, and a part for
 work in between. With `own` an agent gets a new one, with `parent` it works in the one of
-the agent that spawned it. A type that names `write_file`, `change_file` or
-`run_command` without a workplace is refused, and so is one that names `run_command`
-without a check.
+the agent that spawned it. A type that names `write_file`, `change_file`, `write_in_temp`,
+`run_command`, `save_result` or `fetch_project_file` without a workplace is refused, and
+so is one that names `run_command` without a check.
 
 A command runs in the sandbox, a container that sees the workplace alone. A worker
 without an image of the sandbox refuses every command. The README of the package
@@ -310,8 +316,9 @@ one.
 
 A type without the field reads every level. One that names `search_web`, `read_page` or
 `network` then reads its own points alone, since what it read could leave with its next
-question or command. The example says otherwise for the engineer, the integrator, the
-integration-reviewer, the repository-reviewer, the reader and the researcher.
+question or command. The example says otherwise for `architect`, `builder`, `engineer`,
+`package-integrator`, `integrator`, `integration-reviewer`, `repository-reviewer`,
+`reader` and `researcher`.
 
 | Tool | What it does |
 |---|---|
@@ -344,7 +351,9 @@ fits, behind the text of the type and before the instructions of the project.
   names the one that it was made from. What it leaves stays stored and goes no further.
 - A finding of a thread that a later run settled or dropped is not offered to the project.
   An offer that nobody decided on yet is taken back. An entry that the coordinator took in
-  already stays.
+  already stays. Each run of the console that does not fold is told of such an entry, until
+  somebody puts it right. The coordinator marks it as out of date, or tells the person when
+  a person decides on the memory of the project.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
 - For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It
@@ -513,7 +522,7 @@ the packages of a project up to date, tests them and lists what needs a decision
 program asks public sources for the newest versions and for known vulnerabilities. It
 sends them the names and versions of public packages and nothing else. The skill `review`
 reviews a repository and makes a list of what to change. It has no program. The types
-`engineer`, `builder`, `package-integrator` and `writer` may use every skill.
+`architect`, `builder`, `engineer`, `package-integrator` and `writer` may use every skill.
 
 ## Checks
 
@@ -680,18 +689,20 @@ the server gives it none, whatever its file says. Without this type an agent get
 lines as fit.
 
 The server also uses the workflow `bring-together`, and only by this name. It starts an
-agent of the type `lead` when the confirmed result of a thread and the branch that threads
-start from hold different work, and one of the type `reviewer` when that has to be
-checked. Both end with a tool of their own that says how it went. A folder without this
-workflow or without its types is fine. Such a result then stays beside the branch. The
-README of the server says what follows from each end.
+agent of the type that the field `lead` names when the confirmed result of a thread and the
+branch that threads start from hold different work. It starts one of the type that the
+field `reviewer` names when that has to be checked. Both end with a tool of their own that
+says how it went. A folder without this workflow or without its types is fine. Such a
+result then stays beside the branch. The README of the server says what follows from each
+end.
 
 The workflow `request-to-merge` is used in the same way, for a project that names the
-product of its Git server. The server starts an agent of the type `lead` when a result is
-confirmed. The agent reads the commits and writes the text of the request to merge. The
-worker pushes and opens the request. The type needs `remote: true` and a workplace of its
-own. In this run it has less than its file says: the tool `run_command` alone, no network
-and no credential. A folder without this workflow opens no request. No agent merges one.
+product of its Git server. The server starts an agent of the type that the field `lead`
+names when a result is confirmed. The agent reads the commits and writes the text of the
+request to merge. The worker pushes and opens the request. The type needs `remote: true`
+and a workplace of its own. In this run it has less than its file says: the tool
+`run_command` alone, no network and no credential. A folder without this workflow opens no
+request. No agent merges one.
 
 The copy of an agent in a project without a remote names that branch `officina/start`. The
 check `careful` lets `git merge officina/start` pass without its judge, and no other merge.
