@@ -9,6 +9,7 @@ import pytest
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_worker.commands.check import by_rules
+from benethos_officina_worker.turns.commands import GIT
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 
@@ -232,6 +233,56 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
         by_rules(check, begin + "(git -C " * 1_000 + "x")
+
+
+def test_every_rule_for_git_begins_in_the_same_way(catalog: Catalog) -> None:
+    """The worker has rules of its own for Git. They share the form with these."""
+    rules = {rule for one in catalog.checks for rule in one.refuse if "git(" in rule}
+    assert len(rules) == 6
+    for rule in rules:
+        assert rule.startswith(GIT), rule
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        "-p",
+        "-C .",
+        "-c a.b=c",
+        # The value of these three can stand behind a space or behind the sign.
+        "--git-dir .git",
+        "--git-dir=.git",
+        "--work-tree .",
+        "--work-tree=.",
+        "--namespace a",
+        "--namespace=a",
+        "-p --git-dir .git -C .",
+    ],
+)
+def test_an_option_hides_no_verb_of_git(options: str, catalog: Catalog) -> None:
+    for check in catalog.checks:
+        refused = ["pull", "clone a", "submodule init", "remote add a b"]
+        # An agent that changes its copy can do these. The judge decides then.
+        others = ["push", "fetch", "branch -D a", "commit -am a", "config a.b c"]
+        if check.name == "reading":
+            refused, others = refused + others, []
+        for verb in refused:
+            verdict = by_rules(check, f"git {options} {verb}")
+            assert verdict is not None, verb
+            assert verdict.decision == "refuse", verb
+        for verb in (*others, "remote -v", "branch -a", "log", "merge-base a b"):
+            assert by_rules(check, f"git {options} {verb}") is None, verb
+
+
+@pytest.mark.parametrize("option", ["-C", "--git-dir", "--work-tree", "--namespace"])
+def test_a_folder_that_is_called_like_a_verb_is_no_verb(
+    option: str, catalog: Catalog
+) -> None:
+    for check in catalog.checks:
+        for name in ("config", "branch", "remote", "push", "pull"):
+            for verb in ("status", "remote -v", "branch -a"):
+                command = f"git {option} {name} {verb}"
+                assert by_rules(check, command) is None, command
 
 
 def test_what_the_base_refuses_every_check_refuses(catalog: Catalog) -> None:

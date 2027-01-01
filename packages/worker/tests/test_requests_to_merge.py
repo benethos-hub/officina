@@ -392,12 +392,23 @@ def test_commands_of_such_a_run_reach_nothing(
         "git\tpush",
         "/usr/bin/git push",
         "`git push`",
+        "git -C . -c a=b log",
+        "git --no-pager -c a=b log",
+        "git -c a=b -C . push",
+        "git --git-dir .git push",
+        "git --git-dir=.git push",
+        "git --work-tree . push",
+        "git --namespace a push",
+        "git --config-env a=B log",
     ):
         verdict = by_rules(rules, command)
         refused = verdict is not None and verdict.decision == "refuse"
         assert refused is (ends is not None), command
+    # A folder can be called like a verb.
+    assert by_rules(rules, "git -C config log") is None
     # A long one does not hold up the rules.
-    by_rules(rules, "git " + "-C " * 2_600)
+    for command in ("git " + "-C " * 2_600, "(git -C " * 1_000, "(A=" * 2_600):
+        by_rules(rules, command)
     for command in (f"git log origin/main..{COMMIT}", "git show HEAD", "git diff -c"):
         verdict = by_rules(rules, command)
         assert verdict is not None
