@@ -519,6 +519,10 @@ need PostgreSQL and NATS too, and three jobs share them. It leaves out those tha
 the sandbox or the Git server. It also checks the locked packages for known
 vulnerabilities.
 
+A second workflow runs what the first one leaves out, after each push to `main`. Once a
+night it runs every test on the lowest and the newest version of Python. No pull request
+waits for it.
+
 ## License
 
 Officina is licensed under the MIT License. The file
