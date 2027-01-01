@@ -668,10 +668,18 @@ that a model chose. Its address is shown in its place. Only an address that begi
 result of an agent like that, and what a model says between its calls. There a character
 that nobody sees is written out. All other texts of agents are shown as they are.
 
-The library calls itself for each list and each quotation inside of another one. A text
-with a line that opens more than 50 of them is not formatted. The same holds for more than
-50 pictures or links inside of one another, for more than 500 stars or underscores in a row,
-and for a text at which the library fails. All of them are shown as they are.
+Some texts keep the library busy for minutes. So a text of more than 2,000 characters is
+formatted in a worker of the browser, and the page stays free. `views/formatBeside.ts` gives
+it there and ends the work on it after five seconds. Four texts are formatted at the same time,
+and the others wait for their turn. A shorter text is formatted by the page itself and stands
+there at once.
+
+A text is shown as it is when its time is over, when the library fails at it and when the page
+could not show what it becomes: more than 100 elements inside of one another or more than
+200,000 parts. `views/markdownTree.ts` holds these two limits. A browser can end a whole page
+that goes deeper. While a text is formatted, it stands there as it is too. In the first second
+the page hides it, so that nothing flashes up.
+
 `blocks/Guard.tsx` keeps the rest of a page when a part of it cannot be shown. Around each
 page it keeps the bar, and the page says that it could not be shown.
 

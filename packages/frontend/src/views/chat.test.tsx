@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Chat, RunOfThread } from "../api/types";
@@ -85,13 +85,16 @@ test("a chat shows each text with its answer, the newest at the end", async () =
 
 test.each([
   ["quotations", ">".repeat(6000) + " x"],
-  ["lists", "- ".repeat(2000) + "x"],
+  ["lists", "- ".repeat(1200) + "x"],
 ])("an answer with too many %s in one another leaves the page", async (_, answer) => {
   const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
   give([aText(1, { answer })]);
   await open();
   expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
   expect(talk().getByText("text 1")).toBeTruthy();
+  await waitFor(() => {
+    expect(talk().getByText(answer).className).toBe("");
+  });
   expect(talk().getByText(answer).tagName).toBe("PRE");
   said.mockRestore();
 });
