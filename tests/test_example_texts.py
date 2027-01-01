@@ -174,6 +174,8 @@ def test_the_dispatcher_hands_on_what_a_person_gave_and_no_more(
     # The server writes the files of a text behind its words.
     assert "all of them and unchanged, with the files that came with them" in text
     assert "no other file or link of the project" in text
+    # In a second run it handed on the words of the first one.
+    assert "the words of the task of this run" in text
     # The dispatcher put the day in front of the words, and behind them.
     assert "begins with their first word and ends with their last" in text
     # Each agent is told the day in its first message, as the dispatcher is.
