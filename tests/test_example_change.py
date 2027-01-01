@@ -91,7 +91,7 @@ def test_whoever_checks_a_change_cannot_change_it(catalog: Catalog) -> None:
     assert {"change-reviewer", "integration-reviewer"} <= {
         one.name for one in reviewers
     }
-    assert {one.checks for one in reviewers} == {"review"}
+    assert {one.checks for one in reviewers} == {"reading"}
 
 
 def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) -> None:

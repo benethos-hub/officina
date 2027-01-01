@@ -7,7 +7,7 @@ spawns: [reviewer, web-researcher]
 workplace: own
 keeps_work: false
 skills: all
-checks: careful
+checks: changing
 memory: all
 ---
 

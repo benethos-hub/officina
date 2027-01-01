@@ -6,7 +6,7 @@ tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_comm
 workplace: parent
 skills: all
 network: true
-checks: careful
+checks: changing
 memory: all
 ---
 
