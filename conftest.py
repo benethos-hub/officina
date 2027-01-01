@@ -34,6 +34,11 @@ from pydantic import SecretStr
 
 ROOT = Path(__file__).resolve().parent
 
+# After a commit, a merge or a fetch Git starts a maintenance that outlives the command.
+# It would still write into a folder that is removed by then. The settings stand in a
+# file, since the Git that takes a push drops those in other variables.
+os.environ["GIT_CONFIG_GLOBAL"] = str(ROOT / "tests" / "settings-of-git")
+
 # The passwords and tokens of the test servers that this process has read.
 _SECRETS: set[str] = set()
 
@@ -329,7 +334,7 @@ class GitServer:
         # Git reads the token from its environment. A command line would show it.
         environment |= {
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_GLOBAL": os.environ["GIT_CONFIG_GLOBAL"],
             "GIT_TERMINAL_PROMPT": "0",
             "GIT_CONFIG_COUNT": "1",
             "GIT_CONFIG_KEY_0": "http.extraHeader",

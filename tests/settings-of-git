@@ -1,0 +1,3 @@
+# The settings of every Git that the tests start. The conftest.py at the top names it.
+[maintenance]
+	auto = false

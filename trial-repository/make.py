@@ -93,7 +93,9 @@ def _git(path: Path, *arguments: str) -> None:
         name: value for name, value in os.environ.items() if not name.startswith("GIT_")
     }
     environment |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
-    subprocess.run(["git", *arguments], cwd=path, env=environment, check=True)
+    # Nothing goes on in the background after the call.
+    command = ["git", "-c", "maintenance.auto=false", *arguments]
+    subprocess.run(command, cwd=path, env=environment, check=True)
 
 
 if __name__ == "__main__":
