@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Subquery, and_, exists, or_, select
+from sqlalchemy import ColumnElement, Subquery, and_, exists, or_, select
 
 from benethos_officina_common.states import (
     ResultState,
@@ -27,8 +27,8 @@ _SETTLED = (
 )
 
 
-def threads_outside() -> Subquery:
-    """Select those threads with their projects.
+def is_outside() -> ColumnElement[bool]:
+    """Say whether a thread is one of them. Its project and its result are in the query.
 
     A closed thread counts when a run of it finished and left a commit. An open one
     counts when its result stayed out. Only projects that move the branch have such
@@ -44,11 +44,15 @@ def threads_outside() -> Subquery:
     state = thread_results.c.state
     closed = and_(threads.c.state == ThreadState.CLOSED, state.not_in(_SETTLED))
     open_again = and_(threads.c.state == ThreadState.OPEN, state == ResultState.BESIDE)
+    return and_(moves_start(), or_(closed, open_again), left_work)
+
+
+def threads_outside() -> Subquery:
+    """Select those threads with their projects."""
     return (
         select(threads.c.id, threads.c.project_id)
         .join(projects, projects.c.id == threads.c.project_id)
         .join(thread_results, thread_results.c.thread_id == threads.c.id)
-        .where(threads.c.kind == ThreadKind.WORK, moves_start())
-        .where(or_(closed, open_again), left_work)
+        .where(threads.c.kind == ThreadKind.WORK, is_outside())
         .subquery()
     )

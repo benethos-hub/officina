@@ -104,6 +104,8 @@ threads = Table(
         unique=True,
         postgresql_where=Column("kind") == "upkeep",
     ),
+    # The list of the threads of a project in its order.
+    Index("threads_list_idx", "project_id", text("opened_at DESC"), "id"),
 )
 
 

@@ -45,6 +45,7 @@ STATEMENTS: Final = (
     CREATE UNIQUE INDEX threads_upkeep_key ON threads (project_id)
     WHERE kind = 'upkeep'
     """,
+    "CREATE INDEX threads_list_idx ON threads (project_id, opened_at DESC, id)",
     """
     CREATE TABLE thread_results (
         thread_id uuid PRIMARY KEY REFERENCES threads (id) ON DELETE CASCADE,
