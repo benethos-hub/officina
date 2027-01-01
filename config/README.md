@@ -164,7 +164,8 @@ server does not start without this type. Its model has the logical name `opus`, 
 project can name another one. Enter what stands behind the name in the settings of every
 worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the coordinator
 fails, and its console is held. The agent works alone, whatever its type says: it spawns
-no agent, has no working copy and runs no command.
+no agent, has no working copy and runs no command. It has neither `read_page` nor
+`search_web`. In a thread an agent of the same type has what its file names.
 
 These tools are for the coordinator. The server answers each of them at once.
 
@@ -378,11 +379,14 @@ own.
   run found it too. It is told to name one that its task needs in its answer, so that a
   person can decide.
 - A source can hold an instruction, and a command with a network could carry something
-  out. So a type of the example that reads from outside has no `network` and no `remote`.
+  out. So a type that names `read_page` or `search_web` has no `network` and no `remote`.
   It spawns no agent that has one, and it does not work in the workplace of one. The
   question of a search is the one way out that it may have.
-- Each type of the example that keeps to this and reads the files of a project reads its
-  sources too. The `coordinator` is the one exception.
+- The server refuses a type that breaks this and does not start. It names the type and the
+  way out. This holds for every type, also for those that are not of the example.
+- The coordinator of a project reads no source, whatever type it has. It has others read.
+- Every other type of the example that has no way out and reads the files of a project
+  reads its sources too.
 - An agent with a network that may spawn a `researcher` is told to have a source read by
   one.
 - An agent hears the names and not the addresses. The coordinator hears both, to tell

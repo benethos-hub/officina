@@ -35,6 +35,7 @@ from benethos_officina_server.data.description_files import (
 )
 from benethos_officina_server.domain.parts import Part, When, text_for
 from benethos_officina_server.domain.skills import Skills, read_skills
+from benethos_officina_server.domain.ways_out import ways_out
 
 Described = TypeVar("Described", bound=AgentType | Workflow | Check | Part)
 
@@ -262,6 +263,9 @@ def read_catalog(folder: Path) -> Catalog:
     )
     for file, kind in types.values():
         _refuse_strange_workflows(file, kind, catalog)
+    ways = ways_out(catalog.types)
+    for file, kind in types.values():
+        _refuse_reader_with_way_out(file, kind, ways)
     return catalog
 
 
@@ -381,6 +385,18 @@ def _refuse_strange_workflows(file: str, kind: AgentType, catalog: Catalog) -> N
                 f"The file {file} names the workflow {name}, which an agent of this"
                 " type cannot have led."
             )
+
+
+def _refuse_reader_with_way_out(
+    file: str, kind: AgentType, ways: Mapping[str, str]
+) -> None:
+    """Refuse a tool that reads from outside where something could be carried out."""
+    reading = [tool for tool in kind.tools if tool in OUTSIDE_TOOLS]
+    if reading and kind.name in ways:
+        raise DescriptionError(
+            f"The file {file} names the tool {reading[0]}, and the type {kind.name}"
+            f" {ways[kind.name]}. Who reads from outside must have no way to a network."
+        )
 
 
 def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) -> None:

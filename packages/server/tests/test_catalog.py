@@ -15,7 +15,10 @@ from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_server.domain.catalog import DescriptionError, read_catalog
 from benethos_officina_server.domain.projects.projects import Projects
-from benethos_officina_server.domain.runs.first_agents import coordinator_of
+from benethos_officina_server.domain.runs.first_agents import (
+    coordinator_of,
+    first_type,
+)
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 READER = """\
@@ -504,6 +507,30 @@ async def test_a_coordinator_works_with_no_remote(projects: Projects) -> None:
     project = replace(await projects.enter("parking"), coordinator="engineer")
     kind = coordinator_of(read_catalog(SHIPPED), project)
     assert (kind.name, kind.workplace, kind.remote) == ("engineer", "none", False)
+
+
+async def test_a_coordinator_reads_nothing_from_outside(
+    projects: Projects, folder: Path
+) -> None:
+    _write(folder, "other.md", *HEAD, "tools: [search_web, read_page, search_memory]")
+    catalog = read_catalog(folder)
+    project = replace(await projects.enter("parking"), coordinator="other")
+
+    assert coordinator_of(catalog, project).tools == ("search_memory",)
+    in_thread = first_type(catalog, "other", project)
+    assert in_thread.tools == ("search_web", "read_page", "search_memory")
+
+
+@pytest.mark.parametrize("papers", [(), ("docs",)])
+async def test_the_researcher_reads_from_outside_in_a_thread_alone(
+    projects: Projects, papers: tuple[str, ...]
+) -> None:
+    project = await projects.enter("parking")
+    project = replace(project, coordinator="researcher", papers=papers)
+    catalog = read_catalog(SHIPPED)
+
+    assert "read_page" not in coordinator_of(catalog, project).tools
+    assert "read_page" in first_type(catalog, "researcher", project).tools
 
 
 def test_the_coordinator_of_the_repository_changes_no_repository() -> None:
