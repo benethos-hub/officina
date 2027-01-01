@@ -29,7 +29,12 @@ from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
+from benethos_officina_server.data.storage.tables.threads import (
+    agents,
+    runs,
+    thread_results,
+    threads,
+)
 from benethos_officina_server.shared.memory import (
     Change,
     NewChange,
@@ -258,13 +263,14 @@ class PointTable:
                 threads.c.id.label("thread_id"),
                 threads.c.title.label("thread"),
                 threads.c.kind,
-                threads.c.result_state,
-                threads.c.result_taken,
+                thread_results.c.state.label("result_state"),
+                thread_results.c.taken.label("result_taken"),
                 moves_start().label("moves_start"),
             )
             .join(runs, runs.c.id == agents.c.run_id)
             .join(threads, threads.c.id == runs.c.thread_id)
             .outerjoin(projects, projects.c.id == threads.c.project_id)
+            .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
             .where(agents.c.id.in_(agent_ids))
         )
         return {

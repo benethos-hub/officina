@@ -67,6 +67,7 @@ HOLDS: dict[str, dict[str, Any]] = {
     "sign_ins": {"kind": "signed_in"},
     "steps": {"sort": "message"},
     "tasks": {"kind": "turn"},
+    "thread_results": {"state": "waiting"},
     "threads": {
         "kind": "work",
         "state": "open",
@@ -97,6 +98,7 @@ IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
 WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
 OF_AGENT = {"level": "agent", "agent_id": SOME_ID, "thread_id": SOME_ID}
 NOTE = {"kind": "note", "level": "thread", "thread_id": SOME_ID}
+REQUEST = {"request_number": 7, "request_address": "https://git.example/gates/pulls/7"}
 WRITTEN = {
     "text": "",
     "subjects": [],
@@ -138,6 +140,7 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("runs", "user", {}, {"entered_by": "person"}),
     ("runs", "work", {"branch": "a", "commit": "b"}, {"branch": None}),
     ("settings_for_all", "only", {}, {"is_only": False}),
+    ("thread_results", "request", REQUEST, {"request_address": None}),
     ("threads", "chat", CHAT, {"opened_by": "server", "opened_by_id": None}),
     ("threads", "held", {"held_by": SOME_ID, "held_for": "notices"}, {"held_by": None}),
     (

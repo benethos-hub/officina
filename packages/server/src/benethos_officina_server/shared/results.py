@@ -8,6 +8,9 @@ from datetime import datetime
 from benethos_officina_common.states import ResultReason, ResultState
 from benethos_officina_server.shared.users import Named
 
+# An agent or a worker still does something with the result.
+ON_THEIR_WAY = (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
+
 
 @dataclass(frozen=True)
 class MadeRequest:
@@ -22,8 +25,8 @@ class StoredResult:
     """What became of the confirmed result of a thread."""
 
     state: ResultState
-    # Whether it was confirmed. Of some older threads nobody can say it any more.
-    taken: bool | None
+    # Whether it was confirmed. That of a thread that was given up was not.
+    taken: bool
     commit: str | None
     # The branch that threads start from, once a worker looked it up.
     start_branch: str | None

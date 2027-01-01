@@ -35,7 +35,7 @@ from benethos_officina_server.domain.runs.requesting import (
     hand_out_requests,
 )
 from benethos_officina_server.shared.records import Run, Thread
-from benethos_officina_server.shared.results import StoredResult
+from benethos_officina_server.shared.results import ON_THEIR_WAY, StoredResult
 
 # So often agents bring a result together with the start until it stays out.
 MAX_ROUNDS = 2
@@ -103,7 +103,7 @@ async def _settle_with_remote(
         return await hand_out_requests(data, catalog, project, git_server, waiting)
     effect = Effect()
     for thread in waiting:
-        await data.threads.end_result(thread.id, ResultState.NOT_ASKED)
+        await data.results.set_state(thread.id, ResultState.NOT_ASKED)
         effect = effect.with_other(thread_changed(thread))
     return effect
 
@@ -134,7 +134,7 @@ async def _hand_out_next(
             continue
         found = await next_of(data, line)
         if found is None:
-            await data.threads.end_result(thread.id, ResultState.NOTHING)
+            await data.results.set_state(thread.id, ResultState.NOTHING)
             effect = effect.with_other(thread_changed(thread))
         elif joins and found.run.purpose is None:
             # The agent said that it was done and left no commit.
@@ -143,7 +143,7 @@ async def _hand_out_next(
                 await _stay_out(data, catalog, thread, line, missing)
             )
         else:
-            await data.threads.set_result_commit(thread.id, found.commit)
+            await data.results.set_commit(thread.id, found.commit)
             root, *_ = await data.agents.of_run(found.run.id)
             await data.tasks.add(uuid4(), root.id, "bring_in")
             return effect.with_other(Effect(task_added=True))
@@ -155,12 +155,9 @@ async def on_their_way(data: Transaction, project_id: UUID) -> list[Thread]:
     asked = [
         (one.result.state != ResultState.JOINING, one.result.asked_at, one)
         for one in await data.threads.of_project(project_id)
-        if one.result is not None and one.result.state in _ON_THEIR_WAY
+        if one.result is not None and one.result.state in ON_THEIR_WAY
     ]
     return [thread for *_, thread in sorted(asked, key=lambda one: one[:2])]
-
-
-_ON_THEIR_WAY = (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
 
 
 def _is(thread: Thread, state: ResultState) -> bool:
@@ -184,7 +181,7 @@ async def take_in(
             missing = ResultReason.WORK_MISSING
             effect = await _stay_out(data, catalog, thread, line, missing)
         case state:
-            await data.threads.end_result(thread.id, ResultState(state), answer.branch)
+            await data.results.set_state(thread.id, ResultState(state), answer.branch)
             effect = Effect()
     rest = await hand_out(data, catalog, thread.project_id)
     return effect.with_other(thread_changed(thread)).with_other(rest)
@@ -201,11 +198,11 @@ async def _join(
     """Let an agent bring a result together with the start, unless that is no use."""
     project = await data.projects.one(thread.project_id)
     crew = None if project is None else crew_of(catalog, project)
-    await data.threads.end_result(thread.id, ResultState.JOINING, branch)
+    await data.results.set_state(thread.id, ResultState.JOINING, branch)
     if crew is None:
         # Nobody tried, so the thread stays as it was closed.
         state, why = ResultState.BESIDE, ResultReason.NO_AGENT
-        await data.threads.end_result(thread.id, state, branch, why)
+        await data.results.set_state(thread.id, state, branch, why)
         return Effect()
     rounds = [
         one
@@ -230,7 +227,7 @@ async def _check(
 ) -> Effect:
     project = await data.projects.one(thread.project_id)
     crew = None if project is None else crew_of(catalog, project)
-    await data.threads.end_result(thread.id, ResultState.JOINING, answer.branch)
+    await data.results.set_state(thread.id, ResultState.JOINING, answer.branch)
     if crew is None or answer.start is None or run.commit is None:
         # The types went away between two runs.
         gone = ResultReason.NO_AGENT
@@ -280,9 +277,9 @@ async def _stay_out(
     now = await data.threads.one(thread.id)
     branch = None if now is None or now.result is None else now.result.start_branch
     if (work := work_of(line)) is not None and work.commit is not None:
-        await data.threads.set_result_commit(thread.id, work.commit)
+        await data.results.set_commit(thread.id, work.commit)
     state = ResultState.BESIDE
-    await data.threads.end_result(thread.id, state, branch, reason, said or None)
+    await data.results.set_state(thread.id, state, branch, reason, said or None)
     await data.threads.reopen(thread.id)
     why = f"{_WHY_OUT[reason]}\n{said}".strip()
     begun = await tell_of_result(data, catalog, thread, line[-1], why)

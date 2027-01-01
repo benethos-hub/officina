@@ -28,14 +28,19 @@ from benethos_officina_common.states import (
     AgentState,
     PointLevel,
     PointState,
-    ResultState,
     ThreadKind,
     ThreadState,
 )
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
-from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
+from benethos_officina_server.data.storage.tables.threads import (
+    agents,
+    runs,
+    thread_results,
+    threads,
+)
 from benethos_officina_server.shared.memory import PointInArchives
+from benethos_officina_server.shared.results import ON_THEIR_WAY
 from benethos_officina_server.shared.run_states import UNFINISHED
 
 
@@ -157,11 +162,11 @@ def _at_rest() -> ColumnElement[bool]:
         .where(runs.c.state.in_(UNFINISHED))
         .exists()
     )
-    on_its_way = func.coalesce(
-        threads.c.result_state.in_(
-            (ResultState.WAITING, ResultState.JOINING, ResultState.REQUESTING)
-        ),
-        False,
+    on_its_way = (
+        select(thread_results.c.thread_id)
+        .where(thread_results.c.thread_id == threads.c.id)
+        .where(thread_results.c.state.in_(ON_THEIR_WAY))
+        .exists()
     )
     closed = and_(
         threads.c.state == ThreadState.CLOSED,

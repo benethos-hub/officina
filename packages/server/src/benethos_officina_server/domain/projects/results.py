@@ -76,11 +76,9 @@ async def end_thread(
     if not take_result or not _does_something(project):
         state = ResultState.NOT_ASKED
         confirmed_by = by if take_result else None
-        await data.threads.ask_result(
-            thread.id, state, taken=take_result, by=confirmed_by
-        )
+        await data.results.ask(thread.id, state, taken=take_result, by=confirmed_by)
         return Effect()
-    await data.threads.ask_result(thread.id, ResultState.WAITING, by=by)
+    await data.results.ask(thread.id, ResultState.WAITING, by=by)
     return await hand_out(data, catalog, project.id)
 
 
@@ -157,7 +155,7 @@ class Results:
                 if thread.state == ThreadState.OPEN:
                     await data.threads.close(thread_id, by)
                 taker = _taker(thread, by)
-                await data.threads.ask_result(thread_id, ResultState.WAITING, by=taker)
+                await data.results.ask(thread_id, ResultState.WAITING, by=taker)
                 asked = ProjectAct.RESULT_ASKED_FOR
                 await data.project_steps.add(project.id, asked, by, thread.title)
                 effect = await hand_out(data, self._catalog, project.id)

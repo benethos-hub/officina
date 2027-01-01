@@ -44,6 +44,7 @@ from benethos_officina_server.data.storage.project_lists import ProjectListTable
 from benethos_officina_server.data.storage.project_steps import ProjectStepTable
 from benethos_officina_server.data.storage.projects import ProjectTable
 from benethos_officina_server.data.storage.removed_files import RemovedFileTable
+from benethos_officina_server.data.storage.results import ResultTable
 from benethos_officina_server.data.storage.revisions import refuse_other_tables
 from benethos_officina_server.data.storage.runs import EventTable, RunTable
 from benethos_officina_server.data.storage.search import SearchTable
@@ -98,6 +99,7 @@ class Transaction:
         self.packs = PackTable(connection)
         self.given_files = GivenFileTable(connection)
         self.threads = ThreadTable(connection)
+        self.results = ResultTable(connection)
         self.chats = ChatTable(connection)
         self.thread_lists = ThreadListTable(connection)
         self.search = SearchTable(connection)

@@ -23,22 +23,6 @@ STATEMENTS: Final = (
         moved_after_place bigint,
         notice_runs bigint NOT NULL,
         branch text,
-        result_state text
-            CHECK (result_state IN ('not_asked', 'waiting', 'joining', 'brought_in',
-                'beside', 'in_use', 'nothing', 'failed', 'requesting', 'requested',
-                'pushed', 'not_requested')),
-        result_taken boolean,
-        result_commit text,
-        result_branch text,
-        result_asked_at timestamptz,
-        result_asked_by_user_id uuid,
-        result_reason text
-            CHECK (result_reason IN ('no_agent', 'not_finished', 'gave_up',
-                'tests_failed', 'work_missing', 'refused', 'unsure', 'moved_again',
-                'no_request', 'not_pushed', 'remote_silent', 'made_before',
-                'target_refused', 'confirmed_before')),
-        result_said text,
-        result_request_to_merge jsonb,
         opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (project_id, short),
         CONSTRAINT threads_project_or_chat_check
@@ -60,6 +44,30 @@ STATEMENTS: Final = (
     """
     CREATE UNIQUE INDEX threads_upkeep_key ON threads (project_id)
     WHERE kind = 'upkeep'
+    """,
+    """
+    CREATE TABLE thread_results (
+        thread_id uuid PRIMARY KEY REFERENCES threads (id) ON DELETE CASCADE,
+        state text NOT NULL
+            CHECK (state IN ('not_asked', 'waiting', 'joining', 'brought_in', 'beside',
+                'in_use', 'nothing', 'failed', 'requesting', 'requested', 'pushed',
+                'not_requested')),
+        taken boolean NOT NULL,
+        confirmed_by_user_id uuid,
+        commit text,
+        start_branch text,
+        reason text
+            CHECK (reason IN ('no_agent', 'not_finished', 'gave_up', 'tests_failed',
+                'work_missing', 'refused', 'unsure', 'moved_again', 'no_request',
+                'not_pushed', 'remote_silent', 'made_before', 'target_refused',
+                'confirmed_before')),
+        said text,
+        request_number bigint,
+        request_address text,
+        asked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT thread_results_request_check
+            CHECK ((request_number IS NULL) = (request_address IS NULL))
+    )
     """,
     """
     CREATE TABLE runs (
