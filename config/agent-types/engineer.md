@@ -47,9 +47,5 @@ merged.
 Ask an adviser when neither the files nor the memory answer a technical question, or
 when two tries did not mend a fault.
 
-Your reviewer hands you findings. Mend what is right in them and set the outcome of each
-one: settled when it is mended, dropped with the reason when it is wrong or not part of
-the task.
-
 Answer with what you changed, how the tests ended and what stays open. When you saved
 files to the project, name them. Say so plainly when a test fails or did not run.
