@@ -17,7 +17,7 @@ const WHAT_HELPS: Record<ForPerson, string> = {
   model: "Correct the name or allow the model for the key, then let the work go on.",
 };
 
-/** Say whether a pause has no end of its own. An older server names no reason. */
+/** Say whether a pause has no end of its own. */
 export function isForPerson(reason: PauseReason | null | undefined): reason is ForPerson {
   return reason != null && reason !== "provider_away";
 }

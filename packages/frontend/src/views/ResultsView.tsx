@@ -91,7 +91,7 @@ function Results({ project, head }: PartProps) {
   const [picked, setPicked] = useState(ALL_FILES);
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page, unknown } = useFilePage(
+  const { data: page } = useFilePage(
     project.id,
     "results",
     filter,
@@ -142,7 +142,7 @@ function Results({ project, head }: PartProps) {
               </Rows>
             </LongList>
           ) : (
-            <None>{sayNone(page?.total, unknown)}</None>
+            <None>{sayNone(page?.total)}</None>
           )}
           <RemovedFiles projectId={project.id} side="results" />
         </Section>
@@ -152,10 +152,8 @@ function Results({ project, head }: PartProps) {
 }
 
 /** What stands in the place of the rows. There can be results that do not fit. */
-function sayNone(total: number | undefined, unknown: boolean): string {
+function sayNone(total: number | undefined): string {
   if (total !== undefined)
     return total === 0 ? "No result yet." : "No result fits.";
-  return unknown
-    ? "The server is older than this page. The results stand here once it is as new."
-    : "The results are loading.";
+  return "The results are loading.";
 }

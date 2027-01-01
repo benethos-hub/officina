@@ -159,14 +159,6 @@ test("a draft is dropped, and a refusal of the server stands in the form", async
   expect(rules.getByRole("textbox", { name: "Writing rules" })).toBeTruthy();
 });
 
-test("a server of an earlier version has no such settings, and the page says so", async () => {
-  await open();
-  expect(page().getByRole("alert").textContent).toBe(
-    "The server knows no settings for all projects. It can be older than this page.",
-  );
-  expect(page().queryByRole("heading", { name: "Writing rules" })).toBeNull();
-});
-
 test("the page shows what a new project begins with", async () => {
   give({ new_project: VALUES });
   await open();

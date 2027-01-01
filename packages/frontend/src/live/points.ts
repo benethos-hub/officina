@@ -27,8 +27,7 @@ export function isOfMemory(tool: string): boolean {
 }
 
 /**
- * The points of all agents of a run, the oldest first. Null before the first load, and
- * for good at a server that is older than they are.
+ * The points of all agents of a run, the oldest first. Null before the first load.
  *
  * The server tells no change of a point. The events of the run say that there was one.
  */

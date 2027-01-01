@@ -12,7 +12,7 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  * A project. The page can be newer than the server. A server that
  * knows no archive leaves the time of the archive out. One whose projects
  * belong to nobody leaves the owner out. One that knows
- * no links or no skills leaves them out. One that makes no request to
+ * no links leaves them out. One that makes no request to
  * merge leaves out what runs at the remote.
  */
 export type Project = Omit<Schemas["Project"], Later> &
@@ -22,7 +22,6 @@ type Later =
   | "owner"
   | "git_server"
   | "links"
-  | "skills"
   | OfMemory;
 /** How the memory of a project is kept. A server of an earlier version has none. */
 type OfMemory =
@@ -63,7 +62,6 @@ type LaterInList =
   | "points_waiting"
   | "archive_full"
   | "git_server"
-  | "skills"
   | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];

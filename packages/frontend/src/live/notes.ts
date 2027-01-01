@@ -3,7 +3,7 @@
 
 import { post } from "../api/post";
 import type { Point } from "../api/types";
-import { read, useLoaded } from "./loaded";
+import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
 function pathOf(projectId: string): string {
@@ -15,14 +15,7 @@ export function useNotes(projectId: string): Loaded<Point[]> {
   return useLoaded<Point[]>(
     pathOf(projectId),
     (change) => change.what === "memory" && change.project_id === projectId,
-    { read: readNotes },
   );
-}
-
-/** A server of an earlier version gives notes with a name. They are none for this page. */
-async function readNotes(path: string, signal: AbortSignal): Promise<Point[] | null> {
-  const notes = await read<Partial<Point>[]>(path, signal);
-  return notes?.every((one) => one.id !== undefined) === true ? (notes as Point[]) : null;
 }
 
 /**

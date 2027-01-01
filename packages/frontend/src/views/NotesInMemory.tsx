@@ -22,7 +22,7 @@ interface Props {
 
 /** The notes of the coordinator, below what every agent can read. */
 export function NotesInMemory({ project, words, led }: Props) {
-  const { data: notes, unknown } = useNotes(project.id);
+  const { data: notes } = useNotes(project.id);
   const [writing, setWriting] = useState(false);
   // The server gives them all at once.
   const fitting = notes?.filter((note) => hasWords(note, words)) ?? null;
@@ -71,17 +71,15 @@ export function NotesInMemory({ project, words, led }: Props) {
           </Unfolds>
         </LongList>
       ) : (
-        <None>{sayNone(notes, unknown)}</None>
+        <None>{sayNone(notes)}</None>
       )}
     </Section>
   );
 }
 
-function sayNone(notes: Point[] | null, unknown: boolean): string {
+function sayNone(notes: Point[] | null): string {
   if (notes !== null) return notes.length === 0 ? "None yet." : "No note fits.";
-  return unknown
-    ? "The server is older than this page. The notes stand here once it is as new."
-    : "The notes are loading.";
+  return "The notes are loading.";
 }
 
 /** A mark around a word does not count. */

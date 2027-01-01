@@ -701,6 +701,7 @@ export function aRunOf(
     messages_not_taken: [],
     notices: [],
     files: [],
+    began: true,
     ...changes,
   };
 }

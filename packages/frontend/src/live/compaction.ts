@@ -38,8 +38,8 @@ export interface ToFold {
 
 /**
  * What a person can ask to have summed up in a console now. Null when a run is unfinished,
- * or when no run that is no fold lies behind the newest fold. The server alone knows of a
- * run that was stopped before its agent began. It sums up none of those.
+ * or when no run that is no fold lies behind the newest fold. A run whose agent never
+ * began is none of them, since the server sums up none of those.
  */
 export function runsToFold(runs: RunOfThread[]): ToFold | null {
   // A server of an earlier version folds by itself alone.
@@ -49,7 +49,9 @@ export function runsToFold(runs: RunOfThread[]): ToFold | null {
     (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,
   );
   const folded = newest?.folds_to ?? 0;
-  const left = runs.filter((run) => run.folds_to == null && run.place > folded);
+  const left = runs.filter(
+    (run) => run.began && run.folds_to == null && run.place > folded,
+  );
   const first = left[0];
   const last = left.at(-1);
   if (first === undefined || last === undefined) return null;

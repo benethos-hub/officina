@@ -329,11 +329,3 @@ test("nobody changes a note of an archived project", async () => {
   expect(row.querySelector(".written")?.textContent).toBe(GOALS.text);
   expect(part().queryByRole("button")).toBeNull();
 });
-
-test("the notes of a server of an earlier version are not taken for new ones", async () => {
-  server.gives.set(NOTES, [{ name: "goals", text: "Count.", written_by: "person" }]);
-  await open();
-  expect(rows()).toEqual([]);
-  expect(part().getByText(/^The server is older than this page\./)).toBeTruthy();
-  expect(part().queryByRole("button")).toBeNull();
-});

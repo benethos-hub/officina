@@ -275,14 +275,3 @@ test("the tab of the skills counts those that an agent can load", async () => {
   await tell({ what: "project", project_id: "parking" });
   expect(tab()).toBe("Skills");
 });
-
-test("a server that knows no skills has the page say so", async () => {
-  const older = aProject("parking");
-  delete older.skills;
-  server.gives.set(PATH, older);
-  window.location.hash = "#/projects/parking/skills";
-  render(<App />);
-  await join();
-  expect(screen.getByText(/^The server is older than this page\./)).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "Skills" })).toBeNull();
-});

@@ -15503,6 +15503,10 @@
               }
             ]
           },
+          "began": {
+            "type": "boolean",
+            "title": "Began"
+          },
           "summary": {
             "anyOf": [
               {
@@ -15599,6 +15603,7 @@
           "stopped_by_user",
           "answer",
           "failure",
+          "began",
           "summary",
           "folds_to",
           "conversation",

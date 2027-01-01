@@ -198,12 +198,6 @@ test("a run for the directory is not named while no agent needs it", async () =>
   expect(part().queryByRole("status")).toBeNull();
 });
 
-test("a server that does not show the directory is named as older", async () => {
-  await open();
-  await unfold();
-  expect(part().getByText("The server is older than this page and does not show it.")).toBeTruthy();
-});
-
 test("without an entry and at an older server there is no such part", async () => {
   await open([]);
   expect(screen.queryByText(SUMMARY)).toBeNull();

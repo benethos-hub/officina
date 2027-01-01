@@ -20,8 +20,7 @@ import { WritingRules } from "./WritingRules";
 /** The page with what holds for every project and every chat. */
 export function AllSettings() {
   const [stand, setStand] = useState(0);
-  const { data: settings, unknown } = useSettings(stand);
-  // A server of an earlier version says nothing of itself. The parts are left out then.
+  const { data: settings } = useSettings(stand);
   const { data: state } = useStateOfServer();
   const mayChange = isAdministrator(useUser());
 
@@ -39,11 +38,6 @@ export function AllSettings() {
         lead="They hold for every project and every chat, and for everyone who uses this server."
       />
       <Sheet slim>
-        {unknown && (
-          <p className="alone" role="alert">
-            The server knows no settings for all projects. It can be older than this page.
-          </p>
-        )}
         {settings !== null && <AboutChanges settings={settings} mayChange={mayChange} />}
         {settings !== null && (
           <Section title="What the agents are told">
@@ -83,7 +77,6 @@ interface AboutProps {
 /** Who may change the settings, where the reader may not, and who changed them last. */
 function AboutChanges({ settings, mayChange }: AboutProps) {
   const { inside } = usePersons();
-  // A server of an earlier version says nothing about the last change.
   const at = settings.changed_at;
   if (mayChange && at == null) return null;
   return (
