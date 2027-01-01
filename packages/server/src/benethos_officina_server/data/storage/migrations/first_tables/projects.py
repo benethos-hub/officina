@@ -22,7 +22,7 @@ STATEMENTS: Final = (
         coordinator_model text,
         notices boolean NOT NULL,
         threads_at_work bigint NOT NULL,
-        papers jsonb NOT NULL,
+        papers text[] NOT NULL,
         results text NOT NULL CHECK (results IN ('manual', 'auto', 'ai')),
         questions text NOT NULL CHECK (questions IN ('manual', 'auto', 'ai')),
         memory text NOT NULL CHECK (memory IN ('manual', 'auto')),
@@ -31,9 +31,9 @@ STATEMENTS: Final = (
         directory_size bigint NOT NULL,
         archive_size bigint NOT NULL,
         files_at text NOT NULL CHECK (files_at IN ('server', 'disk')),
-        folders jsonb NOT NULL,
+        folders text[] NOT NULL,
         links jsonb NOT NULL,
-        skills jsonb NOT NULL,
+        skills text[],
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         archived_at timestamptz,
         CONSTRAINT projects_made_repository_check
@@ -79,7 +79,7 @@ STATEMENTS: Final = (
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
                 'repository_packed', 'result_asked_for')),
-        about jsonb NOT NULL
+        about text[] NOT NULL
     )
     """,
     "CREATE INDEX ON project_changes (project_id, number)",

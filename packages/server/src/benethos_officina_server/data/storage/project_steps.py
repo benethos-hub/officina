@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, insert, or_, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ProjectAct
@@ -73,7 +73,7 @@ class ProjectStepTable:
             select(table.number)
             .where(table.project_id == project_id)
             .where(table.what == ProjectAct.CHANGED)
-            .where(or_(*(table.about.contains([one]) for one in fields)))
+            .where(table.about.overlap(fields))
             .where(table.time > time)
             .limit(1)
         )

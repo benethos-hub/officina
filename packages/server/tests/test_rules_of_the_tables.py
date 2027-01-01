@@ -23,7 +23,7 @@ from sqlalchemy import (
     create_engine,
     insert,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.exc import IntegrityError
 
 from benethos_officina_server.data.storage.address import with_driver
@@ -32,6 +32,7 @@ from benethos_officina_server.data.storage.tables.all_tables import metadata
 SOME_ID, NOW = uuid4(), datetime.now(UTC)
 # What a column of each type holds when a test says nothing of it.
 ANYTHING: dict[type, Any] = {
+    ARRAY: [],
     BigInteger: 0,
     Boolean: False,
     DateTime: NOW,

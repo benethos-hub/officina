@@ -17,7 +17,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
@@ -54,8 +54,8 @@ projects = Table(
     Column("notices", Boolean, nullable=False),
     # How many of its threads work side by side at most.
     Column("threads_at_work", BigInteger, nullable=False),
-    # The paths that its coordinator reads, as a list.
-    Column("papers", JSONB, nullable=False),
+    # The paths that its coordinator reads.
+    Column("papers", ARRAY(Text), nullable=False),
     # Who confirms a result, and who answers a question of a thread.
     one_of("results", Mode, nullable=False),
     one_of("questions", Mode, nullable=False),
@@ -69,10 +69,10 @@ projects = Table(
     Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
     one_of("files_at", FilePlace, nullable=False),
-    Column("folders", JSONB, nullable=False),
+    Column("folders", ARRAY(Text), nullable=False),
     Column("links", JSONB, nullable=False),
-    # The names of the skills that it allows, or one text for all of them.
-    Column("skills", JSONB, nullable=False),
+    # The names of the skills that it allows. Missing when it allows all.
+    Column("skills", ARRAY(Text)),
     set_by_clock("created_at"),
     # An archived project takes no task, and its name is free.
     Column("archived_at", DateTime(timezone=True)),
@@ -131,8 +131,8 @@ project_changes = Table(
     set_by_clock("time"),
     Column("by_id", Uuid, nullable=False),
     one_of("what", ProjectAct, nullable=False),
-    # The names of what it was done with, such as fields, a link or a file, as a list.
-    Column("about", JSONB, nullable=False),
+    # The names of what it was done with, such as fields, a link or a file.
+    Column("about", ARRAY(Text), nullable=False),
     Index(None, "project_id", "number"),
 )
 

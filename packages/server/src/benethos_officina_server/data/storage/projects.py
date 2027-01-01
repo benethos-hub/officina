@@ -63,7 +63,7 @@ class ProjectTable:
         """Store a project. Return ``False`` when its name is taken."""
         added = await self._connection.scalar(
             insert_or_skip(projects)
-            .values(asdict(project))
+            .values(_as_stored(asdict(project)))
             .on_conflict_do_nothing(
                 index_elements=["name"], index_where=projects.c.archived_at.is_(None)
             )
@@ -115,7 +115,9 @@ class ProjectTable:
 
     async def change(self, project_id: UUID, fields: dict[str, Any]) -> None:
         await self._connection.execute(
-            update(projects).where(projects.c.id == project_id).values(fields)
+            update(projects)
+            .where(projects.c.id == project_id)
+            .values(_as_stored(fields))
         )
 
     async def archive(self, project_id: UUID) -> None:
@@ -133,6 +135,11 @@ class ProjectTable:
         return True
 
 
+def _as_stored(fields: dict[str, Any]) -> dict[str, Any]:
+    """Return fields of a project as its columns hold them."""
+    return fields | {"skills": None} if fields.get("skills") == "all" else fields
+
+
 def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     """Make a project of a row that holds its columns, and maybe others."""
     names = [*projects.c.keys(), "has_credential"]
@@ -148,6 +155,6 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "folders": tuple(row.folders),
         # A link without the word for it does not lead inside.
         "links": tuple({"inside": False, **one} for one in row.links),
-        "skills": "all" if row.skills == "all" else tuple(row.skills),
+        "skills": "all" if row.skills is None else tuple(row.skills),
     }
     return Project(**fields)
