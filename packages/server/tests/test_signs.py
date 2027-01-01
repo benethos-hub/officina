@@ -16,6 +16,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.intake.signs import take_signs
+from given_times import Clock
 
 
 def _sign(family: Any, **fields: Any) -> RequestSign:
@@ -36,41 +37,23 @@ def _known(live: Live) -> list[RequestSign]:
         return list(changes._signs.values())
 
 
-class Clock:
-    """Stands still until a test moves it."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def monotonic(self) -> float:
-        return self.now
-
-
-@pytest.fixture
-def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
-    """The clock of what is shown. A sign counts the seconds since it came."""
-    clock = Clock()
-    monkeypatch.setattr("benethos_officina_server.domain.runs.live.time", clock)
-    return clock
-
-
 async def test_a_page_that_opens_later_gets_the_newest_sign(
-    database: Database, live: Live, family: Any, clock: Clock
+    database: Database, live: Live, family: Any, sign_clock: Clock
 ) -> None:
     signs = Signs(database, live)
     await signs.take(_sign(family, phase="waits", tokens=0))
     await signs.take(_sign(family))
     assert _known(live) == [_sign(family)]
     # The time that went by since counts too.
-    clock.now += 5.5
+    sign_clock.now += 5.5
     assert _known(live) == [_sign(family, seconds=9)]
     # Its worker is lost.
-    clock.now += SIGN_LASTS
+    sign_clock.now += SIGN_LASTS
     assert _known(live) == []
 
 
 async def test_a_request_that_is_over_has_no_sign(
-    database: Database, live: Live, family: Any, clock: Clock
+    database: Database, live: Live, family: Any, sign_clock: Clock
 ) -> None:
     signs = Signs(database, live)
     await signs.take(_sign(family))
