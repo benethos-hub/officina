@@ -46,26 +46,10 @@ from benethos_officina_server.domain.runs.line import (
     thread_changed,
 )
 from benethos_officina_server.domain.runs.notices import last_words, tell_of_result
+from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
 from benethos_officina_server.shared.results import MadeRequest
-
-# Why there is no request, for the coordinator.
-WHY_NO_REQUEST = {
-    ResultReason.NO_AGENT: "There is no type of agent that makes a request to merge.",
-    ResultReason.NOT_FINISHED: "The agent that was to make the request to merge did not"
-    " finish.",
-    ResultReason.NO_REQUEST: "The Git server shows no request to merge for the result.",
-    ResultReason.NOT_PUSHED: "The branch at the Git server is not at the commit of the"
-    " result.",
-    ResultReason.REMOTE_SILENT: "The Git server did not answer.",
-    ResultReason.MADE_BEFORE: "No new request to merge was made. The Git server had one"
-    " at the commit of the result already.",
-    ResultReason.TARGET_REFUSED: "The branch to merge into has a name that no command"
-    " is to hold. The settings of the project can name another one.",
-    ResultReason.CONFIRMED_BEFORE: "The result was confirmed before the project named"
-    " this Git server, so it was not pushed there.",
-}
 
 # It stays as it is when the project loses its product. The instructions of the worker
 # say then that there is nothing to do.

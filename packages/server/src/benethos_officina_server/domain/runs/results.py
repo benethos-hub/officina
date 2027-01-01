@@ -30,43 +30,15 @@ from benethos_officina_server.domain.runs.joining import (
 from benethos_officina_server.domain.runs.line import ENDS, Effect, thread_changed
 from benethos_officina_server.domain.runs.notices import tell_of_result
 from benethos_officina_server.domain.runs.requesting import (
-    WHY_NO_REQUEST,
     after_request,
     hand_out_requests,
 )
+from benethos_officina_server.domain.runs.results_in_words import WHY_OUT
 from benethos_officina_server.shared.records import Run, Thread
-from benethos_officina_server.shared.results import ON_THEIR_WAY, StoredResult
+from benethos_officina_server.shared.results import ON_THEIR_WAY
 
 # So often agents bring a result together with the start until it stays out.
 MAX_ROUNDS = 2
-
-# Why a result stayed out, for the coordinator.
-_WHY_OUT = {
-    ResultReason.NO_AGENT: "The start of new threads holds other work, and there is no"
-    " type of agent that brings both together.",
-    ResultReason.NOT_FINISHED: "The start of new threads holds other work. The agent"
-    " that was to bring both together or to check it did not finish.",
-    ResultReason.GAVE_UP: "The start of new threads holds other work. An agent could"
-    " not bring both together.",
-    ResultReason.TESTS_FAILED: "The start of new threads holds other work. The tests"
-    " failed after an agent had brought both together.",
-    ResultReason.WORK_MISSING: "The start of new threads holds other work. What an"
-    " agent made of both does not hold the work of this thread.",
-    ResultReason.REFUSED: "The start of new threads holds other work. A second agent"
-    " found something wrong in how both were brought together.",
-    ResultReason.UNSURE: "The start of new threads holds other work. A second agent"
-    " could not say whether both were brought together well.",
-    ResultReason.MOVED_AGAIN: "The start of new threads moved again each time an agent"
-    " had brought both together.",
-}
-
-
-def why_in_words(result: StoredResult) -> str | None:
-    """Say why a result stayed out or has no request to merge, if it is so."""
-    if result.reason is None:
-        return None
-    not_requested = result.state == ResultState.NOT_REQUESTED
-    return (WHY_NO_REQUEST if not_requested else _WHY_OUT)[result.reason]
 
 
 async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Effect:
@@ -281,6 +253,6 @@ async def _stay_out(
     state = ResultState.BESIDE
     await data.results.set_state(thread.id, state, branch, reason, said or None)
     await data.threads.reopen(thread.id)
-    why = f"{_WHY_OUT[reason]}\n{said}".strip()
+    why = f"{WHY_OUT[reason]}\n{said}".strip()
     begun = await tell_of_result(data, catalog, thread, line[-1], why)
     return Effect(others=begun).with_other(thread_changed(thread))
