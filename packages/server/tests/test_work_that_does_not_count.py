@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 
-from benethos_officina_common.messaging.events import BranchStored, BranchStoredData
+from benethos_officina_common.messaging.event_data import BranchStoredData
+from benethos_officina_common.messaging.events import BranchStored
 from benethos_officina_common.messaging.turns import Briefing, CloseCopy
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.threads import Threads

@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging import event_data
 from benethos_officina_common.messaging import events as kinds
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_common.texts import Text, cut_text
@@ -128,22 +129,22 @@ class _Told:
         return self._steps.ended()
 
 
-def _called(tool: str, arguments: str, call_id: str = "a") -> kinds.ToolCalledData:
+def _called(tool: str, arguments: str, call_id: str = "a") -> event_data.ToolCalledData:
     text = cut_text(arguments)
-    return kinds.ToolCalledData(call_id=call_id, tool=tool, arguments=text)
+    return event_data.ToolCalledData(call_id=call_id, tool=tool, arguments=text)
 
 
 def _returned(
     result: str, call_id: str = "a", *, tool: str = "read_file", fails: bool = False
-) -> kinds.ToolReturnedData:
-    return kinds.ToolReturnedData(
+) -> event_data.ToolReturnedData:
+    return event_data.ToolReturnedData(
         call_id=call_id, tool=tool, succeeded=not fails, result=cut_text(result)
     )
 
 
-def _wrote(text: str) -> kinds.ModelRespondedData:
+def _wrote(text: str) -> event_data.ModelRespondedData:
     return given(
-        kinds.ModelRespondedData,
+        event_data.ModelRespondedData,
         text=cut_text(text),
         tools=(),
         tools_cut=False,
@@ -154,18 +155,20 @@ def _wrote(text: str) -> kinds.ModelRespondedData:
     )
 
 
-def _checked(stage: Any, verdict: Any, reason: str = "") -> kinds.CommandCheckedData:
-    return kinds.CommandCheckedData(
+def _checked(
+    stage: Any, verdict: Any, reason: str = ""
+) -> event_data.CommandCheckedData:
+    return event_data.CommandCheckedData(
         call_id="a", stage=stage, verdict=verdict, reason=cut_text(reason), **TOKENS
     )
 
 
-def _finished(result: str) -> kinds.AgentFinishedData:
-    return kinds.AgentFinishedData(result=cut_text(result), **USED)
+def _finished(result: str) -> event_data.AgentFinishedData:
+    return event_data.AgentFinishedData(result=cut_text(result), **USED)
 
 
-def _compacted(summary: str) -> kinds.AgentCompactedData:
-    return kinds.AgentCompactedData(
+def _compacted(summary: str) -> event_data.AgentCompactedData:
+    return event_data.AgentCompactedData(
         context_tokens=9,
         asked_by="limit",
         keep=None,
@@ -180,14 +183,14 @@ def _compacted(summary: str) -> kinds.AgentCompactedData:
     )
 
 
-_MESSAGE = kinds.PersonMessageData(id=uuid4(), text=cut_text("Use\neuros."))
+_MESSAGE = event_data.PersonMessageData(id=uuid4(), text=cut_text("Use\neuros."))
 _BRANCH = {"branch": "officina/a", "commit": COMMIT}
 _LIMIT: Any = {"asked_by": "limit"}
 # How each kind of event is told that stands for itself.
 TOLD: dict[type, tuple[Any, str]] = {
     kinds.AgentStarted: (
         given(
-            kinds.AgentStartedData,
+            event_data.AgentStartedData,
             agent="reader",
             model="small",
             task=cut_text("Count them."),
@@ -196,7 +199,7 @@ TOLD: dict[type, tuple[Any, str]] = {
         "started with the model small. Its task:\n\n  > Count them.",
     ),
     kinds.AgentWentOn: (
-        kinds.AgentWentOnData(reason="worker_lost"),
+        event_data.AgentWentOnData(reason="worker_lost"),
         "went on after its worker was lost.",
     ),
     kinds.ModelResponded: (
@@ -208,19 +211,19 @@ TOLD: dict[type, tuple[Any, str]] = {
         "had its command refused by the rules: `It leaves the folder.`",
     ),
     kinds.BranchStored: (
-        kinds.BranchStoredData(**_BRANCH, origin=None, thread=None),
+        event_data.BranchStoredData(**_BRANCH, origin=None, thread=None),
         f"stored its work in the branch `officina/a` at `{COMMIT}`.",
     ),
     kinds.BranchLeft: (
-        kinds.BranchLeftData(**_BRANCH, origin=None),
+        event_data.BranchLeftData(**_BRANCH, origin=None),
         "left out the branch `officina/a` of an agent below it.",
     ),
     kinds.BranchPushed: (
-        kinds.BranchPushedData(**_BRANCH, call_id="a"),
+        event_data.BranchPushedData(**_BRANCH, call_id="a"),
         "pushed the branch `officina/a` to the remote.",
     ),
     kinds.CopyKept: (
-        kinds.CopyKeptData(folder="copy-1"),
+        event_data.CopyKeptData(folder="copy-1"),
         "left its workplace at the worker, in the folder `copy-1`.",
     ),
     kinds.MessageTaken: (_MESSAGE, "got a message from Ada:\n\n  > Use\n  > euros."),
@@ -233,15 +236,17 @@ TOLD: dict[type, tuple[Any, str]] = {
         "goes on from a summary of its history:\n\n  > Seven so far.",
     ),
     kinds.CompactionFailed: (
-        kinds.CompactionFailedData(reason=cut_text("Too long."), next_at=9, **_LIMIT),
+        event_data.CompactionFailedData(
+            reason=cut_text("Too long."), next_at=9, **_LIMIT
+        ),
         "kept its whole history. It was not compacted:\n\n  > Too long.",
     ),
     kinds.CompactionNotDone: (
-        kinds.CompactionNotDoneData(keep=None),
+        event_data.CompactionNotDoneData(keep=None),
         "ended before its history was compacted.",
     ),
     kinds.AgentReminded: (
-        kinds.AgentRemindedData(text=cut_text("Save a.md.")),
+        event_data.AgentRemindedData(text=cut_text("Save a.md.")),
         "was reminded before it ended:\n\n  > Save a.md.",
     ),
     kinds.AgentPaused: (
@@ -255,21 +260,25 @@ TOLD: dict[type, tuple[Any, str]] = {
     ),
     kinds.AgentFinished: (_finished("Seven."), "finished:\n\n  > Seven."),
     kinds.AgentFailed: (
-        kinds.AgentFailedData(error="RunLimitError", message=cut_text("Too many.")),
+        event_data.AgentFailedData(
+            error="RunLimitError", message=cut_text("Too many.")
+        ),
         "failed with RunLimitError:\n\n  > Too many.",
     ),
 }
 # Another step says the same, or it says that something begins or waits.
 SILENT: dict[type, Any] = {
-    kinds.ModelRequested: given(kinds.ModelRequestedData, request=1),
-    kinds.WebSearched: kinds.WebSearchedData(
+    kinds.ModelRequested: given(event_data.ModelRequestedData, request=1),
+    kinds.WebSearched: event_data.WebSearchedData(
         call_id="a", question=cut_text("a"), queries=(), pages=(), **TOKENS
     ),
-    kinds.SkillLoadEnded: kinds.SkillLoadEndedData(
+    kinds.SkillLoadEnded: event_data.SkillLoadEndedData(
         call_id="a", skill="word", loaded=True, missing=None
     ),
-    kinds.AgentWaits: kinds.AgentWaitsData(
-        calls=(kinds.WaitingCall(call_id="a", tool="ask_above", waits_for="result"),)
+    kinds.AgentWaits: event_data.AgentWaitsData(
+        calls=(
+            event_data.WaitingCall(call_id="a", tool="ask_above", waits_for="result"),
+        )
     ),
 }
 # A call and its result are one step, and other tests say how it is told.
@@ -301,7 +310,7 @@ def test_an_event_that_says_nothing_new_is_left_out(kind: type) -> None:
         _wrote(" \n"),
         _checked("rules", "allow"),
         _checked("judge", "unsure", "Who knows?"),
-        kinds.AgentWentOnData(reason="results"),
+        event_data.AgentWentOnData(reason="results"),
     ],
 )
 def test_what_goes_as_usual_is_left_out(data: Any) -> None:
@@ -422,7 +431,7 @@ def test_an_agent_says_nothing_twice() -> None:
 
 def test_a_text_that_was_cut_says_so() -> None:
     told = _Told()
-    told.take(kinds.AgentRemindedData(text=Text(text="Save", cut=True)))
+    told.take(event_data.AgentRemindedData(text=Text(text="Save", cut=True)))
     assert told.steps().endswith(
         "\n\n  > Save\n\n  (The end was cut off before it was stored.)\n"
     )

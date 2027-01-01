@@ -16,7 +16,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter
 
 from benethos_officina_common.messages import Message, Refused, TurnOver
-from benethos_officina_common.messaging.events import Number
+from benethos_officina_common.messaging.event_data import Number
 from benethos_officina_common.texts import (
     MAX_WITH_FILES,
     BoundedText,

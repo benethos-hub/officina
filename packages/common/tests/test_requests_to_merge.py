@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from benethos_officina_common.messaging.events import AgentFinishedData
+from benethos_officina_common.messaging.event_data import AgentFinishedData
 from benethos_officina_common.messaging.requests_to_merge import (
     GitServer,
     Requested,

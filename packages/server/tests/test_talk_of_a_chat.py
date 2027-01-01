@@ -10,13 +10,15 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, Talk
+from benethos_officina_common.messaging.event_data import (
+    ToolCalledData,
+    ToolReturnedData,
+    WebSearchedData,
+)
 from benethos_officina_common.messaging.events import (
     ToolCalled,
-    ToolCalledData,
     ToolReturned,
-    ToolReturnedData,
     WebSearched,
-    WebSearchedData,
 )
 from benethos_officina_common.messaging.turns import FindPage, PageLookedUp
 from benethos_officina_common.states import Author, RunState

@@ -25,7 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from benethos_officina_common.messaging.events import WentOn
+from benethos_officina_common.messaging.event_data import WentOn
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.tree import CallOutcome
 from benethos_officina_common.messaging.turns import StepSort

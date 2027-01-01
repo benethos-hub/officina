@@ -12,11 +12,8 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
-    AgentFailedData,
-    AgentPaused,
-)
+from benethos_officina_common.messaging.event_data import AgentFailedData
+from benethos_officina_common.messaging.events import AgentFailed, AgentPaused
 from benethos_officina_common.messaging.pauses import AgentPausedData, PauseReason
 from benethos_officina_common.messaging.turns import (
     AddStep,

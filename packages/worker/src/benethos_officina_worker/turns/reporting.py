@@ -22,21 +22,23 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     MAX_QUERIES,
     AgentWaitsData,
     CommandCheckedData,
-    Event,
-    EventFrame,
     FoundPage,
     ModelRespondedData,
     PersonMessageData,
-    ToolCalled,
     ToolCalledData,
-    ToolReturned,
     ToolReturnedData,
     WaitingCall,
     WebSearchedData,
+)
+from benethos_officina_common.messaging.events import (
+    Event,
+    EventFrame,
+    ToolCalled,
+    ToolReturned,
 )
 from benethos_officina_common.messaging.tree import CallResult
 from benethos_officina_common.messaging.turns import PersonMessage

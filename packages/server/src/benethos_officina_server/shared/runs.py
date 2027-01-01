@@ -10,7 +10,8 @@ from uuid import UUID
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messaging.events import Event, WentOn
+from benethos_officina_common.messaging.event_data import WentOn
+from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.turns import CompactionWish, Workplace
 from benethos_officina_common.states import AgentState, Author, RunPurpose, RunState

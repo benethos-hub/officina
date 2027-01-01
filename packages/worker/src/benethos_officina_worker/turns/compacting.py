@@ -13,14 +13,13 @@ from typing import Final
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolCallPart
 from pydantic_ai.models import Model
 
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     MAX_CALLS_NAMED,
-    AgentCompacted,
     AgentCompactedData,
     CompactionCause,
-    CompactionFailed,
     CompactionFailedData,
 )
+from benethos_officina_common.messaging.events import AgentCompacted, CompactionFailed
 from benethos_officina_common.texts import MAX_NAMES, cut_text
 from benethos_officina_worker.models import compact_at
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError

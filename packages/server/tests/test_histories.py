@@ -11,6 +11,7 @@ from zipfile import ZipFile
 import pytest
 from httpx import AsyncClient
 
+from benethos_officina_common.messaging import event_data
 from benethos_officina_common.messaging import events as kinds
 from benethos_officina_common.states import Author, RunState, ThreadKind
 from benethos_officina_common.texts import cut_text
@@ -54,13 +55,13 @@ def _lines(text: str) -> list[Any]:
     return [json.loads(line) for line in text[:-1].split("\n")]
 
 
-def _called(tool: str, arguments: str) -> kinds.ToolCalledData:
+def _called(tool: str, arguments: str) -> event_data.ToolCalledData:
     text = cut_text(arguments)
-    return kinds.ToolCalledData(call_id="a", tool=tool, arguments=text)
+    return event_data.ToolCalledData(call_id="a", tool=tool, arguments=text)
 
 
-def _returned(tool: str, result: str) -> kinds.ToolReturnedData:
-    return kinds.ToolReturnedData(
+def _returned(tool: str, result: str) -> event_data.ToolReturnedData:
+    return event_data.ToolReturnedData(
         call_id="a", tool=tool, succeeded=True, result=cut_text(result)
     )
 
@@ -180,7 +181,7 @@ async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(
         await events.take(kind(**family._frame(family.root), data=data))
 
     started = given(
-        kinds.AgentStartedData,
+        event_data.AgentStartedData,
         agent="reader",
         model="small",
         task=cut_text(said),

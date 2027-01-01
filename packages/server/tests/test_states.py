@@ -10,25 +10,27 @@ from uuid import uuid4
 import pytest
 
 from benethos_officina_common.descriptions.agent_types import AgentType
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
+from benethos_officina_common.messaging.event_data import (
     AgentFailedData,
-    AgentFinished,
     AgentFinishedData,
-    AgentWaits,
     AgentWaitsData,
-    BranchStored,
     BranchStoredData,
-    CommandChecked,
     CommandCheckedData,
-    Event,
-    ModelResponded,
     ModelRespondedData,
-    ToolCalled,
     ToolCalledData,
     WaitingCall,
-    WebSearched,
     WebSearchedData,
+)
+from benethos_officina_common.messaging.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentWaits,
+    BranchStored,
+    CommandChecked,
+    Event,
+    ModelResponded,
+    ToolCalled,
+    WebSearched,
 )
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_common.texts import cut_text

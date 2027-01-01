@@ -13,7 +13,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from benethos_officina_common.messaging.events import MAX_KEEP, Number
+from benethos_officina_common.messaging.event_data import MAX_KEEP, Number
 from benethos_officina_common.messaging.files import MAX_FILES_OF_TEXT
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.signs import Phase

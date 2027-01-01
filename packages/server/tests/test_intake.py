@@ -13,11 +13,7 @@ import pytest
 from nats.aio.client import Client
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
-    Event,
-    event_to_bytes,
-)
+from benethos_officina_common.messaging.events import AgentFailed, Event, event_to_bytes
 from benethos_officina_common.messaging.subjects import events_of_agent
 from benethos_officina_server.domain.runs.reading import RunState, StoredRuns
 from benethos_officina_server.domain.turns.events import Events

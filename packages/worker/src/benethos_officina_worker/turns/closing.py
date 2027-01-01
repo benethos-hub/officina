@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from benethos_officina_common.messaging.events import BranchLeftData, CopyKeptData
+from benethos_officina_common.messaging.event_data import BranchLeftData, CopyKeptData
 from benethos_officina_common.messaging.turns import (
     BringIn,
     BroughtIn,

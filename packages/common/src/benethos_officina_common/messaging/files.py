@@ -13,7 +13,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter, model_validator
 
 from benethos_officina_common.messages import Message, Refused, TurnOver
-from benethos_officina_common.messaging.events import Count, Number
+from benethos_officina_common.messaging.event_data import Count, Number
 from benethos_officina_common.messaging.links import ProjectLinks
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.texts import BoundedText, FileName, Name

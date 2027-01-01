@@ -48,11 +48,8 @@ from answering import answer_beside
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
 from benethos_officina_common.messages import answer_from_bytes
 from benethos_officina_common.messaging.credentials import Credential
-from benethos_officina_common.messaging.events import (
-    Event,
-    ModelRequested,
-    ModelRequestedData,
-)
+from benethos_officina_common.messaging.event_data import ModelRequestedData
+from benethos_officina_common.messaging.events import Event, ModelRequested
 from benethos_officina_common.messaging.subjects import (
     TASK_CONSUMER,
     all_events,

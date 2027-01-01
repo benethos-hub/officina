@@ -8,6 +8,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | Module | What it holds |
 |---|---|
 | `messaging/events` | the events an agent reports, and their form as a message |
+| `messaging/event_data` | what an event says: the data of each kind |
 | `messaging/turns` | the task for a worker, the requests of a turn and their answers |
 | `messaging/beginnings` | what an agent begins with anew when its history was compacted |
 | `messaging/giving_back` | how a worker that is stopped ends its turn |

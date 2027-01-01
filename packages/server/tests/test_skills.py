@@ -14,11 +14,11 @@ from httpx import AsyncClient
 
 from benethos_officina_common.descriptions.skills import MAX_FILES
 from benethos_officina_common.messages import TurnOver
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     MissingNeeds,
-    SkillLoadEnded,
     SkillLoadEndedData,
 )
+from benethos_officina_common.messaging.events import SkillLoadEnded
 from benethos_officina_common.messaging.files import FILE_PART
 from benethos_officina_common.messaging.skills import (
     LoadSkill,

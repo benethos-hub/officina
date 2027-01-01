@@ -16,10 +16,12 @@ from pydantic_ai.messages import (
 from pydantic_graph import End
 
 from benethos_officina_common.descriptions.agent_types import MEMORY_TOOLS
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     CompactionPurpose,
-    ModelRequested,
     ModelRequestedData,
+)
+from benethos_officina_common.messaging.events import (
+    ModelRequested,
     ModelResponded,
     ToolCalled,
     ToolReturned,

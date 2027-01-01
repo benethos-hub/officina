@@ -12,7 +12,10 @@ from typing import TypeVar
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
-from benethos_officina_common.messaging.events import BranchLeftData, BranchStoredData
+from benethos_officina_common.messaging.event_data import (
+    BranchLeftData,
+    BranchStoredData,
+)
 from benethos_officina_common.messaging.requests_to_merge import Requested
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies

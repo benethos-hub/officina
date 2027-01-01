@@ -13,7 +13,8 @@ from benethos_officina_common.messaging.credentials import (
     AskCredential,
     CredentialGiven,
 )
-from benethos_officina_common.messaging.events import BranchPushed, BranchPushedData
+from benethos_officina_common.messaging.event_data import BranchPushedData
+from benethos_officina_common.messaging.events import BranchPushed
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing, Source, Workplace
 from benethos_officina_common.texts import MAX_BRANCH, cut_name

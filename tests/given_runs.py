@@ -13,21 +13,23 @@ from uuid import UUID, uuid4
 from httpx import AsyncClient
 
 from benethos_officina_common.messages import TurnOver
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
+from benethos_officina_common.messaging.event_data import (
     AgentFailedData,
-    AgentFinished,
     AgentFinishedData,
-    AgentPaused,
-    AgentWaits,
     AgentWaitsData,
-    BranchStored,
     BranchStoredData,
-    ModelRequested,
     ModelRequestedData,
-    ModelResponded,
     ModelRespondedData,
     WaitingCall,
+)
+from benethos_officina_common.messaging.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentPaused,
+    AgentWaits,
+    BranchStored,
+    ModelRequested,
+    ModelResponded,
 )
 from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.messaging.pauses import AgentPausedData, PauseReason

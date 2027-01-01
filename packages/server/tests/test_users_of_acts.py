@@ -9,13 +9,15 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from benethos_officina_common.messaging.event_data import (
+    CommandCheckedData,
+    PersonMessageData,
+    ToolReturnedData,
+)
 from benethos_officina_common.messaging.events import (
     CommandChecked,
-    CommandCheckedData,
     MessageTaken,
-    PersonMessageData,
     ToolReturned,
-    ToolReturnedData,
 )
 from benethos_officina_common.messaging.tree import AskVerdict
 from benethos_officina_common.messaging.turns import AddStep, Step

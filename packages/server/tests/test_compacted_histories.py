@@ -17,9 +17,9 @@ from benethos_officina_common.messaging.beginnings import (
     BeginAnew,
     NewBeginning,
 )
+from benethos_officina_common.messaging.event_data import CompactionFailedData
 from benethos_officina_common.messaging.events import (
     CompactionFailed,
-    CompactionFailedData,
     CompactionNotDone,
 )
 from benethos_officina_common.messaging.turns import (

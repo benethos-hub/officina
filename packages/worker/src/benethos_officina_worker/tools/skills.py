@@ -10,7 +10,7 @@ import asyncio
 from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_common.descriptions.skills import SKILL_FILE
-from benethos_officina_common.messaging.events import MissingNeeds
+from benethos_officina_common.messaging.event_data import MissingNeeds
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.files import piece_of
 from benethos_officina_worker.tools.surroundings import Context, LoadedSkill, Skills

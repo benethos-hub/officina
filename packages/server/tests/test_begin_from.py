@@ -8,7 +8,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.events import BranchStored, BranchStoredData
+from benethos_officina_common.messaging.event_data import BranchStoredData
+from benethos_officina_common.messaging.events import BranchStored
 from benethos_officina_common.messaging.tree import Accepted, NotAllowed
 from benethos_officina_common.messaging.turns import Task, Workplace
 from benethos_officina_server.domain.runs.reading import StoredRuns

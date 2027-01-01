@@ -7,12 +7,12 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.events import (
-    BranchLeft,
+from benethos_officina_common.messaging.event_data import (
     BranchLeftData,
     BranchStoredData,
     CopyKeptData,
 )
+from benethos_officina_common.messaging.events import BranchLeft
 from benethos_officina_common.messaging.tree import Accepted
 from benethos_officina_common.messaging.turns import (
     CloseCopy,

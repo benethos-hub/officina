@@ -9,13 +9,8 @@ from uuid import UUID, uuid4
 import pytest
 
 from benethos_officina_common.messages import Refused, TurnOver
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
-    Event,
-    FoundPage,
-    WebSearched,
-    WebSearchedData,
-)
+from benethos_officina_common.messaging.event_data import FoundPage, WebSearchedData
+from benethos_officina_common.messaging.events import AgentFailed, Event, WebSearched
 from benethos_officina_common.messaging.giving_back import EventsOnTheWay, GiveTurnBack
 from benethos_officina_common.messaging.turns import (
     MAX_STEP,

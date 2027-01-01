@@ -21,13 +21,13 @@ from pydantic import SecretStr
 from benethos_officina_client import Client, RefusedError, ServerAwayError
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
-from benethos_officina_common.messaging.events import AgentStarted as Reported
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     AgentStartedData,
-    AgentWaits,
     AgentWaitsData,
     WaitingCall,
 )
+from benethos_officina_common.messaging.events import AgentStarted as Reported
+from benethos_officina_common.messaging.events import AgentWaits
 from benethos_officina_common.messaging.files import FileGroup, FileSide
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.memory import PointKind

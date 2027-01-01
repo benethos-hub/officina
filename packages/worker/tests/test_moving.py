@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.events import ThreadBranchData
+from benethos_officina_common.messaging.event_data import ThreadBranchData
 from benethos_officina_worker.copies.branches import move_branch, stored_commit
 from benethos_officina_worker.copies.git import GitError, OnMachine
 from running_git import run_git

@@ -34,25 +34,27 @@ from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_graph import End
 
+from benethos_officina_common.messaging.event_data import (
+    AgentFailedData,
+    AgentFinishedData,
+    AgentRemindedData,
+    AgentStartedData,
+    AgentWentOnData,
+    ModelRequestedData,
+)
 from benethos_officina_common.messaging.events import (
     AgentFailed,
-    AgentFailedData,
     AgentFinished,
-    AgentFinishedData,
     AgentPaused,
     AgentReminded,
-    AgentRemindedData,
     AgentStarted,
-    AgentStartedData,
     AgentWaits,
     AgentWentOn,
-    AgentWentOnData,
     BranchLeft,
     BranchStored,
     CommandChecked,
     MessageTaken,
     ModelRequested,
-    ModelRequestedData,
     ModelResponded,
     ToolReturned,
 )

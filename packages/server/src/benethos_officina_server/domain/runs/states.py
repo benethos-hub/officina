@@ -7,21 +7,23 @@ from datetime import UTC, datetime
 from typing import TypeGuard
 from uuid import uuid4
 
+from benethos_officina_common.messaging.event_data import (
+    BranchStoredData,
+    CommandCheckedData,
+    ModelRespondedData,
+    WebSearchedData,
+)
 from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     AgentPaused,
     AgentWaits,
     BranchStored,
-    BranchStoredData,
     CommandChecked,
-    CommandCheckedData,
     CompactionFailed,
     Event,
     ModelResponded,
-    ModelRespondedData,
     WebSearched,
-    WebSearchedData,
 )
 from benethos_officina_common.states import AgentState, RunState, ThreadKind
 from benethos_officina_server.data.storage.database import Transaction

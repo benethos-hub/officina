@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.events import CopyKeptData
+from benethos_officina_common.messaging.event_data import CopyKeptData
 from benethos_officina_common.messaging.turns import CloseCopy, Workplace
 from benethos_officina_worker.copies import closing
 from benethos_officina_worker.copies.branches import (

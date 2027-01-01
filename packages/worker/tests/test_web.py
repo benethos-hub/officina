@@ -15,12 +15,8 @@ from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import FunctionModel
 
-from benethos_officina_common.messaging.events import (
-    MAX_PAGES,
-    Event,
-    FoundPage,
-    WebSearched,
-)
+from benethos_officina_common.messaging.event_data import MAX_PAGES, FoundPage
+from benethos_officina_common.messaging.events import Event, WebSearched
 from benethos_officina_worker.command import look_for_searcher
 from benethos_officina_worker.models import ModelNameError, searcher_for
 from benethos_officina_worker.shared.settings import Settings

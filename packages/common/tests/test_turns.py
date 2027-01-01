@@ -51,7 +51,7 @@ from benethos_officina_common.messaging.console import (
     SummarizeConversation,
     SummarizeRun,
 )
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     BranchLeftData,
     BranchStoredData,
     CopyKeptData,

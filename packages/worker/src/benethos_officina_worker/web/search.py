@@ -27,7 +27,7 @@ from pydantic_ai.models import Model, ModelRequestParameters
 from pydantic_ai.native_tools import WebSearchTool
 from pydantic_ai.settings import ModelSettings
 
-from benethos_officina_common.messaging.events import MAX_PAGES
+from benethos_officina_common.messaging.event_data import MAX_PAGES
 from benethos_officina_common.texts import is_page_address
 
 _INSTRUCTIONS = """\

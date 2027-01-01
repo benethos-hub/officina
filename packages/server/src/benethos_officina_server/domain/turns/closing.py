@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from benethos_officina_common.messaging.events import (
-    BranchLeft,
-    BranchStored,
-    CopyKept,
-)
+from benethos_officina_common.messaging.events import BranchLeft, BranchStored, CopyKept
 from benethos_officina_common.messaging.turns import CopyClosed, Noted
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.database import Database

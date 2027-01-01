@@ -24,7 +24,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messages import Message, Refused, TurnOver
 from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     BranchLeftData,
     BranchStoredData,
     CopyKeptData,

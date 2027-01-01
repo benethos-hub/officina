@@ -6,9 +6,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from benethos_officina_common.messaging.event_data import AgentFailedData
 from benethos_officina_common.messaging.events import (
     AgentFailed,
-    AgentFailedData,
     AgentFinished,
     AgentWaits,
     BranchStored,

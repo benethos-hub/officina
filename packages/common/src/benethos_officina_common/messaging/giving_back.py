@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter
 
 from benethos_officina_common.messages import Message, Refused, TurnOver
-from benethos_officina_common.messaging.events import Count
+from benethos_officina_common.messaging.event_data import Count
 
 
 class GiveTurnBack(Message):
