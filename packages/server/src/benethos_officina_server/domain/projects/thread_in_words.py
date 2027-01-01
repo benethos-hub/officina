@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Final
 
 from benethos_officina_common.forms_of_secrets import strike_secrets
-from benethos_officina_common.states import Author, HeldFor
+from benethos_officina_common.states import Author, HeldFor, ResultState
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.archives import quoted
 from benethos_officina_server.shared.messages import MessageOfRun
@@ -133,7 +133,10 @@ def _about_result(result: StoredResult) -> Iterator[str]:
     if result.taken:
         who = "the coordinator" if by is None else name_of(by)
         yield f"Its result was confirmed by {who} on {when(result.asked_at)}"
-    yield f"What became of the result: {in_words(result.state)}"
+    # "Not asked" would say of a confirmed result that nobody confirmed it.
+    left = result.taken and result.state == ResultState.NOT_ASKED
+    became = "not brought in" if left else in_words(result.state)
+    yield f"What became of the result: {became}"
     if result.commit is not None:
         yield f"The commit of the result: `{result.commit}`"
     if result.request_to_merge is not None:

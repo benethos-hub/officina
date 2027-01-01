@@ -300,6 +300,27 @@ test.each<[string, Partial<WaitingResult>, string, string]>([
 });
 
 test.each([
+  [aMissingResult("cars"), "Nothing more goes to the Git server."],
+  [
+    aMissingResult("cars", { result_state: "in_use", reason: null, git_server: null }),
+    "New threads do not start with it.",
+  ],
+])("a result that did not arrive is left on its branch", async (missing, follows) => {
+  server.gives.set("/api/waiting/results", [missing]);
+  await open();
+  const button = (name: string) => page().getByRole<HTMLButtonElement>("button", { name });
+  const leave = "Leave it on its branch";
+  const hint = button(leave).getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(hint)?.textContent).toContain(follows);
+  await press(leave);
+  const path = "/api/threads/cars/leave-result";
+  expect(server.sent).toEqual([{ method: "POST", path, body: undefined }]);
+  // Nobody asks for it once more while the entry is still there.
+  const other = missing.git_server === null ? "Ask again" : "Try again";
+  expect([button(leave).disabled, button(other).disabled]).toEqual([true, true]);
+});
+
+test.each([
   ["Allow", "allow"],
   ["Refuse", "refuse"],
 ])("a command is decided on with %s", async (button, verdict) => {

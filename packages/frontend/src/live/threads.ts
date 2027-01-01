@@ -68,6 +68,11 @@ export async function bringIn(id: string) {
   await post(`${pathOf(id)}/bring-in`);
 }
 
+/** Leave a result that did not arrive on the branch of its thread. */
+export async function leaveResult(id: string) {
+  await post(`${pathOf(id)}/leave-result`);
+}
+
 /** Take a run that waits out of its line. */
 export async function takeOut(runId: string) {
   await post(`/api/runs/${encodeURIComponent(runId)}/take-out`);

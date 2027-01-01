@@ -1431,6 +1431,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/leave-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave Result
+         * @description Leave a result that did not arrive on the branch of its thread.
+         *
+         *     It stays taken, and it waits for nobody any more. `bring-in` can still send it.
+         */
+        post: operations["leave_result_api_threads__thread_id__leave_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/go-on": {
         parameters: {
             query?: never;
@@ -5088,7 +5110,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -10230,6 +10252,51 @@ export interface operations {
                 content?: never;
             };
             /** @description The result cannot be brought in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_result_api_threads__thread_id__leave_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown thread */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The result does not wait */
             409: {
                 headers: {
                     [name: string]: unknown;

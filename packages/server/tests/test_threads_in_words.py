@@ -134,6 +134,10 @@ def test_the_head_of_a_thread_says_what_became_of_it() -> None:
     assert "- Its result was confirmed by the coordinator" in about_thread(by_agent)
     unknown = about_thread(replace(thread, result=replace(result, taken=None)))
     assert "confirmed" not in unknown
+    for taken, words in ((True, "not brought in"), (False, "not asked")):
+        nowhere = replace(result, state=ResultState.NOT_ASKED, taken=taken)
+        told = about_thread(replace(thread, result=nowhere))
+        assert f"- What became of the result: {words}\n" in told
 
 
 def test_a_run_is_told_with_its_texts_and_its_files() -> None:

@@ -235,13 +235,16 @@ function notRequested(reason: Reason | null, at: GitServer | null): Words {
   };
 }
 
-/** The words for a result that went nowhere, in a project that makes requests to merge. */
+/**
+ * The words for a result that went nowhere, in a project that makes requests to merge. A
+ * taken one is from before the project named its server, or a person left it there.
+ */
 function notAskedYet(taken: boolean): Words {
   if (taken) {
     return {
       look: "idle",
       short: "on its branch",
-      long: `The result was taken before this project named its Git server. ${KEPT}`,
+      long: "The result was taken and stays on the branch of the thread. It goes to the Git server when a person asks for that.",
     };
   }
   return {
@@ -279,11 +282,11 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
   if (!left) return WORDS.nothing;
   if (requests !== null) return notAskedYet(result.taken);
   if (movesStart(project) && result.taken) {
-    // The project had a remote then, or moved nothing. Now it would.
+    // The project had a remote then or moved nothing, or a person left it there.
     return {
       look: "idle",
       short: "on its branch",
-      long: `The result was taken while this project brought none in. New threads do not start with it. ${KEPT}`,
+      long: `The result was taken and not brought in. New threads do not start with it. ${KEPT}`,
     };
   }
   if (movesStart(project)) {
@@ -299,7 +302,7 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
 /** A way to bring in what the start of a project lacks: the button and what follows. */
 interface Way {
   button: string;
-  follows?: string;
+  follows: string;
 }
 
 const TO_GIT_SERVER = "Take it to the Git server";
@@ -320,7 +323,14 @@ export function wayOnceMore({ state, reason }: Missing, at: GitServer | null): W
   if (state === "beside" && reason === "no_agent") {
     return { button: "Ask again", follows: "It helps once the server has such an agent." };
   }
-  return { button: "Ask again" };
+  return { button: "Ask again", follows: INTO_THE_START };
+}
+
+/** What follows when a person leaves such a result on the branch of its thread. */
+export function onLeaving(at: GitServer | null): string {
+  return at === null
+    ? "New threads do not start with it. The page of the thread can still bring it in."
+    : "Nothing more goes to the Git server. The page of the thread can still send it.";
 }
 
 /**

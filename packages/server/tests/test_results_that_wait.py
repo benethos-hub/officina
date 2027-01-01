@@ -84,6 +84,10 @@ async def _ask_again(yard: Any, thread: UUID) -> None:
     assert answer.status_code == 200, answer.text
 
 
+async def _leave(yard: Any, thread: UUID) -> Any:
+    return await yard.api.post(f"/api/threads/{thread}/leave-result")
+
+
 async def _change(yard: Any, **fields: Any) -> None:
     url = f"/api/projects/{yard.project_id}"
     assert (await yard.api.patch(url, json=fields)).status_code == 200
@@ -129,6 +133,66 @@ async def test_the_oldest_one_comes_first(with_server: Any) -> None:
     await _ask_again(with_server, threads[0])
     await _no_request(with_server, threads[0])
     assert [one["thread"] for one in await _waiting(with_server)] == ["Two", "One"]
+
+
+async def test_a_result_that_is_left_on_its_branch_waits_no_more(
+    with_server: Any,
+) -> None:
+    thread = await _taken(with_server)
+    await _no_request(with_server, thread)
+    before = await with_server.result(thread)
+    assert before["taken"]
+    assert before["confirmed_by_user"] is not None
+    left = await _leave(with_server, thread)
+    assert left.status_code == 200, left.text
+    assert left.json()["state"] == "closed"
+    # It stays taken, and nothing of the attempt is left.
+    gone = {"state": "not_asked", "reason": None, "said": None, "start_branch": None}
+    assert left.json()["result"] == before | gone
+    assert await _waiting(with_server) == []
+    # Who comes second is told that there is nothing to leave.
+    assert (await _leave(with_server, thread)).status_code == 409
+
+    # It can go to the Git server all the same.
+    await _ask_again(with_server, thread)
+    assert (await with_server.result(thread))["state"] == "requesting"
+    changes = f"/api/projects/{with_server.project_id}/changes"
+    steps = (await with_server.api.get(changes)).json()["steps"]
+    acts = [(one["what"], one["about"]) for one in steps]
+    assert acts[:2] == [
+        ("result_asked_for", ["Count cars"]),
+        ("result_left", ["Count cars"]),
+    ]
+
+
+async def test_a_result_that_is_left_stays_among_the_threads_outside(
+    at_home: Any, results: Results
+) -> None:
+    thread = await _taken(at_home)
+    await _bring_in(at_home, results, "in_use")
+    assert (await _leave(at_home, thread)).status_code == 200
+    assert await _waiting(at_home) == []
+    path = f"/api/projects/{at_home.project_id}/threads/page"
+    page = (await at_home.api.get(path, params={"state": "outside"})).json()
+    assert [one["title"] for one in page["threads"]] == ["Count cars"]
+
+
+async def test_only_a_result_that_waits_can_be_left(
+    at_home: Any, results: Results
+) -> None:
+    still_open = await at_home.thread("Count bicycles")
+    given_up = await at_home.thread("Count trains")
+    await at_home.run(given_up, ONE)
+    await at_home.close(given_up, take=False)
+    under_way = await _taken(at_home)
+    for thread in (still_open, given_up, under_way):
+        refused = await _leave(at_home, thread)
+        assert refused.status_code == 409
+        assert "does not wait" in refused.json()["detail"]
+    assert (await at_home.result(under_way))["state"] == "waiting"
+    await _bring_in(at_home, results, "brought_in")
+    assert (await _leave(at_home, under_way)).status_code == 409
+    assert (await at_home.result(under_way))["state"] == "brought_in"
 
 
 async def test_a_request_that_was_there_before_leaves_nothing_to_do(
@@ -225,6 +289,11 @@ async def test_an_open_page_hears_of_each_result_that_comes_and_goes(
         assert await _hears_that_something_waits(changes)
         await _ask_again(with_server, thread)
         assert await _hears_that_something_waits(changes)
+        await _no_request(with_server, thread)
+        assert await _hears_that_something_waits(changes)
+        assert (await _leave(with_server, thread)).status_code == 200
+        assert await _hears_that_something_waits(changes)
+        await _ask_again(with_server, thread)
         await _no_request(with_server, thread)
         assert await _hears_that_something_waits(changes)
         # No run ends here. The project alone is another one.

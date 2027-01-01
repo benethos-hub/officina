@@ -277,7 +277,7 @@ unless its result stayed out.
 
 | State | Meaning |
 |---|---|
-| `not_asked` | nobody confirmed the result, or nothing follows from it in the project |
+| `not_asked` | nobody confirmed the result, nothing follows from it in the project, or a person left it on its branch |
 | `waiting` | the work is not stored yet, or a worker is to bring it in |
 | `joining` | the branch holds other work, and agents bring both together |
 | `brought_in` | new threads start with it |
@@ -299,6 +299,11 @@ The field `taken` of the result says whether somebody confirmed it.
 whose result stayed out, and closes it. In a project that brings results in, asking confirms
 a result that was not taken before. In a project that names its Git server the answer is 409
 then, since a request to merge leaves the system and has to be confirmed as such.
+
+`POST /api/threads/{id}/leave-result` leaves a confirmed result that did not arrive on the
+branch of its thread. The result stays confirmed, and its state is `not_asked` from then
+on. So `bring-in` can still send it. The answer is 409 when the result is none of those
+that [wait for a person](#what-waits-for-a-person).
 
 ### When the branch holds other work
 
@@ -386,7 +391,7 @@ When it does not work, the thread stays closed. The state is `not_requested`, `r
 why, and `said` holds what the agent said. The coordinator gets a notice, and the result
 stands among [what waits for a person](#what-waits-for-a-person). `bring-in` tries it once
 more. It also makes the request for a thread whose result was taken before the project named
-its product.
+its product. `leave-result` leaves it on its branch.
 
 | Reason | Meaning |
 |---|---|
@@ -514,8 +519,9 @@ notices. A line that is held with no run behind it is in no list, since it holds
 up.
 
 A result waits when its thread is closed and its state is `not_requested`, `in_use`,
-`failed` or `beside`. `bring-in` asks for it once more, which takes it off the list. A
-result with the reason `made_before` does not wait, since the Git server has its request.
+`failed` or `beside`. `bring-in` asks for it once more, and `leave-result` leaves it on its
+branch. Both take it off the list. A result with the reason `made_before` does not wait,
+since the Git server has its request.
 No result of a project in the archive waits, and none of a project in which nothing
 follows from a confirmed result. The list of the projects says how many wait, in
 `results_waiting`.
@@ -1434,11 +1440,12 @@ session or the token of the request. No request names one.
 - The table `project_changes` holds what a person changed in the project itself: that it
   was entered, changed, archived or taken back, its folders, links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
-  chat that was taken in, a repository that was packed and a result that somebody asked for.
-  It names the thing or the fields, and never a value. A change that changes nothing leaves
-  no row.
+  chat that was taken in, a repository that was packed and a result that somebody asked for
+  or left on its branch. It names the thing or the fields, and never a value. A change that
+  changes nothing leaves no row.
 - The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
-  confirmed result, or asked for one that nobody had confirmed, which confirms it.
+  confirmed result, or asked for one that nobody had confirmed, which confirms it. The act
+  `result_left` stands for a use of `leave-result`.
 - `GET /api/projects/{id}/changes` reads that table in pages, the newest first. `after` is
   the number of the last one of a page.
 - What the coordinator changes stands in the events of its run.

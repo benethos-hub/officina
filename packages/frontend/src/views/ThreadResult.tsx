@@ -155,7 +155,7 @@ interface AskProps {
   threadId: string;
   button: string;
   /** What follows from it. */
-  follows: string | undefined;
+  follows: string;
 }
 
 /** The button that brings the result in, for the first time or once more. */
@@ -172,7 +172,7 @@ function Ask({ threadId, button, follows }: AskProps) {
       >
         {button}
       </Button>
-      {follows !== undefined && <p className="hint">{follows}</p>}
+      <p className="hint">{follows}</p>
       {failed !== null && <p role="alert">{failed}</p>}
     </>
   );

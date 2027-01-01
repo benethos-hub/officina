@@ -1,4 +1,4 @@
-"""Take or give up the result of a thread, and ask again for one that stayed out.
+"""Take or give up the result of a thread. One that stayed out is asked for or left.
 
 What follows from it is in ``runs.results``. It happens inside the line of the thread.
 """
@@ -26,8 +26,12 @@ from benethos_officina_server.domain.projects.opening import (
     known,
     refuse_upkeep,
 )
-from benethos_officina_server.domain.runs.line import Effect, pass_on_the_rest
-from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.line import (
+    Effect,
+    pass_on_the_rest,
+    thread_changed,
+)
+from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.results import hand_out, take_in
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.records import Project, Thread
@@ -47,6 +51,10 @@ class StartStaysError(Exception):
 
 class ResultNotTakenError(Exception):
     """No request to merge comes from the result. The text says why to a person."""
+
+
+class ResultNotWaitingError(Exception):
+    """There is no result to leave on its branch. The text says so to a person."""
 
 
 def _does_something(project: Project) -> bool:
@@ -160,9 +168,29 @@ class Results:
                 await data.project_steps.add(project.id, asked, by, thread.title)
                 effect = await hand_out(data, self._catalog, project.id)
             thread = known(await data.threads.one(thread_id), thread_id)
-        change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
-        effect = effect.with_other(Effect(changes=(change,)))
+        effect = effect.with_other(thread_changed(thread))
         await pass_on_the_rest(effect, self._tasks, self._live)
+        return thread
+
+    async def leave(self, thread_id: UUID, *, by: UUID) -> Thread:
+        """Leave a result that did not arrive on the branch of its thread.
+
+        It stays taken, with the one who took it, and waits for nobody any more.
+        ``ask_again`` can still send it. ``by`` is the user who leaves it there. Raise
+        ``UnknownThreadError``, or ``ResultNotWaitingError`` when it does not wait.
+        """
+        async with self._database.transaction() as data:
+            thread = known(await data.threads.lock(thread_id), thread_id)
+            if not await data.waiting_results.has(thread_id):
+                raise ResultNotWaitingError(
+                    "The result of the thread does not wait for a person. Somebody may"
+                    " have asked for it again."
+                )
+            await data.results.set_state(thread_id, ResultState.NOT_ASKED)
+            left = ProjectAct.RESULT_LEFT
+            await data.project_steps.add(thread.project_id, left, by, thread.title)
+            thread = known(await data.threads.one(thread_id), thread_id)
+        await pass_on_the_rest(thread_changed(thread), self._tasks, self._live)
         return thread
 
     async def brought_in(self, request: BroughtIn) -> Noted:

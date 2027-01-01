@@ -30,6 +30,7 @@ The class `Client` has one method for each request of the API:
 | `removed_files`, `bring_file_back`, `delete_file_for_good` | read which files of a project were removed, bring one back and delete one for good |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
+| `leave_result` | leaves a result that did not arrive on the branch of its thread |
 | `threads`, `thread` | read every thread of a project or one thread |
 | `page_of_threads` | reads the threads of a project page by page, chosen by state and title |
 | `enter_run` | enters a run at the end of the line of a thread, and lets a held line go on when it is told to |

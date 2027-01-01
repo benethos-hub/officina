@@ -2,29 +2,30 @@ import { useState } from "react";
 
 import type { WaitingResult } from "../api/types";
 import { Ask } from "../blocks/Ask";
-import { Button, Buttons } from "../blocks/Button";
-import { bringIn } from "../live/threads";
+import { HintedButton, HintedButtons } from "../blocks/Button";
+import { bringIn, leaveResult } from "../live/threads";
 import { projectAddress, threadAddress } from "./address";
-import { wayOnceMore, wordsOfMissing } from "./result";
+import { onLeaving, wayOnceMore, wordsOfMissing } from "./result";
 import { useSending } from "./sending";
 import { AgentSays } from "./ThreadResult";
 import { Time } from "./Time";
 
 /**
  * A result that somebody took and that is not where it was to go, among what waits for a
- * person. It says why, as the page of its thread does, and asks for it once more.
+ * person. It says why, as the page of its thread does. The person asks for it once more or
+ * leaves it on the branch of its thread.
  */
 export function MissingResult({ one }: { one: WaitingResult }) {
-  // The entry goes away when the server says that somebody is at it.
+  // The entry goes away when the server says that it does not wait any more.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
   const result = { state: one.result_state, reason: one.reason };
   const words = wordsOfMissing(result, one.git_server);
   const way = wayOnceMore(result, one.git_server);
 
-  function askAgain() {
+  function decide(done: (id: string) => Promise<void>) {
     void send(async () => {
-      await bringIn(one.thread_id);
+      await done(one.thread_id);
       setSent(true);
     });
   }
@@ -49,13 +50,26 @@ export function MissingResult({ one }: { one: WaitingResult }) {
       </h3>
       <p>{words.long}</p>
       {one.said !== null && <AgentSays said={one.said} />}
-      <Buttons>
-        <Button disabled={sending || sent} onClick={askAgain}>
+      <HintedButtons>
+        <HintedButton
+          disabled={sending || sent}
+          onClick={() => {
+            decide(bringIn);
+          }}
+          hint={way.follows}
+        >
           {way.button}
-        </Button>
-      </Buttons>
-      {/* It reads as what the button does, so it stands below it. */}
-      {way.follows !== undefined && <p className="hint">{way.follows}</p>}
+        </HintedButton>
+        <HintedButton
+          disabled={sending || sent}
+          onClick={() => {
+            decide(leaveResult);
+          }}
+          hint={onLeaving(one.git_server)}
+        >
+          Leave it on its branch
+        </HintedButton>
+      </HintedButtons>
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );

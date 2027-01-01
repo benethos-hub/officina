@@ -108,7 +108,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest chats. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
-| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, and ask once more for a result that did not arrive |
+| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, and ask once more for a result that did not arrive or leave it on its branch |
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |

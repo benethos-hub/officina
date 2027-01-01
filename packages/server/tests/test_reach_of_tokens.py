@@ -107,6 +107,7 @@ GET /api/threads/{thread_id}
 POST /api/threads/{thread_id}/bring-in
 POST /api/threads/{thread_id}/close
 POST /api/threads/{thread_id}/go-on
+POST /api/threads/{thread_id}/leave-result
 GET /api/threads/{thread_id}/points
 GET /api/threads/{thread_id}/runs
 POST /api/threads/{thread_id}/runs

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Row, Subquery, and_, or_, select
+from sqlalchemy import ColumnElement, Row, Subquery, and_, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.requests_to_merge import GitServer
@@ -45,6 +45,12 @@ class WaitingResultTable:
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         return [_waiting(row) for row in await self._connection.execute(query)]
+
+    async def has(self, thread_id: UUID) -> bool:
+        """Say whether the result of a thread is one of them."""
+        every = every_waiting_result()
+        found = select(exists().where(every.c.thread_id == thread_id))
+        return bool(await self._connection.scalar(found))
 
 
 def did_not_arrive() -> ColumnElement[bool]:
