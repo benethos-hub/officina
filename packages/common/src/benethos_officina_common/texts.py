@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Annotated
+from typing import Annotated, TypeGuard
 
 from pydantic import (
     AfterValidator,
@@ -22,7 +22,6 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
 )
-from typing_extensions import TypeIs
 
 MAX_TEXT = 16_000
 # What a coordinator carries from its earlier runs, all together.
@@ -232,7 +231,7 @@ class Text(BaseModel):
     cut: bool
 
 
-def is_page_address(text: object) -> TypeIs[str]:
+def is_page_address(text: object) -> TypeGuard[str]:
     """Say whether a text is the address of a page, in the form of the contract."""
     try:
         _PAGE_ADDRESS.validate_python(text, strict=True)
@@ -241,27 +240,27 @@ def is_page_address(text: object) -> TypeIs[str]:
     return True
 
 
-def is_file_name(text: object) -> TypeIs[str]:
+def is_file_name(text: object) -> TypeGuard[str]:
     """Say whether a text can be the name of a file of a project."""
     return _fits(_FILE_NAME, text)
 
 
-def is_repository_name(text: object) -> TypeIs[str]:
+def is_repository_name(text: object) -> TypeGuard[str]:
     """Say whether a text can name a repository, or a folder that a person keeps."""
     return _fits(_REPOSITORY_NAME, text)
 
 
-def is_branch_name(text: object) -> TypeIs[str]:
+def is_branch_name(text: object) -> TypeGuard[str]:
     """Say whether a text can be the branch that a person names."""
     return _fits(_BRANCH_NAME, text)
 
 
-def is_commit_hash(text: object) -> TypeIs[str]:
+def is_commit_hash(text: object) -> TypeGuard[str]:
     """Say whether a text can name a commit by its hash or by the beginning of it."""
     return _fits(_COMMIT_HASH, text)
 
 
-def is_given_id(text: object) -> TypeIs[str]:
+def is_given_id(text: object) -> TypeGuard[str]:
     """Say whether a text can be an id that a message carries."""
     return _fits(_GIVEN_ID, text)
 

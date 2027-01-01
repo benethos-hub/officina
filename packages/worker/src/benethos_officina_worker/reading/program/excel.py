@@ -37,7 +37,9 @@ def read(content: bytes) -> tuple[Document, str]:
 def _sheet(
     values: Workbook, formulas: Workbook, name: str, heading: str
 ) -> Iterator[str]:
-    sheet, written = values[name], formulas[name]
+    # The stubs of the library take every sheet for one of cells. A chart is none.
+    sheet: object = values[name]
+    written: object = formulas[name]
     if not (
         isinstance(sheet, ReadOnlyWorksheet) and isinstance(written, ReadOnlyWorksheet)
     ):
