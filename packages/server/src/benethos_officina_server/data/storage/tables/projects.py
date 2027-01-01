@@ -15,11 +15,11 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from benethos_officina_server.data.storage.tables.columns import set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 projects = Table(
@@ -69,9 +69,7 @@ projects = Table(
     Column("links", JSONB, nullable=False),
     # The names of the skills that it allows, or one text for all of them.
     Column("skills", JSONB, nullable=False),
-    Column(
-        "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("created_at"),
     # An archived project takes no task, and its name is free.
     Column("archived_at", DateTime(timezone=True)),
     Index(
@@ -116,12 +114,7 @@ project_changes = Table(
     metadata,
     Column("number", BigInteger, Identity(always=True), primary_key=True),
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
-    Column(
-        "time",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("time"),
     Column("by_id", Uuid),
     Column("what", Text, nullable=False),
     # The names of what it was done with, such as fields, a link or a file, as a list.
@@ -139,12 +132,8 @@ repository_packs = Table(
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False, unique=True),
     Column("state", Text, nullable=False),
     Column("attempt", BigInteger, nullable=False),
-    Column(
-        "asked_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
-    Column(
-        "changed_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("asked_at"),
+    set_by_clock("changed_at"),
     Column("published_at", DateTime(timezone=True)),
     # What was packed. These are missing until the first part is there.
     Column("commit", Text),

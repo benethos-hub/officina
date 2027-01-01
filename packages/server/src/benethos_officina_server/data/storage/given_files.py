@@ -139,7 +139,7 @@ class GivenFileTable:
                 chat_id=chat_id,
                 name=name,
                 version=1,
-                saved_at=func.now(),
+                saved_at=func.clock_timestamp(),
             )
         )
 

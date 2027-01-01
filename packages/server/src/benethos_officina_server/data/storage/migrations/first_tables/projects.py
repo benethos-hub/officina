@@ -34,7 +34,7 @@ STATEMENTS: Final = (
         folders jsonb NOT NULL,
         links jsonb NOT NULL,
         skills jsonb NOT NULL,
-        created_at timestamptz NOT NULL DEFAULT now(),
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         archived_at timestamptz
     )
     """,
@@ -77,8 +77,8 @@ STATEMENTS: Final = (
         project_id uuid NOT NULL UNIQUE REFERENCES projects (id),
         state text NOT NULL,
         attempt bigint NOT NULL,
-        asked_at timestamptz NOT NULL DEFAULT now(),
-        changed_at timestamptz NOT NULL DEFAULT now(),
+        asked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         published_at timestamptz,
         commit text,
         committed_at timestamptz,

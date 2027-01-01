@@ -17,7 +17,7 @@ STATEMENTS: Final = (
         run_id uuid REFERENCES runs (id),
         copy_of text,
         by_id uuid,
-        saved_at timestamptz NOT NULL DEFAULT now(),
+        saved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         removed_at timestamptz,
         removal uuid,
         removed_by text,

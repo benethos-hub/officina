@@ -120,7 +120,7 @@ class ProjectTable:
         )
 
     async def archive(self, project_id: UUID) -> None:
-        await self.change(project_id, {"archived_at": func.now()})
+        await self.change(project_id, {"archived_at": func.clock_timestamp()})
 
     async def take_back(self, project_id: UUID, name: str) -> bool:
         """Take a project out of the archive under a name.

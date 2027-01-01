@@ -20,11 +20,11 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     false,
-    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from benethos_officina_server.data.storage.tables.columns import set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 # The kinds of the event with which an agent finished or failed.
@@ -73,9 +73,7 @@ threads = Table(
     Column("result_said", Text),
     # The number and the address of its request to merge.
     Column("result_request_to_merge", JSONB(none_as_null=True)),
-    Column(
-        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("opened_at"),
     UniqueConstraint("project_id", "short"),
     CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
     Index(
@@ -125,9 +123,7 @@ runs = Table(
     # What a run is for that the server entered by itself.
     Column("purpose", Text),
     Column("conversation", Text),
-    Column(
-        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
 )
 
@@ -187,13 +183,7 @@ agents = Table(
     # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
     Column("commit", Text),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        # Not the time of the transaction. Agents of one get different ones.
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
 )
@@ -223,12 +213,7 @@ tasks = Table(
     # A task ends when a turn that it began has ended, its copy is closed or its
     # result has an outcome. Nobody waits for the end of the last kind.
     Column("ended", Boolean, nullable=False),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("created_at"),
     Column("published_at", DateTime(timezone=True)),
     Index(None, "agent_id"),
     Index(
@@ -303,12 +288,7 @@ notices = Table(
     Column("about", Uuid, ForeignKey("runs.id"), nullable=False),
     Column("reason", Text, nullable=False),
     Column("text", Text, nullable=False),
-    Column(
-        "time",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("time"),
     Index(None, "run_id", "position"),
 )
 

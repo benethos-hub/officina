@@ -13,10 +13,10 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
     text,
 )
 
+from benethos_officina_server.data.storage.tables.columns import set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 files = Table(
@@ -40,9 +40,7 @@ files = Table(
     # The user who saved it, or who sent it for a text.
     Column("by_id", Uuid),
     # Until all parts are there it says when the first one came.
-    Column(
-        "saved_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("saved_at"),
     # When the file was removed, and one id for all versions that went together. They
     # are missing on a file that is there.
     Column("removed_at", DateTime(timezone=True)),

@@ -31,7 +31,7 @@ STATEMENTS: Final = (
         result_reason text,
         result_said text,
         result_request_to_merge jsonb,
-        opened_at timestamptz NOT NULL DEFAULT now(),
+        opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (project_id, short),
         CONSTRAINT threads_project_or_chat_check
             CHECK ((project_id IS NULL) = (kind = 'chat'))
@@ -66,7 +66,7 @@ STATEMENTS: Final = (
         keep text,
         purpose text,
         conversation text,
-        opened_at timestamptz NOT NULL DEFAULT now(),
+        opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (thread_id, place)
     )
     """,

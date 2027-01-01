@@ -13,10 +13,10 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from benethos_officina_server.data.storage.tables.columns import set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 
@@ -58,12 +58,7 @@ points = Table(
     Column("against_instructions", Boolean, nullable=False),
     # The run of the console that was told of it last.
     Column("told_in", Uuid, ForeignKey("runs.id")),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("created_at"),
     Index(None, "project_id", "level", "state"),
     Index(None, "thread_id"),
     Index(None, "agent_id"),
@@ -96,12 +91,7 @@ point_changes = Table(
     Column("reason", Text, nullable=False),
     # The fields that it changed, as they were before.
     Column("before", JSONB, nullable=False),
-    Column(
-        "time",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("time"),
     Index(None, "point_id", "position"),
     Index(None, "decision"),
 )

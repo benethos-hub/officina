@@ -15,7 +15,7 @@ STATEMENTS: Final = (
         password text NOT NULL,
         one_time_until timestamptz,
         password_set_at timestamptz,
-        created_at timestamptz NOT NULL DEFAULT now(),
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         last_sign_in_at timestamptz,
         text text NOT NULL DEFAULT ''
     )

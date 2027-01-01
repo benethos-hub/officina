@@ -14,9 +14,9 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
 )
 
+from benethos_officina_server.data.storage.tables.columns import set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 users = Table(
@@ -33,9 +33,7 @@ users = Table(
     Column("one_time_until", DateTime(timezone=True)),
     # Missing while the user has a password that somebody else gave.
     Column("password_set_at", DateTime(timezone=True)),
-    Column(
-        "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("created_at"),
     Column("last_sign_in_at", DateTime(timezone=True)),
     # What the agents of the user are to be told.
     Column("text", Text, nullable=False, server_default=""),
