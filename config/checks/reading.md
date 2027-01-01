@@ -6,8 +6,9 @@ refuse:
   - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(push|fetch)\b.*'
   # The branches are only listed. What follows such a command is checked like any other.
   - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+branch\b(?!( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
-  # Several agents work in one copy, so none of them changes what the others read.
-  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(add|rm|mv|commit|merge|rebase|reset|restore|checkout|switch|stash|clean|revert|cherry-pick|am|apply|bisect)\b.*'
+  # Several agents work in one copy, so none of them changes what the others read. The
+  # command `git merge-base` only looks for a commit.
+  - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(add|rm|mv|commit|merge(?!-base\b)|rebase|reset|restore|checkout|switch|stash|clean|revert|cherry-pick|am|apply|bisect)\b.*'
   - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(tag|worktree|config|gc|update-index|update-ref)\b.*'
 judge: default
 person: false

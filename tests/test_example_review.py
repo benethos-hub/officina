@@ -112,6 +112,9 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git log --oneline -20", "allow"),
         ("git show HEAD~3:shop/fees.py | head -40", "allow"),
         ("git diff --stat HEAD~5 HEAD", "allow"),
+        # It looks for a commit and merges nothing.
+        ("git merge-base main HEAD", "allow"),
+        ("git merge-base main HEAD && git merge main", "refuse"),
         ("git diff --output=shop/fees.py", None),
         ("date +%F", "allow"),
         ("date --set=2030-01-01", None),
@@ -144,6 +147,8 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git  stash", "refuse"),
         ("git reset --hard", "refuse"),
         ("git bisect run pytest", "refuse"),
+        ("git merge main", "refuse"),
+        ("git merge-file fees.py old.py new.py", "refuse"),
         ("git worktree add ../temp/old HEAD~5", "refuse"),
         ("git config user.name x", "refuse"),
         ("git branch -D main", "refuse"),
