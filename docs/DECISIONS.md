@@ -361,6 +361,9 @@ joins two decisions.
 - A user can store a text for the own agents. The agents of the runs
   that this user started get it. It stands before the instructions of
   the project. (2026-12-31)
+- An agent with a working copy gets the file `AGENTS.md` at the root of
+  the repository, as it stood at the start of the run. The instructions
+  of the project come before it, and it gives no right. (2027-01-01)
 
 ## The web interface
 
