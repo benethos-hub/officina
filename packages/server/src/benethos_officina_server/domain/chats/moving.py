@@ -15,6 +15,7 @@ from benethos_officina_server.domain.projects.opening import (
 from benethos_officina_server.domain.projects.projects import (
     UnknownProjectError,
     add_project,
+    new_project,
 )
 from benethos_officina_server.domain.runs.given_files import move_to_project
 from benethos_officina_server.domain.runs.line import ENDS
@@ -34,9 +35,7 @@ class ProjectForChat:
     makes_repository: bool = False
 
 
-async def hold_project(
-    data: Transaction, to: UUID | ProjectForChat, by: UUID | None
-) -> UUID:
+async def hold_project(data: Transaction, to: UUID | ProjectForChat, by: UUID) -> UUID:
     """Return the project that a chat goes into, held until the end.
 
     That is done before the chat is held, as everywhere. ``by`` is the user. Raise
@@ -44,9 +43,9 @@ async def hold_project(
     one.
     """
     if isinstance(to, ProjectForChat):
-        return await add_project(
-            data, to.name, by=by, makes_repository=to.makes_repository
-        )
+        new = new_project(to.name, makes_repository=to.makes_repository)
+        await add_project(data, new, by=by)
+        return new.id
     if await data.projects.lock(to) is None:
         raise UnknownProjectError(str(to))
     await refuse_archived(data, to)
@@ -54,7 +53,7 @@ async def hold_project(
 
 
 async def move_chat(
-    data: Transaction, chat: Chat, project_id: UUID, by: UUID | None
+    data: Transaction, chat: Chat, project_id: UUID, by: UUID
 ) -> Thread:
     """Make a thread of a chat. Both the chat and the project are held.
 

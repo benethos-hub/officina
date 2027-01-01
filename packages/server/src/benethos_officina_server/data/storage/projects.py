@@ -12,7 +12,6 @@ from sqlalchemy import (
     and_,
     exists,
     func,
-    or_,
     select,
     update,
 )
@@ -45,12 +44,12 @@ def moves_start() -> ColumnElement[bool]:
     """Say whether a confirmed result moves the branch that threads start from.
 
     It says for a query what ``moves_start`` in ``domain/bringing_in.py`` says of a
-    project. Nobody else works in a repository that the system made.
+    project.
     """
     return and_(
         projects.c.repository.is_not(None),
         projects.c.remote.is_(None),
-        or_(projects.c.moves_start, projects.c.makes_repository),
+        projects.c.moves_start,
     )
 
 
@@ -64,7 +63,7 @@ class ProjectTable:
         """Store a project. Return ``False`` when its name is taken."""
         added = await self._connection.scalar(
             insert_or_skip(projects)
-            .values(asdict(project))
+            .values(_as_stored(asdict(project)))
             .on_conflict_do_nothing(
                 index_elements=["name"], index_where=projects.c.archived_at.is_(None)
             )
@@ -116,11 +115,13 @@ class ProjectTable:
 
     async def change(self, project_id: UUID, fields: dict[str, Any]) -> None:
         await self._connection.execute(
-            update(projects).where(projects.c.id == project_id).values(fields)
+            update(projects)
+            .where(projects.c.id == project_id)
+            .values(_as_stored(fields))
         )
 
     async def archive(self, project_id: UUID) -> None:
-        await self.change(project_id, {"archived_at": func.now()})
+        await self.change(project_id, {"archived_at": func.clock_timestamp()})
 
     async def take_back(self, project_id: UUID, name: str) -> bool:
         """Take a project out of the archive under a name.
@@ -132,6 +133,11 @@ class ProjectTable:
         except IntegrityError:
             return False
         return True
+
+
+def _as_stored(fields: dict[str, Any]) -> dict[str, Any]:
+    """Return fields of a project as its columns hold them."""
+    return fields | {"skills": None} if fields.get("skills") == "all" else fields
 
 
 def project_of(row: Row[*tuple[Any, ...]]) -> Project:
@@ -149,8 +155,6 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "folders": tuple(row.folders),
         # A link without the word for it does not lead inside.
         "links": tuple({"inside": False, **one} for one in row.links),
-        "skills": "all" if row.skills == "all" else tuple(row.skills),
-        # Nobody else works in a repository that the system made.
-        "moves_start": row.moves_start or row.makes_repository,
+        "skills": "all" if row.skills is None else tuple(row.skills),
     }
     return Project(**fields)

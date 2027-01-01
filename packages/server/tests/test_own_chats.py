@@ -369,22 +369,6 @@ async def test_what_is_written_after_a_move_leaves_the_place_of_a_chat(
     assert [one["id"] for one in page["chats"]] == [older]
 
 
-async def test_a_chat_from_before_the_users_is_seen_by_nobody(
-    people: People, chat: dict[str, Any], database: Database
-) -> None:
-    async with database.transaction() as data:
-        run = "UPDATE threads SET opened_by_id = NULL"
-        await data.files._connection.exec_driver_sql(run)
-    for person in (people.ada, people.bo, people.cy):
-        for act in ("GET /api/chats/{chat_id}", "GET /api/runs/{run_id}"):
-            assert (await person.ask(act, **chat)).status_code == 404
-        file = await person.ask("GET /api/files/{file_id}/content", **chat)
-        assert file.status_code == 404
-        assert (await person.read("/api/chats"))["chats"] == []
-        assert await person.read("/api/runs") == []
-        assert await person.read("/api/waiting") == []
-
-
 async def _news(connection: Any, last: str) -> list[dict[str, Any]]:
     """Return what came until the project with this id was told of, without it."""
     found = []

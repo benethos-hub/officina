@@ -391,7 +391,7 @@ async def test_what_a_person_blocked_is_not_offered_in_the_same_words(
     async with project.database.transaction() as data:
         point = await data.points.lock(offer)
         assert point is not None
-        await block(data, Decision(by=PointAuthor.PERSON), point)
+        await block(data, Decision(by=PointAuthor.PERSON, by_id=uuid4()), point)
     assert {one.state for one in await project.of_thread(thread_id)} == {
         PointState.BLOCKED
     }
@@ -553,7 +553,6 @@ REMOTE = {"repository": "Gates", "remote": "https://git.example/team/gates"}
     [
         # Nobody knows what a person brings in at a remote.
         (REMOTE | {"moves_start": True}, True, None),
-        (REMOTE | {"makes_repository": True}, True, None),
         ({"repository": None, "moves_start": True}, True, None),
         ({"repository": "Gates", "moves_start": False}, True, None),
         ({"repository": "Gates", "moves_start": True}, True, "not_in"),

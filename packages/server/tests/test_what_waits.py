@@ -12,6 +12,7 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.tree import AskVerdict
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 
@@ -97,6 +98,25 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     assert await _list(api) == [harm]
 
 
+async def test_an_agent_waits_since_it_asked_last(
+    api: AsyncClient,
+    begin_run: BeginRun,
+    work: Work,
+    verdicts: Verdicts,
+    stored_runs: StoredRuns,
+) -> None:
+    family = await work(await begin_run("Alone.", "engineer"))
+    await verdicts.ask(_asks(family, "a", "make"))
+    await family.wait("a")
+    await verdicts.decide(family.root, 2, "a", allowed=True)
+    await family.begin(family.root)
+    await verdicts.ask(_asks(family, "b", "make harm"))
+    await family.wait("b")
+    (harm,) = await _list(api)
+    *_, last = await stored_runs.events(family.run_id, after=0, limit=10)
+    assert datetime.fromisoformat(harm["since"]) == last.event.time
+
+
 async def test_the_question_of_a_child_waits_for_the_agent_above(
     api: AsyncClient, family: Any
 ) -> None:
@@ -116,7 +136,11 @@ async def _lines(api: AsyncClient, **query: str) -> list[dict[str, Any]]:
 
 
 async def test_a_line_that_is_held_waits_when_a_run_is_behind_it(
-    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs, work: Work
+    api: AsyncClient,
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    stored_runs: StoredRuns,
 ) -> None:
     project = await projects.enter("parking", "Parking")
     other = await projects.enter("trains", None)
@@ -126,11 +150,12 @@ async def test_a_line_that_is_held_waits_when_a_run_is_behind_it(
     family = await work(first)
     # A run that waits for its turn is held up by nobody.
     assert await _lines(api) == []
+    await family.requested()
     await family.fail(family.root)
     (line,) = await _lines(api)
     since = datetime.fromisoformat(line.pop("since"))
-    (stored,) = [one for one in await threads.runs(thread.id) if one.id == first]
-    assert since > stored.opened_at
+    *_, end = await stored_runs.events(first, after=0, limit=10)
+    assert since == end.event.time
     assert line == {
         "thread_id": str(thread.id),
         "thread": "Count cars",

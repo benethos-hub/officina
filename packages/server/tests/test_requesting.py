@@ -246,7 +246,8 @@ async def test_the_agent_gets_no_text_of_a_user(yard: Any, tables: str) -> None:
     # No user starts such a run. It would get no text either when one did.
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "UPDATE runs SET entered_by_id = %s WHERE purpose = 'request_to_merge'",
+            "UPDATE runs SET entered_by = 'person', entered_by_id = %s"
+            " WHERE purpose = 'request_to_merge'",
             (yard.user["id"],),
         )
     family = await yard.begin_last(thread)

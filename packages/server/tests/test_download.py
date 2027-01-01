@@ -75,7 +75,7 @@ async def test_the_archive_holds_the_newest_files_of_both_sides(
         await data.files.add_part(new.id, 1, b"report")
         await data.files.finish(new.id)
         # Nobody sees a file whose parts are not all there.
-        await data.files.begin(NewFile(uuid4(), project.id, "half.md", 6, None))
+        await data.files.begin(NewFile(uuid4(), project.id, "half.md", 6, run_id))
     answer = await api.get(f"/api/projects/{project.id}/results/download")
     told = answer.headers
     assert told["content-disposition"] == 'attachment; filename="parking-results.zip"'

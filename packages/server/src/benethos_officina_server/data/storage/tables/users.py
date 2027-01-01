@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -14,10 +17,18 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
 )
 
+from benethos_officina_common.users import Happened
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
+
+
+def _of_user(*, primary_key: bool = False) -> Column[UUID]:
+    """Name the user who signs in with it. The row goes when the user is removed."""
+    key = ForeignKey("users.id", ondelete="CASCADE")
+    return Column("user_id", Uuid, key, primary_key=primary_key, nullable=False)
+
 
 users = Table(
     "users",
@@ -33,12 +44,14 @@ users = Table(
     Column("one_time_until", DateTime(timezone=True)),
     # Missing while the user has a password that somebody else gave.
     Column("password_set_at", DateTime(timezone=True)),
-    Column(
-        "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("created_at"),
     Column("last_sign_in_at", DateTime(timezone=True)),
     # What the agents of the user are to be told.
     Column("text", Text, nullable=False, server_default=""),
+    # A password is one that the user set, or one of somebody else that ends.
+    CheckConstraint(
+        "(one_time_until IS NULL) <> (password_set_at IS NULL)", name="password"
+    ),
 )
 
 
@@ -46,7 +59,7 @@ sessions = Table(
     "sessions",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     # The browser holds the secret itself.
     Column("secret_hash", LargeBinary, nullable=False, unique=True),
     Column("browser", Text, nullable=False),
@@ -61,7 +74,7 @@ tokens = Table(
     "tokens",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     # The program holds the value itself.
     Column("value_hash", LargeBinary, nullable=False, unique=True),
@@ -77,7 +90,7 @@ apps = Table(
     "apps",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     # Sealed with the key of the server.
     Column("secret", LargeBinary, nullable=False),
@@ -94,7 +107,7 @@ devices = Table(
     "devices",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     Column("place", Text, nullable=False),
     Column("credential_id", LargeBinary, nullable=False, unique=True),
@@ -111,7 +124,7 @@ devices = Table(
 recovery_codes = Table(
     "recovery_codes",
     metadata,
-    Column("user_id", Uuid, ForeignKey("users.id"), primary_key=True),
+    _of_user(primary_key=True),
     # Made with the key of the server.
     Column("code_hash", LargeBinary, primary_key=True),
 )
@@ -124,7 +137,7 @@ sign_ins = Table(
     metadata,
     Column("number", BigInteger, Identity(always=True), primary_key=True),
     Column("time", DateTime(timezone=True), nullable=False),
-    Column("kind", Text, nullable=False),
+    one_of("kind", Happened, nullable=False),
     Column("address", Text, nullable=False),
     # Missing for a name that nobody has.
     Column("user_id", Uuid),

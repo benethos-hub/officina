@@ -13,6 +13,7 @@ from sqlalchemy import (
     Row,
     Uuid,
     and_,
+    case,
     distinct,
     func,
     insert,
@@ -24,7 +25,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.events import Event, event_from_bytes
@@ -45,6 +45,7 @@ from benethos_officina_server.data.storage.named import (
 from benethos_officina_server.data.storage.tables.files import files, files_of_texts
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
+    ENDS,
     agents,
     events,
     runs,
@@ -78,7 +79,7 @@ _RUNS = (
 
 
 class NumberTakenError(Exception):
-    """The number of an event is taken. The transaction is of no use after it."""
+    """Another event of the same agent has the number of an event."""
 
 
 class RunTable:
@@ -215,25 +216,23 @@ class RunTable:
 
     async def read_in_thread(self, thread_id: UUID) -> list[RunOfThread]:
         """Return the runs of a thread with how they ended, in the order of its line."""
-        end = (
-            select(events.c.data)
-            .join(agents, agents.c.id == events.c.agent_id)
-            .where(events.c.run_id == runs.c.id, agents.c.parent_id.is_(None))
-        )
-        finished = end.where(events.c.kind == "agent_finished").scalar_subquery()
-        failed = end.where(events.c.kind == "agent_failed").scalar_subquery()
-        message = events.c.data["text"]["text"].astext
+        other = events.alias()
+        message = other.c.data["text"]["text"].astext
         not_taken = (
-            select(func.array_agg(aggregate_order_by(message, events.c.position)))
-            .where(events.c.run_id == runs.c.id, events.c.kind == "message_not_taken")
+            select(func.array_agg(aggregate_order_by(message, other.c.position)))
+            .where(other.c.run_id == runs.c.id, other.c.kind == "message_not_taken")
             .scalar_subquery()
         )
+        first = and_(agents.c.run_id == runs.c.id, agents.c.parent_id.is_(None))
+        failed = case((events.c.kind == "agent_failed", events.c.data))
         rows = await self._connection.execute(
             _RUNS.add_columns(
-                finished["result"]["text"].astext.label("answer"),
+                events.c.data["result"]["text"].astext.label("answer"),
                 failed.label("failed"),
                 not_taken.label("not_taken"),
             )
+            .outerjoin(agents, first)
+            .outerjoin(events, _ends(agents.c.id))
             .where(runs.c.thread_id == thread_id)
             .order_by(runs.c.place)
         )
@@ -291,15 +290,7 @@ class RunTable:
                 given.label("given"),
             )
             .join(agents, agents.c.run_id == runs.c.id)
-            .outerjoin(
-                events,
-                and_(
-                    # The run is named for the index.
-                    events.c.run_id == runs.c.id,
-                    events.c.agent_id == agents.c.id,
-                    events.c.kind == "agent_finished",
-                ),
-            )
+            .outerjoin(events, _ends(agents.c.id))
             .where(runs.c.thread_id == thread_id, runs.c.place < place)
             # One that folded a chat did nothing that a later run has to know.
             .where(runs.c.folds_to.is_(None))
@@ -338,63 +329,60 @@ class EventTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, event: Event) -> int | None:
-        """Store an event of a stored run and agent and return its position.
+    async def add(self, event: Event) -> None:
+        """Store an event of a stored run and agent.
 
-        Return ``None`` when the id of the event is known. Raise
-        ``NumberTakenError`` when another event of its agent has its number.
+        Raise ``NumberTakenError`` when another event of its agent has its number.
         """
-        try:
-            position: int | None = await self._connection.scalar(
-                insert_or_skip(events)
-                .values(
-                    id=event.id,
-                    run_id=event.run_id,
-                    agent_id=event.agent_id,
-                    turn=event.turn,
-                    seq=event.seq,
-                    time=event.time,
-                    kind=event.kind,
-                    data=event.data.model_dump(mode="json"),
-                )
-                .on_conflict_do_nothing(index_elements=["id"])
-                .returning(events.c.position)
+        position = await self._connection.scalar(
+            insert_or_skip(events)
+            .values(
+                id=event.id,
+                run_id=event.run_id,
+                agent_id=event.agent_id,
+                turn=event.turn,
+                seq=event.seq,
+                time=event.time,
+                kind=event.kind,
+                data=event.data.model_dump(mode="json"),
             )
-        except IntegrityError:
-            # The run and the agent are there, and a known id is skipped.
-            raise NumberTakenError(str(event.id)) from None
-        return position
-
-    async def is_known(self, event_id: UUID) -> bool:
-        found = await self._connection.scalar(
-            select(events.c.position).where(events.c.id == event_id)
+            .on_conflict_do_nothing(index_elements=["agent_id", "seq"])
+            .returning(events.c.position)
         )
-        return found is not None
+        if position is None:
+            raise NumberTakenError(str(event.id))
+
+    async def is_known(self, event: Event) -> bool:
+        """Say whether an event is stored already.
+
+        It is found by its agent and its number, and another event can have that one.
+        """
+        query = select(events.c.id).where(
+            events.c.agent_id == event.agent_id, events.c.seq == event.seq
+        )
+        stored: UUID | None = await self._connection.scalar(query)
+        return stored == event.id
 
     async def end_of(self, run_id: UUID) -> Event | None:
         """Return the event with which the first agent of a run ended, if any."""
-        return await self._end(run_id, agents.c.parent_id.is_(None))
-
-    async def end_of_agent(self, run_id: UUID, agent_id: UUID) -> Event | None:
-        """Return the event with which an agent finished or failed, if any."""
-        return await self._end(run_id, agents.c.id == agent_id)
-
-    async def _end(self, run_id: UUID, which: ColumnElement[bool]) -> Event | None:
-        rows = await self._connection.execute(
-            select(events)
-            .join(agents, agents.c.id == events.c.agent_id)
-            .where(events.c.run_id == run_id, which)
-            .where(events.c.kind.in_(("agent_finished", "agent_failed")))
+        first = select(agents.c.id).where(
+            agents.c.run_id == run_id, agents.c.parent_id.is_(None)
         )
+        return await self._end(first.scalar_subquery())
+
+    async def end_of_agent(self, agent_id: UUID) -> Event | None:
+        """Return the event with which an agent finished or failed, if any."""
+        return await self._end(agent_id)
+
+    async def _end(self, agent_id: UUID | ColumnElement[Any]) -> Event | None:
+        rows = await self._connection.execute(select(events).where(_ends(agent_id)))
         row = rows.one_or_none()
         return None if row is None else _stored_event(row).event
 
-    async def last_number(self, run_id: UUID, agent_id: UUID) -> int:
+    async def last_number(self, agent_id: UUID) -> int:
         """Return the highest number of an event of an agent, or 0."""
         number: int | None = await self._connection.scalar(
-            select(func.max(events.c.seq)).where(
-                events.c.run_id == run_id, events.c.agent_id == agent_id
-            )
+            select(func.max(events.c.seq)).where(events.c.agent_id == agent_id)
         )
         return number or 0
 
@@ -420,13 +408,11 @@ class EventTable:
         )
         return [page["address"] for pages in searches for page in pages]
 
-    async def branches_left(self, run_id: UUID, agent_id: UUID) -> list[str]:
+    async def branches_left(self, agent_id: UUID) -> list[str]:
         """Return the branches from below that an agent did not merge."""
         names = await self._connection.scalars(
             select(events.c.data["branch"].as_string()).where(
-                events.c.run_id == run_id,
-                events.c.agent_id == agent_id,
-                events.c.kind == "branch_left",
+                events.c.agent_id == agent_id, events.c.kind == "branch_left"
             )
         )
         return list(names)
@@ -442,6 +428,11 @@ class EventTable:
         return [
             replace(_stored_event(row), by_user=user_in(row.by_user)) for row in rows
         ]
+
+
+def _ends(agent_id: UUID | ColumnElement[Any]) -> ColumnElement[bool]:
+    """Say whether an event is the one with which an agent finished or failed."""
+    return and_(events.c.agent_id == agent_id, events.c.kind.in_(ENDS))
 
 
 def _run(row: Row[*tuple[Any, ...]]) -> Run:

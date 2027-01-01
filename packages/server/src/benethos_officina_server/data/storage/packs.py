@@ -71,7 +71,7 @@ class PackTable:
         )
 
     async def mark_published(self, pack_id: UUID) -> None:
-        await self._change(pack_id, published_at=func.now())
+        await self._change(pack_id, published_at=func.clock_timestamp())
 
     async def take(self, pack_id: UUID, attempt: int) -> None:
         """Note which attempt counts. What an earlier one brought goes."""

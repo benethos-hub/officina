@@ -61,7 +61,7 @@ async def after_closing(data: Transaction, agent: Agent) -> bool:
 
     Return whether a new task is stored. One that was stopped has no result.
     """
-    end = await data.events.end_of_agent(agent.run_id, agent.id)
+    end = await data.events.end_of_agent(agent.id)
     if not isinstance(end, AgentFinished | AgentFailed):
         return False
     return await _give_end(data, agent, end)

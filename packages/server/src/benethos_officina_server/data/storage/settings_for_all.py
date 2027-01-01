@@ -47,7 +47,7 @@ class SettingsForAllTable:
             "answer_language": settings.answer_language,
             "new_project": settings.new_project,
             "by_id": by,
-            "changed_at": func.now(),
+            "changed_at": func.clock_timestamp(),
         }
         await self._connection.execute(
             insert_or_change(settings_for_all)

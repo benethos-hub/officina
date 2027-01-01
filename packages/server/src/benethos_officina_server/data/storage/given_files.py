@@ -17,7 +17,6 @@ from benethos_officina_server.data.storage.tables.files import (
 )
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import GivenFile
-from benethos_officina_server.shared.users import NOBODY
 
 _WAITS = files.c.project_id.is_(None) & files.c.chat_id.is_(None)
 _FILES = select(
@@ -33,11 +32,8 @@ _FILES = select(
     files.c.by_id,
     # In a project it is private to nobody.
     case(
-        (_WAITS, func.coalesce(files.c.by_id, NOBODY)),
-        (
-            files.c.chat_id.is_not(None),
-            func.coalesce(threads.c.opened_by_id, NOBODY),
-        ),
+        (_WAITS, files.c.by_id),
+        (files.c.chat_id.is_not(None), threads.c.opened_by_id),
     ).label("private_to"),
 ).select_from(
     files.outerjoin(files_of_texts, files_of_texts.c.file_id == files.c.id)
@@ -110,12 +106,8 @@ class GivenFileTable:
         """Return the bytes of the files of a chat."""
         return await self._size(files.c.chat_id == chat_id)
 
-    async def size_waiting(self, by: UUID | None) -> int:
-        """Return the bytes of the files of a user that wait.
-
-        Without one it is those that nobody is known to have sent.
-        """
-        # ``None`` becomes ``IS NULL``.
+    async def size_waiting(self, by: UUID) -> int:
+        """Return the bytes of the files of a user that wait."""
         return await self._size(_WAITS & (files.c.by_id == by))
 
     async def _size(self, of: ColumnElement[bool]) -> int:
@@ -139,7 +131,7 @@ class GivenFileTable:
                 chat_id=chat_id,
                 name=name,
                 version=1,
-                saved_at=func.now(),
+                saved_at=func.clock_timestamp(),
             )
         )
 

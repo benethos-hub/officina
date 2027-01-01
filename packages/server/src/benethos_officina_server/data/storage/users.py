@@ -164,7 +164,7 @@ class UserTable:
         )
 
     async def remove(self, user_id: UUID) -> None:
-        """Remove a user, who has no session and no token any more."""
+        """Remove a user with all that the user signs in with."""
         await self._connection.execute(delete(users).where(users.c.id == user_id))
 
     async def give_password(

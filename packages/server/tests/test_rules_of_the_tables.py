@@ -1,0 +1,226 @@
+"""The database refuses a row that breaks a rule of its table."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from psycopg.errors import ForeignKeyViolation
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Connection,
+    DateTime,
+    LargeBinary,
+    NullPool,
+    Table,
+    Text,
+    Uuid,
+    create_engine,
+    delete,
+    insert,
+    select,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.exc import IntegrityError
+
+from benethos_officina_server.data.storage.address import with_driver
+from benethos_officina_server.data.storage.tables.all_tables import metadata
+
+SOME_ID, NOW = uuid4(), datetime.now(UTC)
+# What a column of each type holds when a test says nothing of it.
+ANYTHING: dict[type, Any] = {
+    ARRAY: [],
+    BigInteger: 0,
+    Boolean: False,
+    DateTime: NOW,
+    JSONB: {},
+    LargeBinary: b"",
+    Text: "",
+    Uuid: SOME_ID,
+}
+# What a row of each table says that breaks no rule.
+HOLDS: dict[str, dict[str, Any]] = {
+    "agents": {"state": "ready"},
+    "calls": {},
+    "directories": {},
+    "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
+    "notices": {"reason": "asks"},
+    "person_messages": {},
+    "point_changes": {"what": "marked", "by": "agent"},
+    "points": {"level": "project", "kind": "fact", "state": "in_use"},
+    "project_changes": {"what": "changed"},
+    "projects": {
+        "results": "auto",
+        "questions": "auto",
+        "memory": "auto",
+        "files_at": "server",
+    },
+    "repository_packs": {"state": "waiting"},
+    "runs": {"state": "opened", "entered_by": "server"},
+    "settings_for_all": {"is_only": True},
+    "sign_ins": {"kind": "signed_in"},
+    "steps": {"sort": "message"},
+    "tasks": {"kind": "turn"},
+    "threads": {
+        "kind": "work",
+        "state": "open",
+        "opened_by": "server",
+        "project_id": SOME_ID,
+    },
+    "users": {"password_set_at": NOW},
+}
+# What another rule asks for when a column with a list holds a word.
+TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
+    ("calls", "outcome"): {"result": ""},
+    ("points", "outcome"): {"kind": "finding"},
+    ("threads", "held_for"): {"held_by": SOME_ID},
+}
+# The columns with a fixed list of words.
+LISTS = [
+    (table.name, column.name)
+    for table in metadata.tables.values()
+    for column in table.c
+    if any(isinstance(one, CheckConstraint) for one in column.constraints)
+]
+MADE = {"makes_repository": True, "moves_start": True, "repository": "Gates"}
+REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
+BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
+CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
+REMOVED = {"removed_at": NOW, "removal": SOME_ID}
+IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
+WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
+WRITTEN = {
+    "text": "",
+    "subjects": [],
+    "reaches_to": 1,
+    "run_id": SOME_ID,
+    "written_at": NOW,
+}
+# For each rule a row that keeps it, and what breaks it there.
+RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
+    ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
+    ("calls", "ended", {"outcome": "finished", "result": ""}, {"result": None}),
+    ("directories", "written", WRITTEN, {"run_id": None}),
+    ("files", "author", {}, {"by_id": SOME_ID}),
+    ("files", "author", {}, {"run_id": None}),
+    ("files", "place", {}, {"chat_id": SOME_ID}),
+    ("files", "place", IN_CHAT, {"version": None}),
+    ("files", "place", IN_CHAT, REMOVED),
+    ("files", "place", WAITS, {"version": 1}),
+    ("files", "removed_together", REMOVED, {"removal": None}),
+    ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
+    ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
+    ("points", "pin", {"pinned": True}, {"state": "offered"}),
+    ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
+    ("projects", "made_repository", MADE, {"moves_start": False}),
+    ("projects", "made_repository", MADE, {"repository": None}),
+    ("projects", "made_repository", MADE, REMOTE),
+    ("projects", "remote", REMOTE, {"repository": None}),
+    (
+        "repository_packs",
+        "failed",
+        {"state": "failed", "reason": "It was lost."},
+        {"reason": None},
+    ),
+    ("runs", "keep", {"folds_to": 1, "keep": "The names."}, {"folds_to": None}),
+    ("runs", "user", {}, {"entered_by": "person"}),
+    ("runs", "work", {"branch": "a", "commit": "b"}, {"branch": None}),
+    ("settings_for_all", "only", {}, {"is_only": False}),
+    ("threads", "chat", CHAT, {"opened_by": "server", "opened_by_id": None}),
+    ("threads", "held", {"held_by": SOME_ID, "held_for": "notices"}, {"held_by": None}),
+    (
+        "threads",
+        "moved",
+        {"from_chat_at": NOW, "from_chat_run": 1},
+        {"from_chat_at": None},
+    ),
+    ("threads", "project_or_chat", CHAT, {"project_id": SOME_ID}),
+    ("threads", "project_or_chat", {}, {"project_id": None}),
+    ("threads", "user", BY_PERSON, {"opened_by": "coordinator"}),
+    ("users", "password", {}, {"one_time_until": NOW}),
+]
+
+
+@pytest.fixture
+def connection(tables: str) -> Iterator[Connection]:
+    """A connection whose rows are gone after the test."""
+    engine = create_engine(with_driver(tables), poolclass=NullPool)
+    with engine.connect() as connection:
+        yield connection
+
+
+def _row(table: Table, **given: Any) -> dict[str, Any]:
+    """Return a row that holds a value in each column that needs one."""
+    needed = [
+        one
+        for one in table.c
+        if not one.nullable and one.server_default is None and one.identity is None
+    ]
+    filled = {one.name: ANYTHING[type(one.type)] for one in needed}
+    return filled | HOLDS.get(table.name, {}) | given
+
+
+def _refused_by(connection: Connection, table: str, **given: Any) -> Any:
+    """Return the name of the rule that refuses a row, or ``None``."""
+    row = _row(metadata.tables[table], **given)
+    try:
+        with connection.begin_nested():
+            connection.execute(insert(metadata.tables[table]).values(row))
+    except IntegrityError as error:
+        # A key is looked at last, and the rows of the tests refer to nothing.
+        if not isinstance(error.orig, ForeignKeyViolation):
+            return error.orig.diag.constraint_name
+    return None
+
+
+@pytest.mark.parametrize("table", HOLDS)
+def test_a_row_that_breaks_no_rule_is_stored(
+    table: str, connection: Connection
+) -> None:
+    assert _refused_by(connection, table) is None
+
+
+@pytest.mark.parametrize(("table", "column"), LISTS)
+def test_a_word_that_stands_in_no_list_is_refused(
+    table: str, column: str, connection: Connection
+) -> None:
+    given = TOGETHER.get((table, column), {}) | {column: "another"}
+    assert _refused_by(connection, table, **given) == f"{table}_{column}_check"
+
+
+@pytest.mark.parametrize(("table", "rule", "given", "broken"), RULES)
+def test_a_row_that_breaks_a_rule_is_refused(
+    table: str,
+    rule: str,
+    given: dict[str, Any],
+    broken: dict[str, Any],
+    connection: Connection,
+) -> None:
+    assert _refused_by(connection, table, **given) is None
+    assert _refused_by(connection, table, **given | broken) == f"{table}_{rule}_check"
+
+
+def test_every_rule_is_tested() -> None:
+    of_tables = {
+        one.name
+        for table in metadata.tables.values()
+        for one in table.constraints
+        if isinstance(one, CheckConstraint)
+    }
+    assert {f"{table}_{rule}_check" for table, rule, *_ in RULES} == of_tables
+
+
+def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:
+    users = metadata.tables["users"]
+    connection.execute(insert(users).values(_row(users)))
+    names = ("sessions", "tokens", "apps", "devices", "recovery_codes")
+    of_user = [metadata.tables[name] for name in names]
+    for table in of_user:
+        connection.execute(insert(table).values(_row(table)))
+    connection.execute(delete(users))
+    assert [connection.execute(select(one)).all() for one in of_user] == [[]] * 5

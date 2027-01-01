@@ -13,10 +13,12 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    func,
     text,
 )
 
+from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.states import Author
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 files = Table(
@@ -29,7 +31,7 @@ files = Table(
     Column("chat_id", Uuid, ForeignKey("threads.id")),
     Column("name", Text, nullable=False),
     # Among the attachments or the results. The same for every version of a name.
-    Column("belongs_to", Text, nullable=False),
+    one_of("belongs_to", FileSide, nullable=False),
     # Missing until all parts are there.
     Column("version", BigInteger),
     Column("size", BigInteger, nullable=False),
@@ -40,15 +42,13 @@ files = Table(
     # The user who saved it, or who sent it for a text.
     Column("by_id", Uuid),
     # Until all parts are there it says when the first one came.
-    Column(
-        "saved_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("saved_at"),
     # When the file was removed, and one id for all versions that went together. They
     # are missing on a file that is there.
     Column("removed_at", DateTime(timezone=True)),
     Column("removal", Uuid),
     # Whether a person or the coordinator removed it, and the user.
-    Column("removed_by", Text),
+    one_of("removed_by", Author),
     Column("removed_by_id", Uuid),
     CheckConstraint(
         "(removed_at IS NULL) = (removal IS NULL)", name="removed_together"
@@ -70,7 +70,16 @@ files = Table(
         unique=True,
         postgresql_where=text("chat_id IS NOT NULL"),
     ),
-    CheckConstraint("project_id IS NULL OR chat_id IS NULL", name="in_one_place"),
+    # It lies in a project, or in a chat as a whole file, or it waits for the text of
+    # its user.
+    CheckConstraint(
+        "CASE WHEN project_id IS NOT NULL THEN chat_id IS NULL"
+        " WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal IS NULL"
+        " ELSE by_id IS NOT NULL AND version IS NULL AND removal IS NULL END",
+        name="place",
+    ),
+    # Either an agent saved it or a person did.
+    CheckConstraint("num_nonnulls(run_id, by_id) = 1", name="author"),
 )
 
 
