@@ -196,7 +196,7 @@ def test_a_way_that_a_task_names_is_taken_for_no_skill(catalog: Catalog) -> None
     assert "A way is no skill, so do not look for a skill of its name." in system
     # The text names the words under which the worker hands an agent its way.
     assert 'below "Work in this way"' in system
-    assert "Work in this way:" in inspect.getsource(agent)
+    assert "Work in this way. It is the workflow" in inspect.getsource(agent)
 
 
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:

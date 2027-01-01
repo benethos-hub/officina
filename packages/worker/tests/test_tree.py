@@ -173,7 +173,8 @@ async def test_a_workflow_is_chosen_and_its_text_reaches_the_lead(
     assert [agent["type"] for agent in agents] == ["dispatcher", "reader"]
     assert "- read-twice, led by reader: For hard questions." in given["the whole"]
     assert "Read everything twice." not in given["the whole"]
-    assert "Work in this way:\n\nRead everything twice." in given["lead"]
+    heading = "It is the workflow read-twice, and all its steps stand here:"
+    assert f"{heading}\n\nRead everything twice." in given["lead"]
 
 
 async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(

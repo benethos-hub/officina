@@ -389,7 +389,12 @@ def _about_the_work(briefing: Briefing, *, work_counts: bool) -> str:
         )
     parts += _about_places(briefing, work_counts=work_counts)
     if briefing.workflow is not None:
-        parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
+        # Its task can name the workflow too. Without the name here an agent looks for
+        # a skill that is called so.
+        parts.append(
+            f"Work in this way. It is the workflow {briefing.workflow.name}, and all"
+            f" its steps stand here:\n\n{briefing.workflow.instructions}"
+        )
     parts += _about_choices(briefing)
     return "\n\n".join(parts)
 
