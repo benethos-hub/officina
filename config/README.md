@@ -413,8 +413,8 @@ These are the parts of the example, in their order:
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
-| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
-| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
+| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `web-researcher` |
+| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer` |
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
