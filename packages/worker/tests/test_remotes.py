@@ -8,7 +8,6 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 from typing import Any
 from uuid import uuid4
 
@@ -25,6 +24,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+from answering import answer_beside
 from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_common.messaging.turns import Remote, RemoteState, Source
 from benethos_officina_worker.copies.branches import clone, unpack
@@ -100,7 +100,7 @@ def test_a_fetch_follows_no_remote_to_another_address(
 
     there = git_remote.address.removesuffix("/parking.git")
     with ThreadingHTTPServer(("127.0.0.1", 0), Elsewhere) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
+        answer_beside(server)
         address = f"http://127.0.0.1:{server.server_port}/parking.git"
         remote = Remote(address=address, branch="main")
         with pytest.raises(CopyError):

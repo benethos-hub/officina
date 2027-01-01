@@ -9,7 +9,6 @@ import re
 import secrets
 import socket
 import subprocess
-import threading
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -41,6 +40,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo
 
+from answering import answer_beside
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
 from benethos_officina_common.messages import answer_from_bytes
 from benethos_officina_common.messaging.credentials import Credential
@@ -209,7 +209,7 @@ def provider() -> Iterator[Provider]:
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         address = f"http://127.0.0.1:{server.server_port}"
         standing = Provider(address, answers=dict(ANSWERS))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        answer_beside(server)
         yield standing
         server.shutdown()
 
@@ -248,7 +248,7 @@ class GitRemote:
         self.address = f"http://{self.host}/parking.git"
 
     def __enter__(self) -> Self:
-        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        answer_beside(self._server)
         return self
 
     def __exit__(self, *_: object) -> None:
