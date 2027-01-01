@@ -256,6 +256,8 @@ async def test_a_person_asks_and_a_worker_packs(
     assert ready == {
         "state": "ready",
         "asked_at": asked["asked_at"],
+        "wanted": None,
+        "states": None,
         "commit": COMMIT,
         "branch": "main",
         "size": len(ZIP),

@@ -63,6 +63,7 @@ from benethos_officina_common.messaging.packs import (
     PackFailed,
     PackNoted,
     SavePackPart,
+    TellStates,
 )
 from benethos_officina_common.messaging.signs import RequestSign, WorkerSign
 from benethos_officina_common.messaging.skills import (
@@ -110,9 +111,10 @@ _FIRST_WAIT = 0.1
 _LONGEST_WAIT = 2.0
 
 
-OfPack = BeginPack | SavePackPart | PackFailed
+OfPack = BeginPack | TellStates | SavePackPart | PackFailed
 _OF_PACKS: Final[dict[type[OfPack], Callable[[str], str]]] = {
     BeginPack: subjects.begin_pack,
+    TellStates: subjects.tell_states,
     SavePackPart: subjects.save_pack,
     PackFailed: subjects.pack_failed,
 }

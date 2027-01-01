@@ -21,6 +21,8 @@ from benethos_officina_worker.shared.signing_in import SignIn
 # Two workers that fetch into one folder at the same time can be in each other's way.
 _ATTEMPTS = 3
 _BETWEEN = 1.0
+# So many seconds the beginning of a run waits for the tags at most.
+_FOR_TAGS = 30.0
 _HEADS = "refs/heads/"
 _LISTED = re.compile(r"([0-9a-f]{40}|[0-9a-f]{64})\t([!-~]+)")
 
@@ -31,6 +33,15 @@ def place_of(address: str) -> str:
     Projects with other remotes can share the folder.
     """
     return f"refs/officina/remotes/{sha256(address.encode()).hexdigest()[:12]}/"
+
+
+def tags_of(address: str) -> str:
+    """Return where the tags of a remote lie in a folder.
+
+    They do not lie among the tags of the folder. Those belong to the person who keeps
+    it, and every copy of an agent gets them.
+    """
+    return f"refs/officina/tags/{sha256(address.encode()).hexdigest()[:12]}/"
 
 
 def _named_by(address: str) -> str:
@@ -77,6 +88,7 @@ def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState |
             if attempt == _ATTEMPTS - 1 or not error.is_about("cannot lock ref"):
                 raise CopyError(_reason(error, sign_in)) from None
         time.sleep(_BETWEEN)
+    _fetch_tags(repository, remote.address)
     if branch is None:
         return None
     if remote.branch is None:
@@ -87,6 +99,20 @@ def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState |
             )
     commit = commit_of(repository, f"{place}{branch}")
     return None if commit is None else RemoteState(branch=branch, commit=commit)
+
+
+def _fetch_tags(repository: OnMachine, address: str) -> None:
+    """Fetch the tags of a remote, for a person who takes its files along.
+
+    No run needs them. So one begins without them when they do not come, or not soon.
+    """
+    with suppress(GitError):
+        repository.git(
+            *(*FETCH, "--prune", "--", address),
+            # One that moved at the remote moves here too.
+            f"+refs/tags/*:{tags_of(address)}*",
+            at_most=_FOR_TAGS,
+        )
 
 
 def branches_at(folder: Path, address: str, sign_in: SignIn | None) -> dict[str, str]:

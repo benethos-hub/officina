@@ -1035,8 +1035,12 @@ export interface paths {
          * Ask For Pack
          * @description Ask a worker to pack the repository of a project.
          *
-         *     It holds the files at which a new thread would start, without their history. One
-         *     that waits or is made already stays. One that ended is replaced.
+         *     It holds the files of a branch, a tag or a commit, without their history. A
+         *     branch and a tag have to stand in `states` of the pack before. Without a body it
+         *     is the state at which a new thread would start.
+         *
+         *     One that waits or is made already stays. For another state the answer is 409
+         *     then. One that ended is replaced.
          */
         post: operations["ask_for_pack_api_projects__project_id__repository_pack_post"];
         delete?: never;
@@ -4171,6 +4175,16 @@ export interface components {
             name: string;
         };
         /**
+         * NamedState
+         * @description A branch or a tag of a repository, and the commit that it named.
+         */
+        NamedState: {
+            /** Name */
+            name: string;
+            /** Commit */
+            commit: string;
+        };
+        /**
          * NamedUser
          * @description A user in the record. The name is missing once the user is removed.
          */
@@ -5589,6 +5603,8 @@ export interface components {
              * Format: date-time
              */
             changed_at: string;
+            wanted: components["schemas"]["WantedState"] | null;
+            states: components["schemas"]["StatesToChoose"] | null;
             /** Commit */
             commit: string | null;
             /** Committed At */
@@ -6081,6 +6097,25 @@ export interface components {
             /** Loaded */
             loaded: boolean;
             missing: components["schemas"]["MissingNeeds"] | null;
+        };
+        /**
+         * StatesToChoose
+         * @description The branches and the tags of a repository, the newest first.
+         */
+        StatesToChoose: {
+            /** Branches */
+            branches: components["schemas"]["NamedState"][];
+            /** More Branches */
+            more_branches: number;
+            /** Tags */
+            tags: components["schemas"]["NamedState"][];
+            /** More Tags */
+            more_tags: number;
+            /**
+             * Told At
+             * Format: date-time
+             */
+            told_at: string;
         };
         /**
          * SubjectOfMemory
@@ -6599,6 +6634,19 @@ export interface components {
              */
             time: string;
             by_user: components["schemas"]["NamedUser"] | null;
+        };
+        /**
+         * WantedState
+         * @description The state of a repository that a person chooses.
+         */
+        WantedState: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "branch" | "tag" | "commit";
+            /** Name */
+            name: string;
         };
         /**
          * Way
@@ -9302,7 +9350,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WantedState"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -9320,7 +9372,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description There is no repository that can be packed */
+            /** @description There is no repository that can be packed, no such branch or tag in the list, or another state is being packed */
             409: {
                 headers: {
                     [name: string]: unknown;

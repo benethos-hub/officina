@@ -6,7 +6,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from benethos_officina_common.messaging.packs import LeftOut
+from benethos_officina_common.messaging.packs import (
+    LeftOut,
+    StatesToChoose,
+    WantedState,
+)
 from benethos_officina_common.states import PackState
 
 
@@ -23,10 +27,16 @@ class StoredPack:
     asked_at: datetime
     # When a worker was heard last, or when it came to its end.
     changed_at: datetime
+    # What a person chose. Without it that is where a new thread would start.
+    wanted: WantedState | None
+    # What can be chosen, and when a worker named it. They come from the pack before
+    # until a worker names them anew.
+    states: StatesToChoose | None
+    states_at: datetime | None
     # The next ones are missing until the first part is there.
     commit: str | None
     committed_at: datetime | None
-    # Missing too when no branch was checked out.
+    # Missing too when no branch was checked out, and when a tag or a commit was chosen.
     branch: str | None
     # In bytes.
     size: int | None

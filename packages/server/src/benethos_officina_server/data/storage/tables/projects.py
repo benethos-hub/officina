@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import get_args
+
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -20,6 +22,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from benethos_officina_common.messaging.console import MemoryMode, Mode
+from benethos_officina_common.messaging.packs import KindOfState
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
@@ -151,6 +154,13 @@ repository_packs = Table(
     set_by_clock("asked_at"),
     set_by_clock("changed_at"),
     Column("published_at", DateTime(timezone=True)),
+    # What a person chose. Without it that is where a new thread would start.
+    one_of("wanted_kind", get_args(KindOfState)),
+    Column("wanted_name", Text),
+    # The branches and the tags, and when a worker named them. Both are missing until
+    # the first worker that packs the repository has looked there.
+    Column("states", JSONB(none_as_null=True)),
+    Column("states_at", DateTime(timezone=True)),
     # What was packed. These are missing until the first part is there.
     Column("commit", Text),
     Column("committed_at", DateTime(timezone=True)),
@@ -161,6 +171,10 @@ repository_packs = Table(
     # Why it failed.
     Column("reason", Text),
     CheckConstraint("(state = 'failed') = (reason IS NOT NULL)", name="failed"),
+    CheckConstraint(
+        "(wanted_kind IS NULL) = (wanted_name IS NULL)", name="wanted_state"
+    ),
+    CheckConstraint("(states IS NULL) = (states_at IS NULL)", name="named_states"),
 )
 
 

@@ -211,7 +211,7 @@ def _about_repository(project: Project, pack: StoredPack | None) -> list[str]:
             name=project.repository,
             commit=pack.commit,
             day=f"{times.of_this_machine(pack.committed_at):%Y-%m-%d}",
-            branch="" if pack.branch is None else f" on the branch `{pack.branch}`",
+            branch=_named(pack),
         )
     ]
     if project.remote is not None:
@@ -222,6 +222,13 @@ def _about_repository(project: Project, pack: StoredPack | None) -> list[str]:
             lines.append(f"- {pack.more_left_out} more")
         parts += ["Not in it are:", "\n".join(lines)]
     return parts
+
+
+def _named(pack: StoredPack) -> str:
+    """Return which branch or tag a pack is of, as a part of a sentence."""
+    if pack.wanted is not None and pack.wanted.kind == "tag":
+        return f", which has the tag `{pack.wanted.name}`"
+    return "" if pack.branch is None else f" on the branch `{pack.branch}`"
 
 
 def _moved(packed: ZipInfo) -> ZipInfo:

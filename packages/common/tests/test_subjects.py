@@ -40,6 +40,7 @@ ENDS: dict[Callable[..., str], str] = {
     subjects.copy_closed: "server.copies.closed",
     subjects.brought_in: "server.results.brought_in",
     subjects.begin_pack: "server.packs.begin",
+    subjects.tell_states: "server.packs.states",
     subjects.save_pack: "server.packs.save",
     subjects.pack_failed: "server.packs.failed",
     subjects.start_found: "server.runs.start_found",

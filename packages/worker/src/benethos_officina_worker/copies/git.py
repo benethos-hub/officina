@@ -98,10 +98,18 @@ class OnMachine:
         self._sign_in = sign_in
 
     def git(
-        self, *arguments: str, target: Path | None = None, or_ends_with: int = 0
+        self,
+        *arguments: str,
+        target: Path | None = None,
+        or_ends_with: int = 0,
+        at_most: float = _TIME_LIMIT,
     ) -> str:
-        """Do as the protocol says. ``or_ends_with`` is a code that is no failure."""
-        done = self._run(arguments, or_ends_with)
+        """Do as the protocol says.
+
+        ``or_ends_with`` is a code that is no failure, and ``at_most`` how many seconds
+        the call may take.
+        """
+        done = self._run(arguments, or_ends_with, at_most)
         if target is not None:
             target.write_bytes(done.stdout)
             return ""
@@ -119,7 +127,10 @@ class OnMachine:
         return text if self._sign_in is None else self._sign_in.strike(text)
 
     def _run(
-        self, arguments: Sequence[str], or_ends_with: int = 0
+        self,
+        arguments: Sequence[str],
+        or_ends_with: int = 0,
+        at_most: float = _TIME_LIMIT,
     ) -> subprocess.CompletedProcess[bytes]:
         try:
             done = subprocess.run(
@@ -128,7 +139,7 @@ class OnMachine:
                 env=_environment() | self._signed_in(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
-                timeout=_TIME_LIMIT,
+                timeout=at_most,
                 check=False,
             )
             if done.returncode != or_ends_with:

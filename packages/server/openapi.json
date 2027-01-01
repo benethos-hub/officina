@@ -2912,7 +2912,7 @@
     "/api/projects/{project_id}/repository-pack": {
       "post": {
         "summary": "Ask For Pack",
-        "description": "Ask a worker to pack the repository of a project.\n\nIt holds the files at which a new thread would start, without their history. One\nthat waits or is made already stays. One that ended is replaced.",
+        "description": "Ask a worker to pack the repository of a project.\n\nIt holds the files of a branch, a tag or a commit, without their history. A\nbranch and a tag have to stand in `states` of the pack before. Without a body it\nis the state at which a new thread would start.\n\nOne that waits or is made already stays. For another state the answer is 409\nthen. One that ended is replaced.",
         "operationId": "ask_for_pack_api_projects__project_id__repository_pack_post",
         "parameters": [
           {
@@ -2926,6 +2926,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WantedState"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Wanted"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -2941,7 +2958,7 @@
             "description": "Unknown project"
           },
           "409": {
-            "description": "There is no repository that can be packed"
+            "description": "There is no repository that can be packed, no such branch or tag in the list, or another state is being packed"
           },
           "422": {
             "description": "Validation Error",
@@ -10721,6 +10738,25 @@
         ],
         "title": "NamedProject"
       },
+      "NamedState": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "commit": {
+            "type": "string",
+            "title": "Commit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "commit"
+        ],
+        "title": "NamedState",
+        "description": "A branch or a tag of a repository, and the commit that it named."
+      },
       "NamedUser": {
         "properties": {
           "id": {
@@ -14384,6 +14420,26 @@
             "format": "date-time",
             "title": "Changed At"
           },
+          "wanted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WantedState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "states": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatesToChoose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "commit": {
             "anyOf": [
               {
@@ -14469,6 +14525,8 @@
           "state",
           "asked_at",
           "changed_at",
+          "wanted",
+          "states",
           "commit",
           "committed_at",
           "branch",
@@ -15874,6 +15932,47 @@
         "title": "SkillLoadEndedData",
         "description": "How it went when an agent loaded a skill."
       },
+      "StatesToChoose": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/NamedState"
+            },
+            "type": "array",
+            "title": "Branches"
+          },
+          "more_branches": {
+            "type": "integer",
+            "title": "More Branches"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/NamedState"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "more_tags": {
+            "type": "integer",
+            "title": "More Tags"
+          },
+          "told_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Told At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branches",
+          "more_branches",
+          "tags",
+          "more_tags",
+          "told_at"
+        ],
+        "title": "StatesToChoose",
+        "description": "The branches and the tags of a repository, the newest first."
+      },
       "SubjectOfMemory": {
         "properties": {
           "name": {
@@ -17132,6 +17231,32 @@
         ],
         "title": "WaitingMessage",
         "description": "What a person wrote to an agent that did not take it yet."
+      },
+      "WantedState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "tag",
+              "commit"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 250,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "WantedState",
+        "description": "The state of a repository that a person chooses."
       },
       "Way": {
         "type": "string",
