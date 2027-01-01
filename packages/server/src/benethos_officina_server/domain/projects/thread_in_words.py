@@ -88,7 +88,8 @@ def about_run(run: RunOfThread, messages: Sequence[MessageOfRun]) -> str:
 def when(time: datetime) -> str:
     """Return a time in the zone of the server, and that zone."""
     here = times.of_this_machine(time)
-    return f"{here:%Y-%m-%d %H:%M} (UTC{here:%:z})"
+    # The end of this form is the offset, such as "+01:00".
+    return f"{here:%Y-%m-%d %H:%M} (UTC{here.isoformat()[-6:]})"
 
 
 def name_of(user: Named | None) -> str:
