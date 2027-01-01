@@ -163,6 +163,11 @@ STATEMENTS: Final = (
                 num_nonnulls(workplace_origin_id, workplace_start_commit) = 0))
     )
     """,
+    "CREATE UNIQUE INDEX agents_root_key ON agents (run_id) WHERE parent_id IS NULL",
+    """
+    CREATE INDEX agents_open_idx ON agents (state, goes_on_at, id)
+    WHERE (state NOT IN ('finished', 'failed', 'stopped'))
+    """,
     """
     CREATE TABLE steps (
         agent_id uuid NOT NULL REFERENCES agents (id),
@@ -173,6 +178,7 @@ STATEMENTS: Final = (
         PRIMARY KEY (agent_id, number)
     )
     """,
+    "CREATE INDEX steps_marks_idx ON steps (agent_id, number) WHERE kind = 'mark'",
     """
     CREATE TABLE tasks (
         id uuid PRIMARY KEY,

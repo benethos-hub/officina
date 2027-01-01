@@ -20,6 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     and_,
+    not_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -39,8 +40,13 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
-from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
+from benethos_officina_server.data.storage.tables.columns import (
+    is_among,
+    one_of,
+    set_by_clock,
+)
 from benethos_officina_server.data.storage.tables.metadata import metadata
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.messages import MessageOutcome
 from benethos_officina_server.shared.records import TaskKind
 
@@ -242,6 +248,21 @@ agents = Table(
     set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
+    # A run has one first agent.
+    Index(
+        "agents_root_key",
+        "run_id",
+        unique=True,
+        postgresql_where=Column("parent_id").is_(None),
+    ),
+    # Those that are not at an end, and when a paused one goes on.
+    Index(
+        "agents_open_idx",
+        "state",
+        "goes_on_at",
+        "id",
+        postgresql_where=not_(is_among("state", ENDED)),
+    ),
     CheckConstraint(
         "(state = 'paused') = (goes_on_at IS NOT NULL)"
         " AND (goes_on_at IS NULL OR paused_at IS NOT NULL)",
@@ -274,6 +295,12 @@ steps = Table(
     Column("message", LargeBinary, nullable=False),
     # Whether it belongs to a compaction or is the mark that one left.
     one_of("kind", get_args(StepSort), nullable=False, key="sort"),
+    Index(
+        "steps_marks_idx",
+        "agent_id",
+        "number",
+        postgresql_where=Column("kind") == "mark",
+    ),
 )
 
 
@@ -424,7 +451,7 @@ events = Table(
         "events_end_key",
         "agent_id",
         unique=True,
-        postgresql_where=Column("kind").in_(ENDS),
+        postgresql_where=is_among("kind", ENDS),
     ),
     Index(
         "events_skill_idx",

@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.exc import IntegrityError
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
@@ -38,6 +39,17 @@ async def test_a_started_run_has_one_agent_that_is_ready(
     assert agent.type == catalog.root
     assert (agent.task, agent.state) == ("Read a file.", AgentState.READY)
     assert (agent.turn, agent.lost_turns) == (0, 0)
+
+
+async def test_the_database_keeps_one_first_agent_of_a_run(
+    begin_run: BeginRun, stored_runs: StoredRuns, database: Database
+) -> None:
+    run_id = await begin_run("a task")
+    (root,) = await stored_runs.agents(run_id)
+    other = NewAgent(uuid4(), run_id, None, root.type, None, None, None, "a task")
+    with pytest.raises(IntegrityError, match="agents_root_key"):
+        async with database.transaction() as data:
+            await data.agents.add(other, AgentState.READY)
 
 
 async def test_the_newest_run_comes_first(
