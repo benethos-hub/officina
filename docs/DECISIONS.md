@@ -92,6 +92,10 @@ joins two decisions.
 - A person can send a message to a running agent, pause it and take it
   over. (2026-12-28)
 - A run survives a restart. (2026-12-28)
+- An agent pauses when there is trouble with the model gateway or with
+  the provider of a model, and does not fail. Money that is used up is
+  such trouble too. When money, a key or the model is the reason, the
+  agent waits for a person, and that wait has no end. (2027-01-01)
 - What a console carries from its earlier runs is summarized and not
   cut. What matters goes into the memory before. (2026-12-29)
 - Every agent gets a short text on the system itself, so that it can use
@@ -417,6 +421,7 @@ joins two decisions.
   take about five minutes at most. One finding of the audit of the
   Python packages is waived. A job on Windows is not set up.
   (2027-01-01)
+- The Python packages support Python 3.11 to 3.15. (2027-01-01)
 - The repository gets no version tag before the alpha state.
   (2027-01-01)
 
