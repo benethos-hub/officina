@@ -92,7 +92,7 @@ Directions given that are not decided:
 
 ## 4. What it leaves out
 
-- Roles, beyond one mark for administrators, and rights for a single
+- Roles, beyond administrator and user, and rights for a single
   project. Every user sees every project and can work in it. A chat is
   seen by the user who began it alone.
 - OAuth. [Section 10](#10-programs-that-call-the-api) says how it fits
@@ -119,7 +119,7 @@ Directions given that are not decided:
 ## 6. Users
 
 A user has a name, a password and a state: active or switched off.
-Some users carry a mark: administrator. There are no other roles.
+Each user has one role: administrator or user. There are no others.
 
 | May | every user | administrator |
 |---|---|---|
@@ -129,9 +129,9 @@ Some users carry a mark: administrator. There are no other roles.
 | change the settings for all projects | | yes |
 
 - One place in the code answers whether a user may do something. It is
-  told the user, the act and the project. So roles, or rights for a
-  single project, can be added there without touching the paths.
-- The mark is read with each request. A change of it counts at once.
+  told the user, the act and the project. So further roles, or rights
+  for a single project, can be added there without touching the paths.
+- The role is read with each request. A change of it counts at once.
 - **The name** serves for the sign-in, and the page shows it. It has up
   to 60 characters. Upper and lower case make no second name, and
   neither does another way to store the same accent. An administrator
@@ -156,8 +156,8 @@ Some users carry a mark: administrator. There are no other roles.
   and the tokens. What they did stays and names a person who is gone.
   What works or waits in the chats of that user is stopped in the same
   step.
-- Nobody switches off or removes the own user, or takes the mark from
-  it. The server also holds that one administrator is left when two of
+- Nobody switches off or removes the own user, or changes its role.
+  The server also holds that one administrator is left when two of
   them change each other at the same time.
 
 **On the machine of the server** there are three commands:
@@ -290,8 +290,8 @@ second factor when there is one:
 - a new password, a second factor that is added or removed, and new
   recovery codes
 - a token
-- a new user, the mark of an administrator, a one-time password for
-  someone else and taking a second factor from them
+- a new user, another role, a one-time password for someone else and
+  taking a second factor from them
 - switching a user on, and a new name of any user, since the name is a
   part of the sign-in
 - removing a user, since nothing brings one back
@@ -454,7 +454,7 @@ that was decided.
 2. Tokens, and the Python client with one. This part goes into use
    together with the first. Without it every program is locked out.
 3. Who did what.
-4. The page of the users, the mark, and the record.
+4. The page of the users, their role, and the record.
 5. The profile: the password, the sessions and the text for the own
    agents.
 6. The app that shows codes, and the recovery codes.
@@ -513,9 +513,8 @@ differently.
 1. The server has the sign-in itself. The other way is a ready product
    for users in front of it. It brings a service of its own with its
    own database, also for one person on one machine.
-2. One mark for administrators in place of roles. Without any mark
-   every user could give another one a new password and act under that
-   name.
+2. Two roles alone, administrator and user. With a single one every
+   user could give another one a new password and act under that name.
 3. No switch turns the sign-in off, also not on one machine. So every
    act has a name, and there is one way to build, to test and to
    describe.
@@ -553,7 +552,7 @@ differently.
    its password in a terminal.
 2. When it is built. The proposal is before anything outside of its
    own machine reaches the server.
-3. Whether more than the one mark is needed.
+3. Whether more than the two roles are needed.
 4. Which agents work for a user, and so get the text of that user. The
    proposal is those of a run that the user entered, and those of the
    runs that follow from it. Open as well is where the text stands in
