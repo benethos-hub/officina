@@ -37,12 +37,14 @@ from benethos_officina_server.domain.runs.states import (
     state_of_run,
 )
 from benethos_officina_server.shared.records import Agent, AgentState, RunState
+from given_messages import given
 
 AGENT = Agent(
     id=uuid4(),
     run_id=uuid4(),
     parent_id=None,
-    type=AgentType(
+    type=given(
+        AgentType,
         name="reader",
         description="Reads files.",
         model="default",

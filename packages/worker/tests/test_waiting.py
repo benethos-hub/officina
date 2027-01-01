@@ -49,7 +49,8 @@ from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
 from given_messages import given
 
-LEAD = AgentType(
+LEAD = given(
+    AgentType,
     name="lead",
     description="Leads.",
     model="small",

@@ -16,7 +16,7 @@ import benethos_officina_worker
 from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.tools.table import tools_for
-from given_messages import usual
+from given_messages import given, usual
 
 PACKAGE = "benethos_officina_worker"
 SOURCE = Path(benethos_officina_worker.__file__).parent
@@ -147,7 +147,8 @@ def test_the_program_that_opens_files_and_the_worker_stay_apart() -> None:
 
 def test_the_table_has_every_tool_of_the_contract() -> None:
     names = get_args(Tool)
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="reader",
         description="Reads.",
         model="default",

@@ -111,7 +111,8 @@ class Server:
         live = Live(reader)
         self._tasks = Tasks(database, self)
         types = [
-            AgentType(
+            given(
+                AgentType,
                 name=name,
                 description="Reads.",
                 model="default",

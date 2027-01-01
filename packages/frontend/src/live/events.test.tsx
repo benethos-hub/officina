@@ -356,7 +356,7 @@ const each: [string, Event, string[]][] = [
         ...tokens,
         cache_read_tokens: 8,
         cache_write_tokens: 0,
-        thinking_tokens: null,
+        thinking_tokens: 0,
         context_window: null,
         compacts_at: null,
       },

@@ -274,7 +274,8 @@ def catalog() -> Catalog:
     """The type of the root of a run, others that it may spawn, and a workflow."""
 
     def kind(name: str, *spawns: str) -> AgentType:
-        return AgentType(
+        return given(
+            AgentType,
             name=name,
             description=f"Works as {name}.",
             model="default",

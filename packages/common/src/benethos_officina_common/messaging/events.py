@@ -70,11 +70,10 @@ class AgentStartedData(_Part):
     task: Text
     # What it was told about the earlier runs of its thread.
     record: Text | None
-    # What came with the task from the memory. Missing when nothing did, and in events
-    # from before it was sent.
+    # What came with the task from the memory. Missing when nothing did.
     from_memory: Text | None
     # What it was told of the files, links and folders that persons gave its project.
-    # Missing when it was told of none, and in events from before it was sent.
+    # Missing when it was told of none.
     attachments: Text | None
 
 
@@ -119,8 +118,7 @@ CompactionCause = Literal["limit", "person", "too_large"]
 
 class ModelRequestedData(_Part):
     request: Number
-    # Missing when the request does not belong to a compaction, and in events from
-    # before there were any.
+    # Missing when the request does not belong to a compaction.
     purpose: CompactionPurpose | None
 
 
@@ -131,15 +129,15 @@ class ModelRespondedData(_Part):
     input_tokens: Count
     output_tokens: Count
     # Parts of the two numbers above. They are 0 when the provider says nothing about
-    # them, and events from before the fifth contract have none.
-    cache_read_tokens: Count | None
-    cache_write_tokens: Count | None
-    thinking_tokens: Count | None
+    # them.
+    cache_read_tokens: Count
+    cache_write_tokens: Count
+    thinking_tokens: Count
     # What the context of the model holds at most. The input tokens above fill it.
-    # Missing when the worker does not know it, and in events from before it was sent.
+    # Missing when the worker does not know it.
     context_window: Count | None
     # The size of the context at which the history of this agent is compacted next.
-    # Missing when that never happens, and in events from before it was sent.
+    # Missing when that never happens.
     compacts_at: Count | None
 
 

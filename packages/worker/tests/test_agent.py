@@ -44,7 +44,8 @@ HELPER = (given(TypeChoice, name="helper", description="Helps."),)
 
 
 def _briefing(*tools: Tool, **fields: Any) -> Briefing:
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="reader",
         description="Reads files.",
         model="small",
@@ -816,17 +817,7 @@ async def test_a_type_that_only_reads_writes_into_temp_alone(tmp_path: Path) -> 
         await write_in_temp(context, "a.txt", "a")
 
 
-@pytest.mark.parametrize(
-    ("in_use", "offered"),
-    [
-        (("fact", "warning"), ["fact", "warning"]),
-        # A server of an earlier version names none.
-        ((), ["decision", "fact", "convention", "warning", "question", "finding"]),
-    ],
-)
-async def test_an_agent_marks_points_of_the_kinds_in_use(
-    in_use: tuple[str, ...], offered: list[str]
-) -> None:
+async def test_an_agent_marks_points_of_the_kinds_in_use() -> None:
     found: list[Any] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -835,9 +826,9 @@ async def test_an_agent_marks_points_of_the_kinds_in_use(
         found.append(schema["properties"]["kind"]["enum"])
         return ModelResponse([TextPart("Done.")])
 
-    briefing = _briefing("mark_point", point_kinds=in_use)
+    briefing = _briefing("mark_point", point_kinds=("fact", "warning"))
     await build_agent(briefing, FunctionModel(answer)).run("Go.", deps=_around(Path()))
-    assert found == [offered]
+    assert found == [["fact", "warning"]]
 
 
 async def test_an_agent_that_may_use_a_skill_gets_the_tools_for_it() -> None:

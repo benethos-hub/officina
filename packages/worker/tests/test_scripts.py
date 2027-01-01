@@ -71,7 +71,8 @@ CHECK = Check(
     person=True,
     instructions="Look well.",
 )
-KIND = AgentType(
+KIND = given(
+    AgentType,
     name="engineer",
     description="Changes files.",
     model="default",

@@ -61,7 +61,8 @@ def _briefing(
     place: str = "own", *tools: Tool, most: int = 50, largest: int | None = 10
 ) -> Briefing:
     kind = AgentType.model_validate(
-        {
+        usual(AgentType)
+        | {
             "name": "engineer",
             "description": "Works.",
             "model": "small",

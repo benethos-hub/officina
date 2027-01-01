@@ -2707,7 +2707,6 @@ export interface components {
             checks?: string | null;
             /**
              * Memory
-             * @default none
              * @enum {string}
              */
             memory: "all" | "parent" | "own" | "none";
@@ -4136,11 +4135,11 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
             /** Cache Read Tokens */
-            cache_read_tokens: number | null;
+            cache_read_tokens: number;
             /** Cache Write Tokens */
-            cache_write_tokens: number | null;
+            cache_write_tokens: number;
             /** Thinking Tokens */
-            thinking_tokens: number | null;
+            thinking_tokens: number;
             /** Context Window */
             context_window: number | null;
             /** Compacts At */

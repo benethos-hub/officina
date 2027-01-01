@@ -7605,8 +7605,7 @@
               "own",
               "none"
             ],
-            "title": "Memory",
-            "default": "none"
+            "title": "Memory"
           },
           "talks_to_person": {
             "type": "boolean",
@@ -7647,6 +7646,7 @@
           "model",
           "tools",
           "spawns",
+          "memory",
           "instructions"
         ],
         "title": "AgentType"
@@ -10610,42 +10610,21 @@
             "title": "Output Tokens"
           },
           "cache_read_tokens": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 9007199254740991.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
             "title": "Cache Read Tokens"
           },
           "cache_write_tokens": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 9007199254740991.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
             "title": "Cache Write Tokens"
           },
           "thinking_tokens": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 9007199254740991.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
             "title": "Thinking Tokens"
           },
           "context_window": {

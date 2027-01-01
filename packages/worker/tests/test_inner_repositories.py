@@ -388,7 +388,9 @@ def test_an_agent_is_not_reminded_of_what_it_put_away(copy: Copy) -> None:
     _, said = copy.commit()
     copy.follow(said, "mv ", "two")
     (copy.parts.temp / "report.md").write_text("words")
-    kind = AgentType.model_construct(workplace="own", tools=("save_result",))
+    kind = AgentType.model_construct(
+        **usual(AgentType, workplace="own", tools=("save_result",))
+    )
     briefing = Briefing.model_construct(
         **usual(Briefing, type=kind, max_requests=50, largest_file=None, console=None)
     )

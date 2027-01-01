@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +11,6 @@ import pytest
 
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.origin import SETTINGS
 from benethos_officina_worker.shared.parts import CACHE, PartGoneError, Parts, is_of_git
 from given_copies import copies_of
@@ -148,24 +146,6 @@ def test_an_empty_part_comes_back_and_the_copy_does_not(copies: Copies) -> None:
     with pytest.raises(PartGoneError, match="temp"):
         _ = parts.temp
     assert not parts.folder.exists()
-
-
-def test_the_copy_of_an_older_worker_is_left_as_it_is(
-    copies: Copies, folder: Path
-) -> None:
-    copy = _copy()
-    old = folder / str(copy.owner)
-    old.mkdir()
-    (old / "new.txt").write_text("words")
-    note = {"origin": None, "start": "0a" * 20, "container": False}
-    old.with_suffix(".json").write_text(json.dumps(note))
-    with pytest.raises(CopyError, match="an older worker"):
-        copies.open(RUN, copy, new=False)
-    with pytest.raises(CopyError, match="could not be stored"):
-        copies.store(RUN, copy)
-    kept = copies.give_up(copy)
-    assert kept == old.with_suffix(".closing")
-    assert (kept / "new.txt").read_text() == "words"
 
 
 @pytest.mark.parametrize("linked", [False, True])

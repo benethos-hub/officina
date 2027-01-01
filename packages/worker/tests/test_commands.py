@@ -28,7 +28,7 @@ from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.commands import MAX_COMMAND, in_words, run_command
 from benethos_officina_worker.tools.surroundings import Surroundings
-from given_messages import usual
+from given_messages import given, usual
 
 
 class Commands:
@@ -73,7 +73,8 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         )
 
     told: list[str] = []
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="engineer",
         description="Changes files.",
         model="default",

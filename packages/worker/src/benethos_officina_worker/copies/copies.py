@@ -187,9 +187,7 @@ class Copies:
             try:
                 read_note(parts.folder)
             except (OSError, ValueError):
-                raise CopyError(
-                    "The workplace is closed, or an older worker has made it."
-                ) from None
+                raise CopyError("The workplace is closed.") from None
         elif new:
             self._make(run_id, workplace, parts.folder)
         else:

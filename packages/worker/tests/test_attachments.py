@@ -51,7 +51,8 @@ READER = given(TypeChoice, name="reader", description="Reads.", tools=ALL)
 
 
 def _briefing(*tools: Tool, **fields: Any) -> Briefing:
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="reader",
         description="Reads.",
         model="small",

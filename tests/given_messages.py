@@ -6,6 +6,7 @@ from typing import Any, Final
 
 from pydantic import BaseModel
 
+from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.beginnings import NewBeginning
 from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing
@@ -34,6 +35,7 @@ from benethos_officina_common.messaging.turns import (
 # builds one for real has to name them.
 _USUAL: Final[dict[type[BaseModel], dict[str, Any]]] = {
     AddStep: {"meets": None},
+    AgentType: {"memory": "none"},
     AgentStartedData: {"from_memory": None, "attachments": None},
     Briefing: {
         "system": None,

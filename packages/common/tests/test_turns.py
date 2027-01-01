@@ -144,7 +144,8 @@ BEGINNING = given(
     left_out=2,
 )
 WISH = CompactionWish(id=uuid4(), keep="The prices.", time=datetime.now(UTC))
-READER = AgentType(
+READER = given(
+    AgentType,
     name="reader",
     description="Reads files.",
     model="small",
@@ -466,7 +467,7 @@ def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
     fields = READER.model_dump(
         exclude={"effort", "workplace", "network", "remote", "checks"}
     )
-    kind = AgentType(**fields)
+    kind = given(AgentType, **fields)
     assert (kind.workplace, kind.network, kind.checks) == ("none", False, None)
     assert (kind.effort, kind.remote) == (None, False)
 

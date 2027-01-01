@@ -139,7 +139,8 @@ def test_an_agent_from_before_gets_a_whole_type(
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         stored = connection.scalar(text("SELECT type FROM agents"))
-    kind = AgentType.model_validate_json(json.dumps(stored))
+    # It was stored before a type said how far its agents read in the memory.
+    kind = AgentType.model_validate_json(json.dumps(stored | {"memory": "none"}))
     assert (kind.name, kind.model, kind.tools) == ("reader", "small", ("read_file",))
 
 
@@ -171,7 +172,7 @@ def test_a_stored_type_loses_a_field_that_is_gone(
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         stored = connection.scalar(text("SELECT type FROM agents"))
-    assert AgentType.model_validate_json(json.dumps(stored)).name == "reader"
+    assert stored == {name: kind[name] for name in kind if name != "adviser"}
 
 
 def test_an_agent_from_before_keeps_where_it_works(
@@ -201,10 +202,7 @@ def test_an_agent_from_before_keeps_where_it_works(
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         rows = connection.execute(text("SELECT type, has_copy FROM agents")).all()
-    found = {
-        AgentType.model_validate_json(json.dumps(stored)).workplace: has_copy
-        for stored, has_copy in rows
-    }
+    found = {stored["workplace"]: has_copy for stored, has_copy in rows}
     assert found == {"own": True, "none": False}
 
 

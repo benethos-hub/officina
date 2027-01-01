@@ -46,7 +46,8 @@ from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
 from given_messages import given, usual
 
-ENGINEER = AgentType(
+ENGINEER = given(
+    AgentType,
     name="engineer",
     description="Changes files.",
     model="default",

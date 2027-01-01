@@ -45,7 +45,8 @@ TALK = Talk(said=(Said(by="person", text="One"), Said(by="agent", text="Answer")
 
 
 def _briefing(**fields: Any) -> Briefing:
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="chat-partner",
         description="Answers.",
         model="small",

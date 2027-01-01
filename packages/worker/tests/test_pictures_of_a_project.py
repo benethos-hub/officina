@@ -52,7 +52,8 @@ from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_messages import given
 
-LOOKS = AgentType(
+LOOKS = given(
+    AgentType,
     name="looks",
     description="Looks at pictures.",
     model="small",

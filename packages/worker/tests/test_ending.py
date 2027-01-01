@@ -74,7 +74,8 @@ class Server:
 
 def _briefing(**fields: Any) -> Briefing:
     known: dict[str, Any] = {
-        "type": AgentType(
+        "type": given(
+            AgentType,
             name="coordinator",
             description="Leads.",
             model="strong",

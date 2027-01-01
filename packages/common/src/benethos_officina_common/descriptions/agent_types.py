@@ -174,9 +174,8 @@ class AgentType(Message):
     remote: bool = False
     # The name of the check for its commands.
     checks: GivenId | None = None
-    # A file that says nothing gets another value from the server. An agent that was
-    # stored before there was a memory keeps this one.
-    memory: MemoryReach = "none"
+    # The server sets it for a file that says nothing.
+    memory: MemoryReach
     # Whether a person reads what its agents answer. They get the language for that.
     talks_to_person: bool = False
     # The skills that its agents may use, as far as the project allows them too.

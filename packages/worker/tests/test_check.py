@@ -27,6 +27,7 @@ from benethos_officina_worker.commands.check import CommandCheck, Verdict, by_ru
 from benethos_officina_worker.commands.scripts import Scripts
 from benethos_officina_worker.models import ModelNameError
 from benethos_officina_worker.shared.parts import Parts
+from given_messages import given
 
 CHECK = Check(
     name="careful",
@@ -37,7 +38,8 @@ CHECK = Check(
     person=True,
     instructions="Refuse what leaves the working copy.",
 )
-KIND = AgentType(
+KIND = given(
+    AgentType,
     name="engineer",
     description="Changes files.",
     model="default",

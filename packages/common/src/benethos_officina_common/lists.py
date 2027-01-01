@@ -185,8 +185,8 @@ class RemovedFile(BaseModel):
     size: int
     versions: int
     removed_at: datetime
-    # Whether a person or the coordinator removed it, and the user. Both are missing for
-    # one that was removed before this was kept.
+    # Whether a person or the coordinator removed it, and the user. The user is missing
+    # when the coordinator did.
     removed_by: Author | None
     removed_by_user: NamedUser | None
     # From then on nobody can bring it back.

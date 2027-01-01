@@ -80,14 +80,13 @@ class Thread(BaseModel):
     held_for: HeldFor | None
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
-    # Missing while the thread is open, or when it was closed before this was kept.
+    # Missing while the thread is open, unless its result stayed out.
     result: ResultOfThread | None
     opened_at: datetime
     # Missing for a thread that was opened in its project.
     from_chat: FromChat | None = None
-    # The users who opened it and who closed it. Missing when no person did, when
-    # nobody was signed in, and for what was done before users were kept. The same holds
-    # for every other field of a user.
+    # The users who opened it and who closed it. Missing when no person did. The same
+    # holds for every other field of a user.
     opened_by_user: NamedUser | None
     closed_by_user: NamedUser | None
 

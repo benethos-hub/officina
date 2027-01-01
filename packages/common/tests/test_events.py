@@ -118,7 +118,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 output_tokens=3,
                 cache_read_tokens=1,
                 cache_write_tokens=0,
-                thinking_tokens=None,
+                thinking_tokens=0,
             ),
         ),
         ToolCalled(
@@ -277,6 +277,20 @@ def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
         with pytest.raises(ContractError):
             event_from_bytes(json.dumps(message).encode())
     del message["data"]["call_id"]
+    with pytest.raises(ContractError):
+        event_from_bytes(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize(
+    "field", ["cache_read_tokens", "cache_write_tokens", "thinking_tokens"]
+)
+def test_an_answer_says_the_number_of_each_kind_of_token(field: str) -> None:
+    message = json.loads(event_to_bytes(_event("model_responded")))
+    assert event_from_bytes(json.dumps(message).encode()).kind == "model_responded"
+    message["data"][field] = None
+    with pytest.raises(ContractError):
+        event_from_bytes(json.dumps(message).encode())
+    del message["data"][field]
     with pytest.raises(ContractError):
         event_from_bytes(json.dumps(message).encode())
 

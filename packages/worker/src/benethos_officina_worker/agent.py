@@ -51,8 +51,7 @@ def build_agent(
         # Two calls of one answer must not change a file at the same time, and a
         # thread has to be open before it gets another task.
         one_by_one = tool.__name__ in _ONE_BY_ONE or tool is load_skill
-        by_kind = tool is mark_point and briefing.point_kinds
-        prepare = take_kinds(briefing.point_kinds) if by_kind else None
+        prepare = take_kinds(briefing.point_kinds) if tool is mark_point else None
         tools.add_function(tool, sequential=one_by_one, prepare=prepare)
     agent: RunnableAgent = Agent(
         model,

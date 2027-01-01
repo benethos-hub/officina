@@ -68,7 +68,8 @@ CONSOLE = given(
     results=Mode.AUTO,
     questions=Mode.AUTO,
 )
-READER = AgentType(
+READER = given(
+    AgentType,
     name="reader",
     description="Reads files.",
     model="small",

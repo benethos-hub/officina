@@ -45,7 +45,8 @@ from given_messages import given
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None
-READER = AgentType(
+READER = given(
+    AgentType,
     name="reader",
     description="Reads files.",
     model="small",

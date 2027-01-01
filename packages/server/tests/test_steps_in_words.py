@@ -54,7 +54,8 @@ def _agent(name: str, parent: Agent | None = None) -> Agent:
         id=uuid4(),
         run_id=RUN.id,
         parent_id=None if parent is None else parent.id,
-        type=AgentType(
+        type=given(
+            AgentType,
             name=name,
             description="a",
             instructions="a",
