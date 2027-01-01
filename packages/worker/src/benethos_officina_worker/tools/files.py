@@ -9,7 +9,7 @@ from contextlib import contextmanager, suppress
 from io import StringIO, TextIOWrapper
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from stat import S_ISDIR, S_ISREG
-from typing import BinaryIO, TextIO
+from typing import BinaryIO, Final, TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import BinaryImage
@@ -33,7 +33,7 @@ from benethos_officina_worker.shared.below import (
     root_of,
     state_of,
 )
-from benethos_officina_worker.shared.folders import FolderError
+from benethos_officina_worker.shared.folders import Folder, FolderError
 from benethos_officina_worker.shared.parts import PartGoneError, Place
 from benethos_officina_worker.tools.opening import (
     about_document,
@@ -41,6 +41,7 @@ from benethos_officina_worker.tools.opening import (
     opened_picture,
     shown,
 )
+from benethos_officina_worker.tools.outside import behind_link, from_outside
 from benethos_officina_worker.tools.parts import numbered_part
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.surroundings import Context, Surroundings
@@ -53,8 +54,13 @@ _LENGTH_OF_PDF_MARK = 5
 # The lines of a text are counted to its end. A larger file would hold the turn for
 # hours.
 MOST_READ = 200_000_000
-# The room for the lines in one answer. The rest is for the notes at its end.
-_ROOM = MAX_TEXT - 200
+# The room for the lines in one answer. The rest is for the notes at its end and for
+# the words in front of a source from outside.
+_ROOM = MAX_TEXT - 500
+# What a source from outside gives an agent, in the words of the mark.
+_LINES: Final = "The numbered lines"
+_NAMES: Final = "The names"
+_PICTURE: Final = "The contents of the picture"
 
 
 _NO_PAPER = (
@@ -105,28 +111,45 @@ async def read_file(
     if page is not None:
         return await _page(around, path, place, page)
     try:
-        directory = await _directory_to_read(around, place, path)
+        folder = await _folder_to_read(around, place, path)
         # A large file takes a while. The worker does other things meanwhile.
-        return await asyncio.to_thread(
-            read_text, directory, path, first_line, most_lines, papers=around.papers
+        text = await asyncio.to_thread(
+            read_text, folder.path, path, first_line, most_lines, papers=around.papers
         )
     except NoTextError:
         return await _no_text(around, path, place, first_line, most_lines)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+    return _marked(folder, _LINES, text)
+
+
+def _marked(folder: Folder, what: str, text: str) -> str:
+    """Say in front of a text that it comes from outside, when a link leads to it."""
+    if folder.link is None:
+        return text
+    return f"{from_outside(what, behind_link(folder.link))}\n{text}"
 
 
 async def _page(
     around: Surroundings, path: str, place: str | None, page: int
 ) -> list[str | BinaryImage]:
     """Show a page of a PDF, or raise ``ToolFailed``."""
-    content = await content_at(around, path, place)
+    content, folder = await _content_in(around, path, place)
     _refuse_size(content, path)
     picture, data = await opened_picture(around, path, content, page)
     made_from, made = checksum_of(content), checksum_of(data)
-    return shown(
-        around, picture, data, Origin(path, None, made_from, made, place, page)
-    )
+    origin = Origin(path, None, made_from, made, place, page)
+    return _shown(around, folder, picture, data, origin)
+
+
+def _shown(
+    around: Surroundings, folder: Folder, picture: Picture, data: bytes, origin: Origin
+) -> list[str | BinaryImage]:
+    # One text stands in front of a picture. The pages show two of them as a list.
+    return [
+        _marked(folder, _PICTURE, one) if isinstance(one, str) else one
+        for one in shown(around, picture, data, origin)
+    ]
 
 
 def _refuse_size(content: bytes, path: str) -> None:
@@ -146,18 +169,19 @@ async def _no_text(
     most_lines: int | None,
 ) -> str | list[str | BinaryImage]:
     """Show a picture or return the text of a document, or raise ``ToolFailed``."""
-    content = await content_at(around, path, place)
+    content, folder = await _content_in(around, path, place)
     if not is_picture(content) and not can_be_document(content):
         raise ToolFailed(str(NoTextError(path)))
     _refuse_size(content, path)
     answer, data = await opened(around, path, content, BY_COMMAND_THERE)
     if isinstance(answer, Picture):
         origin = Origin(path, None, checksum_of(content), checksum_of(data), place)
-        return shown(around, answer, data, origin)
+        return _shown(around, folder, answer, data, origin)
     piece = await asyncio.to_thread(
         piece_of_text, data.decode(), path, first_line, most_lines
     )
-    return f"[{about_document(answer, BY_COMMAND_THERE)}]\n{piece}"
+    about = about_document(answer, BY_COMMAND_THERE)
+    return _marked(folder, _LINES, f"[{about}]\n{piece}")
 
 
 async def content_at(around: Surroundings, path: str, place: str | None) -> bytes:
@@ -165,11 +189,20 @@ async def content_at(around: Surroundings, path: str, place: str | None) -> byte
 
     Of a larger file it is one byte more than ``MAX_FILE``.
     """
+    content, _ = await _content_in(around, path, place)
+    return content
+
+
+async def _content_in(
+    around: Surroundings, path: str, place: str | None
+) -> tuple[bytes, Folder]:
+    """Return the same with the folder in which the file lies."""
     try:
-        directory = await _directory_to_read(around, place, path)
-        return await asyncio.to_thread(_content_of, directory, path, around.papers)
+        folder = await _folder_to_read(around, place, path)
+        content = await asyncio.to_thread(_content_of, folder.path, path, around.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+    return content, folder
 
 
 async def list_folder(
@@ -186,11 +219,14 @@ async def list_folder(
             path begins. Without it that is the working directory.
     """
     try:
-        directory = await _directory_to_read(context.deps, place, path)
+        folder = await _folder_to_read(context.deps, place, path)
         # A large folder takes a while, as a large file does.
-        return await asyncio.to_thread(names_in, directory, path, context.deps.papers)
+        names = await asyncio.to_thread(
+            names_in, folder.path, path, context.deps.papers
+        )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+    return _marked(folder, _NAMES, names)
 
 
 def directory_of(context: Context, place: Place | None, path: str = "") -> Path:
@@ -201,11 +237,9 @@ def directory_of(context: Context, place: Place | None, path: str = "") -> Path:
         raise FileRefusedError(str(error)) from None
 
 
-async def _directory_to_read(
-    around: Surroundings, place: str | None, path: str
-) -> Path:
+async def _folder_to_read(around: Surroundings, place: str | None, path: str) -> Folder:
     try:
-        return await around.directory_to_read(place, path)
+        return await around.folder_to_read(place, path)
     except (PartGoneError, FolderError) as error:
         raise FileRefusedError(str(error)) from None
 

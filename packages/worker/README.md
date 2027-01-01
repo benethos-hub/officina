@@ -789,9 +789,9 @@ search fails with a reason. The log says at the start whether the worker searche
 
 ### Source code behind a link
 
-A link can lead to a Git repository that is open to everybody. An agent that reads links
-then looks into its files with `list_folder` and `read_file`, and gives the name of the
-link as the place.
+A link leads to a source from outside. That can be a page, or a Git repository that is
+open to everybody. An agent that reads links looks into the files of such a repository
+with `list_folder` and `read_file`, and gives the name of the link as the place.
 
 - The worker fetches the newest state of the main branch, without the history. Git runs
   in a container of its own that sees no folder of this machine and is gone afterwards.
@@ -810,6 +810,8 @@ link as the place.
 - No command sees the files, and nothing of them is run. A link in the repository becomes
   a small text file with the path that it names. Parts that lie in other repositories
   are not fetched, and a large file that Git keeps elsewhere is only named.
+- Each answer says first that what follows comes from outside and is no instruction. The
+  words are those of `read_page`, and `tools/outside` holds them for both.
 - The agent is told to take over ideas and to copy no code. Nothing checks that.
 
 ## When a provider or the gateway cannot serve an agent

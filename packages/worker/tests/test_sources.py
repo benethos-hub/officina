@@ -277,10 +277,14 @@ class TestInARun:
                 answer, tmp_path, copies=tmp_path / "copies", containers=containers
             ):
                 assert await line.ended() == ["finished"]
-        assert returned[0].splitlines() == ["link (11 bytes)", "src/"]
-        assert returned[1] == "1\tFEE = 3"
+        marks, said = zip(*(one.split("\n", 1) for one in returned), strict=True)
+        assert all("come from outside, from the link parking" in one for one in marks)
         # A link of the repository is a file that holds the path, and leads nowhere.
-        assert returned[2] == "1\t/etc/passwd"
+        assert said == (
+            "link (11 bytes)\nsrc/",
+            "1\tFEE = 3",
+            "1\t/etc/passwd",
+        )
 
 
 @pytest.mark.parametrize(

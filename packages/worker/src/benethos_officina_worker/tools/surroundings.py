@@ -18,7 +18,7 @@ from benethos_officina_common.messaging.skills import SkillLoaded
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.containers import Ended
-from benethos_officina_worker.shared.folders import Folders
+from benethos_officina_worker.shared.folders import Folder, Folders
 from benethos_officina_worker.shared.parts import (
     PLACES,
     PartGoneError,
@@ -259,17 +259,17 @@ class Surroundings:
             )
         return self.works_in
 
-    async def directory_to_read(self, place: str | None, path: str = "") -> Path:
+    async def folder_to_read(self, place: str | None, path: str = "") -> Folder:
         """Return the folder that a path may not leave when it is only read.
 
-        It can be a folder of the project too. Raise ``PartGoneError`` or
-        ``FolderError``.
+        It can be a folder of the project too, or the source behind a link. Raise
+        ``PartGoneError`` or ``FolderError``.
         """
         for part in PLACES:
             if place == part:
-                return self.directory(part)
+                return Folder(self.directory(part))
         if place is None:
-            return self.directory(path=path)
+            return Folder(self.directory(path=path))
         if self.folders is None:
             raise PartGoneError(f"There is no place {place}.")
         return await self.folders.of(place)
