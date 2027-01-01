@@ -104,16 +104,20 @@ def test_whoever_has_a_network_is_told_who_reads_a_source_for_it(
     researcher = catalog.type("researcher")
     assert researcher is not None
     assert READS_SOURCES <= set(researcher.tools)
-    assert catalog.types_with(part) == ["architect", "engineer"]
+    assert catalog.types_with(part) == ["architect", "engineer", "repository-reviewer"]
 
 
-def test_an_engineer_hands_a_researcher_nothing_else(catalog: Catalog) -> None:
-    engineer = catalog.type("engineer")
-    assert engineer is not None
-    text = " ".join(engineer.instructions.split())
+@pytest.mark.parametrize("name", ["engineer", "repository-reviewer"])
+def test_an_agent_with_files_of_its_own_hands_a_researcher_nothing_else(
+    name: str, catalog: Catalog
+) -> None:
+    kind = catalog.type(name)
+    assert kind is not None
+    assert "researcher" in kind.spawns
+    text = " ".join(kind.instructions.split())
     assert "Spawn a researcher only to have a source from outside read." in text
     # The way that a researcher leads is for questions on the files that it has itself.
-    assert catalog.workflows_for(engineer) == ()
+    assert catalog.workflows_for(kind) == ()
 
 
 def test_whoever_acts_in_the_whole_project_reads_nothing_from_outside(

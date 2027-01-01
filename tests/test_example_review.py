@@ -56,8 +56,9 @@ def test_the_dispatcher_finds_the_way_to_a_review(
     assert lead.name in catalog.root.spawns
     ways = [one for one in catalog.workflows_led_by([lead.name])]
     assert [one.name for one in ways] == ["review-a-repository"]
-    # The one below it spawns nobody, so a review has two levels.
-    assert (lead.spawns, part.spawns) == ((part.name,), ())
+    # The one that looks at the repository spawns nobody, so the review itself has two
+    # levels. A researcher reads a source from outside for the one that leads.
+    assert (lead.spawns, part.spawns) == ((part.name, "researcher"), ())
     assert [
         one.name for one in catalog.types if {lead.name, part.name} & set(one.spawns)
     ] == ["dispatcher", lead.name]

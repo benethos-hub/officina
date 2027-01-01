@@ -431,14 +431,14 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `researcher` | `architect`, `engineer` |
+| `researcher` | `architect`, `engineer`, `repository-reviewer` |
 | `from-outside` | `chat-partner`, `memory-keeper`, `product-owner`, `reader`, `researcher`, `reviewer`, `web-researcher`, `writer` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `request-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer`, `request-writer` |
-| `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
+| `memory-spawns` | `architect`, `dispatcher`, `engineer`, `repository-reviewer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
 A test compares this table with the files. Another one fails when a sentence of 60
@@ -606,7 +606,7 @@ end.
 | a design or an architecture, or a large change whose new areas have to fit together | `change-with-a-design` | An `architect` writes the design. Unless that alone is asked for, an `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
 | newer versions of what a project depends on | `refresh-dependencies` | An `engineer` works as the skill of this name says. Nobody reviews it. |
 | a new version to publish | `prepare-a-release` | An `engineer` writes the list of changes and the number, and runs the tests. A `change-reviewer` compares the list with the history. A person sets the tag and publishes. |
-| a list of what to change in the repository of the project | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. |
+| a list of what to change in the repository of the project | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. A `researcher` reads a source from outside for it. |
 | a file for a person, such as a Word document, a table, a chart or a plan | `make-a-document` | A `writer` makes it and saves it to the files of the project. A `reviewer` compares it with what it was made from. |
 | what a goal needs, before somebody builds it | `write-requirements` | A `product-owner` saves a file with numbered needs. Each says how one sees that it is met. |
 | whether a result holds what was needed | `compare-with-requirements` | A `product-owner` goes through the numbers. A need that is not met becomes a finding, and the next run of the thread gets it. |
