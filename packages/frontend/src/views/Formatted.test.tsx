@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
 import { Formatted } from "./Formatted";
@@ -30,61 +30,88 @@ test("the lines of a paragraph stay in an answer and flow on in a file", () => {
   expect(classOf(true)).toBe("formatted offile");
 });
 
-test("lists and quotations in one another are formatted up to 50 levels", () => {
+test("50 lists and 50 quotations in one another are formatted", () => {
   expect(shown(`${"- ".repeat(50)}x`).querySelectorAll("li")).toHaveLength(50);
   expect(shown(`${"> ".repeat(50)}x`).querySelectorAll("blockquote")).toHaveLength(50);
-  // Each line is counted by itself, and a line across the page opens nothing.
-  const lines = `${"- one\n".repeat(60)}\n${"-".repeat(60)}`;
-  expect(shown(lines).querySelectorAll("li")).toHaveLength(60);
 });
-
-test("a text that goes deeper stands there as it is, and at once", () => {
-  const text = `Words\n\n${"- ".repeat(25_000)}x`;
-  const began = performance.now();
-  const page = shown(text);
-  expect(performance.now() - began).toBeLessThan(1000);
-  expect(page.querySelector(".formatted > pre")?.textContent).toBe(text);
-  expect(page.querySelector("li")).toBeNull();
-});
-
-test.each([">", "> ", "1. ", "2) ", "* ", "+ ", "> - 3. "])(
-  "the signs %j can be too many too",
-  (signs) => {
-    const text = `  ${signs.repeat(51)}x`;
-    expect(shown(text).querySelector("pre")?.textContent).toBe(text);
-  },
-);
 
 const around = (open: string, close: string, times: number) =>
   `${open.repeat(times)}a${close.repeat(times)}`;
 
+// A browser can end the whole page when it draws a text that is nested too deep.
 test.each([
-  ["pictures", around("![", "](b.png)", 51)],
-  ["links", around("[", "](https://example.org)", 51)],
-  ["links by name", `${around("[", "][b]", 51)}\n\n[b]: https://example.org`],
-  ["pictures over many lines", around("![\n", "](b.png)", 51)],
+  ["quotations", `${">".repeat(101)} x`],
+  ["lists", `${"- ".repeat(101)}x`],
+  ["numbered lists", `${"1. ".repeat(101)}x`],
+  ["lists in quotations", `${"> - 3. ".repeat(101)}x`],
   ["stars", around("*", "*", 501)],
   ["underscores", around("_", "_", 501)],
+  ["signs for which the library fails", ">".repeat(1_900)],
 ])("%s that are too deep in one another stay as they are", (_, text) => {
-  expect(shown(`Words\n\n${text}`).querySelector("pre")?.textContent).toBe(`Words\n\n${text}`);
+  const page = shown(`Words\n\n${text}`);
+  expect(page.querySelector(".formatted > pre")?.textContent).toBe(`Words\n\n${text}`);
+  expect(page.querySelector(".formatted > *")?.className).toBe("");
 });
 
-test("pictures in pictures by the thousand stand there at once", () => {
-  const text = around("![", "](b)", 2_600);
-  const began = performance.now();
-  expect(shown(text).querySelector("pre")?.textContent).toBe(text);
-  expect(performance.now() - began).toBeLessThan(1000);
+test("a table that grows to very many cells stays as it is", () => {
+  // Each row gets as many cells as the first one.
+  const wide = `${"|a".repeat(240)}|\n${"|-".repeat(240)}|\n${"a\n".repeat(460)}`;
+  expect(shown(wide).querySelector("pre")?.textContent).toBe(wide);
 });
 
 test.each([
-  ["50 pictures in one another", around("![", "](b.png)", 50)],
-  ["500 stars around a word", around("*", "*", 500)],
+  ["pictures in one another", around("![", "](b.png)", 100)],
+  ["links in one another", around("[", "](https://example.org)", 60)],
+  ["pictures over many lines", around("![\n", "](b.png)", 100)],
+  ["stars around a word", around("*", "*", 150)],
   ["a line of stars", "*".repeat(120)],
-  ["many pictures side by side", "![a](b.png) ".repeat(200)],
+  ["a line of dashes below a list", `${"- one\n".repeat(60)}\n${"-".repeat(60)}`],
+  ["pictures side by side", "![a](b.png) ".repeat(150)],
   ["a long list of tasks", "- [ ] one\n- [x] two\n".repeat(60)],
   ["brackets that stay open", "It takes [0, 9).\n".repeat(60)],
 ])("%s are formatted", (_, text) => {
   expect(shown(text).querySelector("pre")).toBeNull();
+});
+
+/** A text that is not formatted by the page itself. */
+const long = (word: string) => `${`${word} `.repeat(1_000)}\n\n- *${word}*`;
+
+test("a long text is formatted beside the page and stands there as it is meanwhile", async () => {
+  const page = shown(long("one"));
+  // The style of the page hides it at first, by this class.
+  expect(page.querySelector(".formatted > pre.meanwhile")?.textContent).toBe(long("one"));
+  await waitFor(() => {
+    expect(page.querySelector("li > em")?.textContent).toBe("one");
+  });
+  expect(page.querySelector("pre")).toBeNull();
+});
+
+test("a long text that cannot be formatted stays as it is", async () => {
+  const text = `${long("one")}\n\n${">".repeat(101)} x`;
+  const page = shown(text);
+  const asItIs = page.querySelector("pre");
+  await waitFor(() => {
+    expect(asItIs?.className).toBe("");
+  });
+  // It is the same part, so what a person marked in it stays marked.
+  expect(page.querySelector("pre")).toBe(asItIs);
+  expect(asItIs?.textContent).toBe(text);
+});
+
+test("a text that comes next shows nothing of the one before it", async () => {
+  const { container: page, rerender } = render(<Formatted text={long("one")} />);
+  await waitFor(() => {
+    expect(page.querySelector("li")).toBeTruthy();
+  });
+  rerender(<Formatted text={long("two")} />);
+  expect(page.textContent).toBe(long("two"));
+  // This one comes before the other is done.
+  rerender(<Formatted text={long("three")} />);
+  await waitFor(() => {
+    expect(page.querySelector("li")?.textContent).toBe("three");
+  });
+  rerender(<Formatted text="Some *words*" />);
+  expect(page.querySelector("p > em")?.textContent).toBe("words");
 });
 
 test("a link opens a page of its own that knows nothing of this one", () => {

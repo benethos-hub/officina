@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { FakeDialog } from "./blocks/fakeDialog";
 import { FakeGrowth } from "./blocks/fakeGrowth";
 import { FakeSight } from "./blocks/fakeSight";
+import { FakeBeside } from "./views/fakeBeside";
 
 // The tests write numbers and times as American English does, whatever the machine has.
 // Many of them expect "20 of 45" in those digits, and a runner of a CI has that language.
@@ -25,6 +26,8 @@ for (const [prototype, name] of [
 Object.assign(globalThis, { ResizeObserver: FakeGrowth });
 // What waits until it comes near is near, unless a test says otherwise.
 Object.assign(globalThis, { IntersectionObserver: FakeSight });
+// It has no workers. This one formats a long text, and the answer comes a moment later.
+Object.assign(globalThis, { Worker: FakeBeside });
 // Nothing has a place there, so nothing comes into sight.
 Object.assign(Element.prototype, { scrollIntoView: () => undefined });
 // Its `dialog` has no way to be shown.
