@@ -28,7 +28,6 @@ IMPORTS = {
     "command": {
         "connection",
         "copies",
-        "files",
         "models",
         "shared",
         "turns",
@@ -38,13 +37,11 @@ IMPORTS = {
     "commands": {"shared"},
     "connection": {"shared"},
     "copies": {"shared"},
-    "files": {"shared"},
     "reading": {"shared"},
     "turns": {
         "commands",
         "connection",
         "copies",
-        "files",
         "models",
         "reading",
         "shared",

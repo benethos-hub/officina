@@ -21,8 +21,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
-from benethos_officina_worker.files.disk import Disk
-from benethos_officina_worker.turns.files import FilesAtDisk, FilesAtServer
+from benethos_officina_worker.turns.files import FilesAtServer
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -128,20 +127,15 @@ class Agent:
         return ModelResponse([TextPart(f"Answer {len(prompts)}")])
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_a_saved_file_reaches_the_next_run(
-    place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
     run_worker: RunWorker,
     trial_repository: Path,
     tmp_path: Path,
 ) -> None:
-    for folder in ("copies", "files"):
-        (tmp_path / folder).mkdir()
-    line = await open_line(
-        name="fees", repository=trial_repository.name, files_at=place
-    )
+    (tmp_path / "copies").mkdir()
+    line = await open_line(name="fees", repository=trial_repository.name)
     agent = Agent()
     for number in range(len(WORK)):
         await line.enter(str(number), "engineer")
@@ -150,7 +144,6 @@ async def test_a_saved_file_reaches_the_next_run(
         trial_repository.parent,
         tmp_path / "copies",
         repositories=trial_repository.parent,
-        disk=Disk(tmp_path / "files"),
     ):
         assert await line.ended() == ["finished"] * 3
     first, second, third = await line.runs()
@@ -174,26 +167,19 @@ async def test_a_saved_file_reaches_the_next_run(
     assert events[at]["data"]["text"] == {"text": agent.prompts[2][1], "cut": False}
     kinds = [one["kind"] for one in events[at - 1 : at + 2]]
     assert kinds == ["model_responded", "agent_reminded", "model_requested"]
-    on_disk = [one.name for one in (tmp_path / "files").rglob("*.csv")]
-    assert on_disk == (["fees.csv"] if place == "disk" else [])
     project = (await api.get("/api/projects")).json()[0]["id"]
     content = await api.get(f"/api/projects/{project}/files/fees.csv/content")
-    assert content.status_code == (200 if place == "server" else 409)
+    assert content.status_code == 200
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_a_file_of_the_repository_is_saved_as_a_copy(
-    place: str,
     open_line: OpenLine,
     run_worker: RunWorker,
     trial_repository: Path,
     tmp_path: Path,
 ) -> None:
-    for folder in ("copies", "files"):
-        (tmp_path / folder).mkdir()
-    line = await open_line(
-        name="fees", repository=trial_repository.name, files_at=place
-    )
+    (tmp_path / "copies").mkdir()
+    line = await open_line(name="fees", repository=trial_repository.name)
     agent = Agent(COPYING)
     for number in range(len(COPYING)):
         await line.enter(str(number), "engineer")
@@ -202,7 +188,6 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
         trial_repository.parent,
         tmp_path / "copies",
         repositories=trial_repository.parent,
-        disk=Disk(tmp_path / "files"),
     ):
         assert await line.ended() == ["finished"] * 2
     first, second = await line.runs()
@@ -226,20 +211,15 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
     assert other.endswith("by the thread Count)")
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_what_others_saved_is_not_lost(
-    place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
     run_worker: RunWorker,
     trial_repository: Path,
     tmp_path: Path,
 ) -> None:
-    for folder in ("copies", "files"):
-        (tmp_path / folder).mkdir()
-    line = await open_line(
-        name="fees", repository=trial_repository.name, files_at=place
-    )
+    (tmp_path / "copies").mkdir()
+    line = await open_line(name="fees", repository=trial_repository.name)
     agent = Agent(WAITING)
     for number in range(len(WAITING)):
         await line.enter(str(number), "engineer")
@@ -250,19 +230,14 @@ async def test_what_others_saved_is_not_lost(
         trial_repository.parent,
         tmp_path / "copies",
         repositories=trial_repository.parent,
-        disk=Disk(tmp_path / "files"),
     ):
         async with asyncio.timeout(30):
             while not (waiting := (await api.get("/api/waiting")).json()):
                 await asyncio.sleep(0.02)
-        if place == "disk":
-            (folder_of_project,) = (tmp_path / "files").iterdir()
-            (folder_of_project / "offer (2).md").write_text("by hand")
-        else:
-            saved = await api.post(
-                f"{files}/offer.md?belongs_to=results", content=b"by hand"
-            )
-            assert saved.status_code == 201, saved.text
+        saved = await api.post(
+            f"{files}/offer.md?belongs_to=results", content=b"by hand"
+        )
+        assert saved.status_code == 201, saved.text
         asks = f"/api/agents/{waiting[0]['agent_id']}/answer"
         assert (await api.post(asks, json={"answer": "I changed it."})).is_success
         assert await line.ended() == ["finished"] * 2
@@ -280,9 +255,7 @@ async def test_what_others_saved_is_not_lost(
     assert of_other.startswith("other-offer.md was saved")
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_a_new_name_goes_to_one_of_two_agents(
-    place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
     run_worker: RunWorker,
@@ -290,10 +263,9 @@ async def test_a_new_name_goes_to_one_of_two_agents(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    for folder in ("first", "second", "files"):
+    for folder in ("first", "second"):
         (tmp_path / folder).mkdir()
-    files_at: Any = FilesAtServer if place == "server" else FilesAtDisk
-    look = files_at.newest
+    look = FilesAtServer.newest
     looked = asyncio.Barrier(2)
     looks = 0
 
@@ -309,10 +281,8 @@ async def test_a_new_name_goes_to_one_of_two_agents(
                 await looked.wait()
         return found
 
-    monkeypatch.setattr(files_at, "newest", newest)
-    line = await open_line(
-        name="fees", repository=trial_repository.name, files_at=place
-    )
+    monkeypatch.setattr(FilesAtServer, "newest", newest)
+    line = await open_line(name="fees", repository=trial_repository.name)
     (project,) = (await api.get("/api/projects")).json()
     url = f"/api/projects/{project['id']}"
     thread = (await api.post(f"{url}/threads", json={"title": "Other"})).json()["id"]
@@ -327,7 +297,6 @@ async def test_a_new_name_goes_to_one_of_two_agents(
             trial_repository.parent,
             tmp_path / copies,
             repositories=trial_repository.parent,
-            disk=Disk(tmp_path / "files"),
         )
 
     async with worker("first"), worker("second"):
@@ -336,16 +305,10 @@ async def test_a_new_name_goes_to_one_of_two_agents(
     (file,) = (await api.get(f"{url}/files")).json()
     assert (file["name"], file["version"]) == ("offer.md", 1)
     (refused,) = [one for one in agent.returned if "not saved" in one]
-    if "It is an attachment" in refused:
-        # On a disk the server can hear of the first save after the second agent looked.
-        assert place == "disk"
-    else:
-        assert f"version 1 of it, from the thread {file['thread']}, and you" in refused
+    assert f"version 1 of it, from the thread {file['thread']}, and you" in refused
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_a_file_that_the_list_leaves_out_is_not_lost(
-    place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
     run_worker: RunWorker,
@@ -355,11 +318,8 @@ async def test_a_file_that_the_list_leaves_out_is_not_lost(
 ) -> None:
     told = "benethos_officina_server.domain.projects.told_files"
     monkeypatch.setattr(f"{told}._LISTED", 1)
-    for folder in ("copies", "files"):
-        (tmp_path / folder).mkdir()
-    line = await open_line(
-        name="fees", repository=trial_repository.name, files_at=place
-    )
+    (tmp_path / "copies").mkdir()
+    line = await open_line(name="fees", repository=trial_repository.name)
     agent = Agent(MANY_FILES)
     for number in range(len(MANY_FILES)):
         await line.enter(str(number), "engineer")
@@ -368,13 +328,11 @@ async def test_a_file_that_the_list_leaves_out_is_not_lost(
         trial_repository.parent,
         tmp_path / "copies",
         repositories=trial_repository.parent,
-        disk=Disk(tmp_path / "files"),
     ):
         assert await line.ended() == ["finished"] * 2
     *_, listed, refused = agent.returned
-    if place == "server":
-        assert "offer.md" not in listed
-        assert "[1 more are not shown.]" in listed
+    assert "offer.md" not in listed
+    assert "[1 more are not shown.]" in listed
     assert "version 1 of it, from the thread Count, and you have not seen" in refused
     (project,) = (await api.get("/api/projects")).json()
     files = (await api.get(f"/api/projects/{project['id']}/files")).json()

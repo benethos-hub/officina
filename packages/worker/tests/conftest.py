@@ -61,7 +61,6 @@ from benethos_officina_server.shared.settings import Settings as ServerSettings
 from benethos_officina_worker.connection.opening import WorkerConnection, connect
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.program.main import prepared
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.shared.marks import Marks
@@ -873,7 +872,6 @@ def run_worker(
         repositories: Path | None = None,
         searcher: Model | None = None,
         asked_for: list[Marks] | None = None,
-        disk: Disk | None = None,
         *,
         bare: bool = False,
     ) -> AsyncIterator[asyncio.Event]:
@@ -906,7 +904,6 @@ def run_worker(
                 model_for,
                 places,
                 search,
-                disk=disk,
                 task_wait=0.2,
             )
             group.create_task(worker.run(stop))

@@ -117,7 +117,7 @@ class Agent:
                 briefing,
                 server,
                 self.id,
-                AttachmentsOfAgent(briefing, server, self.id, None),
+                AttachmentsOfAgent(briefing, server, self.id),
             ),
         )
 

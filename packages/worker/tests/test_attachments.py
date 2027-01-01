@@ -14,7 +14,6 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -29,7 +28,6 @@ from benethos_officina_common.messaging.files import FileSide, FilesListed, Proj
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing, TypeChoice
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.tools.attachments import NAMED, write_attachments
 from benethos_officina_worker.tools.project_files import list_project_files
 from benethos_officina_worker.tools.surroundings import FileInList, Listed, Surroundings
@@ -169,26 +167,8 @@ def _listed(*names: str) -> FilesListed:
     )
 
 
-async def _told(briefing: Briefing, server: Any, disk: Disk | None = None) -> Any:
-    return await AttachmentsOfAgent(briefing, server, uuid4(), disk).told()
-
-
-async def test_a_file_on_a_disk_is_from_a_person_when_the_server_does_not_know_it(
-    tmp_path: Path,
-) -> None:
-    briefing = _briefing(*ALL, files_folder="fees")
-    folder = tmp_path / "fees"
-    folder.mkdir()
-    (folder / "paper.txt").write_text("words")
-    (folder / "report.md").write_text("words")
-    # A person wrote a new version of a result. It stays a result.
-    (folder / "report (2).md").write_text("more words")
-    told = await _told(briefing, Server(_listed("report.md")), Disk(tmp_path))
-    assert "- Files: paper.txt (text/plain, 5 bytes).\n- Links: board." in told
-    # Without the disk nothing is said of files. The rest is.
-    told = await _told(briefing, Server(_listed()), None)
-    assert "Files" not in told
-    assert "- Links: board." in told
+async def _told(briefing: Briefing, server: Any) -> Any:
+    return await AttachmentsOfAgent(briefing, server, uuid4()).told()
 
 
 async def test_nobody_is_asked_when_nothing_would_be_said() -> None:
@@ -204,11 +184,6 @@ async def test_nobody_is_asked_when_nothing_would_be_said() -> None:
     server.list_files.assert_not_awaited()
     refused = Server(NotAllowed(reason="No."))
     assert await _told(_briefing(*ALL), refused) is None
-    # A disk that cannot be read keeps no agent from starting.
-    files = AsyncMock(side_effect=ToolFailed("The disk is gone."))
-    disk = Mock(of=Mock(side_effect=files.side_effect))
-    told = await _told(_briefing(*ALL, files_folder="fees"), server, disk)
-    assert "- Links: board." in told
 
 
 @pytest.mark.example_config

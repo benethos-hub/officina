@@ -125,14 +125,14 @@ def test_a_long_list_says_that_it_is_not_whole(tmp_path: Path) -> None:
 def test_a_worker_says_what_it_was_started_with(tmp_path: Path) -> None:
     (tmp_path / "lot").mkdir()
     bare = Copies(Repositories(), None)
-    sign = sign_of(["b", "a", " no id"], bare, searches=True, disk=None)
+    sign = sign_of(["b", "a", " no id"], bare, searches=True)
     assert (sign.models, sign.searches_web) == (("a", "b"), True)
     assert (sign.runs_commands, sign.reaches_disk) == (False, False)
     assert sign.repositories is None
     assert bare.names_of_repositories() is None
 
     copies = Copies(Repositories(tmp_path), tmp_path)
-    sign = sign_of([], copies, searches=False, disk=None)
+    sign = sign_of([], copies, searches=False)
     assert sign.repositories == UNKNOWN
     # Without containers no command runs.
     assert not sign.runs_commands

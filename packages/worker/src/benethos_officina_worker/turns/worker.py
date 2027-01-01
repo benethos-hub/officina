@@ -26,7 +26,6 @@ from benethos_officina_worker.connection.tasks import TakenTask
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.sources import Sources
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.contents import Contents
 from benethos_officina_worker.shared.errors import (
@@ -72,13 +71,11 @@ class Worker:
 
     ``model_for`` returns the model behind a logical name, for requests with the
     given marks. ``searcher`` does so for the model that searches the web. Without
-    one no agent searches. ``disk`` holds the files of the projects that keep them on
-    a disk. ``models`` are the logical
-    names that the server is told of. One request for a task
-    waits ``task_wait`` seconds. The worker looks at the signal to stop between
-    two requests. While a model answers, a sign of it goes out at least every
-    ``sign_interval`` seconds. While its provider is away it is asked again for up to
-    ``repeat_within`` seconds.
+    one no agent searches. ``models`` are the logical names that the server is told of.
+    One request for a task waits ``task_wait`` seconds. The worker looks at the signal
+    to stop between two requests. While a model answers, a sign of it goes out at least
+    every ``sign_interval`` seconds. While its provider is away it is asked again for up
+    to ``repeat_within`` seconds.
     """
 
     def __init__(
@@ -88,7 +85,6 @@ class Worker:
         copies: Copies,
         searcher: Callable[[Marks], Model] | None = None,
         *,
-        disk: Disk | None = None,
         models: Collection[str] = (),
         task_wait: float = 2.0,
         sign_interval: float = 3.0,
@@ -102,7 +98,6 @@ class Worker:
             model_for,
             copies,
             searcher,
-            disk=disk,
             sources=Sources(copies.folder, containers),
             contents=None if containers is None else Contents(containers),
             reader=None if containers is None else Reader(containers),
@@ -111,7 +106,7 @@ class Worker:
         )
         self._task_wait = task_wait
         self._presence = Presence(
-            sign_of(models, copies, searches=searcher is not None, disk=disk),
+            sign_of(models, copies, searches=searcher is not None),
             copies.names_of_repositories,
             connection.send_worker_sign,
         )

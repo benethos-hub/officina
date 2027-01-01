@@ -5,20 +5,16 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection
 from uuid import UUID
 
-from pydantic_ai.exceptions import ToolFailed
-
 from benethos_officina_common.messaging.files import FilesListed, ListFiles
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.tools.attachments import (
     READS_LINKS,
     opened_below,
     opens,
     write_attachments,
 )
-from benethos_officina_worker.tools.surroundings import Listed
-from benethos_officina_worker.turns.files import FileServer, files_for, in_list
+from benethos_officina_worker.turns.files import FileServer, in_list
 
 # Tells which links the project names at this moment.
 FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
@@ -30,13 +26,10 @@ class AttachmentsOfAgent:
     Nothing is kept. A person can add and remove each of them while the agent works.
     """
 
-    def __init__(
-        self, briefing: Briefing, server: FileServer, agent_id: UUID, disk: Disk | None
-    ) -> None:
+    def __init__(self, briefing: Briefing, server: FileServer, agent_id: UUID) -> None:
         self._briefing = briefing
         self._server = server
         self._agent_id = agent_id
-        self._disk = disk
 
     @property
     def has_links(self) -> bool:
@@ -64,24 +57,8 @@ class AttachmentsOfAgent:
             return None
         if not opens(briefing.type.tools) and not opened_below(briefing):
             return None
-        listed = await self._listed()
-        return None if listed is None else write_attachments(briefing, listed)
-
-    async def _listed(self) -> Listed | None:
-        on_disk = self._briefing.files_folder is not None
         answer = await self._ask(with_files=True)
-        if answer is None:
-            return None
-        listed = in_list(answer)
-        if not on_disk:
-            return listed
-        files = files_for(self._briefing, self._server, self._agent_id, self._disk)
-        try:
-            found = () if files is None else (await files.listed()).files
-        except ToolFailed:
-            # The disk cannot be read now. Nothing is said of files then.
-            found = ()
-        return Listed(found, links=listed.links)
+        return None if answer is None else write_attachments(briefing, in_list(answer))
 
     async def _ask(self, *, with_files: bool) -> FilesListed | None:
         """Return the answer of the server, or ``None`` without a project."""

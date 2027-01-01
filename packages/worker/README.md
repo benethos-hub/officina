@@ -150,7 +150,6 @@ An agent reads and saves the files of its project with tools. The README of the 
 - A file that holds the same as the newest version gets no new one.
 - Two can change a file at the same time. `change_project_file` then makes its change
   anew on the newer version, up to three times.
-- A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
   says that it is a text and when it holds no control character. The answer names the
@@ -166,40 +165,6 @@ An agent reads and saves the files of its project with tools. The README of the 
   the model. An event of the run holds what the agent was told. When a worker is lost
   between the stored step and its report, this event is missing, as that of a message of
   a person is.
-
-## The files of a project on a disk
-
-A project says where its files lie: at the server or on a disk. For the second the option
-`--files` names a folder, and every worker needs the same one:
-
-```
-benethos-officina-worker work --files path/to/files
-```
-
-- The files of a project lie in one folder below it. Its name is that of the project with
-  its id. The id counts, so the folder is found again when the project has another name.
-- A person opens the files there. The first version has its plain name, such as
-  `fees.csv`, and the next one is `fees (2).csv`.
-- The worker reports each file that an agent saved. The server keeps that list and not the
-  content. What a person does in the folder is not in the list.
-- When the report does not reach the server, the worker removes the file again. A worker
-  that is killed between the two leaves it, and it then counts as one that a person put
-  there.
-- A paper that a person puts into the folder counts as a file of the project, when its
-  name is one word with an ending. Every agent of the project whose type has the tools for
-  these files can read it.
-- A result that a person removed stays on the disk. The server names it, so no agent is
-  told of it, and a new file of its name gets the next version.
-- The server names the 500 results that were saved last. With more of them the list of an
-  agent leaves out every file that the server does not name, since it can be a result
-  or one of a person. The agent is told how many, and reads them by name.
-- A name leads to no other folder. A link in the folder is no file of the project.
-- Two names that differ in small and large letters alone are refused, since some disks
-  take them for one file.
-- The disk has to know hard links. With one the worker gives a file its number, so two
-  workers that save at once never write over each other.
-- The folder does not lie in the one of `--repositories` or `--copies`, and none of them
-  in it.
 
 ## The remote of a project
 
@@ -990,7 +955,7 @@ not. Its files are named there, and the agent opens them with `read_project_file
 
 ## The code
 
-The modules lie in nine folders.
+The modules lie in eight folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
@@ -998,10 +963,9 @@ The modules lie in nine folders.
 | `web` | the search of the web and the pages it returns | `shared` |
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
-| `files` | the files of a project on a disk | `shared` |
 | `reading` | what makes a picture or a document ready for a model | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other eight and `models` |
+| `turns` | the work on a turn, from the task to the last event | the other seven and `models` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test

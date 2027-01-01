@@ -16,7 +16,6 @@ from benethos_officina_common.messaging.signs import (
 )
 from benethos_officina_common.texts import is_given_id
 from benethos_officina_worker.copies.copies import Copies
-from benethos_officina_worker.files.disk import Disk
 
 # How long a sign waits for the disk, in seconds.
 _DISK_ANSWERS_WITHIN = 5.0
@@ -31,7 +30,6 @@ def sign_of(
     copies: Copies,
     *,
     searches: bool,
-    disk: Disk | None,
 ) -> WorkerSign:
     """Return what a worker says of itself before anybody asked the disk."""
     # The settings take a name that no type can give. Nobody asks for that model.
@@ -42,7 +40,7 @@ def sign_of(
         models=tuple(named[:MAX_LISTED]),
         searches_web=searches,
         runs_commands=copies.runs_commands,
-        reaches_disk=disk is not None,
+        reaches_disk=False,
         repositories=not_listed if copies.has_repositories else None,
     )
 

@@ -96,8 +96,6 @@ class Listed:
     results_left_out: int = 0
     # Names alone.
     links: tuple[str, ...] = ()
-    # Of files on a disk: the newest version of each result that a person removed.
-    removed: tuple[tuple[str, int], ...] = ()
 
     def of(self, side: FileSide) -> list[FileInList]:
         return [one for one in self.files if one.side == side]
@@ -210,8 +208,7 @@ class Surroundings:
     not_merged: Callable[[], list[str]] | None = None
     # Missing when the worker does not search.
     web: Web | None = None
-    # Missing when the run has no project, and when the files of the project lie on a
-    # disk that the worker does not know.
+    # Missing when the run has neither a project nor a chat.
     files: ProjectFiles | None = None
     # Opens the documents and the pictures among them. Missing when the worker runs no
     # containers.
