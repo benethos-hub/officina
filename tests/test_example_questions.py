@@ -80,13 +80,17 @@ def test_the_cases_that_a_researcher_answers_alone(
     assert way is not None
     text = " ".join(way.instructions.split())
     assert "when up to five of them are enough" in text
-    assert "when a few commands show you all that the question needs" in text
+    assert "when a few commands give you the answer without your reading more" in text
+    # One command printed twelve pages, and they counted as read by nobody.
+    assert "find those that the question is about and count them" in text
+    assert "A command that prints files is reading them." in text
     assert "when it asks about the history of the repository" in text
     assert "The next two stages are for every other question." in text
     # The type says the same cases, so that it does not narrow them to a few files.
     own = " ".join(researcher.instructions.split())
-    assert "when a few files or a few commands show you all" in own
-    assert "when it is about the history of the repository" in own
+    assert "when you need the text of a few files alone" in own
+    assert "when a few commands give you the answer" in own
+    assert "when the question is about the history of the repository" in own
 
 
 def test_the_commands_that_a_researcher_is_told_of_pass_by_a_rule(

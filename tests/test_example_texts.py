@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -21,6 +22,7 @@ from benethos_officina_common.descriptions.agent_types import (
     Tool,
 )
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_worker import agent
 from benethos_officina_worker.commands.check import by_rules
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -172,9 +174,29 @@ def test_the_dispatcher_hands_on_what_a_person_gave_and_no_more(
     # The server writes the files of a text behind its words.
     assert "all of them and unchanged, with the files that came with them" in text
     assert "no other file or link of the project" in text
+    # The dispatcher put the day in front of the words, and behind them.
+    assert "begins with their first word and ends with their last" in text
     # Each agent is told the day in its first message, as the dispatcher is.
     assert "no date," in text
     assert "It is told the day and which files and links it can open." in text
+
+
+def test_an_answer_keeps_each_of_its_parts_on_its_way_to_the_person(
+    catalog: Catalog,
+) -> None:
+    system = " ".join((catalog.system or "").split())
+    assert "When your instructions name what the answer holds" in system
+    text = " ".join(catalog.root.instructions.split())
+    assert "Pass on each part of it, also one that the person did not ask for" in text
+    assert "you do not shorten it" in text
+
+
+def test_a_way_that_a_task_names_is_taken_for_no_skill(catalog: Catalog) -> None:
+    system = " ".join((catalog.system or "").split())
+    assert "A way is no skill, so do not look for a skill of its name." in system
+    # The text names the words under which the worker hands an agent its way.
+    assert 'below "Work in this way"' in system
+    assert "Work in this way:" in inspect.getsource(agent)
 
 
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:

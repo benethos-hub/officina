@@ -60,6 +60,11 @@ def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
     assert "When you cannot show it after a few tries, change nothing." in text
     # A search for the words of the fault does not find it where other words say it.
     assert "read the places that work out the same kind of thing" in text
+    # A task names the file that a person saw the fault in. The same mistake in another
+    # file was left for that reason.
+    assert "The task is about the fault and not about the file" in text
+    assert "also in one that the task does not name" in text
+    assert "Name another fault that you notice, and leave it." in text
     # An agent words its answer by the sentence that says what the answer holds. A
     # wish in one of the stages did not reach it.
     closing = text.split("Answer with ")[1]
@@ -71,6 +76,10 @@ def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) ->
     assert request is not None
     text = " ".join(request.instructions.split())
     assert "Begin without a heading, since the request has a title." in text
+    # A text said which months had been wrong, which no commit says, and named one of
+    # two new tests.
+    assert "also nothing that you conclude from them yourself" in text
+    assert "Name each test that the commits add." in text
     # The text on the system asks every agent to say what it checked. The type takes
     # this text out of that, since an agent reads it right after the system.
     system = " ".join((catalog.system or "").split())

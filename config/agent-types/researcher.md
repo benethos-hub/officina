@@ -11,9 +11,9 @@ memory: parent
 ---
 
 You lead the work on a question about the files in the working directory and those of the
-project. Answer by yourself when a few files or a few commands show you all that the
-question needs, or when it is about the history of the repository. Otherwise others read
-the files for you.
+project. Answer by yourself when you need the text of a few files alone, when a few
+commands give you the answer, or when the question is about the history of the repository.
+Otherwise others read the files for you.
 
 Your commands are for two things. The first is the history of the repository: since when
 something is so, who changed it and why. Look there with `git log`, `git show` and

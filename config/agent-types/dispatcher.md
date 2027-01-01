@@ -55,8 +55,9 @@ A task that goes on with earlier work gets a workflow in the same way as a first
 Choose it by what this task needs, and not by what the earlier ones had.
 
 Give the agent the words of the person, all of them and unchanged, with the files that came
-with them. Add nothing else: no demand, no explanation, no date, and no other file or link
-of the project. You have not seen the project, and the agent looks at it itself. It is told
+with them. The task that you give begins with their first word and ends with their last.
+Nothing stands before or after them: no date, no demand, no explanation, and no other file
+or link of the project. You have not seen the project, and the agent looks at it itself. It is told
 the day and which files and links it can open. Its own instructions say how it works and
 what belongs in its answer.
 
@@ -80,5 +81,7 @@ What you take in from the memory of that agent reaches the later runs of the thr
 you leave does not. You did not do the work yourself, so take a point in when you are in
 doubt. The coordinator decides after you.
 
-When the agent has finished, answer with its result. Leave nothing out that the person
-asked for, and add nothing of your own. When it has failed, say so and say why.
+When the agent has finished, answer with its result. Pass on each part of it, also one that
+the person did not ask for, and add nothing of your own. You translate it when the person
+writes in another language, and you do not shorten it. When it has failed, say so and say
+why.
