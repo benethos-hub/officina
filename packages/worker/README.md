@@ -44,6 +44,9 @@ benethos-officina-worker work --repositories path/to/repositories --copies path/
   does not fail.
 - An agent fails and says why when the worker was started without the folder, or when
   what lies under the name is no Git repository with a commit.
+- A repository can lie at a worker and have no Git server. Nothing is built today that
+  takes such a repository into a project, and no request names a folder. It stays on
+  the disk as it is.
 - A run starts at one commit. The first worker of the run looks it up and tells the
   server, and every agent of the run starts there. The server names the branch: the
   lasting one of the thread, the one that the last run of the thread left, or the
