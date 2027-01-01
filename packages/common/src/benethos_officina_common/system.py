@@ -62,10 +62,26 @@ class KeptSettings(SettingsForAll):
     changed_at: datetime | None
 
 
+class SharedPart(BaseModel):
+    """A text that agents of several types get behind the one of their type."""
+
+    name: str
+    # One sentence for a reader.
+    description: str
+    instructions: str
+    # The types whose agents get it.
+    types: list[str]
+    # Whether their project has to have a repository or has to have none. Missing when
+    # that makes no difference.
+    repository: bool | None
+
+
 class Configuration(BaseModel):
     """What the server read from its files when it started."""
 
     agent_types: list[AgentType]
+    # In the order in which an agent gets them.
+    parts: list[SharedPart]
     workflows: list[Workflow]
     checks: list[Check]
 

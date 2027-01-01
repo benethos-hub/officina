@@ -1,4 +1,4 @@
-"""The agent types, the checks and the workflows that the server knows.
+"""The agent types, their shared parts, the checks and the workflows of the server.
 
 They are read once, at the start of the server. A file that is wrong stops
 the start. A skill that is wrong does not.
@@ -14,7 +14,6 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from benethos_officina_common.descriptions.agent_types import (
     CHANGING_TOOLS,
-    CONSOLE_TOOLS,
     MEMORY_TOOLS,
     OUTSIDE_TOOLS,
     AgentType,
@@ -34,6 +33,7 @@ from benethos_officina_server.data.description_files import (
     read_file,
     read_folder,
 )
+from benethos_officina_server.domain.parts import Part, When, text_for
 from benethos_officina_server.domain.skills import Skills, read_skills
 
 __all__ = ["Catalog", "DescriptionError", "read_catalog"]
@@ -99,6 +99,17 @@ class _WorkflowHead(BaseModel):
     reviewer: str | None = None
 
 
+class _PartHead(BaseModel):
+    """The fields in the head of a file that describes a shared part."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    description: str
+    place: int
+    when: When
+
+
 class _SystemHead(BaseModel):
     """The field in the head of the file on the system. It is for whoever reads it."""
 
@@ -107,56 +118,23 @@ class _SystemHead(BaseModel):
     description: str
 
 
-# The tools that a coordinator alone has. Every agent that leads a later run of a thread
-# gets `read_run`. A coordinator that folds has `write_note` and none of the others.
-_OF_A_COORDINATOR = CONSOLE_TOOLS - {"read_run"} | {"write_note"}
-
-
-class MemoryTexts(BaseModel):
-    """What an agent is told about the memory. Each part goes to the types that it fits.
-
-    The first three are the fields in the head of the file, and the last is its body.
-    """
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    reads: str = ""
-    marks: str = ""
-    spawns: str = ""
-    every: str = ""
-
-    def of(self, kind: AgentType) -> str | None:
-        """Return the text for a type, or ``None`` for one without a memory."""
-        fitting = [("search_memory", self.reads)]
-        # A coordinator marks and decides for the whole project. Its own file says how.
-        if not _OF_A_COORDINATOR & set(kind.tools):
-            fitting += [("mark_point", self.marks), ("take_in_point", self.spawns)]
-        parts = [
-            text.strip()
-            for tool, text in fitting
-            if tool in kind.tools and text.strip()
-        ]
-        if kind.memory == "none" or not parts:
-            return None
-        return "\n\n".join([self.every.strip(), *parts]).strip()
-
-
 class Catalog:
-    """The agent types, the workflows and the checks by their names."""
+    """The agent types, the workflows and the checks by their names, and the parts."""
 
     def __init__(
         self,
         types: Sequence[AgentType],
         workflows: Sequence[Workflow] = (),
         checks: Sequence[Check] = (),
-        memory: MemoryTexts | None = None,
+        parts: Sequence[Part] = (),
         skills: Skills | None = None,
         system: str | None = None,
     ) -> None:
         self._types = {one.name: one for one in types}
         self._workflows = {one.name: one for one in workflows}
         self._checks = {one.name: one for one in checks}
-        self._memory = memory or MemoryTexts()
+        # In the order in which an agent gets them.
+        self.parts = sorted(parts, key=lambda one: one.place)
         self.skills = skills or Skills()
         # What every agent is told about the system.
         self.system = system
@@ -194,9 +172,20 @@ class Catalog:
         """Return what the commands of an agent of a type have to pass."""
         return None if kind.checks is None else self._checks[kind.checks]
 
-    def memory_text(self, kind: AgentType) -> str | None:
-        """Return what an agent of a type is told about the memory."""
-        return self._memory.of(kind)
+    def parts_for(self, kind: AgentType, *, repository: bool) -> str | None:
+        """Return the shared parts for an agent of a type, or ``None`` for no part.
+
+        ``repository`` says whether its project has one.
+        """
+        return text_for(self.parts, kind, repository=repository)
+
+    def types_with(self, part: Part) -> list[str]:
+        """Name the types whose agents get a part, in some project at least."""
+        return [
+            kind.name
+            for kind in self._types.values()
+            if any(part.when.fits(kind, repository=has) for has in (True, False))
+        ]
 
     def choices(self, names: Sequence[str]) -> tuple[TypeChoice, ...]:
         """Describe types to an agent that chooses one of them."""
@@ -245,7 +234,7 @@ def read_catalog(folder: Path) -> Catalog:
         [kind for _, kind in types.values()],
         [workflow for _, workflow in workflows.values()],
         [check for _, check in checks.values()],
-        _memory_texts(folder / "memory.md", [kind for _, kind in types.values()]),
+        _parts(folder / "parts", types),
         read_skills(folder / "skills"),
         _system_text(folder / "system-prompt.md"),
     )
@@ -268,26 +257,32 @@ def _system_text(file: Path) -> str | None:
     return described.body
 
 
-def _memory_texts(file: Path, types: Sequence[AgentType]) -> MemoryTexts:
-    """Read what agents are told about the memory. The file may be missing."""
-    if not file.exists():
-        return MemoryTexts()
-    described = read_file(file)
-    try:
-        # The body has no name in the head.
-        texts = MemoryTexts.model_validate(described.head | {"every": described.body})
-    except ValidationError as error:
-        raise DescriptionError(_about(described, error)) from None
-    longest = max((len(texts.of(kind) or "") for kind in types), default=0)
-    if longest > MAX_TEXT:
+def _parts(folder: Path, types: dict[str, tuple[str, AgentType]]) -> list[Part]:
+    """Read what several types share. The folder may be missing."""
+    if not folder.exists():
+        return []
+    parts = _by_name(folder, _part)
+    places: dict[int, str] = {}
+    for file, part in parts.values():
+        for spawned in part.when.spawns:
+            _refuse_unknown_type(file, spawned, types)
+        if part.place in places:
+            raise DescriptionError(
+                f"The files {places[part.place]} and {file} have the same place"
+                f" {part.place}."
+            )
+        places[part.place] = file
+    found = [part for _, part in parts.values()]
+    # An agent can get all of them, and they reach its worker as one text.
+    if len("\n\n".join(part.instructions for part in found)) > MAX_TEXT:
         raise DescriptionError(
-            f"The file {described.file} has more than {MAX_TEXT} characters for one"
-            " type."
+            f"The files in the folder {folder.name} have more than {MAX_TEXT}"
+            " characters together."
         )
-    return texts
+    return found
 
 
-def _by_name[Described: AgentType | Workflow | Check](
+def _by_name[Described: AgentType | Workflow | Check | Part](
     folder: Path, read: Callable[[Description], Described]
 ) -> dict[str, tuple[str, Described]]:
     """Read a folder. Return the file and what it describes for each name."""
@@ -358,10 +353,17 @@ def _check(described: Description) -> Check:
     return Check(**dict(head), instructions=described.body)
 
 
+def _part(described: Description) -> Part:
+    head = _PartHead.model_validate(described.head)
+    return Part(**dict(head), instructions=described.body)
+
+
 def _about(described: Description, error: ValidationError) -> str:
     """Name the first field that is wrong and why."""
     first = error.errors(include_input=False, include_url=False)[0]
     field = first["loc"][0] if first["loc"] else "head"
+    if field == "when" and len(first["loc"]) > 1:
+        field = f"when.{first['loc'][1]}"
     if field == "working_copy":
         return (
             f"The file {described.file} has the field working_copy. Its name is"

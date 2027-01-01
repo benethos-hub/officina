@@ -239,14 +239,14 @@ async def test_the_instructions_of_the_project_follow_those_of_the_type(
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(_plain(info.instructions))])
 
-    texts = {"system": "The system.", "memory": "The memory."}
+    texts = {"system": "The system.", "parts": "The shared parts."}
     briefing = _briefing(**texts, instructions="Write English.", spawns=HELPER)
     agent = build_agent(briefing, FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert str(result.output).startswith(
         "The system.\n\n"
         "Read what the task needs.\n\n"
-        "The memory.\n\n"
+        "The shared parts.\n\n"
         "This holds in the whole project:\n\nWrite English.\n\n"
         "You can spawn agents"
     )
@@ -306,13 +306,15 @@ async def test_a_run_that_folds_is_told_about_the_system_too(tmp_path: Path) -> 
         "questions": Mode.AUTO,
         "points": None,
     }
-    briefing = _briefing(system="The system.", memory="The memory.", console=console)
+    briefing = _briefing(
+        system="The system.", parts="The shared parts.", console=console
+    )
     with pytest.raises(_HeardError):
         await build_agent(briefing, FunctionModel(answer)).run(
             "Fold it.", deps=_around(tmp_path)
         )
     assert given[0].startswith("The system.\n\nRead what the task needs.")
-    assert "The memory." not in given[0]
+    assert "The shared parts." not in given[0]
 
 
 def test_the_record_stands_before_the_task_and_is_marked() -> None:

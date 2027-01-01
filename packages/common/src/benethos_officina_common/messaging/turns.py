@@ -279,8 +279,8 @@ class Briefing(Message):
     type: AgentType
     # What every agent is told about the system, in front of the text of its type.
     system: Annotated[BoundedText, Field(min_length=1)] | None
-    # What an agent of this type is told about the memory.
-    memory: Annotated[BoundedText, Field(min_length=1)] | None
+    # What it shares with agents of other types, such as the rules for the memory.
+    parts: Annotated[BoundedText, Field(min_length=1)] | None
     # The kinds of points that are in use. Empty when the agent marks none.
     point_kinds: tuple[MarkedKind, ...]
     task: TextWithFiles

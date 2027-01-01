@@ -63,10 +63,10 @@ class Size:
     """How many characters an agent of a type gets, by where they come from."""
 
     type: str
-    # The text on the system, that of the type and the one on the memory.
+    # The text on the system, that of the type and what it shares with others.
     system: int
     own: int
-    memory: int
+    parts: int
     # What the worker adds: the workplace, the skills, the types and the workflows.
     worker: int
     tools: int
@@ -106,7 +106,7 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
         went_on=None,
         type=kind,
         system=catalog.system,
-        memory=catalog.memory_text(kind),
+        parts=catalog.parts_for(kind, repository=True),
         point_kinds=KINDS_IN_USE if "mark_point" in kind.tools else (),
         task="Look.",
         instructions=None,
@@ -171,18 +171,18 @@ def size_of(catalog: Catalog, name: str) -> Size:
     briefing = _briefing(catalog, name)
     info = asyncio.run(_asked(briefing))
     text = info.instructions or ""
-    files = (briefing.system or "", briefing.type.instructions, briefing.memory or "")
+    files = (briefing.system or "", briefing.type.instructions, briefing.parts or "")
     for one in files:
         if one not in text:
             raise ValueError(f"The agent {name} does not get a text of the files.")
-    system, own, memory = map(len, files)
+    system, own, parts = map(len, files)
     tools = sum(map(_length, (*info.function_tools, *info.output_tools)))
     return Size(
         type=name,
         system=system,
         own=own,
-        memory=memory,
-        worker=len(text) - system - own - memory,
+        parts=parts,
+        worker=len(text) - system - own - parts,
         tools=tools,
         all=len(text) + tools,
     )

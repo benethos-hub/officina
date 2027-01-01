@@ -2013,7 +2013,7 @@ export interface paths {
         };
         /**
          * Read Configuration
-         * @description Show the agent types, the workflows and the checks.
+         * @description Show the agent types, what they share, the workflows and the checks.
          *
          *     The server read them from files when it started. The skills have a request of
          *     their own.
@@ -3347,6 +3347,8 @@ export interface components {
         Configuration: {
             /** Agent Types */
             agent_types: components["schemas"]["AgentType"][];
+            /** Parts */
+            parts: components["schemas"]["SharedPart"][];
             /** Workflows */
             workflows: components["schemas"]["Workflow"][];
             /** Checks */
@@ -5876,6 +5878,22 @@ export interface components {
              *     }
              */
             new_project: components["schemas"]["ProjectDefaults"];
+        };
+        /**
+         * SharedPart
+         * @description A text that agents of several types get behind the one of their type.
+         */
+        SharedPart: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Instructions */
+            instructions: string;
+            /** Types */
+            types: string[];
+            /** Repository */
+            repository: boolean | null;
         };
         /**
          * SignInEntry
