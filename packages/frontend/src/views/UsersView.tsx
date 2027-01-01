@@ -7,8 +7,9 @@ import { Card } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Check, Input } from "../blocks/Form";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
-import { None, Page, Section, Sheet } from "../blocks/Page";
+import { Page, Section, Sheet } from "../blocks/Page";
 import { Row, Rows } from "../blocks/Rows";
 import { useUser } from "../live/session";
 import { useAccounts } from "../live/users";
@@ -32,7 +33,7 @@ export function UsersView() {
 function Users() {
   const [stand, setStand] = useState(0);
   const [making, setMaking] = useState(false);
-  const { data } = useAccounts(stand);
+  const { data, unknown } = useAccounts(stand);
   const users = data?.users ?? [];
   const soFar = useSoFar({ all: data === null ? null : users.length });
   const own = useUser().id;
@@ -65,9 +66,8 @@ function Users() {
               }}
             />
           )}
-          {users.length === 0 ? (
-            <None>The users are loading.</None>
-          ) : (
+          <Loading unknown={unknown}>{data === null && "The users are loading."}</Loading>
+          {users.length > 0 && (
             <LongList
               soFar={soFar}
               shown={Math.min(soFar.most, users.length)}
