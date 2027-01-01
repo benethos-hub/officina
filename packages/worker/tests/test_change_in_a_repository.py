@@ -314,6 +314,7 @@ def _began(agent: dict[str, Any]) -> bool:
     return done.returncode == 0
 
 
+@pytest.mark.confirm_within(5)
 async def test_another_worker_goes_on_when_one_is_killed_during_a_command(
     api: httpx.AsyncClient,
     run_worker: RunWorker,

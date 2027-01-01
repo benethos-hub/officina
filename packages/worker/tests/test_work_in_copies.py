@@ -131,6 +131,7 @@ async def test_a_question_without_an_answer_holds_no_work_back(site: Site) -> No
     assert site.show(left["branch"], "part") == "This is part."
 
 
+@pytest.mark.confirm_within(5)
 async def test_a_copy_that_cannot_be_closed_holds_nobody_up_for_good(
     site: Site,
 ) -> None:

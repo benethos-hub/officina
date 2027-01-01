@@ -368,6 +368,7 @@ async def test_the_work_of_a_builder_that_failed_lies_beside_the_change(
     assert "def is_free(" in site.git("show", f"{failed['branch']}:parking.py")
 
 
+@pytest.mark.confirm_within(5)
 async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
     site: Site, sandbox_image: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

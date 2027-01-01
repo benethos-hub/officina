@@ -171,6 +171,7 @@ async def test_a_thread_starts_at_the_branch_that_the_project_names(
     )
 
 
+@pytest.mark.confirm_within(5)
 async def test_files_that_could_not_be_removed_are_removed_later(
     open_line: OpenLine,
     run_worker: RunWorker,
