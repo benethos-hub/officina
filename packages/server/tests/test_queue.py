@@ -152,17 +152,28 @@ async def test_a_queue_says_that_it_never_held_a_task(
     assert not await queue.open(confirm_within=1)
 
 
+async def _comes_to_say(queue: TaskQueue, load: tuple[int, int]) -> None:
+    """Wait until the queue says this.
+
+    NATS can count a task a moment after it said that it stored it.
+    """
+    end = time.monotonic() + 10
+    while (said := await queue.load()) != load and time.monotonic() < end:
+        await asyncio.sleep(0.05)
+    assert said == load
+
+
 async def test_the_queue_says_how_many_tasks_there_are(
     queue: TaskQueue, workers: list[Pull]
 ) -> None:
     assert await queue.load() == (0, 0)
     for _ in range(3):
         await queue.publish(_task())
-    assert await queue.load() == (3, 0)
+    await _comes_to_say(queue, (3, 0))
     (taken,) = await workers[0].fetch(1, timeout=30)
-    assert await queue.load() == (2, 1)
+    await _comes_to_say(queue, (2, 1))
     await taken.ack_sync()
-    assert await queue.load() == (2, 0)
+    await _comes_to_say(queue, (2, 0))
 
 
 async def test_a_queue_that_cannot_be_asked_says_nothing(

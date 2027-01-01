@@ -3,6 +3,8 @@
 A test that asks for a server or for the image of the sandbox is skipped when
 the variable that names it is not set. The folders under ``containers/`` say
 how to set one up. With the variable ``OFFICINA_NO_SKIPS`` a skipped test fails.
+
+The message of a failed test shows no password and no token of these servers.
 """
 
 from __future__ import annotations
@@ -31,6 +33,29 @@ from pydantic import SecretStr
 
 ROOT = Path(__file__).resolve().parent
 
+# The passwords and tokens of the test servers that this process has read.
+_SECRETS: set[str] = set()
+
+
+def _without_secrets(text: str) -> str:
+    # The longer one first, since it can hold a shorter one.
+    for secret in sorted(_SECRETS, key=len, reverse=True):
+        text = text.replace(secret, "<hidden>")
+    return text
+
+
+class _WithSecret(str):
+    """A text that can hold a secret. Its representation is without it.
+
+    The message of a failed test shows the values of fixtures and cuts a long one in
+    the middle. So a secret is gone before that.
+    """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return repr(_without_secrets(self))
+
 
 def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]]:
     """Name the event loop of the tests.
@@ -47,8 +72,14 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
 def pytest_runtest_makereport() -> Generator[
     None, pytest.TestReport, pytest.TestReport
 ]:
-    """Let a test that is skipped fail, when a run is meant to skip none."""
+    """Hide the secrets in a report. Let a skipped test fail, when none may be."""
     report = yield
+    # What a traceback or a captured output holds as plain text.
+    report.sections = [(name, _without_secrets(one)) for name, one in report.sections]
+    if report.longrepr is not None and not isinstance(report.longrepr, tuple):
+        told = str(report.longrepr)
+        if (hidden := _without_secrets(told)) != told:
+            report.longrepr = hidden
     if report.skipped and os.environ.get("OFFICINA_NO_SKIPS"):
         # A test that is expected to fail counts as skipped too.
         if not hasattr(report, "wasxfail"):
@@ -63,7 +94,12 @@ def _connection_file(variable: str) -> dict[str, str]:
     if not named:
         pytest.skip(f"{variable} is not set, see containers/README.md")
     lines = (ROOT / named).read_text(encoding="utf-8").splitlines()
-    return dict(line.split("=", 1) for line in lines if line)
+    values = dict(line.split("=", 1) for line in lines if line)
+    for name, value in values.items():
+        if value and name.endswith(("PASSWORD", "TOKEN")):
+            # An address holds a password in its quoted form.
+            _SECRETS.update((value, quote(value, safe="")))
+    return {name: _WithSecret(value) for name, value in values.items()}
 
 
 @contextmanager
@@ -72,15 +108,16 @@ def _new_database() -> Iterator[str]:
     values = _connection_file("OFFICINA_POSTGRES_TESTS")
     user = quote(values["POSTGRES_USER"], safe="")
     password = quote(values["POSTGRES_PASSWORD"], safe="")
-    server = (
+    server = _WithSecret(
         f"postgresql://{user}:{password}"
         f"@{values['POSTGRES_HOST']}:{values['POSTGRES_PORT']}"
     )
     name = f"tests_{uuid4().hex}"
-    with psycopg.connect(f"{server}/postgres", autocommit=True) as connection:
+    first = _WithSecret(f"{server}/postgres")
+    with psycopg.connect(first, autocommit=True) as connection:
         connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
         try:
-            yield f"{server}/{name}"
+            yield _WithSecret(f"{server}/{name}")
         finally:
             # FORCE ends connections that a failed test left open.
             connection.execute(
@@ -142,11 +179,18 @@ def trial_repository(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def sandbox_image() -> str:
-    """The name of the image of the sandbox."""
+def sandbox_image(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The name of the image of the sandbox.
+
+    The first test that asks for it removes what a broken-off round left behind.
+    """
     name = os.environ.get("OFFICINA_SANDBOX_TESTS")
     if not name:
         pytest.skip("OFFICINA_SANDBOX_TESTS is not set, see containers/README.md")
+    # This file is also copied to a folder without the others.
+    from leftover_sandboxes import remove_left_over
+
+    remove_left_over(name, tmp_path_factory.getbasetemp())
     return name
 
 

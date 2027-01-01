@@ -78,6 +78,11 @@ page says "a person". A text of another user stands on the other side of a talk.
 and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
 page without the entrance gets a user from `src/setupTests.ts`, unless it names one.
 
+The tests write numbers and times as American English does, whatever the language of the
+machine. `src/setupTests.ts` sets this for `toLocaleString` and its two relatives of a date.
+A page that used `Intl` directly would not be covered, and its tests would depend on the
+machine.
+
 A page that only follows what happens does not keep its session alive. When no person did
 something at the page for ten seconds, a request that reads carries the header
 `Officina-Follows: 1`. `src/api/person.ts` watches for a click, a key, the wheel and a new
