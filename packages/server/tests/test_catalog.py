@@ -215,6 +215,7 @@ def test_a_workflow_that_is_wrong_is_named(
 
 
 CHECK = ["name: careful", "description: Asks.", "judge: small", "person: true"]
+OTHER_CHECK = ["name: other", *CHECK[1:]]
 ENGINEER = [
     "name: engineer",
     "description: Changes files.",
@@ -290,6 +291,8 @@ def test_a_tool_without_what_guards_it_is_refused(
         (CHECK[:3], "The field person of the file checks/other.md is wrong"),
         ([*CHECK, "allow: ['git (status']"], "a pattern is no regular expression"),
         (CHECK, "have the same name careful"),
+        ([*OTHER_CHECK, "extends: none"], "extends the unknown check none."),
+        ([*OTHER_CHECK, "extends: other"], "the check other, which extends one itself"),
     ],
 )
 def test_a_check_that_is_wrong_is_named(
@@ -302,6 +305,53 @@ def test_a_check_that_is_wrong_is_named(
         read_catalog(folder)
     assert sentence in str(failure.value)
     assert "checks/other.md" in str(failure.value)
+
+
+def test_a_check_that_extends_another_one_is_whole(folder: Path) -> None:
+    (folder / "checks").mkdir()
+    rules = ["allow: ['git status']", "refuse: ['sudo .*']"]
+    _write(folder, "a.md", *CHECK, *rules, kind="checks", body="Look first.")
+    more = [
+        "extends: careful",
+        "allow: [date]",
+        "refuse: ['git push']",
+        "person: false",
+    ]
+    _write(folder, "other.md", *OTHER_CHECK[:-1], *more, kind="checks")
+    _write(folder, "engineer.md", *ENGINEER[:-1], "checks: other")
+    catalog = read_catalog(folder)
+    engineer = catalog.type("engineer")
+    assert engineer is not None
+    # Who judges and whether a person is asked it says by itself.
+    assert catalog.check_of(engineer) == Check(
+        name="other",
+        description="Asks.",
+        allow=("git status", "date"),
+        refuse=("sudo .*", "git push"),
+        judge="small",
+        person=False,
+        instructions="Look first.\n\nDo it.",
+    )
+    # The other one stays as it is.
+    assert [(one.name, one.person, one.allow) for one in catalog.checks] == [
+        ("careful", True, ("git status",)),
+        ("other", False, ("git status", "date")),
+    ]
+
+
+def test_checks_that_are_too_long_together_are_refused(folder: Path) -> None:
+    (folder / "checks").mkdir()
+    extends = [*OTHER_CHECK, "extends: careful"]
+    _write(folder, "a.md", *CHECK, kind="checks", body="a" * 8_000)
+    # Two ends of a line stand between the texts.
+    _write(folder, "other.md", *extends, kind="checks", body="a" * 7_998)
+    read_catalog(folder)
+    _write(folder, "other.md", *extends, kind="checks", body="a" * 7_999)
+    with pytest.raises(DescriptionError) as failure:
+        read_catalog(folder)
+    assert str(failure.value) == (
+        "The file checks/other.md is too long together with the check careful."
+    )
 
 
 def test_the_files_of_the_repository_can_be_read() -> None:

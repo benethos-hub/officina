@@ -8,7 +8,7 @@ workplace: own
 skills: all
 network: true
 remote: true
-checks: careful
+checks: changing
 memory: all
 ---
 

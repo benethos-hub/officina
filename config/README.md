@@ -484,10 +484,16 @@ the model that judges.
 |---|---|
 | `name` | the name of the check |
 | `description` | one sentence for a reader |
+| `extends` | the name of the check that this one adds to. May be left out. |
 | `allow` | patterns of commands that run without the judge and without a network. May be left out. |
 | `refuse` | patterns of commands that do not run. May be left out. |
 | `judge` | the logical name of the model that judges every other command |
 | `person` | `true` when a person is asked where the judge is unsure |
+
+A check that extends another one begins with what that one says. Its own patterns and its
+own text come behind. Which model judges and whether a person is asked it says by itself. It
+can refuse more than the other one and takes no refusal back, since `refuse` goes before
+`allow`. The check that is extended extends none itself.
 
 A pattern is a regular expression of Python. It has to fit the whole command.
 A pattern of `refuse` goes before one of `allow`. It knows the words of a command and not
@@ -501,9 +507,10 @@ command reads what the part before it wrote.
 
 Any other command goes to the judge. So does one with another operator of the shell,
 such as a redirection to a file or a variable, and one with an operator inside
-quotes. The judge sees the command, the task of the agent and its type. It can read
-text files of the workplace, such as a script that the command runs. It gets a long file
-in parts and can read five parts for one command. When it fails or gives no clear
+quotes. The judge sees the command, the task of the agent and its type. For a type with a
+remote it sees the instructions of the project too, since they can ask for a push. It can
+read text files of the workplace, such as a script that the command runs. It gets a long
+file in parts and can read five parts for one command. When it fails or gives no clear
 answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
@@ -549,11 +556,11 @@ answer. A question that needs the web goes to a `web-researcher`.
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working
 copy of its own, runs the tests, commits and has a change-reviewer look at the
-change in the same copy. The check `careful` stands before the commands of the engineer.
+change in the same copy. The check `changing` stands before the commands of the engineer,
+and the check `reading` before those of the change-reviewer. Both extend the check `base`.
 Its rules let commands pass that only read or run the tests of a Python project, and refuse
-some that lead out of the sandbox. A person is asked where the judge is unsure. Before the
-commands of the change-reviewer stands the check `review`. It refuses what changes the copy
-and asks nobody.
+some that lead out of the sandbox. With `changing` a person is asked where the judge is
+unsure. `reading` also refuses what changes the copy, and nobody is asked.
 The work ends as a branch in the repository of the project.
 
 When a change has several large parts that can be built apart from each other, the
@@ -592,7 +599,7 @@ part-reviewer for each angle, such as security, and all of them read its working
 They leave their findings in the part `temp`. The repository-reviewer reads each one in the
 code and saves a list as a file of the project. Nothing of the repository is changed. The
 list has packages, and the coordinator can hand out each one as a task for a thread. The
-check `review` stands before the commands. It refuses what changes the copy, and nobody is
+check `reading` stands before the commands. It refuses what changes the copy, and nobody is
 asked during a review.
 
 The commands of the repository-reviewer reach the network, so that it can add the packages
@@ -610,7 +617,7 @@ spawns a writer. That can be a Word document, a table, a chart or a plan. The wr
 it in a workplace of its own, with a skill when one fits, and saves it to the files of the
 project. Then a reviewer compares the file with what it was made from. The writer changes
 no document of the repository. An engineer does that, as with every other change. The check
-`careful` stands before the commands of a writer.
+`changing` stands before the commands of a writer.
 
 What a goal needs can be written down before somebody builds it. The dispatcher picks the
 workflow `write-requirements` and spawns a product-owner. That one saves a file with
@@ -631,7 +638,7 @@ the tag and the publication to a person.
 
 The writer, the product-owner and the memory-keeper have a copy of the repository to read
 from. What changes in it comes into no branch, and their commands have no network. The check
-`review` stands before the commands of the last two.
+`reading` stands before the commands of the last two.
 
 The agent that leads the workflow `request-to-merge` reads the commits and writes the
 text of the request to merge. The worker pushes and opens the request. The type needs
@@ -639,4 +646,5 @@ text of the request to merge. The worker pushes and opens the request. The type 
 the tool `run_command` alone, no network and no credential. No agent merges a request.
 
 The copy of an agent in a project without a remote names that branch `officina/start`. The
-check `careful` lets `git merge officina/start` pass without its judge, and no other merge.
+check `changing` lets `git merge officina/start` pass without its judge, and no other
+merge.

@@ -5,7 +5,7 @@ model: default
 tools: [read_file, list_folder, write_in_temp, run_command, list_project_files, read_project_file, save_text, change_project_file, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: own
 keeps_work: false
-checks: review
+checks: reading
 memory: all
 ---
 

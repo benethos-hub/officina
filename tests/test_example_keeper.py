@@ -51,7 +51,7 @@ def test_a_keeper_reads_the_repository_and_leaves_nothing_in_it(
     assert not changing & set(keeper.tools)
     check = catalog.check_of(keeper)
     assert check is not None
-    assert (check.name, check.person) == ("review", False)
+    assert (check.name, check.person) == ("reading", False)
 
 
 def test_a_keeper_asks_only_what_the_files_leave_open(catalog: Catalog) -> None:

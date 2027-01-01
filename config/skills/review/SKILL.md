@@ -99,7 +99,7 @@ Mark what every later agent has to know as a point, such as a trap that you ran 
 ## What this review leaves to others
 
 - Old and vulnerable versions of packages. The skill `refresh-dependencies` finds them. Say in your answer that you did not look for them.
-- A search for passwords and keys with a program. The check of the commands refuses it.
+- A search for passwords and keys with a program. The model that checks your commands is told to refuse one.
 - Every change. A thread makes it, after the coordinator handed out the package.
 
 ## Traps

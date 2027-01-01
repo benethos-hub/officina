@@ -6,7 +6,7 @@ the start. A skill that is wrong does not.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container, Sequence
+from collections.abc import Callable, Container, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +82,7 @@ class _CheckHead(BaseModel):
 
     name: str
     description: str
+    extends: str | None = None
     allow: tuple[str, ...] = ()
     refuse: tuple[str, ...] = ()
     judge: str
@@ -116,6 +117,13 @@ class _SystemHead(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     description: str
+
+
+class _CheckOfFile(Check):
+    """What the file of a check says by itself."""
+
+    # The check whose rules and whose text come before its own.
+    extends: str | None = None
 
 
 class Catalog:
@@ -216,9 +224,7 @@ def read_catalog(folder: Path) -> Catalog:
     """Read what lies below a folder, or raise ``DescriptionError``."""
     types = _by_name(folder / "agent-types", _type)
     workflows = _by_name(folder / "workflows", _workflow)
-    checks = {}
-    if (folder / "checks").exists():
-        checks = _by_name(folder / "checks", _check)
+    checks = _checks(folder / "checks")
     for file, kind in types.values():
         _refuse_unguarded_tools(file, kind, checks)
         for spawned in kind.spawns:
@@ -238,6 +244,47 @@ def read_catalog(folder: Path) -> Catalog:
         read_skills(folder / "skills"),
         _system_text(folder / "system-prompt.md"),
     )
+
+
+def _checks(folder: Path) -> dict[str, tuple[str, Check]]:
+    """Read the checks, each whole. The folder may be missing."""
+    if not folder.exists():
+        return {}
+    found = _by_name(folder, _check)
+    return {
+        name: (file, _whole(file, one, found)) for name, (file, one) in found.items()
+    }
+
+
+def _whole(
+    file: str, one: _CheckOfFile, others: Mapping[str, tuple[str, _CheckOfFile]]
+) -> Check:
+    """Return a check with what the one that it extends says in front of its own.
+
+    A refusal goes before all that is allowed. So no check takes back what the other one
+    refuses.
+    """
+    fields = dict(one)
+    name = fields.pop("extends")
+    if name is None:
+        return Check(**fields)
+    if name not in others:
+        raise DescriptionError(f"The file {file} extends the unknown check {name}.")
+    _, other = others[name]
+    # Who reads a check has two files at most.
+    if other.extends is not None:
+        raise DescriptionError(
+            f"The file {file} extends the check {name}, which extends one itself."
+        )
+    fields["allow"] = (*other.allow, *one.allow)
+    fields["refuse"] = (*other.refuse, *one.refuse)
+    fields["instructions"] = f"{other.instructions}\n\n{one.instructions}"
+    try:
+        return Check(**fields)
+    except ValidationError:
+        raise DescriptionError(
+            f"The file {file} is too long together with the check {name}."
+        ) from None
 
 
 def _system_text(file: Path) -> str | None:
@@ -348,9 +395,9 @@ def _workflow(described: Description) -> Workflow:
     return Workflow(**dict(head), instructions=described.body)
 
 
-def _check(described: Description) -> Check:
+def _check(described: Description) -> _CheckOfFile:
     head = _CheckHead.model_validate(described.head)
-    return Check(**dict(head), instructions=described.body)
+    return _CheckOfFile(**dict(head), instructions=described.body)
 
 
 def _part(described: Description) -> Part:

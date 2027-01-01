@@ -8,7 +8,7 @@ workplace: own
 keeps_work: false
 skills: [review]
 network: true
-checks: review
+checks: reading
 memory: all
 ---
 

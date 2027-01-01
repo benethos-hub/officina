@@ -5,7 +5,7 @@ model: default
 tools: [read_file, list_folder, write_in_temp, run_command, list_project_files, read_project_file, search_memory, list_points, read_point]
 workplace: parent
 skills: [review]
-checks: review
+checks: reading
 memory: parent
 ---
 

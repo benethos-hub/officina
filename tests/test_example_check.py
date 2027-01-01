@@ -1,4 +1,4 @@
-"""The check of the example lets reading and tests pass and refuses the way out."""
+"""The checks of the example let reading and tests pass and refuse the way out."""
 
 from __future__ import annotations
 
@@ -7,15 +7,19 @@ from pathlib import Path
 import pytest
 
 from benethos_officina_common.descriptions.checks import Check
-from benethos_officina_server.domain.catalog import read_catalog
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_worker.commands.check import by_rules
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 
 
 @pytest.fixture(scope="module")
-def check() -> Check:
-    catalog = read_catalog(CONFIG)
+def catalog() -> Catalog:
+    return read_catalog(CONFIG)
+
+
+@pytest.fixture(scope="module")
+def check(catalog: Catalog) -> Check:
     engineer = catalog.type("engineer")
     assert engineer is not None
     check = catalog.check_of(engineer)
@@ -79,6 +83,20 @@ def check() -> Check:
         ("pytest tests/test_parking.py", "allow"),
         ("pytest tests/test_parking.py::test_fee", "allow"),
         ("pytest ./tests -q", "allow"),
+        # With uv they run in the environment of the project, and nothing is fetched.
+        ("uv run --no-sync pytest -q tests/test_parking.py", "allow"),
+        ("uv run --no-sync python -m unittest", "allow"),
+        ("uv run --no-sync pytest -q 2>&1 | tail -20", "allow"),
+        ("uv run --no-sync pytest -p other", None),
+        ("uv run --no-sync pytest ../temp/x.py", None),
+        ("uv run --no-sync python make.py", None),
+        ("uv run --no-sync --with other pytest", None),
+        ("uv run pytest", None),
+        ("git rev-parse HEAD", "allow"),
+        ("git rev-parse --short HEAD", "allow"),
+        ("git rev-parse --git-path hooks", None),
+        ("date +%F", "allow"),
+        ("date --set=2030-01-01", None),
         # A test run executes the file that it is given, also one that is no test.
         ("python -m pytest ../temp/x.py", None),
         ("pytest tests/../../temp/x.py", None),
@@ -201,3 +219,37 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for begin in ("", "git ", "env "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
+
+
+def test_what_the_base_refuses_every_check_refuses(catalog: Catalog) -> None:
+    """A check of its own would forget what no agent may do."""
+    checks = {one.name: one for one in catalog.checks}
+    base = checks.pop("base")
+    used = {check.name for one in catalog.types if (check := catalog.check_of(one))}
+    assert used == set(checks) == {"changing", "reading"}
+    for one in checks.values():
+        assert one.refuse[: len(base.refuse)] == base.refuse
+        assert one.allow[: len(base.allow)] == base.allow
+        assert one.instructions.startswith(f"{base.instructions}\n\n")
+    for words in ("pull", "clone", "remote add other a", "submodule"):
+        for one in (base, *checks.values()):
+            verdict = by_rules(one, f"git {words}")
+            assert verdict is not None
+            assert verdict.decision == "refuse"
+
+
+def test_an_agent_that_changes_files_has_the_check_for_it(catalog: Catalog) -> None:
+    for kind in catalog.types:
+        if (check := catalog.check_of(kind)) is None:
+            continue
+        changes = bool({"write_file", "change_file"} & set(kind.tools))
+        # Only for an agent that changes something a person is asked.
+        assert (check.name, check.person) == (
+            ("changing", True) if changes else ("reading", False)
+        ), kind.name
+
+
+def test_the_judge_knows_who_can_ask_for_a_push(check: Check) -> None:
+    """The worker gives it the instructions of the project for a type with a remote."""
+    text = " ".join(check.instructions.split())
+    assert "when the task or the instructions of the project ask for it" in text

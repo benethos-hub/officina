@@ -111,7 +111,9 @@ def commands_for(
         rules = rules.model_copy(update={"refuse": (*rules.refuse, *_NO_PUSH)})
         kind = kind.model_copy(update={"network": False, "remote": False})
         remote = None
-    check = CommandCheck(rules, kind, briefing.task, model_for)
+    check = CommandCheck(
+        rules, kind, briefing.task, model_for, instructions=briefing.instructions
+    )
     return CommandsOfAgent(
         copies,
         workplace,
