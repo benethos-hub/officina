@@ -90,8 +90,9 @@ PLAYS: dict[str, list[list[Call]]] = {
         [_spawn("part-reviewer", TASK.format(one)) for one in ("security", "bugs")],
         [
             ("list_folder", {"path": ".", "place": "temp"}),
-            ("read_file", {"path": "../temp/security-1.md"}),
-            ("read_file", {"path": "../temp/bugs-1.md"}),
+            # The file of each of the two, as its tool named it.
+            ("read_file", {"path": "security"}),
+            ("read_file", {"path": "bugs"}),
         ],
         [("write_in_temp", {"path": "list.md", "text": LIST})],
         [("save_result", {"path": "list.md", "place": "temp", "name": NAME})],
@@ -127,8 +128,16 @@ class Team:
         ]
         number = sum(isinstance(one, ModelResponse) for one in messages)
         if number < len(PLAYS[who]):
-            return ModelResponse([ToolCallPart(*call) for call in PLAYS[who][number]])
+            calls = [self._with_file(*call) for call in PLAYS[who][number]]
+            return ModelResponse([ToolCallPart(*call) for call in calls])
         return ModelResponse([TextPart(f"Done, says {who}.")])
+
+    def _with_file(self, tool: str, arguments: dict[str, str]) -> Call:
+        """Put the path of a file in the place of the agent that wrote it."""
+        if tool != "read_file":
+            return tool, arguments
+        path, *_ = self.said[arguments["path"]][-1].split()
+        return tool, {"path": path}
 
 
 async def test_a_review_leaves_a_list_and_changes_nothing(
@@ -182,7 +191,9 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     assert "exit code 0" in built
     assert "Done, says security." in first
     assert "Done, says bugs." in second
-    assert "security-1.md" in folder
+    # Each has a folder of its own there, which is called by the beginning of its id.
+    own = {f"agent-{one['id'][:8]}/" for one in agents[2:]}
+    assert own == {one for one in folder.splitlines() if one.startswith("agent-")}
     assert files == ["1\tFound by security.", "1\tFound by bugs."]
     # The first agent of the thread was told of the way there.
     assert "review-a-repository" in team.given["dispatcher"]

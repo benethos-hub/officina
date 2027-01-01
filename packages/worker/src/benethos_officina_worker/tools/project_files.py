@@ -28,6 +28,7 @@ from benethos_officina_worker.tools.changes import (
     content_of,
     put,
     refuse_without_workplace,
+    temp_to_write,
 )
 from benethos_officina_worker.tools.encodings import UTF_8, decoded
 from benethos_officina_worker.tools.files import (
@@ -240,7 +241,7 @@ async def save_result(
         directory = directory_of(context, place, path)
         content = await asyncio.to_thread(_content_of, directory, path)
         copy_of = await _in_repository(context, directory, path, len(content))
-        fetched_to = root_of(directory_of(context, TEMP)) / name
+        fetched_to = root_of(temp_to_write(context)) / name
         in_the_way = inside(directory, path) == fetched_to
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -253,7 +254,7 @@ async def fetch_project_file(
 ) -> str:
     """Copy a file of the project into the part temp of your workplace.
 
-    A command can work with it there. A file of that name in the part is replaced.
+    A command can work with it there. A file of that name there is replaced.
 
     Args:
         name: The name of the file, as the list of the files shows it.
@@ -263,13 +264,14 @@ async def fetch_project_file(
     _refuse_version(version)
     file = await files_of(context.deps).read(name, version)
     try:
-        directory = directory_of(context, TEMP)
-        await asyncio.to_thread(put, directory, name, file.content)
+        await asyncio.to_thread(put, temp_to_write(context), name, file.content)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
     await note(context.deps, file, version)
+    own = context.deps.temp_folder
+    where = f"the part {TEMP}" if own is None else f"the folder ../{TEMP}/{own}"
     return (
-        f"{name}, version {file.version}, lies in the part {TEMP} now. It has"
+        f"{name}, version {file.version}, lies in {where} now. It has"
         f" {len(file.content)} bytes."
     )
 

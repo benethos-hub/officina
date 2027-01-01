@@ -204,10 +204,18 @@ def _about_workplace(briefing: Briefing, *, work_counts: bool) -> str:
         )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."
+        writes = [
+            one for one in ("write_in_temp", "fetch_project_file") if one in kind.tools
+        ]
+        if writes:
+            text += (
+                f" Files of {joined(writes)} go into a folder of your own in the part"
+                " temp. The answer of the tool names it."
+            )
         if {"write_file", "write_in_temp", "run_command"} & set(kind.tools):
             text += (
                 " When your result is long, write it into a file in the part temp and"
-                " name the file in your answer."
+                " name the file with its path in your answer."
             )
     if work_counts and largest_file is not None:
         text += (

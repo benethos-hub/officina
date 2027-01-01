@@ -83,6 +83,13 @@ class Parts:
         self._make(SKILLS)
         return self._looked_at(SKILLS)
 
+    def below_temp(self, folder: str) -> Path:
+        """Return a folder in the part temp, which is made when it is not there."""
+        _ = self.temp
+        name = f"{TEMP}/{folder}"
+        self._make(name)
+        return self._looked_at(name)
+
     def make(self) -> None:
         """Make the folders that begin empty, unless they are there."""
         for name in (TEMP, SKILLS, CACHE):
