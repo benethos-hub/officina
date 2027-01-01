@@ -82,11 +82,12 @@ async def test_each_project_says_how_it_stands(
         "questions_waiting",
         "commands_waiting",
         "lines_waiting",
+        "results_waiting",
         "threads_waiting",
         "points_waiting",
     )
-    assert [found["held"][one] for one in counts] == [0, 0, 1, 1, 0]
-    assert [found["stops"][one] for one in counts] == [0, 0, 0, 0, 0]
+    assert [found["held"][one] for one in counts] == [0, 0, 1, 0, 1, 0]
+    assert [found["stops"][one] for one in counts] == [0, 0, 0, 0, 0, 0]
     one = found["asks"]
     assert (
         one["questions_waiting"],

@@ -10,6 +10,7 @@ from sqlalchemy import (
     ColumnElement,
     Row,
     and_,
+    case,
     exists,
     func,
     select,
@@ -57,6 +58,16 @@ def moves_start() -> ColumnElement[bool]:
         projects.c.remote.is_(None),
         projects.c.moves_start,
     )
+
+
+def server_for_requests() -> ColumnElement[str | None]:
+    """Name the product at which a confirmed result becomes a request to merge.
+
+    It says for a query what ``server_for_requests`` in ``domain/bringing_in.py`` says
+    of a project.
+    """
+    there = and_(projects.c.repository.is_not(None), projects.c.remote.is_not(None))
+    return case((there, projects.c.git_server))
 
 
 class ProjectTable:

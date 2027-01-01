@@ -239,10 +239,10 @@ task to bring a result in, since the next result of the project waits for it.
 
 `GET /api/overview/projects` lists projects with how each one stands.
 
-- A project needs a person when a question or a command waits for one, or when the line of
-  a thread is held while runs wait in it. It works when a run is at work, and it is at rest
-  when neither holds. One that needs a person can work too. Its `standing` names the first
-  of them.
+- A project needs a person when a question or a command waits for one, when the line of a
+  thread is held while runs wait in it, or when a taken result did not arrive. It works when
+  a run is at work, and it is at rest when neither holds. One that needs a person can work
+  too. Its `standing` names the first of them.
 - `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
   all projects that are not in the archive.
 - `text` is a part of the name or of the description.
@@ -383,9 +383,10 @@ A thread stays closed once its request was made. Work that goes on needs a new t
 its result makes a second request.
 
 When it does not work, the thread stays closed. The state is `not_requested`, `reason` says
-why, and `said` holds what the agent said. The coordinator gets a notice. `bring-in` tries it
-once more. It also makes the request for a thread whose result was taken before the project
-named its product.
+why, and `said` holds what the agent said. The coordinator gets a notice, and the result
+stands among [what waits for a person](#what-waits-for-a-person). `bring-in` tries it once
+more. It also makes the request for a thread whose result was taken before the project named
+its product.
 
 | Reason | Meaning |
 |---|---|
@@ -503,13 +504,21 @@ and change them too. No other agent gets them.
 |---|---|
 | `GET /api/waiting` | the questions and the commands of the agents |
 | `GET /api/waiting/lines` | the threads whose line is held while at least one run waits in it, with the run that holds it, why, how many runs wait and since when |
+| `GET /api/waiting/results` | the results that somebody took and that did not arrive, with why and what the agent said. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
-the lists sends one change, `waiting`, for the first two, and `memory` for the third.
+the lists sends one change, `waiting`, for the first three, and `memory` for the last.
 The line of a console counts too, also when it is held since too many runs began with
 notices. A line that is held with no run behind it is in no list, since it holds nobody
 up.
+
+A result waits when its thread is closed and its state is `not_requested`, `in_use`,
+`failed` or `beside`. `bring-in` asks for it once more, which takes it off the list. A
+result with the reason `made_before` does not wait, since the Git server has its request.
+No result of a project in the archive waits, and none of a project in which nothing
+follows from a confirmed result. The list of the projects says how many wait, in
+`results_waiting`.
 
 ## A long history of an agent
 
@@ -751,8 +760,9 @@ the one that was opened last first.
 
 - `state` is `open`, `closed`, `working`, `waiting` or `outside`. A thread can fit more than
   one of them.
-- `waiting` leaves the threads in which a question or a command waits for a person, and
-  those whose line is held while runs wait in it. The `standing` of the latter is `held`.
+- `waiting` leaves the threads in which a question or a command waits for a person, those
+  whose line is held while runs wait in it, and those whose result was taken and did not
+  arrive. The `standing` of the second ones is `held`.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. An open one is there when its result stayed out. Only a project that moves

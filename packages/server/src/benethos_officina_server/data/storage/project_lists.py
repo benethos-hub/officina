@@ -31,6 +31,7 @@ from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.memory import points
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.data.storage.waiting import every_held_line, every_waiting
+from benethos_officina_server.data.storage.waiting_results import every_waiting_result
 from benethos_officina_server.shared.records import ListedProject, WantedProjects
 
 
@@ -55,6 +56,7 @@ class ProjectListTable:
                 commands_waiting=row.commands_waiting,
                 threads_waiting=row.threads_waiting,
                 lines_waiting=row.lines_waiting,
+                results_waiting=row.results_waiting,
                 points_waiting=row.points_waiting,
                 archive_bytes=int(row.archive_bytes),
                 runs_working=row.runs_working,
@@ -107,21 +109,7 @@ def _counted(text: str) -> Subquery:
         .group_by(threads.c.project_id)
         .subquery()
     )
-    asks, held = every_waiting(), every_held_line()
-    nothing = (
-        null().cast(one.type).label(one.name)
-        for one in (asks.c.question, asks.c.command)
-    )
-    waits = union_all(
-        select(
-            asks.c.project_id,
-            asks.c.thread_id,
-            asks.c.question,
-            asks.c.command,
-            null().cast(held.c.held_for.type).label("held_for"),
-        ),
-        select(held.c.project_id, held.c.thread_id, *nothing, held.c.held_for),
-    ).subquery()
+    waits = _what_waits()
     of_waits = (
         select(
             waits.c.project_id,
@@ -129,6 +117,7 @@ def _counted(text: str) -> Subquery:
             func.count(waits.c.command).label("commands_waiting"),
             func.count(waits.c.thread_id.distinct()).label("threads_waiting"),
             func.count(waits.c.held_for).label("lines_waiting"),
+            func.count(waits.c.result_state).label("results_waiting"),
         )
         .group_by(waits.c.project_id)
         .subquery()
@@ -153,6 +142,7 @@ def _counted(text: str) -> Subquery:
         of_waits.c.commands_waiting,
         of_waits.c.threads_waiting,
         of_waits.c.lines_waiting,
+        of_waits.c.results_waiting,
         of_points.c.points_waiting,
         of_archives.c.archive_bytes,
         of_work.c.runs_working,
@@ -180,6 +170,30 @@ def _counted(text: str) -> Subquery:
         )
         query = query.where(or_(*in_text))
     return query.subquery()
+
+
+def _what_waits() -> Subquery:
+    """Select everything that waits in a thread, each in the column of its kind."""
+    asks, held, results = every_waiting(), every_held_line(), every_waiting_result()
+    kinds = (
+        (asks, asks.c.question),
+        (asks, asks.c.command),
+        (held, held.c.held_for),
+        (results, results.c.result_state),
+    )
+    return union_all(
+        *(
+            select(
+                found.c.project_id,
+                found.c.thread_id,
+                *(
+                    one if found is of else null().cast(one.type).label(one.name)
+                    for of, one in kinds
+                ),
+            )
+            for found in (asks, held, results)
+        )
+    ).subquery()
 
 
 def _in_state(every: Subquery, state: ProjectFilter | None) -> ColumnElement[bool]:

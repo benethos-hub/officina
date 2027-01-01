@@ -113,6 +113,7 @@ POST /api/threads/{thread_id}/runs
 GET /api/waiting
 GET /api/waiting/lines
 GET /api/waiting/points
+GET /api/waiting/results
 """
 
 CLOSED = """

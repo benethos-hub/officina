@@ -10,7 +10,11 @@ from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.shared.records import Agent, Run, StoredEvent
-from benethos_officina_server.shared.waiting import HeldLine, WaitingForPerson
+from benethos_officina_server.shared.waiting import (
+    HeldLine,
+    WaitingForPerson,
+    WaitingResult,
+)
 
 # The layers above take these from here and not from the data.
 __all__ = [
@@ -24,6 +28,7 @@ __all__ = [
     "StoredRuns",
     "UnknownRunError",
     "WaitingForPerson",
+    "WaitingResult",
 ]
 
 
@@ -87,6 +92,12 @@ class Reader(Protocol):
 
     async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
         """Return the lines that are held while runs wait in them, the oldest first."""
+        ...
+
+    async def waiting_results(
+        self, project_id: UUID | None = None
+    ) -> list[WaitingResult]:
+        """Return the taken results that did not arrive, the oldest first."""
         ...
 
 
@@ -154,3 +165,9 @@ class StoredRuns:
     async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
         async with self._database.transaction() as data:
             return await data.waiting.held_lines(project_id)
+
+    async def waiting_results(
+        self, project_id: UUID | None = None
+    ) -> list[WaitingResult]:
+        async with self._database.transaction() as data:
+            return await data.waiting_results.every(project_id)

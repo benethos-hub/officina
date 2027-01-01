@@ -1,4 +1,4 @@
-"""Read the runs with their agents and events, and what waits for a person."""
+"""Read the runs with their agents and events."""
 
 from __future__ import annotations
 
@@ -7,17 +7,10 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
 
-from benethos_officina_common.api import Agent, Run, WaitingForPerson
-from benethos_officina_common.lists import HeldLine
+from benethos_officina_common.api import Agent, Run
 from benethos_officina_common.stored_events import Event
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
-from benethos_officina_server.web.answers import (
-    agent_sent,
-    event_sent,
-    held_line_sent,
-    run_sent,
-    waiting_sent,
-)
+from benethos_officina_server.web.answers import agent_sent, event_sent, run_sent
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.live import After
 
@@ -30,7 +23,7 @@ _RUNS_IN_PAGE = 100
 
 
 def add_run_routes(app: FastAPI, reader: Reader) -> None:
-    """Add the requests that read runs and what waits in them."""
+    """Add the requests that read runs."""
 
     @app.get("/api/runs", responses=_UNKNOWN_RUN)
     async def list_runs(
@@ -77,22 +70,3 @@ def add_run_routes(app: FastAPI, reader: Reader) -> None:
         await read_run(run_id, by)
         stored = await reader.events(run_id, after, limit)
         return [event_sent(one) for one in stored]
-
-    @app.get("/api/waiting")
-    async def list_what_waits(
-        by: By, project: UUID | None = None
-    ) -> list[WaitingForPerson]:
-        """List every question and every command that waits for a person.
-
-        Those of the chats of others are left out. `project` leaves those of a project.
-        """
-        return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
-
-    @app.get("/api/waiting/lines")
-    async def list_held_lines(project: UUID | None = None) -> list[HeldLine]:
-        """List every thread whose line is held while runs wait in it.
-
-        A person or the coordinator of the project lets it go on. No agent waits there.
-        `project` leaves those of a project.
-        """
-        return [held_line_sent(one) for one in await reader.held_lines(project)]

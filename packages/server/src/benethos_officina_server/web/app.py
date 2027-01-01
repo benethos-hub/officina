@@ -41,6 +41,7 @@ from benethos_officina_server.web.text_files import add_text_file_routes
 from benethos_officina_server.web.threads import add_thread_routes
 from benethos_officina_server.web.tokens import add_token_routes
 from benethos_officina_server.web.users import add_user_routes
+from benethos_officina_server.web.waiting import add_waiting_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 # The longest text of a request takes about a tenth of it. A route that takes a file
@@ -78,6 +79,7 @@ def create_app(
         return JSONResponse({"detail": said}, 422)
 
     add_run_routes(app, parts.reader)
+    add_waiting_routes(app, parts.reader)
     add_session_routes(app, parts.sign_in)
     add_token_routes(app, parts.sign_in.entrance.tokens)
     add_user_routes(app, parts.sign_in.entrance)

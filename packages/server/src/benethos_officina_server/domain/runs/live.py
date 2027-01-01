@@ -25,12 +25,16 @@ from benethos_officina_server.domain.runs.reading import (
     Reader,
     StoredEvent,
     WaitingForPerson,
+    WaitingResult,
 )
 
 # How many events a listener reads at a time.
 _PAGE = 100
 
 _log = logging.getLogger(__name__)
+
+# Everything that waits for a person, but for the points of a memory.
+_Waiting = tuple[list[WaitingForPerson], list[HeldLine], list[WaitingResult]]
 
 
 @dataclass(frozen=True)
@@ -165,9 +169,10 @@ class Changes:
     """The changes that one listener has not taken yet.
 
     A change that comes again before it was taken is given once. What waits for a
-    person follows from many events. So the list is read again after each of them,
-    and only a difference counts. What is private to another user than ``by`` is no
-    change for this listener.
+    person follows from many events. So the lists are read again after each of them,
+    and only a difference counts. No event tells of a result that did not arrive, so a
+    change of a thread or a project has them read too. What is private to another user
+    than ``by`` is no change for this listener.
     """
 
     def __init__(self, reader: Reader, by: UUID) -> None:
@@ -175,7 +180,7 @@ class Changes:
         self._by = by
         self._changes: dict[Change, None] = {}
         self._signs: dict[UUID, RequestSign] = {}
-        self._waiting: tuple[list[WaitingForPerson], list[HeldLine]] = [], []
+        self._waiting: _Waiting = [], [], []
         self._look = False
         self._filled = asyncio.Event()
 
@@ -183,6 +188,8 @@ class Changes:
         if not may_see(self._by, change.private_to):
             return
         self._changes[change] = None
+        if change.what in ("thread", "project"):
+            self._look = True
         self._filled.set()
 
     def show(self, sign: RequestSign, private_to: UUID | None = None) -> None:
@@ -193,7 +200,7 @@ class Changes:
         self._filled.set()
 
     def look(self) -> None:
-        """Say that the list of what waits for a person can be another one."""
+        """Say that the lists of what waits for a person can be other ones."""
         self._look = True
         self._filled.set()
 
@@ -201,9 +208,10 @@ class Changes:
         """Read what waits now. A later difference is a change."""
         self._waiting = await self._read()
 
-    async def _read(self) -> tuple[list[WaitingForPerson], list[HeldLine]]:
+    async def _read(self) -> _Waiting:
         waiting = await self._reader.waiting(by=self._by)
-        return waiting, await self._reader.held_lines()
+        lines = await self._reader.held_lines()
+        return waiting, lines, await self._reader.waiting_results()
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""

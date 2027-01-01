@@ -126,6 +126,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting Results
+         * @description List every result that somebody took and that did not arrive.
+         *
+         *     It is not at the Git server of its project, or not in the branch that threads
+         *     start from. `bring-in` asks for it once more. No run waits there. `project`
+         *     leaves those of a project.
+         */
+        get: operations["list_waiting_results_api_waiting_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -5364,6 +5388,8 @@ export interface components {
             commands_waiting: number;
             /** Lines Waiting */
             lines_waiting: number;
+            /** Results Waiting */
+            results_waiting: number;
             /** Threads Waiting */
             threads_waiting: number;
             /** Points Waiting */
@@ -6636,6 +6662,38 @@ export interface components {
             by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
+         * WaitingResult
+         * @description The result of a closed thread that did not arrive where its project wants it.
+         *
+         *     Somebody asks for it once more. No run waits for that.
+         */
+        WaitingResult: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread */
+            thread: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            result_state: components["schemas"]["ResultState"];
+            reason: components["schemas"]["ResultReason"] | null;
+            /** Said */
+            said: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+        };
+        /**
          * WantedState
          * @description The state of a repository that a person chooses.
          */
@@ -6941,6 +6999,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeldLine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_waiting_results_api_waiting_results_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingResult"][];
                 };
             };
             /** @description Validation Error */
