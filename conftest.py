@@ -142,11 +142,18 @@ def trial_repository(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def sandbox_image() -> str:
-    """The name of the image of the sandbox."""
+def sandbox_image(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The name of the image of the sandbox.
+
+    The first test that asks for it removes what a broken-off round left behind.
+    """
     name = os.environ.get("OFFICINA_SANDBOX_TESTS")
     if not name:
         pytest.skip("OFFICINA_SANDBOX_TESTS is not set, see containers/README.md")
+    # This file is also copied to a folder without the others.
+    from leftover_sandboxes import remove_left_over
+
+    remove_left_over(name, tmp_path_factory.getbasetemp())
     return name
 
 
