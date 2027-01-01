@@ -158,7 +158,7 @@ async def test_the_list_of_runs_comes_in_pages(
 async def test_every_run_at_work_is_in_the_list(
     api: AsyncClient, begin_run: BeginRun, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("benethos_officina_server.web.app._RUNS_IN_PAGE", 1)
+    monkeypatch.setattr("benethos_officina_server.web.runs._RUNS_IN_PAGE", 1)
     for number in range(3):
         await begin_run(f"task {number}")
     assert len((await api.get("/api/runs")).json()) == 1

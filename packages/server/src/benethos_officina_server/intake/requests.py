@@ -45,18 +45,7 @@ from benethos_officina_common.messaging.turns import (
     ReadSteps,
     StartFound,
 )
-from benethos_officina_server.domain.console.requests import Console
-from benethos_officina_server.domain.memory.requests import Memory
-from benethos_officina_server.domain.projects.agent_files import AgentFiles
-from benethos_officina_server.domain.projects.credentials import Credentials
-from benethos_officina_server.domain.projects.packs import RepositoryPacks
-from benethos_officina_server.domain.projects.results import Results
-from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.domain.tree.tree import Tree
-from benethos_officina_server.domain.tree.verdicts import Verdicts
-from benethos_officina_server.domain.turns.closing import Closing
-from benethos_officina_server.domain.turns.skills import SkillsOfAgents
-from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.intake.parts import PartsOfIntake
 from benethos_officina_server.intake.places import place_of
 
 Request = TypeVar("Request", bound=BaseModel)
@@ -70,63 +59,80 @@ _log = logging.getLogger(__name__)
 async def answer_requests(
     client: Client,
     prefix: str,
-    turns: Turns,
-    closing: Closing,
-    results: Results,
-    tree: Tree,
-    messages: Messages,
-    verdicts: Verdicts,
-    console: Console,
-    memory: Memory,
-    credentials: Credentials,
-    files: AgentFiles,
-    skills: SkillsOfAgents,
-    packs: RepositoryPacks,
+    parts: PartsOfIntake,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
-    await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
     await _answer_each(
-        client, subjects.give_turn_back(prefix), GiveTurnBack, turns.give_back
-    )
-    await _answer_each(client, subjects.copy_closed(prefix), CopyClosed, closing.closed)
-    await _answer_each(
-        client, subjects.brought_in(prefix), BroughtIn, results.brought_in
+        client, subjects.begin_turn(prefix), BeginTurn, parts.turns.begin
     )
     await _answer_each(
-        client, subjects.start_found(prefix), StartFound, turns.start_found
-    )
-    await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
-    await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
-    await _answer_each(client, subjects.begin_anew(prefix), BeginAnew, turns.begin_anew)
-    await _answer_each(client, subjects.find_page(prefix), FindPage, turns.find_page)
-    await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)
-    await _answer_each(
-        client, subjects.send_message(prefix), SendMessage, messages.send
-    )
-    await _answer_each(client, subjects.ask_verdict(prefix), AskVerdict, verdicts.ask)
-    await _answer_each(client, subjects.ask_console(prefix), AskConsole, console.ask)
-    await _answer_each(client, subjects.ask_memory(prefix), AskMemory, memory.ask)
-    await _answer_each(
-        client, subjects.ask_credential(prefix), AskCredential, credentials.ask
-    )
-    await _answer_each(client, subjects.save_file(prefix), SavePart, files.save_part)
-    await _answer_each(
-        client, subjects.report_file(prefix), ReportFile, files.report_file
-    )
-    await _answer_each(client, subjects.list_files(prefix), ListFiles, files.list_files)
-    await _answer_each(client, subjects.read_file(prefix), ReadPart, files.read_part)
-    await _answer_each(client, subjects.load_skill(prefix), LoadSkill, skills.load)
-    await _answer_each(
-        client, subjects.read_skill(prefix), ReadSkillPart, skills.read_part
-    )
-    await _answer_each(client, subjects.begin_pack(prefix), BeginPack, packs.begin)
-    await _answer_each(
-        client, subjects.tell_states(prefix), TellStates, packs.name_states
+        client, subjects.give_turn_back(prefix), GiveTurnBack, parts.turns.give_back
     )
     await _answer_each(
-        client, subjects.save_pack(prefix), SavePackPart, packs.save_part
+        client, subjects.copy_closed(prefix), CopyClosed, parts.closing.closed
     )
-    await _answer_each(client, subjects.pack_failed(prefix), PackFailed, packs.failed)
+    await _answer_each(
+        client, subjects.brought_in(prefix), BroughtIn, parts.results.brought_in
+    )
+    await _answer_each(
+        client, subjects.start_found(prefix), StartFound, parts.turns.start_found
+    )
+    await _answer_each(client, subjects.add_step(prefix), AddStep, parts.turns.add_step)
+    await _answer_each(
+        client, subjects.read_steps(prefix), ReadSteps, parts.turns.read_steps
+    )
+    await _answer_each(
+        client, subjects.begin_anew(prefix), BeginAnew, parts.turns.begin_anew
+    )
+    await _answer_each(
+        client, subjects.find_page(prefix), FindPage, parts.turns.find_page
+    )
+    await _answer_each(
+        client, subjects.spawn_agent(prefix), SpawnAgent, parts.tree.spawn
+    )
+    await _answer_each(
+        client, subjects.send_message(prefix), SendMessage, parts.messages.send
+    )
+    await _answer_each(
+        client, subjects.ask_verdict(prefix), AskVerdict, parts.verdicts.ask
+    )
+    await _answer_each(
+        client, subjects.ask_console(prefix), AskConsole, parts.console.ask
+    )
+    await _answer_each(client, subjects.ask_memory(prefix), AskMemory, parts.memory.ask)
+    await _answer_each(
+        client, subjects.ask_credential(prefix), AskCredential, parts.credentials.ask
+    )
+    await _answer_each(
+        client, subjects.save_file(prefix), SavePart, parts.files.save_part
+    )
+    await _answer_each(
+        client, subjects.report_file(prefix), ReportFile, parts.files.report_file
+    )
+    await _answer_each(
+        client, subjects.list_files(prefix), ListFiles, parts.files.list_files
+    )
+    await _answer_each(
+        client, subjects.read_file(prefix), ReadPart, parts.files.read_part
+    )
+    await _answer_each(
+        client, subjects.load_skill(prefix), LoadSkill, parts.skills.load
+    )
+    await _answer_each(
+        client, subjects.read_skill(prefix), ReadSkillPart, parts.skills.read_part
+    )
+    await _answer_each(
+        client, subjects.begin_pack(prefix), BeginPack, parts.packs.begin
+    )
+    await _answer_each(
+        client, subjects.tell_states(prefix), TellStates, parts.packs.name_states
+    )
+    await _answer_each(
+        client, subjects.save_pack(prefix), SavePackPart, parts.packs.save_part
+    )
+    await _answer_each(
+        client, subjects.pack_failed(prefix), PackFailed, parts.packs.failed
+    )
     # The subscriptions are known to NATS after the second round trip. The
     # client can send the first one before them.
     await client.flush()

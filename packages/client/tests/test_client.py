@@ -97,6 +97,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app, describe
+from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
 from given_messages import given
 
@@ -153,34 +154,38 @@ class Server:
         self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
-                reader,
-                Projects(database, live, self._tasks, catalog),
-                Credentials(database, live, Seal(secrets.token_bytes(32))),
-                Files(database, live),
-                RemovedFiles(database, live),
-                RepositoryPacks(database, live, self),
-                WaitingFiles(database),
-                FoldersAndLinks(database, live),
-                Threads(database, live, self._tasks, catalog),
-                Chats(database, live, self._tasks, catalog),
-                Results(database, live, self._tasks, catalog),
-                Lists(database),
-                runs,
-                self._messages,
-                self._verdicts,
-                Wishes(database, live),
-                Pauses(database, live, self._tasks),
-                ConsoleByPerson(database, live, self._tasks, catalog),
-                PointStories(database),
-                MemoryWrittenOut(database),
-                Histories(database),
-                EveryFile(database),
-                PointQuestions(database),
-                MemoryByPerson(database, live, self._tasks, catalog),
-                SkillLists(database, catalog),
-                System(database, catalog, Workers(), _NoQueue()),
-                live,
-                SignIn(entrance, "officina_session"),
+                PartsOfWeb(
+                    reader=reader,
+                    projects=Projects(database, live, self._tasks, catalog),
+                    credentials=Credentials(
+                        database, live, Seal(secrets.token_bytes(32))
+                    ),
+                    files=Files(database, live),
+                    removed_files=RemovedFiles(database, live),
+                    packs=RepositoryPacks(database, live, self),
+                    waiting_files=WaitingFiles(database),
+                    folders_and_links=FoldersAndLinks(database, live),
+                    threads=Threads(database, live, self._tasks, catalog),
+                    chats=Chats(database, live, self._tasks, catalog),
+                    results=Results(database, live, self._tasks, catalog),
+                    lists=Lists(database),
+                    runs=runs,
+                    messages=self._messages,
+                    verdicts=self._verdicts,
+                    wishes=Wishes(database, live),
+                    pauses=Pauses(database, live, self._tasks),
+                    console=ConsoleByPerson(database, live, self._tasks, catalog),
+                    points=PointStories(database),
+                    written_memory=MemoryWrittenOut(database),
+                    histories=Histories(database),
+                    every_file=EveryFile(database),
+                    point_questions=PointQuestions(database),
+                    memory=MemoryByPerson(database, live, self._tasks, catalog),
+                    skills=SkillLists(database, catalog),
+                    system=System(database, catalog, Workers(), _NoQueue()),
+                    live=live,
+                    sign_in=SignIn(entrance, "officina_session"),
+                ),
             )
         )
 

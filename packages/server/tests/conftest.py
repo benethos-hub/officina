@@ -103,6 +103,7 @@ from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.shared import times
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.opening import connect as connect_worker
@@ -770,34 +771,36 @@ def app(
 ) -> FastAPI:
     """The server of a test, without NATS."""
     return create_app(
-        stored_runs,
-        projects,
-        credentials,
-        files,
-        RemovedFiles(database, live),
-        packs,
-        WaitingFiles(database),
-        folders_and_links,
-        threads,
-        chats,
-        results,
-        lists,
-        runs,
-        messages,
-        verdicts,
-        wishes,
-        pauses,
-        ConsoleByPerson(database, live, tasks, catalog),
-        PointStories(database),
-        MemoryWrittenOut(database),
-        Histories(database),
-        EveryFile(database),
-        PointQuestions(database),
-        MemoryByPerson(database, live, tasks, catalog),
-        SkillLists(database, catalog),
-        system_of_api,
-        live,
-        sign_in,
+        PartsOfWeb(
+            reader=stored_runs,
+            projects=projects,
+            credentials=credentials,
+            files=files,
+            removed_files=RemovedFiles(database, live),
+            packs=packs,
+            waiting_files=WaitingFiles(database),
+            folders_and_links=folders_and_links,
+            threads=threads,
+            chats=chats,
+            results=results,
+            lists=lists,
+            runs=runs,
+            messages=messages,
+            verdicts=verdicts,
+            wishes=wishes,
+            pauses=pauses,
+            console=ConsoleByPerson(database, live, tasks, catalog),
+            points=PointStories(database),
+            written_memory=MemoryWrittenOut(database),
+            histories=Histories(database),
+            every_file=EveryFile(database),
+            point_questions=PointQuestions(database),
+            memory=MemoryByPerson(database, live, tasks, catalog),
+            skills=SkillLists(database, catalog),
+            system=system_of_api,
+            live=live,
+            sign_in=sign_in,
+        ),
         public_address=public_address,
     )
 

@@ -65,10 +65,12 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
+from benethos_officina_server.intake.parts import PartsOfIntake
 from benethos_officina_server.intake.requests import answer_requests
 from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
 
 # How long open connections may take to end when the server stops.
@@ -180,34 +182,38 @@ async def _serve(
         workers = Workers()
         intake = Intake(client, prefix, events.take, events.give_up)
         app = create_app(
-            reader,
-            Projects(database, live, tasks, catalog, settings.remotes_without_tls),
-            credentials,
-            files,
-            removed_files,
-            packs,
-            waiting_files,
-            FoldersAndLinks(database, live),
-            Threads(database, live, tasks, catalog),
-            Chats(database, live, tasks, catalog),
-            results,
-            Lists(database),
-            runs,
-            messages,
-            verdicts,
-            Wishes(database, live),
-            pauses,
-            ConsoleByPerson(database, live, tasks, catalog),
-            PointStories(database),
-            MemoryWrittenOut(database),
-            Histories(database),
-            EveryFile(database),
-            PointQuestions(database),
-            MemoryByPerson(database, live, tasks, catalog),
-            SkillLists(database, catalog),
-            System(database, catalog, workers, queue),
-            live,
-            sign_in,
+            PartsOfWeb(
+                reader=reader,
+                projects=Projects(
+                    database, live, tasks, catalog, settings.remotes_without_tls
+                ),
+                credentials=credentials,
+                files=files,
+                removed_files=removed_files,
+                packs=packs,
+                waiting_files=waiting_files,
+                folders_and_links=FoldersAndLinks(database, live),
+                threads=Threads(database, live, tasks, catalog),
+                chats=Chats(database, live, tasks, catalog),
+                results=results,
+                lists=Lists(database),
+                runs=runs,
+                messages=messages,
+                verdicts=verdicts,
+                wishes=Wishes(database, live),
+                pauses=pauses,
+                console=ConsoleByPerson(database, live, tasks, catalog),
+                points=PointStories(database),
+                written_memory=MemoryWrittenOut(database),
+                histories=Histories(database),
+                every_file=EveryFile(database),
+                point_questions=PointQuestions(database),
+                memory=MemoryByPerson(database, live, tasks, catalog),
+                skills=SkillLists(database, catalog),
+                system=System(database, catalog, workers, queue),
+                live=live,
+                sign_in=sign_in,
+            ),
             host=settings.host,
             public_address=settings.public_address,
         )
@@ -248,18 +254,20 @@ async def _serve(
             await answer_requests(
                 client,
                 prefix,
-                turns,
-                closing,
-                results,
-                tree,
-                messages,
-                verdicts,
-                Console(database, live, tasks, catalog, summaries),
-                Memory(database, live, points),
-                credentials,
-                AgentFiles(database, live),
-                SkillsOfAgents(database, catalog),
-                packs,
+                PartsOfIntake(
+                    turns=turns,
+                    closing=closing,
+                    results=results,
+                    tree=tree,
+                    messages=messages,
+                    verdicts=verdicts,
+                    console=Console(database, live, tasks, catalog, summaries),
+                    memory=Memory(database, live, points),
+                    credentials=credentials,
+                    files=AgentFiles(database, live),
+                    skills=SkillsOfAgents(database, catalog),
+                    packs=packs,
+                ),
             )
             await web.serve()
             stop.set()
