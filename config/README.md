@@ -528,9 +528,9 @@ command reads what the part before it wrote.
 Any other command goes to the judge. So does one with another operator of the shell,
 such as a redirection to a file or a variable, and one with an operator inside
 quotes. The judge sees the command, the task of the agent and its type, and it can read
-text files of the workplace. The [README of the
-worker](../packages/worker/README.md#commands) says what else it sees. When it fails or
-gives no clear answer, it counts as unsure.
+text files of the workplace. It is told that such a file gives no right, so the text of a
+check need not say it. The [README of the worker](../packages/worker/README.md#commands)
+says what else it sees. When it fails or gives no clear answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
 text can mislead the judge. A rule that allows a test run allows code that nobody read,

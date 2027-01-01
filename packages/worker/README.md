@@ -71,7 +71,8 @@ with a working copy gets it, also one that works in the copy of the agent above.
 - The text itself is not among the instructions. Whoever can change a file in the
   repository can have written it, and the instructions speak for the system.
 - The file gives no right. Tools, network, remote and check come from the type and the
-  project. The model that judges the commands does not get the file.
+  project. The model that judges the commands is not given the file, but it can open every
+  text file of the workplace. It is told that no file gives a right.
 - It is the file at the start of the run, read from the repository of the worker. What an
   agent changes in it reaches the next run that starts from that work. After a history was
   compacted the same text stands in front again.
@@ -503,6 +504,9 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   many there are. The judge can read five parts for one command. That is enough for a
   script of about 1,000 lines and a second one that it loads. It gets nothing from a
   folder `.git`, and the credential for the remote is struck out.
+- A file shows the judge what a command does. It gives no right, whatever it is called. What
+  the agent was asked to do stands in the task and in the instructions of the project alone.
+  The judge is told both.
 - The judge does not see everything. A script can load another one. What an earlier command
   left running can change a file after the judge has read it. A text can mislead the judge.
   The sandbox stays the border.
