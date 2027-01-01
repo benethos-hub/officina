@@ -23,8 +23,8 @@ env:
 
 jobs:
   # All that the workflow CI leaves out, in one job that offers every server and the
-  # image. So a test can need any of them together. The layers of the image come from the
-  # cache as long as its files stay the same.
+  # image. So a test can need any of them together. The layers of the image come from
+  # the cache as long as its files stay the same.
   sandbox-and-git-server:
     if: github.event_name != 'schedule'
     name: Sandbox and Git server
@@ -74,7 +74,8 @@ jobs:
   # gets the newest packages of Debian. The cache holds them for the runs of the day.
   every-test:
     if: github.event_name == 'schedule'
-    name: Every test / Python ${{ matrix.python-version }}
+    # GitHub adds the version itself. A skipped job would show an expression as it is.
+    name: Every test
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
