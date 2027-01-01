@@ -100,6 +100,12 @@ points = Table(
     Index(None, "corrects"),
     Index(None, "replaced_by"),
     Index(None, "against"),
+    # What a run of the console was told of.
+    Index(
+        "points_told_in_idx",
+        "told_in",
+        postgresql_where=Column("told_in_run_id").is_not(None),
+    ),
 )
 
 

@@ -107,6 +107,10 @@ threads = Table(
     ),
     # The list of the threads of a project in its order.
     Index("threads_list_idx", "project_id", text("opened_at DESC"), "id"),
+    # The chats of a user.
+    Index(
+        "threads_chats_idx", "opened_by_id", postgresql_where=Column("kind") == "chat"
+    ),
 )
 
 
@@ -406,12 +410,7 @@ person_messages = Table(
     # The user who wrote it.
     Column("by_user_id", Uuid),
     UniqueConstraint("id"),
-    Index(
-        "person_messages_waiting_idx",
-        "agent_id",
-        "position",
-        postgresql_where=Column("outcome").is_(None),
-    ),
+    Index(None, "agent_id", "position"),
 )
 
 

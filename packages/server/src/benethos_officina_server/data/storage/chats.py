@@ -212,7 +212,7 @@ def _from_its_time_as_a_chat(chat_id: UUID) -> ColumnElement[bool]:
 def _with_newest_text(wanted: WantedChats) -> Subquery:
     query = select(
         threads.c.id, threads.c.title, _newest_text(threads.c.id).label("last_text_at")
-    ).where(threads.c.kind == ThreadKind.CHAT, seen_by(wanted.by))
+    ).where(threads.c.kind == ThreadKind.CHAT, threads.c.opened_by_id == wanted.by)
     if wanted.title:
         query = query.where(threads.c.title.icontains(wanted.title, autoescape=True))
     return query.subquery()

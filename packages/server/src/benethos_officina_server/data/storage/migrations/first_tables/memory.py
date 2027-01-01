@@ -64,6 +64,10 @@ STATEMENTS: Final = (
     "CREATE INDEX ON points (replaced_by_point_id)",
     "CREATE INDEX ON points (against_point_id)",
     """
+    CREATE INDEX points_told_in_idx ON points (told_in_run_id)
+    WHERE told_in_run_id IS NOT NULL
+    """,
+    """
     CREATE TABLE point_changes (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         point_id bigint NOT NULL REFERENCES points (id) ON DELETE CASCADE,

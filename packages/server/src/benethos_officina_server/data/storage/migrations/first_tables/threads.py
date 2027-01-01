@@ -46,6 +46,7 @@ STATEMENTS: Final = (
     WHERE kind = 'upkeep'
     """,
     "CREATE INDEX threads_list_idx ON threads (project_id, opened_at DESC, id)",
+    "CREATE INDEX threads_chats_idx ON threads (opened_by_user_id) WHERE kind = 'chat'",
     """
     CREATE TABLE thread_results (
         thread_id uuid PRIMARY KEY REFERENCES threads (id) ON DELETE CASCADE,
@@ -244,10 +245,7 @@ STATEMENTS: Final = (
         by_user_id uuid
     )
     """,
-    """
-    CREATE INDEX person_messages_waiting_idx ON person_messages (agent_id, position)
-    WHERE outcome IS NULL
-    """,
+    "CREATE INDEX ON person_messages (agent_id, position)",
     """
     CREATE TABLE notices (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
