@@ -333,7 +333,7 @@ def test_the_newest_python_of_a_project_counts(fits: Fits, sources: Sources) -> 
     sources.package("a", "1.0", *releases)
     lock = lock_file("a 1.0")
     assert fits(_shop("a", lock=lock))["a"][0] == "1.2"
-    older = lock.replace(">=3.12", ">=3.10,<3.13")
+    older = lock.replace(">=3.11", ">=3.10,<3.13")
     assert fits(_shop("a", lock=older))["a"][:2] == ("1.1", "1.2")
 
 

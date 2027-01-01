@@ -42,7 +42,7 @@ OTHER_PACKAGES = {"frontend"}
 # The state of the project. The main README says what follows from it.
 STATE = "Development Status :: 2 - Pre-Alpha"
 # The versions of Python that the packages are tried on, the lowest one first.
-PYTHONS = ("3.12", "3.13", "3.14", "3.15")
+PYTHONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 
 MAX_LINES = 500
 
