@@ -48,6 +48,8 @@ def about_thread(thread: Thread) -> str:
         )
     if thread.held_for is not None:
         head.append(f"Its next runs wait, since {_HELD[thread.held_for]}")
+    if thread.checked_at is not None:
+        head.append(f"The coordinator checked its result on {when(thread.checked_at)}")
     if thread.closed_by_user is not None:
         head.append(f"Closed by {name_of(thread.closed_by_user)}")
     if thread.branch is not None:

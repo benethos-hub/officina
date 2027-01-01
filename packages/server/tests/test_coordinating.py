@@ -49,7 +49,7 @@ class Coordinator:
     ) -> None:
         self._console = console
         self._threads = threads
-        self._family = family
+        self.family = family
         self._step = 2
         self.project_id = project_id
         self.agent_id: UUID = family.root
@@ -58,7 +58,7 @@ class Coordinator:
         self._step += 2
         return AskConsole(
             agent_id=self.agent_id,
-            turn=self._family.turn_of(self.agent_id),
+            turn=self.family.turn_of(self.agent_id),
             step=self._step,
             call_id="a",
             request=request,
@@ -82,7 +82,7 @@ class Coordinator:
         return next(one for one in threads if one.short == short)
 
     async def finish(self, answer: str = "done") -> None:
-        await self._family.finish(self.agent_id, answer)
+        await self.family.finish(self.agent_id, answer)
 
 
 @pytest.fixture
@@ -327,104 +327,32 @@ async def test_a_result_is_taken_when_nothing_of_the_thread_works(
     assert ("Its result was not brought into the start" in known) == listed
 
 
-async def _after_the_notice(
-    threads: Threads, work: Work, console: UUID, told: str, task: str
-) -> Any:
-    """End the run that tells of the threads, and begin one of a person behind it."""
-    run_id = await threads.enter(console, task)
-    (notice,) = [
-        one
-        for one in await threads.runs(console)
-        if one.state == RunState.OPENED and one.id != run_id
-    ]
-    family = await work(notice.id)
-    await family.finish(family.root, told)
-    return await work(run_id)
-
-
-async def test_a_person_confirms_a_result_when_the_project_says_so(
+async def test_no_word_of_a_person_lets_the_coordinator_take_a_result(
     coordinator: Coordinator,
     projects: Projects,
     threads: Threads,
     work: Work,
     messages: Messages,
-    console: UUID,
-    console_requests: Console,
 ) -> None:
+    """A person who confirms each result does it at the thread, not in the console."""
     await projects.change(coordinator.project_id, results=Mode.MANUAL)
     await coordinator.told(OPEN)
-    family = await work((await threads.runs((await coordinator.thread()).id))[0].id)
+    thread = await coordinator.thread()
+    family = await work((await threads.runs(thread.id))[0].id)
     await family.finish(family.root)
+    asked = "The result of count-cars is right. Do I take it?"
+    await coordinator.family.ask(coordinator.agent_id, asked)
+    await coordinator.family.wait("ask")
+    yes = Answer(to=coordinator.agent_id, text="Yes, take count-cars.")
+    await messages.send_as_person(yes)
+    await coordinator.family.begin(coordinator.agent_id)
     take = CloseThread(thread="count-cars", take_result=True)
-    assert "a person confirms every result" in await coordinator.refused(take)
-    # What the coordinator said by itself is no question to the person.
-    await coordinator.finish()
-    told = "The thread count-cars is ready."
-    family = await _after_the_notice(
-        threads, work, console, told, "How are count-cars-2 and all?"
-    )
-    later = Coordinator(console_requests, threads, family, coordinator.project_id)
-    assert "a person confirms every result" in await later.refused(take)
-    thread = await later.thread()
-    assert (thread.state, thread.result) == (ThreadState.OPEN, None)
-
-    await family.ask(family.root, "The result of count-cars is right. Do I take it?")
-    await family.wait("ask")
-    await messages.send_as_person(Answer(to=family.root, text="Yes."))
-    await family.begin(family.root)
-    await later.told(take)
-    result = (await later.thread()).result
-    assert result is not None
-    assert result.taken is True
-
-
-async def test_the_task_of_a_person_can_confirm_a_result(
-    coordinator: Coordinator,
-    projects: Projects,
-    threads: Threads,
-    work: Work,
-    console: UUID,
-    console_requests: Console,
-) -> None:
-    await projects.change(coordinator.project_id, results=Mode.MANUAL)
-    for title in ("Count cars", "Paint"):
-        await coordinator.told(OpenThread(title=title, task="Do it."))
-        thread = await coordinator.thread(title.lower().replace(" ", "-"))
-        family = await work((await threads.runs(thread.id))[0].id)
-        await family.finish(family.root)
-    await coordinator.finish()
-    family = await _after_the_notice(
-        threads, work, console, "done", "Take what **Count cars** made."
-    )
-    later = Coordinator(console_requests, threads, family, coordinator.project_id)
-    await later.told(CloseThread(thread="count-cars", take_result=True))
-    # Without the result nobody has to confirm anything.
-    paint = CloseThread(thread="paint", take_result=True)
-    assert "a person confirms every result" in await later.refused(paint)
-    await later.told(CloseThread(thread="paint", take_result=False))
-
-
-async def test_a_title_that_two_threads_share_confirms_neither(
-    coordinator: Coordinator,
-    projects: Projects,
-    threads: Threads,
-    work: Work,
-    console: UUID,
-    console_requests: Console,
-) -> None:
-    await projects.change(coordinator.project_id, results=Mode.MANUAL)
-    for title, short in (("Count cars", "count-cars"), ("count  Cars", "count-cars-2")):
-        await coordinator.told(OpenThread(title=title, task="Do it."))
-        thread = await coordinator.thread(short)
-        family = await work((await threads.runs(thread.id))[0].id)
-        await family.finish(family.root)
-    await coordinator.finish()
-    task = "Take what Count cars made. I mean count-cars-2."
-    family = await _after_the_notice(threads, work, console, "done", task)
-    later = Coordinator(console_requests, threads, family, coordinator.project_id)
-    first = CloseThread(thread="count-cars", take_result=True)
-    assert "a person confirms every result" in await later.refused(first)
-    await later.told(CloseThread(thread="count-cars-2", take_result=True))
+    assert "a person confirms every result" in await coordinator.told(take)
+    known = await coordinator.thread()
+    assert (known.state, known.result) == (ThreadState.OPEN, None)
+    # It gives a thread up by itself.
+    await coordinator.told(CloseThread(thread="count-cars", take_result=False))
+    assert (await coordinator.thread()).state == ThreadState.CLOSED
 
 
 async def test_a_coordinator_reaches_its_project_alone(

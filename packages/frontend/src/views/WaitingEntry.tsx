@@ -3,6 +3,7 @@ import type { Step } from "../blocks/PageHead";
 import { isLine, isOnPoints, isResult } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { projectAddress, runAddress, threadAddress } from "./address";
+import { CheckedResult } from "./CheckedResult";
 import { WaitingCommand, keyOf } from "./Commands";
 import { HeldEntry } from "./Held";
 import { MissingResult } from "./MissingResult";
@@ -51,7 +52,13 @@ interface Props {
 /** One thing that waits, with the way to it and what a person can do. */
 export function WaitingEntry({ one, note, from = "all", short = false }: Props) {
   if (isLine(one)) return <HeldEntry line={one} note={note} />;
-  if (isResult(one)) return <MissingResult one={one} />;
+  if (isResult(one)) {
+    return one.result_state === "to_confirm" ? (
+      <CheckedResult one={one} atThread={from === "thread"} />
+    ) : (
+      <MissingResult one={one} />
+    );
+  }
   if (isOnPoints(one)) return <OnPoints question={one} short={short} />;
   const asked = {
     way: wayTo(one, from),

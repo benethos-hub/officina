@@ -228,7 +228,9 @@ def _for_console(console: ConsoleBriefing) -> list[str]:
 _WHO_CONFIRMS = {
     Mode.MANUAL: (
         "In this project a person confirms every result. Check it first. Then use"
-        " ask_above, say what you found, and wait for the answer."
+        " close_thread with take_result true. That puts the result before the person,"
+        " and the thread stays open until the person has decided. Do not ask for it"
+        " with ask_above and do not wait for it."
     ),
     Mode.AUTO: (
         "In this project you confirm a result yourself. When you are unsure, use"

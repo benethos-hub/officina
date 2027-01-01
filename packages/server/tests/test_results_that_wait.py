@@ -109,6 +109,8 @@ async def test_a_result_without_its_request_waits_until_somebody_asks_again(
         "result_state": "not_requested",
         "reason": "remote_silent",
         "said": "It did not work.",
+        "checked_in": None,
+        "moves_work": True,
         "git_server": "forgejo",
     }
     # One project can be asked for alone.

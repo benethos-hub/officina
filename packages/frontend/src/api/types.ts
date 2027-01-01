@@ -131,8 +131,18 @@ export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
-/** The result of a closed thread that did not arrive where its project wants it. */
-export type WaitingResult = Schemas["WaitingResult"];
+/** A result that the coordinator checked. A person confirms it. */
+export type ResultToConfirm = Omit<Schemas["WaitingResult"], "result_state" | "checked_in"> & {
+  result_state: "to_confirm";
+  /** The run of the console in which it was checked. */
+  checked_in: string;
+};
+/** A result that somebody took and that did not arrive where its project wants it. */
+export type ResultNotThere = Omit<Schemas["WaitingResult"], "result_state"> & {
+  result_state: ResultOfThread["state"];
+};
+/** The result of a thread on which a person decides. */
+export type WaitingResult = ResultToConfirm | ResultNotThere;
 /**
  * A point of the memory with everything that was done with it. A server of an earlier
  * version does not say whose place it took.

@@ -49,23 +49,30 @@ class HeldLine(BaseModel):
 
 
 class WaitingResult(BaseModel):
-    """The result of a closed thread that did not arrive where its project wants it.
+    """The result of a thread on which a person decides. No run waits for that.
 
-    Somebody asks for it once more. No run waits for that.
+    The coordinator checked it, and the person confirms it. Or somebody took it, and it
+    did not arrive where its project wants it.
     """
 
     thread_id: UUID
     thread: str
     project_id: UUID
     project: str
-    # What became of it, why, and what the agent said about it.
-    result_state: ResultState
+    # What became of it, or that a person has to confirm it.
+    result_state: ResultState | Literal["to_confirm"]
+    # Why it did not arrive, and what the agent said about it.
     reason: ResultReason | None
     said: str | None
-    # Where it goes when somebody asks again. Without a Git server that is the branch
-    # that threads start from.
+    # The run of the console in which the coordinator found it right, if it did.
+    checked_in: UUID | None
+    # Whether work goes somewhere when a person takes it or asks for it again. A thread
+    # can have left none, and a project can want it nowhere.
+    moves_work: bool
+    # The Git server that it goes to then. Without one it goes into the branch that
+    # threads start from.
     git_server: GitServer | None
-    # When somebody took it, or asked for it the last time.
+    # When it was checked, or when somebody took it or asked for it the last time.
     since: datetime
 
 
@@ -75,8 +82,8 @@ class ProjectInList(Project):
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
     # How many questions and commands wait for a person, how many lines are held while
-    # runs wait in them, how many results did not arrive, and in how many threads any
-    # of it is.
+    # runs wait in them, on how many results a person decides, and in how many threads
+    # any of it is.
     questions_waiting: int
     commands_waiting: int
     lines_waiting: int

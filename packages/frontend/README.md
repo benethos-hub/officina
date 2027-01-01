@@ -108,7 +108,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest chats. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
-| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, and ask once more for a result that did not arrive or leave it on its branch |
+| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, take a result that the coordinator checked or close its thread without it, and ask once more for a result that did not arrive or leave it on its branch |
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
@@ -186,13 +186,19 @@ form says that.
 
 ## The result of a thread
 
-Closing a thread asks whether its result is taken or given up. Neither choice is the
+Closing a thread asks whether its result is taken or not. Neither choice is the
 one that the Enter key picks. Where a project moves nothing, the question says so. It says
 it too when the thread changed nothing in the repository, and it names no branch then.
 
-What the project took into its memory from a thread stays in use when the result is given
-up. The question says how many entries that are, and the closed thread says it too. A link
-leads to them, since some can speak of work that is no part of the project then.
+What the project took into its memory from a thread stays in use when the thread is closed
+without its result. The question says how many entries that are, and the closed thread says
+it too. A link leads to them, since some can speak of work that is no part of the project
+then.
+
+In a project where a person confirms each result, the coordinator checks it first. It waits
+for the person then, under "Waiting for you", in the console and on the page of its thread.
+The entry leads to the run in which the coordinator checked it, and it has the two buttons
+that close the thread. The thread still takes a further task, and that takes the entry away.
 
 A thread says what became of its result, at its head and beside its runs: whether the
 start of the project holds the work, whether a worker or an agent still brings it in,
@@ -307,9 +313,9 @@ and tells by them which entry to read. Without a line it gets the beginning of t
 
 Another line below an entry says where it comes from and when: from a thread, the console or a
 person. It adds the time of the last change when something happened after the entry came
-into the memory. It also says when the result of that thread is not brought in yet or was
-given up, since the entry can speak of work that nobody finds in the project. An entry that
-is not in use says why in a line above that.
+into the memory. It also says when the result of that thread is not brought in yet, or when
+the thread was closed without it, since the entry can speak of work that nobody finds in the
+project. An entry that is not in use says why in a line above that.
 
 An entry opens in its row, as a point of a run does. While a person searches, the closed
 rows show the whole text too, since what was found can stand at its end. What an entry was

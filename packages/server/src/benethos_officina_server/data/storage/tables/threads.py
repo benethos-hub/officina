@@ -77,6 +77,15 @@ threads = Table(
         "held_by_run_id", Uuid, ForeignKey("runs.id", use_alter=True), key="held_by"
     ),
     one_of("held_for", HeldFor),
+    # When the coordinator found its result right, where a person confirms each one, and
+    # the run of the console in which it did. An open thread waits for that person then.
+    Column("checked_at", DateTime(timezone=True)),
+    Column(
+        "checked_in_run_id",
+        Uuid,
+        ForeignKey("runs.id", use_alter=True),
+        key="checked_in",
+    ),
     # When it left the chats for its project, and its last run until then.
     Column("moved_at", DateTime(timezone=True)),
     Column("moved_after_place", BigInteger),
@@ -92,6 +101,9 @@ threads = Table(
         "(opened_by = 'person') = (opened_by_user_id IS NOT NULL)", name="user"
     ),
     CheckConstraint("(held_by_run_id IS NULL) = (held_for IS NULL)", name="held"),
+    CheckConstraint(
+        "(checked_at IS NULL) = (checked_in_run_id IS NULL)", name="checked"
+    ),
     CheckConstraint("(moved_at IS NULL) = (moved_after_place IS NULL)", name="moved"),
     Index(
         "threads_console_key",

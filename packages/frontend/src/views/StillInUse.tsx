@@ -9,8 +9,8 @@ interface Props {
 }
 
 /**
- * How many entries of the memory came from a thread and stay there when its result is
- * given up. Some of them can speak of work that is no part of the project then.
+ * How many entries of the memory came from a thread and stay there when it is closed
+ * without its result. Some of them can speak of work that is no part of the project then.
  */
 export function StillInUse({ thread, entries }: Props) {
   const count = entries?.by_state.in_use ?? 0;

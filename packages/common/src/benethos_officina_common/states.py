@@ -71,6 +71,8 @@ class ThreadStanding(StrEnum):
 
     # A question or a command waits for a person.
     ASKS = "asks"
+    # The coordinator checked its result, and a person confirms it.
+    TO_CONFIRM = "to_confirm"
     # The runs in its line wait until somebody lets them go on.
     HELD = "held"
     WORKING = "working"
@@ -235,10 +237,12 @@ class NoticeReason(StrEnum):
     STOPPED = "stopped"
     # The first agent of its run has a question.
     ASKS = "asks"
-    # Its confirmed result could not be brought in, and it is open again.
+    # Its confirmed result could not be brought in. When agents tried, it is open again.
     STAYED_OUT = "stayed_out"
     # There is no request to merge for its confirmed result. It stays closed.
     NOT_REQUESTED = "not_requested"
+    # A person closed it, and it is settled what became of its result.
+    CLOSED = "closed"
 
 
 class PointLevel(StrEnum):

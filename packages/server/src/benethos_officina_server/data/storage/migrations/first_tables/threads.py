@@ -19,6 +19,8 @@ STATEMENTS: Final = (
         state text NOT NULL CHECK (state IN ('open', 'closed')),
         held_by_run_id uuid,
         held_for text CHECK (held_for IN ('failure', 'notices')),
+        checked_at timestamptz,
+        checked_in_run_id uuid,
         moved_at timestamptz,
         moved_after_place bigint,
         notice_runs bigint NOT NULL,
@@ -33,6 +35,8 @@ STATEMENTS: Final = (
             CHECK ((opened_by = 'person') = (opened_by_user_id IS NOT NULL)),
         CONSTRAINT threads_held_check
             CHECK ((held_by_run_id IS NULL) = (held_for IS NULL)),
+        CONSTRAINT threads_checked_check
+            CHECK ((checked_at IS NULL) = (checked_in_run_id IS NULL)),
         CONSTRAINT threads_moved_check
             CHECK ((moved_at IS NULL) = (moved_after_place IS NULL))
     )
@@ -108,6 +112,7 @@ STATEMENTS: Final = (
     WHERE state IN ('waiting', 'opened', 'running')
     """,
     "ALTER TABLE threads ADD FOREIGN KEY (held_by_run_id) REFERENCES runs (id)",
+    "ALTER TABLE threads ADD FOREIGN KEY (checked_in_run_id) REFERENCES runs (id)",
     """
     CREATE TABLE catalog_entries (
         id uuid PRIMARY KEY,
@@ -253,7 +258,7 @@ STATEMENTS: Final = (
         about_run_id uuid NOT NULL REFERENCES runs (id),
         reason text NOT NULL
             CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',
-                'not_requested')),
+                'not_requested', 'closed')),
         text text NOT NULL,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp()
     )

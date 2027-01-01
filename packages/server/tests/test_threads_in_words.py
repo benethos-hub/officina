@@ -91,6 +91,14 @@ def test_the_head_of_a_thread_says_who_opened_it() -> None:
     assert "- Opened by the coordinator on " in about_thread(by)
 
 
+def test_the_head_of_a_thread_says_that_its_result_was_checked() -> None:
+    checked = replace(THREAD, checked_at=AT, checked_in=RUN.id)
+    line = f"- The coordinator checked its result on {THEN}\n"
+    assert line in about_thread(checked)
+    # A person confirmed it or not. That it was checked before is still true.
+    assert line in about_thread(replace(checked, state=ThreadState.CLOSED))
+
+
 def test_a_user_who_is_gone_is_a_person() -> None:
     for nobody in (Named(uuid4(), None), None):
         gone = replace(THREAD, opened_by_user=nobody)

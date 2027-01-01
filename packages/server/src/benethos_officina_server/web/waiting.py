@@ -41,11 +41,12 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
 
     @app.get("/api/waiting/results")
     async def list_waiting_results(project: UUID | None = None) -> list[WaitingResult]:
-        """List every result that somebody took and that did not arrive.
+        """List every result on which a person decides. No run waits there.
 
-        It is not at the Git server of its project, or not in the branch that threads
-        start from. `bring-in` asks for it once more. No run waits there. `project`
-        leaves those of a project.
+        The coordinator checked one, and a person closes its thread with it or without
+        it. Or somebody took one, and it is not at the Git server of its project, or not
+        in the branch that threads start from. `bring-in` asks for that one once more.
+        `project` leaves those of a project.
         """
         found = await reader.waiting_results(project)
         return [waiting_result_sent(one) for one in found]

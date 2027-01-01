@@ -192,6 +192,7 @@ const REASONS: Record<Notice["reason"], [Look, string, string]> = {
   stayed_out: ["wait", "not brought in", "Why"],
   // One word for every reason of the result. A request can be there, or nobody knows.
   not_requested: ["wait", "request", "Why"],
+  closed: ["idle", "closed", "Result"],
 };
 
 /** What the server told the coordinator about threads. */

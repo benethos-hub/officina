@@ -31,7 +31,7 @@ from benethos_officina_server.data.storage.tables.threads import (
 )
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of
 from benethos_officina_server.data.storage.waiting import every_waiting
-from benethos_officina_server.data.storage.waiting_results import did_not_arrive
+from benethos_officina_server.data.storage.waiting_results import waits_for_person
 from benethos_officina_server.shared.records import (
     LastRun,
     ListedThread,
@@ -145,7 +145,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
             *USERS_OF_THREAD,
             *RESULT_OF_THREAD,
             is_outside().label("outside"),
-            did_not_arrive().label("result_waits"),
+            waits_for_person().label("result_waits"),
             of_runs,
             *(
                 func.coalesce(one, 0).label(one.name)

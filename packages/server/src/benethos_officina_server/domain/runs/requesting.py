@@ -45,27 +45,15 @@ from benethos_officina_server.domain.runs.line import (
     begin_waiting,
     thread_changed,
 )
-from benethos_officina_server.domain.runs.notices import last_words, tell_of_result
+from benethos_officina_server.domain.runs.notices import (
+    last_words,
+    tell_of_result,
+    tell_what_became,
+)
+from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
 from benethos_officina_server.shared.results import MadeRequest
-
-# Why there is no request, for the coordinator.
-WHY_NO_REQUEST = {
-    ResultReason.NO_AGENT: "There is no type of agent that makes a request to merge.",
-    ResultReason.NOT_FINISHED: "The agent that was to make the request to merge did not"
-    " finish.",
-    ResultReason.NO_REQUEST: "The Git server shows no request to merge for the result.",
-    ResultReason.NOT_PUSHED: "The branch at the Git server is not at the commit of the"
-    " result.",
-    ResultReason.REMOTE_SILENT: "The Git server did not answer.",
-    ResultReason.MADE_BEFORE: "No new request to merge was made. The Git server had one"
-    " at the commit of the result already.",
-    ResultReason.TARGET_REFUSED: "The branch to merge into has a name that no command"
-    " is to hold. The settings of the project can name another one.",
-    ResultReason.CONFIRMED_BEFORE: "The result was confirmed before the project named"
-    " this Git server, so it was not pushed there.",
-}
 
 # It stays as it is when the project loses its product. The instructions of the worker
 # say then that there is nothing to do.
@@ -108,6 +96,8 @@ async def hand_out_requests(
         work = work_of(line)
         if work is None or work.commit is None:
             await data.results.set_state(thread.id, ResultState.NOTHING)
+            told = await tell_what_became(data, catalog, thread.id)
+            effect = effect.with_other(Effect(others=told))
             effect = effect.with_other(thread_changed(thread))
             continue
         await data.results.set_commit(thread.id, work.commit)
@@ -196,7 +186,8 @@ async def after_request(
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
         await data.results.set_state(thread.id, state, request_to_merge=made)
-        return thread_changed(thread)
+        told = await tell_what_became(data, catalog, thread.id)
+        return Effect(others=told).with_other(thread_changed(thread))
     said = shortened(await last_words(data, run.id), MAX_SAID)
     before = made if why == ResultReason.MADE_BEFORE else None
     effect = await _fail(data, catalog, thread, run, why, said, before)

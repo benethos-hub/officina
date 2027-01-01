@@ -167,7 +167,8 @@ async def _may_begin(data: Transaction, thread: Thread, run: Run) -> bool:
     """Count a run that notices begin, or hold the console when it is one too many.
 
     A notice can lead to a task, and the end of that task to a notice. A text of a
-    person or a release sets the count back.
+    person or a release sets the count back. So does a notice on a thread that a person
+    closed.
     """
     if thread.notice_runs < MAX_NOTICE_RUNS:
         await data.threads.count_notice_run(thread.id)

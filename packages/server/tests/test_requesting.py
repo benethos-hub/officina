@@ -21,7 +21,7 @@ from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.console.overview import in_words, standings
 from benethos_officina_server.domain.copies import source_of
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.runs.requesting import WHY_NO_REQUEST
+from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.runs.runs import Runs
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"

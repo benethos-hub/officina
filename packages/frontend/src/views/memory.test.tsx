@@ -101,7 +101,7 @@ test("an entry says where it comes from and whether its work is in the project",
   expect(first?.[2]).toBe(`From the thread Monthly report, ${made}`);
   const [missing, givenUp, ofConsole, ofPerson] = others.map((line) => line[2]);
   expect(missing).toMatch(/^From the thread Monthly report, .*Its result is not brought in yet\.$/);
-  expect(givenUp).toMatch(/It was given up, so its work is not part of the project\.$/);
+  expect(givenUp).toMatch(/It was closed without its result, .* not part of the project\.$/);
   expect(ofConsole).toMatch(/^From the console, /);
   expect(ofPerson).toMatch(/^Written by a person, /);
 });

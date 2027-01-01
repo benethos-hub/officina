@@ -8,11 +8,18 @@ is lost and none comes twice.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.events import AgentFailed, AgentFinished
-from benethos_officina_common.states import Author, NoticeReason, RunState, ThreadKind
+from benethos_officina_common.states import (
+    Author,
+    NoticeReason,
+    ResultState,
+    RunState,
+    ThreadKind,
+)
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.first_agents import (
@@ -22,6 +29,10 @@ from benethos_officina_server.domain.runs.first_agents import (
     first_agent,
 )
 from benethos_officina_server.domain.runs.line import begin_waiting
+from benethos_officina_server.domain.runs.results_in_words import (
+    decided_in_words,
+    stayed_out_in_words,
+)
 from benethos_officina_server.domain.texts import CUT, shortened
 from benethos_officina_server.shared.notices import (
     NewNotice,
@@ -46,6 +57,10 @@ _REASONS = {
     RunState.FAILED: NoticeReason.FAILED,
     RunState.STOPPED: NoticeReason.STOPPED,
 }
+
+# A taken result is not in the start, and no agent tried to bring both together. When
+# agents tried, ``tell_of_result`` tells of it.
+_STAYED_OUT = (ResultState.BESIDE, ResultState.IN_USE, ResultState.FAILED)
 
 _log = logging.getLogger(__name__)
 
@@ -88,6 +103,45 @@ async def tell_of_result(
     return await _enter(data, catalog, thread, run, reason, why)
 
 
+async def tell_what_became(
+    data: Transaction, catalog: Catalog, thread_id: UUID
+) -> tuple[UUID, ...]:
+    """Enter a notice once it is settled what became of the result of a thread.
+
+    The coordinator goes on from there. It hears of a thread that a person closed, and
+    of a taken result that stayed out. It hears of no thread that it has nothing to do
+    with. Return the same as ``tell_of_rest``.
+    """
+    thread = await data.threads.one(thread_id)
+    project = None if thread is None else await data.projects.one(thread.project_id)
+    if thread is None or project is None or thread.result is None:
+        return ()
+    line = await data.runs.of_thread(thread.id)
+    if not line or not is_of_coordinator(thread, line):
+        return ()
+    if thread.result.state in _STAYED_OUT:
+        text = stayed_out_in_words(thread.result)
+        return await _enter(
+            data, catalog, thread, line[-1], NoticeReason.STAYED_OUT, text
+        )
+    if thread.closed_by_user is None:
+        return ()
+    text = decided_in_words(thread.result, project)
+    return await _enter(data, catalog, thread, line[-1], NoticeReason.CLOSED, text)
+
+
+def is_of_coordinator(thread: Thread, line: Sequence[Run]) -> bool:
+    """Say whether the coordinator has to do with a thread.
+
+    It opened the thread, entered a task in it or checked its result.
+    """
+    return (
+        thread.opened_by == Author.COORDINATOR
+        or thread.checked_at is not None
+        or any(one.entered_by == Author.COORDINATOR for one in line)
+    )
+
+
 async def tell_of_question(
     data: Transaction, catalog: Catalog, run: Run, question: str
 ) -> tuple[UUID, ...]:
@@ -127,7 +181,15 @@ async def _enter(
     project = await data.projects.one(thread.project_id)
     if project is None or not project.notices or thread.kind == ThreadKind.CONSOLE:
         return ()
-    waiting = await _waiting_run(data, catalog, project)
+    if project.archived_at is not None:
+        # A person can close a thread there, and no run begins.
+        return ()
+    threads = await data.threads.of_project(project.id)
+    console = next(one for one in threads if one.kind == ThreadKind.CONSOLE)
+    if thread.closed_by_user is not None:
+        # A person decided on the thread. That counts as a text in the console does.
+        await data.threads.count_notice_runs_anew(console.id)
+    waiting = await _waiting_run(data, catalog, project, console)
     if waiting is None:
         return ()
     notice = NewNotice(
@@ -142,14 +204,12 @@ async def _enter(
 
 
 async def _waiting_run(
-    data: Transaction, catalog: Catalog, project: Project
+    data: Transaction, catalog: Catalog, project: Project, console: Thread
 ) -> UUID | None:
     """Return the run of the console that takes a notice in.
 
     That is one of notices that waits in the line, or a new one.
     """
-    threads = await data.threads.of_project(project.id)
-    console = next(one for one in threads if one.kind == ThreadKind.CONSOLE)
     line = await data.runs.of_thread(console.id)
     for one in line:
         if one.state == RunState.WAITING and one.entered_by == Author.SERVER:

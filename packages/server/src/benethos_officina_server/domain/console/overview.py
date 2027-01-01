@@ -8,7 +8,6 @@ from uuid import UUID
 
 from benethos_officina_common.states import (
     Author,
-    ResultState,
     RunState,
     ThreadKind,
     ThreadState,
@@ -16,7 +15,10 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.projects.record import chat_before, write_record
 from benethos_officina_server.domain.runs.line import ENDS
-from benethos_officina_server.domain.runs.results import why_in_words
+from benethos_officina_server.domain.runs.results_in_words import (
+    WHAT_BECAME,
+    why_in_words,
+)
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import Project, Run, Thread
 from benethos_officina_server.shared.waiting import WaitingForPerson
@@ -95,11 +97,13 @@ def in_words(standing: Standing) -> str:
         parts.append("Closed.")
     if thread.result is not None:
         if standing.has_repository:
-            parts.append(_RESULTS[thread.result.state])
+            parts.append(WHAT_BECAME[thread.result.state])
         if (why := why_in_words(thread.result)) is not None:
             parts.append(why)
         if (made := thread.result.request_to_merge) is not None:
             parts.append(f"Its address is {made.address}.")
+    if thread.to_confirm:
+        parts.append("You checked its result, and it waits for a person to confirm it.")
     parts += _line_of(standing)
     for one in standing.waiting:
         if one.command is not None:
@@ -137,24 +141,6 @@ def _why_held(run: Run | None) -> str:
     return f"Its line is held, since run {run.place} failed."
 
 
-_RESULTS = {
-    ResultState.NOT_ASKED: "Its result was not brought into the start of new threads.",
-    ResultState.WAITING: "Its result is confirmed and waits for a worker.",
-    ResultState.JOINING: "The start of new threads holds other work. An agent brings"
-    " its result together with that.",
-    ResultState.BROUGHT_IN: "New threads start with its result.",
-    ResultState.BESIDE: "Its result was not brought in.",
-    ResultState.IN_USE: "Its result was not brought in. The branch that new threads"
-    " start from is in use in the repository.",
-    ResultState.NOTHING: "It left nothing to bring in.",
-    ResultState.FAILED: "Its result was not brought in, since no worker could do it.",
-    ResultState.REQUESTING: "Its result is being pushed to the Git server.",
-    ResultState.REQUESTED: "A request to merge its result was made at the Git server."
-    " What became of it there is not known here.",
-    ResultState.PUSHED: "Its result was pushed to the Git server. A person makes the"
-    " request to merge it there.",
-    ResultState.NOT_REQUESTED: "There is no request to merge for its result.",
-}
 _BY = {
     Author.PERSON: "a person",
     Author.COORDINATOR: "you",

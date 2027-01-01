@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { WaitingResult } from "../api/types";
+import type { ResultNotThere } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { HintedButton, HintedButtons } from "../blocks/Button";
 import { bringIn, leaveResult } from "../live/threads";
@@ -15,7 +15,7 @@ import { Time } from "./Time";
  * person. It says why, as the page of its thread does. The person asks for it once more or
  * leaves it on the branch of its thread.
  */
-export function MissingResult({ one }: { one: WaitingResult }) {
+export function MissingResult({ one }: { one: ResultNotThere }) {
   // The entry goes away when the server says that it does not wait any more.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();

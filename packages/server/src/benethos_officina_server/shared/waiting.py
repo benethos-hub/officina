@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Final, Literal
 from uuid import UUID
 
 from benethos_officina_common.messaging.requests_to_merge import GitServer
@@ -65,23 +66,31 @@ class HeldLine:
     since: datetime
 
 
+# The coordinator checked the result, and nobody took it yet.
+TO_CONFIRM: Final = "to_confirm"
+
+
 @dataclass(frozen=True, kw_only=True)
 class WaitingResult:
-    """The result of a closed thread that did not arrive where its project wants it.
+    """The result of a thread on which a person decides.
 
-    Somebody has to ask for it once more.
+    The coordinator checked it, and the person confirms it. Or somebody took it, and it
+    did not arrive where its project wants it.
     """
 
     thread_id: UUID
     thread: str
     project_id: UUID
     project: str
-    result_state: ResultState
+    result_state: ResultState | Literal["to_confirm"]
     # Why it did not arrive, and what the agent said about it.
     reason: ResultReason | None
     said: str | None
-    # Where it goes when somebody asks again. Without one that is the branch that
-    # threads start from.
+    # The run of the console in which the coordinator found it right.
+    checked_in: UUID | None
+    # Whether work goes somewhere when a person takes it or asks for it again. Without a
+    # Git server that is the branch that threads start from.
+    moves_work: bool
     git_server: GitServer | None
-    # When somebody took it, or asked for it the last time.
+    # When it was checked, or when somebody took it or asked for it the last time.
     since: datetime

@@ -6,7 +6,6 @@ of it. A coordinator reaches no other project.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import (
@@ -49,14 +48,17 @@ from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
 )
-from benethos_officina_server.domain.runs.person import Person, same_words
+from benethos_officina_server.domain.runs.results_in_words import (
+    NO_REPOSITORY,
+    NOT_MOVED,
+)
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.domain.tree.messages import (
     MessageRefusedError,
     deliver,
     write_to,
 )
-from benethos_officina_server.shared.records import Project, Thread
+from benethos_officina_server.shared.records import Project, Run, Thread
 
 ThreadRequest = (
     ListThreads
@@ -72,25 +74,16 @@ ThreadRequest = (
 _FROM = "The coordinator of the project writes:\n\n"
 
 
-def needs_a_person(project: Project, request: ThreadRequest) -> bool:
-    """Say whether a request confirms a result that a person of the project confirms."""
-    return (
-        isinstance(request, CloseThread)
-        and request.take_result
-        and project.results == Mode.MANUAL
-    )
-
-
 async def do_with_threads(
     data: Transaction,
     catalog: Catalog,
     project: Project,
+    run: Run,
     request: ThreadRequest,
-    person: Person | None = None,
 ) -> Outcome:
     """Do what is asked, or raise ``NotDoneError``.
 
-    ``person`` is given for a request that ``needs_a_person``.
+    ``run`` is the one of the console in which the coordinator asks.
     """
     threads = await standings(data, project)
     match request:
@@ -99,7 +92,7 @@ async def do_with_threads(
         case OpenThread():
             return await _open(data, catalog, project, request)
         case _:
-            return await _with_one(data, catalog, project, threads, request, person)
+            return await _with_one(data, catalog, project, run, threads, request)
 
 
 async def _open(
@@ -119,6 +112,7 @@ async def _with_one(
     data: Transaction,
     catalog: Catalog,
     project: Project,
+    run: Run,
     threads: list[Standing],
     request: AddTask
     | ReadThread
@@ -126,7 +120,6 @@ async def _with_one(
     | AnswerThread
     | ReleaseThread
     | CloseThread,
-    person: Person | None,
 ) -> Outcome:
     found = [one for one in threads if one.thread.short == request.thread]
     if not found:
@@ -143,9 +136,10 @@ async def _with_one(
             return await _answer(data, project, standing, answer)
         case ReleaseThread():
             return await _release(data, standing.thread)
-        case CloseThread():
-            spoken = _spoke_of(person, standing.thread, threads)
-            return await _close(data, catalog, project, standing, request, spoken)
+        case CloseThread(take_result=True) if project.results == Mode.MANUAL:
+            return await _put_before_a_person(data, project, run, standing)
+        case CloseThread(take_result=take_result):
+            return await _close(data, catalog, project, standing, take_result)
 
 
 async def _add(
@@ -204,31 +198,46 @@ async def _release(data: Transaction, thread: Thread) -> Outcome:
     return Outcome("The line goes on.", runs=begun, thread=thread)
 
 
+async def _put_before_a_person(
+    data: Transaction, project: Project, run: Run, standing: Standing
+) -> Outcome:
+    """Let a person confirm a result that the coordinator found right in a run.
+
+    The thread stays open until then. A further task takes it back.
+    """
+    thread = standing.thread
+    if thread.state == ThreadState.CLOSED:
+        return Outcome(_CLOSED_ALREADY)
+    if standing.runs:
+        raise NotDoneError(_NOT_FINAL)
+    if thread.to_confirm:
+        return Outcome(_WAITS_ALREADY)
+    await data.threads.set_checked(thread.id, run.id)
+    text = _A_PERSON_CONFIRMS
+    if project.notices:
+        text += " You get a notice once the person has decided."
+    return Outcome(text, thread=thread)
+
+
 async def _close(
     data: Transaction,
     catalog: Catalog,
     project: Project,
     standing: Standing,
-    request: CloseThread,
-    spoken: bool,
+    take_result: bool,
 ) -> Outcome:
-    """Close a thread. ``spoken`` says whether a person spoke of it in this run."""
     thread = standing.thread
     if thread.state == ThreadState.CLOSED:
-        return Outcome("The thread is closed already.")
-    if needs_a_person(project, request) and not spoken:
-        raise NotDoneError(_A_PERSON_CONFIRMS)
+        return Outcome(_CLOSED_ALREADY)
     try:
         effect = await end_thread(
-            data, catalog, project, thread, take_result=request.take_result
+            data, catalog, project, thread, take_result=take_result
         )
     except ThreadAtWorkError:
-        raise NotDoneError(
-            "A run of the thread works or waits, so its result is not final."
-        ) from None
+        raise NotDoneError(_NOT_FINAL) from None
     text = "The thread is closed."
-    if request.take_result:
-        text += _of_a_result(project)
+    if take_result:
+        text += f" {_of_a_result(project)}"
     elif entries := await entries_of(data, project, thread.id):
         text += f"{_ENTRIES}\n{write_entries(entries)}\n"
     if standing.runs:
@@ -236,55 +245,40 @@ async def _close(
     return Outcome(text, runs=effect.others, thread=thread)
 
 
-def _spoke_of(
-    person: Person | None, thread: Thread, threads: Sequence[Standing]
-) -> bool:
-    """Say whether a person named a thread. A shared title names none."""
-    if person is None:
-        return False
-    shared = any(
-        one.thread.id != thread.id and same_words(one.thread.title, thread.title)
-        for one in threads
-    )
-    return person.spoke_of(thread.short) or (
-        not shared and person.spoke_of(thread.title)
-    )
-
-
 def _of_a_result(project: Project) -> str:
     """Say where a new thread finds a result that was taken."""
     if project.repository is None:
-        return _NO_REPOSITORY
+        return NO_REPOSITORY
     if server_for_requests(project) is not None:
         return _REQUESTED
-    return _TAKEN if moves_start(project) else _NOT_MOVED
+    return _TAKEN if moves_start(project) else NOT_MOVED
 
 
+_CLOSED_ALREADY = "The thread is closed already."
+_NOT_FINAL = "A run of the thread works or waits, so its result is not final."
+# The web interface knows both of these by the words "result waits for a person".
 _A_PERSON_CONFIRMS = (
-    "In this project a person confirms every result. Use ask_above, name the thread by"
-    " its short name, and wait for the answer."
+    "In this project a person confirms every result. So the thread stays open, and its"
+    " result waits for a person now, on the page of the thread. Do not wait for the"
+    " decision. Say in your answer what you checked and what you could not check."
+)
+_WAITS_ALREADY = (
+    "The thread is open, and its result waits for a person already, on the page of the"
+    " thread."
 )
 _ENTRIES = (
     " These entries of the memory came from it. Mark those as out of date that do not"
     " hold without its work:"
 )
 _TAKEN = (
-    " A worker brings its result into the branch that new threads start from. When that"
+    "A worker brings its result into the branch that new threads start from. When that"
     " branch has moved, agents bring both together first. The list of threads says what"
     " became of it. When the result stays out, you get a notice."
 )
 _REQUESTED = (
-    " Its result is pushed to the Git server of the project, where it can be merged. A"
+    "Its result is pushed to the Git server of the project, where it can be merged. A"
     " new thread finds it once somebody did that. The list of threads says what became"
     " of the push. When it did not work, you get a notice."
-)
-_NOT_MOVED = (
-    " The project does not move the branch that new threads start from. So a new thread"
-    " does not find the result there."
-)
-_NO_REPOSITORY = (
-    " The project has no repository. What its agents saved stays in the files of the"
-    " project, and new threads find it there."
 )
 
 

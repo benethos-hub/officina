@@ -24,6 +24,8 @@ import type {
   ProjectFile,
   ProjectInList,
   ProjectList,
+  ResultNotThere,
+  ResultToConfirm,
   Run,
   RunOfThread,
   Skill,
@@ -32,7 +34,6 @@ import type {
   ThreadInPage,
   ThreadPage,
   WaitingForPerson,
-  WaitingResult,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
@@ -565,11 +566,32 @@ export function aHeldLine(threadId: string, changes: Partial<HeldLine> = {}): He
   };
 }
 
+/** A result that the coordinator checked. Its work goes to the Git server of its project. */
+export function aCheckedResult(
+  threadId: string,
+  changes: Partial<ResultToConfirm> = {},
+): ResultToConfirm {
+  return {
+    thread_id: threadId,
+    thread: `thread ${threadId}`,
+    project_id: "parking",
+    project: "parking",
+    result_state: "to_confirm",
+    reason: null,
+    said: null,
+    checked_in: "console-1",
+    moves_work: true,
+    git_server: "forgejo",
+    since: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
 /** A result that did not get to the Git server of its project. */
 export function aMissingResult(
   threadId: string,
-  changes: Partial<WaitingResult> = {},
-): WaitingResult {
+  changes: Partial<ResultNotThere> = {},
+): ResultNotThere {
   return {
     thread_id: threadId,
     thread: `thread ${threadId}`,
@@ -578,6 +600,8 @@ export function aMissingResult(
     result_state: "not_requested",
     reason: "no_request",
     said: null,
+    checked_in: null,
+    moves_work: true,
     git_server: "forgejo",
     since: "2026-01-02T03:04:05Z",
     ...changes,

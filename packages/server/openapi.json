@@ -373,7 +373,7 @@
     "/api/waiting/results": {
       "get": {
         "summary": "List Waiting Results",
-        "description": "List every result that somebody took and that did not arrive.\n\nIt is not at the Git server of its project, or not in the branch that threads\nstart from. `bring-in` asks for it once more. No run waits there. `project`\nleaves those of a project.",
+        "description": "List every result on which a person decides. No run waits there.\n\nThe coordinator checked one, and a person closes its thread with it or without\nit. Or somebody took one, and it is not at the Git server of its project, or not\nin the branch that threads start from. `bring-in` asks for that one once more.\n`project` leaves those of a project.",
         "operationId": "list_waiting_results_api_waiting_results_get",
         "parameters": [
           {
@@ -11489,7 +11489,8 @@
           "stopped",
           "asks",
           "stayed_out",
-          "not_requested"
+          "not_requested",
+          "closed"
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
@@ -16249,6 +16250,30 @@
               }
             ]
           },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "checked_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In"
+          },
           "opened_at": {
             "type": "string",
             "format": "date-time",
@@ -16490,6 +16515,30 @@
               }
             ]
           },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "checked_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In"
+          },
           "opened_at": {
             "type": "string",
             "format": "date-time",
@@ -16642,6 +16691,7 @@
         "type": "string",
         "enum": [
           "asks",
+          "to_confirm",
           "held",
           "working",
           "closed",
@@ -17358,7 +17408,16 @@
             "title": "Project"
           },
           "result_state": {
-            "$ref": "#/components/schemas/ResultState"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultState"
+              },
+              {
+                "type": "string",
+                "const": "to_confirm"
+              }
+            ],
+            "title": "Result State"
           },
           "reason": {
             "anyOf": [
@@ -17380,6 +17439,22 @@
               }
             ],
             "title": "Said"
+          },
+          "checked_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In"
+          },
+          "moves_work": {
+            "type": "boolean",
+            "title": "Moves Work"
           },
           "git_server": {
             "anyOf": [
@@ -17406,11 +17481,13 @@
           "result_state",
           "reason",
           "said",
+          "checked_in",
+          "moves_work",
           "git_server",
           "since"
         ],
         "title": "WaitingResult",
-        "description": "The result of a closed thread that did not arrive where its project wants it.\n\nSomebody asks for it once more. No run waits for that."
+        "description": "The result of a thread on which a person decides. No run waits for that.\n\nThe coordinator checked it, and the person confirms it. Or somebody took it, and it\ndid not arrive where its project wants it."
       },
       "WantedState": {
         "properties": {

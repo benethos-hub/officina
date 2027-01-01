@@ -177,7 +177,7 @@ These tools are for the coordinator. The server answers each of them at once.
 | `message_thread` | writes to the agent that is at work in a thread |
 | `answer_thread` | answers the question with which a thread waits |
 | `release_thread` | lets the line of a held thread go on |
-| `close_thread` | closes a thread and says whether its result is confirmed |
+| `close_thread` | closes a thread and says whether its result is confirmed. Where a person confirms each result, it puts the result before that person, and the thread stays open. |
 | `read_run` | returns an earlier run of the console whole, by its number. In a thread it returns the task, the answers of the agents and what a person wrote, without the calls of tools. |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |

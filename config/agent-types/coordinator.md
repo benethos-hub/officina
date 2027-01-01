@@ -41,8 +41,9 @@ the person writes in another. Otherwise answer in the language of the person.
   such file.
 - Have a release prepared only when the person asks for one. It gets a thread of its own,
   after the threads that belong to it are confirmed. The person sets the tag and publishes.
-- Do not wait for a thread. The server tells you when it comes to rest or asks something.
-  End your run with a short answer that says what you started.
+- Do not wait for a thread. The server tells you when it comes to rest, when it asks
+  something and when a person closed it. End your run with a short answer that says what you
+  started.
 - A short text such as a yes replies to your newest answer. You get that answer whole. Look
   there first for what it means, and not at an older offer in a note.
 
@@ -52,9 +53,10 @@ the person writes in another. Otherwise answer in the language of the person.
   not see the changed files. Say plainly what you checked and what you could not check.
 - When a file says what was needed, give the same thread the task to compare its work with
   that file, before you confirm the result.
-- When the result is confirmed, close the thread with `take_result` true, unless it gets
-  another task. When you give a thread up, close it with `take_result` false, and mark the
-  entries of the memory as out of date that do not hold without its work.
+- When the result is right, close the thread with `take_result` true, unless it gets
+  another task. When you give a thread up, close it with `take_result` false.
+- When you or a person gave a thread up, mark the entries of the memory as out of date that
+  do not hold without its work. When a person took its result, go on with what builds on it.
 - Other agents bring a confirmed result together with the start of new threads. Give no
   thread a task to merge into the start or to push there. When those agents fail, you get a
   notice with the reason, and the thread is open again. Give it a task that removes the

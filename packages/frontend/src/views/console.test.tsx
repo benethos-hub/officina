@@ -250,9 +250,8 @@ test("a long message to the coordinator shows its first lines and opens in place
 });
 
 test("a notice says what its text is", async () => {
-  const notices = (["finished", "asks", "stayed_out", "not_requested"] as const).map((reason) =>
-    aNotice({ reason, text: `text of ${reason}` }),
-  );
+  const reasons = ["finished", "asks", "stayed_out", "not_requested", "closed"] as const;
+  const notices = reasons.map((reason) => aNotice({ reason, text: `text of ${reason}` }));
   give([aRunOf("talk", 1, { state: "finished", entered_by: "server", notices })]);
   await open();
   const told = turn(1).getByRole("list", { name: "From the server" });
@@ -268,6 +267,7 @@ test("a notice says what its text is", async () => {
     ["not brought in", "Why"],
     // A request can be there already, so the word does not say that there is none.
     ["request", "Why"],
+    ["closed", "Result"],
   ]);
 });
 
@@ -392,6 +392,26 @@ test("a turn shows what the coordinator did", async () => {
   );
   // The arguments were cut off.
   expect(cut?.textContent).toBe("task");
+});
+
+test("a turn does not say that a thread was closed whose result a person confirms", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })], {}, CARS);
+  const waits =
+    "In this project a person confirms every result. So the thread stays open, and its" +
+    " result waits for a person now, on the page of the thread.";
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["close_thread", { thread: "cars", take_result: true }, waits],
+      ["close_thread", { thread: "cars", take_result: false }, "The thread is closed."],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "checkedCount cars",
+    "closedCount cars",
+  ]);
 });
 
 /** Open the line of a turn that says what became of points, and return what it holds. */

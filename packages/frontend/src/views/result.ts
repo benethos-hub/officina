@@ -4,6 +4,7 @@ import type {
   GitServer,
   Project,
   ResultOfThread,
+  ResultToConfirm,
   RunOfThread,
   Thread,
 } from "../api/types";
@@ -324,6 +325,23 @@ export function wayOnceMore({ state, reason }: Missing, at: GitServer | null): W
     return { button: "Ask again", follows: "It helps once the server has such an agent." };
   }
   return { button: "Ask again", follows: INTO_THE_START };
+}
+
+/** What follows when a person takes a result that the coordinator checked, or does not. */
+export function onDeciding({ moves_work: moves, git_server: at }: ResultToConfirm): {
+  take: string;
+  close: string;
+} {
+  if (!moves) {
+    return {
+      take: "The result is confirmed. No work is moved.",
+      close: "The result is not confirmed.",
+    };
+  }
+  return {
+    take: at === null ? `${INTO_THE_START} New threads then start with it.` : whatFollowsAt(at),
+    close: "The work stays on the branch of the thread. New threads do not start with it.",
+  };
 }
 
 /** What follows when a person leaves such a result on the branch of its thread. */

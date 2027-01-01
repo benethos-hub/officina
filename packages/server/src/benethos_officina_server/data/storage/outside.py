@@ -30,21 +30,26 @@ _SETTLED = (
 def is_outside() -> ColumnElement[bool]:
     """Say whether a thread is one of them. Its project and its result are in the query.
 
-    A closed thread counts when a run of it finished and left a commit. An open one
-    counts when its result stayed out. Only projects that move the branch have such
-    threads. The work of a thread is what ``work_of`` in ``domain/bringing_in.py``
-    finds.
+    A closed thread counts when it left work. An open one counts when its result stayed
+    out. Only projects that move the branch have such threads.
     """
-    left_work = exists().where(
+    state = thread_results.c.state
+    closed = and_(threads.c.state == ThreadState.CLOSED, state.not_in(_SETTLED))
+    open_again = and_(threads.c.state == ThreadState.OPEN, state == ResultState.BESIDE)
+    return and_(moves_start(), or_(closed, open_again), left_work())
+
+
+def left_work() -> ColumnElement[bool]:
+    """Say whether a run of a thread finished and left a commit.
+
+    The work of a thread is what ``work_of`` in ``domain/bringing_in.py`` finds.
+    """
+    return exists().where(
         runs.c.thread_id == threads.c.id,
         runs.c.state == RunState.FINISHED,
         runs.c.commit.is_not(None),
         runs.c.purpose.is_(None),
     )
-    state = thread_results.c.state
-    closed = and_(threads.c.state == ThreadState.CLOSED, state.not_in(_SETTLED))
-    open_again = and_(threads.c.state == ThreadState.OPEN, state == ResultState.BESIDE)
-    return and_(moves_start(), or_(closed, open_again), left_work)
 
 
 def threads_outside() -> Subquery:
