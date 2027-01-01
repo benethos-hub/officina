@@ -7,12 +7,13 @@ from uuid import UUID
 
 import psycopg
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.web.who_asks import SignIn
+from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
@@ -25,12 +26,8 @@ def sign_in(entrance: Entrance) -> SignIn:
 
 async def _enter(api: AsyncClient, name: str, password: str, says: str) -> AsyncClient:
     """Another browser that signed in at the same server."""
-    app = api._transport.app  # type: ignore[attr-defined]
-    browser = AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://127.0.0.1",
-        headers={"Origin": "http://127.0.0.1", "User-Agent": says},
-    )
+    browser = another_browser(api)
+    browser.headers["User-Agent"] = says
     body = {"name": name, "password": password}
     assert (await browser.post("/api/session", json=body)).status_code == 200
     return browser
