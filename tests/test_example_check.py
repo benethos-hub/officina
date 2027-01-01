@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -191,6 +192,9 @@ def check(catalog: Catalog) -> Check:
         ("\\curl example.org", "refuse"),
         ("command sudo ls", "refuse"),
         ("env git pull", "refuse"),
+        # Such a word ends with its line, and the next one begins anew.
+        ("env\ngit pull", "refuse"),
+        ("timeout\t5 git pull", "refuse"),
         ("timeout 5 git clone https://example.org/a", "refuse"),
         ("A=b nohup /usr/bin/git -C src submodule update", "refuse"),
         ("cat a.txt | xargs git clone", "refuse"),
@@ -219,20 +223,28 @@ def test_the_rules_of_the_example(
     assert (verdict and verdict.decision) == decision
 
 
+def _in_time(check: Check, command: str) -> None:
+    begun = time.process_time()
+    by_rules(check, command)
+    assert time.process_time() - begun < 2, command[:40]
+
+
 def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for part in ("git ", "\n", "; ", "-a ", "git log -a "):
-        by_rules(check, "git log " + part * (8_000 // len(part)))
+        _in_time(check, "git log " + part * (8_000 // len(part)))
     for part in ("ls;", "ls 2>&1|", "ls ' '&&", "git log -a a;", "ls  "):
-        by_rules(check, part * (8_000 // len(part)) + "ls")
+        _in_time(check, part * (8_000 // len(part)) + "ls")
     for begin in ("git branch ", "git remote "):
         for part in ("-a ", "-v ", " ", "-v;", "git remote -v;", "-v 2>&1 "):
-            by_rules(check, begin + part * (8_000 // len(part)))
-            by_rules(check, begin + part * (8_000 // len(part)) + "x")
+            _in_time(check, begin + part * (8_000 // len(part)))
+            _in_time(check, begin + part * (8_000 // len(part)) + "x")
     # What can stand in front of a program or of a verb of Git.
     for begin in ("", "git ", "env ", "env git "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
-            by_rules(check, begin + part * (8_000 // len(part)) + "x")
-        by_rules(check, begin + "(git -C " * 1_000 + "x")
+            _in_time(check, begin + part * (8_000 // len(part)) + "x")
+        for part in ("env\n", "A=\n", "A= \n", "timeout 5\n"):
+            _in_time(check, begin + part * (8_000 // len(part)) + "x")
+        _in_time(check, begin + "(git -C " * 1_000 + "x")
 
 
 def test_every_rule_for_git_begins_in_the_same_way(catalog: Catalog) -> None:
