@@ -19,8 +19,8 @@ from benethos_officina_common.messaging.events import (
 )
 from benethos_officina_server.data.storage import revisions
 from benethos_officina_server.data.storage.address import with_driver
-from benethos_officina_server.data.storage.memory_tables import points
 from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.data.storage.tables import all_tables
 
 
 @pytest.fixture
@@ -80,9 +80,14 @@ def test_an_empty_database_gets_the_tables(
     }
     with engine.connect() as connection:
         difference = compare_metadata(
-            MigrationContext.configure(connection), points.metadata
+            MigrationContext.configure(connection), all_tables.metadata
         )
     assert difference == []
+
+
+def test_the_metadata_holds_the_tables_of_every_subject() -> None:
+    files = {one.stem for one in Path(all_tables.__file__).parent.glob("*.py")}
+    assert files - {"__init__", "all_tables"} == set(all_tables.__all__)
 
 
 def test_a_second_upgrade_changes_nothing(

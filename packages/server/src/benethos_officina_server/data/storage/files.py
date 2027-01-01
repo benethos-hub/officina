@@ -14,15 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, ThreadKind
-from benethos_officina_server.data.storage.file_tables import (
-    file_parts,
-    files,
-)
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import (
-    runs,
-    threads,
-)
+from benethos_officina_server.data.storage.tables.files import file_parts, files
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
 # What a file of a project says nothing of.

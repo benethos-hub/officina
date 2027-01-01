@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.packs import LeftOut, SavePackPart
 from benethos_officina_common.states import PackState
-from benethos_officina_server.data.storage.pack_tables import (
+from benethos_officina_server.data.storage.tables.projects import (
     repository_pack_parts,
     repository_packs,
 )

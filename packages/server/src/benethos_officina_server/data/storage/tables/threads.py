@@ -1,4 +1,4 @@
-"""The tables of the database as the newest revision leaves them."""
+"""The tables of the threads, their runs and the agents in them."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from sqlalchemy import (
     Identity,
     Index,
     LargeBinary,
-    MetaData,
     Table,
     Text,
     UniqueConstraint,
@@ -23,128 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-metadata = MetaData()
-
-# A column whose name ends with ``by_id`` holds the user who did something. It is empty
-# for what no person did and for what was done before the users were kept. The user can
-# be removed later, so the column refers to no table.
-
-projects = Table(
-    "projects",
-    metadata,
-    Column("id", Uuid, primary_key=True),
-    Column("name", Text, nullable=False),
-    Column("description", Text, nullable=False),
-    Column("instructions", Text, nullable=False),
-    # The name of a folder that every worker knows, and no path.
-    Column("repository", Text),
-    # Whether the system makes that folder.
-    Column("makes_repository", Boolean, nullable=False),
-    Column("start_branch", Text),
-    # The address of the repository at a Git server.
-    Column("remote", Text),
-    # The product that runs there.
-    Column("git_server", Text),
-    # Whether each of its threads gets a branch with a lasting name.
-    Column("lasting_branches", Boolean, nullable=False),
-    # Whether a confirmed result moves the branch that threads start from.
-    Column("moves_start", Boolean, nullable=False),
-    # The type of the agent in its console and its model. Without them the server
-    # and the type say it.
-    Column("coordinator", Text),
-    Column("coordinator_model", Text),
-    # Whether its console gets notices.
-    Column("notices", Boolean, nullable=False),
-    # How many of its threads work side by side at most.
-    Column("threads_at_work", BigInteger, nullable=False),
-    # The paths that its coordinator reads, as a list.
-    Column("papers", JSONB, nullable=False),
-    # Who confirms a result, and who answers a question of a thread.
-    Column("results", Text, nullable=False),
-    Column("questions", Text, nullable=False),
-    # Who decides what enters its memory.
-    Column("memory", Text, nullable=False),
-    # The most characters of the pinned entries, and of the points of a thread that
-    # come with a task. Then the size at which its archives count as full, in bytes.
-    Column("pinned_size", BigInteger, nullable=False),
-    Column("thread_points_size", BigInteger, nullable=False),
-    Column("directory_size", BigInteger, nullable=False),
-    Column("archive_size", BigInteger, nullable=False),
-    # Where its files lie: at the server or on a disk.
-    Column("files_at", Text, nullable=False),
-    Column("folders", JSONB, nullable=False),
-    Column("links", JSONB, nullable=False),
-    # The names of the skills that it allows, or one text for all of them.
-    Column("skills", JSONB, nullable=False),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    ),
-    # An archived project takes no task, and its name is free.
-    Column("archived_at", DateTime(timezone=True)),
-    Index(
-        "projects_name",
-        "name",
-        unique=True,
-        postgresql_where=text("archived_at IS NULL"),
-    ),
-)
-
-# What a person sets for all projects. It has one row at most.
-settings_for_all = Table(
-    "settings_for_all",
-    metadata,
-    Column("is_only", Boolean, primary_key=True),
-    Column("writing_rules", Text, nullable=False),
-    Column("answer_language", Text, nullable=False),
-    # The values with which the form of a new project begins.
-    Column("new_project", JSONB, nullable=False),
-    # Who changed them last, and when.
-    Column("by_id", Uuid),
-    Column("changed_at", DateTime(timezone=True)),
-    CheckConstraint("is_only", name="settings_for_all_only"),
-)
-
-credentials = Table(
-    "credentials",
-    metadata,
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="credentials_project"),
-        primary_key=True,
-    ),
-    # What signs in at the remote, encrypted. The key is not in the database.
-    Column("sealed", LargeBinary, nullable=False),
-    # Who set it.
-    Column("by_id", Uuid),
-)
-
-# What persons did with the projects themselves. It names what changed and no value.
-project_changes = Table(
-    "project_changes",
-    metadata,
-    Column("number", BigInteger, Identity(always=True), primary_key=True),
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="project_changes_project"),
-        nullable=False,
-    ),
-    Column(
-        "time",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
-    Column("by_id", Uuid),
-    Column("what", Text, nullable=False),
-    # The names of what it was done with, such as fields, a link or a file, as a list.
-    Column("about", JSONB, nullable=False),
-    Index("project_changes_of_project", "project_id", "number"),
-)
+from benethos_officina_server.data.storage.tables.metadata import metadata
 
 threads = Table(
     "threads",
@@ -213,6 +91,7 @@ threads = Table(
     ),
 )
 
+
 runs = Table(
     "runs",
     metadata,
@@ -253,6 +132,7 @@ runs = Table(
     ),
     UniqueConstraint("thread_id", "place", name="runs_place_in_thread"),
 )
+
 
 agents = Table(
     "agents",
@@ -319,6 +199,7 @@ agents = Table(
     Index("agents_of_run", "run_id", "created_at"),
 )
 
+
 steps = Table(
     "steps",
     metadata,
@@ -332,6 +213,7 @@ steps = Table(
     # Whether it belongs to a compaction or is the mark that one left.
     Column("sort", Text, nullable=False, server_default="message"),
 )
+
 
 tasks = Table(
     "tasks",
@@ -360,6 +242,7 @@ tasks = Table(
         postgresql_where=Column("published_at").is_(None),
     ),
 )
+
 
 calls = Table(
     "calls",
@@ -390,6 +273,7 @@ calls = Table(
     ),
 )
 
+
 person_messages = Table(
     "person_messages",
     metadata,
@@ -418,6 +302,7 @@ person_messages = Table(
     ),
 )
 
+
 notices = Table(
     "notices",
     metadata,
@@ -444,6 +329,7 @@ notices = Table(
     Index("notices_of_run", "run_id", "position"),
 )
 
+
 answered_requests = Table(
     "answered_requests",
     metadata,
@@ -460,6 +346,7 @@ answered_requests = Table(
     Column("request", JSONB, nullable=False),
     Column("answer", JSONB, nullable=False),
 )
+
 
 events = Table(
     "events",

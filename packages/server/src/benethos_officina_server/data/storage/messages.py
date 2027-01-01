@@ -11,7 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import agents, person_messages, runs
+from benethos_officina_server.data.storage.tables.threads import (
+    agents,
+    person_messages,
+    runs,
+)
 from benethos_officina_server.shared.records import MessageOfRun, WaitingMessage
 
 

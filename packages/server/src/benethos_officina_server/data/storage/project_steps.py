@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import project_changes
+from benethos_officina_server.data.storage.tables.projects import project_changes
 from benethos_officina_server.shared.project_steps import ProjectStep
 
 

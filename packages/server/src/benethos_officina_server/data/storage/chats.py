@@ -28,7 +28,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import runs, threads
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.chats import Chat, ListedChat, WantedChats
 from benethos_officina_server.shared.users import NOBODY
 

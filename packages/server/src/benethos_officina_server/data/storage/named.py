@@ -9,12 +9,12 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Label, Uuid, and_, case, cast, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.threads import (
     calls,
     events,
     person_messages,
 )
-from benethos_officina_server.data.storage.user_tables import users
+from benethos_officina_server.data.storage.tables.users import users
 from benethos_officina_server.shared.users import Named
 
 

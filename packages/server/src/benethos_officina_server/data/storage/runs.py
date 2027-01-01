@@ -37,19 +37,16 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.chats import private_to, seen_by
-from benethos_officina_server.data.storage.file_tables import (
-    files,
-    files_of_texts,
-)
 from benethos_officina_server.data.storage.named import (
     named,
     user_in,
     user_of_event,
 )
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.files import files, files_of_texts
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import (
     agents,
     events,
-    projects,
     runs,
     threads,
 )

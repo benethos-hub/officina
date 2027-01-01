@@ -1,4 +1,4 @@
-"""The tables of the memory. They belong to those in ``tables``."""
+"""The tables of the memory."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from benethos_officina_server.data.storage.tables import metadata
+from benethos_officina_server.data.storage.tables.metadata import metadata
 
 
 def _to_point(name: str, constraint: str) -> Column[int]:
@@ -75,6 +75,7 @@ points = Table(
     Index("points_by_other", "against"),
 )
 
+
 point_changes = Table(
     "point_changes",
     metadata,
@@ -105,6 +106,7 @@ point_changes = Table(
     Index("changes_of_point", "point_id", "position"),
     Index("changes_of_decision", "decision"),
 )
+
 
 # The directory of the memory of a project by subject, as an agent wrote it last.
 directories = Table(

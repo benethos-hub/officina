@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from alembic import context
 
-from benethos_officina_server.data.storage.tables import metadata
+from benethos_officina_server.data.storage.tables.all_tables import metadata
 
 context.configure(
     connection=context.config.attributes["connection"], target_metadata=metadata

@@ -24,10 +24,10 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.archives import archive_sizes
-from benethos_officina_server.data.storage.memory_tables import points
 from benethos_officina_server.data.storage.outside import threads_outside
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
-from benethos_officina_server.data.storage.tables import runs, threads
+from benethos_officina_server.data.storage.tables.memory import points
+from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.data.storage.waiting import every_held_line, every_waiting
 from benethos_officina_server.shared.records import ListedProject, WantedProjects
 from benethos_officina_server.shared.run_states import AT_WORK

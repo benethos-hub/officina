@@ -17,7 +17,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import (
+from benethos_officina_server.data.storage.tables.threads import (
     agents,
     runs,
     steps,

@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.tables import settings_for_all
+from benethos_officina_server.data.storage.tables.projects import settings_for_all
 from benethos_officina_server.shared.settings_for_all import SettingsForAll
 
 

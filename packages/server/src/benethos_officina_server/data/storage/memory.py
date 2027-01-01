@@ -24,10 +24,11 @@ from benethos_officina_common.states import (
     ResultState,
     ThreadKind,
 )
-from benethos_officina_server.data.storage.memory_tables import point_changes, points
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.projects import moves_start
-from benethos_officina_server.data.storage.tables import agents, projects, runs, threads
+from benethos_officina_server.data.storage.tables.memory import point_changes, points
+from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
 from benethos_officina_server.shared.memory import (
     Change,
     NewChange,

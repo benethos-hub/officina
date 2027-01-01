@@ -1,4 +1,4 @@
-"""The tables of the files. They belong to those in ``tables``."""
+"""The tables of the files."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from sqlalchemy import (
     text,
 )
 
-from benethos_officina_server.data.storage.tables import metadata
+from benethos_officina_server.data.storage.tables.metadata import metadata
 
 files = Table(
     "files",
@@ -80,6 +80,7 @@ files = Table(
     CheckConstraint("project_id IS NULL OR chat_id IS NULL", name="files_in_one_place"),
 )
 
+
 # The files that went along with the text of a person, which is the task of a run.
 files_of_texts = Table(
     "files_of_texts",
@@ -101,6 +102,7 @@ files_of_texts = Table(
     # The name that the text knows it by, when it has another one now.
     Column("named_before", Text),
 )
+
 
 file_parts = Table(
     "file_parts",

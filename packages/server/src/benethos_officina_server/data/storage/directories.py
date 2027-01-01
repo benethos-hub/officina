@@ -15,12 +15,12 @@ from benethos_officina_common.states import (
     PointLevel,
     PointState,
 )
-from benethos_officina_server.data.storage.memory_tables import (
+from benethos_officina_server.data.storage.tables.memory import (
     directories,
     point_changes,
     points,
 )
-from benethos_officina_server.data.storage.tables import runs
+from benethos_officina_server.data.storage.tables.threads import runs
 from benethos_officina_server.shared.memory import SubjectOfMemory, WrittenDirectory
 from benethos_officina_server.shared.run_states import UNFINISHED
 

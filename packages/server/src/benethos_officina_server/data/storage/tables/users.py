@@ -1,4 +1,4 @@
-"""The tables of the users. They belong to those in ``tables``."""
+"""The tables of the users."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from sqlalchemy import (
     func,
 )
 
-from benethos_officina_server.data.storage.tables import metadata
+from benethos_officina_server.data.storage.tables.metadata import metadata
 
 users = Table(
     "users",
@@ -44,6 +44,7 @@ users = Table(
     Column("text", Text, nullable=False, server_default=""),
 )
 
+
 sessions = Table(
     "sessions",
     metadata,
@@ -58,6 +59,7 @@ sessions = Table(
     Column("used_at", DateTime(timezone=True), nullable=False),
     Index("sessions_user_id", "user_id"),
 )
+
 
 # What lets a program in for a user.
 tokens = Table(
@@ -74,6 +76,7 @@ tokens = Table(
     Index("tokens_user_id", "user_id"),
 )
 
+
 # The apps of the users that show codes.
 apps = Table(
     "apps",
@@ -89,6 +92,7 @@ apps = Table(
     Column("used_at", DateTime(timezone=True)),
     Index("apps_user_id", "user_id"),
 )
+
 
 # The devices of the users that hold a passkey.
 devices = Table(
@@ -109,6 +113,7 @@ devices = Table(
     Index("devices_user_id", "user_id"),
 )
 
+
 # Each stands once in place of a second factor. One that was used is removed.
 recovery_codes = Table(
     "recovery_codes",
@@ -122,6 +127,7 @@ recovery_codes = Table(
     # Made with the key of the server.
     Column("code_hash", LargeBinary, primary_key=True),
 )
+
 
 # What happened to the users. An entry outlasts the user it is about, so none of the two
 # ids has to exist.
