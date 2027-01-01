@@ -11,7 +11,7 @@ from httpx import AsyncClient
 
 from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_server.domain.copies import fitted
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared.records import LinkFields
@@ -79,14 +79,14 @@ async def test_a_name_that_leads_elsewhere_is_refused(
 
 
 async def test_the_agents_of_a_project_learn_its_folders(
-    projects: Projects, threads: Threads, work: Work, files: Files
+    projects: Projects, threads: Threads, work: Work, agent_files: AgentFiles
 ) -> None:
     for folders in ((), ("plans",)):
         project = await projects.enter(f"lots-{len(folders)}", folders=folders)
         thread = await threads.open(project.id, "Count", None)
         family = await work(await threads.enter(thread.id, "a"))
         briefing = await family.begin(family.root)
-        listed = await files.list_files(
+        listed = await agent_files.list_files(
             ListFiles(agent_id=family.root, turn=briefing.turn)
         )
         assert listed.folders == folders
@@ -110,7 +110,7 @@ async def test_an_agent_that_reads_links_keeps_the_tools_for_source_code(
 
 
 async def test_a_coordinator_reads_no_folder(
-    projects: Projects, threads: Threads, work: Work, files: Files
+    projects: Projects, threads: Threads, work: Work, agent_files: AgentFiles
 ) -> None:
     project = await projects.enter("lots", folders=("plans",))
     (console,) = [
@@ -118,6 +118,8 @@ async def test_a_coordinator_reads_no_folder(
     ]
     family = await work(await threads.enter(console.id, "a"))
     briefing = await family.begin(family.root)
-    listed = await files.list_files(ListFiles(agent_id=family.root, turn=briefing.turn))
+    listed = await agent_files.list_files(
+        ListFiles(agent_id=family.root, turn=briefing.turn)
+    )
     assert listed.folders == ()
     assert "read_file" not in briefing.type.tools

@@ -70,6 +70,7 @@ from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
@@ -363,6 +364,11 @@ def credentials(database: Database, live: Live, as_user: AsUser) -> Credentials:
 @pytest.fixture
 def files(database: Database, live: Live, as_user: AsUser) -> Files:
     return as_user(Files(database, live))
+
+
+@pytest.fixture
+def agent_files(database: Database, live: Live) -> AgentFiles:
+    return AgentFiles(database, live)
 
 
 @pytest.fixture

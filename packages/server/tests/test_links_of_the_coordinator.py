@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import AddLink
 from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.person import Person, _without_what_follows
 from benethos_officina_server.domain.tree.messages import Messages
@@ -31,7 +31,7 @@ def _link(name: str = "docs", address: str = DOCS, *, inside: bool = False) -> A
 
 
 async def test_a_person_begins_a_run_and_asks_for_a_link(
-    coordinator: Any, project: Any, files: Files
+    coordinator: Any, project: Any, agent_files: AgentFiles
 ) -> None:
     await coordinator.begin(f"Take {DOCS} as docs.")
     assert await coordinator.add() == (
@@ -43,7 +43,7 @@ async def test_a_person_begins_a_run_and_asks_for_a_link(
     thread = await project.begin(await project.thread())
     briefing = await thread.family.begin(thread.root)
     asks = ListFiles(agent_id=thread.root, turn=briefing.turn)
-    (link,) = (await files.list_files(asks)).links
+    (link,) = (await agent_files.list_files(asks)).links
     assert (link.name, link.address, link.inside) == ("docs", DOCS, False)
     await coordinator.family.finish(coordinator.id)
     run, console = await project.brief()

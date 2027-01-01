@@ -28,6 +28,7 @@ from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import (
     Credentials,
     Seal,
@@ -256,7 +257,7 @@ async def _serve(
                 Console(database, live, tasks, catalog, summaries),
                 Memory(database, live, points),
                 credentials,
-                files,
+                AgentFiles(database, live),
                 SkillsOfAgents(database, catalog),
                 packs,
             )

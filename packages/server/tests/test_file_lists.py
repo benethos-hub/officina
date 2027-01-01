@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.files import (
 )
 from benethos_officina_common.states import FileOrder, FilePlace
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.file_lists import WantedFiles, choose
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.projects import Project, Projects
@@ -113,6 +114,7 @@ async def test_a_person_finds_an_attachment(
 async def test_a_result_is_found_by_the_title_of_its_thread(
     place: FilePlace,
     files: Files,
+    agent_files: AgentFiles,
     project: Project,
     projects: Projects,
     threads: Threads,
@@ -127,13 +129,13 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
         agent_id = (await work(await threads.enter(thread.id, "a"))).root
         about: dict[str, Any] = {"agent_id": agent_id, "turn": 1, "name": name}
         saved = (
-            await files.save_part(
+            await agent_files.save_part(
                 given(
                     SavePart, **about, size=1, file_id=uuid4(), number=1, content=b"1"
                 )
             )
             if place == FilePlace.SERVER
-            else await files.report_file(ReportFile(**about, size=1, version=1))
+            else await agent_files.report_file(ReportFile(**about, size=1, version=1))
         )
         assert saved == FileSaved(version=1)
     if place == FilePlace.SERVER:
@@ -148,7 +150,7 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
             number=1,
             content=b"a" * FILE_PART,
         )
-        assert await files.save_part(begun) == PartKept()
+        assert await agent_files.save_part(begun) == PartKept()
     assert _names(await page("results")) == ["table.csv", "report.md"]
     # One word stands in the title and the other one in the name.
     found = await page("results", text="park REPORT")

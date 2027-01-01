@@ -14,7 +14,7 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.states import NoticeReason
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import Messages
@@ -46,13 +46,13 @@ class Yard:
     def __init__(
         self,
         api: AsyncClient,
-        files: Files,
+        agent_files: AgentFiles,
         threads: Threads,
         work: Work,
         console: UUID,
     ) -> None:
         self._api = api
-        self._files = files
+        self._files = agent_files
         self._threads = threads
         self._work = work
         self.console = console
@@ -102,9 +102,13 @@ class Yard:
 
 @pytest.fixture
 def yard(
-    api: AsyncClient, files: Files, threads: Threads, work: Work, console: UUID
+    api: AsyncClient,
+    agent_files: AgentFiles,
+    threads: Threads,
+    work: Work,
+    console: UUID,
 ) -> Yard:
-    return Yard(api, files, threads, work, console)
+    return Yard(api, agent_files, threads, work, console)
 
 
 async def test_a_notice_has_what_its_thread_saved_since_the_end_before(

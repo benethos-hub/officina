@@ -12,7 +12,7 @@ from httpx import AsyncClient
 
 from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_common.messaging.links import MAX_LINKS, ProjectLink
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
@@ -158,7 +158,7 @@ async def test_the_agents_of_a_project_learn_its_links(
     projects: Projects,
     threads: Threads,
     work: Work,
-    files: Files,
+    agent_files: AgentFiles,
     folders_and_links: FoldersAndLinks,
 ) -> None:
     link = LinkFields(name="wiki", address="http://10.0.0.7:8080/fees", inside=True)
@@ -167,10 +167,10 @@ async def test_the_agents_of_a_project_learn_its_links(
     family = await work(await threads.enter(thread.id, "a"))
     turn = (await family.begin(family.root)).turn
     asks = ListFiles(agent_id=family.root, turn=turn, with_files=False)
-    assert (await files.list_files(asks)).links == (ProjectLink(**link),)
+    assert (await agent_files.list_files(asks)).links == (ProjectLink(**link),)
     # One that a person removes is gone at once.
     await folders_and_links.remove_link(project.id, "wiki")
-    assert (await files.list_files(asks)).links == ()
+    assert (await agent_files.list_files(asks)).links == ()
     # A coordinator reads the papers alone.
     (console,) = [
         one for one in await threads.of_project(project.id) if one.kind == "console"
@@ -178,4 +178,4 @@ async def test_the_agents_of_a_project_learn_its_links(
     family = await work(await threads.enter(console.id, "a"))
     turn = (await family.begin(family.root)).turn
     asks = ListFiles(agent_id=family.root, turn=turn)
-    assert (await files.list_files(asks)).links == ()
+    assert (await agent_files.list_files(asks)).links == ()

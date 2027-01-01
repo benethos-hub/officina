@@ -21,7 +21,7 @@ from benethos_officina_common.messaging.files import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from given_messages import given
 
 NOBODY = "No person asked for this in this run. Suggest it in your answer."
@@ -57,10 +57,10 @@ class Attachments:
     """The files of the project, and the coordinator that works on them."""
 
     def __init__(
-        self, coordinator: Any, project: Any, files: Files, api: AsyncClient
+        self, coordinator: Any, project: Any, agent_files: AgentFiles, api: AsyncClient
     ) -> None:
         self._coordinator = coordinator
-        self._files = files
+        self._files = agent_files
         self._api = api
         self._url = f"/api/projects/{project.project_id}/files"
 
@@ -108,13 +108,13 @@ class Attachments:
 
 @pytest.fixture
 def attachments(
-    coordinator: Any, project: Any, files: Files, api: AsyncClient
+    coordinator: Any, project: Any, agent_files: AgentFiles, api: AsyncClient
 ) -> Attachments:
-    return Attachments(coordinator, project, files, api)
+    return Attachments(coordinator, project, agent_files, api)
 
 
 async def test_a_person_asks_for_an_attachment(
-    attachments: Attachments, coordinator: Any, project: Any, files: Files
+    attachments: Attachments, coordinator: Any, project: Any, agent_files: AgentFiles
 ) -> None:
     await coordinator.begin("Note down when the car park is open.")
     assert await attachments.save() == FileSaved(version=1)
@@ -125,7 +125,7 @@ async def test_a_person_asks_for_an_attachment(
     # Every agent is told of it as of one that a person gave.
     thread = await project.begin(await project.thread())
     turn = thread.family.turn_of(thread.root)
-    listed = await files.list_files(ListFiles(agent_id=thread.root, turn=turn))
+    listed = await agent_files.list_files(ListFiles(agent_id=thread.root, turn=turn))
     assert isinstance(listed, FilesListed)
     (told,) = listed.files
     assert (told.name, told.belongs_to, told.by_coordinator) == (
@@ -179,17 +179,17 @@ async def test_an_attachment_takes_the_name_of_no_result(
 
 
 async def test_an_attachment_travels_in_parts(
-    attachments: Attachments, coordinator: Any, files: Files
+    attachments: Attachments, coordinator: Any, agent_files: AgentFiles
 ) -> None:
     await coordinator.begin("Keep the rules.")
     first, last = attachments.parts("rules.md", b"a" * FILE_PART * 2)
-    assert await files.save_part(first) == PartKept()
+    assert await agent_files.save_part(first) == PartKept()
     assert await attachments.left() == {}
     # The side belongs to the file, so no part can change it.
     other = last.model_copy(update={"as_attachment": False})
     refused = NotAllowed(reason="The server does not know this file.")
-    assert await files.save_part(other) == refused
-    assert await files.save_part(last) == FileSaved(version=1)
+    assert await agent_files.save_part(other) == refused
+    assert await agent_files.save_part(last) == FileSaved(version=1)
     assert await attachments.left() == {"rules.md": ("attachments", 1, True)}
 
 
@@ -258,14 +258,14 @@ async def test_on_a_disk_a_person_does_it_by_hand(
 
 
 async def test_a_file_of_an_agent_is_no_attachment_of_the_project(
-    attachments: Attachments, coordinator: Any, project: Any, files: Files
+    attachments: Attachments, coordinator: Any, project: Any, agent_files: AgentFiles
 ) -> None:
     await coordinator.begin("Write rules.md.")
     thread = await project.begin(await project.thread())
     turn = thread.family.turn_of(thread.root)
     (part,) = attachments.parts("rules.md")
     by_agent: dict[str, UUID | int] = {"agent_id": thread.root, "turn": turn}
-    refused = await files.save_part(part.model_copy(update=by_agent))
+    refused = await agent_files.save_part(part.model_copy(update=by_agent))
     assert isinstance(refused, NotAllowed)
     assert "Only the coordinator changes one" in refused.reason
-    assert await files.save_part(part) == FileSaved(version=1)
+    assert await agent_files.save_part(part) == FileSaved(version=1)

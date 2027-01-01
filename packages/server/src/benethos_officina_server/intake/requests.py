@@ -47,8 +47,8 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.requests import Memory
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import Credentials
-from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.tree.messages import Messages
@@ -79,7 +79,7 @@ async def answer_requests(
     console: Console,
     memory: Memory,
     credentials: Credentials,
-    files: Files,
+    files: AgentFiles,
     skills: SkillsOfAgents,
     packs: RepositoryPacks,
 ) -> None:

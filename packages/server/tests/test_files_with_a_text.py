@@ -32,7 +32,8 @@ from benethos_officina_common.texts import (
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.projects import waiting_files as module
-from benethos_officina_server.domain.projects.files import FileRefusedError, Files
+from benethos_officina_server.domain.projects.agent_files import AgentFiles
+from benethos_officina_server.domain.projects.files import FileRefusedError
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs import given_files
@@ -302,7 +303,7 @@ async def test_a_moved_chat_takes_its_files_along(
 
 
 async def test_the_agent_of_a_chat_reads_its_files_alone(
-    sender: Sender, files: Files, work: Any
+    sender: Sender, agent_files: AgentFiles, work: Any
 ) -> None:
     await sender.begin("Mine.", await sender.send("other.csv"))
     chat = await sender.begin("Look.", await sender.send("a.csv", b"abc"))
@@ -310,7 +311,7 @@ async def test_the_agent_of_a_chat_reads_its_files_alone(
     turn = family.turn_of(family.root)
 
     async def read(name: str, version: int | None = None, number: int = 1) -> Any:
-        return await files.read_part(
+        return await agent_files.read_part(
             ReadPart(
                 agent_id=family.root,
                 turn=turn,
@@ -328,7 +329,7 @@ async def test_the_agent_of_a_chat_reads_its_files_alone(
         assert isinstance(await wrong, NotAllowed)
     for name, there in ((None, ["a.csv"]), ("a.csv", ["a.csv"]), ("other.csv", [])):
         asked = ListFiles(agent_id=family.root, turn=turn, name=name)
-        listed = await files.list_files(asked)
+        listed = await agent_files.list_files(asked)
         assert isinstance(listed, FilesListed)
         assert [one.name for one in listed.files] == there
     # It saves nothing there.
@@ -342,7 +343,7 @@ async def test_the_agent_of_a_chat_reads_its_files_alone(
         number=1,
         content=b"1",
     )
-    assert isinstance(await files.save_part(part), NotAllowed)
+    assert isinstance(await agent_files.save_part(part), NotAllowed)
 
 
 async def test_an_agent_is_told_the_files_of_its_task_once(
