@@ -113,8 +113,10 @@ joins two decisions.
   shows that the person wants to approve it. A design after which it
   stops is a file in the repository, and a copy of it is saved among
   the results of the project. (2026-12-30 and 2027-01-01)
-- A question that up to five files answer is answered by the researcher
-  alone. It reads the files itself, and no review follows. (2027-01-01)
+- The researcher answers a question alone when up to five files answer
+  it, when a few commands show all that it needs, or when it asks about
+  the history of the repository. It reads the files itself, and no
+  review follows. (2027-01-01)
 - The researcher may look into the history of a repository with
   commands, and count or try something out with a short script. It
   works in a copy that is thrown away, without a network and without
@@ -264,6 +266,9 @@ joins two decisions.
 - In a project where a person confirms each result, the server refuses
   a coordinator that takes a result over itself. The person takes it
   over on the page of the thread. (2027-01-01)
+- A result that somebody took over and that did not arrive stands among
+  what waits for a person. It stays there until somebody asks for it
+  again or leaves it on its branch. (2027-01-01)
 - The end of a thread does not start a run of the coordinator when
   there is nothing for it to do. It learns of the end with its next
   run. (2027-01-01)
