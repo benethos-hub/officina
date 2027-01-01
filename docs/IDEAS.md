@@ -1233,9 +1233,9 @@ documentation calls each of them a filter, not a security boundary.
   it fits in. **Built** on 2026-12-31. The sign-in is required since
   that day, and no setting takes it away.
 - **Direction given 2026-12-30.** No large set of roles and rights is
-  expected. What is needed of them is looked at later. **Proposed.**
-  Every user may do the same. One mark names the administrators, who
-  manage the users.
+  expected. What is needed of them is looked at later. **Built** on
+  2027-01-01: every user has one role, administrator or user. The
+  administrators manage the users. Further roles can be added.
 - **Idea, 2026-12-29.** The server serves an interactive page of
   its API, such as Swagger UI. Today it serves the description of
   the API alone, under `/api/openapi.json`. The two pages that the
@@ -1513,8 +1513,9 @@ is enough.
 - **Decided.** The containers are described by Compose files, in
   folders laid out by purpose: one per server the tests need, one for
   development, and later one for the images and one for operation.
-- **Decided.** The repository is local for now. It gets no CI and no
-  release to PyPI before it moves to GitHub.
+- **Built.** The repository lies on GitHub since 2026-12-31. Each push
+  to `main` and each pull request is checked there since 2027-01-01.
+  A release to PyPI is not set up.
 - **Idea.** A worker is one image that needs the address of its
   upstream and its token. It opens outgoing connections only, so a
   machine of workers opens no port.

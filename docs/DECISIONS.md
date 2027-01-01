@@ -360,6 +360,9 @@ joins two decisions.
   Data from the time before can be deleted. (2026-12-31)
 - Before a user is removed, the runs in the chats of that user are
   stopped. (2026-12-31)
+- Each user has one role. Today there are two, administrator and user.
+  The role is stored as a word of a list, so that further ones can be
+  added. (2027-01-01)
 
 ## The repository of Officina
 
@@ -373,8 +376,14 @@ joins two decisions.
   holder of the copyright. Every Python package carries the text and
   names the licence in its description. (2026-12-31)
 - The repository lies on GitHub since 2026-12-31, and is no longer local
-  alone. A push happens on the word of the user alone. CI and a release
-  to PyPI are not set up by that. (2026-12-31)
+  alone. A push happens on the word of the user alone. A release to
+  PyPI is not set up by that. (2026-12-31)
+- Each push to `main` and each pull request is checked on GitHub. The
+  run is kept simple for now. It is built from the shared workflows of
+  the organisation and runs the tests that need no server. A run should
+  take about five minutes at most. One finding of the audit of the
+  Python packages is waived. A job on Windows is not set up.
+  (2027-01-01)
 
 ## Open
 

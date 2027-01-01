@@ -126,6 +126,8 @@ uv run pytest --cov
   before a commit. Without them those tests are skipped. The README says
   how, and which other groups of tests there are. With
   `OFFICINA_NO_SKIPS` a skipped test fails.
+- The run on GitHub does not replace these checks. It leaves out the
+  tests that need a server.
 - For the web interface, in `packages/frontend`: `npm run lint`,
   `npm run typecheck`, `npm run test`, `npm run build` and
   `npm run types:check`.
