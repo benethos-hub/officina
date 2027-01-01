@@ -834,8 +834,8 @@ server, and the pages show them.
 - A worker sends the server a sign when it starts and then every 30 seconds, also while an
   agent works. It is a plain message of NATS, as the signs above are.
 - It holds an id that is made at the start, the logical names of the models, and whether
-  the worker searches the web, runs commands and has the folder for files on a disk. It
-  also names the repositories that a project can give, at most 1,000. No path, address, key or name of the machine is in it.
+  the worker searches the web and runs commands. It also names the repositories that a
+  project can give, at most 1,000. No path, address, key or name of the machine is in it.
 - The names are looked up anew for each sign. When the disk fails or takes longer than five
   seconds, the sign goes out without them and says that the list is not whole.
 - A worker that is stopped sends a last sign that it leaves.

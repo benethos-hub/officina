@@ -61,7 +61,6 @@ HOLDS: dict[str, dict[str, Any]] = {
         "results": "auto",
         "questions": "auto",
         "memory": "auto",
-        "files_at": "server",
     },
     "repository_packs": {"state": "waiting"},
     "runs": {"state": "opened", "entered_by": "server"},

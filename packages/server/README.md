@@ -101,7 +101,7 @@ arrives.
   server keeps the newest one in memory and drops it after 90 seconds. A worker that
   stops says so and is gone at once.
 - `missing` names what no worker can do, with the types and the projects that need it: a
-  model, the search of the web, commands, the files on a disk or a repository.
+  model, the search of the web, commands or a repository.
   Projects in the archive do not count.
   - It is `null` in the first 45 seconds after a start, since a worker may not have been
     heard yet.
@@ -559,8 +559,6 @@ wrote to the coordinator or answered a question of it.
   gets the earlier text back. It stands in the timeline of the run and nowhere else.
 - **A link cannot lead into the network of the workers through the coordinator.** One
   that gets a new address loses the mark for that.
-- When the files of the project lie on a disk, the coordinator changes no attachment and
-  removes no file.
 
 ### Summaries and notes
 
@@ -1031,14 +1029,13 @@ person asks for it. The server keeps both in PostgreSQL.
     `gone_at` until when it can come back.
   - `POST /api/projects/{id}/removed-files/{removed_id}/bring-back` brings one back with all
     its versions, on the side where it was. The body can give it another `name`. The answer
-    is 409 when the name is taken. On a disk a file keeps its name.
+    is 409 when the name is taken.
   - `DELETE /api/projects/{id}/removed-files/{removed_id}` deletes it for good.
   - No tool of an agent does any of this.
   - The server deletes what is older at its start and once an hour.
 - The coordinator saves an attachment, or gives one a new version, when a person took part
   in its run. The field `by_coordinator` of a version says that it did. The name of a
   result it cannot take for that.
-- It does none of this when the files lie on a disk.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
   an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
   person means a result that is not there.
@@ -1113,13 +1110,9 @@ person asks for it. The server keeps both in PostgreSQL.
   - A file that is removed during a download is still in the archive. When one is deleted
     for good, the download breaks off. The archive then lacks its end with the list of its
     files.
-  - When the files of a project lie on a disk, the archive comes without them. `files.md`
-    lists what agents saved there, and `project.md` says that the files are missing and
-    where they are.
   - An archived project can be downloaded too.
 - `GET /api/projects/{id}/results/download` hands out the results alone as a ZIP archive, in
   the folder `results`. It is packed while it is sent as well. Without results it is empty.
-  The answer is 409 when the files lie on a disk.
 - `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
   project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
   `ready` or `failed` with a `reason`. Without a pack the answer is `null`.
@@ -1181,15 +1174,6 @@ person asks for it. The server keeps both in PostgreSQL.
   the notice says what the thread saved since the end before. A run that another one follows
   in the line ends without a notice, so its files come with the next one. A file that was
   removed is missing at both.
-- The setting `files_at` of a project says where its files lie. With `disk` they lie in a
-  folder of the workers, and the server keeps the list of what agents saved there. Then it
-  takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on
-  the disk. The setting changes only while the project has no files.
-- The server does not see what a person puts on that disk, so its list has no attachment.
-  When a worker reports a later version of a name that the list does not have, earlier ones
-  lie there that no agent reported. The server takes them for those of a person and refuses
-  the new one. A file that was taken out of the list is an exception. Its name is free, and
-  the next version is taken as long as the server keeps the removed file.
 
 ## Files that go along with a text
 
@@ -1218,8 +1202,6 @@ one request each, and the text names their ids in `attachments`.
   there.
 - When a chat moves into a project, its files become attachments of the project. A file
   keeps its name when it is free there. Otherwise it gets one that no file of the chat had.
-- A project whose files lie on a disk takes none, since the server cannot write there. A
-  chat with files does not move into such a project.
 - The files of a chat have at most 1000 megabytes together, and so do the files of one user
   that wait.
   In a project the limit for its files holds.

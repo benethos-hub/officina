@@ -320,9 +320,6 @@ class Briefing(Message):
     lacks_repository: bool
     # The most bytes of a file that is committed. Without a number there is no limit.
     largest_file: Annotated[int, Field(gt=0)] | None
-    # The folder of the files of its project below the one that the worker was started
-    # with. Missing when the server keeps them.
-    files_folder: RepositoryName | None
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

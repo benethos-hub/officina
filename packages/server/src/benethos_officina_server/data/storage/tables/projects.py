@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.packs import KindOfState
 from benethos_officina_common.messaging.requests_to_merge import GitServer
-from benethos_officina_common.states import FilePlace, PackState, ProjectAct
+from benethos_officina_common.states import PackState, ProjectAct
 from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
@@ -70,8 +70,6 @@ projects = Table(
     Column("thread_points_size", BigInteger, nullable=False),
     Column("directory_size", BigInteger, nullable=False),
     Column("archive_size", BigInteger, nullable=False),
-    # Where its files lie: at the server or on a disk.
-    one_of("files_place", FilePlace, nullable=False, key="files_at"),
     Column("links", JSONB, nullable=False),
     # The names of the skills that it allows. Missing when it allows all.
     Column("skills", ARRAY(Text)),

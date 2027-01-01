@@ -556,7 +556,6 @@ test("the address of the page of the files still leads here", async () => {
 
 test("a server that knows less than the page shows what it knows", async () => {
   const older = aProject("parking");
-  delete older.files_at;
   delete older.links;
   server.gives.set(PROJECT, older);
   server.giveFiles("parking", [aFile("fees.csv")]);

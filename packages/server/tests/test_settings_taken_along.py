@@ -40,7 +40,6 @@ FIELDS = {
     "thread_points_size",
     "directory_size",
     "archive_size",
-    "files_at",
     "links",
     "links.name",
     "links.address",

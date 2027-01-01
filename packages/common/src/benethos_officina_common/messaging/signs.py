@@ -67,8 +67,6 @@ class WorkerSign(Message):
     models: Annotated[tuple[GivenId, ...], Field(max_length=MAX_LISTED)]
     searches_web: bool
     runs_commands: bool
-    # Whether it has the folder for the files of projects that keep them on a disk.
-    reaches_disk: bool
     # Missing when it was started without a folder for them.
     repositories: Below | None
     # The last sign of a worker that stops.

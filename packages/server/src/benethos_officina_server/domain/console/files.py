@@ -7,7 +7,7 @@ from typing import Final
 
 from benethos_officina_common.messaging.console import RemoveAttachment, RemoveResult
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import Author, FilePlace
+from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.projects.removed_files import DAYS_KEPT
@@ -43,7 +43,7 @@ async def remove_file(
     given = isinstance(request, RemoveAttachment)
     side = FileSide.ATTACHMENTS if given else FileSide.RESULTS
     versions = await data.files.versions(project.id, name)
-    _refuse_what_stays(project, name, versions, side)
+    _refuse_what_stays(name, versions, side)
     if not person.took_part:
         raise NotDoneError(NOBODY_ASKED)
     if not person.named(name):
@@ -62,14 +62,9 @@ async def remove_file(
 
 
 def _refuse_what_stays(
-    project: Project, name: str, versions: Sequence[StoredFile], side: FileSide
+    name: str, versions: Sequence[StoredFile], side: FileSide
 ) -> None:
     """Refuse what no word of a person changes, so that nobody is asked in vain."""
-    if project.files_at == FilePlace.DISK:
-        raise NotDoneError(
-            "The files of this project lie on a disk. Only a person removes one there,"
-            " by hand. Suggest it in your answer."
-        )
     if not versions:
         raise NotDoneError(f"The project has no file {name}.")
     if versions[0].belongs_to != side:

@@ -40,7 +40,6 @@ def sign_of(
         models=tuple(named[:MAX_LISTED]),
         searches_web=searches,
         runs_commands=copies.runs_commands,
-        reaches_disk=False,
         repositories=not_listed if copies.has_repositories else None,
     )
 

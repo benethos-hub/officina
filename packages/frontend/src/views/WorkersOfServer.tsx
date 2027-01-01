@@ -13,7 +13,6 @@ import "./turn.css";
 const CAN: Record<Exclude<Ability, "model">, string> = {
   search: "searches the web",
   commands: "runs commands",
-  disk: "reaches the files of projects on a disk",
   repository: "has a folder for repositories",
 };
 
@@ -83,7 +82,6 @@ function OneWorker({ worker }: { worker: SeenWorker }) {
 const LACKS: Record<Ability, (name: string) => string> = {
   search: () => "No worker searches the web.",
   commands: () => "No worker runs commands.",
-  disk: () => "No worker reaches the files of projects on a disk.",
   repository: (name) => `No worker has the repository ${name}.`,
   model: (name) => `No worker has the model ${name}.`,
 };

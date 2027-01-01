@@ -54,7 +54,6 @@ _USUAL: Final[dict[type[BaseModel], dict[str, Any]]] = {
         "own_text": None,
         "answer_language": None,
         "largest_file": None,
-        "files_folder": None,
         "newest_mark": 0,
         "repeat_within": None,
         "skills": (),

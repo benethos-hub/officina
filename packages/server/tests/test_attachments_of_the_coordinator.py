@@ -19,7 +19,6 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from given_messages import given
@@ -240,21 +239,6 @@ async def test_each_side_has_a_tool_of_its_own(
     said = "hours.md is an attachment. remove_attachment removes it."
     assert await coordinator.send(call) == said
     assert set(await attachments.left()) == {"plan.md", "hours.md"}
-
-
-async def test_on_a_disk_a_person_does_it_by_hand(
-    attachments: Attachments, coordinator: Any, project: Any
-) -> None:
-    await attachments.give("hours.md")
-    async with project.database.transaction() as data:
-        await data.projects.change(project.project_id, {"files_at": FilePlace.DISK})
-    await coordinator.begin("Remove hours.md and write rules.md.")
-    assert await attachments.remove() == (
-        "The files of this project lie on a disk. Only a person removes one there, by"
-        " hand. Suggest it in your answer."
-    )
-    assert isinstance(await attachments.save("rules.md"), NotAllowed)
-    assert set(await attachments.left()) == {"hours.md"}
 
 
 async def test_a_file_of_an_agent_is_no_attachment_of_the_project(

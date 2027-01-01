@@ -55,7 +55,6 @@ ENDS: dict[Callable[..., str], str] = {
     subjects.ask_memory: "server.memory.ask",
     subjects.ask_credential: "server.credentials.ask",
     subjects.save_file: "server.files.save",
-    subjects.report_file: "server.files.report",
     subjects.list_files: "server.files.list",
     subjects.load_skill: "server.skills.load",
     subjects.read_skill: "server.skills.read",

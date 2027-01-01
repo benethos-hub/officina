@@ -10,7 +10,7 @@ from uuid import UUID
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.signs import Below, WorkerSign
-from benethos_officina_common.states import Ability, FilePlace
+from benethos_officina_common.states import Ability
 from benethos_officina_common.system import ProjectDefaults
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import newest_revision
@@ -155,8 +155,6 @@ def _needs_of_type(kind: AgentType, catalog: Catalog) -> set[_Need]:
 def _needs_of_project(project: Project) -> Iterator[_Need]:
     if project.coordinator_model is not None:
         yield _Need(Ability.MODEL, project.coordinator_model)
-    if project.files_at == FilePlace.DISK:
-        yield _Need(Ability.DISK)
     if project.repository is not None:
         made = project.makes_repository
         yield _Need(Ability.REPOSITORY, project.repository, is_made=made)
@@ -179,8 +177,6 @@ def _meets(sign: WorkerSign, need: _Need) -> bool:
             return sign.searches_web
         case Ability.COMMANDS:
             return sign.runs_commands
-        case Ability.DISK:
-            return sign.reaches_disk
         case Ability.REPOSITORY:
             return _can_be_in(sign.repositories, need)
 

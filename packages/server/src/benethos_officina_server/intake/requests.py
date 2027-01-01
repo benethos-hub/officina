@@ -23,7 +23,6 @@ from benethos_officina_common.messaging.credentials import AskCredential
 from benethos_officina_common.messaging.files import (
     ListFiles,
     ReadPart,
-    ReportFile,
     SavePart,
 )
 from benethos_officina_common.messaging.giving_back import GiveTurnBack
@@ -105,9 +104,6 @@ async def answer_requests(
     )
     await _answer_each(
         client, subjects.save_file(prefix), SavePart, parts.files.save_part
-    )
-    await _answer_each(
-        client, subjects.report_file(prefix), ReportFile, parts.files.report_file
     )
     await _answer_each(
         client, subjects.list_files(prefix), ListFiles, parts.files.list_files

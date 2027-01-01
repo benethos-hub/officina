@@ -44,8 +44,7 @@ def add_removed_file_routes(app: FastAPI, removed: removed_files.RemovedFiles) -
 
     @app.post(
         "/api/projects/{project_id}/removed-files/{removed_id}/bring-back",
-        responses=UNKNOWN_FILE
-        | {409: {"description": "The name is taken, or it cannot change on a disk"}},
+        responses=UNKNOWN_FILE | {409: {"description": "The name is taken"}},
     )
     async def bring_file_back(
         project_id: UUID, removed_id: UUID, by: By, back: FileReturn | None = None

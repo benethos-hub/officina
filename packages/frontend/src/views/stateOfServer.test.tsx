@@ -93,8 +93,8 @@ test("the page names what no worker can do and who needs it", async () => {
       { ability: "search", name: null, types: ["web-researcher"], projects: [] },
       { ability: "model", name: "opus", types: ["coordinator", "adviser"], projects: [] },
       {
-        ability: "disk",
-        name: null,
+        ability: "model",
+        name: "haiku",
         types: [],
         projects: [
           { id: "p1", name: "invoice-export" },
@@ -109,7 +109,7 @@ test("the page names what no worker can do and who needs it", async () => {
   expect([...lacks.getAllByText(/^No worker/)].map((one) => one.textContent)).toEqual([
     "No worker searches the web. It is needed by the type web-researcher.",
     "No worker has the model opus. It is needed by the types coordinator and adviser.",
-    "No worker reaches the files of projects on a disk. It is needed by the project invoice-export and the project parking.",
+    "No worker has the model haiku. It is needed by the project invoice-export and the project parking.",
     "No worker has the repository lot. It is needed by the project parking.",
     "No worker has the repository Parking.",
   ]);

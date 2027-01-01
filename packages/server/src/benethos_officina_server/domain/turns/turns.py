@@ -37,7 +37,6 @@ from benethos_officina_server.domain.chats.talk import talk_before
 from benethos_officina_server.domain.console.briefing import console_briefing
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.copies import (
-    files_folder_of,
     has_repository,
     source_of,
 )
@@ -330,7 +329,6 @@ class Turns:
             thread_branch=source.thread_branch if source and counts else None,
             lacks_repository=project is not None and project.repository is None,
             largest_file=None if source is None else source.largest_file,
-            files_folder=None if project is None else files_folder_of(project),
             last_step=last_step,
             newest_mark=await data.steps.newest_mark(agent.id),
             last_seq=await data.events.last_number(agent.id),

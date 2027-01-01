@@ -10,7 +10,7 @@ from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import FilePlace, ProjectAct
+from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.file_lists import hold
 from benethos_officina_server.domain.projects.file_names import why_other_case
@@ -28,10 +28,6 @@ __all__ = ["DAYS_KEPT", "RemovedFile", "RemovedFiles", "gone_at"]
 
 DAYS_KEPT: Final = 30
 _KEPT_FOR: Final = timedelta(days=DAYS_KEPT)
-_NAME_ON_DISK: Final = (
-    "The file lies on a disk of the workers under its old name. It can come back under"
-    " that name alone."
-)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -99,13 +95,10 @@ class RemovedFiles:
         taken. ``by`` is the user who does it.
         """
         async with self._database.transaction() as data:
-            project = await data.projects.lock(project_id)
-            if project is None:
+            if await data.projects.lock(project_id) is None:
                 raise UnknownProjectError(str(project_id))
             file = await _kept(data, project_id, removal)
             name = name or file.name
-            if project.files_at == FilePlace.DISK and name != file.name:
-                raise FileRefusedError(_NAME_ON_DISK)
             if await data.files.version(project_id, name, None) is not None:
                 raise FileRefusedError(f"The project has a file {name} already.")
             if reason := await why_other_case(data, project_id, name):

@@ -31,7 +31,6 @@ SIGN = WorkerSign(
     models=("default",),
     searches_web=False,
     runs_commands=False,
-    reaches_disk=False,
     repositories=UNKNOWN,
 )
 
@@ -127,7 +126,7 @@ def test_a_worker_says_what_it_was_started_with(tmp_path: Path) -> None:
     bare = Copies(Repositories(), None)
     sign = sign_of(["b", "a", " no id"], bare, searches=True)
     assert (sign.models, sign.searches_web) == (("a", "b"), True)
-    assert (sign.runs_commands, sign.reaches_disk) == (False, False)
+    assert not sign.runs_commands
     assert sign.repositories is None
     assert bare.names_of_repositories() is None
 

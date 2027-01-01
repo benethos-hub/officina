@@ -11,7 +11,6 @@ from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.messaging.files import FileOfTask, file_in_words
-from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import MAX_FILE_NAME
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.rights import may_use_waiting
@@ -28,10 +27,6 @@ MOST_IN_ONE_PLACE: Final = 1_000_000_000
 _IS_GONE: Final = (
     "A file for this text is not at the server any more, or another text took it. Send"
     " it again."
-)
-_ON_DISK: Final = (
-    "The files of this project lie on a disk of the workers, and the server cannot"
-    " write there. Send the text without files."
 )
 _TOO_MUCH: Final = (
     f"The files would have more than {MOST_IN_ONE_PLACE // 1_000_000} megabytes"
@@ -196,8 +191,6 @@ async def _waiting(
 async def _refuse_place(
     data: Transaction, project: Project, files: Sequence[GivenFile]
 ) -> None:
-    if project.files_at == FilePlace.DISK:
-        raise TextFilesError(_ON_DISK)
     size = await data.files.size_of_all(project.id)
     if size + sum(one.size for one in files) > MOST_IN_ONE_PLACE:
         raise TextFilesError(_TOO_MUCH)
