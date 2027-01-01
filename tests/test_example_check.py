@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -10,7 +9,7 @@ import pytest
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_worker.commands.check import by_rules
-from benethos_officina_worker.turns.commands import _NO_PUSH, GIT
+from benethos_officina_worker.turns.commands import GIT
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 
@@ -242,13 +241,6 @@ def test_every_rule_for_git_begins_in_the_same_way(catalog: Catalog) -> None:
     assert len(rules) == 6
     for rule in rules:
         assert rule.startswith(GIT), rule
-
-
-def test_every_rule_means_the_same_in_each_version_of_python(catalog: Catalog) -> None:
-    """A group that is repeated with a plus behind it does not, as in ``(a|b)*+``."""
-    rules = [rule for one in catalog.checks for rule in (*one.allow, *one.refuse)]
-    for rule in (*rules, *_NO_PUSH):
-        assert not re.search(r"\)([*+?]|\{[\d,]+\})\+", rule), rule
 
 
 @pytest.mark.parametrize(

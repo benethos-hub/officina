@@ -13,7 +13,7 @@ from pinned.repository import MOST_NAME, Files, Lines, cut
 _ENTRY: Final = re.compile(
     r"\s*(?:-\s+)?[\"']?(?P<key>[\w-]+)[\"']?\s*:\s+"
     # An anchor may stand in front of the value.
-    r"(?:&\S+\s+)?(?P<value>\"[^\"]*\"|'[^']*'|[^\s#\"']\S*+(?:\s++(?!#)\S++)*+)"
+    r"(?:&\S+\s+)?(?P<value>\"[^\"]*\"|'[^']*'|[^\s#\"']\S*+(?>\s+(?!#)\S+)*)"
     r"(?:\s++(?:#.*)?)?"
 )
 _KEY: Final = re.compile(
