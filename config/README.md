@@ -566,9 +566,8 @@ or "Review". Two of them only load a skill, which names the steps.
 
 The text of the dispatcher has a line for each way. It says what has to be there in the
 end, which type to spawn and which workflow to name. The dispatcher runs with a small
-model. So these lines are all that it is told of the workflows, and its head says
-`workflows: []`. For a workflow of your own write such a line, and enter its lead in the
-field `spawns` of the dispatcher.
+model, and the lines settle it where two descriptions could both fit. For a workflow of your
+own write such a line, and enter its lead in the field `spawns` of the dispatcher.
 
 A dispatcher hands a task on in the words of the person, with nothing added. So the text of
 a type says by itself what such words can leave open, such as the language of a file, its
