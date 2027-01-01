@@ -276,7 +276,7 @@ test("a closed thread says who took its result", async () => {
   expect(await see(null, "brought_in")).not.toContain("took the result.");
   // It was taken while the project brought nothing in.
   const beside = await see(KIM, "not_asked");
-  expect(beside).toContain("taken while this project brought none in");
+  expect(beside).toContain("The result was taken and not brought in.");
   expect(beside).not.toContain("Nobody took");
   expect(page().getByRole("button", { name: "Bring it in" })).toBeTruthy();
   expect(await see(null, "not_asked")).toContain("Nobody took the result.");

@@ -65,6 +65,7 @@ from benethos_officina_server.data.storage.threads import ThreadTable
 from benethos_officina_server.data.storage.tokens import TokenTable
 from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
+from benethos_officina_server.data.storage.waiting_results import WaitingResultTable
 
 # A transaction that asks nothing for so many milliseconds is ended by the database. An
 # option of the address counts more.
@@ -122,6 +123,7 @@ class Transaction:
         self.calls = CallTable(connection)
         self.person_messages = PersonMessageTable(connection)
         self.waiting = WaitingTable(connection)
+        self.waiting_results = WaitingResultTable(connection)
         self.notices = NoticeTable(connection)
         self.answered = AnsweredTable(connection)
         self.points = PointTable(connection)

@@ -30,6 +30,7 @@ The class `Client` has one method for each request of the API:
 | `removed_files`, `bring_file_back`, `delete_file_for_good` | read which files of a project were removed, bring one back and delete one for good |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
+| `leave_result` | leaves a result that did not arrive on the branch of its thread |
 | `threads`, `thread` | read every thread of a project or one thread |
 | `page_of_threads` | reads the threads of a project page by page, chosen by state and title |
 | `enter_run` | enters a run at the end of the line of a thread, and lets a held line go on when it is told to |
@@ -59,6 +60,7 @@ The class `Client` has one method for each request of the API:
 | `memory_archive`, `clear_memory_archive` | read how full the archives of the memory are, and remove points from them for good |
 | `notes`, `write_note`, `take_back_note` | read the notes of the coordinator, write one for it and take one back |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
+| `waiting_results` | reads the results that were taken and did not arrive where their project wants them, from all projects or from one |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
 | `write_to_agent` | gives an agent a message that it takes before its next request |

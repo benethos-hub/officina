@@ -68,6 +68,7 @@ FOR_THREADS: dict[str, Any] = {
     "GET /api/threads/{thread_id}": None,
     "POST /api/threads/{thread_id}/close": {"take_result": True},
     "POST /api/threads/{thread_id}/bring-in": None,
+    "POST /api/threads/{thread_id}/leave-result": None,
     "POST /api/threads/{thread_id}/go-on": None,
     "GET /api/threads/{thread_id}/runs": None,
     "POST /api/threads/{thread_id}/runs": {"task": "Because."},

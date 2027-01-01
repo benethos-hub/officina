@@ -126,6 +126,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting Results
+         * @description List every result that somebody took and that did not arrive.
+         *
+         *     It is not at the Git server of its project, or not in the branch that threads
+         *     start from. `bring-in` asks for it once more. No run waits there. `project`
+         *     leaves those of a project.
+         */
+        get: operations["list_waiting_results_api_waiting_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -1401,6 +1425,28 @@ export interface paths {
          *     is requested stays as it is.
          */
         post: operations["bring_in_api_threads__thread_id__bring_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/leave-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave Result
+         * @description Leave a result that did not arrive on the branch of its thread.
+         *
+         *     It stays taken, and it waits for nobody any more. `bring-in` can still send it.
+         */
+        post: operations["leave_result_api_threads__thread_id__leave_result_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5064,7 +5110,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "folder_added" | "folder_removed" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -5364,6 +5410,8 @@ export interface components {
             commands_waiting: number;
             /** Lines Waiting */
             lines_waiting: number;
+            /** Results Waiting */
+            results_waiting: number;
             /** Threads Waiting */
             threads_waiting: number;
             /** Points Waiting */
@@ -6636,6 +6684,38 @@ export interface components {
             by_user: components["schemas"]["NamedUser"] | null;
         };
         /**
+         * WaitingResult
+         * @description The result of a closed thread that did not arrive where its project wants it.
+         *
+         *     Somebody asks for it once more. No run waits for that.
+         */
+        WaitingResult: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread */
+            thread: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            result_state: components["schemas"]["ResultState"];
+            reason: components["schemas"]["ResultReason"] | null;
+            /** Said */
+            said: string | null;
+            git_server: components["schemas"]["GitServer"] | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+        };
+        /**
          * WantedState
          * @description The state of a repository that a person chooses.
          */
@@ -6941,6 +7021,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeldLine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_waiting_results_api_waiting_results_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingResult"][];
                 };
             };
             /** @description Validation Error */
@@ -10141,6 +10252,51 @@ export interface operations {
                 content?: never;
             };
             /** @description The result cannot be brought in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_result_api_threads__thread_id__leave_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown thread */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The result does not wait */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -78,7 +78,7 @@ STATEMENTS: Final = (
                 'folder_added', 'folder_removed', 'link_added', 'link_changed',
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
-                'repository_packed', 'result_asked_for')),
+                'repository_packed', 'result_asked_for', 'result_left')),
         about text[] NOT NULL
     )
     """,

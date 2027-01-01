@@ -14,7 +14,7 @@ import {
 import type { ThreadsAtWork } from "../live/projects";
 import { runsToFold } from "../live/compaction";
 import { enterTask, useRunsOfThread } from "../live/threads";
-import { isAsked, isLine, isOnPoints, useWaitingIn } from "../live/waiting";
+import { isAsked, isLine, isOnPoints, isResult, useWaitingIn } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
@@ -76,8 +76,8 @@ function Known({ project, console, threads }: KnownProps) {
 
   function noteOn(one: Waiting): string | undefined {
     const told = runs ?? [];
-    // No run waits for a point, and the coordinator does not decide on it.
-    if (isOnPoints(one)) return undefined;
+    // The coordinator decides on no point, and it asks for no result again.
+    if (isOnPoints(one) || isResult(one)) return undefined;
     if (isAsked(one)) return whoHas(one, project, console, told);
     const thread = threads.find((other) => other.id === one.thread_id);
     return whoLets(one, project, console, told, thread);

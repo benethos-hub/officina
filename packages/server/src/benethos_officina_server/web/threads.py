@@ -103,6 +103,18 @@ def add_thread_routes(
         with refuse_threads():
             return thread_sent(await results.ask_again(thread_id, by=by))
 
+    @app.post(
+        "/api/threads/{thread_id}/leave-result",
+        responses=_UNKNOWN | {409: {"description": "The result does not wait"}},
+    )
+    async def leave_result(thread_id: UUID, by: By) -> Thread:
+        """Leave a result that did not arrive on the branch of its thread.
+
+        It stays taken, and it waits for nobody any more. `bring-in` can still send it.
+        """
+        with refuse_threads():
+            return thread_sent(await results.leave(thread_id, by=by))
+
     @app.post("/api/threads/{thread_id}/go-on", responses=_UNKNOWN)
     async def let_line_go_on(thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""

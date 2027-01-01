@@ -92,7 +92,11 @@ test("a tile shows how its project stands, as the server says it", async () => {
     aProjectInList("trains", { standing: "working", runs_working: 2, threads_outside: 1 }),
     aProjectInList("planes", { last_run_at: "2026-01-04T03:04:05Z", threads_outside: 3 }),
     aProjectInList("boats", { archive_full: true }),
-    aProjectInList("ships", { standing: "needs_person", lines_waiting: 1 }),
+    aProjectInList("ships", {
+      standing: "needs_person",
+      lines_waiting: 1,
+      results_waiting: 1,
+    }),
   ];
   server.gives.set(LIST, aProjectList(projects, counts));
   await open();
@@ -110,8 +114,9 @@ test("a tile shows how its project stands, as the server says it", async () => {
   expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
   // An archive that is full holds nobody up, so the project does not wait for a person.
   expect(boats).toBe("boatsat restNo work yetThe archive of its memory is full");
-  // A line that is held while tasks wait in it needs a person too.
-  expect(ships).toBe("shipsneeds you1 waits for you");
+  // A line that is held while tasks wait in it needs a person too, and so does a result
+  // that did not arrive.
+  expect(ships).toBe("shipsneeds you2 wait for you");
   // The numbers are those of the server. Nothing is archived, so no filter for it.
   const states = within(part("Projects").getByRole("group", { name: "State" }));
   expect(names(states, "button")).toEqual([

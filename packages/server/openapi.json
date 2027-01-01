@@ -370,6 +370,58 @@
         }
       }
     },
+    "/api/waiting/results": {
+      "get": {
+        "summary": "List Waiting Results",
+        "description": "List every result that somebody took and that did not arrive.\n\nIt is not at the Git server of its project, or not in the branch that threads\nstart from. `bring-in` asks for it once more. No run waits there. `project`\nleaves those of a project.",
+        "operationId": "list_waiting_results_api_waiting_results_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingResult"
+                  },
+                  "title": "Response List Waiting Results Api Waiting Results Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/session": {
       "get": {
         "summary": "Read Session",
@@ -3951,6 +4003,53 @@
           },
           "409": {
             "description": "The result cannot be brought in"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/threads/{thread_id}/leave-result": {
+      "post": {
+        "summary": "Leave Result",
+        "description": "Leave a result that did not arrive on the branch of its thread.\n\nIt stays taken, and it waits for nobody any more. `bring-in` can still send it.",
+        "operationId": "leave_result_api_threads__thread_id__leave_result_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown thread"
+          },
+          "409": {
+            "description": "The result does not wait"
           },
           "422": {
             "description": "Validation Error",
@@ -13142,7 +13241,8 @@
           "archive_cleared",
           "chat_taken_in",
           "repository_packed",
-          "result_asked_for"
+          "result_asked_for",
+          "result_left"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -13842,6 +13942,10 @@
             "type": "integer",
             "title": "Lines Waiting"
           },
+          "results_waiting": {
+            "type": "integer",
+            "title": "Results Waiting"
+          },
           "threads_waiting": {
             "type": "integer",
             "title": "Threads Waiting"
@@ -13916,6 +14020,7 @@
           "questions_waiting",
           "commands_waiting",
           "lines_waiting",
+          "results_waiting",
           "threads_waiting",
           "points_waiting",
           "archive_full",
@@ -17231,6 +17336,81 @@
         ],
         "title": "WaitingMessage",
         "description": "What a person wrote to an agent that did not take it yet."
+      },
+      "WaitingResult": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "result_state": {
+            "$ref": "#/components/schemas/ResultState"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "said": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said"
+          },
+          "git_server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "thread",
+          "project_id",
+          "project",
+          "result_state",
+          "reason",
+          "said",
+          "git_server",
+          "since"
+        ],
+        "title": "WaitingResult",
+        "description": "The result of a closed thread that did not arrive where its project wants it.\n\nSomebody asks for it once more. No run waits for that."
       },
       "WantedState": {
         "properties": {

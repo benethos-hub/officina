@@ -459,6 +459,7 @@ async def test_what_is_unknown_and_who_comes_from_elsewhere_is_refused(
         ("/api/threads/{}/runs", thread, {"task": "a"}),
         ("/api/threads/{}/close", thread, None),
         ("/api/threads/{}/bring-in", thread, None),
+        ("/api/threads/{}/leave-result", thread, None),
         ("/api/threads/{}/go-on", thread, None),
     ]
     for path, known, body in changes:

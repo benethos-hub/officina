@@ -222,6 +222,8 @@ class ProjectAct(StrEnum):
     REPOSITORY_PACKED = "repository_packed"
     # A person asked for what follows from the result of a thread that was closed.
     RESULT_ASKED_FOR = "result_asked_for"
+    # A person left a result that did not arrive on the branch of its thread.
+    RESULT_LEFT = "result_left"
 
 
 class NoticeReason(StrEnum):

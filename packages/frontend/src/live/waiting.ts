@@ -1,17 +1,27 @@
 // What waits for a person.
 
-import type { HeldLine, PointQuestion, WaitingForPerson } from "../api/types";
+import type {
+  HeldLine,
+  PointQuestion,
+  WaitingForPerson,
+  WaitingResult,
+} from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
 /**
- * A question or a command of an agent, a line that somebody has to let go on, or points
- * for the memory of a project on which a person decides. No run waits for the last.
+ * A question or a command of an agent, a line that somebody has to let go on, a result that
+ * did not arrive, or points for the memory of a project on which a person decides. No run
+ * waits for the last two.
  */
-export type Waiting = WaitingForPerson | HeldLine | PointQuestion;
+export type Waiting = WaitingForPerson | HeldLine | WaitingResult | PointQuestion;
 
 export function isLine(one: Waiting): one is HeldLine {
   return "held_by" in one;
+}
+
+export function isResult(one: Waiting): one is WaitingResult {
+  return "result_state" in one;
 }
 
 export function isOnPoints(one: Waiting): one is PointQuestion {
@@ -19,7 +29,7 @@ export function isOnPoints(one: Waiting): one is PointQuestion {
 }
 
 export function isAsked(one: Waiting): one is WaitingForPerson {
-  return !isLine(one) && !isOnPoints(one);
+  return "command" in one;
 }
 
 export interface AllWaiting {
@@ -61,15 +71,16 @@ function ofProject(id: string): string {
 function useEvery(query: string): AllWaiting {
   const asked = useList<WaitingForPerson>(`/api/waiting${query}`);
   const lines = useList<HeldLine>(`/api/waiting/lines${query}`);
+  const results = useList<WaitingResult>(`/api/waiting/results${query}`);
   const points = usePoints(query);
   return {
-    waiting: [...(asked.data ?? []), ...(lines.data ?? []), ...(points.data ?? [])].sort(
-      (one, other) => Date.parse(one.since) - Date.parse(other.since),
-    ),
-    // A server of an earlier version knows no held lines or no memory.
+    waiting: [asked, lines, results, points]
+      .flatMap<Waiting>(({ data }) => data ?? [])
+      .sort((one, other) => Date.parse(one.since) - Date.parse(other.since)),
+    // A server of an earlier version knows no held lines, no results or no memory.
     complete:
       asked.data !== null &&
-      [lines, points].every(({ data, unknown }) => data !== null || unknown),
+      [lines, results, points].every(({ data, unknown }) => data !== null || unknown),
   };
 }
 

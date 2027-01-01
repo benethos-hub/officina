@@ -1020,10 +1020,10 @@ test("at GitHub the page speaks of a push and of no request by the agent", async
   expect(theResult().queryByText("no request")).toBeNull();
 });
 
-test("a result from before the Git server was named can still go there", async () => {
+test("a taken result that stays on its branch can still go to the Git server", async () => {
   giveMoving({ ...AT_REMOTE, git_server: "github" });
   await open([FIRST], closedWith({ taken: true }));
-  expect(theResult().getByText(/before this project named its Git server/)).toBeTruthy();
+  expect(theResult().getByText(/goes to the Git server when a person asks for that/)).toBeTruthy();
   expect(theResult().getByRole("button", { name: "Take it to the Git server" })).toBeTruthy();
   cleanup();
   await open([FIRST], closedWith({}));

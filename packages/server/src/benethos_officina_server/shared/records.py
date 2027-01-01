@@ -114,10 +114,11 @@ class ListedProject:
 
     project: Project
     # How many of each wait for a person, how many lines are held while runs wait in
-    # them, and in how many threads any of it is.
+    # them, how many results did not arrive, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
     lines_waiting: int
+    results_waiting: int
     threads_waiting: int
     # On how many points for the memory a person decides.
     points_waiting: int

@@ -2,8 +2,16 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { HeldLine, WaitingForPerson } from "../api/types";
-import { FakeServer, aHeldLine, aQuestion, join, settle, tell } from "../live/fakeServer";
+import type { HeldLine, WaitingForPerson, WaitingResult } from "../api/types";
+import {
+  FakeServer,
+  aHeldLine,
+  aMissingResult,
+  aQuestion,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -63,9 +71,10 @@ test("nothing waits", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
-test("a server that knows no held lines and no memory keeps nobody waiting", async () => {
-  server.gives.delete("/api/waiting/lines");
-  server.gives.delete("/api/waiting/points");
+test("a server that knows the questions alone keeps nobody waiting", async () => {
+  for (const kind of ["lines", "results", "points"]) {
+    server.gives.delete(`/api/waiting/${kind}`);
+  }
   await open();
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
@@ -83,6 +92,7 @@ test("the filters narrow what waits by its kind and its project", async () => {
     "Commands 1",
     "Memory 0",
     "Held lines 0",
+    "Results 0",
   ]);
   expect(said("Project")).toEqual(["All", "parking 1", "trains 1"]);
   await press("Commands 1");
@@ -199,6 +209,115 @@ test("a person lets a held line go on", async () => {
   server.gives.set("/api/waiting/lines", []);
   await tell({ what: "waiting" });
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
+});
+
+test("a result that did not arrive says why, and a person asks for it again", async () => {
+  const missing = aMissingResult("cars", {
+    thread: "Count cars",
+    reason: "remote_silent",
+    said: "git.example.org did not answer.",
+  });
+  server.gives.set("/api/waiting/results", [missing]);
+  await open({ ...COMMAND, since: "2026-01-02T03:04:04Z" });
+  await press("Results 1");
+  const [entry] = entries();
+  if (entry === undefined) throw new Error("The entry is missing.");
+  expect(entry.getAttribute("aria-label")).toBe("The result of Count cars in parking");
+  expect(within(entry).getByRole("heading").textContent).toBe(
+    "Nobody knows whether the result arrived",
+  );
+  expect(entry.textContent).toContain("The Git server did not answer.");
+  expect(entry.textContent).toContain("git.example.org did not answer.");
+  expect(entry.textContent).toContain("The work is pushed to Forgejo with a request to merge.");
+  const links = within(entry).getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["parking", "#/projects/parking"],
+    ["Count cars", "#/threads/cars"],
+  ]);
+
+  const button = () => page().getByRole<HTMLButtonElement>("button", { name: "Try again" });
+  const path = "/api/threads/cars/bring-in";
+  const detail = "The project is archived.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press("Try again");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  server.answers.delete(path);
+  await press("Try again");
+  expect(server.sent.map((one) => [one.method, one.path])).toEqual([
+    ["POST", path],
+    ["POST", path],
+  ]);
+  // Nobody asks twice while the entry is still there.
+  expect(button().disabled).toBe(true);
+  // It did not arrive once more. That is another entry, with a button of its own.
+  server.gives.set("/api/waiting/results", [{ ...missing, since: "2026-01-02T03:05:05Z" }]);
+  await tell({ what: "waiting" });
+  expect(button().disabled).toBe(false);
+  server.gives.set("/api/waiting/results", []);
+  await tell({ what: "waiting" });
+  expect(entries()).toHaveLength(0);
+});
+
+test.each<[string, Partial<WaitingResult>, string, string]>([
+  ["the Git server shows none", {}, "shows no request to merge", "Try again"],
+  [
+    "it was taken before the server was named",
+    { reason: "confirmed_before" },
+    "taken before the project named this Git server",
+    "Take it to the Git server",
+  ],
+  [
+    "it stayed out before the server was named",
+    { result_state: "beside", reason: "no_agent" },
+    "no agent that brings both together",
+    "Take it to the Git server",
+  ],
+  [
+    "somebody works in the folder",
+    { result_state: "in_use", reason: null, git_server: null },
+    "Someone works in the folder of the repository",
+    "Ask again",
+  ],
+  [
+    "no worker could do it",
+    { result_state: "failed", reason: null, git_server: null },
+    "A worker tried three times",
+    "Ask again",
+  ],
+  [
+    "the project has no Git server any more",
+    { git_server: null },
+    "did not go to the Git server",
+    "Bring it in",
+  ],
+])("a result that did not arrive has a way in: %s", async (_, changes, why, button) => {
+  server.gives.set("/api/waiting/results", [aMissingResult("cars", changes)]);
+  await open();
+  const [entry] = entries();
+  expect(entry?.textContent).toContain("The result did not arrive");
+  expect(entry?.textContent).toContain(why);
+  expect(page().getByRole("button", { name: button })).toBeTruthy();
+});
+
+test.each([
+  [aMissingResult("cars"), "Nothing more goes to the Git server."],
+  [
+    aMissingResult("cars", { result_state: "in_use", reason: null, git_server: null }),
+    "New threads do not start with it.",
+  ],
+])("a result that did not arrive is left on its branch", async (missing, follows) => {
+  server.gives.set("/api/waiting/results", [missing]);
+  await open();
+  const button = (name: string) => page().getByRole<HTMLButtonElement>("button", { name });
+  const leave = "Leave it on its branch";
+  const hint = button(leave).getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(hint)?.textContent).toContain(follows);
+  await press(leave);
+  const path = "/api/threads/cars/leave-result";
+  expect(server.sent).toEqual([{ method: "POST", path, body: undefined }]);
+  // Nobody asks for it once more while the entry is still there.
+  const other = missing.git_server === null ? "Ask again" : "Try again";
+  expect([button(leave).disabled, button(other).disabled]).toEqual([true, true]);
 });
 
 test.each([

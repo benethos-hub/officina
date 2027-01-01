@@ -538,8 +538,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     # The project does not move the branch that its threads start from.
     assert closed.result is not None
     assert closed.result.state == ResultState.NOT_ASKED
-    with pytest.raises(RefusedError, match="does not move the branch"):
-        await client.bring_in(thread.id)
+    await _nothing_follows_from_the_result(client, thread.id)
     with pytest.raises(RefusedError, match="Runs at work: 1"):
         await client.archive_project(project.id)
     await client.stop_run(last.id)
@@ -700,6 +699,20 @@ async def _begin_a_run(client: Client, type: str | None = None) -> Run:
     return await client.enter_run(thread.id, "a task", type=type)
 
 
+async def _nothing_else_waits(client: Client) -> None:
+    """Look at the two lists in which no agent waits."""
+    for project_id in (None, uuid4()):
+        assert await client.held_lines(project_id) == []
+        assert await client.waiting_results(project_id) == []
+
+
+async def _nothing_follows_from_the_result(client: Client, thread_id: UUID) -> None:
+    with pytest.raises(RefusedError, match="does not move the branch"):
+        await client.bring_in(thread_id)
+    with pytest.raises(RefusedError, match="does not wait"):
+        await client.leave_result(thread_id)
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
@@ -724,7 +737,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     # What waits since the same time comes in a fixed order.
     of_question, of_command = await client.waiting()
     assert await client.waiting(uuid4()) == []
-    assert await client.held_lines() == await client.held_lines(uuid4()) == []
+    await _nothing_else_waits(client)
     assert (of_command.command, of_question.command) == (command, None)
     assert (of_question.question, of_question.run_id) == (agent.question, run.id)
     event, _ = await client.events(run.id)

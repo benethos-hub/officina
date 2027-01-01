@@ -10,11 +10,14 @@ from pydantic import BaseModel, Field
 
 from benethos_officina_common.api import Thread
 from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.projects import Project, ProjectFile, ProjectStep
 from benethos_officina_common.states import (
     Author,
     HeldFor,
     ProjectFilter,
+    ResultReason,
+    ResultState,
     RunState,
     ThreadKind,
     ThreadStanding,
@@ -45,16 +48,39 @@ class HeldLine(BaseModel):
     since: datetime
 
 
+class WaitingResult(BaseModel):
+    """The result of a closed thread that did not arrive where its project wants it.
+
+    Somebody asks for it once more. No run waits for that.
+    """
+
+    thread_id: UUID
+    thread: str
+    project_id: UUID
+    project: str
+    # What became of it, why, and what the agent said about it.
+    result_state: ResultState
+    reason: ResultReason | None
+    said: str | None
+    # Where it goes when somebody asks again. Without a Git server that is the branch
+    # that threads start from.
+    git_server: GitServer | None
+    # When somebody took it, or asked for it the last time.
+    since: datetime
+
+
 class ProjectInList(Project):
     """A project with what a list of projects says about it."""
 
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
     # How many questions and commands wait for a person, how many lines are held while
-    # runs wait in them, and in how many threads any of it is.
+    # runs wait in them, how many results did not arrive, and in how many threads any
+    # of it is.
     questions_waiting: int
     commands_waiting: int
     lines_waiting: int
+    results_waiting: int
     threads_waiting: int
     # On how many points for its memory a person decides. They belong to no run.
     points_waiting: int

@@ -31,6 +31,7 @@ from benethos_officina_server.data.storage.tables.threads import (
 )
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of
 from benethos_officina_server.data.storage.waiting import every_waiting
+from benethos_officina_server.data.storage.waiting_results import did_not_arrive
 from benethos_officina_server.shared.records import (
     LastRun,
     ListedThread,
@@ -144,6 +145,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
             *USERS_OF_THREAD,
             *RESULT_OF_THREAD,
             is_outside().label("outside"),
+            did_not_arrive().label("result_waits"),
             of_runs,
             *(
                 func.coalesce(one, 0).label(one.name)
@@ -180,7 +182,8 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
             return every.c.at_work > 0
         case ThreadFilter.WAITING:
             asks = every.c.questions_waiting + every.c.commands_waiting > 0
-            return or_(asks, and_(every.c.held_by.is_not(None), every.c.in_line > 0))
+            held = and_(every.c.held_by.is_not(None), every.c.in_line > 0)
+            return or_(asks, held, every.c.result_waits)
         case ThreadFilter.OUTSIDE:
             return every.c.outside
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:

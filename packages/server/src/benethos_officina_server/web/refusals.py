@@ -18,6 +18,7 @@ from benethos_officina_server.domain.projects.files import (
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.projects.results import (
     ResultNotTakenError,
+    ResultNotWaitingError,
     StartStaysError,
     ThreadOpenError,
 )
@@ -94,7 +95,7 @@ def refuse_threads() -> Iterator[None]:
             "The project does not move the branch that its threads start from, and it"
             " names no Git server for a request to merge.",
         ) from None
-    except (ConsoleError, ResultNotTakenError) as error:
+    except (ConsoleError, ResultNotTakenError, ResultNotWaitingError) as error:
         raise HTTPException(409, str(error)) from None
 
 

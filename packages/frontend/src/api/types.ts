@@ -53,11 +53,20 @@ export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
 };
 /** The products at a remote that the server knows. */
 export type GitServer = Schemas["GitServer"];
-/** A server of an earlier version counts no lines that are held, and it has no memory. */
+/**
+ * A server of an earlier version counts no lines that are held and no results that did not
+ * arrive, and it has no memory.
+ */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
 type LaterInList =
-  "lines_waiting" | "points_waiting" | "archive_full" | "git_server" | "skills" | OfMemory;
+  | "lines_waiting"
+  | "results_waiting"
+  | "points_waiting"
+  | "archive_full"
+  | "git_server"
+  | "skills"
+  | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** A chat in a list, with the time of its newest text. */
@@ -122,6 +131,8 @@ export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
+/** The result of a closed thread that did not arrive where its project wants it. */
+export type WaitingResult = Schemas["WaitingResult"];
 /**
  * A point of the memory with everything that was done with it. A server of an earlier
  * version does not say whose place it took.

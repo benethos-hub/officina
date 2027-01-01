@@ -38,6 +38,7 @@ from benethos_officina_common.lists import (
     ProjectList,
     ProjectStepPage,
     ThreadPage,
+    WaitingResult,
 )
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.projects import (
@@ -66,6 +67,7 @@ _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
 _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
+_WAITING_RESULTS = TypeAdapter(list[WaitingResult])
 
 
 class Client(
@@ -288,6 +290,11 @@ class Client(
         answer = await self._ask("POST", f"/api/threads/{thread_id}/bring-in")
         return read(Thread, answer)
 
+    async def leave_result(self, thread_id: UUID) -> Thread:
+        """Leave a taken result that did not arrive on the branch of its thread."""
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/leave-result")
+        return read(Thread, answer)
+
     async def let_line_go_on(self, thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""
         answer = await self._ask("POST", f"/api/threads/{thread_id}/go-on")
@@ -392,6 +399,17 @@ class Client(
         return read(
             _HELD_LINES, await self._ask("GET", "/api/waiting/lines", None, **query)
         )
+
+    async def waiting_results(
+        self, project_id: UUID | None = None
+    ) -> list[WaitingResult]:
+        """Return the taken results that did not arrive, the oldest first.
+
+        ``bring_in`` asks for one of them once more, and ``leave_result`` takes it off.
+        """
+        query = _in_project(project_id)
+        answer = await self._ask("GET", "/api/waiting/results", None, **query)
+        return read(_WAITING_RESULTS, answer)
 
     async def answer_agent(
         self, agent_id: UUID, answer: str, attachments: Sequence[UUID] = ()

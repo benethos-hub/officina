@@ -1,0 +1,51 @@
+"""Read what waits for a person. Each kind is a list of its own."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import FastAPI
+
+from benethos_officina_common.api import WaitingForPerson
+from benethos_officina_common.lists import HeldLine, WaitingResult
+from benethos_officina_server.domain.runs.reading import Reader
+from benethos_officina_server.web.answers import (
+    held_line_sent,
+    waiting_result_sent,
+    waiting_sent,
+)
+from benethos_officina_server.web.asking import By
+
+
+def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
+    """Add the requests that read what waits for a person."""
+
+    @app.get("/api/waiting")
+    async def list_what_waits(
+        by: By, project: UUID | None = None
+    ) -> list[WaitingForPerson]:
+        """List every question and every command that waits for a person.
+
+        Those of the chats of others are left out. `project` leaves those of a project.
+        """
+        return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
+
+    @app.get("/api/waiting/lines")
+    async def list_held_lines(project: UUID | None = None) -> list[HeldLine]:
+        """List every thread whose line is held while runs wait in it.
+
+        A person or the coordinator of the project lets it go on. No agent waits there.
+        `project` leaves those of a project.
+        """
+        return [held_line_sent(one) for one in await reader.held_lines(project)]
+
+    @app.get("/api/waiting/results")
+    async def list_waiting_results(project: UUID | None = None) -> list[WaitingResult]:
+        """List every result that somebody took and that did not arrive.
+
+        It is not at the Git server of its project, or not in the branch that threads
+        start from. `bring-in` asks for it once more. No run waits there. `project`
+        leaves those of a project.
+        """
+        found = await reader.waiting_results(project)
+        return [waiting_result_sent(one) for one in found]
