@@ -212,7 +212,10 @@ async def test_a_closed_connection_does_not_disturb_the_others(
 
 
 async def test_the_list_learns_about_new_runs_and_states(
-    system: System, working: Working, make_event: Callable[..., Event]
+    system: System,
+    working: Working,
+    projects: Projects,
+    make_event: Callable[..., Event],
 ) -> None:
     async with system.connect("/api/live/changes") as connection:
         run_id = await working()
@@ -225,8 +228,10 @@ async def test_the_list_learns_about_new_runs_and_states(
             "thread_id": thread["thread_id"],
             "project_id": project["project_id"],
         }
-        # The run was opened and began. Both can be one change.
-        while not await _is_silent(connection):
+        # The run was opened and began. Both can be one change. The change of another
+        # project comes behind them, however long they take.
+        await projects.enter("another", "Another")
+        while (await _receive(connection, 1))[0]["what"] != "project":
             pass
         await system.add(make_event(run_id, 1, "agent_started"))
         await system.add(make_event(run_id, 2))
