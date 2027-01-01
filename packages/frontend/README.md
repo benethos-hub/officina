@@ -24,7 +24,7 @@ that file `npm run types` writes it anew.
 
 | Folder in `src` | What it holds |
 |---|---|
-| `api` | the types of the API, and the requests that change something |
+| `api` | the types of the API, and what sends a request |
 | `blocks` | the building blocks that the pages are made of: buttons, cards, rows, fields, the bar and the head of a page |
 | `live` | what the pages show, kept up to date over WebSockets |
 | `views` | the pages and their parts |
