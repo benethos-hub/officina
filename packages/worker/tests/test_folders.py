@@ -1,12 +1,13 @@
-"""The folders of the package: which of them may import which.
+"""The parts of the package: which of them may import which.
 
-The README of the package describes the folders. A new folder is entered in
-``IMPORTS``.
+A part is a folder, or one of the modules beside the folders. The README of the
+package describes them. A new part is entered in ``IMPORTS``.
 """
 
 from __future__ import annotations
 
 import ast
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import get_args
 
@@ -21,9 +22,18 @@ from given_messages import given, usual
 PACKAGE = "benethos_officina_worker"
 SOURCE = Path(benethos_officina_worker.__file__).parent
 
-# What the modules of a folder may import from this package, beside those of
-# their own folder.
+# What the modules of a part may import from this package, beside those of
+# their own part.
 IMPORTS = {
+    "command": {
+        "connection",
+        "copies",
+        "files",
+        "models",
+        "shared",
+        "turns",
+    },
+    "models": {"shared"},
     "tools": {"commands", "reading", "shared", "web"},
     "commands": {"shared"},
     "connection": {"shared"},
@@ -31,7 +41,6 @@ IMPORTS = {
     "files": {"shared"},
     "reading": {"shared"},
     "turns": {
-        "agent",
         "commands",
         "connection",
         "copies",
@@ -45,12 +54,10 @@ IMPORTS = {
     "web": {"shared"},
     "shared": set[str](),
 }
-# The modules beside the folders.
-TOP = {"__init__", "agent", "command", "models"}
 
 
-def _refused(folder: str, source: str) -> set[str]:
-    """Return the imports from this package that a folder does not allow."""
+def _refused(part: str, source: str) -> set[str]:
+    """Return the imports from this package that a part does not allow."""
     names = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -59,7 +66,7 @@ def _refused(folder: str, source: str) -> set[str]:
             # An import without a package name would hide where it leads.
             assert node.level == 0, "an import is relative"
             names |= {f"{node.module}.{alias.name}" for alias in node.names}
-    allowed = tuple(f"{PACKAGE}.{part}." for part in IMPORTS[folder] | {folder})
+    allowed = tuple(f"{PACKAGE}.{one}." for one in IMPORTS[part] | {part})
     return {
         name
         for name in names
@@ -68,29 +75,32 @@ def _refused(folder: str, source: str) -> set[str]:
 
 
 def _modules() -> list[tuple[str, Path]]:
-    return [(one, file) for one in IMPORTS for file in (SOURCE / one).rglob("*.py")]
+    """Return each module with its folder, or with its own name beside them."""
+    files = [file for file in SOURCE.rglob("*.py") if file != SOURCE / "__init__.py"]
+    return [(file.relative_to(SOURCE).with_suffix("").parts[0], file) for file in files]
 
 
-def test_every_module_is_in_a_folder_or_at_the_top() -> None:
-    entries = {entry for entry in SOURCE.iterdir() if entry.name != "__pycache__"}
-    assert {entry.name for entry in entries if entry.is_dir()} == set(IMPORTS)
-    assert {entry.stem for entry in entries if entry.suffix == ".py"} == TOP
-    assert {folder for folder, _ in _modules()} == set(IMPORTS)
+def test_every_part_is_known() -> None:
+    assert {part for part, _ in _modules()} == set(IMPORTS)
+
+
+def test_the_parts_form_no_circle() -> None:
+    TopologicalSorter(IMPORTS).prepare()
 
 
 @pytest.mark.parametrize(
-    ("folder", "file"),
+    ("part", "file"),
     _modules(),
     ids=lambda value: (
         value.relative_to(SOURCE).as_posix() if isinstance(value, Path) else ""
     ),
 )
-def test_a_module_imports_only_what_its_folder_may(folder: str, file: Path) -> None:
-    assert _refused(folder, file.read_text(encoding="utf-8")) == set()
+def test_a_module_imports_only_what_its_part_may(part: str, file: Path) -> None:
+    assert _refused(part, file.read_text(encoding="utf-8")) == set()
 
 
 @pytest.mark.parametrize(
-    ("folder", "line", "refused"),
+    ("part", "line", "refused"),
     [
         ("tools", "from benethos_officina_worker.turns.reporting import called", True),
         (
@@ -98,7 +108,7 @@ def test_a_module_imports_only_what_its_folder_may(folder: str, file: Path) -> N
             "from benethos_officina_worker.connection.opening import connect",
             True,
         ),
-        ("tools", "from benethos_officina_worker import agent", True),
+        ("tools", "from benethos_officina_worker import models", True),
         ("connection", "from benethos_officina_worker.tools.calls import Tree", True),
         ("turns", "import benethos_officina_worker.command", True),
         (
@@ -113,14 +123,18 @@ def test_a_module_imports_only_what_its_folder_may(folder: str, file: Path) -> N
             False,
         ),
         ("turns", "from benethos_officina_worker.tools.calls import Tree", False),
-        ("turns", "from benethos_officina_worker.agent import RunnableAgent", False),
+        (
+            "turns",
+            "from benethos_officina_worker.turns.agent import RunnableAgent",
+            False,
+        ),
         ("tools", "from benethos_officina_worker.tools import files", False),
     ],
 )
-def test_an_import_against_the_folders_is_found(
-    folder: str, line: str, refused: bool
+def test_an_import_against_the_parts_is_found(
+    part: str, line: str, refused: bool
 ) -> None:
-    assert bool(_refused(folder, line)) == refused
+    assert bool(_refused(part, line)) == refused
 
 
 def test_the_program_that_opens_files_and_the_worker_stay_apart() -> None:

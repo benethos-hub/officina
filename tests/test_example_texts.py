@@ -22,8 +22,8 @@ from benethos_officina_common.descriptions.agent_types import (
     Tool,
 )
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
-from benethos_officina_worker import agent
 from benethos_officina_worker.commands.check import by_rules
+from benethos_officina_worker.turns import agent
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config"

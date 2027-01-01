@@ -60,17 +60,17 @@ from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.texts import cut_name, cut_text
-from benethos_officina_worker.agent import (
-    RunnableAgent,
-    first_prompt,
-    tell_of_repository,
-)
 from benethos_officina_worker.models import sees
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
 from benethos_officina_worker.tools.ways_to_end import Output, ends_with_text
+from benethos_officina_worker.turns.agent import (
+    RunnableAgent,
+    first_prompt,
+    tell_of_repository,
+)
 from benethos_officina_worker.turns.beginning import AskBeginning
 from benethos_officina_worker.turns.compacting import Compacting
 from benethos_officina_worker.turns.conversation import (

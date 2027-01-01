@@ -29,7 +29,6 @@ from benethos_officina_common.messaging.credentials import Credential
 from benethos_officina_common.messaging.events import CommandChecked, Event
 from benethos_officina_common.messaging.turns import Briefing, Workplace
 from benethos_officina_common.texts import MAX_TEXT
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands import scripts as module
 from benethos_officina_worker.commands.check import CommandCheck, Verdict
 from benethos_officina_worker.commands.scripts import Scripts
@@ -40,6 +39,7 @@ from benethos_officina_worker.shared.signing_in import SignIn
 from benethos_officina_worker.tools import changes
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.commands import CommandsOfAgent, commands_for
 from benethos_officina_worker.turns.remote import RemoteOfAgent
 from benethos_officina_worker.turns.reporting import Reporter

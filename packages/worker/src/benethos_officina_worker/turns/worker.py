@@ -29,7 +29,6 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
     Task,
 )
-from benethos_officina_worker.agent import RunnableAgent, build_agent
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.tasks import TakenTask
 from benethos_officina_worker.copies.copies import Copies
@@ -48,6 +47,7 @@ from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.places import kind_and_place
 from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns.agent import RunnableAgent, build_agent
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.turns.beginning import beginning_for
 from benethos_officina_worker.turns.closing import bring_result_in, close_copy

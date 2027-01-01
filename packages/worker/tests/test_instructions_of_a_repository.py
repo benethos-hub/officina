@@ -25,12 +25,12 @@ from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.turns import Step, StepStored, Workplace
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.instructions import (
     LARGEST,
 )
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns import compacting
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.turns.beginning import beginning_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages

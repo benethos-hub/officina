@@ -54,11 +54,11 @@ from benethos_officina_common.messaging.turns import (
     Step,
     StepStored,
 )
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.reading.program import pictures
 from benethos_officina_worker.shared.errors import ServerConnectionError
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns import compacting
+from benethos_officina_worker.turns.agent import build_agent
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.turns.beginning import beginning_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages

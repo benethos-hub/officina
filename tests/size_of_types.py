@@ -48,7 +48,7 @@ from benethos_officina_server.domain.runs.first_agents import (
 from benethos_officina_server.domain.skills import in_a_list
 from benethos_officina_server.shared.memory import KINDS_IN_USE
 from benethos_officina_server.shared.records import Project
-from benethos_officina_worker.agent import build_agent
+from benethos_officina_worker.turns.agent import build_agent
 from given_messages import given
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"

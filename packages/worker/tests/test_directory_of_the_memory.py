@@ -30,11 +30,11 @@ from benethos_officina_common.messaging.memory import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.ending import end_directory
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.agent import build_agent
 from given_messages import usual
 
 pytestmark = pytest.mark.example_config
