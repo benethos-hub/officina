@@ -20,7 +20,6 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     and_,
-    false,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -192,11 +191,11 @@ agents = Table(
     Column("workplace_owner_id", Uuid, ForeignKey("agents.id")),
     Column("workplace_origin_id", Uuid, ForeignKey("agents.id")),
     # Whether the workplace holds a copy of a repository.
-    Column("workplace_has_copy", Boolean, nullable=False),
+    Column("workplace_has_copy", Boolean),
     # The commit with which the copy begins, when that is the work of another agent.
     Column("workplace_start_commit", Text),
     # Whether what changes in the workplace is stored as a branch.
-    Column("workplace_keeps_work", Boolean, nullable=False),
+    Column("workplace_keeps_work", Boolean),
     Column("task", Text, nullable=False),
     one_of("state", AgentState, nullable=False),
     # The number of the newest turn. It goes on as long as the agent works.
@@ -222,7 +221,7 @@ agents = Table(
     Column("wish_id", Uuid),
     Column("wish_keep", Text),
     Column("wish_asked_at", DateTime(timezone=True)),
-    Column("wish_begun", Boolean, nullable=False, server_default=false()),
+    Column("wish_begun", Boolean),
     Column("wish_by_user_id", Uuid),
     # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
@@ -230,7 +229,25 @@ agents = Table(
     set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
+    CheckConstraint(
+        "(state = 'paused') = (goes_on_at IS NOT NULL)"
+        " AND (goes_on_at IS NULL OR paused_at IS NOT NULL)",
+        name="pause",
+    ),
+    # What to keep can be missing in a wish.
+    CheckConstraint(
+        "num_nulls(wish_id, wish_asked_at, wish_begun, wish_by_user_id) IN (0, 4)"
+        " AND (wish_keep IS NULL OR wish_id IS NOT NULL)",
+        name="wish",
+    ),
     CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
+    # The origin and the commit can be missing in a workplace.
+    CheckConstraint(
+        "num_nulls(workplace_owner_id, workplace_has_copy, workplace_keeps_work)"
+        " IN (0, 3) AND (workplace_owner_id IS NOT NULL"
+        " OR num_nonnulls(workplace_origin_id, workplace_start_commit) = 0)",
+        name="workplace",
+    ),
 )
 
 

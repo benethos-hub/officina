@@ -106,9 +106,33 @@ WRITTEN = {
     "run_id": SOME_ID,
     "written_at": NOW,
 }
+PAUSED = {"state": "paused", "paused_at": NOW, "goes_on_at": NOW}
+WISH = {
+    "wish_id": SOME_ID,
+    "wish_asked_at": NOW,
+    "wish_begun": False,
+    "wish_by_user_id": SOME_ID,
+}
+WORKPLACE = {
+    "workplace_owner_id": SOME_ID,
+    "workplace_has_copy": True,
+    "workplace_keeps_work": True,
+}
 # For each rule a row that keeps it, and what breaks it there.
 RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
+    ("agents", "pause", PAUSED, {"state": "ready"}),
+    ("agents", "pause", PAUSED, {"goes_on_at": None}),
+    ("agents", "pause", PAUSED, {"paused_at": None}),
+    # It goes on, and nobody knows yet whether its provider is back.
+    ("agents", "pause", {"paused_at": NOW}, {"state": "paused"}),
+    ("agents", "wish", WISH, {"wish_by_user_id": None}),
+    ("agents", "wish", WISH, {"wish_begun": None}),
+    ("agents", "wish", {}, {"wish_keep": "The prices."}),
     ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
+    ("agents", "workplace", WORKPLACE, {"workplace_has_copy": None}),
+    ("agents", "workplace", WORKPLACE, {"workplace_owner_id": None}),
+    ("agents", "workplace", {}, {"workplace_origin_id": SOME_ID}),
+    ("agents", "workplace", {}, {"workplace_start_commit": "b"}),
     ("calls", "ended", {"outcome": "answered", "result": ""}, {"result": None}),
     ("calls", "one_thing", {}, {"question": None}),
     ("calls", "one_thing", {}, {"command": "make"}),

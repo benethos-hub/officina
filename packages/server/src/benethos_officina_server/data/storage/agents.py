@@ -67,12 +67,10 @@ class AgentTable:
                 workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
                 check=agent.check and agent.check.model_dump(mode="json"),
                 workplace_owner_id=agent.workplace and agent.workplace.owner,
-                workplace_has_copy=agent.workplace is not None
-                and agent.workplace.has_copy,
+                workplace_has_copy=agent.workplace and agent.workplace.has_copy,
                 workplace_origin_id=agent.workplace and agent.workplace.origin,
                 workplace_start_commit=agent.workplace and agent.workplace.start,
-                workplace_keeps_work=agent.workplace is None
-                or agent.workplace.keeps_work,
+                workplace_keeps_work=agent.workplace and agent.workplace.keeps_work,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -143,9 +141,9 @@ class AgentTable:
                 wish_id=agent.wish and agent.wish.id,
                 wish_keep=agent.wish and agent.wish.keep,
                 wish_asked_at=agent.wish and agent.wish.time,
-                wish_begun=agent.wish_begun,
-                # It goes with the wish.
-                wish_by_user_id=None if agent.wish is None else agent.wish_by_id,
+                # Both go with the wish.
+                wish_begun=agent.wish and agent.wish_begun,
+                wish_by_user_id=agent.wish and agent.wish_by_id,
                 branch=agent.branch,
                 commit=agent.commit,
             )
@@ -374,7 +372,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         context_window=row.context_window,
         compacts_at=row.compacts_at_tokens,
         wish=_wish(row),
-        wish_begun=row.wish_begun,
+        wish_begun=bool(row.wish_begun),
         question=row.question,
         branch=row.branch,
         commit=row.commit,

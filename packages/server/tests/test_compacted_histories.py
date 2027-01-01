@@ -70,7 +70,8 @@ async def _wish(database: Database, agent_id: UUID, keep: str) -> CompactionWish
     async with database.transaction() as data:
         agent = await data.agents.lock(agent_id)
         assert agent is not None
-        await data.agents.change(replace(agent, wish=wish, wish_begun=False))
+        asked = replace(agent, wish=wish, wish_begun=False, wish_by_id=uuid4())
+        await data.agents.change(asked)
     return wish
 
 

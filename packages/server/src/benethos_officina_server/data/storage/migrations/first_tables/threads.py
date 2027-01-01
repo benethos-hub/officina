@@ -112,9 +112,9 @@ STATEMENTS: Final = (
         "check" jsonb,
         workplace_owner_id uuid REFERENCES agents (id),
         workplace_origin_id uuid REFERENCES agents (id),
-        workplace_has_copy boolean NOT NULL,
+        workplace_has_copy boolean,
         workplace_start_commit text,
-        workplace_keeps_work boolean NOT NULL,
+        workplace_keeps_work boolean,
         task text NOT NULL,
         state text NOT NULL
             CHECK (state IN ('ready', 'working', 'waiting', 'paused', 'finished',
@@ -136,13 +136,23 @@ STATEMENTS: Final = (
         wish_id uuid,
         wish_keep text,
         wish_asked_at timestamptz,
-        wish_begun boolean NOT NULL DEFAULT false,
+        wish_begun boolean,
         wish_by_user_id uuid,
         branch text,
         commit text,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (run_id, id),
-        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL))
+        CONSTRAINT agents_pause_check
+            CHECK ((state = 'paused') = (goes_on_at IS NOT NULL) AND (goes_on_at IS NULL
+                OR paused_at IS NOT NULL)),
+        CONSTRAINT agents_wish_check
+            CHECK (num_nulls(wish_id, wish_asked_at, wish_begun, wish_by_user_id) IN (0,
+                4) AND (wish_keep IS NULL OR wish_id IS NOT NULL)),
+        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL)),
+        CONSTRAINT agents_workplace_check
+            CHECK (num_nulls(workplace_owner_id, workplace_has_copy,
+                workplace_keeps_work) IN (0, 3) AND (workplace_owner_id IS NOT NULL OR
+                num_nonnulls(workplace_origin_id, workplace_start_commit) = 0))
     )
     """,
     """
