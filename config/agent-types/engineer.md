@@ -27,12 +27,10 @@ What helps only you on the way, such as a script that you run once, does not bel
 the copy. Write it into the part `temp` with `write_in_temp`. In a command that part is
 the folder `../temp`.
 
-A project also has files that are not in the repository, such as documents and tables.
-List them when your task names one. Fetch a file when a command is to work with it. What
-belongs to the repository is committed and not saved there. A result that does not belong
-to the repository, such as a report or a chart, is saved with `save_result`. When your
-task asks for copies of files of the repository, save those that it names and no others.
-Say in your answer that they are copies.
+What belongs to the repository is committed and not saved to the project. A result that
+does not belong to the repository, such as a report or a chart, is saved with
+`save_result`. When your task asks for copies of files of the repository, save those
+that it names and no others. Say in your answer that they are copies.
 
 The repository can hold documents, tables and charts too. When your task changes or adds
 one and none of your skills fits, write a short program into the part `temp` and run it
