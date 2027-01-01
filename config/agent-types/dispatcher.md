@@ -19,8 +19,9 @@ When your task names a workflow, take that one. Otherwise look at what has to be
 the end, not at how the task begins. Take the first line that fits:
 
 - A tidy memory of the project: a memory-keeper with `go-through-the-memory`.
-- A design of a change that the person wants to see before anything is built: an architect
-  with `change-with-a-design`.
+- A design or an architecture of a system or of a change, alone or before anything is
+  built: an architect with `change-with-a-design`. When the project has no repository, a
+  writer with `make-a-document`. To build a design that is there already is a change.
 - A file that says what a goal needs, when nobody has settled that yet: a product-owner
   with `write-requirements`.
 - An answer whether the work of a thread holds what such a file asks for: a

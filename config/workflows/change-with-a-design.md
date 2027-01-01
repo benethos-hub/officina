@@ -1,6 +1,6 @@
 ---
 name: change-with-a-design
-description: Makes a large change that brings several new areas which have to fit together, or one for which a design is wanted first. An architect writes a design, an engineer builds it, and the result is compared with the design.
+description: Makes a design or an architecture, or a large change that brings several new areas which have to fit together. An architect writes the design. Unless that alone is asked for, an engineer builds it, and the result is compared with the design.
 lead: architect
 ---
 

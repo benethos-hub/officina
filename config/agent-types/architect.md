@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Designs a larger change in a repository, has an engineer build it and compares the result with the design.
+description: Designs a system or a larger change in a repository. Unless the design alone is asked for, it has an engineer build it and compares the result with the design.
 model: default
 tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [engineer, researcher, web-researcher, adviser]

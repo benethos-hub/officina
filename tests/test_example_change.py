@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -141,6 +142,24 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
         assert "its restrictions belong to the task" in _text(catalog, way)
     # Nobody waits for a person who did not ask for that.
     assert "without waiting for a person" in text
+
+
+def test_a_design_alone_goes_to_an_architect_where_it_can_work(
+    catalog: Catalog,
+) -> None:
+    text = catalog.root.instructions
+    (line,) = re.findall(r"(?ms)^- (A design or an architecture .*?)^- ", text)
+    line = " ".join(line.split())
+    assert "alone or before anything is built: an architect" in line
+    # The worker tells an agent of a project without a repository that there is none. An
+    # architect has nothing to commit its design to there.
+    assert "When the project has no repository, a writer" in line
+    assert re.findall("`(.*?)`", line) == ["change-with-a-design", "make-a-document"]
+    # The name of the workflow fits a change with a design too that is there already.
+    assert "To build a design that is there already is a change." in line
+    # It is told of the types too, with a sentence on each.
+    architect = _type(catalog, "architect")
+    assert "Unless the design alone is asked for" in architect.description
 
 
 def test_a_design_that_waits_for_a_person_is_a_result_too(catalog: Catalog) -> None:
