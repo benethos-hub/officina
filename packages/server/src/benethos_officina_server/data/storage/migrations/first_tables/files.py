@@ -47,18 +47,25 @@ STATEMENTS: Final = (
     WHERE removal_id IS NULL
     """,
     """
-    CREATE UNIQUE INDEX files_chat_version_key ON files (chat_id, name, version)
+    CREATE UNIQUE INDEX files_chat_name_key ON files (chat_id, name)
     WHERE chat_id IS NOT NULL
+    """,
+    "CREATE INDEX ON files (project_id)",
+    "CREATE INDEX ON files (run_id)",
+    "CREATE INDEX ON files (removal_id)",
+    """
+    CREATE INDEX files_waiting_idx ON files (saved_by_user_id)
+    WHERE project_id IS NULL AND chat_id IS NULL
     """,
     """
     CREATE TABLE given_files (
         file_id uuid PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
         run_id uuid NOT NULL REFERENCES runs (id),
         place bigint NOT NULL,
-        named_before text
+        named_before text,
+        UNIQUE (run_id, place)
     )
     """,
-    "CREATE INDEX ON given_files (run_id)",
     """
     CREATE TABLE file_parts (
         file_id uuid NOT NULL REFERENCES files (id) ON DELETE CASCADE,

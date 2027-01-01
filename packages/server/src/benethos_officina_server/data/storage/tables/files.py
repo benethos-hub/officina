@@ -11,6 +11,7 @@ from sqlalchemy import (
     LargeBinary,
     Table,
     Text,
+    UniqueConstraint,
     Uuid,
     text,
 )
@@ -76,13 +77,23 @@ files = Table(
         unique=True,
         postgresql_where=text("removal_id IS NULL"),
     ),
+    # A file of a chat has one version.
     Index(
-        "files_chat_version_key",
+        "files_chat_name_key",
         "chat_id",
         "name",
-        "version",
         unique=True,
         postgresql_where=text("chat_id IS NOT NULL"),
+    ),
+    # All that a project keeps, with the removed files.
+    Index(None, "project_id"),
+    Index(None, "run_id"),
+    Index(None, "removal"),
+    # The files of a user that wait for a text.
+    Index(
+        "files_waiting_idx",
+        "by_id",
+        postgresql_where=text("project_id IS NULL AND chat_id IS NULL"),
     ),
     # It lies in a project, or in a chat as a whole file, or it waits for the text of
     # its user.
@@ -105,10 +116,11 @@ given_files = Table(
     Column(
         "file_id", Uuid, ForeignKey("files.id", ondelete="CASCADE"), primary_key=True
     ),
-    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False, index=True),
+    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
     Column("place", BigInteger, nullable=False),
     # The name that the text knows it by, when it has another one now.
     Column("named_before", Text),
+    UniqueConstraint("run_id", "place"),
 )
 
 
