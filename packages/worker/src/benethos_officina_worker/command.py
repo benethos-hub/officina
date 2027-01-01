@@ -172,10 +172,12 @@ async def _work(
         return marked(model(name), marks)
 
     if copies is not None:
-        try:
-            await asyncio.to_thread(sweep, copies)
-        except OSError as error:
-            _log.warning("Old folders stay. %s", type(error).__name__)
+        # A folder of repositories is named together with one for the workplaces only.
+        for clear in (partial(sweep, copies), repositories.sweep):
+            try:
+                await asyncio.to_thread(clear)
+            except OSError as error:
+                _log.warning("Old folders stay. %s", type(error).__name__)
     async with connect(
         settings.nats_address,
         settings.nats_user,

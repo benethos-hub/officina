@@ -11,7 +11,7 @@ from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import RemoteState, Source
 from benethos_officina_worker.copies.branches import commit_of, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
-from benethos_officina_worker.copies.folders import remove_folder
+from benethos_officina_worker.copies.folders import remove_folder, sweep_repositories
 from benethos_officina_worker.copies.git import GitError, OnMachine
 from benethos_officina_worker.copies.remotes import (
     fetch,
@@ -86,6 +86,11 @@ class Repositories:
     def has_folder(self) -> bool:
         """Whether the worker was started with a folder for the projects."""
         return self._folder is not None
+
+    def sweep(self) -> None:
+        """Remove what lost workers left half made. Raise ``OSError``."""
+        if self._folder is not None:
+            sweep_repositories(self._folder)
 
     def names(self) -> Below | None:
         """Return the names that a project can give, or ``None`` without a folder.
