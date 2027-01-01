@@ -29,13 +29,13 @@ _BEFORE = (
 # How a rule begins that looks for a verb of Git. The rules in config/checks begin in
 # the same way. The options that are named here take the next word as their value. One
 # that Git gets later has to be added in both places. Until then the judge decides.
-GIT: Final = (
-    rf"{_BEFORE}git(\s+-(([Cc]|-(git-dir|work-tree|namespace))\s+\S+|\S+))*+\s+"
-)
+# An option in ``(?>`` is read in one way alone. A plus behind the star does not do the
+# same in every version of Python 3.11 and 3.12.
+_WITH_VALUE = "-git-dir|-work-tree|-namespace"
+GIT: Final = rf"{_BEFORE}git(?>\s+-(?:(?:[Cc]|{_WITH_VALUE})\s+)?\S+)*\s+"
 # The same, but it ends in front of an option that sets something.
 _GIT_THAT_SETS = (
-    rf"{_BEFORE}git(\s+-((C|-(git-dir|work-tree|namespace))\s+\S+"
-    r"|(?!c\b|-config-env\b)\S+))*+\s+"
+    rf"{_BEFORE}git(?>\s+-(?!c\b|-config-env\b)(?:(?:C|{_WITH_VALUE})\s+)?\S+)*\s+"
 )
 # What Git is refused in a run that opens a request to merge.
 _NO_PUSH = (rf"{GIT}(push|config)\b.*", rf"{_GIT_THAT_SETS}(-c|--config-env)\b.*")
