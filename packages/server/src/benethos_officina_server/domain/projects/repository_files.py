@@ -133,7 +133,7 @@ async def _ready(
     try:
         return pack, await packs.unpacked(pack)
     except (PackGoneError, UnsafePackError):
-        # It was deleted a moment ago, or nobody checked it when it was stored.
+        # It was deleted a moment ago. One that is not safe was refused when it came.
         return None
 
 

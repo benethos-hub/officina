@@ -57,16 +57,12 @@ async def test_a_person_begins_a_run_and_asks_for_a_link(
 async def test_a_link_may_leave_out_whether_it_leads_inside(
     coordinator: Any, project: Any, api: AsyncClient
 ) -> None:
-    """A run of the console begins with it, however it was stored."""
     link: Any = {"name": "docs", "address": DOCS}
     url = f"/api/projects/{project.project_id}"
     assert (await api.post(f"{url}/links", json=link)).status_code == 201
     assert await coordinator.links() == [_link()]
     _, console = await project.brief()
     assert f"these links to pages: docs ({DOCS})." in console.overview
-    # A row from before holds the link without the word.
-    await coordinator.has(link)
-    assert await coordinator.links() == [_link()]
 
 
 async def test_a_person_writes_to_the_coordinator_at_work(

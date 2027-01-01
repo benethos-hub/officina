@@ -159,8 +159,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "git_server": None if row.git_server is None else GitServer(row.git_server),
         "files_at": FilePlace(row.files_at),
         "folders": tuple(row.folders),
-        # A link without the word for it does not lead inside.
-        "links": tuple({"inside": False, **one} for one in row.links),
+        "links": tuple(row.links),
         "skills": "all" if row.skills is None else tuple(row.skills),
     }
     return Project(**fields)
