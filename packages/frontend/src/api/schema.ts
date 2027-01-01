@@ -2519,11 +2519,14 @@ export interface components {
              */
             run_id: string;
             /** Place */
-            place: number | null;
-            /** Thread Id */
-            thread_id: string | null;
+            place: number;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
             /** Thread */
-            thread: string | null;
+            thread: string;
         };
         /** AgentPaused */
         AgentPaused: {
@@ -4493,8 +4496,11 @@ export interface components {
             /** Id */
             id: number;
             level: components["schemas"]["PointLevel"];
-            /** Project Id */
-            project_id: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
             /** Thread Id */
             thread_id: string | null;
             agent: components["schemas"]["AgentOfPoint"] | null;
@@ -4665,8 +4671,11 @@ export interface components {
             /** Id */
             id: number;
             level: components["schemas"]["PointLevel"];
-            /** Project Id */
-            project_id: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
             /** Thread Id */
             thread_id: string | null;
             agent: components["schemas"]["AgentOfPoint"] | null;
@@ -4881,8 +4890,11 @@ export interface components {
             /** Id */
             id: number;
             level: components["schemas"]["PointLevel"];
-            /** Project Id */
-            project_id: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
             /** Thread Id */
             thread_id: string | null;
             agent: components["schemas"]["AgentOfPoint"] | null;
@@ -5505,7 +5517,7 @@ export interface components {
              * Format: date-time
              */
             removed_at: string;
-            removed_by: components["schemas"]["Author"] | null;
+            removed_by: components["schemas"]["Author"];
             removed_by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Gone At
@@ -5623,7 +5635,7 @@ export interface components {
         ResultOfThread: {
             state: components["schemas"]["ResultState"];
             /** Taken */
-            taken?: boolean | null;
+            taken: boolean;
             /** Commit */
             commit: string | null;
             /** Start Branch */
@@ -5661,12 +5673,15 @@ export interface components {
             state: components["schemas"]["RunState"];
             entered_by: components["schemas"]["Author"];
             purpose: components["schemas"]["RunPurpose"] | null;
-            /** Thread Id */
-            thread_id: string | null;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
             /** Place */
-            place: number | null;
+            place: number;
             /** Thread */
-            thread: string | null;
+            thread: string;
             /** Project Id */
             project_id: string | null;
             /** Project */
@@ -5706,12 +5721,15 @@ export interface components {
             state: components["schemas"]["RunState"];
             entered_by: components["schemas"]["Author"];
             purpose: components["schemas"]["RunPurpose"] | null;
-            /** Thread Id */
-            thread_id: string | null;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
             /** Place */
-            place: number | null;
+            place: number;
             /** Thread */
-            thread: string | null;
+            thread: string;
             /** Project Id */
             project_id: string | null;
             /** Project */
@@ -6549,11 +6567,14 @@ export interface components {
             /** Task */
             task: string;
             /** Place */
-            place: number | null;
-            /** Thread Id */
-            thread_id: string | null;
+            place: number;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
             /** Thread */
-            thread: string | null;
+            thread: string;
             /** Project Id */
             project_id: string | null;
             /** Project */

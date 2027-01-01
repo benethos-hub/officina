@@ -198,7 +198,7 @@ function Who({ file }: { file: ProjectFile }) {
   );
 }
 
-/** Who saved it: a person, the coordinator, or an agent of a thread or of a run. */
+/** Who saved it: a person, the coordinator, or an agent of a thread. */
 function SavedBy({ file }: { file: ProjectFile }) {
   const { inside } = usePersons();
   if (file.by_coordinator === true && file.run_id !== null) {
@@ -212,13 +212,6 @@ function SavedBy({ file }: { file: ProjectFile }) {
     return (
       <>
         the thread <Link href={threadAddress(file.thread_id)}>{file.thread}</Link>
-      </>
-    );
-  }
-  if (file.run_id !== null) {
-    return (
-      <>
-        an agent of <Link href={runAddress(file.run_id)}>a run</Link>
       </>
     );
   }

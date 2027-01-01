@@ -252,11 +252,12 @@ test("the text of another user in a chat has the name", async () => {
 
 test("a closed thread says who took its result", async () => {
   const see = async (confirmed_by_user: NamedUser | null, state: "brought_in" | "not_asked") => {
+    const taken = state === "brought_in" || confirmed_by_user !== null;
     server.gives.set(
       "/api/threads/cars",
       aThread("cars", {
         state: "closed",
-        result: { state, commit: null, start_branch: null, confirmed_by_user },
+        result: { state, taken, commit: null, start_branch: null, confirmed_by_user },
       }),
     );
     cleanup();
@@ -327,10 +328,9 @@ test("a file names who saved it and who removed it", async () => {
       { ...removed, id: "1", name: "a.md", removed_by: "person", removed_by_user: KIM },
       { ...removed, id: "2", name: "b.md", removed_by: "coordinator", removed_by_user: null },
       { ...removed, id: "3", name: "c.md", removed_by: "person", removed_by_user: null },
-      { ...removed, id: "4", name: "d.md", removed_by: null, removed_by_user: null },
     ],
     more: false,
-    total: 4,
+    total: 3,
   });
   await open("#/projects/parking/results");
   const rows = (name: string) =>
@@ -339,9 +339,8 @@ test("a file names who saved it and who removed it", async () => {
       .map((one) => one.textContent);
   expect(rows("Results")[0]).toContain("by Kim");
   expect(rows("Results")[1]).toContain("by a person");
-  const [first, second, third, last] = rows("Removed files");
+  const [first, second, third] = rows("Removed files");
   expect(first).toContain("removed by Kim ");
   expect(second).toContain("removed by the coordinator ");
   expect(third).toContain("removed by a person ");
-  expect(last).not.toContain("removed by");
 });

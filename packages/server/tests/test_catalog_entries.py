@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from pydantic import ValidationError
 
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.catalog_entries import id_of
@@ -95,3 +96,30 @@ async def test_an_entry_that_was_taken_back_is_stored_again(
         root.type,
         changed,
     ]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        """content || '{"gone": true}'""",
+        """content || '{"tools": ["gone"]}'""",
+        "content - 'model'",
+    ],
+    ids=["a field that is gone", "a tool that is gone", "a field that is new"],
+)
+async def test_an_entry_that_does_not_fit_its_class_cannot_be_read(
+    content: str, begin_run: BeginRun, tables: str, user_id: UUID
+) -> None:
+    """Its run is still in the lists. The agents of the run cannot be read."""
+    run_id = await begin_run("a task")
+    with psycopg.connect(tables) as connection:
+        connection.execute(f"UPDATE catalog_entries SET content = {content}")
+    # A server that starts knows no entry yet.
+    database = Database(tables)
+    runs = StoredRuns(database)
+    try:
+        assert [one.id for one in await runs.runs(by=user_id)] == [run_id]
+        with pytest.raises(ValidationError):
+            await runs.agents(run_id)
+    finally:
+        await database.close()

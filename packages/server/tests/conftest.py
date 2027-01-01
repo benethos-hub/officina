@@ -111,6 +111,7 @@ MakeEvent = Callable[..., Event]
 BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
+UntilWaiting = Callable[[int], Awaitable[None]]
 
 
 class AsUser(Protocol):
@@ -134,6 +135,22 @@ async def database(tables: str) -> AsyncIterator[Database]:
     database = Database(tables)
     yield database
     await database.close()
+
+
+@pytest.fixture
+def until_waiting(tables: str) -> UntilWaiting:
+    """Wait until so many connections of the database wait for a lock."""
+    query = (
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+
+    async def wait(wanted: int) -> None:
+        with psycopg.connect(tables, autocommit=True) as connection:
+            while connection.execute(query).fetchone() != (wanted,):
+                await asyncio.sleep(0.02)
+
+    return wait
 
 
 @pytest.fixture
@@ -529,8 +546,21 @@ def working(start: Start, turns: Turns) -> Working:
 
 
 @pytest.fixture
+def _database_first(request: pytest.FixtureRequest) -> None:
+    """Open the database of a test before NATS, so that it closes after it.
+
+    An answer that still goes on gives its connection back before the end then.
+    """
+    if "database" in request.fixturenames:
+        request.getfixturevalue("database")
+
+
+@pytest.fixture
 async def nats_client(
-    nats_address: str, nats_server: tuple[str, str], subject_prefix: str
+    _database_first: None,
+    nats_address: str,
+    nats_server: tuple[str, str],
+    subject_prefix: str,
 ) -> AsyncIterator[Client]:
     """The connection of the server. The streams of the test go at the end."""
     async with connect(nats_address, *nats_server) as client:

@@ -29,7 +29,8 @@ const REASONS = [
 type State = ResultOfThread["state"];
 
 function result(state: State, changes: Partial<ResultOfThread> = {}): ResultOfThread {
-  return { state, commit: null, start_branch: null, ...changes };
+  const taken = state !== "not_asked";
+  return { state, taken, commit: null, start_branch: null, ...changes };
 }
 
 /** A closed thread that left work, unless a test says otherwise. */

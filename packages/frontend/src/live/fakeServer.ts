@@ -194,11 +194,11 @@ export function aRun(id: string, changes: Partial<Run> = {}): Run {
     task: `task ${id}`,
     state: "opened",
     entered_by: "person",
-    thread_id: null,
-    place: null,
-    thread: null,
-    project_id: null,
-    project: null,
+    thread_id: "fees",
+    place: 1,
+    thread: "thread fees",
+    project_id: "parking",
+    project: "parking",
     start_branch: null,
     start_commit: null,
     remote_branch: null,
@@ -370,6 +370,7 @@ export function aProjectList(
   };
 }
 
+/** A question in a chat, unless a test names the project. */
 export function aQuestion(
   runId: string,
   changes: Partial<WaitingForPerson> = {},
@@ -382,9 +383,9 @@ export function aQuestion(
     since: "2026-01-02T03:04:05Z",
     run_id: runId,
     task: `task ${runId}`,
-    place: null,
-    thread_id: null,
-    thread: null,
+    place: 1,
+    thread_id: "fees",
+    thread: "thread fees",
     project_id: null,
     project: null,
     ...changes,

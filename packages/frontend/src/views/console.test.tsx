@@ -1039,7 +1039,12 @@ test("the list beside the talk says when it loads and never counts below zero", 
 
 test("a closed thread stands beside the talk while an agent brings its result in", async () => {
   giveMoving();
-  const joining = { state: "joining", commit: null, start_branch: "main" } as const;
+  const joining = {
+    state: "joining",
+    taken: true,
+    commit: null,
+    start_branch: "main",
+  } as const;
   const closed = { state: "closed", result: joining } as const;
   give(
     [],
@@ -1091,12 +1096,14 @@ const OUTSIDE = "/api/projects/parking/threads/page?state=outside&most=5";
 
 test("the threads whose work the start lacks stand beside the talk", async () => {
   giveMoving();
-  const thread = (id: string, state: ResultOfThread["state"] | null, changes = {}) =>
-    aThreadInPage(id, {
+  const thread = (id: string, state: ResultOfThread["state"] | null, changes = {}) => {
+    const rest = { taken: state !== "not_asked", commit: null, start_branch: "main" };
+    return aThreadInPage(id, {
       state: "closed",
-      result: state === null ? null : { state, commit: null, start_branch: "main" },
+      result: state === null ? null : { state, ...rest },
       ...changes,
     });
+  };
   const outside = [
     thread("again", "beside", { state: "open" }),
     thread("used", "in_use"),

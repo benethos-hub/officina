@@ -195,11 +195,6 @@ function notRequested(reason: Reason | null, project: Project): Words {
   };
 }
 
-/** Whether the result was taken. A server of an earlier version names at most who did. */
-function isTaken(result: ResultOfThread): boolean {
-  return result.taken ?? result.confirmed_by_user != null;
-}
-
 /** The words for a result that went nowhere, in a project that makes requests to merge. */
 function notAskedYet(taken: boolean): Words {
   if (taken) {
@@ -250,8 +245,8 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
     return (requests !== null ? WITH_REQUEST[result.state] : undefined) ?? WORDS[result.state];
   }
   if (!left) return WORDS.nothing;
-  if (requests !== null) return notAskedYet(isTaken(result));
-  if (movesStart(project) && isTaken(result)) {
+  if (requests !== null) return notAskedYet(result.taken);
+  if (movesStart(project) && result.taken) {
     // The project had a remote then, or moved nothing. Now it would.
     return {
       look: "idle",
@@ -282,7 +277,7 @@ const TO_GIT_SERVER = "Take it to the Git server";
  * has none, since it would leave the system. One that has a request already needs none.
  */
 function wayToGitServer(result: ResultOfThread | null, project: Project): Way | null {
-  if (result === null || !isTaken(result) || result.reason === "made_before") return null;
+  if (result === null || !result.taken || result.reason === "made_before") return null;
   const follows = whatIsRequested(project) ?? undefined;
   switch (result.state) {
     case "not_asked":
@@ -313,7 +308,7 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
   switch (result.state) {
     case "not_asked":
       return {
-        button: isTaken(result) ? "Bring it in" : "Take the result",
+        button: result.taken ? "Bring it in" : "Take the result",
         follows: "The work comes into the start of the project.",
       };
     case "in_use":

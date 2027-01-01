@@ -58,7 +58,7 @@ function standingOf({ thread, runs, asks }: Props): ThreadStanding {
   if (thread.state === "closed") return "closed";
   const [last] = runs
     .filter((run) => run.state !== "waiting")
-    .sort((one, other) => (other.place ?? 0) - (one.place ?? 0));
+    .sort((one, other) => other.place - one.place);
   if (last === undefined) return "new";
   if (last.state === "failed" || last.state === "stopped") return last.state;
   return "finished";

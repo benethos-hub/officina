@@ -7119,37 +7119,16 @@
             "title": "Run Id"
           },
           "place": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Place"
           },
           "thread_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Thread Id"
           },
           "thread": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Thread"
           }
         },
@@ -11396,15 +11375,8 @@
             "$ref": "#/components/schemas/PointLevel"
           },
           "project_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Project Id"
           },
           "thread_id": {
@@ -11885,15 +11857,8 @@
             "$ref": "#/components/schemas/PointLevel"
           },
           "project_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Project Id"
           },
           "thread_id": {
@@ -12528,15 +12493,8 @@
             "$ref": "#/components/schemas/PointLevel"
           },
           "project_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Project Id"
           },
           "thread_id": {
@@ -14245,14 +14203,7 @@
             "title": "Removed At"
           },
           "removed_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Author"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Author"
           },
           "removed_by_user": {
             "anyOf": [
@@ -14598,14 +14549,7 @@
             "$ref": "#/components/schemas/ResultState"
           },
           "taken": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "boolean",
             "title": "Taken"
           },
           "commit": {
@@ -14675,6 +14619,7 @@
         "type": "object",
         "required": [
           "state",
+          "taken",
           "commit",
           "start_branch"
         ],
@@ -14749,37 +14694,16 @@
             ]
           },
           "thread_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Thread Id"
           },
           "place": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Place"
           },
           "thread": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Thread"
           },
           "project_id": {
@@ -14949,37 +14873,16 @@
             ]
           },
           "thread_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Thread Id"
           },
           "place": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Place"
           },
           "thread": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Thread"
           },
           "project_id": {
@@ -17119,37 +17022,16 @@
             "title": "Task"
           },
           "place": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Place"
           },
           "thread_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Thread Id"
           },
           "thread": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Thread"
           },
           "project_id": {
