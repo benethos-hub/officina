@@ -77,6 +77,43 @@ def pytest_xdist_auto_num_workers() -> int:
     return 4 if "GITHUB_ACTIONS" in os.environ else 0
 
 
+# A test gets a mark for what it starts, by the fixture that it asks for.
+MARKS = {
+    "sandbox_image": "sandbox",
+    "git_server": "git_server",
+    "whole_server": "whole_server",
+}
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Add what names one part of the tests, such as ``2/3`` for the second of three.
+
+    It is no variable, since a test that starts pytest itself would hand that on.
+    """
+    parser.addoption("--part", help="run one part of the tests, such as 2/3")
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    """Mark the tests, and keep those of one part when a run is cut into parts.
+
+    Every third test is in one of three parts, so each gets its share of a slow file.
+    """
+    for item in items:
+        for name in MARKS.keys() & set(getattr(item, "fixturenames", ())):
+            item.add_marker(MARKS[name])
+    if named := config.getoption("part"):
+        part, parts = (int(number) for number in named.split("/"))
+        if not 1 <= part <= parts:
+            raise pytest.UsageError(f"--part names no part: {named}")
+        kept = items[part - 1 :: parts]
+        chosen = set(kept)
+        config.hook.pytest_deselected(items=[one for one in items if one not in chosen])
+        items[:] = kept
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport() -> Generator[
     None, pytest.TestReport, pytest.TestReport
