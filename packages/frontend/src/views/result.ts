@@ -249,13 +249,6 @@ function notAskedYet(taken: boolean): Words {
   };
 }
 
-/** The words for a thread that was closed before the server kept results. */
-const NOT_KNOWN: Words = {
-  look: "idle",
-  short: "not known",
-  long: "The thread was closed before the server kept what became of a result. The start of the project may hold its work or not.",
-};
-
 /** The words for a thread that goes on after its result was taken up to a run. */
 function goesOnAfter(run: string): Words {
   return {
@@ -293,15 +286,12 @@ function notTakenAfter(run: string, left: boolean, project: Project): Words {
  * result of before. A server of an earlier version leaves the result out.
  */
 export function wordsOf(thread: Ended, project: Project): Words | null {
-  const { state, result, left } = thread;
+  const { result, left } = thread;
   // A project without a repository has no start that could hold the work.
   if (project.repository === null || result === undefined) return null;
   const upTo = takenUpTo(thread);
   const run = `run ${String(upTo)}`;
-  if (result === null) {
-    if (upTo > 0) return goesOnAfter(run);
-    return state === "closed" && left && movesStart(project) ? NOT_KNOWN : null;
-  }
+  if (result === null) return upTo > 0 ? goesOnAfter(run) : null;
   if (isMissing(result.state)) return wordsOfMissing(result, requestsAt(project));
   const requests = whatIsRequested(project);
   if (result.state === "requesting" && requests !== null) {
@@ -415,14 +405,7 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
   if (project.archived_at != null || !left || result === undefined) return null;
   const at = requestsAt(project);
   if (at !== null) return wayToGitServer(result, at);
-  if (!movesStart(project)) return null;
-  if (result === null) {
-    if (state !== "closed") return null;
-    return {
-      button: "Take the result",
-      follows: "The work comes into the start of the project, unless it is there already.",
-    };
-  }
+  if (!movesStart(project) || result === null) return null;
   if (result.state === "not_asked") {
     return { button: result.taken ? "Bring it in" : "Take the result", follows: INTO_THE_START };
   }

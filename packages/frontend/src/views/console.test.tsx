@@ -1218,11 +1218,11 @@ const OUTSIDE = "/api/projects/parking/threads/page?state=outside&most=5";
 
 test("the threads whose work the start lacks stand beside the talk", async () => {
   giveMoving();
-  const thread = (id: string, state: ResultOfThread["state"] | null, changes = {}) => {
+  const thread = (id: string, state: ResultOfThread["state"], changes = {}) => {
     const rest = { taken: state !== "not_asked", commit: null, start_branch: "main" };
     return aThreadInPage(id, {
       state: "closed",
-      result: state === null ? null : { state, ...rest },
+      result: { state, ...rest },
       ...changes,
     });
   };
@@ -1231,22 +1231,20 @@ test("the threads whose work the start lacks stand beside the talk", async () =>
     thread("used", "in_use"),
     thread("lost", "failed"),
     thread("no", "not_asked"),
-    thread("old", null),
   ];
-  const by_state = { ...aThreadPage(outside).by_state, outside: 5 };
+  const by_state = { ...aThreadPage(outside).by_state, outside: 4 };
   server.gives.set(OUTSIDE, aThreadPage(outside, { by_state }));
   await open();
   const left = within(page().getByRole("region", { name: "Results not brought in" }));
   const rows = () =>
     left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]);
-  const five = [
+  const four = [
     ["#/threads/again", "thread againnot brought in"],
     ["#/threads/used", "thread usedstart in use"],
     ["#/threads/lost", "thread lostnot brought in"],
     ["#/threads/no", "thread nonot taken"],
-    ["#/threads/old", "thread oldnot known"],
   ];
-  expect(rows()).toEqual(five);
+  expect(rows()).toEqual(four);
   // One of them may have been brought in by hand. The words hold for it as well.
   expect(left.getByText(/^The server did not bring their work into the start/)).toBeTruthy();
   expect(left.queryByText(/New threads/)).toBeNull();
@@ -1257,7 +1255,7 @@ test("the threads whose work the start lacks stand beside the talk", async () =>
     aThreadPage(outside, { older: true, by_state: { ...by_state, outside: 12 } }),
   );
   await tell({ what: "thread", thread_id: "x", project_id: "parking" });
-  expect(rows()).toEqual([...five, ["#/projects/parking/outside", "Show all 12"]]);
+  expect(rows()).toEqual([...four, ["#/projects/parking/outside", "Show all 12"]]);
 });
 
 test("without such a thread, or where nothing moves, nothing is said of them", async () => {
