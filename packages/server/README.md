@@ -49,11 +49,11 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, and stop what works in the chats of a user who is removed or switched off | `projects`, `runs` |
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, stop what works in the chats of a user who is removed or switched off, and give the projects of a removed one to another user | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, whether the work that it speaks of is missing, and the directory of the lines | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it and open a closed one again, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, hand one over to another user, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it and open a closed one again, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, what an agent waits for, and the end of a pause | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -254,7 +254,8 @@ project.
 - The act `handed_over` names both, the one who did it and in `about_user` the one who got
   the project. Giving a project to the own user changes nothing.
 - A user who is switched off keeps the projects. Nothing else happens to them.
-- The database refuses to remove a user who owns a project.
+- A user who owns a project is removed only together with a next owner for it.
+  [Managing the users](#managing-the-users) says how.
 
 ## The archive
 
@@ -1480,13 +1481,13 @@ An administrator does this. Everybody else gets 403, and so does a token.
 
 | Request | What it does |
 |---|---|
-| `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
+| `GET /api/users` | lists every user with the state, the number of open sessions and of projects, and the names of the tokens |
 | `POST /api/users` | makes a user. It needs `proof`. |
 | `PATCH /api/users/{id}` | changes one thing: `name`, `role` or `switched_off`. All but switching off needs `proof`. |
 | `POST /api/users/{id}/password` | gives a one-time password and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions and the tokens. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
-| `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
+| `DELETE /api/users/{id}` | removes a user for good. It needs `proof`, and `next_owner` when the user owns projects. |
 | `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |
 
 - What opens a way in or changes one needs `proof`. What only closes one does not:
@@ -1505,6 +1506,13 @@ An administrator does this. Everybody else gets 403, and so does a token.
 - Every run in the chats of a user that works or waits is stopped in the step that removes
   the user or switches the user off. When one of them cannot be stopped, the user stays as
   before and nothing is stopped. A text that comes at the same moment is stopped too, or it is refused with 401.
+- The projects of a user who is removed go to the active user whom `next_owner` names,
+  those in the archive included. All of them go to one user, in the step that removes the
+  other one. Each loses its credential, as when its owner hands it over, and its changes
+  say which administrator gave it to whom. Without a `next_owner` the request is refused
+  with 409, and the answer counts the projects.
+- `projects` of a user in `GET /api/users` counts the same projects. An administrator
+  learns no name of one there.
 - A model request or a search that is on its way comes to its end. The worker learns at
   its next request that the turn is over, and nothing takes the result.
 - The runs that the user started in projects go on.

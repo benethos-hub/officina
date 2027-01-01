@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 
 from benethos_officina_common import users as sent
 from benethos_officina_common.texts import MAX_NUMBER
+from benethos_officina_server.domain.chats.leaving import ProjectsLeftError
 from benethos_officina_server.domain.users.accounts import (
     Account,
     Accounts,
@@ -113,12 +114,16 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE | TOO_MANY)
     async def remove_user(
-        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
+        user_id: UUID, removal: sent.UserRemoval, request: Request, asks: Managing
     ) -> None:
-        """Remove another user. What they did stays. Nothing brings the user back."""
+        """Remove another user. What they did stays. Nothing brings the user back.
+
+        `next_owner` gets every project that the user owns. The request is refused when
+        there are any and it names no active user.
+        """
         with _refuse():
-            given = given_with(request, proof.proof)
-            await accounts.remove(asks.user, given, user_id)
+            given = given_with(request, removal.proof)
+            await accounts.remove(asks.user, given, user_id, removal.next_owner)
 
     @app.delete(_ONE + "/sessions", status_code=204, responses=_ABOUT_ONE)
     async def end_sessions(user_id: UUID, request: Request, asks: Managing) -> None:
@@ -184,7 +189,7 @@ def _refuse() -> Iterator[None]:
             yield
     except UnknownUserError:
         raise HTTPException(404, "There is no user with this id.") from None
-    except UserRefusedError as error:
+    except (UserRefusedError, ProjectsLeftError) as error:
         raise HTTPException(409, str(error)) from None
 
 
@@ -202,6 +207,7 @@ def _sent(account: Account) -> sent.Account:
         sessions=account.sessions,
         tokens=list(account.tokens),
         second_factors=list(account.factors),
+        projects=account.projects,
     )
 
 

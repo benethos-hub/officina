@@ -92,7 +92,7 @@ The class `Client` has one method for each request of the API:
 | `rename_user`, `give_role`, `switch_user_off`, `switch_user_on` | change the name of a user, the role, or whether they can sign in |
 | `give_one_time_password` | gives another user a one-time password |
 | `take_second_factor_of` | takes every second factor of another user away |
-| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |
+| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them. Somebody has to get the projects of a user who is removed |
 | `sign_ins` | reads the record of what happened to the users |
 
 Those about other users need the session of an administrator, but for `active_users`.

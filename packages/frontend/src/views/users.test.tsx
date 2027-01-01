@@ -41,6 +41,7 @@ function anAccount(id: string, name: string, changes: Partial<Account> = {}): Ac
     sessions: 0,
     tokens: [],
     second_factors: [],
+    projects: 0,
     ...changes,
   };
 }

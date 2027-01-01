@@ -359,6 +359,9 @@ export interface paths {
         /**
          * Remove User
          * @description Remove another user. What they did stays. Nothing brings the user back.
+         *
+         *     `next_owner` gets every project that the user owns. The request is refused when
+         *     there are any and it names no active user.
          */
         delete: operations["remove_user_api_users__user_id__delete"];
         options?: never;
@@ -2391,6 +2394,8 @@ export interface components {
             tokens: string[];
             /** Second Factors */
             second_factors: string[];
+            /** Projects */
+            projects: number;
         };
         /**
          * AccountList
@@ -6739,6 +6744,15 @@ export interface components {
             switched_off?: boolean | null;
             proof?: components["schemas"]["Proof"] | null;
         };
+        /**
+         * UserRemoval
+         * @description What removes a user for good.
+         */
+        UserRemoval: {
+            proof: components["schemas"]["Proof"];
+            /** Next Owner */
+            next_owner?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -7743,7 +7757,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProofOfAsker"];
+                "application/json": components["schemas"]["UserRemoval"];
             };
         };
         responses: {

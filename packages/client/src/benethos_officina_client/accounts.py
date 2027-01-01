@@ -17,6 +17,7 @@ from benethos_officina_common.users import (
     Role,
     SignInPage,
     UserChange,
+    UserRemoval,
 )
 
 
@@ -84,9 +85,14 @@ class AccountRequests(Connection):
         body = body_of(ProofOfAsker, proof=proof)
         await self._ask("DELETE", f"/api/users/{user_id}/second-factor", body)
 
-    async def remove_user(self, user_id: UUID, proof: Proof) -> None:
-        """Remove another user. What they did stays. Nothing brings the user back."""
-        body = body_of(ProofOfAsker, proof=proof)
+    async def remove_user(
+        self, user_id: UUID, proof: Proof, next_owner: UUID | None = None
+    ) -> None:
+        """Remove another user. What they did stays. Nothing brings the user back.
+
+        ``next_owner`` is the id of the user who gets their projects, if there are any.
+        """
+        body = body_of(UserRemoval, proof=proof, next_owner=next_owner)
         await self._ask("DELETE", f"/api/users/{user_id}", body)
 
     async def sign_ins(

@@ -123,6 +123,14 @@ class ProofOfAsker(BaseModel):
     proof: Proof
 
 
+class UserRemoval(ProofOfAsker):
+    """What removes a user for good."""
+
+    # The id of the active user who gets the projects of the removed one. It is needed
+    # when there are any.
+    next_owner: UUID | None = None
+
+
 class PasswordChange(BaseModel):
     """A new password for the own user.
 
@@ -308,6 +316,8 @@ class Account(SignedInUser):
     tokens: list[str]
     # The names of the second factors.
     second_factors: list[str]
+    # How many the user owns, those in the archive included.
+    projects: int
 
 
 class AccountList(BaseModel):

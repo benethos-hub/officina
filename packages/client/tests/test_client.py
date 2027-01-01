@@ -672,7 +672,10 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     await client.end_sessions_of(user.id)
     await client.take_second_factor_of(user.id, own)
     await client.end_tokens_of(user.id)
-    await client.remove_user(user.id, own)
+    me = (await client.session()).user
+    assert me is not None
+    # The user owns no project, so nobody gets one.
+    await client.remove_user(user.id, own, me.id)
     newest = await client.sign_ins(most=1, user_id=user.id)
     assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
     after = await client.sign_ins(after=newest.entries[0].number)

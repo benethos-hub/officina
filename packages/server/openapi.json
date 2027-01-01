@@ -921,7 +921,7 @@
       },
       "delete": {
         "summary": "Remove User",
-        "description": "Remove another user. What they did stays. Nothing brings the user back.",
+        "description": "Remove another user. What they did stays. Nothing brings the user back.\n\n`next_owner` gets every project that the user owns. The request is refused when\nthere are any and it names no active user.",
         "operationId": "remove_user_api_users__user_id__delete",
         "parameters": [
           {
@@ -940,7 +940,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProofOfAsker"
+                "$ref": "#/components/schemas/UserRemoval"
               }
             }
           }
@@ -6659,6 +6659,10 @@
             },
             "type": "array",
             "title": "Second Factors"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
           }
         },
         "type": "object",
@@ -6672,7 +6676,8 @@
           "last_sign_in",
           "sessions",
           "tokens",
-          "second_factors"
+          "second_factors",
+          "projects"
         ],
         "title": "Account",
         "description": "A user, as an administrator sees them."
@@ -17431,6 +17436,32 @@
         "type": "object",
         "title": "UserChange",
         "description": "One change of a user: another name, another role, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
+      },
+      "UserRemoval": {
+        "properties": {
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          },
+          "next_owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proof"
+        ],
+        "title": "UserRemoval",
+        "description": "What removes a user for good."
       },
       "ValidationError": {
         "properties": {
