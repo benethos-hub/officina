@@ -161,6 +161,10 @@ RepositoryName = Annotated[
     Field(max_length=MAX_REPOSITORY_NAME, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
     AfterValidator(_without_two_dots),
 ]
+# The name of a link as somebody gives it. The tools for files take it in the place of
+# a part of the workplace, so it cannot have the name of one. A stored link is read
+# without this rule.
+NewLinkName = Annotated[RepositoryName, AfterValidator(_no_part)]
 # A folder that a person keeps for a project. The tools for files take its name in the
 # place of a part of the workplace, so it cannot have the name of one.
 FolderName = Annotated[RepositoryName, AfterValidator(_no_part)]

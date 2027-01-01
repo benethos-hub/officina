@@ -25,6 +25,7 @@ from benethos_officina_common.texts import (
     FileName,
     LongText,
     Name,
+    NewLinkName,
     PaperPath,
     PlainName,
     RepositoryName,
@@ -175,7 +176,7 @@ class AddLink(Message):
     """Adds a link to the project. One with this name gets the new address."""
 
     kind: Literal["add_link"] = "add_link"
-    name: RepositoryName
+    name: NewLinkName
     address: LinkAddress
 
 

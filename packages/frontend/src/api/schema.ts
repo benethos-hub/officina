@@ -4398,6 +4398,21 @@ export interface components {
             replaces: number[];
         };
         /**
+         * NewLink
+         * @description A link as a person names it. One that is stored is read as ``ProjectLink``.
+         */
+        NewLink: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /**
+             * Inside
+             * @default false
+             */
+            inside: boolean;
+        };
+        /**
          * NewMessage
          * @description What a person writes to an agent while its run goes on.
          */
@@ -4513,7 +4528,7 @@ export interface components {
              * Links
              * @default []
              */
-            links: components["schemas"]["ProjectLink"][];
+            links: components["schemas"]["NewLink"][];
             /**
              * Skills
              * @default all
@@ -10098,7 +10113,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectLink"];
+                "application/json": components["schemas"]["NewLink"];
             };
         };
         responses: {
@@ -10148,7 +10163,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectLink"];
+                "application/json": components["schemas"]["NewLink"];
             };
         };
         responses: {

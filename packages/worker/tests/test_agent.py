@@ -743,6 +743,10 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
             ("add_link", {"name": "docs", "address": "docs.example"}),
             "The address is not valid.",
         ),
+        (
+            ("add_link", {"name": "temp", "address": "https://docs.example/"}),
+            "The name is not valid.",
+        ),
         (("remove_link", {"name": "two words"}), "The name is not valid."),
         (("remove_attachment", {"name": "hours"}), "The name is not valid."),
         (("remove_result", {"name": "../report.md"}), "The name is not valid."),

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import MemoryMode, Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
+from benethos_officina_common.messaging.links import NewLinks, ProjectLink
 from benethos_officina_common.messaging.packs import (
     KindOfState,
     WhatIsLeftOut,
@@ -159,7 +159,7 @@ class NewProject(BaseModel):
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
-    links: ProjectLinks = ()
+    links: NewLinks = ()
     skills: AllowedSkills = "all"
 
     @model_validator(mode="after")

@@ -10,6 +10,8 @@ export const MAX_NAME = 100;
 export const MAX_ADDRESS = 2_000;
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+// The parts of a workplace. The tools for files take a link in the place of one.
+const PARTS = new Set(["working-copy", "temp", "skills"]);
 // What can be seen in ASCII alone, as an address is when it is sent.
 const ADDRESS = /^https?:\/\/[!-~]+$/;
 
@@ -28,6 +30,9 @@ function wrongName(name: string, taken: string[]): string | null {
   }
   if (!NAME.test(name) || name.includes("..")) {
     return `"${name}" is no name of a link. A name is one word of letters, digits, points, hyphens and underscores, and it begins with a letter or a digit.`;
+  }
+  if (PARTS.has(name.toLowerCase())) {
+    return `"${name}" is the name of a part of a workplace. A link needs another one.`;
   }
   return taken.includes(name) ? `The project has a link ${name} already.` : null;
 }

@@ -3670,7 +3670,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectLink"
+                "$ref": "#/components/schemas/NewLink"
               }
             }
           }
@@ -3736,7 +3736,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectLink"
+                "$ref": "#/components/schemas/NewLink"
               }
             }
           }
@@ -11182,6 +11182,35 @@
         "title": "NewEntry",
         "description": "What a person writes into the memory of a project."
       },
+      "NewLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https?://[!-~]+$",
+            "title": "Address"
+          },
+          "inside": {
+            "type": "boolean",
+            "title": "Inside",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "NewLink",
+        "description": "A link as a person names it. One that is stored is read as ``ProjectLink``."
+      },
       "NewMessage": {
         "properties": {
           "text": {
@@ -11416,7 +11445,7 @@
           },
           "links": {
             "items": {
-              "$ref": "#/components/schemas/ProjectLink"
+              "$ref": "#/components/schemas/NewLink"
             },
             "type": "array",
             "maxItems": 20,

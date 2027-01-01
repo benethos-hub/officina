@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 
-from benethos_officina_common.messaging.links import ProjectLink
+from benethos_officina_common.messaging.links import NewLink, ProjectLink
 from benethos_officina_common.projects import ProjectFolder
 from benethos_officina_server.domain.projects.folders_and_links import (
     FoldersAndLinks,
@@ -63,7 +63,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
         status_code=201,
         responses=UNKNOWN_PROJECT | _FULL,
     )
-    async def add_link(project_id: UUID, link: ProjectLink, by: By) -> ProjectLink:
+    async def add_link(project_id: UUID, link: NewLink, by: By) -> ProjectLink:
         """Name one more page that the agents read."""
         with _said_to_a_person():
             await both.add_link(project_id, _fields_of(link), by=by)
@@ -71,7 +71,7 @@ def add_folder_and_link_routes(app: FastAPI, both: FoldersAndLinks) -> None:
 
     @app.put("/api/projects/{project_id}/links/{name}", responses=_UNKNOWN_LINK | _FULL)
     async def change_link(
-        project_id: UUID, name: str, link: ProjectLink, by: By
+        project_id: UUID, name: str, link: NewLink, by: By
     ) -> ProjectLink:
         """Change a link. Its name can be a new one, and it keeps its place."""
         with _said_to_a_person():
