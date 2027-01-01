@@ -304,7 +304,8 @@ test("a fold is a mark across the talk with the summary of the conversation", as
     aRunOf("talk", 5, { ...fold, state: "running" }),
   ]);
   await open();
-  const mark = turn(3).getByText("The coordinator summed up the runs up to 2").closest("details");
+  const title = "The coordinator summed up the runs up to 2 by itself";
+  const mark = turn(3).getByText(title).closest("details");
   expect(mark?.className).toBe("historymark");
   expect(mark?.open).toBe(false);
   // A model writes a summary with marks for the form, as it writes an answer.
@@ -452,6 +453,26 @@ test("a point that the coordinator marks has no entry before the project gets it
   // A project in the archive takes no change.
   expect(within(line).queryByText(/You can change/)).toBeNull();
 });
+test("the closed mark of a fold says who began it", async () => {
+  const fold = { state: "finished", conversation: "Two things." } as const;
+  const asked = { ...fold, entered_by: "person" } as const;
+  give([
+    aRunOf("talk", 1, { ...fold, entered_by: "server", folds_to: 4 }),
+    aRunOf("talk", 2, { ...asked, entered_by_user: { id: "reader", name: "Reader" }, folds_to: 7 }),
+    aRunOf("talk", 3, { ...asked, entered_by_user: { id: "anna", name: "Anna" }, folds_to: 8 }),
+  ]);
+  await open();
+  const said = [1, 2, 3].map((place) => {
+    const title = turn(place).getByText(/^The coordinator summed up/);
+    expect(title.closest("details")?.open).toBe(false);
+    return title.textContent;
+  });
+  expect(said).toEqual([
+    "The coordinator summed up the runs up to 4 by itself",
+    "The coordinator summed up the runs up to 7, as you asked",
+    "The coordinator summed up the runs up to 8, as Anna asked",
+  ]);
+});
 
 const FOLD = "/api/projects/parking/console/fold";
 
@@ -465,7 +486,8 @@ test("a person has the talk of a console at rest summed up", async () => {
   expect(page().queryByRole("button", { name: ask })).toBeNull();
   give([aRunOf("talk", 1, done), aRunOf("talk", 2, done)] as RunOfThread[]);
   await tell({ what: "thread", thread_id: "talk" });
-  expect(page().getByText(/The coordinator is at rest/)).toBeTruthy();
+  const rest = "The coordinator is at rest.";
+  expect(page().getByText(`${rest} Runs 1 to 2 are not summed up yet.`)).toBeTruthy();
   await press(ask);
   const label = { name: "Compact the talk with the coordinator" };
   const form = within(page().getByRole("form", label));
@@ -490,6 +512,8 @@ test("a person has the talk of a console at rest summed up", async () => {
   const runs = [aRunOf("talk", 1, done), aRunOf("talk", 2, done)];
   give([...runs, aRunOf("talk", 3, { ...fold, conversation: "Two things." })] as RunOfThread[]);
   await tell({ what: "thread", thread_id: "talk" });
+  const title = "The coordinator summed up the runs up to 2, as a person asked";
+  expect(turn(3).getByText(title).tagName).toBe("B");
   expect(turn(3).getByText(/A person asked for it and said what to keep/)).toBeTruthy();
   expect(turn(3).getByText("The prices.").className).toBe("quoted");
   expect(page().queryByRole("button", { name: ask })).toBeNull();
@@ -501,6 +525,18 @@ test("a person has the talk of a console at rest summed up", async () => {
   ] as RunOfThread[]);
   await tell({ what: "thread", thread_id: "talk" });
   expect(page().getByRole("button", { name: ask })).toBeTruthy();
+  expect(page().getByText(`${rest} Run 4 is not summed up yet.`)).toBeTruthy();
+});
+
+test("behind a fold of the server the page names the runs that are left", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null } as const;
+  const fold = { ...done, entered_by: "server", folds_to: 4, conversation: "Cars." } as const;
+  const runs = [1, 2, 3, 4, 5, 6, 7].map((place) => aRunOf("talk", place, done));
+  // The server folds up to a place and leaves the newest runs as they are.
+  give([...runs, aRunOf("talk", 8, fold)] as RunOfThread[]);
+  await open();
+  const line = "The coordinator is at rest. Runs 5 to 7 are not summed up yet.";
+  expect(page().getByText(line)).toBeTruthy();
 });
 
 test("a console offers no fold where nobody could make one", async () => {

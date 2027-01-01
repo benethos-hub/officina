@@ -64,9 +64,11 @@ joins two decisions.
   the main README say so. Stored data is carried over to a new version
   from the alpha at the earliest, maybe only from the beta. Before that
   it is not ruled out that all data is deleted. (2026-12-30)
-- The rework of the database schema ends in one new first schema. It
-  takes the place of the migrations so far. The project is not public
-  yet, so the data from before need not be carried over. (2026-12-31)
+- The database has one first schema. It took the place of the earlier
+  migrations. Until the project reaches the alpha status, a change of
+  the schema goes into that first schema and no migration is written. A
+  database of an older state is set up anew. (2026-12-31 and
+  2027-01-01)
 
 ## Agents and workflows
 
@@ -99,6 +101,11 @@ joins two decisions.
   stops after the design and waits when the person asks for a design
   first, or when the context shows that the person wants to approve it.
   (2026-12-30)
+- A question that up to five files answer is answered by the researcher
+  alone. It reads the files itself, and no review follows. (2027-01-01)
+- The text of a request to merge is written by an agent type of its
+  own, which the server alone starts. Its commands reach no network and
+  no remote, and it has no memory. (2027-01-01)
 
 ## Models and costs
 
@@ -162,6 +169,17 @@ joins two decisions.
   name. (2026-12-31)
 - For now what an agent reports is not checked for the forms of a secret
   when the server stores it. (2026-12-31)
+- Three kinds of commands pass by a fixed rule for every agent with
+  commands: the tests with `uv`, the name of the last commit, and the
+  date. (2027-01-01)
+- Where the type of an agent has a network, adding a package that the
+  task needs counts as ordinary work. The judge lets it pass.
+  (2027-01-01)
+- The judge of a type that works with a remote reads the instructions
+  of the project. A plain push that the task or these instructions ask
+  for counts as ordinary work. A push that is forced, that removes a
+  branch, that names several branches or that sends a tag still goes to
+  a person. (2027-01-01)
 
 ## Repositories and Git
 
@@ -221,6 +239,8 @@ joins two decisions.
   project. Before that it only read them. (2026-12-30)
 - The coordinator also changes the instructions of the project when a
   person asks for it. No other setting is added for now. (2026-12-30)
+- The coordinator of a project may act in every thread of that project,
+  also in one that a person opened. (2026-12-31)
 - A user sees the own chats alone. (2026-12-31)
 - For now a person attaches files to a text in the console and in a
   thread as well, as in a chat. In a project such a file becomes an
@@ -281,6 +301,8 @@ joins two decisions.
   instance above. That instance takes them in or drops them. This
   repeats up to the level of the project. (2026-12-28)
 - Skills follow the format of Agent Skills. (2026-12-29)
+- A skill can say that it needs a network. It is offered only to agents
+  whose commands have one. (2027-01-01)
 - The notes of the coordinator become entries of the memory. They stay
   private: the coordinator and a person read them. The notes that exist
   are moved there, and nobody has to release them. (2026-12-30)
