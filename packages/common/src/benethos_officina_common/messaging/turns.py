@@ -42,6 +42,7 @@ from benethos_officina_common.messaging.requests_to_merge import RequestToMerge
 from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.tree import CallResults
 from benethos_officina_common.texts import (
+    MAX_BRANCHES_LEFT,
     MAX_FILES_IN_WORDS,
     MAX_MESSAGE,
     MAX_NAMES,
@@ -396,7 +397,7 @@ class CopyClosed(Message):
     # What stays of a copy that could not be closed.
     kept: CopyKeptData | None
     # The branches of agents below that the work in the copy does not hold.
-    left: Annotated[tuple[BranchLeftData, ...], Field(max_length=MAX_NAMES)]
+    left: Annotated[tuple[BranchLeftData, ...], Field(max_length=MAX_BRANCHES_LEFT)]
 
 
 class BroughtIn(Message):

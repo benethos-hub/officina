@@ -14,7 +14,7 @@ from benethos_officina_common.messaging.events import (
     ThreadBranchData,
 )
 from benethos_officina_common.messaging.turns import Source, Workplace
-from benethos_officina_common.texts import MAX_NAMES
+from benethos_officina_common.texts import MAX_BRANCHES_LEFT
 from benethos_officina_worker.copies.branches import (
     branch_of,
     commit_the_rest,
@@ -108,7 +108,8 @@ class Closing:
 
         The work in the copy itself is stored before. When that does not count, all of
         them are taken along. To do it twice does no harm. Raise ``CopyError`` when one
-        of them stays where it is.
+        of them stays where it is. When there are more than a message can name, all of
+        them stay.
         """
         folder = self._places.withdrawn(workplace.owner)
         if folder is None or not workplace.has_copy:
@@ -123,9 +124,11 @@ class Closing:
             found = not_held(work, run_id, workplace.owner, *held_by)
             if not found:
                 return ()
+            if len(found) > MAX_BRANCHES_LEFT:
+                raise CopyError(f"{len(found)} branches from below are too many.")
             origin, packed = self._origin(workplace), folder.with_suffix(".bundle")
             left = []
-            for name, commit in list(found.items())[:MAX_NAMES]:
+            for name, commit in found.items():
                 given = f"refs/heads/{name}"
                 there = give_branch(work, origin, name, commit, start, packed, given)
                 left.append(

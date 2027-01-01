@@ -30,6 +30,12 @@ MAX_NAME = 200
 MAX_NAMES = 100
 # The branch of a thread holds the names of its project and of itself, each with an id.
 MAX_BRANCH = 250
+# The branches from below that the message on a closed copy names. In JSON the longest
+# one has 388 bytes: 250 of its name, 64 of its commit, 36 of its origin, 37 of the
+# keys and signs around them and a comma. 2,600 of them are 1,008,800 bytes. That
+# leaves 39,776 of the 1,048,576 bytes of a message for the rest, which needs less than
+# 5,000. The server for development sets no other size than that of NATS.
+MAX_BRANCHES_LEFT = 2_600
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
 MAX_FILE_NAME = 100

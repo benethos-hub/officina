@@ -108,7 +108,13 @@ from benethos_officina_common.messaging.turns import (
     WorkflowChoice,
     Workplace,
 )
-from benethos_officina_common.texts import MAX_FILES_IN_WORDS, MAX_MESSAGE
+from benethos_officina_common.texts import (
+    MAX_BRANCH,
+    MAX_BRANCHES_LEFT,
+    MAX_FILES_IN_WORDS,
+    MAX_MESSAGE,
+    MAX_NAME,
+)
 from given_messages import given
 
 COMMIT = "0a" * 20
@@ -379,6 +385,23 @@ def test_the_largest_step_fits_into_a_message_of_nats() -> None:
         StepsPage(steps=(step,)),
     ):
         assert len(to_bytes(message)) < 1024 * 1024
+
+
+def test_the_longest_list_of_branches_fits_into_a_message_of_nats() -> None:
+    name, commit, owner = "a" * MAX_BRANCH, "a" * 64, uuid4()
+    left = BranchLeftData(branch=name, commit=commit, origin=owner)
+    thread = ThreadBranchData(branch=name, outcome="beside")
+    closed = CopyClosed(
+        task=uuid4(),
+        owner=owner,
+        branch=BranchStoredData(
+            branch=name, commit=commit, origin=owner, thread=thread
+        ),
+        # No sign of a name takes more bytes.
+        kept=CopyKeptData(folder="\U0001f600" * MAX_NAME),
+        left=(left,) * MAX_BRANCHES_LEFT,
+    )
+    assert len(to_bytes(closed)) < 1024 * 1024
 
 
 @pytest.mark.parametrize(
