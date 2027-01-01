@@ -97,7 +97,7 @@ class Events:
             agent = await data.agents.lock(event.agent_id)
             if run is None or agent is None or agent.run_id != run.id:
                 raise UnknownAgentError(str(event.agent_id))
-            if await data.events.is_known(event.id):
+            if await data.events.is_known(event):
                 return
             if not has_turn(agent, event.turn):
                 raise TurnOverError(str(event.id))
@@ -141,7 +141,7 @@ async def let_fail(
 
     The run and the agent are locked.
     """
-    seq = await data.events.last_number(run.id, agent.id) + 1
+    seq = await data.events.last_number(agent.id) + 1
     failed = AgentFailed(
         id=uuid4(),
         run_id=run.id,

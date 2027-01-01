@@ -204,7 +204,7 @@ class Turns:
             if agent.turn_request != request.begun_by:
                 return TurnOver()
             if request.last_seq is not None:
-                read = await data.events.last_number(run_id, agent.id)
+                read = await data.events.last_number(agent.id)
                 if read < request.last_seq:
                     return EventsOnTheWay()
             await data.agents.change(given_back(agent))
@@ -328,7 +328,7 @@ class Turns:
             files_folder=None if project is None else files_folder_of(project),
             last_step=last_step,
             newest_mark=await data.steps.newest_mark(agent.id),
-            last_seq=await data.events.last_number(agent.run_id, agent.id),
+            last_seq=await data.events.last_number(agent.id),
             confirm_within=self._confirm_within,
             max_requests=self._max_requests,
             repeat_within=repeat_within(agent),

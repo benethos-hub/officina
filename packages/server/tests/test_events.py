@@ -7,9 +7,11 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.turns import BeginTurn, Task
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.reading import (
     AgentState,
     RunState,
@@ -76,6 +78,27 @@ async def test_a_number_is_taken_once(
     assert len(await stored_runs.events(run_id, after=0, limit=10)) == 1
     (agent,) = await stored_runs.agents(run_id)
     assert agent.state == AgentState.WORKING
+
+
+async def test_the_database_lets_an_agent_end_once(
+    working: Working, database: Database, make_event: MakeEvent
+) -> None:
+    run_id = await working()
+    async with database.transaction() as data:
+        await data.events.add(make_event(run_id, 1, "agent_finished"))
+    with pytest.raises(IntegrityError, match="events_end_key"):
+        async with database.transaction() as data:
+            await data.events.add(make_event(run_id, 2, "agent_failed"))
+
+
+async def test_the_database_takes_no_event_with_the_run_of_another_agent(
+    working: Working, database: Database, make_event: MakeEvent
+) -> None:
+    run_id, other = await working(), await working()
+    event = make_event(run_id, 1).model_copy(update={"run_id": other})
+    with pytest.raises(IntegrityError, match="events_run_id_agent_id_fkey"):
+        async with database.transaction() as data:
+            await data.events.add(event)
 
 
 async def test_an_event_of_an_unknown_agent_is_refused(
