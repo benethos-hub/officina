@@ -30,6 +30,7 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.run_states import UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.threads import (
@@ -41,7 +42,6 @@ from benethos_officina_server.data.storage.tables.threads import (
 from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.memory import PointInArchives
 from benethos_officina_server.shared.results import ON_THEIR_WAY
-from benethos_officina_server.shared.run_states import UNFINISHED
 
 
 class ArchiveTable:

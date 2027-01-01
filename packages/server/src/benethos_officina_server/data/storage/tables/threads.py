@@ -40,6 +40,7 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_server.data.storage.run_states import UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import (
     is_among,
     one_of,
@@ -49,7 +50,6 @@ from benethos_officina_server.data.storage.tables.metadata import metadata
 from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.messages import MessageOutcome
 from benethos_officina_server.shared.records import TaskKind
-from benethos_officina_server.shared.run_states import UNFINISHED
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")

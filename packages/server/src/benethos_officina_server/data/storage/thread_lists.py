@@ -21,6 +21,7 @@ from sqlalchemy.sql.selectable import LateralFromClause
 from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
 from benethos_officina_server.data.storage.outside import is_outside
 from benethos_officina_server.data.storage.results import RESULT_OF_THREAD
+from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
@@ -37,7 +38,6 @@ from benethos_officina_server.shared.records import (
     ThreadCounts,
     WantedThreads,
 )
-from benethos_officina_server.shared.run_states import AT_WORK
 
 
 class ThreadListTable:
