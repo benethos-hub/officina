@@ -36,7 +36,11 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.talk import talk_before
 from benethos_officina_server.domain.console.briefing import console_briefing
 from benethos_officina_server.domain.console.conversation import SummarySizes
-from benethos_officina_server.domain.copies import files_folder_of, source_of
+from benethos_officina_server.domain.copies import (
+    files_folder_of,
+    has_repository,
+    source_of,
+)
 from benethos_officina_server.domain.memory.by_subject import given_from_memory
 from benethos_officina_server.domain.memory.from_below import handed_up
 from benethos_officina_server.domain.memory.wording import write_handed_up
@@ -310,7 +314,9 @@ class Turns:
             went_on=agent.went_on,
             type=agent.type,
             system=self._catalog.system,
-            memory=self._catalog.memory_text(agent.type),
+            parts=self._catalog.parts_for(
+                agent.type, repository=has_repository(project)
+            ),
             point_kinds=self._point_kinds if marks else (),
             task=agent.task,
             files=await files_of_task(data, run) if begins and is_first else (),

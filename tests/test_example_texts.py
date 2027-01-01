@@ -46,6 +46,10 @@ def _texts(catalog: Catalog) -> Iterator[tuple[str, AgentType, str]]:
         assert workflow is not None
         assert lead is not None
         yield workflow.name, lead, workflow.instructions
+    for part in catalog.parts:
+        for kind in catalog.types:
+            if kind.name in catalog.types_with(part):
+                yield f"{part.name} for {kind.name}", kind, part.instructions
 
 
 def _lacking(kind: AgentType, text: str) -> set[str]:

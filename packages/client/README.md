@@ -67,7 +67,7 @@ The class `Client` has one method for each request of the API:
 | `decide_on_command` | allows or refuses a command that waits for a person |
 | `search` | searches projects by name and description, and threads and chats by title |
 | `settings`, `set_settings` | read the settings for all projects, and set all of them |
-| `configuration`, `skills` | read the agent types, the workflows and the checks of the server, and its skills |
+| `configuration`, `skills` | read the agent types, the shared parts, the workflows and the checks of the server, and its skills |
 | `state` | reads how the server stands, its workers and what none of them can do |
 | `session` | says who is signed in |
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |

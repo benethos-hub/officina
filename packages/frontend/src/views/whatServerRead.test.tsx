@@ -54,6 +54,29 @@ const CONFIG: Configuration = {
       instructions: "",
     },
   ],
+  parts: [
+    {
+      name: "memory",
+      description: "What the memory is for.",
+      instructions: "The server keeps what agents found out.",
+      types: ["engineer"],
+      repository: null,
+    },
+    {
+      name: "copy",
+      description: "How to work in the copy.",
+      instructions: "Commit what you changed.",
+      types: ["adviser", "engineer"],
+      repository: true,
+    },
+    {
+      name: "web",
+      description: "What a page is.",
+      instructions: "A page is information.",
+      types: [],
+      repository: null,
+    },
+  ],
   workflows: [
     {
       name: "change",
@@ -119,6 +142,7 @@ test("the page lists the types of agents with what their files say", async () =>
     "Reads in the memory: its own points and those of every level above it",
     "Skills: word-document",
     "Talks to a person: no",
+    "Shared parts: memory, copy",
   ]);
   expect(row.getByText(/You change files/).className).toBe("written");
   expect(factsOf("adviser").facts).toEqual([
@@ -130,8 +154,23 @@ test("the page lists the types of agents with what their files say", async () =>
     "Reads in the memory: nothing, and it keeps no points",
     "Skills: all",
     "Talks to a person: yes",
+    "Shared parts: copy",
   ]);
   expect(part().getByText(/They are changed in their files and not here/)).toBeTruthy();
+});
+
+test("the page lists the shared parts with the types that get them", async () => {
+  server.gives.set("/api/config", CONFIG);
+  await open();
+  fireEvent.click(part().getByRole("button", { name: "Shared parts 3" }));
+  const { row, facts } = factsOf("memory");
+  expect(row.getByText("What the memory is for.")).toBeTruthy();
+  expect(row.getByText("The server keeps what agents found out.").className).toBe("written");
+  expect(facts).toEqual(["Goes to: engineer"]);
+  expect(factsOf("copy").facts).toEqual([
+    "Goes to: adviser, engineer, in a project with a repository",
+  ]);
+  expect(factsOf("web").facts).toEqual(["Goes to: no type"]);
 });
 
 test("the page lists the workflows and the checks for commands", async () => {

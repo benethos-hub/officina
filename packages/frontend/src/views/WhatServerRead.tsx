@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { AgentType } from "../api/types";
-import type { Check, SkillList, Workflow } from "../api/types";
+import type { Check, SharedPart, SkillList, Workflow } from "../api/types";
 import { Fact, Facts, Written } from "../blocks/Card";
 import { Picks } from "../blocks/Filters";
 import { Fold } from "../blocks/Fold";
@@ -11,12 +11,13 @@ import { Entry, Rows } from "../blocks/Rows";
 import { useConfigRead } from "../live/server";
 import { useSkills } from "../live/skills";
 
-type Kind = "types" | "workflows" | "checks" | "skills";
+type Kind = "types" | "parts" | "workflows" | "checks" | "skills";
 
 /**
- * The files that the server read when it started: the types of agents, the workflows, the
- * checks for commands and the skills. They can be looked at here and are changed in their
- * files. A server that hands none of them out leaves the part away.
+ * The files that the server read when it started: the types of agents, the texts that
+ * several types share, the workflows, the checks for commands and the skills. They can be
+ * looked at here and are changed in their files. A server that hands none of them out
+ * leaves the section away.
  */
 export function WhatServerRead() {
   const config = useConfigRead();
@@ -25,6 +26,7 @@ export function WhatServerRead() {
   if (config === null) return null;
   const kinds = [
     { value: "types" as const, label: "Types of agents", count: config.agent_types.length },
+    { value: "parts" as const, label: "Shared parts", count: config.parts.length },
     { value: "workflows" as const, label: "Workflows", count: config.workflows.length },
     { value: "checks" as const, label: "Checks for commands", count: config.checks.length },
     ...(skills === null
@@ -39,7 +41,14 @@ export function WhatServerRead() {
       {kind === "types" && (
         <Listed label="Types of agents" none="The server read no type of agents.">
           {config.agent_types.map((one) => (
-            <OneType key={one.name} type={one} />
+            <OneType key={one.name} type={one} parts={config.parts} />
+          ))}
+        </Listed>
+      )}
+      {kind === "parts" && (
+        <Listed label="Shared parts" none="The server read no shared part.">
+          {config.parts.map((one) => (
+            <OnePart key={one.name} part={one} />
           ))}
         </Listed>
       )}
@@ -114,7 +123,14 @@ const READS: Record<AgentType["memory"], string> = {
   none: "nothing, and it keeps no points",
 };
 
-function OneType({ type }: { type: AgentType }) {
+interface OneTypeProps {
+  type: AgentType;
+  /** All that the server read, not only those of this type. */
+  parts: SharedPart[];
+}
+
+function OneType({ type, parts }: OneTypeProps) {
+  const shared = parts.filter((part) => part.types.includes(type.name));
   return (
     <One
       name={type.name}
@@ -140,7 +156,25 @@ function OneType({ type }: { type: AgentType }) {
           <Fact name="Reads in the memory">{READS[type.memory]}</Fact>
           <Fact name="Skills">{type.skills === "all" ? "all" : listed(type.skills)}</Fact>
           <Fact name="Talks to a person">{type.talks_to_person ? "yes" : "no"}</Fact>
+          <Fact name="Shared parts">{listed(shared.map((part) => part.name))}</Fact>
         </>
+      }
+    />
+  );
+}
+
+function OnePart({ part }: { part: SharedPart }) {
+  return (
+    <One
+      name={part.name}
+      description={part.description}
+      instructions={part.instructions}
+      facts={
+        <Fact name="Goes to">
+          {part.types.length === 0 ? "no type" : listed(part.types)}
+          {part.repository === true && ", in a project with a repository"}
+          {part.repository === false && ", in a project without a repository"}
+        </Fact>
       }
     />
   );

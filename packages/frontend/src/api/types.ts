@@ -187,6 +187,8 @@ export type Ability = Schemas["Ability"];
 export type Missing = Schemas["Missing"];
 /** A type of agents as the server read it from its file. */
 export type AgentType = Schemas["AgentType"];
+/** A text that agents of several types get, with the types that get it. */
+export type SharedPart = Schemas["SharedPart"];
 export type Workflow = Schemas["Workflow"];
 /** A check for commands: what runs at once, what never runs, and who judges the rest. */
 export type Check = Schemas["Check"];
