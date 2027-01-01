@@ -617,9 +617,11 @@ Two kinds of questions have no workflow. One that only the web can answer goes t
 an `engineer`. The server alone begins the workflows `bring-together` and
 `request-to-merge`.
 
-- **A source behind a link** is no repository of the project. A task about it goes to a
-  type that reads sources from outside, also when it asks for a review. A
-  `repository-reviewer` reads the repository of the project alone.
+- **Whose content** a task judges or changes decides who gets it. A task about the
+  repository of the project goes its usual way, also when it names a source behind a link
+  beside it. The agent that leads it reads that source or has it read. A task about such a
+  source alone goes to a type that reads sources from outside. A `repository-reviewer`
+  reads the repository of the project alone.
 - **The way in parts** costs more than one engineer alone, and for small parts it saves no
   time. An engineer that finds no large parts does the work alone.
 - **A design** is built without waiting for a person. The architect stops after it when the
