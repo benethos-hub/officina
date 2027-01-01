@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_common.users import Role
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.users import users
 from benethos_officina_server.shared.users import User
@@ -18,13 +19,17 @@ from benethos_officina_server.shared.users import User
 _USER = by_key(
     users.c.id,
     users.c.name,
-    users.c.administrator,
+    (users.c.role == Role.ADMINISTRATOR).label("administrator"),
     users.c.active,
     users.c.one_time_until,
     users.c.password_set_at,
     users.c.created_at,
     users.c.last_sign_in_at,
 )
+
+
+def _role(administrator: bool) -> Role:
+    return Role.ADMINISTRATOR if administrator else Role.USER
 
 
 class UserTable:
@@ -53,7 +58,7 @@ class UserTable:
                 id=user_id,
                 name=name,
                 name_key=name_key,
-                administrator=administrator,
+                role=_role(administrator),
                 active=True,
                 password=password,
                 one_time_until=one_time_until,
@@ -110,7 +115,7 @@ class UserTable:
         """
         rows = await self._connection.execute(
             select(users.c.id)
-            .where(users.c.administrator, users.c.active)
+            .where(users.c.role == Role.ADMINISTRATOR, users.c.active)
             .order_by(users.c.id)
             .with_for_update()
         )
@@ -153,9 +158,7 @@ class UserTable:
     async def mark(self, user_id: UUID, *, administrator: bool) -> None:
         """Give a user the mark of an administrator, or take it."""
         await self._connection.execute(
-            update(users)
-            .where(users.c.id == user_id)
-            .values(administrator=administrator)
+            update(users).where(users.c.id == user_id).values(role=_role(administrator))
         )
 
     async def switch(self, user_id: UUID, *, active: bool) -> None:

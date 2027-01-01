@@ -10,7 +10,7 @@ STATEMENTS: Final = (
         id uuid PRIMARY KEY,
         name text NOT NULL,
         name_key text NOT NULL UNIQUE,
-        administrator boolean NOT NULL,
+        role text NOT NULL CHECK (role IN ('administrator', 'user')),
         active boolean NOT NULL,
         password_hash text NOT NULL,
         one_time_ends_at timestamptz,

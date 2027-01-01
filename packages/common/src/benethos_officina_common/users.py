@@ -171,6 +171,13 @@ class MadeToken(BaseModel):
     value: str
 
 
+class Role(StrEnum):
+    """What a user may do. Each user has one role."""
+
+    ADMINISTRATOR = "administrator"
+    USER = "user"
+
+
 class SignedInUser(BaseModel):
     id: UUID
     name: str

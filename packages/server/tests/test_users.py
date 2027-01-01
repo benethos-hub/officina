@@ -35,11 +35,10 @@ def users(database: Database, passwords: Passwords) -> Users:
     return Users(database, passwords)
 
 
-def _stored(tables: str) -> list[tuple[str, str, bool, bool, datetime | None]]:
+def _stored(tables: str) -> list[tuple[str, str, str, bool, datetime | None]]:
     with psycopg.connect(tables) as connection:
         return connection.execute(
-            "SELECT name, password_hash, administrator, active, one_time_ends_at"
-            " FROM users"
+            "SELECT name, password_hash, role, active, one_time_ends_at FROM users"
         ).fetchall()
 
 
@@ -47,8 +46,8 @@ async def test_an_administrator_gets_a_password_that_is_stored_as_a_hash(
     users: Users, passwords: Passwords, tables: str
 ) -> None:
     made = await users.create_administrator("  Ada ")
-    ((name, stored, administrator, active, until),) = _stored(tables)
-    assert (name, administrator, active) == ("Ada", True, True)
+    ((name, stored, role, active, until),) = _stored(tables)
+    assert (name, role, active) == ("Ada", "administrator", True)
     assert until == made.holds_until
     week = made.holds_until - datetime.now(UTC)
     assert timedelta(days=6, hours=23) < week <= timedelta(days=7)

@@ -19,7 +19,7 @@ from sqlalchemy import (
     Uuid,
 )
 
-from benethos_officina_common.users import Happened
+from benethos_officina_common.users import Happened, Role
 from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
@@ -37,7 +37,7 @@ users = Table(
     Column("name", Text, nullable=False),
     # The form of the name that is compared. Two users never have the same one.
     Column("name_key", Text, nullable=False, unique=True),
-    Column("administrator", Boolean, nullable=False),
+    one_of("role", Role, nullable=False),
     Column("active", Boolean, nullable=False),
     # The hash with the numbers that it was made with.
     Column("password_hash", Text, nullable=False, key="password"),

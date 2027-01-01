@@ -76,7 +76,7 @@ HOLDS: dict[str, dict[str, Any]] = {
         "opened_by": "server",
         "project_id": SOME_ID,
     },
-    "users": {"password_set_at": NOW},
+    "users": {"role": "user", "password_set_at": NOW},
 }
 # What another rule asks for when a column with a list holds a word.
 TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
