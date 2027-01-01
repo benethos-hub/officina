@@ -4,7 +4,6 @@ description: Brings the branches of several builders together in your copy, solv
 model: default
 tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: parent
-skills: all
 network: true
 checks: changing
 memory: all

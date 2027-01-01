@@ -78,8 +78,9 @@ def test_a_builder_works_alone_and_an_integrator_in_the_copy_above(
         # What lasts comes into the project through the engineer alone.
         assert not {"save_result", "save_text", "change_project_file"} & set(kind.tools)
         assert (kind.network, kind.remote) == (True, False)
-        assert (kind.checks, kind.skills) == (engineer.checks, engineer.skills)
-        assert kind.model == "default"
+        assert (kind.checks, kind.model) == (engineer.checks, "default")
+    # No skill says how work is brought together.
+    assert (builder.skills, integrator.skills) == (engineer.skills, ())
 
 
 def test_whoever_checks_a_change_cannot_change_it(catalog: Catalog) -> None:

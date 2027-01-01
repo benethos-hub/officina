@@ -473,7 +473,7 @@ the packages of a project up to date, tests them and lists what needs a decision
 program asks public sources for the newest versions and for known vulnerabilities. It
 sends them the names and versions of public packages and nothing else. The skill `review`
 reviews a repository and makes a list of what to change. It has no program. The types
-`architect`, `builder`, `engineer`, `package-integrator` and `writer` may use every skill.
+`architect`, `builder`, `engineer` and `writer` may use every skill.
 
 ## Checks
 
