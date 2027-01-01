@@ -2,17 +2,27 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.turns import Workplace
-from benethos_officina_worker.copies.branches import branch_of, folder_of
+from benethos_officina_common.messaging.events import CopyKeptData
+from benethos_officina_common.messaging.turns import CloseCopy, Workplace
+from benethos_officina_worker.copies import closing
+from benethos_officina_worker.copies.branches import (
+    branch_of,
+    folder_of,
+    give_branch,
+)
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
+from benethos_officina_worker.copies.git import GitError
+from benethos_officina_worker.copies.notes import any_made_from
+from benethos_officina_worker.turns.closing import close_copy
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_copies import copies_of
 from given_messages import given
@@ -197,6 +207,109 @@ def test_a_branch_that_cannot_be_stored_keeps_the_copy_and_not_the_work(
     with pytest.raises(CopyError, match="A branch from below could not be stored"):
         copies.store_from_below(RUN, above)
     assert (tmp_path / "copies" / f"{above.owner}.closing").is_dir()
+
+
+def _many_below(copies: Copies, above: Workplace, number: int) -> set[str]:
+    """Let agents below leave so many branches in a copy and return their names."""
+    folder = copies.open(RUN, above, new=True).working_copy
+    first = _work_below(copies, above, "first.txt")
+    names = {first, *(f"{folder_of(RUN)}/{one:08x}" for one in range(number - 1))}
+    for name in names - {first}:
+        run_git(folder, "branch", name, first)
+    return names
+
+
+def _branches(repository: Path) -> set[str]:
+    listed = run_git(repository, "branch", "--list", "--format=%(refname:short)")
+    return {one for one in listed.splitlines() if one.startswith(folder_of(RUN))}
+
+
+def test_every_branch_goes_along_however_many_there_are(
+    copies: Copies, trial_repository: Path, tmp_path: Path
+) -> None:
+    above = _copy()
+    names = _many_below(copies, above, 102)
+    # Most of them are there from an attempt before, which saves the test some time.
+    folder = tmp_path / "copies" / str(above.owner) / "working-copy"
+    before = sorted(names)[:-3]
+    run_git(
+        trial_repository,
+        *("fetch", "--quiet", str(folder)),
+        *(f"refs/heads/{name}:refs/heads/{name}" for name in before),
+    )
+    assert copies.store(RUN, above) is None
+    left = copies.store_from_below(RUN, above)
+    assert {one.branch for one in left} == names
+    assert _branches(trial_repository) == names
+
+
+def test_a_copy_with_more_branches_than_a_message_can_name_stays(
+    copies: Copies,
+    trial_repository: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(closing, "MAX_BRANCHES_LEFT", 2)
+    above = _copy()
+    names = _many_below(copies, above, 3)
+    task = CloseCopy(id=uuid4(), run_id=RUN, source=None, workplace=above)
+    with pytest.raises(CopyError, match="3 branches from below are too many"):
+        asyncio.run(close_copy(copies, task, 1))
+    closed = asyncio.run(close_copy(copies, task, 3))
+    assert closed.left == ()
+    assert closed.kept == CopyKeptData(folder=f"{above.owner}.closing")
+    assert "3 branches from below are too many." in caplog.text
+    # None was taken along, and all of them are still in the copy.
+    assert _branches(trial_repository) == set()
+    kept = tmp_path / "copies" / closed.kept.folder / "working-copy"
+    assert _branches(kept) >= names
+
+
+def test_an_attempt_names_what_one_before_it_took_along(
+    copies: Copies,
+    trial_repository: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fails(_: Path) -> None:
+        monkeypatch.undo()
+        raise CopyError("A container could not be removed.")
+
+    above = _copy()
+    names = _many_below(copies, above, 2)
+    task = CloseCopy(id=uuid4(), run_id=RUN, source=None, workplace=above)
+    monkeypatch.setattr(closing, "remove_folder", fails)
+    with pytest.raises(CopyError):
+        asyncio.run(close_copy(copies, task, 1))
+    assert _branches(trial_repository) == names
+    # The copy is gone after the second one, and a worker can be lost before it reports.
+    for attempt in (2, 3):
+        closed = asyncio.run(close_copy(copies, task, attempt))
+        assert {one.branch for one in closed.left} == names
+        assert closed.kept is None
+    # It holds back no copy that it came from, and nothing is left once it is let go.
+    assert not any_made_from(above.owner, tmp_path / "copies")
+    copies.let_go(above)
+    assert list((tmp_path / "copies").iterdir()) == []
+
+
+def test_the_last_attempt_names_what_went_along_before_one_failed(
+    copies: Copies, trial_repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fails_later(*arguments: Any) -> str:
+        if _branches(trial_repository):
+            raise GitError("fetch")
+        return give_branch(*arguments)
+
+    above = _copy()
+    names = _many_below(copies, above, 2)
+    task = CloseCopy(id=uuid4(), run_id=RUN, source=None, workplace=above)
+    monkeypatch.setattr(closing, "give_branch", fails_later)
+    closed = asyncio.run(close_copy(copies, task, 3))
+    assert closed.kept == CopyKeptData(folder=f"{above.owner}.closing")
+    (left,) = closed.left
+    assert {left.branch} == _branches(trial_repository) < names
 
 
 def test_a_copy_that_an_agent_removed_holds_nothing_back(copies: Copies) -> None:

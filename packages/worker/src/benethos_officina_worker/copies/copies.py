@@ -319,9 +319,13 @@ class Copies:
         """Say whether a workplace is there and cannot be opened any more."""
         return self._places.is_withdrawn(workplace.owner)
 
-    def remove(self, workplace: Workplace) -> None:
+    def taken_along(self, workplace: Workplace) -> tuple[BranchLeftData, ...]:
+        """Do as ``Closing.taken_along`` says."""
+        return self._closing.taken_along(workplace)
+
+    def remove(self, workplace: Workplace, *, reported: bool = True) -> None:
         """Do as ``Closing.remove`` says."""
-        self._closing.remove(workplace)
+        self._closing.remove(workplace, reported=reported)
 
     def give_up(self, workplace: Workplace) -> Path | None:
         """Do as ``Closing.give_up`` says."""

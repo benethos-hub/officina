@@ -399,7 +399,9 @@ benethos-officina-worker work --copies path/to/copies
 - An agent that changed nothing leaves no branch.
 - A branch of an agent below that the agent did not merge goes along to the same place,
   beside its work. An event of the agent names it. When the work of the agent itself does
-  not count, every branch from below goes along. So no work is lost with a copy.
+  not count, every branch from below goes along. So no work is lost with a copy. With more
+  than 2,600 such branches none goes along, and the copy stays as one that cannot be
+  closed.
 - When the result of a thread is confirmed, the server asks a worker to move the branch
   that threads start from. The worker moves it forward only. It does not touch a file that
   a person changed. No agent and no container takes part.

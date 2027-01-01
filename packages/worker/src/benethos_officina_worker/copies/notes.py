@@ -7,6 +7,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 
+from benethos_officina_common.messaging.events import BranchLeftData
+
 
 class Note(BaseModel):
     """What is written down of one workplace."""
@@ -20,6 +22,9 @@ class Note(BaseModel):
     # Whether a container was started for it. Its commands can leave something
     # behind that Git runs, so a worker without a container leaves it alone then.
     container: bool = False
+    # The branches from below that went along to the place the copy came from. They are
+    # named until the server knows them, also when the copy is gone.
+    left: tuple[BranchLeftData, ...] = ()
 
 
 def read_note(workplace: Path) -> Note:

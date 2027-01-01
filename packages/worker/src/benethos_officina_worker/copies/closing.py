@@ -14,7 +14,7 @@ from benethos_officina_common.messaging.events import (
     ThreadBranchData,
 )
 from benethos_officina_common.messaging.turns import Source, Workplace
-from benethos_officina_common.texts import MAX_NAMES
+from benethos_officina_common.texts import MAX_BRANCHES_LEFT
 from benethos_officina_worker.copies.branches import (
     branch_of,
     commit_the_rest,
@@ -26,7 +26,7 @@ from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder, remove_locks
 from benethos_officina_worker.copies.from_below import not_held
 from benethos_officina_worker.copies.git import GitError, Repository
-from benethos_officina_worker.copies.notes import forget, read_note
+from benethos_officina_worker.copies.notes import forget, read_note, write_note
 from benethos_officina_worker.copies.origin import SETTINGS, take_out
 from benethos_officina_worker.copies.places import Places, box_of, container_of
 from benethos_officina_worker.shared.below import move, remove
@@ -107,12 +107,13 @@ class Closing:
         """Take the branches from below that are not merged along to the same place.
 
         The work in the copy itself is stored before. When that does not count, all of
-        them are taken along. To do it twice does no harm. Raise ``CopyError`` when one
-        of them stays where it is.
+        them are taken along. To do it twice does no harm, also when the copy is gone by
+        then. Raise ``CopyError`` when one of them stays where it is. When there are
+        more than a message can name, all of them stay.
         """
         folder = self._places.withdrawn(workplace.owner)
         if folder is None or not workplace.has_copy:
-            return ()
+            return self.taken_along(workplace)
         try:
             note = read_note(self._places.of(workplace.owner))
             work = self._places.repository(
@@ -123,19 +124,36 @@ class Closing:
             found = not_held(work, run_id, workplace.owner, *held_by)
             if not found:
                 return ()
+            if len(found) > MAX_BRANCHES_LEFT:
+                raise CopyError(f"{len(found)} branches from below are too many.")
             origin, packed = self._origin(workplace), folder.with_suffix(".bundle")
-            left = []
-            for name, commit in list(found.items())[:MAX_NAMES]:
-                given = f"refs/heads/{name}"
-                there = give_branch(work, origin, name, commit, start, packed, given)
-                left.append(
-                    BranchLeftData(branch=there, commit=commit, origin=workplace.origin)
-                )
+            left: list[BranchLeftData] = []
+            try:
+                for name, commit in found.items():
+                    given = f"refs/heads/{name}"
+                    there = give_branch(
+                        work, origin, name, commit, start, packed, given
+                    )
+                    one = BranchLeftData(
+                        branch=there, commit=commit, origin=workplace.origin
+                    )
+                    left.append(one)
+            finally:
+                # The next attempt can find no copy. It names them all the same.
+                taken = note.model_copy(update={"left": tuple(left)})
+                write_note(self._places.of(workplace.owner), taken)
             return tuple(left)
         except PartGoneError:
             return ()  # An agent whose work does not count can remove its copy.
         except (GitError, OSError, ValueError):
             raise CopyError("A branch from below could not be stored.") from None
+
+    def taken_along(self, workplace: Workplace) -> tuple[BranchLeftData, ...]:
+        """Return the branches from below that an attempt took along."""
+        try:
+            return read_note(self._places.of(workplace.owner)).left
+        except (OSError, ValueError):
+            return ()
 
     def _move_thread(self, workplace: Workplace, work: str) -> ThreadBranchData | None:
         """Move the branch of the thread to stored work, when the thread gets one."""
@@ -160,11 +178,12 @@ class Closing:
         except (CopyError, GitError):
             return None
 
-    def remove(self, workplace: Workplace) -> None:
+    def remove(self, workplace: Workplace, *, reported: bool) -> None:
         """Remove the workplace of a copy whose work is stored.
 
         One that is gone does no harm. Raise ``CopyError`` or ``OSError`` when
-        something is left over.
+        something is left over. ``reported`` says that the server knows all that was
+        stored. Without it the branches from below stay noted until the copy is let go.
         """
         folder = self._places.withdrawn(workplace.owner)
         containers = self._places.started_for(workplace.owner)
@@ -183,7 +202,12 @@ class Closing:
                 containers.remove(name)
             except ContainerError as error:
                 raise CopyError(str(error)) from None
-        self.let_go(workplace)
+        if reported or not self.taken_along(workplace):
+            self.let_go(workplace)
+        else:
+            place = self._places.of(workplace.owner)
+            # From now on it holds back no other copy.
+            write_note(place, read_note(place).model_copy(update={"origin": None}))
         if removed.exists():
             remove_folder(removed)
 
