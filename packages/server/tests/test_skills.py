@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -39,7 +40,7 @@ from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.skills import Skill, Skills, in_a_list, read_skills
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.events import Events
-from benethos_officina_server.domain.turns.skills import SkillsOfAgents
+from benethos_officina_server.domain.turns.skills import SkillsOfAgents, skills_for
 
 Work = Callable[[UUID], Awaitable[Any]]
 HEAD = "name: letter\ndescription: Writes a letter."
@@ -66,7 +67,7 @@ def test_a_skill_is_read_with_all_its_files(tmp_path: Path) -> None:
         f"{HEAD}\nlicense: MIT\nallowed-tools: Bash(git:*)\n"
         "compatibility: Needs an office program.\nmetadata:\n  author: somebody\n"
         "  version: 1.0\n  officina-programs: git  pandoc\n"
-        "  officina-python-packages: python-docx"
+        "  officina-python-packages: python-docx\n  officina-network: true"
     )
     skill = _write(tmp_path, head, "Be kind.\n\n---\n\nSign it.")
     # What Git and Python leave behind is no part of it.
@@ -80,6 +81,7 @@ def test_a_skill_is_read_with_all_its_files(tmp_path: Path) -> None:
     assert one.instructions == "Be kind.\n\n---\n\nSign it."
     assert one.compatibility == "Needs an office program."
     assert (one.programs, one.python_packages) == (("git", "pandoc"), ("python-docx",))
+    assert one.network
     assert set(one.files) == {"SKILL.md", "scripts/make.py"}
     assert one.files["scripts/make.py"] == b"print()\n"
 
@@ -102,6 +104,10 @@ def test_a_folder_of_skills_can_be_missing(tmp_path: Path) -> None:
         (
             f"{HEAD}\nmetadata:\n  officina-programs: --help",
             "field metadata officina-programs is wrong",
+        ),
+        (
+            f"{HEAD}\nmetadata:\n  officina-network: perhaps",
+            "field metadata officina-network is wrong",
         ),
         ("- a list", "holds no fields"),
         ("name: [", "is no YAML"),
@@ -213,6 +219,28 @@ async def test_without_a_project_the_type_decides(
     family: Any, names: list[str]
 ) -> None:
     assert _names(await family.begin(family.root)) == names
+
+
+@pytest.mark.parametrize("network", [True, False])
+async def test_a_skill_that_needs_a_network_is_for_agents_that_have_one(
+    network: bool, database: Database, catalog: Catalog
+) -> None:
+    post = Skill(name="post", description="Sends.", instructions="Send.", network=True)
+    allows_all = catalog.root.model_copy(update={"network": network})
+    named = {"name": "reader", "skills": ("letter", "post")}
+    names_it = allows_all.model_copy(update=named)
+    skills = Skills([*catalog.skills.every, post])
+    changed = Catalog([allows_all, names_it], skills=skills)
+    for kind, others in ((allows_all, {"letter", "table"}), (names_it, {"letter"})):
+        agent: Any = SimpleNamespace(type=kind)
+        found = {one.name for one in skills_for(changed, agent, None)}
+        assert found == others | ({"post"} if network else set())
+    # A person sees the same.
+    listed = await SkillLists(database, changed).every()
+    types = {one.skill.name: one.types for one in listed.skills}
+    assert types["post"] == (["dispatcher", "reader"] if network else [])
+    # The skill is there, so no type names one that is missing.
+    assert listed.missing == []
 
 
 @pytest.fixture
@@ -399,6 +427,13 @@ def test_the_example_holds_the_skills_that_its_engineer_may_use() -> None:
     assert workflow is not None
     assert (workflow.lead, engineer.network) == ("engineer", True)
     assert f"skill `{versions.name}`" in workflow.instructions
+    assert [one.network for one in catalog.skills.every] == [True, False, False]
+    # A writer may use every skill too, but its commands have no network.
+    writer = catalog.type("writer")
+    assert writer is not None
+    assert (writer.skills, writer.network) == ("all", False)
+    assert catalog.skills.for_type(engineer, "all") == [versions, review, word]
+    assert catalog.skills.for_type(writer, "all") == [review, word]
 
 
 def test_each_skill_of_the_example_names_its_licence() -> None:

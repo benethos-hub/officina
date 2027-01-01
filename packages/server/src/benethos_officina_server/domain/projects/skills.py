@@ -37,7 +37,7 @@ class MissingSkill:
 @dataclass(frozen=True, kw_only=True)
 class ListedSkill:
     skill: Skill
-    # The names of the types that allow it.
+    # The names of the types whose agents can use it.
     types: list[str]
     newest_load: SkillLoad | None
 
@@ -78,7 +78,9 @@ class SkillLists:
                 ListedSkill(
                     skill=one,
                     types=[
-                        kind.name for kind in types if one in skills.of(kind.skills)
+                        kind.name
+                        for kind in types
+                        if one in skills.for_type(kind, "all")
                     ],
                     newest_load=loads.get(one.name),
                 )

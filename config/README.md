@@ -439,12 +439,13 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 | `description` | what it does and when to use it, in up to 1024 characters. An agent chooses by it. |
 | `license` | the licence under which it may be used. A person reads it. No code acts on it. May be left out. |
 | `compatibility` | where it works, in up to 500 characters. An agent reads it. No code acts on it. May be left out. |
-| `metadata` | a list of keys with a text each. Two of them count here and stand below. May be left out. |
+| `metadata` | a list of keys with a text each. Three of them count here and stand below. May be left out. |
 
 | Key in `metadata` | Meaning |
 |---|---|
 | `officina-programs` | the names of the programs that it needs, with a space between two |
 | `officina-python-packages` | the names of the Python packages that it needs, in the same way |
+| `officina-network` | `true` when it needs a network for its commands |
 
 - Every value of the head is read as the text that stands there. A field that stands there
   twice is refused. Any other field is left alone. That holds for `allowed-tools` too: a
@@ -457,11 +458,13 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 - An agent may use a skill when its type and its project both allow it. The field `skills`
   of a type names them, as in `skills: [letter]`, or says `skills: all`. A project begins
   with all. Without a project the type alone decides.
+- A skill that needs a network is only for agents whose commands have one. The others do
+  not hear of it, also when their type names it.
 - An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
   does not name them.
 - A program of a skill runs in the sandbox of the agent, after the same check as every
-  command. An agent without a network does not get a skill that needs what the image of
-  the sandbox does not hold.
+  command. When the image of the sandbox lacks a program or a package that the skill needs,
+  an agent whose commands have no network cannot load it.
 - A program can write a file that the agent alone is to read, such as a long list. It
   makes a folder with the name of the skill in the part `temp` and writes it there. A
   file that can be a result belongs beside that folder. The agent is then reminded to
@@ -473,7 +476,8 @@ the packages of a project up to date, tests them and lists what needs a decision
 program asks public sources for the newest versions and for known vulnerabilities. It
 sends them the names and versions of public packages and nothing else. The skill `review`
 reviews a repository and makes a list of what to change. It has no program. The types
-`architect`, `builder`, `engineer` and `writer` may use every skill.
+`architect`, `builder`, `engineer` and `writer` may use every skill. A writer gets all but
+`refresh-dependencies`, which needs a network.
 
 ## Checks
 

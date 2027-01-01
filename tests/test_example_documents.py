@@ -29,7 +29,9 @@ def writer(catalog: Catalog) -> AgentType:
 @pytest.fixture(scope="module")
 def skill(catalog: Catalog, writer: AgentType) -> Skill:
     (skill,) = (
-        one for one in catalog.skills.of(writer.skills) if one.name == "word-document"
+        one
+        for one in catalog.skills.for_type(writer, "all")
+        if one.name == "word-document"
     )
     return skill
 

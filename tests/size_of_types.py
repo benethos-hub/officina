@@ -119,7 +119,7 @@ def _briefing(catalog: Catalog, name: str) -> Briefing:
         confirm_within=30,
         max_requests=50,
         spawns=catalog.choices(kind.spawns),
-        skills=in_a_list(catalog.skills.of(kind.skills, "all")),
+        skills=in_a_list(catalog.skills.for_type(kind, "all")),
         workflows=catalog.workflows_led_by(kind.spawns),
         workflow=None,
         check=catalog.check_of(kind),

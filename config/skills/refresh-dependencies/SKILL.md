@@ -5,6 +5,7 @@ license: MIT
 compatibility: Its program needs a network for commands, to ask the public sources.
 metadata:
   officina-programs: git uv
+  officina-network: true
 ---
 
 # Bring the dependencies of a project up to date
