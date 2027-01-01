@@ -408,7 +408,7 @@ These are the parts of the example, in their order:
 | `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
 | `push` | `architect`, `engineer` |
-| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `researcher`, `web-researcher` |
+| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `web-researcher` |
 | `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
@@ -549,9 +549,10 @@ since it does not see the project. A question of that agent it passes on.
 ## The example
 
 The files here are an example. The dispatcher picks the workflow
-`question-about-files` and spawns a researcher. The researcher splits the
-question, lets a reader work on each part and has a reviewer check the joined
-answer. A question that needs the web goes to a `web-researcher`.
+`question-about-files` and spawns a researcher. When a few files are enough, the
+researcher reads them itself. Otherwise it splits the question, lets a reader work on
+each part and has a reviewer check the joined answer. A question that needs the web goes
+to a `web-researcher`.
 
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working
