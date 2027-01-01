@@ -72,10 +72,20 @@ WRITER: list[Call | None] = [
     ("save_result", {"path": "page.docx", "place": "temp"}),
     ("write_file", {"path": "notes.md", "text": "How it was made."}),
 ]
+COUNT = """
+from openpyxl import load_workbook
+
+_, *rows = load_workbook("../temp/fees.xlsx").active.values
+print("together", sum(int(euros) for _, euros in rows))
+"""
 RESEARCHER: list[Call | None] = [
     ("read_page", {"address": "rules"}),
     ("read_project_file", {"name": "fees.xlsx"}),
     ("read_project_file", {"name": "sign.png"}),
+    ("fetch_project_file", {"name": "fees.xlsx"}),
+    ("write_in_temp", {"path": "count.py", "text": COUNT}),
+    ("run_command", {"command": "python ../temp/count.py"}),
+    ("run_command", {"command": "git log --reverse --format=%s -- notes.md"}),
     ("list_project_files", {}),
     ("save_text", {"name": "report.md", "text": "The fees follow the rules."}),
 ]
@@ -99,7 +109,7 @@ class Team:
             if isinstance(part, ToolReturnPart)
         ]
         tools = {tool.name for tool in info.function_tools}
-        play = self._engineer if "run_command" in tools else RESEARCHER
+        play = self._engineer if "save_result" in tools else RESEARCHER
         number = sum(isinstance(one, ModelResponse) for one in messages)
         call = play[number] if number < len(play) else None
         if call is None:
@@ -174,7 +184,12 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     assert "saved 20" in team.said[0]
     assert "by a person" in team.said[0]
     assert "1\tFour euros." in team.said
-    # Both got the text of the table. The second has no workplace.
+    # The second counted in the table with a script. It looked into the history of its
+    # copy, and that copy leaves no branch.
+    assert [one for one in team.said if "together 9" in one]
+    assert [one for one in team.said if "Keep what the agent did not commit" in one]
+    assert second["branch"] is None
+    # Both got the text of the table.
     assert sum("3\trow 2 | A: 1 | B: 3" in one for one in team.said) == 2
     (shown,) = [one for one in team.said if "BinaryImage" in one]
     assert "sign.png, version 1, is a picture of 4032 x 3024 pixels." in shown

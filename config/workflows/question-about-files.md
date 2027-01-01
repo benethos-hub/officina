@@ -1,14 +1,15 @@
 ---
 name: question-about-files
-description: Answers a question about files. One that needs many of them is split up and reviewed.
+description: Answers a question about files or about the history of a repository. One that needs many files is split up and reviewed.
 lead: researcher
 ---
 
 Work in these stages.
 
 1. **Look.** List the folder and the files of the project, and find those that the
-   question is about. When up to five of them are enough, read them yourself and answer.
-   The next two stages are for a question that needs more.
+   question is about. When up to five of them are enough, or the history of the
+   repository, look yourself and answer. The next two stages are for a question that needs
+   more.
 2. **Hand out.** Split the question into at most three parts that can be answered
    apart from each other. Spawn one reader for each part, all of them in the same
    answer, so that they work at the same time. Name in each task the files that belong
