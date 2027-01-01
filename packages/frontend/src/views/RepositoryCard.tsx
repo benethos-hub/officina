@@ -6,7 +6,7 @@ import { Card, Fact, Facts } from "../blocks/Card";
 import { Check, Form, Input, Select } from "../blocks/Form";
 import { changeProject } from "../live/projects";
 import { Credential } from "./Credential";
-import { GIT_SERVERS, ON_NAMING, choicesFor, requestsAt } from "./gitServer";
+import { GIT_SERVERS, GIT_SERVER_CHOICES, ON_NAMING, requestsAt } from "./gitServer";
 import { usePersons } from "./persons";
 import { whyNot } from "./repositoryRule";
 import { useSending } from "./sending";
@@ -185,7 +185,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
           label="Git server"
           value={server}
           change={setServer}
-          choices={choicesFor(project.git_server ?? null)}
+          choices={GIT_SERVER_CHOICES}
           hint={ON_NAMING}
         />
       )}

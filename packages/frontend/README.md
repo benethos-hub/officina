@@ -217,14 +217,14 @@ threads. For a repository that the system makes this is fixed and no switch. The
 no remote for such a repository, so the form has no field for one.
 
 A project with a remote can name what runs there. The card of the repository offers
-Forgejo, Gitea and GitHub, and it says what naming it does. GitLab is known to the server and
-not offered yet. A result that is taken then goes there with a request to merge. The card with
-the result of the thread leads to that request, or says why there is none, with a button to
-try again. A result that nobody took has no such button, since it would leave the system. A
-request that was there before is linked and named as such. At GitHub the branch is pushed
-alone. Nobody looks what became of a request, so no page says that one is open. Nobody can
-write to the agent of such a run, and its page says so in the place of the field.
-`views/gitServer.ts` holds the names, and `views/result.ts` the words.
+Forgejo, Gitea, GitHub and GitLab, and it says what naming it does. The choice says of GitLab
+that this way was not tried yet. A result that is taken then goes there with a request to
+merge. The card with the result of the thread leads to that request, or says why there is
+none, with a button to try again. A result that nobody took has no such button, since it
+would leave the system. A request that was there before is linked and named as such. At
+GitHub the branch is pushed alone. Nobody looks what became of a request, so no page says
+that one is open. Nobody can write to the agent of such a run, and its page says so in the
+place of the field. `views/gitServer.ts` holds the names, and `views/result.ts` the words.
 
 ## The points of a run
 
