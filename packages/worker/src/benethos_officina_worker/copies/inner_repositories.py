@@ -56,7 +56,7 @@ def dissolve_inner_repositories(copy: Repository, workplace: Path, start: str) -
         if _holds_something(workplace, folder / path)
     ]
     # Git looks for no file behind a pointer, also when the repository is gone.
-    for some in batched(pointers, _AT_ONCE, strict=False):
+    for some in batched(pointers, _AT_ONCE):
         copy.git("update-index", "--force-remove", "--", *some)
     inner, trees = set[str](), set[str]()
     # One can lie inside of another one. Git names it once the outer one is gone.

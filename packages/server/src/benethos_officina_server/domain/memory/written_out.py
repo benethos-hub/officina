@@ -83,7 +83,7 @@ class MemoryWrittenOut:
     ) -> AsyncIterator[TextFile]:
         if directory is not None:
             yield _directory(directory)
-        for some in batched(numbers, _AT_ONCE, strict=False):
+        for some in batched(numbers, _AT_ONCE):
             for file in await self._some(project_id, some):
                 yield file
 
