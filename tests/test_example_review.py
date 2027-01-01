@@ -278,6 +278,9 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
         for part in ("-a ", "-v ", " ", "-v;", "git branch -a;", "-v 2>&1 "):
             by_rules(check, begin + part * (8_000 // len(part)))
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
+    # What can stand in front of Git, many times over.
+    for part in ("(git -C ", "(git -c a ", "(A=", "env ", "timeout "):
+        by_rules(check, part * (8_000 // len(part)) + "x")
     # What can stand in front of a program or of a verb of Git.
     for begin in ("", "git ", "env "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
