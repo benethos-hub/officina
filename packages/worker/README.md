@@ -500,6 +500,10 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   that lie in the workplace as a person chose them. For a type that works with a remote it
   sees the instructions of the project too, since they can ask for a push. When there are
   none, the message says so.
+- The task or these instructions can ask for a push under the name of the thread. When one of
+  them speaks of a thread, and the thread has a branch with a lasting name, the judge hears
+  its short name and that branch. Otherwise it hears neither. A name that stands there
+  without a need can look like a permission to a model.
 - The judge can read text files of the workplace, such as a script that the command runs.
   A long file comes in parts of at most 16,000 characters, and a note at the end of each
   says how many there are. The judge can read five parts for one command. That is enough
