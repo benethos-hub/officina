@@ -38,7 +38,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model, override_allow_model_requests
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
 from benethos_officina_common.messaging.credentials import Credential
@@ -68,6 +68,7 @@ from benethos_officina_worker.turns.worker import Worker
 from example_config import CONFIG
 from given_copies import make_repository
 from given_messages import given
+from one_part import InOnePart
 from running_git import run_git
 
 PREFIX = "OFFICINA_WORKER_"
@@ -101,11 +102,6 @@ class OpenedHere(Containers):
 @pytest.fixture
 def opened_here() -> OpenedHere:
     return OpenedHere()
-
-
-class InOnePart(FunctionModel):
-    def request_stream(self, *_: Any, **__: Any) -> Any:
-        raise NotImplementedError
 
 
 @dataclass

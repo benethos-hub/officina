@@ -7,10 +7,8 @@ real. A stand-in takes the place of every model.
 from __future__ import annotations
 
 import asyncio
-import os
 import re
 import subprocess
-import sys
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
@@ -30,6 +28,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
+from own_process import begin_process
 from running_git import run_git
 
 pytestmark = pytest.mark.example_config
@@ -80,12 +79,8 @@ MERGE, REVIEW = "Bring these branches together.", "Check the whole change."
 WORKER = """
 import sys
 from pydantic_ai.messages import ModelResponse, ToolCallPart
-from pydantic_ai.models.function import FunctionModel
 from benethos_officina_worker.command import main
-
-class InOnePart(FunctionModel):
-    def request_stream(self, *_, **__):
-        raise NotImplementedError
+from one_part import InOnePart
 
 def answer(messages, info):
     # The judge of the command.
@@ -401,11 +396,7 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
     async with site.worker(crew):
         # The worker has one builder, so the other one is left for this process.
         await crew.begun(1)
-        process = subprocess.Popen(
-            [sys.executable, "-c", WORKER, "work", *folders, command],
-            stderr=subprocess.PIPE,
-            env=os.environ,
-        )
+        process = begin_process(WORKER, "work", *folders, command)
         try:
             builder = await _until(lost)
         finally:

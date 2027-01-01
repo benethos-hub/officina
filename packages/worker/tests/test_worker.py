@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import signal
 import subprocess
 import sys
@@ -38,6 +37,7 @@ from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.tasks import TakenTask
+from own_process import begin_process
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -47,12 +47,8 @@ STUCK_WORKER = """
 import asyncio, sys
 from pydantic_ai.exceptions import ModelHTTPError, ModelServerError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
-from pydantic_ai.models.function import FunctionModel
 from benethos_officina_worker.command import main
-
-class InOnePart(FunctionModel):
-    def request_stream(self, *_, **__):
-        raise NotImplementedError
+from one_part import InOnePart
 
 async def answer(messages, info):
     if len(messages) > 1:
@@ -146,12 +142,8 @@ def _stuck_worker(folder: Path) -> subprocess.Popen[str]:
     windows = sys.platform == "win32"
     # A process group of its own, so a signal reaches this process only.
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0
-    return subprocess.Popen(
-        [sys.executable, "-c", STUCK_WORKER, *_work_on(folder)],
-        stderr=subprocess.PIPE,
-        text=True,
-        env=os.environ,
-        creationflags=flags,
+    return begin_process(
+        STUCK_WORKER, *_work_on(folder), text=True, creationflags=flags
     )
 
 

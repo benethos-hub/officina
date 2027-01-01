@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -33,6 +32,7 @@ from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.subjects import show_sign
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.turns.signs import Signs, Watched
+from one_part import InOnePart
 
 ASKED: list[ModelMessage] = [ModelRequest.user_text_prompt("Look.")]
 Part = str | DeltaThinkingCalls | DeltaToolCalls
@@ -110,10 +110,6 @@ async def test_a_long_phase_gives_a_sign_now_and_then() -> None:
 
 
 async def test_a_model_that_sends_no_parts_is_asked_as_before() -> None:
-    class InOnePart(FunctionModel):
-        def request_stream(self, *_: Any, **__: Any) -> Any:
-            raise NotImplementedError
-
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart("Done.")])
 
