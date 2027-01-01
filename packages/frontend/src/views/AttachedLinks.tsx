@@ -20,7 +20,7 @@ interface Props {
   fitting: ProjectLink[];
 }
 
-/** The pages that the agents of the project may read, each under a name. */
+/** The sources from outside that the agents of the project may read, each under a name. */
 export function AttachedLinks({ shared, all, fitting }: Props) {
   const { projectId, close } = shared;
   const names = all.map(({ name }) => name);
@@ -30,9 +30,10 @@ export function AttachedLinks({ shared, all, fitting }: Props) {
       shared={shared}
       hint={
         <>
-          Pages that the agents of the project may read, such as documentation. An agent reads a
-          page by its name and is not told the address. The coordinator knows the address. It
-          adds or removes a link when you ask for it.
+          Sources from outside that the agents of the project may read, such as the text of a page
+          or the files of a public Git repository. An agent reads a source by the name of its link
+          and is not told the address. The coordinator knows the address. It can add a link when
+          you write the address in the console, and it removes one when you ask for it.
           {all.length >= MAX_LINKS && " The project has as many links as it can have."}
         </>
       }
@@ -58,7 +59,7 @@ interface EntryProps {
   taken: string[];
 }
 
-/** One link, with the ways to change and to remove it. Its name opens the page. */
+/** One link, with the ways to change and to remove it. Its name opens the address. */
 function LinkEntry({ projectId, link, taken }: EntryProps) {
   const [open, setOpen] = useState<"changing" | "removing" | null>(null);
   const { name, address, inside } = link;
@@ -103,7 +104,7 @@ function LinkEntry({ projectId, link, taken }: EntryProps) {
         <LinkForm projectId={projectId} link={link} taken={taken} close={close} />
       ) : open === "removing" ? (
         <Removing
-          question={`Remove the link ${name}? The agents can no longer read that page.`}
+          question={`Remove the link ${name}? The agents can no longer read what it leads to.`}
           button="Remove the link"
           remove={() => removeLink(projectId, name)}
           keep={close}

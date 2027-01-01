@@ -80,13 +80,15 @@ test("a link shows its address and its mark, and its name opens the page", async
   // The page of somebody else gets a tab of its own and learns nothing of this one.
   expect(name.getAttribute("target")).toBe("_blank");
   expect(name.getAttribute("rel")).toBe("noopener noreferrer");
-  expect(page().getByText(/is not told the address/)).toBeTruthy();
+  expect(page().getByText(/by the name of its link and is not told the address/)).toBeTruthy();
 });
 
 test("a link is added by itself", async () => {
   await open("links", { links: [DOCS] });
   await press("Add a link");
   expect(button("Add the link").disabled).toBe(true);
+  // What a link leads to is a page or something else.
+  expect(page().getByText(/read the source by this name/)).toBeTruthy();
   // A field that is still empty is no error.
   fill("Name", " wiki ");
   expect(page().queryByRole("alert")).toBeNull();
@@ -172,7 +174,7 @@ test("a link is changed by itself and can get another name", async () => {
 test("a link is removed after a question", async () => {
   await open("links", { links: [DOCS, WIKI] });
   await press("Remove the link docs");
-  expect(page().getByText(/^Remove the link docs\?/)).toBeTruthy();
+  expect(page().getByText(/^Remove the link docs\?.* what it leads to\.$/)).toBeTruthy();
   await press("Keep it");
   expect(server.sent).toEqual([]);
   await press("Remove the link docs");

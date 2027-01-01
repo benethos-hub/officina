@@ -115,7 +115,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version, remove it and bring it back. The tab Attachments leads here. |
-| the links of a project | `#/projects/<id>/attachments/links` | the web pages that its agents may read: find one, add one, change it and remove it |
+| the links of a project | `#/projects/<id>/attachments/links` | the sources from outside that its agents may read: find one, add one, change it and remove it |
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
@@ -434,11 +434,12 @@ The words go along when a person goes from the files to the links or to the fold
 numbers at the tabs are those of all and do not follow the words. When nothing fits on one of
 the three pages, the line there says what fits on the other two and leads there.
 
-A link is a page that the agents may read, under a name. An agent is told the names and not
-the addresses. The coordinator is told both, since it adds and removes a link when a person
-asks for it. A turn of the console says so then, with the address, and the name leads to the
-links of the project. The name of a link opens its page in a new tab, and the address stands
-below it. A mark at a link lets its address lead inside the network of the worker.
+A link leads to a source from outside that the agents may read, such as a page or a public
+Git repository. An agent is told the names and not the addresses. The coordinator is told
+both, since it adds and removes links. A turn of the console says so then, with the address,
+and the name leads to the links of the project. The name of a link opens the address in a
+new tab, and the address stands below it. A mark at a link lets its address lead inside the
+network of the worker.
 
 A folder lies at the workers, and the server knows its name alone. `views/linkRule.ts` and
 `views/folderNames.ts` hold the rules for a link and for a folder as the server has them.
