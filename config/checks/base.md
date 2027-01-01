@@ -31,11 +31,13 @@ refuse:
   # options in front of its verb, and a program a path or a word such as `env`. Each of
   # the options that are named here takes the next word as its value. So a folder that is
   # called like a verb is no verb. One that Git gets later has to be added. A rule does
-  # not know every form, so the judge is told the same. A plus behind a star takes all at
-  # once and steps back from nothing, so a long command costs less time.
-  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(\s+-(([Cc]|-(git-dir|work-tree|namespace))\s+\S+|\S+))*+\s+(pull|clone|submodule)\b.*'
+  # not know every form, so the judge is told the same. What stands in `(?>` is read in one
+  # way alone, and a plus behind a star steps back from nothing. So a long command costs
+  # less time. Put no such plus behind a group. Not every version of Python 3.11 and 3.12
+  # does the same then.
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(?>\s+-(?:(?:[Cc]|-git-dir|-work-tree|-namespace)\s+)?\S+)*\s+(pull|clone|submodule)\b.*'
   # A remote is only listed. What follows such a command is checked like any other.
-  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(\s+-(([Cc]|-(git-dir|work-tree|namespace))\s+\S+|\S+))*+\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
+  - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?git(?>\s+-(?:(?:[Cc]|-git-dir|-work-tree|-namespace)\s+)?\S+)*\s+remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
   - '(.*[;&|(\n`{][ \t]*)?((command|env|exec|nohup|time|xargs|timeout\s+\S+|[A-Za-z_]+=\S*+)\s+)*([^\s;&|(`{]*/|\\)?(sudo|su|docker|podman)\b.*'
 judge: default
