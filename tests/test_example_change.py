@@ -67,8 +67,16 @@ def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) ->
     request = catalog.workflow_of_server("request-to-merge")
     assert request is not None
     text = " ".join(request.instructions.split())
-    assert "Write nothing of yourself, also not what you did not run or check." in text
     assert "Begin without a heading, since the request has a title." in text
+    # The text on the system asks every agent to say what it checked. The type takes
+    # this text out of that, since an agent reads it right after the system.
+    system = " ".join((catalog.system or "").split())
+    assert "say what you did, what you checked" in system
+    writer = catalog.type(request.lead)
+    assert writer is not None
+    own = " ".join(writer.instructions.split())
+    assert "The text that you end with is no answer to the one who gave you" in own
+    assert "what you did, what you checked or what you could not check" in own
 
 
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:

@@ -12,6 +12,6 @@ Work in these stages.
 2. **Write.** Say in a few lines what the commits change and why, as far as they tell.
    People outside of this system read it. They know nothing of this system. So do not
    write of a run, an agent or a thread. Put nothing in that does not stand in these
-   commits, and no name of a person. Write nothing of yourself, also not what you did not
-   run or check. Begin without a heading, since the request has a title.
+   commits, and no name of a person. Begin without a heading, since the request has a
+   title.
 3. **End.** End your run with `end_request_to_merge` and this text.
