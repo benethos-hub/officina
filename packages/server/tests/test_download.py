@@ -13,7 +13,7 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.files import FILE_PART
-from benethos_officina_common.states import FilePlace, PackState
+from benethos_officina_common.states import PackState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.archives import PartOfArchive, TextFile
@@ -189,13 +189,9 @@ async def test_an_archived_project_can_be_downloaded(
     assert (await _contents(api, project.id))["attachments/a.txt"] == b"a"
 
 
-async def test_what_cannot_be_downloaded(api: AsyncClient, projects: Projects) -> None:
+async def test_what_cannot_be_downloaded(api: AsyncClient) -> None:
     for path in ("download", "results/download"):
         assert (await api.get(f"/api/projects/{uuid4()}/{path}")).status_code == 404
-    on_disk = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
-    refused = await api.get(f"/api/projects/{on_disk.id}/results/download")
-    assert refused.status_code == 409
-    assert "on a disk of the workers" in refused.json()["detail"]
 
 
 async def test_a_file_that_is_removed_meanwhile_is_still_packed(

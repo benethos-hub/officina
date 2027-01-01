@@ -193,7 +193,7 @@ class Server:
         briefing = given(Briefing, **known | fields)
         before, agent_id = len(self.events), uuid4()
         server: Any = self
-        attachments = AttachmentsOfAgent(briefing, server, agent_id, None)
+        attachments = AttachmentsOfAgent(briefing, server, agent_id)
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,

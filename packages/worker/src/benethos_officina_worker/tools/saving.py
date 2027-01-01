@@ -23,8 +23,8 @@ from benethos_officina_worker.tools.surroundings import (
 # How often a save is tried anew when somebody saved the file meanwhile.
 _TRIES: Final = 3
 _NO_FILES: Final = (
-    "This worker does not reach the files of the project. Go on without them and say so"
-    " in your answer."
+    "This run has no project, so it has no files. Go on without them and say so in your"
+    " answer."
 )
 
 
@@ -146,8 +146,6 @@ def _may_follow(new: NewVersion, newest: FileInList, around: Surroundings) -> bo
 def _why_not_saved(new: NewVersion, newest: FileInList, known: int | None) -> str:
     said = f"{newest.name} is not saved, so that nothing gets lost."
     if newest.side == FileSide.ATTACHMENTS and not new.as_attachment:
-        # On a disk another agent can have saved it at this moment. The server hears of
-        # that a little later, so it would not refuse yours.
         return (
             f"{said} It is an attachment of the project, and only the coordinator"
             " changes one. Save yours under another name."

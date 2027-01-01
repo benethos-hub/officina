@@ -8,7 +8,6 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import fields
 from typing import Final
-from uuid import uuid4
 
 from benethos_officina_common.descriptions.agent_types import (
     PROJECT_FILE_TOOLS,
@@ -24,34 +23,26 @@ from benethos_officina_common.messaging.files import (
     PartKept,
     PartRead,
     ReadPart,
-    ReportFile,
     SavePart,
     parts_of,
 )
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.copies import is_in_console
 from benethos_officina_server.domain.projects.attachments import (
     side_of,
     why_not_there,
 )
-from benethos_officina_server.domain.projects.file_names import (
-    why_only_on_disk,
-    why_other_case,
-)
+from benethos_officina_server.domain.projects.file_names import why_other_case
 from benethos_officina_server.domain.projects.files import (
-    ON_DISK,
     FileRefusedError,
     begin_file,
-    refuse_too_much,
 )
 from benethos_officina_server.domain.projects.told_files import (
     listed,
     told,
     told_in_chat,
-    with_removed,
 )
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.states import has_turn
@@ -95,8 +86,6 @@ class AgentFiles:
             project = await _project_of(data, request, SAVING_TOOLS, lock=True)
             if not isinstance(project, Project):
                 return project
-            if project.files_at == FilePlace.DISK:
-                return NotAllowed(reason=ON_DISK)
             newest = await data.files.version(project.id, request.name, None)
             new = NewFile(
                 request.file_id,
@@ -130,49 +119,6 @@ class AgentFiles:
         self._live.put(Change("project", project_id=project.id))
         return FileSaved(version=version)
 
-    async def report_file(
-        self, request: ReportFile
-    ) -> FileSaved | NotAllowed | TurnOver:
-        """Take a file into the list that a worker saved on the disk."""
-        async with self._database.transaction() as data:
-            project = await _project_of(data, request, SAVING_TOOLS, lock=True)
-            if not isinstance(project, Project):
-                return project
-            if project.files_at == FilePlace.SERVER:
-                return NotAllowed(reason="The server keeps the files of this project.")
-            run_id = await data.agents.run_of(request.agent_id)
-            new = NewFile(
-                uuid4(),
-                project.id,
-                request.name,
-                request.size,
-                run_id,
-                request.copy_of,
-            )
-            known = await data.files.version(project.id, new.name, None)
-            if known is None and (
-                reason := await why_only_on_disk(
-                    data, project.id, new.name, request.version
-                )
-            ):
-                return NotAllowed(reason=reason)
-            if reason := await why_other_case(data, project.id, new.name):
-                return NotAllowed(reason=reason)
-            # The version right before it counts. When a person put that one there, the
-            # list does not have it.
-            before = await data.files.version(project.id, new.name, request.version - 1)
-            if (refusal := await _why_no_text(data, before, request)) is not None:
-                return refusal
-            # A report that comes again replaces its row, whose bytes count already.
-            same = await data.files.version(project.id, new.name, request.version)
-            try:
-                await refuse_too_much(data, new, 0 if same is None else same.size)
-            except FileRefusedError as error:
-                return NotAllowed(reason=str(error))
-            await data.files.put_in_list(new, request.version)
-        self._live.put(Change("project", project_id=project.id))
-        return FileSaved(version=request.version)
-
     async def list_files(
         self, request: ListFiles
     ) -> FilesListed | NotAllowed | TurnOver:
@@ -191,15 +137,12 @@ class AgentFiles:
                 return project
             if request.name is not None:
                 file = await data.files.version(project.id, request.name, None)
-                if file is not None:
-                    return FilesListed(files=(told(file),))
-                none = FilesListed(files=())
-                return await with_removed(data, project, none, request.name)
+                return FilesListed(files=() if file is None else (told(file),))
             run_id = await data.agents.run_of(request.agent_id)
             run = None if run_id is None else await data.runs.one(run_id)
             leads = run is not None and await is_in_console(data, run)
             found = await data.files.newest(project.id) if request.with_files else []
-            answer = await with_removed(data, project, listed(found))
+            answer = listed(found)
         if leads:
             return answer
         links = tuple(ProjectLink(**one) for one in project.links)
@@ -213,8 +156,6 @@ class AgentFiles:
                 return await _part_in_chat(data, project, request)
             if not isinstance(project, Project):
                 return project
-            if project.files_at == FilePlace.DISK:
-                return NotAllowed(reason=ON_DISK)
             file = await data.files.version(project.id, request.name, request.version)
             if file is None:
                 which = f"version {request.version} of " if request.version else ""
@@ -229,7 +170,7 @@ class AgentFiles:
 
 async def _project_of(
     data: Transaction,
-    request: SavePart | ReportFile | ListFiles | ReadPart,
+    request: SavePart | ListFiles | ReadPart,
     tools: Collection[Tool] | None,
     *,
     lock: bool = False,
@@ -241,7 +182,7 @@ async def _project_of(
 
 async def _place_of(
     data: Transaction,
-    request: SavePart | ReportFile | ListFiles | ReadPart,
+    request: SavePart | ListFiles | ReadPart,
     tools: Collection[Tool] | None,
     *,
     lock: bool = False,
@@ -296,7 +237,7 @@ async def _why_not(
 
 
 async def _why_no_text(
-    data: Transaction, before: StoredFile | None, request: SavePart | ReportFile
+    data: Transaction, before: StoredFile | None, request: SavePart
 ) -> NotAllowed | None:
     """Say why a text cannot follow the version ``before``, or return ``None``.
 

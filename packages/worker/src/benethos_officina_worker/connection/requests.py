@@ -40,7 +40,6 @@ from benethos_officina_common.messaging.events import ID_HEADER, Event, event_to
 from benethos_officina_common.messaging.files import (
     LIST_ANSWER,
     READ_ANSWER,
-    REPORT_ANSWER,
     SAVE_ANSWER,
     FileSaved,
     FilesListed,
@@ -49,7 +48,6 @@ from benethos_officina_common.messaging.files import (
     PartKept,
     PartRead,
     ReadPart,
-    ReportFile,
     SavePart,
 )
 from benethos_officina_common.messaging.giving_back import (
@@ -232,11 +230,6 @@ class Requests:
         """Ask for a part of a file of a skill, or raise ``TurnOverError``."""
         subject = subjects.read_skill(self._prefix)
         return await self._in_turn(subject, request, READ_SKILL_ANSWER)
-
-    async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
-        """Say which file was saved on the disk, or raise ``TurnOverError``."""
-        subject = subjects.report_file(self._prefix)
-        return await self._in_turn(subject, request, REPORT_ANSWER)
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
         """Ask for a child of an agent, or raise ``TurnOverError``."""

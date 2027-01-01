@@ -23,7 +23,6 @@ from benethos_officina_common.messaging.files import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import AddStep, Step
-from benethos_officina_common.states import FilePlace
 from benethos_officina_common.texts import (
     MAX_FILE_NAME,
     MAX_FILES_IN_WORDS,
@@ -262,23 +261,6 @@ async def test_a_message_and_an_answer_take_files(
         "This.\n\nThese files came with it:\n- b.csv (text/csv, 3 bytes)"
     )
     assert await sender.names(project.id) == ["a.csv", "b.csv"]
-
-
-async def test_a_project_with_files_on_a_disk_takes_none(
-    sender: Sender, projects: Projects, work: Any
-) -> None:
-    project = await projects.enter("shed", files_at=FilePlace.DISK)
-    thread = await sender.thread(project.id)
-    file = await sender.send("a.csv")
-    refused = await sender.enter(thread, file)
-    assert (refused.status_code, "disk" in refused.json()["detail"]) == (409, True)
-    assert await sender.runs(thread) == []
-    chat = await sender.begin("Look.", file)
-    family = await work(UUID(chat["runs"][0]["id"]))
-    await family.finish(family.root)
-    path = f"/api/chats/{chat['id']}/move"
-    refused = await sender.api.post(path, json={"project_id": str(project.id)})
-    assert (refused.status_code, "disk" in refused.json()["detail"]) == (409, True)
 
 
 async def test_a_moved_chat_takes_its_files_along(

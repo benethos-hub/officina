@@ -10,16 +10,14 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 /**
  * A project. The page can be newer than the server. A server that
- * knows no archive leaves the time of the archive out. One that keeps
- * every file itself leaves out where the files lie, and one that knows
- * no links or no skills leaves them out. One that makes no
- * request to merge leaves out what runs at the remote.
+ * knows no archive leaves the time of the archive out. One that knows
+ * no links or no skills leaves them out. One that makes no request to
+ * merge leaves out what runs at the remote.
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
 type Later =
   | "archived_at"
-  | "files_at"
   | "git_server"
   | "links"
   | "moves_start"
@@ -44,8 +42,6 @@ export type FilePage = Omit<Schemas["FilePage"], "files"> & { files: ProjectFile
 /** What a file is for a person who looks for it. */
 export type FileGroup = Schemas["FileGroup"];
 export type FileOrder = Schemas["FileOrder"];
-/** Where the files of a project lie. */
-export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */
 export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
   projects: ProjectInList[];

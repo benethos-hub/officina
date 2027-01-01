@@ -11,7 +11,7 @@ from benethos_officina_common.messaging.files import (
     FileSide,
     parts_of,
 )
-from benethos_officina_common.states import Author, FilePlace, ProjectAct
+from benethos_officina_common.states import Author, ProjectAct
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.file_lists import (
     ChosenFiles,
@@ -25,17 +25,12 @@ from benethos_officina_server.domain.projects.projects import UnknownProjectErro
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.shared.files import NewFile, StoredFile
-from benethos_officina_server.shared.records import Project
 
 # The layers above take this from here and not from the data.
 __all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]
 
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
-ON_DISK: Final = (
-    "The files of this project lie on a disk of the workers. The server keeps their"
-    " list alone."
-)
 # What a person is told whose file has a name of the other side.
 _ON_OTHER_SIDE: Final = {
     FileSide.ATTACHMENTS: (
@@ -57,10 +52,7 @@ class FileRefusedError(Exception):
 
 
 class Files:
-    """The files of each project.
-
-    The server keeps them in parts, or their list alone when they lie on a disk.
-    """
+    """The files of each project. The server keeps them in parts."""
 
     def __init__(self, database: Database, live: Live) -> None:
         self._database = database
@@ -86,10 +78,8 @@ class Files:
             uuid4(), project_id, name, size, run_id=None, belongs_to=side, by_id=by
         )
         async with self._database.transaction() as data:
-            project = await data.projects.lock(project_id)
-            if project is None:
+            if await data.projects.lock(project_id) is None:
                 raise UnknownProjectError(str(project_id))
-            _refuse_disk(project)
             await _refuse_other_side(data, new, side)
             if reason := await why_other_case(data, project_id, name):
                 raise FileRefusedError(reason)
@@ -139,11 +129,9 @@ class Files:
     ) -> StoredFile:
         """Return a version of a file that can be handed out, or the newest.
 
-        Raise ``UnknownFileError``, or ``FileRefusedError`` when it lies on a disk.
+        Raise ``UnknownFileError``.
         """
         async with self._database.transaction() as data:
-            if project := await data.projects.one(project_id):
-                _refuse_disk(project)
             return _known(await data.files.version(project_id, name, version), name)
 
     async def part(self, file: StoredFile, number: int) -> bytes:
@@ -157,8 +145,8 @@ class Files:
     async def remove(self, project_id: UUID, name: str, *, by: UUID) -> None:
         """Remove a file with all its versions, or raise ``UnknownFileError``.
 
-        ``RemovedFiles`` can bring it back for some time. One on a disk stays there and
-        leaves the list. ``by`` is the user who does it.
+        ``RemovedFiles`` can bring it back for some time. ``by`` is the user who does
+        it.
         """
         async with self._database.transaction() as data:
             await data.projects.lock(project_id)
@@ -182,11 +170,6 @@ async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) ->
         raise UnknownFileError(new.name)
     if newest is not None and newest.belongs_to != side:
         raise FileRefusedError(_ON_OTHER_SIDE[newest.belongs_to])
-
-
-def _refuse_disk(project: Project) -> None:
-    if project.files_at == FilePlace.DISK:
-        raise FileRefusedError(ON_DISK)
 
 
 async def refuse_too_much(data: Transaction, new: NewFile, replaced: int = 0) -> None:

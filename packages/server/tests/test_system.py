@@ -18,7 +18,6 @@ from benethos_officina_common.messaging.signs import (
     Below,
     WorkerSign,
 )
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.revisions import newest_revision
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
@@ -31,14 +30,12 @@ EVERYTHING: dict[str, Any] = {
     "models": ("default", "judge"),
     "searches_web": True,
     "runs_commands": True,
-    "reaches_disk": True,
     "repositories": Below(names=(), whole=True),
 }
 NOTHING: dict[str, Any] = {
     "models": (),
     "searches_web": False,
     "runs_commands": False,
-    "reaches_disk": False,
     "repositories": None,
 }
 
@@ -130,7 +127,7 @@ async def test_a_worker_is_there_until_it_leaves_or_is_silent(
         str(second.worker_id),
     ]
     assert told[0]["models"] == ["default", "judge"]
-    assert told[0]["can"] == ["search", "commands", "disk", "repository"]
+    assert told[0]["can"] == ["search", "commands", "repository"]
     assert (told[1]["models"], told[1]["can"]) == ([], [])
     assert told[0]["first_seen_at"] < told[0]["last_seen_at"]
 
@@ -147,7 +144,6 @@ async def test_what_no_worker_can_do(
 ) -> None:
     link: Any = {"repository": "lot"}
     await projects.enter("parking", **link, coordinator_model="strong")
-    await projects.enter("on-a-disk", files_at=FilePlace.DISK)
     # Nobody works in it.
     old = await projects.enter("old", repository="old")
     await projects.archive(old.id)
@@ -158,7 +154,6 @@ async def test_what_no_worker_can_do(
         ("model", "strong"): ["parking"],
         ("search", None): ["dispatcher"],
         ("commands", None): ["helper"],
-        ("disk", None): ["on-a-disk"],
         ("repository", "lot"): ["parking"],
     }
     await workers.take(_sign())

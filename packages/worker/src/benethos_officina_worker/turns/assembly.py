@@ -22,7 +22,6 @@ from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Start
 from benethos_officina_worker.copies.sources import Sources
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.contents import Contents
 from benethos_officina_worker.shared.errors import ServerConnectionError
@@ -58,7 +57,6 @@ class Means:
     # The same for the model that searches the web.
     searcher: Callable[[Marks], Model] | None
     _: KW_ONLY
-    disk: Disk | None
     sources: Sources
     # What was found out about the image and about a file counts for all agents.
     contents: Contents | None
@@ -127,9 +125,7 @@ async def work_on(
         briefing.messages,
         briefing.wish,
     )
-    attachments = AttachmentsOfAgent(
-        briefing, means.connection, task.agent_id, means.disk
-    )
+    attachments = AttachmentsOfAgent(briefing, means.connection, task.agent_id)
     briefing, place = await _place_for(
         means, task, briefing, marks, asks, attachments, reporter
     )
@@ -188,7 +184,7 @@ async def _place_for(
         papers=None if briefing.console is None else briefing.console.papers,
         sign_ins=sign_ins,
         remote=remote,
-        files=files_for(briefing, connection, agent_id, means.disk),
+        files=files_for(briefing, connection, agent_id),
         folders=_folders_for(means, briefing, attachments),
         skills=skills_for(briefing, connection, agent_id, reporter, contents),
         reader=means.reader,

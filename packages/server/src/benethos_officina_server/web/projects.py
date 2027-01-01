@@ -16,7 +16,6 @@ from benethos_officina_common.projects import (
     ProjectReturn,
 )
 from benethos_officina_server.domain.projects.projects import (
-    FilesStayError,
     NameTakenError,
     PinnedAlreadyError,
     ProjectAtWorkError,
@@ -79,13 +78,6 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
             raise unknown_project() from None
         except PinnedAlreadyError as error:
             raise HTTPException(409, str(error)) from None
-        except FilesStayError:
-            raise HTTPException(
-                409,
-                "The project has files already. Removed ones count as long as they are"
-                " kept. Delete all of them for good before its files lie at another"
-                " place.",
-            ) from None
 
 
 def add_archive_routes(app: FastAPI, projects: Projects) -> None:

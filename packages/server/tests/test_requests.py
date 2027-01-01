@@ -17,12 +17,10 @@ from benethos_officina_common.messaging.files import (
     FILE_PART,
     LIST_ANSWER,
     READ_ANSWER,
-    REPORT_ANSWER,
     SAVE_ANSWER,
     FilesListed,
     ListFiles,
     ReadPart,
-    ReportFile,
     SavePart,
 )
 from benethos_officina_common.messaging.skills import LOAD_SKILL_ANSWER, LoadSkill
@@ -144,10 +142,8 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     part = given(
         SavePart, **named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART)
     )
-    report = ReportFile(**asks, name="a.bin", version=1, size=1)
     for subject, asked, form in (
         (subjects.save_file, part, SAVE_ANSWER),
-        (subjects.report_file, report, REPORT_ANSWER),
         (subjects.list_files, ListFiles(**asks), LIST_ANSWER),
         (subjects.read_file, ReadPart(**named, version=None), READ_ANSWER),
     ):

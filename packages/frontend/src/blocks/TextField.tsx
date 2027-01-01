@@ -12,8 +12,6 @@ export interface FilesOfField {
   held: HeldFile[];
   add: (files: File[]) => void;
   remove: (id: string) => void;
-  /** Why no file can go along here. Left out where files can. */
-  none?: string;
 }
 
 interface Props {
@@ -58,8 +56,7 @@ export function TextField(props: Props) {
   const { sending = false, barred, failed = null, inCard = false, files } = props;
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const takes = files !== undefined && files.none === undefined;
-  const dropping = useDroppedFiles(takes ? files.add : undefined, files !== undefined);
+  const dropping = useDroppedFiles(files?.add, files !== undefined);
   const held = barred ?? (files === undefined ? null : whyHeld(files.held));
   const can = !sending && held === null && text.trim() !== "";
 
@@ -89,7 +86,7 @@ export function TextField(props: Props) {
 
   function onPaste(pasted: ClipboardEvent) {
     // A table program puts a text and a picture of it there. The text counts.
-    if (!takes || pasted.clipboardData.types.includes("text/plain")) return;
+    if (files === undefined || pasted.clipboardData.types.includes("text/plain")) return;
     const given = [...pasted.clipboardData.files];
     if (given.length === 0) return;
     pasted.preventDefault();
@@ -101,7 +98,7 @@ export function TextField(props: Props) {
     <form className={inCard ? "write incard" : "write"} onSubmit={submit}>
       <div className={dropping ? `${box} dropping` : box}>
         {dropping && (
-          <p className="drophere">{files?.none ?? "Let go to add the files to your text."}</p>
+          <p className="drophere">Let go to add the files to your text.</p>
         )}
         {files !== undefined && files.held.length > 0 && (
           <FilesAtField label="Files that go with the text">
@@ -123,8 +120,7 @@ export function TextField(props: Props) {
           <>
             <IconButton
               icon="plus"
-              label={files.none ?? "Add files"}
-              disabled={!takes}
+              label="Add files"
               onClick={() => {
                 picker.current?.click();
               }}

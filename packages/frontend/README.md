@@ -143,9 +143,8 @@ can set it, replace it and remove it. No request returns it, so the page only sa
 whether there is one.
 
 The card of the download hands the project out as one archive, with every version of its
-files, its settings, its memory and the histories of its threads and of its console. When the
-files lie on a disk of the workers, the archive has a list of them alone, and the card says
-so. The repository comes along after a person had it packed. A worker does that, so the card
+files, its settings, its memory and the histories of its threads and of its console. The
+repository comes along after a person had it packed. A worker does that, so the card
 says how far it is. It names the branch and the commit that the pack holds, what was left out
 and until when it is there. It is the pack that the tab of the repository shows. So it can
 hold a tag or a commit that a person chose there, and the card says so. Its own button packs
@@ -480,12 +479,6 @@ A file is removed after a question, since it goes with all its versions. The coo
 removes a result too when a person asks for it. A turn of the console says so then, with
 what the server answered.
 
-The files of a project lie at the server or on a disk of the workers. The form for a
-new project asks for the place. The card for files in the settings changes it while
-the project has no files. With a disk the server knows what agents saved there and nothing
-else. So the results are a list alone, and the page with the files of a person says where
-they lie. A removal takes a result out of the list and leaves it on the disk.
-
 The page of the results has a row of tabs below the tabs of the project. The first tab holds
 the saved files. A project with a repository has a second one, which shows the repository in
 a small way. A project without a repository has the row with the first tab alone. The address
@@ -507,16 +500,14 @@ as a text, since most files of a repository are that. A picture and a PDF above 
 the download alone. A link of the repository is named, and nothing opens it.
 
 Each of the two tabs has a download of its own. That of the first stands in the head of the
-page and hands out every result as one archive, when there is a result and the files do not
-lie on a disk. That of the second stands in the card and hands out the packed state that the
-tree shows, while a pack is ready. The download of the whole project stays in the settings.
+page and hands out every result as one archive, when there is a result. That of the second
+stands in the card and hands out the packed state that the tree shows, while a pack is
+ready. The download of the whole project stays in the settings.
 
 A field for a text has a button with a plus for files. A file also comes by pasting it
 or by dropping it on the page. The text waits until each file is at the server. The chat,
 the console, the next task of a thread, a message to an agent and an answer to a question
-take files this way. In a project they become its attachments. A project that keeps its
-files on a disk of the workers takes none with a text. The button is switched off there and
-says why.
+take files this way. In a project they become its attachments.
 
 ## The files that a run saved
 
@@ -535,8 +526,7 @@ height before that, so nothing moves. The page reads the beginning of a text and
 rest of the request up. A drawing is shown as a picture, so a script in it does not run.
 
 Four files have a card. When there are more, the newest four have one, and the others stand
-in a list that unfolds. A file on a disk of the workers has its sign and no button, since the
-server cannot hand it out.
+in a list that unfolds.
 
 `blocks/Exhibit.tsx` is the card and knows nothing of files. `views/FileCards.tsx` fills it.
 `views/fileKind.ts` holds the words, the colour and the look of each kind.

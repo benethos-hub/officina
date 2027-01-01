@@ -15,7 +15,6 @@ from benethos_officina_common.descriptions.agent_types import (
 from benethos_officina_common.messaging.turns import Remote, Source, Workplace
 from benethos_officina_common.states import (
     AgentState,
-    FilePlace,
     RunPurpose,
     ThreadKind,
 )
@@ -88,17 +87,6 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         largest_file=_LARGEST_FILE if project.makes_repository else None,
         start_branch=project.start_branch,
     )
-
-
-def files_folder_of(project: Project) -> str | None:
-    """Return the folder of the files of a project, when they lie on a disk.
-
-    The id keeps the folders of two projects apart that had the same name. A worker
-    finds the folder by it, also when the project has another name since.
-    """
-    if project.files_at == FilePlace.SERVER:
-        return None
-    return f"{project.name}_{project.id}"
 
 
 async def is_in_console(data: Transaction, run: Run) -> bool:

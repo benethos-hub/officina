@@ -9,7 +9,6 @@ import { changeProject, useProject } from "../live/projects";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { DownloadCard } from "./DownloadCard";
-import { FilesCard } from "./FilesCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -28,7 +27,6 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <About project={project} />
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
-          <FilesCard project={project} />
           <DownloadCard project={project} />
           <ArchiveCard project={project} />
         </Section>

@@ -136,17 +136,6 @@ test("a project with a repository has a tab for it beside the saved files", asyn
   expect(pages.getByRole("link", { name: "Results" }).getAttribute("aria-current")).toBe("page");
 });
 
-test("the tab stands there also when the files lie on a disk of the workers", async () => {
-  give(aPack(), aFolder());
-  server.gives.set(PROJECT, aProject("parking", { repository: "parking", files_at: "disk" }));
-  await open();
-  expect(tabs()).toEqual([
-    ["Files", null],
-    ["Repository", "page"],
-  ]);
-  expect(server.asked).toContain(TOP);
-});
-
 test("the tab names the branch and the commit and shows the top of the pack", async () => {
   const files = [aFileOfPack("README.md", { kind: "text/markdown" }), aFileOfPack("setup.py")];
   give(aPack(), aFolder({ folders: ["docs", "src"], files }));

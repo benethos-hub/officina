@@ -9,7 +9,6 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.messaging.console import RemoveResult
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.person import Person
@@ -161,20 +160,6 @@ async def test_an_attachment_is_no_result(
     await coordinator.begin_by_notice()
     assert await files.remove("fees.csv") == said
     assert await files.left() == {"fees.csv": ("attachments", 1)}
-
-
-async def test_on_a_disk_a_person_removes_a_result_by_hand(
-    files: Files, coordinator: Any, project: Any
-) -> None:
-    await files.save("report.md")
-    async with project.database.transaction() as data:
-        await data.projects.change(project.project_id, {"files_at": FilePlace.DISK})
-    await coordinator.begin("Remove report.md.")
-    assert await files.remove() == (
-        "The files of this project lie on a disk. Only a person removes one there, by"
-        " hand. Suggest it in your answer."
-    )
-    assert await files.left() == {"report.md": ("results", 1)}
 
 
 async def test_a_call_that_is_made_again_removes_nothing_new(

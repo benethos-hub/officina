@@ -140,7 +140,6 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
                   run={run}
                   asks={asking.has(run.id)}
                   ofThread={thread.branch}
-                  filesOnDisk={project?.files_at === "disk"}
                   offer={thread.state === "open" && !archived ? addToTask : undefined}
                 />,
                 fromChat != null && run.place === fromChat.after_run && (

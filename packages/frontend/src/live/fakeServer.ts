@@ -285,7 +285,6 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     archive_size: 10_000_000,
     created_at: "2026-01-02T03:04:05Z",
     archived_at: null,
-    files_at: "server",
     links: [],
     skills: "all",
     ...changes,
@@ -333,7 +332,6 @@ export function aProjectInList(
   return {
     ...aProject(name),
     archived_at: null,
-    files_at: "server",
     links: [],
     moves_start: false,
     memory: "auto",

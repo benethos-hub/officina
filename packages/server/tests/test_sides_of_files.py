@@ -17,11 +17,10 @@ from benethos_officina_common.messaging.files import (
     Outdated,
     PartKept,
     ProjectFile,
-    ReportFile,
     SavePart,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.states import FilePlace, ThreadKind
+from benethos_officina_common.states import ThreadKind
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.projects import Project, Projects
@@ -32,12 +31,6 @@ Work = Callable[[UUID], Awaitable[Any]]
 OF_THE_COORDINATOR = NotAllowed(
     reason="This file is an attachment of the project. Only the coordinator changes"
     " one, when a person asks for it. Save yours under another name."
-)
-# What an agent hears of one that lies on a disk and is not listed.
-ON_THE_DISK = NotAllowed(
-    reason="A file of this name lies on the disk, and the project does not list it. A"
-    " person put it there, or removed it for good. Save yours under another name, or"
-    " ask a person to move that one away on the disk."
 )
 OF_A_COPY = NotAllowed(
     reason="about.md is a copy of docs/about.md in the repository. A change here would"
@@ -90,12 +83,6 @@ class Agent:
 
     async def save(self, name: str, **more: Any) -> Any:
         return await self.files.save_part(self.parts(name, b"a", **more)[0])
-
-    async def report(self, name: str, version: int, **more: Any) -> Any:
-        report = ReportFile(
-            agent_id=self.id, turn=1, name=name, version=version, size=5, **more
-        )
-        return await self.files.report_file(report)
 
     async def told(self) -> dict[str, ProjectFile]:
         """Return the files that a worker is told of."""
@@ -287,25 +274,6 @@ async def test_a_name_that_was_removed_is_free_for_the_other_side(
     assert await person.sees() == {"fees.csv": ("attachments", 1)}
 
 
-async def test_the_server_knows_an_attachment_on_a_disk_by_its_number(
-    person: Person, agent: Agent, project: Project, projects: Projects
-) -> None:
-    await projects.change(project.id, files_at=FilePlace.DISK)
-    # Two versions of this name lie there, and no agent reported one.
-    assert await agent.report("fees.csv", 3) == ON_THE_DISK
-    assert await agent.report("report.md", 1) == FileSaved(version=1)
-    # A person can lay a version of a result beside it by hand.
-    assert await agent.report("report.md", 3) == FileSaved(version=3)
-    # A report that comes again changes nothing.
-    assert await agent.report("report.md", 1) == FileSaved(version=1)
-    assert await person.sees() == {"report.md": ("results", 3)}
-    # The server takes no file for a disk, on no side.
-    for name, side in (("new.csv", "attachments"), ("report.md", "results")):
-        refused = await person.save(name, side)
-        assert refused.status_code == 409
-        assert "lie on a disk of the workers" in refused.json()["detail"]
-
-
 async def test_a_version_says_of_which_file_it_is_a_copy(
     person: Person, agent: Agent
 ) -> None:
@@ -364,29 +332,3 @@ async def test_a_copy_can_be_faster_than_a_text(person: Person, agent: Agent) ->
     for part in (last, first):
         assert await agent.files.save_part(part) == OF_A_COPY
     assert len(await person.versions("about.md")) == 2
-
-
-async def test_on_a_disk_the_version_before_decides(
-    agent: Agent, project: Project, projects: Projects
-) -> None:
-    await projects.change(project.id, files_at=FilePlace.DISK)
-    await agent.report("about.md", 1, **COPIED)
-    assert await agent.report("about.md", 2) == OF_A_COPY
-    # A person put a second version there, which nobody reports.
-    assert await agent.report("about.md", 3) == FileSaved(version=3)
-    assert await agent.report("about.md", 4, **COPIED) == FileSaved(version=4)
-    # A report that comes again gets the same answer, whatever came meanwhile.
-    assert await agent.report("about.md", 3) == FileSaved(version=3)
-    assert await agent.report("about.md", 5) == OF_A_COPY
-
-
-async def test_the_list_of_a_disk_knows_a_copy(
-    person: Person, agent: Agent, project: Project, projects: Projects
-) -> None:
-    await projects.change(project.id, files_at=FilePlace.DISK)
-    # A report that comes again changes nothing.
-    for _ in range(2):
-        await agent.report("about.md", 1, **COPIED)
-    await agent.report("about.md", 2, from_workplace=True)
-    copied = [one["copy_of"] for one in await person.versions("about.md")]
-    assert copied == [None, "docs/about.md"]

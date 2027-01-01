@@ -95,26 +95,6 @@ class FileTable:
         version: int = rows.scalar_one()
         return version
 
-    async def put_in_list(self, new: NewFile, version: int) -> None:
-        """Store a version of a file that lies elsewhere, in place of the same one."""
-        await self._connection.execute(
-            delete(files)
-            .where(files.c.project_id == new.project_id, files.c.name == new.name)
-            .where(files.c.version == version, files.c.removal.is_(None))
-        )
-        await self._connection.execute(
-            insert(files).values(asdict(new) | {"version": version})
-        )
-
-    async def any(self, project_id: UUID) -> bool:
-        """Say whether a project has a file, also when it was removed and is kept."""
-        found = await self._connection.scalar(
-            select(files.c.id)
-            .where(files.c.project_id == project_id, files.c.version.is_not(None))
-            .limit(1)
-        )
-        return found is not None
-
     async def one(self, file_id: UUID) -> StoredFile | None:
         """Return a file by its id, also when it was removed or parts are missing."""
         return await self._first(_FILES.where(files.c.id == file_id))
@@ -145,36 +125,6 @@ class FileTable:
             )
         )
         return None if name in found else min(found, default=None)
-
-    async def was_removed(self, project_id: UUID, name: str) -> bool:
-        """Say whether a file of this name was removed and is still kept."""
-        found = await self._connection.scalar(
-            select(files.c.id)
-            .where(files.c.project_id == project_id, files.c.name == name)
-            .where(files.c.removal.is_not(None))
-            .limit(1)
-        )
-        return found is not None
-
-    async def removed_versions(
-        self, project_id: UUID, name: str | None, most: int
-    ) -> dict[str, int]:
-        """Return the newest removed version of names that are still kept.
-
-        With a name it is that one alone. The name removed last comes first.
-        """
-        found = (
-            select(files.c.name, func.max(files.c.version))
-            .join(file_removals, file_removals.c.id == files.c.removal)
-            .where(file_removals.c.project_id == project_id)
-            .group_by(files.c.name)
-            .order_by(func.max(file_removals.c.removed_at).desc())
-            .limit(most)
-        )
-        if name is not None:
-            found = found.where(files.c.name == name)
-        rows = await self._connection.execute(found)
-        return {one: version for one, version in rows}
 
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return every version of a file, the newest first."""

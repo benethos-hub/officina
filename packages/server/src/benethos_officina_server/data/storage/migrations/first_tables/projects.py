@@ -30,7 +30,6 @@ STATEMENTS: Final = (
         thread_points_size bigint NOT NULL,
         directory_size bigint NOT NULL,
         archive_size bigint NOT NULL,
-        files_place text NOT NULL CHECK (files_place IN ('server', 'disk')),
         links jsonb NOT NULL,
         skills text[],
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),

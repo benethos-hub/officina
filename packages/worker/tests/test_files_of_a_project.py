@@ -26,7 +26,6 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.web.pages import Page
 
@@ -118,14 +117,12 @@ class Team:
 
 @pytest.fixture
 def folders(tmp_path: Path) -> Path:
-    for name in ("workdir", "repositories", "copies", "files"):
+    for name in ("workdir", "repositories", "copies"):
         (tmp_path / name).mkdir(parents=True)
     return tmp_path
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_a_paper_becomes_a_result_that_a_person_takes_out(
-    place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
     run_worker: RunWorker,
@@ -142,18 +139,12 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     line = await open_line(
         name="fees",
         makes_repository=True,
-        files_at=place,
         links=[LINK],
     )
     project = (await api.get("/api/projects")).json()[0]
     url = f"/api/projects/{project['id']}/files"
     paper = b"hours,euros\n1,3\n2,6\n"
-    if place == "server":
-        await api.post(f"{url}/fees.csv", content=paper)
-    else:
-        on_disk = folders / "files" / f"fees_{project['id']}"
-        on_disk.mkdir()
-        (on_disk / "fees.csv").write_bytes(paper)
+    await api.post(f"{url}/fees.csv", content=paper)
 
     team = Team()
     await line.enter("Make a table.", "engineer")
@@ -164,7 +155,6 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         folders / "copies",
         containers,
         repositories=folders / "repositories",
-        disk=Disk(folders / "files"),
     ):
         assert await line.ended() == ["finished", "finished"], team.said
 
@@ -206,10 +196,7 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     assert _committed(folders, first["commit"]) == ["notes.md"]
 
     # A person takes the table out. It is one that an office program opens.
-    if place == "server":
-        table = (await api.get(f"{url}/fees.xlsx/content")).content
-    else:
-        table = (on_disk / "fees.xlsx").read_bytes()
+    table = (await api.get(f"{url}/fees.xlsx/content")).content
     with zipfile.ZipFile(BytesIO(table)) as opened:
         assert b"euros" in opened.read("xl/worksheets/sheet1.xml")
 

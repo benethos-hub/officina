@@ -20,7 +20,7 @@ beforeEach(() => {
   server = new FakeServer();
   server.gives.set("/api/chats", aChatPage([]));
   server.gives.set("/api/projects", [
-    aProject("invoice-export", { files_at: "disk" }),
+    aProject("invoice-export"),
     aProject("old", { archived_at: "2026-01-02T03:04:05Z" }),
     aProject("parking"),
   ]);
@@ -157,18 +157,6 @@ test("a chat whose agent still answers stays where it is", async () => {
   expect(form.queryByRole("list", { name: "What follows" })).toBeNull();
   const go = form.getByRole<HTMLButtonElement>("button", { name: /^Continue in/ });
   expect(go.disabled).toBe(true);
-});
-
-test("a chat with files does not go into a project whose files lie on a disk", async () => {
-  give([aText(1, { attachments: [CHART] })]);
-  const form = await open();
-  expect(form.getByRole("alert").textContent).toMatch(
-    /^The files of invoice-export lie on a disk, and the server cannot write there\./,
-  );
-  fireEvent.change(form.getByRole("combobox", { name: "Project" }), {
-    target: { value: "parking" },
-  });
-  expect(form.queryByRole("alert")).toBeNull();
 });
 
 test("the form says why the server did not take the chat there", async () => {

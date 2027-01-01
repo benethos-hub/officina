@@ -171,11 +171,6 @@ def save_file(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.files.save"
 
 
-def report_file(prefix: str = DEFAULT_PREFIX) -> str:
-    """Return the subject of the report that a file was saved on a disk."""
-    return f"{_token(prefix)}.server.files.report"
-
-
 def list_files(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the question which files a project has."""
     return f"{_token(prefix)}.server.files.list"

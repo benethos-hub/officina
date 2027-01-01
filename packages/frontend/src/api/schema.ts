@@ -1182,7 +1182,6 @@ export interface paths {
          *     It holds the newest version of each file, in the folders `attachments` and
          *     `results`, and the earlier ones in `older-versions`. A file that was removed is
          *     in `removed` as long as it can be brought back. `files.md` lists every version.
-         *     Files on a disk of the workers are listed there and are not in the archive.
          *
          *     `project.md` holds the description, the links and the instructions.
          *     `project.json` holds every setting, and no credential. `changes.md` tells
@@ -2316,7 +2315,7 @@ export interface components {
          * @description What an agent or a project can need of a worker.
          * @enum {string}
          */
-        Ability: "model" | "search" | "commands" | "disk" | "repository";
+        Ability: "model" | "search" | "commands" | "repository";
         /**
          * Account
          * @description A user, as an administrator sees them.
@@ -3674,12 +3673,6 @@ export interface components {
             by_group: components["schemas"]["FilesByGroup"];
         };
         /**
-         * FilePlace
-         * @description Where the files of a project lie.
-         * @enum {string}
-         */
-        FilePlace: "server" | "disk";
-        /**
          * FileReturn
          * @description What a person gives to bring a removed file back.
          */
@@ -4501,8 +4494,6 @@ export interface components {
              * @default 10000000
              */
             archive_size: number;
-            /** @default server */
-            files_at: components["schemas"]["FilePlace"];
             /**
              * Links
              * @default []
@@ -5207,7 +5198,6 @@ export interface components {
             directory_size: number;
             /** Archive Size */
             archive_size: number;
-            files_at: components["schemas"]["FilePlace"];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
             /** Skills */
@@ -5305,8 +5295,6 @@ export interface components {
              * @default 10000000
              */
             archive_size: number;
-            /** @default server */
-            files_at: components["schemas"]["FilePlace"];
             /**
              * Skills
              * @default all
@@ -5496,7 +5484,6 @@ export interface components {
             directory_size: number;
             /** Archive Size */
             archive_size: number;
-            files_at: components["schemas"]["FilePlace"];
             /** Links */
             links: components["schemas"]["ProjectLink"][];
             /** Skills */
@@ -9333,7 +9320,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The name belongs to the other side, the files are too large together, or they lie on a disk of the workers */
+            /** @description The name belongs to the other side, or the files are too large together */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9425,13 +9412,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The files lie on a disk of the workers */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -9518,7 +9498,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The name is taken, or it cannot change on a disk */
+            /** @description The name is taken */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9841,13 +9821,6 @@ export interface operations {
             };
             /** @description Unknown project */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The files lie on a disk of the workers */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

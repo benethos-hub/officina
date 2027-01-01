@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import docx
@@ -38,13 +38,11 @@ from benethos_officina_common.messaging.files import (
     PartRead,
     ProjectFile,
     ReadPart,
-    ReportFile,
     SavePart,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Step, StepStored
 from benethos_officina_common.texts import MAX_TEXT
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.reading.program import texts
 from benethos_officina_worker.reading.reader import Reader
 from benethos_officina_worker.shared.containers import ContainerError, Containers
@@ -59,12 +57,11 @@ from benethos_officina_worker.tools.surroundings import (
     Listed,
     NewVersion,
     OutdatedError,
-    ProjectFiles,
     Surroundings,
 )
 from benethos_officina_worker.tools.versions import Noted, versions_in
 from benethos_officina_worker.turns.conversation import Conversation, Messages
-from benethos_officina_worker.turns.files import FilesAtDisk, FilesAtServer
+from benethos_officina_worker.turns.files import FilesAtServer
 from given_messages import given
 
 WHEN = datetime(2026, 12, 29, tzinfo=UTC)
@@ -714,32 +711,6 @@ async def test_the_server_says_that_a_result_has_the_name(
         assert await _refused(saving) == "The server says why."
 
 
-async def test_only_a_person_puts_an_attachment_on_a_disk(tmp_path: Path) -> None:
-    listed = FilesAtServer(Server(), uuid4(), 1, ())
-    files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
-    around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
-    said = await _refused(tools.save_attachment(around, "hours.md", "open"))
-    assert said == (
-        "The files of this project lie on a disk. Only a person puts an attachment"
-        " there, by hand. Suggest it in your answer."
-    )
-    assert not list((tmp_path / "parking").iterdir())
-
-
-async def test_a_file_that_is_not_reported_yet_is_not_lost(tmp_path: Path) -> None:
-    # Another agent saved it on the disk a moment ago. The server does not know it yet
-    # when this agent looks, and would take the next version when it does.
-    server = Mock(wraps=Server())
-    server.list_files = AsyncMock(return_value=FilesListed(files=()))
-    listed = FilesAtServer(server, uuid4(), 1, ())
-    files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
-    await files.save(NewVersion("offer.md", b"one"))
-    around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
-    said = await _refused(tools.save_text(around, "offer.md", "two"))
-    assert "It is an attachment of the project" in said
-    assert (await files.read("offer.md", None)).content == b"one"
-
-
 async def test_a_file_can_go_while_an_agent_works(context: Any, kept: Kept) -> None:
     kept.files["plan.md"] = [b"one", b"two"]
     await _read(context, "plan.md")
@@ -840,7 +811,7 @@ async def test_an_agent_without_a_workplace_or_without_files_is_told_so(
         with pytest.raises(ToolFailed, match="You have no workplace"):
             await call
     alone: Any = Context(replace(context.deps, files=None))
-    with pytest.raises(ToolFailed, match="does not reach the files"):
+    with pytest.raises(ToolFailed, match="has no project"):
         await tools.list_project_files(alone)
 
 
@@ -887,12 +858,6 @@ class Server:
             self.side = FileSide.ATTACHMENTS
         whole = sum(map(len, self.parts)) == request.size
         return FileSaved(version=self.version) if whole else PartKept()
-
-    async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
-        if self._refuses is not None:
-            return NotAllowed(reason=self._refuses)
-        self.copy_of = request.copy_of
-        return FileSaved(version=request.version)
 
     async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed:
         if self._refuses is not None:
@@ -959,37 +924,18 @@ async def test_the_server_hears_that_a_file_is_an_attachment() -> None:
     assert told.side == FileSide.ATTACHMENTS
 
 
-async def test_a_newer_version_is_told_at_both_places(tmp_path: Path) -> None:
+async def test_a_newer_version_is_told() -> None:
     server = Server()
-    at_server = FilesAtServer(server, uuid4(), 1, ())
-    at_disk = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), at_server)
-    await at_server.save(NewVersion("a.md", b"a", made_from=1))
+    files = FilesAtServer(server, uuid4(), 1, ())
+    await files.save(NewVersion("a.md", b"a", made_from=1))
     server.version = 2
     with pytest.raises(OutdatedError):
-        await at_server.save(NewVersion("a.md", b"a", made_from=1))
-    # On a disk a person can put a file there, which nobody reports.
-    assert await at_disk.save(NewVersion("a.md", b"one", made_from=0)) == 1
-    with pytest.raises(OutdatedError):
-        await at_disk.save(NewVersion("a.md", b"other", made_from=0))
-    assert await at_disk.save(NewVersion("a.md", b"two", made_from=1)) == 2
-    for made_from in (1, 3):
-        with pytest.raises(OutdatedError):
-            await at_disk.save(NewVersion("a.md", b"three", made_from))
-    (tmp_path / "parking" / "a (3).md").write_text("three")
-    with pytest.raises(OutdatedError):
-        await at_disk.save(NewVersion("a.md", b"four", made_from=2))
-    assert (await at_disk.read("a.md", None)).content == b"three"
-    names = {one.name for one in (tmp_path / "parking").iterdir()}
-    assert names == {"a.md", "a (2).md", "a (3).md"}
+        await files.save(NewVersion("a.md", b"a", made_from=1))
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
-async def test_an_agent_is_told_what_is_a_copy(place: str, tmp_path: Path) -> None:
+async def test_an_agent_is_told_what_is_a_copy() -> None:
     server = Server()
-    files: ProjectFiles = FilesAtServer(server, uuid4(), 1, ())
-    if place == "disk":
-        listed = FilesAtServer(server, uuid4(), 1, ())
-        files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
+    files = FilesAtServer(server, uuid4(), 1, ())
     around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
     await files.save(NewVersion("a.bin", b"", copy_of="docs/a.bin"))
     _, first, *_ = (await tools.list_project_files(around)).splitlines()
@@ -1001,23 +947,18 @@ async def test_an_agent_is_told_what_is_a_copy(place: str, tmp_path: Path) -> No
     assert first.endswith("by the coordinator)")
 
 
-async def test_an_agent_hears_what_the_server_refuses(tmp_path: Path) -> None:
-    server = Server("That is too much.")
-    at_server = FilesAtServer(server, uuid4(), 1, ())
-    at_disk = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), at_server)
-    for files in (at_server, at_disk):
-        with pytest.raises(ToolFailed, match="too much"):
-            await files.save(NewVersion("a.bin", b"a"))
-        with pytest.raises(ToolFailed, match="too much"):
-            await files.listed()
-        with pytest.raises(ToolFailed, match="too much"):
-            await at_server.newest("a.bin")
+async def test_an_agent_hears_what_the_server_refuses() -> None:
+    files = FilesAtServer(Server("That is too much."), uuid4(), 1, ())
     with pytest.raises(ToolFailed, match="too much"):
-        await at_server.read("a.bin", None)
+        await files.save(NewVersion("a.bin", b"a"))
+    with pytest.raises(ToolFailed, match="too much"):
+        await files.listed()
+    with pytest.raises(ToolFailed, match="too much"):
+        await files.newest("a.bin")
+    with pytest.raises(ToolFailed, match="too much"):
+        await files.read("a.bin", None)
     with pytest.raises(ToolFailed, match="has no file"):
-        await at_server.read("../a.bin", None)
-    with pytest.raises(ToolFailed, match="has no file"):
-        await at_disk.read("a.bin", None)
+        await files.read("../a.bin", None)
 
 
 async def test_a_server_that_never_confirms_the_whole_file_is_an_error() -> None:
@@ -1026,27 +967,3 @@ async def test_a_server_that_never_confirms_the_whole_file_is_an_error() -> None
     with pytest.raises(ServerConnectionError):
         files = FilesAtServer(server, uuid4(), 1, ())
         await files.save(NewVersion("a.bin", b"a"))
-
-
-async def test_the_disk_says_what_it_has_and_the_server_from_whom(
-    tmp_path: Path,
-) -> None:
-    project_id = uuid4()
-    server = Server()
-    # The list of the server is whole, so what it does not name is from a person.
-    server.left_out = 0
-    files = FilesAtDisk(
-        Disk(tmp_path), "parking", project_id, FilesAtServer(server, uuid4(), 1, ())
-    )
-    assert await files.save(NewVersion("a.bin", b"a")) == 1
-    (tmp_path / "parking" / "paper.txt").write_text("words")
-    listed = await files.listed()
-    assert [(one.name, one.thread, one.side) for one in listed.files] == [
-        ("a.bin", "Count", "results"),
-        ("paper.txt", None, "attachments"),
-    ]
-    assert listed.results_left_out == 0
-    for one in listed.files:
-        assert await files.newest(one.name) == one
-    assert await files.newest("gone.txt") is None
-    assert (await files.read("paper.txt", None)).content == b"words"

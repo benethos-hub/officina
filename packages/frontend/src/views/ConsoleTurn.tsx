@@ -82,7 +82,6 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
             label={`Files of run ${String(run.place)}`}
             projectId={project.id}
             files={files}
-            onDisk={project.files_at === "disk"}
             withThread
           />
         )}

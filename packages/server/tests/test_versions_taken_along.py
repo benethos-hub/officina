@@ -12,9 +12,8 @@ from httpx import AsyncClient
 from sqlalchemy import text
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import Author, FilePlace
+from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.copies import files_folder_of
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared.files import NewFile
@@ -149,55 +148,6 @@ async def test_the_coordinator_removed_a_file(
         await data.files.remove(project.id, "a.txt", Author.COORDINATOR)
     listed = (await _archive(api, project.id))["files.md"]
     assert f"- `a.txt`, removed by the coordinator on {THEN}. It can" in listed
-
-
-async def test_files_on_a_disk_are_in_the_list_alone(
-    api: AsyncClient,
-    projects: Projects,
-    database: Database,
-    threads: Threads,
-    signed_in: Any,
-) -> None:
-    project = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
-    not_here = (
-        "# The files of on-a-disk\n\nThey lie on a disk of the workers and are not in"
-        " this archive. This is the list of those that agents saved.\n\n"
-    )
-    found = await _archive(api, project.id)
-    assert found == {"files.md": f"{not_here}No agent saved one.\n"}
-
-    thread = await threads.open(project.id, "Count the fees", None)
-    run_id = await threads.enter(thread.id, "a")
-    async with database.transaction() as data:
-        for name, version in (("report.md", 1), ("report.md", 2), ("old.md", 1)):
-            new = NewFile(uuid4(), project.id, name, 3, run_id)
-            await data.files.put_in_list(new, version)
-    assert (await api.delete(f"/api/projects/{project.id}/files/old.md")).is_success
-    saved = f'3 bytes, saved by run 1 of the thread "Count the fees" on {THEN}'
-    gone = f"removed by {signed_in.user['name']} on {THEN}"
-    assert await _archive(api, project.id) == {
-        "files.md": (
-            f"{not_here}## Results\n\n- `report.md`\n"
-            f"  - Version 2, {saved}\n  - Version 1, {saved}\n\n"
-            f"## Removed files\n\n"
-            f"- `old.md`, {gone}. It can be brought back until {THEN}.\n"
-            f"  - Version 1, {saved}\n"
-        )
-    }
-
-
-async def test_the_archive_says_why_it_has_no_files_of_a_disk(
-    api: AsyncClient, projects: Projects
-) -> None:
-    project = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
-    answer = await api.get(f"/api/projects/{project.id}/download")
-    with ZipFile(BytesIO(answer.content)) as archive:
-        told = archive.read("project.md").decode()
-        # The rest goes along as from any other project.
-        assert {"project.json", "changes.md"} <= set(archive.namelist())
-    assert "The files of this project are not in this archive. They lie on a" in told
-    assert f"The name of their folder there ends with `{project.id}`." in told
-    assert str(files_folder_of(project)).endswith(str(project.id))
 
 
 async def test_a_project_without_files_says_so(

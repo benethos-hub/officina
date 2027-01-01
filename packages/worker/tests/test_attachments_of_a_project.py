@@ -18,8 +18,6 @@ import openpyxl
 import pytest
 from PIL import ExifTags, Image
 
-from benethos_officina_worker.files.disk import Disk
-
 pytestmark = pytest.mark.example_config
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -179,26 +177,19 @@ class Team:
         yield [("end_run", {"answer": "That is done.", "summary": "Cleared."})]
 
 
-async def _begin(api: httpx.AsyncClient, place: str, files: Path) -> tuple[Path, Yard]:
-    """Make the project and give it the attachments. Return its folder and itself."""
-    entered = await api.post("/api/projects", json={"name": "fees", "files_at": place})
+async def _begin(api: httpx.AsyncClient) -> Yard:
+    """Make the project and give it the attachments."""
+    entered = await api.post("/api/projects", json={"name": "fees"})
     project = entered.json()["id"]
     (console,) = (await api.get(f"/api/projects/{project}/threads")).json()
     yard = Yard(api, project, console["id"])
-    folder = files / f"fees_{project}"
-    folder.mkdir(parents=True)
     for name, content in ATTACHMENTS.items():
-        if place == "disk":
-            (folder / name).write_bytes(content())
-        else:
-            saved = await api.post(f"{yard.url}/files/{name}", content=content())
-            assert saved.status_code == 201, saved.text
-    return folder, yard
+        saved = await api.post(f"{yard.url}/files/{name}", content=content())
+        assert saved.status_code == 201, saved.text
+    return yard
 
 
-@pytest.mark.parametrize("place", ["server", "disk"])
 async def test_what_a_person_gives_becomes_a_result(
-    place: str,
     api: httpx.AsyncClient,
     run_worker: RunWorker,
     make_cast: MakeCast,
@@ -207,12 +198,11 @@ async def test_what_a_person_gives_becomes_a_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr("benethos_officina_worker.turns.turn.sees", lambda model: True)
-    folder, yard = await _begin(api, place, tmp_path / "files")
+    yard = await _begin(api)
     team = Team()
     cast = make_cast([team.looks, team.corrects, team.clears])
     cast.plays = {TASK: team.hands_on, "write report.md.": team.writes}
-    disk = Disk(tmp_path / "files")
-    async with run_worker(cast, tmp_path, containers=opened_here, disk=disk):
+    async with run_worker(cast, tmp_path, containers=opened_here):
         await yard.say(GOAL)
         await yard.answer("The red one.")
         await yard.rests(3)
@@ -228,21 +218,17 @@ async def test_what_a_person_gives_becomes_a_result(
     assert "rules.md (version 1" in given
     assert "report.md (version 2" in saved_by_agents
     assert "by the coordinator)" in saved_by_agents
-    if place == "server":
-        by_thread, by_notice, wrong_tool = team.refused
-        assert "Only the coordinator changes one" in by_thread
-        assert "No person asked for this in this run." in by_notice
-        assert wrong_tool == "rules.md is an attachment. remove_attachment removes it."
-        assert kept == {
-            "fees.pdf": ("attachments", 1),
-            "report.md": ("results", 2),
-            "rules.md": ("attachments", 1),
-            "sign.jpg": ("attachments", 1),
-            "stays.xlsx": ("attachments", 1),
-        }
-    else:
-        assert (folder / "rules.md").read_bytes() == ATTACHMENTS["rules.md"]()
-        assert kept == {"report.md": ("results", 2)}
+    by_thread, by_notice, wrong_tool = team.refused
+    assert "Only the coordinator changes one" in by_thread
+    assert "No person asked for this in this run." in by_notice
+    assert wrong_tool == "rules.md is an attachment. remove_attachment removes it."
+    assert kept == {
+        "fees.pdf": ("attachments", 1),
+        "report.md": ("results", 2),
+        "rules.md": ("attachments", 1),
+        "sign.jpg": ("attachments", 1),
+        "stays.xlsx": ("attachments", 1),
+    }
     # The page shows a card for what the thread saved and for what was changed.
     assert (first["files"], len(first["notices"])) == ([], 0)
     (notice,) = second["notices"]
@@ -252,8 +238,7 @@ async def test_what_a_person_gives_becomes_a_result(
     assert [(one["name"], one["version"]) for one in second["files"]] == [
         ("report.md", 2)
     ]
-    await _done_as_asked(place, team, yard, kept)
-    assert (folder / "rules.md").exists() == (place == "disk")
+    await _done_as_asked(team, yard, kept)
 
 
 def _heard_and_seen(team: Team, cast: Any) -> None:
@@ -279,26 +264,19 @@ def _heard_and_seen(team: Team, cast: Any) -> None:
 
 
 async def _done_as_asked(
-    place: str, team: Team, yard: Yard, kept: dict[str, tuple[str, int]]
+    team: Team, yard: Yard, kept: dict[str, tuple[str, int]]
 ) -> None:
     """Check what the coordinator changed when the person asked for it."""
     gone, given_away, noted, changed, left = team.read[4:]
-    if place == "server":
-        back = "A person can bring it back for 30 days."
-        assert gone == f"The result report.md is removed. It had 2 versions. {back}"
-        said = f"The attachment rules.md is removed. It had one version. {back}"
-        assert given_away == said
-        assert noted.endswith("as version 1.")
-        assert changed.endswith("as version 2.")
-        assert "Results" not in left
-        assert "hours.md (version 2" in left
-        assert "by the coordinator)" in left
-        del kept["report.md"], kept["rules.md"]
-        kept["hours.md"] = ("attachments", 2)
-    else:
-        for refusal in (gone, given_away):
-            assert "Only a person removes one there" in refusal
-        assert "Only a person puts an attachment there" in noted
-        assert "has no file hours.md" in changed
-        assert "report.md (version 2" in left
+    back = "A person can bring it back for 30 days."
+    assert gone == f"The result report.md is removed. It had 2 versions. {back}"
+    said = f"The attachment rules.md is removed. It had one version. {back}"
+    assert given_away == said
+    assert noted.endswith("as version 1.")
+    assert changed.endswith("as version 2.")
+    assert "Results" not in left
+    assert "hours.md (version 2" in left
+    assert "by the coordinator)" in left
+    del kept["report.md"], kept["rules.md"]
+    kept["hours.md"] = ("attachments", 2)
     assert await yard.files() == kept

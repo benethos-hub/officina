@@ -44,9 +44,6 @@ _PICTURES = frozenset(
 UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project or file"}
 }
-_ON_DISK: dict[int | str, dict[str, Any]] = {
-    409: {"description": "The files lie on a disk of the workers"}
-}
 # An agent can have written the file, so it can hold a script. No browser runs it as
 # a page of this server.
 AS_DOWNLOAD = {
@@ -109,8 +106,8 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         responses={
             404: {"description": "Unknown project, or no result has this name"},
             409: {
-                "description": "The name belongs to the other side, the files are too"
-                " large together, or they lie on a disk of the workers"
+                "description": "The name belongs to the other side, or the files are"
+                " too large together"
             },
             413: {"description": "The file is too large"},
         },
@@ -143,7 +140,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get(
         "/api/projects/{project_id}/files/{name}/content",
         response_class=StreamingResponse,
-        responses=UNKNOWN_FILE | _ON_DISK | {200: {"content": BYTES}},
+        responses=UNKNOWN_FILE | {200: {"content": BYTES}},
     )
     async def load_file(
         project_id: UUID, name: FileName, version: Version = None

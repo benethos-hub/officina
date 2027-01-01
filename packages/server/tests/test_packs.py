@@ -24,7 +24,6 @@ from benethos_officina_common.messaging.packs import (
     SavePackPart,
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.tables.projects import (
     repository_pack_parts,
@@ -282,19 +281,6 @@ async def test_the_archive_of_the_project_holds_the_pack(
         f"in the folder `repository`, without their history. They are those of the"
         f" commit `{COMMIT}` of 2026-12-30 on the branch `main`."
     ) in about
-
-
-async def test_the_repository_goes_along_when_the_files_lie_on_a_disk(
-    api: AsyncClient, projects: Projects, worker: Worker
-) -> None:
-    project = await projects.enter(
-        "on-a-disk", repository="parking-lot", files_at=FilePlace.DISK
-    )
-    await _ask(api, f"/api/projects/{project.id}/repository-pack")
-    await worker.pack()
-    found = await _download(api, project)
-    assert b"in the folder `repository`" in found.pop("project.md")[1]
-    assert found == IN_THE_ARCHIVE
 
 
 async def test_a_pack_from_before_the_server_looked_into_it_is_unpacked_too(

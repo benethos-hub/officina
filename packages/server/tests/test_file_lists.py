@@ -14,10 +14,9 @@ from benethos_officina_common.messaging.files import (
     FILE_PART,
     FileSaved,
     PartKept,
-    ReportFile,
     SavePart,
 )
-from benethos_officina_common.states import FileOrder, FilePlace
+from benethos_officina_common.states import FileOrder
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.file_lists import WantedFiles, choose
@@ -110,9 +109,7 @@ async def test_a_person_finds_an_attachment(
     assert total == 6
 
 
-@pytest.mark.parametrize("place", FilePlace)
 async def test_a_result_is_found_by_the_title_of_its_thread(
-    place: FilePlace,
     files: Files,
     agent_files: AgentFiles,
     project: Project,
@@ -121,43 +118,33 @@ async def test_a_result_is_found_by_the_title_of_its_thread(
     work: Work,
     page: Page,
 ) -> None:
-    await projects.change(project.id, files_at=place)
-    if place == FilePlace.SERVER:
-        await files.save(project.id, "car-park.md", b"1")
+    await files.save(project.id, "car-park.md", b"1")
     for title, name in (("Car park", "report.md"), ("Fees", "table.csv")):
         thread = await threads.open(project.id, title, None)
         agent_id = (await work(await threads.enter(thread.id, "a"))).root
         about: dict[str, Any] = {"agent_id": agent_id, "turn": 1, "name": name}
-        saved = (
-            await agent_files.save_part(
-                given(
-                    SavePart, **about, size=1, file_id=uuid4(), number=1, content=b"1"
-                )
-            )
-            if place == FilePlace.SERVER
-            else await agent_files.report_file(ReportFile(**about, size=1, version=1))
+        saved = await agent_files.save_part(
+            given(SavePart, **about, size=1, file_id=uuid4(), number=1, content=b"1")
         )
         assert saved == FileSaved(version=1)
-    if place == FilePlace.SERVER:
-        # The last part of this one is missing.
-        begun = given(
-            SavePart,
-            agent_id=agent_id,
-            turn=1,
-            name="car-half.md",
-            size=FILE_PART + 1,
-            file_id=uuid4(),
-            number=1,
-            content=b"a" * FILE_PART,
-        )
-        assert await agent_files.save_part(begun) == PartKept()
+    # The last part of this one is missing.
+    begun = given(
+        SavePart,
+        agent_id=agent_id,
+        turn=1,
+        name="car-half.md",
+        size=FILE_PART + 1,
+        file_id=uuid4(),
+        number=1,
+        content=b"a" * FILE_PART,
+    )
+    assert await agent_files.save_part(begun) == PartKept()
     assert _names(await page("results")) == ["table.csv", "report.md"]
     # One word stands in the title and the other one in the name.
     found = await page("results", text="park REPORT")
     assert (_names(found), found["total"]) == (["report.md"], 2)
     assert found["by_group"] == NOTHING | {"text": 1}
-    listed = ["car-park.md"] if place == FilePlace.SERVER else []
-    assert _names(await page(text="car")) == listed
+    assert _names(await page(text="car")) == ["car-park.md"]
 
 
 async def test_a_page_of_files_can_be_empty_or_refused(

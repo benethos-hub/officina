@@ -99,13 +99,11 @@ function Results({ project, head }: PartProps) {
   );
   const comesBack = useComesBack(project.id);
   const files = page?.files ?? [];
-  // On a disk the server keeps the list alone. It takes no file and hands none out.
-  const onDisk = project.files_at === "disk";
   return (
     <>
       {head(
-        // The server makes no archive of files on a disk, and an archive of nothing helps nobody.
-        !onDisk && page !== null && page.total > 0 && (
+        // An archive of nothing helps nobody.
+        page !== null && page.total > 0 && (
           <DownloadButton
             named
             href={downloadOfResultsAddress(project.id)}
@@ -122,9 +120,8 @@ function Results({ project, head }: PartProps) {
       <Sheet slim>
         <Section title="Results" bare>
           <p className="hint onpage">
-            {onDisk
-              ? "Agents save here what they made. The files lie on a disk of the workers, in the folder of the project below their folder for files. You open them there."
-              : "Agents save here what they made. You can give a file a new version, for example one with corrections."}
+            Agents save here what they made. You can give a file a new version, for example one with
+            corrections.
             {sayCopies(files)}
           </p>
           {page !== null && files.length > 0 ? (
@@ -139,7 +136,6 @@ function Results({ project, head }: PartProps) {
                     key={file.name}
                     projectId={project.id}
                     file={file}
-                    onDisk={onDisk}
                     comesBack={comesBack}
                   />
                 ))}
@@ -148,7 +144,7 @@ function Results({ project, head }: PartProps) {
           ) : (
             <None>{sayNone(page?.total, unknown)}</None>
           )}
-          <RemovedFiles projectId={project.id} side="results" onDisk={onDisk} />
+          <RemovedFiles projectId={project.id} side="results" />
         </Section>
       </Sheet>
     </>

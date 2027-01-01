@@ -27,14 +27,12 @@ interface Props {
   asks: boolean;
   /** The branch of the thread. It stands beside the runs, not in each of them. */
   ofThread: string | null;
-  /** The files of the project lie on a disk of the workers, so none is handed out. */
-  filesOnDisk: boolean;
   /** Put a text into the field for the next task. Left out where there is no field. */
   offer: ((task: string) => void) | undefined;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
-export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
+export function Turn({ run, asks, ofThread, offer }: Props) {
   const persons = usePersons();
   // A server of an earlier version says nothing about files.
   const files = run.files ?? [];
@@ -63,12 +61,11 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
             <Formatted text={run.answer} />
           </div>
         )}
-        {files.length > 0 && (
+        {files.length > 0 && run.project_id !== null && (
           <FileCards
             label={`Files of run ${String(run.place)}`}
             projectId={run.project_id}
             files={files}
-            onDisk={filesOnDisk}
           />
         )}
         {run.failure !== null && <WhyFailed failure={run.failure} />}

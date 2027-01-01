@@ -20,7 +20,6 @@ from benethos_officina_worker.connection.opening import connect
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.folders import sweep
 from benethos_officina_worker.copies.repositories import Repositories
-from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.models import (
     ModelNameError,
     marked,
@@ -42,13 +41,6 @@ _TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
 _SIGNALS = [signal.SIGINT, signal.SIGTERM]
 if sys.platform == "win32":
     _SIGNALS.append(signal.SIGBREAK)
-
-# Commands see what is below the folder for the copies.
-_APART = (
-    ("copies", "repositories"),
-    ("files", "repositories"),
-    ("files", "copies"),
-)
 
 _log = logging.getLogger(__name__)
 
@@ -79,20 +71,14 @@ def main(
         help="the folder for the copies that agents of a project read and that"
         " agents change files in",
     )
-    work.add_argument(
-        "--files",
-        type=_folder,
-        help="the folder for the files of the projects whose files lie on a disk. Every"
-        " worker needs the same one",
-    )
     chosen = parser.parse_args(arguments)
     if chosen.repositories is not None and chosen.copies is None:
         # The agents of a project read a copy too.
         parser.error("--repositories needs --copies")
-    for one, other in _APART:
-        folders = (getattr(chosen, one), getattr(chosen, other))
-        if None not in folders and _overlap(*folders):
-            parser.error(f"--{one} and --{other} must not lie in one another")
+    folders = (chosen.copies, chosen.repositories)
+    # Commands see what is below the folder for the copies.
+    if None not in folders and _overlap(*folders):
+        parser.error("--copies and --repositories must not lie in one another")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     # It writes a line for each request to a model, with the address.
@@ -100,12 +86,7 @@ def main(
     try:
         settings = Settings()
         repositories = Repositories(chosen.repositories)
-        worker_for = partial(
-            Worker, disk=None if chosen.files is None else Disk(chosen.files)
-        )
-        asyncio.run(
-            _work(settings, repositories, chosen.copies, worker_for, build_model)
-        )
+        asyncio.run(_work(settings, repositories, chosen.copies, build_model))
     except ValidationError as error:
         return _refuse(_about_settings(error), 2)
     except SettingsError:
@@ -150,7 +131,6 @@ async def _work(
     settings: Settings,
     repositories: Repositories,
     copies: Path | None,
-    worker_for: Callable[..., Worker],
     build_model: BuildModel,
 ) -> None:
     @cache
@@ -176,7 +156,7 @@ async def _work(
         places = Copies(repositories, copies, containers_for(settings))
         searcher = look_for_searcher(settings)
         _log.info("The worker waits for tasks.")
-        worker = worker_for(
+        worker = Worker(
             connection,
             marked_model,
             places,

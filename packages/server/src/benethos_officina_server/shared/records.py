@@ -20,7 +20,6 @@ from benethos_officina_common.messaging.turns import CompactionWish, Workplace
 from benethos_officina_common.states import (
     AgentState,
     Author,
-    FilePlace,
     HeldFor,
     ProjectFilter,
     RunPurpose,
@@ -89,7 +88,6 @@ class NewProject:
     # The bytes at which its archives count as full.
     archive_size: int = 10_000_000
     # Where its files lie.
-    files_at: FilePlace = FilePlace.SERVER
     # The links to sources from outside that its agents read by name.
     links: tuple[LinkFields, ...] = ()
     # The skills that its agents may use, as far as their types allow them.

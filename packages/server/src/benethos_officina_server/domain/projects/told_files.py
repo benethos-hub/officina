@@ -9,12 +9,8 @@ from benethos_officina_common.messaging.files import (
     FileSide,
     FilesListed,
     ProjectFile,
-    RemovedResult,
 )
-from benethos_officina_common.states import FilePlace
-from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.shared.files import GivenFile, StoredFile
-from benethos_officina_server.shared.records import Project
 
 # How many files a worker is told of. The answer has to fit into one message.
 _LISTED: Final = 500
@@ -33,22 +29,6 @@ def listed(found: Collection[StoredFile]) -> FilesListed:
         attachments_left_out=len(given) - len(first),
         results_left_out=len(saved) - len(second),
     )
-
-
-async def with_removed(
-    data: Transaction, project: Project, answer: FilesListed, name: str | None = None
-) -> FilesListed:
-    """Add the removed results of a project whose files lie on a disk.
-
-    Their files stay there. The worker would take each for one of a person.
-    """
-    if project.files_at != FilePlace.DISK:
-        return answer
-    found = await data.files.removed_versions(project.id, name, _LISTED)
-    removed = tuple(
-        RemovedResult(name=one, version=version) for one, version in found.items()
-    )
-    return answer.model_copy(update={"removed": removed})
 
 
 def told_in_chat(file: GivenFile) -> ProjectFile:

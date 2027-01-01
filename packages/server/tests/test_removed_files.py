@@ -13,7 +13,6 @@ from httpx import AsyncClient, Response
 from sqlalchemy import text
 
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects import removed_files as module
 from benethos_officina_server.domain.projects.files import Files
@@ -323,23 +322,6 @@ async def test_the_server_deletes_old_files_again_and_again(
         await removed_files.run(stop, interval=0.01)
     assert times == 3
     assert caplog.messages == ["No old file was deleted: OSError"]
-
-
-async def test_on_a_disk_a_file_keeps_its_name(
-    projects: Projects, api: AsyncClient, database: Database
-) -> None:
-    project = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
-    pages = Pages(api, project.id)
-    new = NewFile(uuid4(), project.id, "a.txt", 1, run_id=None, by_id=uuid4())
-    async with database.transaction() as data:
-        await data.files.put_in_list(new, 1)
-    await pages.remove("a.txt")
-    [gone] = (await pages.removed())["files"]
-    refused = await pages.bring_back(gone["id"], "b.txt")
-    assert refused.status_code == 409
-    assert "under its old name" in refused.json()["detail"]
-    assert (await pages.bring_back(gone["id"], "a.txt")).status_code == 200
-    assert await pages.names() == ["a.txt"]
 
 
 async def test_a_file_of_another_project_is_unknown(

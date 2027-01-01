@@ -221,13 +221,6 @@ class PartKept(Message):
     outcome: Literal["kept"] = "kept"
 
 
-class ReportFile(_FileOfAgent):
-    """A worker saved a file on the disk with the files of a project."""
-
-    # The disk says which one it is. A report that comes again changes nothing.
-    version: Number
-
-
 class FileSaved(Message):
     """The file is whole now."""
 
@@ -255,14 +248,6 @@ class ListFiles(Message):
     name: FileName | None = None
 
 
-class RemovedResult(Message):
-    """A result that a person removed and that is still kept."""
-
-    name: FileName
-    # The newest version that was removed.
-    version: Number
-
-
 class FilesListed(Message):
     """The newest version of each file, the one saved last first, on each side."""
 
@@ -271,8 +256,6 @@ class FilesListed(Message):
     # How many more there are of each side.
     attachments_left_out: Count = 0
     results_left_out: Count = 0
-    # For a project with its files on a disk alone. The disk still has them.
-    removed: tuple[RemovedResult, ...] = ()
     # The pages of the project that its agents read by name. A coordinator reads none.
     links: ProjectLinks = ()
 
@@ -302,10 +285,6 @@ SAVE_ANSWER: TypeAdapter[SaveAnswer] = TypeAdapter(SaveAnswer)
 ListAnswer = Annotated[
     FilesListed | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
 ]
-ReportAnswer = Annotated[
-    FileSaved | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
-]
-REPORT_ANSWER: TypeAdapter[ReportAnswer] = TypeAdapter(ReportAnswer)
 LIST_ANSWER: TypeAdapter[ListAnswer] = TypeAdapter(ListAnswer)
 ReadAnswer = Annotated[
     PartRead | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")

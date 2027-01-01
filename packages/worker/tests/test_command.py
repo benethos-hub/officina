@@ -146,21 +146,15 @@ def test_a_folder_that_is_not_there_is_refused(
 
 def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
     tmp_path: Path,
-    tmp_path_factory: pytest.TempPathFactory,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     (tmp_path / "inner").mkdir()
-    inner, beside = str(tmp_path / "inner"), str(tmp_path_factory.mktemp("beside"))
+    inner = str(tmp_path / "inner")
     for one, other in ((str(tmp_path), inner), (inner, inner), (inner, str(tmp_path))):
         with pytest.raises(SystemExit):
             main(["work", "--repositories", one, "--copies", other])
         error = capsys.readouterr().err
         assert "--copies and --repositories must not lie in one another" in error
-        for more in (["--copies", beside, "--repositories", one], ["--copies", one]):
-            with pytest.raises(SystemExit):
-                main(["work", *more, "--files", other])
-            error = capsys.readouterr().err
-            assert f"--files and {more[-2]} must not lie in one another" in error
 
 
 def test_an_option_that_is_gone_is_named(capsys: pytest.CaptureFixture[str]) -> None:

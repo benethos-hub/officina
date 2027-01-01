@@ -11,7 +11,6 @@ from fastapi.responses import StreamingResponse
 
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.download import (
-    files_to_pack,
     pack,
     pack_results,
     settings_of,
@@ -28,9 +27,6 @@ from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, refuse_projec
 
 _ARCHIVE: dict[int | str, dict[str, Any]] = UNKNOWN_PROJECT | {
     200: {"content": BYTES_OF_ZIP}
-}
-_ON_DISK: dict[int | str, dict[str, Any]] = {
-    409: {"description": "The files lie on a disk of the workers"}
 }
 
 
@@ -57,7 +53,6 @@ def add_download_routes(
         It holds the newest version of each file, in the folders `attachments` and
         `results`, and the earlier ones in `older-versions`. A file that was removed is
         in `removed` as long as it can be brought back. `files.md` lists every version.
-        Files on a disk of the workers are listed there and are not in the archive.
 
         `project.md` holds the description, the links and the instructions.
         `project.json` holds every setting, and no credential. `changes.md` tells
@@ -89,7 +84,7 @@ def add_download_routes(
     @app.get(
         "/api/projects/{project_id}/results/download",
         response_class=StreamingResponse,
-        responses=_ARCHIVE | _ON_DISK,
+        responses=_ARCHIVE,
     )
     async def download_results(project_id: UUID) -> StreamingResponse:
         """Hand out the results of a project as a ZIP archive.
@@ -99,7 +94,7 @@ def add_download_routes(
         """
         with refuse_project_files():
             project = await projects.one(project_id)
-            chosen = await files_to_pack(project, files)
+            chosen = await files.of_project(project_id)
         return _sent(f"{project.name}-results", pack_results(chosen, files))
 
 

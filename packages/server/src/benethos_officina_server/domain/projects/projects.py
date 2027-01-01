@@ -11,7 +11,6 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import (
-    FilePlace,
     ProjectAct,
     RunPurpose,
     RunState,
@@ -36,7 +35,6 @@ from benethos_officina_server.shared.records import LinkFields, NewProject, Proj
 
 # The layers above take this from here and not from the data.
 __all__ = [
-    "FilesStayError",
     "NameTakenError",
     "Project",
     "ProjectAtWorkError",
@@ -57,10 +55,6 @@ class ProjectAtWorkError(Exception):
 
 class RemoteRefusedError(Exception):
     """A project cannot have this remote or name what runs there. The text says why."""
-
-
-class FilesStayError(Exception):
-    """The files of a project cannot lie elsewhere from now on."""
 
 
 class PinnedAlreadyError(Exception):
@@ -94,7 +88,6 @@ class ProjectFields(TypedDict, total=False):
     thread_points_size: int
     directory_size: int
     archive_size: int
-    files_at: FilePlace
     skills: AllowedSkills
 
 
@@ -237,9 +230,6 @@ class Projects:
                 # It moves its start in any case.
                 fields.pop("moves_start", None)
             self._refuse_unusable(replace(before, **fields))
-            if fields.get("files_at", before.files_at) != before.files_at:
-                if await data.files.any(project_id):
-                    raise FilesStayError
             if "pinned_size" in fields:
                 pinned = await pinned_in(data, project_id)
                 if (count := await characters(data, pinned)) > fields["pinned_size"]:

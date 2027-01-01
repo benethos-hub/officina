@@ -194,6 +194,9 @@ From earlier decisions:
 
 ### In a project whose files lie on a disk
 
+Since 2027-01-01 every project keeps its files at the server, so no
+project is of this kind.
+
 - The server knows which files agents saved there. These are the
   results. Every other file in the folder is an attachment that a
   person put there by hand.

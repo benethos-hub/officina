@@ -75,20 +75,14 @@ test("a server without the list shows the page without it", async () => {
 });
 
 test.each([
-  [true, "server", "Remove plan.md? You can bring it back for 30 days."],
-  [false, "server", "Remove plan.md? Nobody can take that back."],
-  [
-    true,
-    "disk",
-    "Take plan.md out of the list? The file stays on the disk. It can come back to the list for 30 days.",
-  ],
-  [false, "disk", "Take plan.md out of the list? The file stays on the disk."],
-] as const)("a server that keeps removed files: %s, files at the %s", async (keeps, at, said) => {
+  [true, "Remove plan.md? You can bring it back for 30 days."],
+  [false, "Remove plan.md? Nobody can take that back."],
+] as const)("a server that keeps removed files: %s", async (keeps, said) => {
   if (keeps) {
     give([]);
     server.gives.set(REMOVED, { files: [], more: false, total: 0 });
   }
-  await open({ files_at: at });
+  await open();
   await press("Remove plan.md");
   expect(screen.getByText(said)).toBeDefined();
 });
@@ -160,18 +154,6 @@ test("a file is removed for good after a question", async () => {
   expect(sent()).toEqual([]);
   await press("Remove it for good");
   expect(sent()).toEqual([["DELETE", `${REMOVED}/id-of-fees.csv`, undefined]]);
-});
-
-test("on a disk the list alone changes, and no file gets another name", async () => {
-  give([aRemoved("fees.csv", { name_taken: true })]);
-  await open({ files_at: "disk" });
-  const path = `${REMOVED}/id-of-fees.csv/bring-back`;
-  server.answers.set(path, { status: 409, body: { detail: "The list has this file." } });
-  await press("Bring fees.csv back");
-  expect(sent()).toEqual([["POST", path, undefined]]);
-  expect(screen.getByRole("alert").textContent).toBe("The list has this file.");
-  await press("Remove fees.csv for good");
-  expect(screen.getByText(/^Take fees\.csv out for good\? The file stays/)).toBeDefined();
 });
 
 test("the removed attachments stand at the attachments, with a search in all of them", async () => {

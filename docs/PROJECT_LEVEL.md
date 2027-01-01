@@ -170,7 +170,9 @@ Proposed border:
   belong to no repository. Where it lies is a setting, with a disk
   and the server as the first places. This is decided. The
   thirteenth slice parts the files into attachments, which a person
-  gave, and results, which agents saved.
+  gave, and results, which agents saved. Since 2027-01-01 every
+  project keeps its files at the server, and the place is no
+  setting.
 
 Proposed border:
 

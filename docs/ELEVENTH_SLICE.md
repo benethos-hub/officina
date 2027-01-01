@@ -192,7 +192,9 @@ Settled for this design on 2026-12-29, for now:
   thread name each file of a text as it is called now, with the old
   name beside it.
 - A chat with files does not go into a project whose files lie on a
-  disk, since the server cannot write there. The form says so.
+  disk, since the server cannot write there. The form says so. Since
+  2027-01-01 every project keeps its files at the server, and this
+  refusal is gone.
 - The thread shows where the chat ended: after which run, and when it
   was taken into the project.
 - The next task goes to the agents of the project, with its

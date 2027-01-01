@@ -408,36 +408,6 @@ test("a project without a result says who makes one", async () => {
   expect(page().queryByRole("searchbox")).toBeNull();
 });
 
-test("results on a disk are listed, and the server hands none out", async () => {
-  const archive = aResult("all.zip", { kind: "application/zip" });
-  await open([aResult("fees.csv", { version: 2 }), archive], { files_at: "disk" });
-  expect(page().getByText(/lie on a disk of the workers.*You open them there\.$/)).toBeTruthy();
-  // The name is no download. The thread is still a link.
-  const links = entry("fees.csv").getAllByRole("link");
-  expect(links.map((link) => link.textContent)).toEqual(["Rates"]);
-  expect(page().queryByRole("link", { name: /^Download/ })).toBeNull();
-  expect(page().queryByRole("button", { name: /^New version/ })).toBeNull();
-
-  server.gives.set(`${FILES}/fees.csv`, [
-    aResult("fees.csv", { version: 2 }),
-    aResult("fees.csv"),
-  ]);
-  await press("All versions of fees.csv");
-  const versions = page().getByRole("list", { name: "Versions of fees.csv" });
-  expect(versions.querySelector("a:not([href^='#/threads/'])")).toBeNull();
-  expect(page().queryByRole("button", { name: /^Preview/ })).toBeNull();
-  expect(versions.textContent).toMatch(/Version 2.*Version 1/);
-
-  await press("Remove fees.csv");
-  expect(
-    page().getByText("Take fees.csv out of the list? The file stays on the disk."),
-  ).toBeTruthy();
-  await press("Take it out");
-  expect(server.sent).toEqual([
-    { method: "DELETE", path: `${FILES}/fees.csv`, body: undefined },
-  ]);
-});
-
 test("a server that does not know the list yet is named", async () => {
   await open([]);
   cleanup();

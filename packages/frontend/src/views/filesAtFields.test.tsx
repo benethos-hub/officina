@@ -6,7 +6,6 @@ import type { Agent, FileOfText } from "../api/types";
 import {
   FakeServer,
   aProject,
-  aQuestion,
   aRun,
   aRunOf,
   aThread,
@@ -89,15 +88,6 @@ test("the next task of a thread names the files that go with it", async () => {
   expect(page().queryByText(/The files become attachments/)).toBeNull();
 });
 
-test("a thread of a project with its files on a disk takes no file with a task", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  giveThread();
-  await open("#/threads/cars");
-  const plus = page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ });
-  expect(plus.disabled).toBe(true);
-  expect(page().queryByRole("button", { name: "Add files" })).toBeNull();
-});
-
 test("a text to the coordinator names the files that go with it", async () => {
   giveConsole();
   await open("#/consoles/parking");
@@ -118,15 +108,6 @@ test("the console shows the files that went with a text as cards", async () => {
   await open("#/consoles/parking");
   const cards = within(page().getByRole("group", { name: "Files that went with the text" }));
   expect(cards.getByText("fees.csv")).toBeTruthy();
-});
-
-test("the console of a project with its files on a disk takes no file", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  giveConsole();
-  await open("#/consoles/parking");
-  expect(
-    page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
-  ).toBe(true);
 });
 
 /** A run of the project parking at work, as its page follows it. */
@@ -194,14 +175,6 @@ test("a file stays at the run when its text becomes the next task", async () => 
   expect(run.queryByRole("button", { name: "Use it as the next task" })).toBeNull();
 });
 
-test("an agent of a project with its files on a disk takes no file with a message", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  await openRun(anAgent("a", null));
-  expect(
-    page().getByRole<HTMLButtonElement>("button", { name: /lie on a disk/ }).disabled,
-  ).toBe(true);
-});
-
 test("an answer to a question names the files that go with it", async () => {
   await openRun(anAgent("a", null, { state: "waiting", question: "Which table?" }));
   const asks = within(page().getByRole("region", { name: "Waiting for you" }));
@@ -218,24 +191,4 @@ test("an answer to a question names the files that go with it", async () => {
     path: "/api/agents/a/answer",
     body: { answer: "This one.", attachments: ["f1"] },
   });
-});
-
-test("the questions that wait for one project ask once where its files lie", async () => {
-  const inParking = { project_id: "parking", project: "parking" };
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  server.gives.set("/api/waiting", [aQuestion("a", inParking), aQuestion("b", inParking)]);
-  await open("#/waiting");
-  const off = page().getAllByRole<HTMLButtonElement>("button", { name: /lie on a disk/ });
-  expect(off.map((plus) => plus.disabled)).toEqual([true, true]);
-  expect(server.asked.filter((path) => path === "/api/projects/parking")).toHaveLength(1);
-});
-
-test("a field follows a project whose files move to a disk", async () => {
-  giveThread();
-  await open("#/threads/cars");
-  expect(page().getByRole("button", { name: "Add files" })).toBeTruthy();
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  await tell({ what: "project", project_id: "parking" });
-  expect(page().queryByRole("button", { name: "Add files" })).toBeNull();
-  expect(page().getByRole("button", { name: /lie on a disk/ })).toBeTruthy();
 });

@@ -19,7 +19,7 @@ from benethos_officina_common.messaging.packs import (
 )
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import Instructions
-from benethos_officina_common.states import FilePlace, PackState, ProjectAct
+from benethos_officina_common.states import PackState, ProjectAct
 from benethos_officina_common.texts import (
     AnyBranch,
     BoundedText,
@@ -97,8 +97,6 @@ class Project(BaseModel):
     directory_size: int
     # At how many bytes its archives count as full.
     archive_size: int
-    # Where its files lie.
-    files_at: FilePlace
     # The pages that its agents read by name.
     links: list[ProjectLink]
     # The skills that its agents may use, as far as their types allow them.
@@ -153,7 +151,6 @@ class NewProject(BaseModel):
     thread_points_size: PartOfTask = 2_000
     directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
-    files_at: FilePlace = FilePlace.SERVER
     links: NewLinks = ()
     skills: AllowedSkills = "all"
 
@@ -197,7 +194,6 @@ class ProjectChange(BaseModel):
     thread_points_size: PartOfTask = 2_000
     directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
-    files_at: FilePlace = FilePlace.SERVER
     skills: AllowedSkills = "all"
 
 
