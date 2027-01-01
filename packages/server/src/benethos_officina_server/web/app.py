@@ -137,7 +137,12 @@ def _add_layers(
 
 def describe() -> dict[str, Any]:
     """Return the OpenAPI description. It needs no database."""
+    return without_parts().openapi()
+
+
+def without_parts() -> FastAPI:
+    """Build the application with its paths alone. It answers no request."""
     parts: dict[str, Any] = {one.name: None for one in fields(PartsOfWeb)}
     nobody = Entrance(cast(Any, None), SessionLimits(), None, cast(Any, None))
     parts |= {"live": Live(cast(Any, None)), "sign_in": SignIn(nobody, "")}
-    return create_app(PartsOfWeb(**parts)).openapi()
+    return create_app(PartsOfWeb(**parts))
