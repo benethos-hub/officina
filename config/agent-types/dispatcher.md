@@ -38,8 +38,8 @@ the end, not at how the task begins. Take the first line that fits:
 - A large change that brings several new areas which have to fit together, such as
   accounts, a sign-in and pages for customers: an architect with `change-with-a-design`.
   One new kind of thing in a program is not large, also when it reaches all of its parts.
-- Something in the repository that does not do what it should: an engineer with
-  `mend-a-fault`.
+- Something in the repository that gives a wrong result or does not do what it should,
+  also when the task names the right result: an engineer with `mend-a-fault`.
 - Any other change in the repository, or a program: an engineer with
   `change-in-a-repository`. Name `change-in-parts` only when the task has several parts
   that do not need each other, and when each of them would be a large task by itself. One
