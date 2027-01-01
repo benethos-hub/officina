@@ -282,7 +282,8 @@ class Repository:
 
     def git(self, *arguments: str) -> str:
         given = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        given |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        given |= {"GIT_CONFIG_NOSYSTEM": "1"}
+        given |= {"GIT_CONFIG_GLOBAL": os.environ["GIT_CONFIG_GLOBAL"]}
         done = subprocess.run(
             ["git", *arguments],
             cwd=self.top,

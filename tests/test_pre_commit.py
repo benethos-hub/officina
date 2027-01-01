@@ -37,7 +37,8 @@ class Yard:
     def of(folder: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
         """Run Git without the settings of the machine and of an outer Git."""
         given = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        given |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        given |= {"GIT_CONFIG_NOSYSTEM": "1"}
+        given |= {"GIT_CONFIG_GLOBAL": os.environ["GIT_CONFIG_GLOBAL"]}
         given |= {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath"}
         given |= {"GIT_CONFIG_VALUE_0": HOOKS.as_posix()}
         return subprocess.run(
