@@ -310,9 +310,14 @@ class Copies:
         """Do as ``Closing.store_from_below`` says."""
         return self._closing.store_from_below(run_id, workplace)
 
-    def is_closing(self, workplace: Workplace) -> bool:
-        """Say whether a workplace is there and cannot be opened any more."""
-        return self._places.is_withdrawn(workplace.owner)
+    def is_closing(self, workplace: Workplace, *, or_gone: bool) -> bool:
+        """Say whether a workplace is there and cannot be opened any more.
+
+        With ``or_gone`` one that is not there any more counts too.
+        """
+        if self._places.is_withdrawn(workplace.owner):
+            return True
+        return or_gone and not self.parts_of(workplace).folder.is_dir()
 
     def taken_along(self, workplace: Workplace) -> tuple[BranchLeftData, ...]:
         """Do as ``Closing.taken_along`` says."""

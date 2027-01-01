@@ -65,7 +65,11 @@ from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOv
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
-from benethos_officina_worker.tools.ways_to_end import Output, ends_with_text
+from benethos_officina_worker.tools.ways_to_end import (
+    Output,
+    ends_with,
+    ends_with_text,
+)
 from benethos_officina_worker.turns.agent import (
     RunnableAgent,
     first_prompt,
@@ -121,7 +125,10 @@ async def work_turn(
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
         _refuse_cut(conversation)
-        if await workplace.was_closed():
+        last = conversation.last_answer
+        had_ended = last is not None and ends_with(last, briefing)
+        closed = await workplace.was_closed(had_ended=had_ended)
+        if closed:
             # It was at its end, and a message that waits comes too late.
             conversation.leave_messages()
         output: Output | None = None
@@ -129,7 +136,7 @@ async def work_turn(
             output = conversation.result
         if output is None:
             try:
-                around = await workplace.open()
+                around = await workplace.open(closed=closed)
                 agent = build(briefing)
                 tell_of_repository(agent, around)
                 await _take_up(agent, conversation, around)
