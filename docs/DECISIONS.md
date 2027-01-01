@@ -156,6 +156,9 @@ joins two decisions.
   `anthropic/fable`. For now these names leave the version out and lead
   to the newest one. The provider of the models at Hetzner is `hetzner`,
   and their names keep the number. (2026-12-30)
+- The model and the effort of an agent type change on the word of the
+  user alone. That holds for a trial as well, and for a change to a
+  cheaper model or a lower effort. (2027-01-01)
 
 ## Commands, sandbox and network
 
@@ -202,6 +205,10 @@ joins two decisions.
   for counts as ordinary work. A push that is forced, that removes a
   branch, that names several branches or that sends a tag still goes to
   a person. (2027-01-01)
+- The image of the sandbox gets no library for each file format by
+  default. A sandbox is to get what a task needs in one general way.
+  That way is open. A list of allowed packages is one candidate, and it
+  is hard to keep. (2027-01-01)
 
 ## Repositories and Git
 
