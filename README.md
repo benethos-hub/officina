@@ -202,8 +202,8 @@ A program can use the API too. The package
 ### A worker for changes and commands
 
 The worker above only reads. For changes it needs a folder with the repositories
-of the projects and a folder for the workplaces. For commands it also needs
-Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
+of the projects, a folder for the workplaces and Git 2.48 or newer. For commands it
+also needs Linux, Docker and an image. On Windows it runs in the Windows Subsystem for
 Linux, with Docker there. The two folders below then belong on the file system
 of Linux.
 
