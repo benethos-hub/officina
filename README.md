@@ -1,6 +1,11 @@
 # <img src="assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Officina
 
+[![CI](https://github.com/benethos-hub/officina/actions/workflows/ci.yml/badge.svg)](https://github.com/benethos-hub/officina/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/benethos-hub/officina/badges/coverage.json&logo=githubactions&logoColor=white)](https://github.com/benethos-hub/officina/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/benethos-hub/officina?logo=opensourceinitiative&logoColor=white)](https://github.com/benethos-hub/officina/blob/main/LICENSE)
+
+[![Sponsor](https://raw.githubusercontent.com/benethos-hub/.github/main/profile/badges/sponsor.svg)](https://github.com/sponsors/BeneODev)
+[![PayPal](https://raw.githubusercontent.com/benethos-hub/.github/main/profile/badges/paypal.svg)](https://paypal.me/BeneODev)
 
 Officina is a team of AI agents that runs your digital projects.
 
