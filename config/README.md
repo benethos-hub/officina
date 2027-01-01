@@ -65,32 +65,39 @@ lists the level. Otherwise the agent works with the level that the entry names i
 place, or without one. The worker then writes one warning into its log. The [README of
 the worker](../packages/worker/README.md) describes the entries.
 
-The first agent of a run has the type `dispatcher`, unless the request that
-starts the run names another one. The web interface names none.
-
-A run can belong to a thread of a project. The first agent then gets a record of
-what the runs before it were asked and answered, in front of its task. The newest
-answer and the newest task of a person or a coordinator are in it whole, up to 4,000
-characters each, as far as the record has room. The middle of a longer one is left
-out. The first agent of a later run also gets the tool `read_run`, whatever the file of its
-type says. With it the agent reads an earlier run of its thread whole. Every agent of the
-run gets the instructions of the project, behind the text of its
-type. An agent that hands work on has to pass on what matters from the record,
-since the agents below it do not get it.
-
-In a project without a repository an agent whose type names a workplace works in an
-empty folder, with its tools for files and its commands. An agent without a workplace
-gets no tool for files there, unless the project names folders. The folder is removed
-when its agent ends, so only the answer lasts and what the agent saved to the files of
-the project. Every agent is told so, the coordinator too. The tools for the web stay.
-
-A person can write to any agent that is not at its end. The text reaches the model
-with its next request, in the role of the user.
-
 An agent can ask the level above a question. That is the agent that spawned it, or a
 person for the first agent of a run. Nobody can be asked in a chat, in a run that folds
 the conversation of a console, and in the runs that the server begins for the directory of
 a memory, for bringing a result in and for a request to merge.
+
+### The first agent of a run
+
+In a thread the first agent has the type `dispatcher`, unless the request that starts
+the run names another one. The web interface names none. A type that works in the
+workplace of the agent above it cannot be the first.
+
+The first agent of a later run in a thread gets a record of the runs before it, and the
+tool `read_run`, whatever the file of its type says. The agents below it do not get the
+record. So an agent that hands work on has to pass on what matters from it.
+
+The server starts some agents by itself, and it finds their types by these names:
+
+| Type | When it is started |
+|---|---|
+| `coordinator` | in the console of a project, unless the project names another type |
+| `chat-partner` | in a chat |
+| `directory-writer` | when the lines of the entries of a project do not fit into the directory that comes with a task |
+| the `lead` of the workflow `bring-together` | when the confirmed result of a thread and the branch that threads start from hold different work |
+| the `reviewer` of that workflow | when what the lead did has to be checked |
+| the `lead` of the workflow `request-to-merge` | when a result is confirmed in a project that names the product of its Git server |
+
+The server does not start without `dispatcher`, `coordinator` and `chat-partner`. The
+agents of the last four rows end such a run with a tool that they have there alone. So
+no type of the example spawns `directory-writer`, `integrator` or
+`integration-reviewer`. A request over the API can name them for a run of a thread, and
+nothing refuses that.
+
+### Agents that spawn others
 
 An agent whose type names others in `spawns` can hand them parts of its task. It
 waits until all of them have ended, and goes on with their results. Those that it spawns
@@ -203,6 +210,11 @@ so is one that names `run_command` without a check.
 A command runs in the sandbox, a container that sees the workplace alone. A worker
 without an image of the sandbox refuses every command. The README of the package
 `worker` says how a worker gets one.
+
+In a project without a repository the workplace is an empty folder, with the same tools
+for files and commands. It is removed when its agent ends, so only the answer lasts and
+what the agent saved to the files of the project. An agent without a workplace gets no
+tool for files there, unless the project names folders. The tools for the web stay.
 
 ### A search of the web
 

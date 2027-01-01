@@ -717,6 +717,22 @@ lets an agent sort them by subject.
 - An undo skips a removed original. The decision before it can be taken back, and the
   entry stays without its original.
 
+## What a later run of a thread gets
+
+The first agent of a later run gets a record of the runs before it in the thread, in
+front of its task. The server writes the record, and no model shortens it.
+
+- It holds what each run was asked and answered, the files that it saved and the branch
+  in which its work lies.
+- The newest answer and the newest task of a person or a coordinator are in it whole, up
+  to 4,000 characters each, as far as the record has room. The middle of a longer one is
+  left out.
+- When the record gets too long, the oldest runs are left out. It says how many.
+- With the tool `read_run` the agent reads an earlier run whole.
+- A run of a console gets the summaries of its coordinator in its place, as
+  [above](#the-console-of-a-project). A run that makes a request to merge and one that
+  writes the directory of a memory get none.
+
 ## Threads in pages
 
 `GET /api/projects/{id}/threads/page` lists the threads of a project without its console,
