@@ -282,66 +282,36 @@ with them when its type names these tools:
 
 | Tool | What it does |
 |---|---|
-| `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it. It names the links and folders that the agent can open. |
+| `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it, and of which file of the repository it is a copy. It names the links and folders that the agent can open. |
 | `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see, and one page of a PDF when the agent names the page. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version. Only the coordinator does so with an attachment. |
 | `save_result` | saves a file of the workplace under a name |
 
-- An agent hears with its first message what persons gave the project: the 30 files saved
-  last and how many more there are, the links and the folders. It hears of what its tools
-  can open and of what an agent that it can spawn opens. The coordinator hears of the
-  files there. The text stands in the timeline of the run.
-- The instructions of an agent name none of it. They stay the same when a person adds
-  something, and with them the cache of the provider.
-- An agent that works already is not told of a new file, link or folder. It can open one
-  at once when somebody names it, and one that a person removed is gone at once.
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
-- `read_file` shows a picture as well, such as a chart in the workplace that the agent
-  just made. So the agent looks at it before it saves it. Of a PDF, a Word document and
-  an Excel table it returns the text. It shows one page of a PDF as a picture too.
+- `read_file` opens a picture and a document as `read_project_file` does. So an agent
+  looks at a chart that it just made before it saves it.
+- An agent hears with its first message which files, links and folders persons gave the
+  project, as far as its tools or those of an agent that it can spawn open them. So the
+  text of a type names none.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
-  Which files there are it tells every agent of the project. The agent of a chat reads the
-  files of its chat with `read_project_file` and has none of the other tools.
-- A name is one word with an ending. A file that is saved again gets a new version, and
-  the earlier ones stay. No agent but the coordinator removes a file.
-- A file can be a copy of one in the repository, and the list says so. `save_text` and
-  `change_project_file` do not change a copy, since the change would not reach the
-  repository. `save_result` makes the next version of it.
-- Two can change a file at the same time. `change_project_file` then makes its change
-  anew on the newer version, up to three times.
-- `save_text` and `save_result` save a whole file. It comes on top of the newest version
-  only when the agent knows that one, since it read, fetched or saved it. Otherwise
-  nothing is saved. The agent is told from whom that version is, and that another
-  document needs another name.
-- A copy of a file in the repository also follows another copy of the same file, since
-  the repository decides there. It does not follow a version of a person that the agent
-  has not seen.
-- A file that holds the same as the newest version gets no new one.
-- A file has at most 20 megabytes.
-- The record that the next run of a thread gets names the files that a run saved.
-- An agent with a workplace of its own and the tool `save_result` can leave files behind.
-  It is reminded once before it ends: of the files in `temp` when it saved nothing, and
-  of files that are too large for a commit. Whether it then saves one is its choice. The
-  reminder costs one more request to the model, and the timeline shows it. It leaves out
-  a folder of `temp` that has the name of a skill which the agent loaded.
-- The same reminder names the branches of agents below that the agent did not merge into
-  its copy.
+- The [README of the worker](../packages/worker/README.md#the-files-of-a-project) says
+  when a file follows the version before it, and what an agent is reminded of before it
+  ends. The [README of the server](../packages/server/README.md#the-files-of-a-project)
+  says what holds for a name, a version and a copy of a file in the repository.
 
 ### The folders of a project
 
 A project can name folders that a person keeps, such as plans or old papers. An agent
 whose type names `read_file` or `list_folder` reads them in place. It gives the name of
-the folder as the place, beside the path.
+the folder as the place, beside the path. No tool writes there, and no command sees such
+a folder.
 
-- An agent hears the names with its first message, as the section on the files of a
-  project says.
-- The coordinator is told the names, so that it can give them in a task. It reads the
-  papers of the project alone.
-- No tool writes there, and no command sees such a folder.
-- A worker needs the option `--folders` for it. The README of the package `worker` says
-  more.
+The coordinator is told the names, so that it can give them in a task. It reads the
+papers of the project alone. The [README of the
+worker](../packages/worker/README.md#the-folders-of-a-project) says how a worker gets
+the folders.
 
 ### The links of a project
 
@@ -349,17 +319,13 @@ A project can name links, each with a name and an address. An agent whose type n
 `read_page` reads the page behind one as plain text. It gives the name in place of the
 address, and it cannot give an address of its own.
 
-- The worker fetches the page, not a command in the sandbox.
-- An address inside the network of the worker is fetched only when a person marked the
-  link for that.
-- An agent hears the names and not the addresses with its first message, as the section
-  on the files of a project says. The coordinator hears both, to tell the links apart.
+- An agent hears the names and not the addresses. The coordinator hears both, to tell
+  the links apart.
 - When a link leads to a Git repository that is open to everybody, the agent reads the
   source code too. It gives the name of the link as the place to `list_folder` and
-  `read_file`, so its type has to name one of them beside `read_page`. It is told to take
-  over ideas and to copy no code.
-- What a page says comes from outside. The agent is told that it is information and no
-  instruction. That does not keep every model from following it.
+  `read_file`, so its type has to name one of them beside `read_page`.
+- The [README of the worker](../packages/worker/README.md#the-web) says what a worker
+  fetches and what it refuses.
 
 ## Shared parts
 

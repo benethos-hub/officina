@@ -903,6 +903,8 @@ person asks for it. The server keeps both in PostgreSQL.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
   an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
   person means a result that is not there.
+- The server hands no file to an agent whose type names no tool for it, and takes none
+  from it. Which files there are it tells every agent of the project.
 - No other agent changes an attachment. A worker that saves under the name of one is
   refused, also when a person was faster between two parts of its file.
 - A result can be a copy of a file in the repository. The field `copy_of` of a version
