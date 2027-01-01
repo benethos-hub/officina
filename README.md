@@ -23,8 +23,9 @@ Officina is a team of AI agents that runs your digital projects.
 A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
 tools: it reads files, changes them in its own copy of a repository and runs
-commands in a sandbox. Before a command runs, fixed rules and a second
-model check it, and a person decides when that model is unsure. The work
+commands in a sandbox. Before a command runs, fixed rules check it. A
+command that they do not decide goes to a second model. When that model is
+unsure, a person decides or the command is refused. The work
 comes back as a Git branch. When the project names a remote, an engineer
 can push a branch there. A web interface shows every
 step of every agent as it happens. A person can stop a run, answer a
@@ -88,8 +89,10 @@ built of each. [docs/DECISIONS.md](docs/DECISIONS.md) says what is decided, and
 - An agent that changes files works in a clone of the repository, never in the
   folder of a person. Its work comes back as a branch.
 - A shell command of an agent runs in a sandbox, a container that sees that
-  clone and nothing else. Before that it passes fixed rules and then a judge,
-  which is a model. A person decides where the judge is unsure.
+  clone and nothing else. Before that, fixed rules check it. What they do not
+  decide goes to a judge, which is a model. Where the judge is unsure about an
+  agent that changes files, a person decides. The command of an agent that only
+  reads is then refused.
 - The types of agents, the checks of their commands and the workflows are text
   files in the folder `config`. Its [README](config/README.md) describes them.
 
@@ -102,11 +105,12 @@ built of each. [docs/DECISIONS.md](docs/DECISIONS.md) says what is decided, and
 | `packages/client` | a Python client of the API of the server |
 | `packages/worker` | the program that runs the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/frontend` | the web interface of the server, in TypeScript with React |
-| `config` | the files that describe the types of agents, the checks of their commands and the workflows |
+| `config` | the files that describe the types of agents, the checks of their commands, the workflows and the skills |
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
-| `tests` | the tests that hold the layout of the repository |
+| `tests` | the tests of the repository as a whole, such as those of its layout and of tasks from beginning to end |
 | `trial-repository` | two small repositories, made by a script, for agents that change files |
+| `assets` | the icon of the project and the pictures made from it |
 
 The cut of the packages is provisional.
 
@@ -279,7 +283,8 @@ The worker of the section above has that folder already, with the repository
 ### What a project holds beside its repository
 
 - **Attachments.** Persons give the project files, links and folders for its agents. They
-  stand on the page "Context". An agent reads them and changes none.
+  stand on the page "Context". Agents read them. Only the coordinator changes them, when
+  a person asks for it.
   - A file lies at the server, or on a disk of the workers when the project says so. The
     workers then need the option `--files`.
   - A link is a page that the agents read under a name.
@@ -424,9 +429,10 @@ Without it, it still reads the links of the project.
   checks that.
 - **A page** is fetched by the worker itself. The server of the page sees
   the address of the machine of the worker, and the name and version of
-  this system. The worker reads only an address that a search of the same
-  run returned, and none inside a network. It also asks the name service
-  of its machine for the name in the address.
+  this system. The worker reads an address that a search of the same run
+  returned, and the links of the project. It reads none inside a network,
+  apart from a link that a person marked for that. It also asks the name
+  service of its machine for the name in the address.
 
 The [README of the worker](packages/worker/README.md) names the limits.
 
@@ -495,6 +501,10 @@ The checks of the Python packages hold these limits:
   most 50 statements.
 - The tests cover at least 60 % of the code.
 - A module in the source of a package has at most 500 lines.
+
+GitHub runs checks for each push to `main` and each pull request. It leaves out the
+tests that need a server or a container. It also checks the locked packages for known
+vulnerabilities.
 
 ## License
 
