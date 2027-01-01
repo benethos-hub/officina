@@ -40,10 +40,11 @@ def pause_reason(error: Exception) -> PauseReason | None:
         return None
     if isinstance(error, ModelQuotaExceededError) or is_spent(error):
         return "money"
-    if isinstance(error, ModelAuthenticationError):
-        return "key"
+    # A gateway can refuse a name with the status of a refused key.
     if isinstance(error, ModelNotFoundError) or is_unknown(error):
         return "model"
+    if isinstance(error, ModelAuthenticationError):
+        return "key"
     if isinstance(error, _PASSES) or not isinstance(error, _REFUSED):
         return "provider_away"
     return None

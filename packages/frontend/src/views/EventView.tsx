@@ -78,7 +78,7 @@ const PAUSED = {
   provider_away: "The agent paused, since the provider of its model was away",
   money: "The agent paused, since the money for its model was used up",
   key: "The agent paused, since the key for its model was refused",
-  model: "The agent paused, since its model was not known",
+  model: "The agent paused, since its model was not known or its key may not use it",
 };
 
 const STAGE = { rules: "The rules", judge: "The judge" };

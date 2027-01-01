@@ -12,8 +12,9 @@ from benethos_officina_common.texts import Name, Text
 # - ``provider_away``: the provider or the gateway did not answer, or had a fault of its
 #   own. That can be over by itself.
 # - ``money``: nothing is left to spend, or a limit is reached.
-# - ``key``: the key is refused, or it may not use the model.
-# - ``model``: the model, or the address, is not known there.
+# - ``key``: the key is refused.
+# - ``model``: the model, or the address, is not known there, or the key may not use the
+#   model.
 PauseReason = Literal["provider_away", "money", "key", "model"]
 
 

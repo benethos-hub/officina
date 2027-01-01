@@ -8,13 +8,13 @@ export type ForPerson = Exclude<PauseReason, "provider_away">;
 const WHY: Record<ForPerson, string> = {
   money: "The money for the model is used up.",
   key: "The key for the model was refused.",
-  model: "The model is not known where the system asks for it.",
+  model: "The name of the model is not known, or the key may not use this model.",
 };
 
 const WHAT_HELPS: Record<ForPerson, string> = {
   money: "Raise the limit or add money, then let the work go on.",
   key: "Put the key in order, then let the work go on.",
-  model: "Put the name of the model in order, then let the work go on.",
+  model: "Correct the name or allow the model for the key, then let the work go on.",
 };
 
 /** Say whether a pause has no end of its own. An older server names no reason. */

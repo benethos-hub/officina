@@ -455,7 +455,7 @@ const SPENT = aWaitingPause("a", { ...IN_A_THREAD, agent_id: "one" });
 test.each([
   ["money", "The money for the model is used up."],
   ["key", "The key for the model was refused."],
-  ["model", "The model is not known where the system asks for it."],
+  ["model", "The name of the model is not known, or the key may not use this model."],
 ] as const)("a pause for the reason %s says what a person has to do", async (reason, why) => {
   server.gives.set("/api/waiting/pauses", [{ ...SPENT, pause_reason: reason }]);
   await open();
