@@ -835,8 +835,8 @@ An agent pauses then, and it says why. It fails only when its own request is at 
   `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds. When the provider
   asks for a longer wait than is left, the pause begins at once.
 - The server lets a paused agent go on later, after its last stored step. The README of the
-  server says when, and when the agent fails for good. A turn after a pause repeats a
-  request for one minute at most.
+  server says when, and when the agent fails for good. After a pause with the reason
+  `provider_away` the next turn repeats a request for one minute at most.
 - For the other three reasons the pause begins at once, since asking again changes nothing.
 - A key of LiteLLM can have a list of models. A name that is not in it is refused with the
   status 403, whether the gateway knows it or not. That counts as `model`.
