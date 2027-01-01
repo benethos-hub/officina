@@ -150,7 +150,7 @@ function n(number: number): string {
 const AS_WRITTEN = { normalizer: (text: string) => text };
 
 function mark() {
-  const found = page().getByText(/compacted its history$/).closest("details");
+  const found = page().getByText(/compacted its history/).closest("details");
   if (found === null) throw new Error("There is no mark.");
   return found;
 }
@@ -166,7 +166,7 @@ test("a mark stands across the timeline, between what the agent saw and what it 
   expect(mark().className).toBe("historymark");
   expect(mark().open).toBe(false);
   expect(mark().querySelector("summary")?.textContent).toContain(
-    `The agent compacted its history from ${n(80_500)} tokens, `,
+    `The agent compacted its history by itself, at its size limit from ${n(80_500)} tokens, `,
   );
   // What came before stays on the page, in a card of its own above the mark.
   const cards = [...document.querySelectorAll(".card.timeline")];
@@ -190,7 +190,7 @@ test("a mark stands across the timeline, between what the agent saw and what it 
   // The next answer of the work says how large the context is now.
   follow(asked(5, 2), answered(6, "Now the third file.", 21_300));
   expect(mark().querySelector("summary")?.textContent).toContain(
-    `compacted its history from ${n(80_500)} to ${n(21_300)} tokens, `,
+    `at its size limit from ${n(80_500)} to ${n(21_300)} tokens, `,
   );
   expect(factsOf(mark())[1]).toBe(`After: ${n(21_300)} tokens`);
   expect(document.querySelectorAll(".card.timeline")).toHaveLength(2);
@@ -199,6 +199,18 @@ test("a mark stands across the timeline, between what the agent saw and what it 
   fireEvent.click(page().getByRole("button", { name: "Tools" }));
   expect(page().getByText("No entry fits.")).toBeTruthy();
   expect(mark()).toBeTruthy();
+});
+
+test.each([
+  ["limit", "The agent compacted its history by itself, at its size limit"],
+  ["person", "The agent compacted its history, as a person asked"],
+  ["too_large", "The agent compacted its history by itself, after a request was too large"],
+  // A later worker can name a cause that the page does not know.
+  ["another", "The agent compacted its history"],
+])("the closed mark says what began a compaction: %s", async (cause, title) => {
+  await open(started(), compacted(4, { asked_by: cause as Compacted["data"]["asked_by"] }));
+  expect(mark().open).toBe(false);
+  expect(mark().querySelector("summary b")?.textContent).toBe(title);
 });
 
 test("a mark says who asked for it and what stays word for word", async () => {
@@ -247,7 +259,7 @@ test("a later mark names the words of an earlier wish as such", async () => {
     compacted(5, { asked_by: "limit", keep: null }),
   );
   const marks = page()
-    .getAllByText(/compacted its history$/)
+    .getAllByText(/compacted its history/)
     .map((title) => title.closest("details"));
   const said = marks.map((one) => one?.textContent ?? "");
   expect(said[0]).toContain("A person asked for it and said what to keep");
