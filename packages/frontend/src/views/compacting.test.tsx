@@ -146,6 +146,9 @@ function n(number: number): string {
   return number.toLocaleString();
 }
 
+/** A search by text that keeps the spaces of the page. French groups digits with its own. */
+const AS_WRITTEN = { normalizer: (text: string) => text };
+
 function mark() {
   const found = page().getByText(/compacted its history$/).closest("details");
   if (found === null) throw new Error("There is no mark.");
@@ -349,10 +352,11 @@ test("the card of an agent shows its context up to the next compaction", async (
   expect(meter.getAttribute("aria-valuemax")).toBe("80000");
   // Nothing is wrong when the bar is full. The history is compacted then.
   expect(meter.className).toBe("meter");
-  expect(card().getByText(`${n(60_000)} of ${n(80_000)} tokens`)).toBeTruthy();
+  expect(card().getByText(`${n(60_000)} of ${n(80_000)} tokens`, AS_WRITTEN)).toBeTruthy();
   expect(
     card().getByText(
       `At ${n(80_000)} tokens its history is compacted. The model could take ${n(200_000)}.`,
+      AS_WRITTEN,
     ),
   ).toBeTruthy();
   expect(card().queryByText("Compacted")).toBeNull();
@@ -375,15 +379,16 @@ test("an agent that is never compacted has its context in words", async () => {
   await open(started());
   follow(anAgent("a", null, { context_tokens: 500, context_window: 2_000, compacts_at: null }));
   expect(card().queryByRole("meter")).toBeNull();
-  expect(card().getByText(/^500 of .* tokens, 25\s?%$/)).toBeTruthy();
+  const quarter = (0.25).toLocaleString(undefined, { style: "percent" });
+  const words = new RegExp(`^500 of .* tokens, ${quarter}$`);
+  expect(card().getByText(words, AS_WRITTEN)).toBeTruthy();
 });
 
 test("the progress of a run has the bar in its line", () => {
   render(<ContextUsed agent={anAgent("a", null, SIZES)} inLine />);
   expect(screen.getByRole("meter").getAttribute("aria-valuemax")).toBe("80000");
-  expect(
-    screen.getByText(`${n(60_000)} of ${n(80_000)} tokens until its history is compacted`),
-  ).toBeTruthy();
+  const line = `${n(60_000)} of ${n(80_000)} tokens until its history is compacted`;
+  expect(screen.getByText(line, AS_WRITTEN)).toBeTruthy();
   expect(screen.queryByText(/The model could take/)).toBeNull();
 });
 

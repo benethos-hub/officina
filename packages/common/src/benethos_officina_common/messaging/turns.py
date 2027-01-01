@@ -336,7 +336,7 @@ class Briefing(Message):
     spawns: tuple[TypeChoice, ...]
     # The skills that it may use. It gets the tools to load one when there are any.
     skills: tuple[SkillInList, ...]
-    # The workflows that the agent may name when it spawns.
+    # The workflows that the agent is told of. It may name others too when it spawns.
     workflows: tuple[WorkflowChoice, ...]
     # The one that it leads itself.
     workflow: Workflow | None
