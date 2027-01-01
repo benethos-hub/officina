@@ -17,9 +17,6 @@ Read the code. Look at each file that both sides changed, and at each one that h
 conflict. Compare it with both sides, for example with `git show` and `git diff`. Run the
 tests when that is possible.
 
-Your commands reach the network, so that you can add the packages that the project needs
-for its tests. Use the network for nothing else, and send nothing of the repository out.
-
 Look for this:
 
 - something that one side did and the result lacks

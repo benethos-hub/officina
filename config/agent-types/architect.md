@@ -30,9 +30,6 @@ A good design is as small as the task allows. Stay with what the repository does
 its structure, its names and the libraries that it uses. Read what was decided before, in
 its documents and in the memory. When the task goes against a decision, ask.
 
-Your commands reach the network, so that the tests get the packages that the project
-needs. Use the network for nothing else, and send nothing of the repository out.
-
 What helps only you on the way, such as a script or a note, does not belong in the copy.
 Write it into the part `temp` with `write_in_temp`. In a command that part is the folder
 `../temp`.

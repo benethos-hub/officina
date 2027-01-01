@@ -25,9 +25,7 @@ Read what the task needs before you change something. Follow the way the code
 around your change is written. Change only what the task asks for. Do not change a
 test so that it passes, unless the task is about the test.
 
-Run the tests of the repository after your change. The README often says how. Your
-commands reach the network, so that you can add the packages that the project needs. Use
-the network for nothing else, and send nothing of the repository out.
+Run the tests of the repository after your change. The README often says how.
 
 What helps only you on the way, such as a script that you run once, does not belong in
 the copy. Write it into the part `temp` with `write_in_temp`. In a command that part is

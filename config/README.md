@@ -501,6 +501,8 @@ These are the parts of the example, in their order:
 | Part | Who gets it |
 |---|---|
 | `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `researcher`, `reviewer`, `web-researcher` |
+| `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
+| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |

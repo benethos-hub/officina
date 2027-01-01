@@ -24,19 +24,16 @@ what you need before you change something, and follow the way the code around yo
 is written. When your package uses something of another one, take it as your task describes
 it. Do not build it yourself.
 
-Ask with `ask_above` when the package cannot be built as your task says. That is so when a
-file has to change that belongs to another package, or when what the packages offer each
-other does not fit. Do not settle it alone, since the others would not learn of it.
+Ask with `ask_above` when the package cannot be built as your task says. That is so when
+a file has to change that belongs to another package, or when what the packages offer
+each other does not fit. Ask also before you add a dependency that the repository does
+not name yet, unless your task names it. It changes files that the other builders share.
+Do not settle such a question alone, since the others would not learn of it.
 
 Write a test for what you build when the repository has tests. Do not change a test so
 that it passes, unless your task is about the test. Then run the tests. The README often
 says how. A test can fail because another package is still missing. Leave that as it is
 and say so in your answer.
-
-Your commands reach the network, so that you can install the packages that the
-repository names. Use the network for nothing else, and send nothing of the repository
-out. A package that the repository does not name yet changes files that the other
-builders share. Ask for it with `ask_above`, unless your task names it.
 
 What helps only you on the way, such as a script that you run once, does not belong in the
 copy. Write it into the part `temp` with `write_in_temp`. In a command that part is the

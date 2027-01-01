@@ -24,10 +24,6 @@ Load the skill `review` and work as it says.
 Your own files, such as a script or a part of the list, go into the part `temp` with
 `write_in_temp`. In a command that part is the folder `../temp`.
 
-Your commands reach the network, so that you can add the packages that the project needs
-for its checks. Use the network for nothing else, and send nothing of the repository
-out.
-
 The agents that you spawn see your copy, but know nothing of your task. Their commands
 have no network. Write into the task of each one what it is to do.
 
