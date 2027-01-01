@@ -2,29 +2,31 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, or_, select, update
+from sqlalchemy import Row, Select, case, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_common.descriptions.agent_types import AgentType
-from benethos_officina_common.descriptions.checks import Check
-from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
+from benethos_officina_server.data.storage.catalog_entries import (
+    CatalogEntryTable,
+    id_of,
+)
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
+    calls,
     runs,
     steps,
     tasks,
     threads,
 )
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.records import (
     Agent,
     NewAgent,
@@ -32,8 +34,18 @@ from benethos_officina_server.shared.records import (
     TaskKind,
 )
 
+# What an agent asks the level above, until the answer is there.
+_question = (
+    select(calls.c.question)
+    .where(calls.c.agent_id == agents.c.id)
+    .where(calls.c.question.is_not(None), calls.c.outcome.is_(None))
+    .correlate(agents)
+    .scalar_subquery()
+)
 _AGENTS = select(
     agents,
+    # A question ends with its agent.
+    case((agents.c.state.not_in(ENDED), _question)).label("question"),
     named(agents.c.wish_by_user_id, "wish_by_user"),
     named(agents.c.went_on_by_user_id, "went_on_by_user"),
 )
@@ -42,29 +54,29 @@ _AGENTS = select(
 class AgentTable:
     """The agents, inside one transaction."""
 
-    def __init__(self, connection: AsyncConnection) -> None:
+    def __init__(self, connection: AsyncConnection, entries: CatalogEntryTable) -> None:
         self._connection = connection
+        self._entries = entries
 
     async def add(self, agent: NewAgent, state: AgentState) -> None:
+        began_with = (agent.type, agent.workflow, agent.check)
+        await self._entries.add(one for one in began_with if one is not None)
         await self._connection.execute(
             insert(agents).values(
                 id=agent.id,
                 run_id=agent.run_id,
                 parent_id=agent.parent_id,
-                type=agent.type.model_dump(mode="json"),
-                workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
-                check=agent.check and agent.check.model_dump(mode="json"),
+                type_id=id_of(agent.type),
+                workflow_id=agent.workflow and id_of(agent.workflow),
+                check_id=agent.check and id_of(agent.check),
                 workplace_owner_id=agent.workplace and agent.workplace.owner,
-                workplace_has_copy=agent.workplace is not None
-                and agent.workplace.has_copy,
+                workplace_has_copy=agent.workplace and agent.workplace.has_copy,
                 workplace_origin_id=agent.workplace and agent.workplace.origin,
                 workplace_start_commit=agent.workplace and agent.workplace.start,
-                workplace_keeps_work=agent.workplace is None
-                or agent.workplace.keeps_work,
+                workplace_keeps_work=agent.workplace and agent.workplace.keeps_work,
                 task=agent.task,
                 state=state,
                 turn=0,
-                turn_open=False,
                 lost_turns=0,
                 input_tokens=0,
                 output_tokens=0,
@@ -80,26 +92,34 @@ class AgentTable:
 
     async def lock(self, agent_id: UUID) -> Agent | None:
         """Return an agent and hold back other writers of it until the end."""
-        rows = await self._connection.execute(
+        found = await self._read(
             _AGENTS.where(agents.c.id == agent_id).with_for_update(of=agents)
         )
-        row = rows.one_or_none()
-        return None if row is None else _agent(row)
+        return found[0] if found else None
 
     async def one(self, agent_id: UUID) -> Agent | None:
         """Return an agent."""
-        rows = await self._connection.execute(_AGENTS.where(agents.c.id == agent_id))
-        row = rows.one_or_none()
-        return None if row is None else _agent(row)
+        found = await self._read(_AGENTS.where(agents.c.id == agent_id))
+        return found[0] if found else None
 
     async def of_run(self, run_id: UUID) -> list[Agent]:
         """Return the agents of a run, the oldest first."""
-        rows = await self._connection.execute(
+        return await self._read(
             _AGENTS.where(agents.c.run_id == run_id).order_by(
                 agents.c.created_at, agents.c.id
             )
         )
-        return [_agent(row) for row in rows]
+
+    async def _read(self, query: Select[Any]) -> list[Agent]:
+        """Return the agents that a query selects, each with what it began with."""
+        rows = (await self._connection.execute(query)).all()
+        entries = await self._entries.read(
+            one
+            for row in rows
+            for one in (row.type_id, row.workflow_id, row.check_id)
+            if one is not None
+        )
+        return [_agent(row, entries) for row in rows]
 
     async def due(self, now: datetime) -> list[tuple[UUID, UUID]]:
         """Return the paused agents that go on by now, each behind its run."""
@@ -118,7 +138,6 @@ class AgentTable:
             .values(
                 state=agent.state,
                 turn=agent.turn,
-                turn_open=agent.turn_open,
                 turn_request_id=agent.turn_request,
                 lost_turns=agent.lost_turns,
                 went_on=agent.went_on,
@@ -133,10 +152,9 @@ class AgentTable:
                 wish_id=agent.wish and agent.wish.id,
                 wish_keep=agent.wish and agent.wish.keep,
                 wish_asked_at=agent.wish and agent.wish.time,
-                wish_begun=agent.wish_begun,
-                # It goes with the wish.
-                wish_by_user_id=None if agent.wish is None else agent.wish_by_id,
-                question=agent.question,
+                # Both go with the wish.
+                wish_begun=agent.wish and agent.wish_begun,
+                wish_by_user_id=agent.wish and agent.wish_by_id,
                 branch=agent.branch,
                 commit=agent.commit,
             )
@@ -186,20 +204,16 @@ class StepTable:
         )
         return number or 0
 
-    async def has_worked(self, agent_id: UUID) -> bool:
-        """Say whether an agent did something since its beginning or its newest mark.
-
-        The history begins with one message that is no answer. A mark is one too.
-        """
-        mark = await self.newest_mark(agent_id)
+    async def messages_after(self, agent_id: UUID, number: int) -> int:
+        """Count the steps of the sort ``message`` after a number."""
         count = await self._connection.scalar(
             select(func.count()).where(
                 steps.c.agent_id == agent_id,
-                steps.c.number > mark,
+                steps.c.number > number,
                 steps.c.sort == "message",
             )
         )
-        return (count or 0) > (0 if mark else 1)
+        return count or 0
 
     async def after(
         self, agent_id: UUID, number: int, *, limit: int, max_bytes: int
@@ -331,28 +345,19 @@ _TASKS = select(
 ).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
 
-def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
+def _agent(row: Row[*tuple[Any, ...]], entries: Mapping[UUID, Any]) -> Agent:
     return Agent(
         id=row.id,
         run_id=row.run_id,
         parent_id=row.parent_id,
-        type=AgentType.model_validate_json(json.dumps(row.type)),
-        workflow=(
-            None
-            if row.workflow is None
-            else Workflow.model_validate_json(json.dumps(row.workflow))
-        ),
-        check=(
-            None
-            if row.check is None
-            else Check.model_validate_json(json.dumps(row.check))
-        ),
+        type=entries[row.type_id],
+        workflow=row.workflow_id and entries[row.workflow_id],
+        check=row.check_id and entries[row.check_id],
         workplace=_workplace(row),
         task=row.task,
         created_at=row.created_at,
         state=AgentState(row.state),
         turn=row.turn,
-        turn_open=row.turn_open,
         turn_request=row.turn_request_id,
         lost_turns=row.lost_turns,
         went_on=row.went_on,
@@ -366,7 +371,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         context_window=row.context_window,
         compacts_at=row.compacts_at_tokens,
         wish=_wish(row),
-        wish_begun=row.wish_begun,
+        wish_begun=bool(row.wish_begun),
         question=row.question,
         branch=row.branch,
         commit=row.commit,

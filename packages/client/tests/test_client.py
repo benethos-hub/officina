@@ -713,7 +713,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     (command,) = agent.commands
     assert (command.command, command.reason) == ("make", "Who knows?")
     # What waits since the same time comes in a fixed order.
-    of_command, of_question = await client.waiting()
+    of_question, of_command = await client.waiting()
     assert await client.waiting(uuid4()) == []
     assert await client.held_lines() == await client.held_lines(uuid4()) == []
     assert (of_command.command, of_question.command) == (command, None)

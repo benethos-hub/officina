@@ -28,9 +28,13 @@ def one_of(
 
     A new word in the list needs a revision.
     """
-    listed = Column(name).in_([str(word) for word in words])
-    check = CheckConstraint(listed, name=name)
+    check = CheckConstraint(is_among(name, words), name=name)
     return Column(name, Text, check, nullable=nullable, key=key)
+
+
+def is_among(name: str, words: Iterable[str]) -> ColumnElement[bool]:
+    """Say of a column that it holds one of these words, in a rule or for an index."""
+    return Column(name).in_([str(word) for word in words])
 
 
 def set_by_clock(name: str, *, key: str | None = None) -> Column[datetime]:

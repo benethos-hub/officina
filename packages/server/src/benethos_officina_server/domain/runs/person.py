@@ -75,10 +75,10 @@ class Person:
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     """Return what a person had to do with a run. ``agent_id`` is its coordinator."""
-    wrote = await data.person_messages.taken(agent_id)
+    wrote = await data.person_messages.held_by(agent_id)
     answered = await data.calls.answered(agent_id)
     took_part = run.entered_by == Author.PERSON or bool(wrote or answered)
-    now: list[str | None] = [*wrote]
+    now: list[str | None] = [one.text for one in wrote]
     now += [text for call in answered for text in (call.question, call.result)]
     by_person = run.entered_by == Author.PERSON
     said = [*now, run.task if by_person else None]

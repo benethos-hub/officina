@@ -52,16 +52,6 @@ class PersonMessageTable:
         )
         return [PersonMessage.model_validate(dict(row._mapping)) for row in rows]
 
-    async def taken(self, agent_id: UUID) -> list[str]:
-        """Return the texts of the messages that an agent took, in their order."""
-        table = person_messages
-        rows = await self._connection.execute(
-            select(table.c.text)
-            .where(table.c.agent_id == agent_id, table.c.outcome == "taken")
-            .order_by(table.c.position)
-        )
-        return list(rows.scalars())
-
     async def held_by(self, agent_id: UUID) -> list[PersonMessage]:
         """Return the messages that a step of an agent holds, in their order."""
         table = person_messages

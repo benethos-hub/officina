@@ -132,7 +132,7 @@ async def test_whoever_waits_for_a_chat_that_moves_holds_its_project(
         waits = asyncio.create_task(lock())
         await asyncio.sleep(0.3)
         assert not waits.done()
-        await data.chats.move(chat, project.id, "hello", 1)
+        await data.chats.move(chat, project.id, "hello", ThreadKind.WORK, 1)
     async with asyncio.timeout(20):
         thread = await waits
     assert thread.project_id == project.id

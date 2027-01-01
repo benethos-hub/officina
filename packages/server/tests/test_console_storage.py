@@ -76,12 +76,12 @@ async def test_the_notices_of_a_run_keep_their_order(
             (NoticeReason.ASKS, "Which ones?"),
             (NoticeReason.FINISHED, "There are 12."),
         ):
-            await data.notices.add(NewNotice(run_id, work, about, reason, text))
+            await data.notices.add(NewNotice(run_id, about, reason, text))
         told = await data.notices.of_run(run_id)
         assert await data.notices.of_run(about) == []
     assert [one.text for one in told] == ["Which ones?", "There are 12."]
-    assert {(one.thread, one.short, one.opened_by) for one in told} == {
-        ("Count cars", "count-cars", Author.PERSON)
+    assert {(one.thread_id, one.thread, one.short, one.opened_by) for one in told} == {
+        (work, "Count cars", "count-cars", Author.PERSON)
     }
     (run,) = (await api.get(f"/api/threads/{console}/runs")).json()
     assert [(one["reason"], one["run_id"]) for one in run["notices"]] == [

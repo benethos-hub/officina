@@ -64,13 +64,14 @@ _about = runs.alias()
 _NOTICES = (
     select(
         *by_key(*notices.c),
+        _about.c.thread_id,
         threads.c.title,
         threads.c.short,
         threads.c.opened_by,
         _about.c.place,
     )
-    .join(threads, threads.c.id == notices.c.thread_id)
     .join(_about, _about.c.id == notices.c.about)
+    .join(threads, threads.c.id == _about.c.thread_id)
     .order_by(notices.c.position)
 )
 

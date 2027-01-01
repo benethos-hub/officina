@@ -34,17 +34,16 @@ from benethos_officina_server.domain.runs.notices import is_at_rest, tell_of_res
 from benethos_officina_server.domain.runs.pausing import paused
 from benethos_officina_server.domain.runs.results import after_run_for_result
 from benethos_officina_server.domain.runs.upkeep import write_directory_when_due
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.records import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
 MAX_LOST_TURNS = 3
 
-_ENDS = {AgentState.FINISHED, AgentState.FAILED, AgentState.STOPPED}
-
 
 def is_at_end(agent: Agent) -> bool:
     """Say whether an agent gets no further turn."""
-    return agent.state in _ENDS
+    return agent.state in ENDED
 
 
 def has_turn(agent: Agent | None, turn: int) -> TypeGuard[Agent]:
@@ -111,17 +110,11 @@ def given_back(agent: Agent) -> Agent:
     The turn was not lost, and it brought no end either. So the number of the
     lost turns in a row stays.
     """
-    return replace(
-        agent, state=AgentState.READY, turn_open=False, went_on="worker_stopped"
-    )
+    return replace(agent, state=AgentState.READY, went_on="worker_stopped")
 
 
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:
-    # A question ends with its agent.
-    question = None if state in _ENDS else agent.question
-    ended = replace(
-        agent, state=state, turn_open=False, lost_turns=0, question=question
-    )
+    ended = replace(agent, state=state, lost_turns=0)
     if state == AgentState.PAUSED:
         return ended
     return replace(ended, paused_since=None, goes_on_at=None)

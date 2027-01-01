@@ -56,7 +56,7 @@ async def test_the_agent_fails_at_the_third_time(
     assert (agent.state, agent.turn, agent.lost_turns) == (AgentState.READY, 0, 2)
     await _fail_to_begin(turns, task, 1)
     (agent,) = await stored_runs.agents(task.run_id)
-    assert (agent.state, agent.turn_open) == (AgentState.FAILED, False)
+    assert agent.state == AgentState.FAILED
     assert (await stored_runs.run(task.run_id)).state == RunState.FAILED
     (last,) = await stored_runs.events(task.run_id, after=0, limit=10)
     assert isinstance(last.event, AgentFailed)

@@ -103,24 +103,31 @@ STATEMENTS: Final = (
     """,
     "ALTER TABLE threads ADD FOREIGN KEY (held_by_run_id) REFERENCES runs (id)",
     """
+    CREATE TABLE catalog_entries (
+        id uuid PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('agent_type', 'workflow', 'check')),
+        name text NOT NULL,
+        content jsonb NOT NULL
+    )
+    """,
+    """
     CREATE TABLE agents (
         id uuid PRIMARY KEY,
         run_id uuid NOT NULL REFERENCES runs (id),
         parent_id uuid REFERENCES agents (id),
-        type jsonb NOT NULL,
-        workflow jsonb,
-        "check" jsonb,
+        type_id uuid NOT NULL REFERENCES catalog_entries (id),
+        workflow_id uuid REFERENCES catalog_entries (id),
+        check_id uuid REFERENCES catalog_entries (id),
         workplace_owner_id uuid REFERENCES agents (id),
         workplace_origin_id uuid REFERENCES agents (id),
-        workplace_has_copy boolean NOT NULL,
+        workplace_has_copy boolean,
         workplace_start_commit text,
-        workplace_keeps_work boolean NOT NULL,
+        workplace_keeps_work boolean,
         task text NOT NULL,
         state text NOT NULL
             CHECK (state IN ('ready', 'working', 'waiting', 'paused', 'finished',
                 'failed', 'stopped')),
         turn bigint NOT NULL,
-        turn_open boolean NOT NULL,
         turn_request_id uuid,
         lost_turns bigint NOT NULL,
         went_on text
@@ -137,15 +144,29 @@ STATEMENTS: Final = (
         wish_id uuid,
         wish_keep text,
         wish_asked_at timestamptz,
-        wish_begun boolean NOT NULL DEFAULT false,
+        wish_begun boolean,
         wish_by_user_id uuid,
-        question text,
         branch text,
         commit text,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (run_id, id),
-        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL))
+        CONSTRAINT agents_pause_check
+            CHECK ((state = 'paused') = (goes_on_at IS NOT NULL) AND (goes_on_at IS NULL
+                OR paused_at IS NOT NULL)),
+        CONSTRAINT agents_wish_check
+            CHECK (num_nulls(wish_id, wish_asked_at, wish_begun, wish_by_user_id) IN (0,
+                4) AND (wish_keep IS NULL OR wish_id IS NOT NULL)),
+        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL)),
+        CONSTRAINT agents_workplace_check
+            CHECK (num_nulls(workplace_owner_id, workplace_has_copy,
+                workplace_keeps_work) IN (0, 3) AND (workplace_owner_id IS NOT NULL OR
+                num_nonnulls(workplace_origin_id, workplace_start_commit) = 0))
     )
+    """,
+    "CREATE UNIQUE INDEX agents_root_key ON agents (run_id) WHERE parent_id IS NULL",
+    """
+    CREATE INDEX agents_open_idx ON agents (state, goes_on_at, id)
+    WHERE (state NOT IN ('finished', 'failed', 'stopped'))
     """,
     """
     CREATE TABLE steps (
@@ -157,6 +178,7 @@ STATEMENTS: Final = (
         PRIMARY KEY (agent_id, number)
     )
     """,
+    "CREATE INDEX steps_marks_idx ON steps (agent_id, number) WHERE kind = 'mark'",
     """
     CREATE TABLE tasks (
         id uuid PRIMARY KEY,
@@ -179,21 +201,31 @@ STATEMENTS: Final = (
         step bigint NOT NULL,
         call_id text NOT NULL,
         child_id uuid REFERENCES agents (id),
+        question text,
+        command text,
+        reason text,
         outcome text
             CHECK (outcome IN ('finished', 'failed', 'asks', 'answered', 'allowed',
                 'refused')),
         result text,
-        command text,
-        reason text,
-        question text,
         answered_by_user_id uuid,
         PRIMARY KEY (agent_id, step, call_id),
+        CONSTRAINT calls_one_thing_check
+            CHECK (num_nonnulls(child_id, question, command) = 1),
         CONSTRAINT calls_ended_check CHECK ((outcome IS NULL) = (result IS NULL))
     )
     """,
     """
     CREATE UNIQUE INDEX calls_open_child_key ON calls (child_id)
     WHERE outcome IS NULL
+    """,
+    """
+    CREATE UNIQUE INDEX calls_open_question_key ON calls (agent_id)
+    WHERE question IS NOT NULL AND outcome IS NULL
+    """,
+    """
+    CREATE INDEX calls_waiting_idx ON calls (agent_id)
+    WHERE outcome IS NULL AND child_id IS NULL
     """,
     """
     CREATE TABLE person_messages (
@@ -214,7 +246,6 @@ STATEMENTS: Final = (
     CREATE TABLE notices (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         run_id uuid NOT NULL REFERENCES runs (id),
-        thread_id uuid NOT NULL REFERENCES threads (id),
         about_run_id uuid NOT NULL REFERENCES runs (id),
         reason text NOT NULL
             CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',

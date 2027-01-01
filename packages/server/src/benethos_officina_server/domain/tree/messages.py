@@ -7,7 +7,7 @@ run is a person.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -243,7 +243,10 @@ async def deliver(
     told: str | None = None,
     by: UUID | None = None,
 ) -> bool:
-    """Check who writes to whom and store what the message means.
+    """Check who writes to whom, and hand an answer to the agent that asked.
+
+    A question is kept in the call of its sender, which the caller stores. The level
+    above gets it when that agent waits.
 
     ``told`` takes the place of the text of an answer, when files came with it.
     ``sender`` is ``None`` for a person, and ``by`` is the user. The run is locked.
@@ -260,8 +263,6 @@ async def deliver(
                     "Nobody answers a question in this run. End it and say what is"
                     " missing."
                 )
-            # The level above gets it when the agent waits.
-            await data.agents.change(replace(sender, question=_asked(message)))
             return False
         case Answer():
             receiver = await data.agents.lock(message.to)
@@ -275,7 +276,6 @@ async def deliver(
                     "No agent directly below you with this id has a question."
                 )
             call = await data.calls.question_of(receiver.id)
-            await data.agents.change(replace(receiver, question=None))
             return call is not None and await give_result(
                 data, call, "answered", told or message.text, MAX_WITH_FILES, by
             )

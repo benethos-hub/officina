@@ -16,8 +16,7 @@ class NewNotice:
 
     # The run of the console that gets it.
     run_id: UUID
-    # The thread that it tells of, and the run that ended there or asks.
-    thread_id: UUID
+    # The run that it tells of, which ended or asks.
     about: UUID
     reason: NoticeReason
     # The answer of the run, why it failed, or the question.
@@ -27,7 +26,8 @@ class NewNotice:
 @dataclass(frozen=True, kw_only=True)
 class Notice(NewNotice):
     time: datetime
-    # The title and the short form of the thread, and who opened it.
+    # The thread of that run: its title, its short form and who opened it.
+    thread_id: UUID
     thread: str
     short: str
     opened_by: Author

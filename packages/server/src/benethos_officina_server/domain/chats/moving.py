@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from benethos_officina_common.states import ProjectAct
+from benethos_officina_common.states import ProjectAct, ThreadKind
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.projects.opening import (
     free_short_form,
@@ -68,6 +68,8 @@ async def move_chat(
     if project is None:
         raise UnknownProjectError(str(project_id))
     await move_to_project(data, chat.id, project)
-    await data.chats.move(chat.id, project_id, short, after_run=len(line))
+    await data.chats.move(
+        chat.id, project_id, short, ThreadKind.WORK, after_run=len(line)
+    )
     await data.project_steps.add(project_id, ProjectAct.CHAT_TAKEN_IN, by, chat.title)
     return known(await data.threads.one(chat.id), chat.id)

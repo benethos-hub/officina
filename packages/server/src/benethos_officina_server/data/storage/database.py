@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from uuid import UUID
 
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import (
@@ -26,6 +27,10 @@ from benethos_officina_server.data.storage.agents import (
 )
 from benethos_officina_server.data.storage.archives import ArchiveTable
 from benethos_officina_server.data.storage.calls import CallTable
+from benethos_officina_server.data.storage.catalog_entries import (
+    CatalogEntry,
+    CatalogEntryTable,
+)
 from benethos_officina_server.data.storage.chats import ChatTable
 from benethos_officina_server.data.storage.console import (
     AnsweredTable,
@@ -86,9 +91,14 @@ def is_of_database(error: Exception) -> bool:
 
 
 class Transaction:
-    """The tables inside one transaction."""
+    """The tables inside one transaction.
 
-    def __init__(self, connection: AsyncConnection) -> None:
+    ``entries`` are the entries of the catalog that are known.
+    """
+
+    def __init__(
+        self, connection: AsyncConnection, entries: dict[UUID, CatalogEntry]
+    ) -> None:
         self.projects = ProjectTable(connection)
         self.project_lists = ProjectListTable(connection)
         self.project_steps = ProjectStepTable(connection)
@@ -105,7 +115,7 @@ class Transaction:
         self.search = SearchTable(connection)
         self.runs = RunTable(connection)
         self.events = EventTable(connection)
-        self.agents = AgentTable(connection)
+        self.agents = AgentTable(connection, CatalogEntryTable(connection, entries))
         self.steps = StepTable(connection)
         self.tasks = TaskTable(connection)
         self.calls = CallTable(connection)
@@ -130,6 +140,8 @@ class Database:
 
     def __init__(self, url: str) -> None:
         address = with_driver(url)
+        # They are few and never change. So each one is read once.
+        self._entries: dict[UUID, CatalogEntry] = {}
         # The text of an error would hold tasks and results without
         # hide_parameters.
         self._engine = create_async_engine(
@@ -174,4 +186,4 @@ class Database:
     async def transaction(self) -> AsyncIterator[Transaction]:
         """Open a transaction. An error inside takes back what it wrote."""
         async with self._engine.begin() as connection:
-            yield Transaction(connection)
+            yield Transaction(connection, self._entries)

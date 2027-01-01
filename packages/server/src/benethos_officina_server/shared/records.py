@@ -121,7 +121,8 @@ class ListedProject:
     threads_waiting: int
     # On how many points for the memory a person decides.
     points_waiting: int
-    archive_full: bool
+    # How much the archives of its memory hold.
+    archive_bytes: int
     # How many runs are at work, and in how many threads.
     runs_working: int
     threads_working: int
@@ -389,9 +390,8 @@ class NewAgent:
 class Agent(NewAgent):
     created_at: datetime
     state: AgentState
-    # The number of the newest turn and whether it is still going on.
+    # The number of the newest turn.
     turn: int
-    turn_open: bool
     # The id of the request that began the newest turn.
     turn_request: UUID | None
     # How many turns in a row began and never ended.
@@ -409,7 +409,7 @@ class Agent(NewAgent):
     # What a person asked for, and whether the agent has begun with it.
     wish: CompactionWish | None
     wish_begun: bool
-    # What it asks the level above, until the answer is there.
+    # What it asks the level above, until the answer is there or it is at its end.
     question: str | None
     # The branch with the work that it did in a copy of its own, and its last commit.
     branch: str | None
@@ -426,6 +426,11 @@ class Agent(NewAgent):
     wish_by_user: Named | None = None
     went_on_by_id: UUID | None = None
     went_on_by_user: Named | None = None
+
+    @property
+    def turn_open(self) -> bool:
+        """Whether the newest turn is still going on."""
+        return self.state == AgentState.WORKING
 
 
 TaskKind = Literal["turn", "close_copy", "bring_in", "remove_reading_copy"]
@@ -456,16 +461,16 @@ class StoredCall:
     agent_id: UUID
     step: int
     call_id: str
-    # The child that it waits for. A question waits for the level above.
+    # It waits for one of three: a child, the answer to a question from the level above,
+    # or the verdict of a person on a command.
     child_id: UUID | None
     # Both are missing until the result is there.
     outcome: str | None
     result: str | None
-    # A command that waits for a person, and what the judge said about it.
-    command: str | None = None
-    reason: str | None = None
-    # What an agent asked the level above.
     question: str | None = None
+    command: str | None = None
+    # What the judge said about the command.
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

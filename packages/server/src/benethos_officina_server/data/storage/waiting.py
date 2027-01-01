@@ -8,13 +8,11 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     Row,
-    Select,
     Subquery,
     func,
-    null,
+    or_,
     select,
     true,
-    union_all,
 )
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -24,6 +22,7 @@ from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     calls,
+    catalog_entries,
     events,
     runs,
     threads,
@@ -64,25 +63,53 @@ class WaitingTable:
 
 
 def every_waiting(which: ColumnElement[bool] | None = None) -> Subquery:
-    """Select the questions and the commands that wait. A command has no question.
+    """Select the open calls with a question or a command, and the run of each.
 
     ``which`` is about their threads.
     """
-    which = true() if which is None else which
-    call = (calls.c.step, calls.c.call_id, calls.c.command, calls.c.reason)
-    nothing = [null().cast(one.type).label(one.name) for one in call]
-    questions = _with_run(agents.c.question, *nothing).where(
-        # The question of any other agent waits for the agent above it.
-        agents.c.parent_id.is_(None),
-        agents.c.question.is_not(None),
-        which,
+    # An agent that waits did so with one of its last events.
+    since = (
+        select(events.c.time)
+        .where(events.c.agent_id == agents.c.id, events.c.kind == "agent_waits")
+        .order_by(events.c.seq.desc())
+        .limit(1)
+        .scalar_subquery()
     )
-    commands = (
-        _with_run(null().cast(agents.c.question.type).label("question"), *call)
-        .join(calls, calls.c.agent_id == agents.c.id)
-        .where(calls.c.command.is_not(None), calls.c.outcome.is_(None), which)
+    return (
+        select(
+            agents.c.id.label("agent_id"),
+            catalog_entries.c.name.label("agent"),
+            agents.c.run_id,
+            runs.c.task,
+            runs.c.place,
+            runs.c.thread_id,
+            threads.c.title.label("thread"),
+            threads.c.project_id,
+            projects.c.name.label("project"),
+            since.label("since"),
+            calls.c.step,
+            calls.c.call_id,
+            calls.c.question,
+            calls.c.command,
+            calls.c.reason,
+        )
+        .select_from(calls)
+        .join(agents, agents.c.id == calls.c.agent_id)
+        .join(catalog_entries, catalog_entries.c.id == agents.c.type_id)
+        .join(runs, runs.c.id == agents.c.run_id)
+        .join(threads, threads.c.id == runs.c.thread_id)
+        .outerjoin(projects, projects.c.id == threads.c.project_id)
+        .where(
+            calls.c.outcome.is_(None),
+            calls.c.child_id.is_(None),
+            # The question of any other agent waits for the agent above it.
+            or_(calls.c.question.is_(None), agents.c.parent_id.is_(None)),
+            # Before its turn is over nobody can decide.
+            agents.c.state == AgentState.WAITING,
+            true() if which is None else which,
+        )
+        .subquery()
     )
-    return union_all(questions, commands).subquery()
 
 
 def every_held_line() -> Subquery:
@@ -127,55 +154,20 @@ def every_held_line() -> Subquery:
     )
 
 
-def _with_run(*columns: Any) -> Select[Any]:
-    """Select the agents that wait, with the run, the thread and the project."""
-    # An agent that waits did so with one of its last events.
-    since = (
-        select(events.c.time)
-        .where(events.c.agent_id == agents.c.id, events.c.kind == "agent_waits")
-        .order_by(events.c.seq.desc())
-        .limit(1)
-        .scalar_subquery()
-    )
-    return (
-        select(
-            agents.c.id.label("agent_id"),
-            agents.c.type["name"].astext.label("agent"),
-            agents.c.run_id,
-            runs.c.task,
-            runs.c.place,
-            runs.c.thread_id,
-            threads.c.title.label("thread"),
-            threads.c.project_id,
-            projects.c.name.label("project"),
-            since.label("since"),
-            *columns,
-        )
-        .join(runs, runs.c.id == agents.c.run_id)
-        .join(threads, threads.c.id == runs.c.thread_id)
-        .outerjoin(projects, projects.c.id == threads.c.project_id)
-        .where(agents.c.state == AgentState.WAITING)
-    )
-
-
 def _waiting(row: Row[*tuple[Any, ...]]) -> WaitingForPerson:
     fields: dict[str, Any] = dict(row._mapping)
-    step, call_id = fields.pop("step"), fields.pop("call_id")
-    command, reason = fields.pop("command"), fields.pop("reason")
-    agent_id: UUID = row.agent_id
-    call = None
-    if call_id is not None:
-        call = StoredCall(
-            agent_id=agent_id,
-            step=step,
-            call_id=call_id,
-            child_id=None,
-            outcome=None,
-            result=None,
-            command=command,
-            reason=reason,
-        )
-    return WaitingForPerson(**fields, command=call)
+    of_call = {name: fields.pop(name) for name in ("step", "call_id", "reason")}
+    if fields.pop("command") is None:
+        return WaitingForPerson(**fields, command=None)
+    command = StoredCall(
+        agent_id=row.agent_id,
+        child_id=None,
+        command=row.command,
+        outcome=None,
+        result=None,
+        **of_call,
+    )
+    return WaitingForPerson(**fields, command=command)
 
 
 def _held(row: Row[*tuple[Any, ...]]) -> HeldLine:

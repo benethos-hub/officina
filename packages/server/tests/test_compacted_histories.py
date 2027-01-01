@@ -70,7 +70,8 @@ async def _wish(database: Database, agent_id: UUID, keep: str) -> CompactionWish
     async with database.transaction() as data:
         agent = await data.agents.lock(agent_id)
         assert agent is not None
-        await data.agents.change(replace(agent, wish=wish, wish_begun=False))
+        asked = replace(agent, wish=wish, wish_begun=False, wish_by_id=uuid4())
+        await data.agents.change(asked)
     return wish
 
 
@@ -172,9 +173,8 @@ async def test_an_agent_begins_anew_with_what_stays_word_for_word(
     # This one comes with the next request. It is not a part of the history yet.
     await messages.write(task.agent_id, "And at c.txt.")
     await _question(database, task.agent_id, 2, "one", "Which file?", "The first.")
-    # Nothing is known of the words of an old one, and the last has no answer yet.
-    await _question(database, task.agent_id, 3, "two", None, "Yes.")
-    await _question(database, task.agent_id, 4, "three", "Which price?", None)
+    # The other one has no answer yet.
+    await _question(database, task.agent_id, 3, "two", "Which price?", None)
     assert await turns.begin_anew(asked) == given(
         NewBeginning,
         today="Monday, 2026-12-28 (UTC)",
@@ -198,7 +198,7 @@ async def _question(
     agent_id: UUID,
     step: int,
     call_id: str,
-    question: str | None,
+    question: str,
     answer: str | None,
 ) -> None:
     async with database.transaction() as data:

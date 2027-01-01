@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final, get_args
+from typing import Final, Literal, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -19,7 +19,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
-    false,
+    and_,
+    not_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -39,13 +40,19 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
-from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
+from benethos_officina_server.data.storage.tables.columns import (
+    is_among,
+    one_of,
+    set_by_clock,
+)
 from benethos_officina_server.data.storage.tables.metadata import metadata
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.messages import MessageOutcome
 from benethos_officina_server.shared.records import TaskKind
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")
+CatalogEntryKind = Literal["agent_type", "workflow", "check"]
 
 threads = Table(
     "threads",
@@ -174,33 +181,44 @@ runs = Table(
 )
 
 
+# What agents began with of the catalog, as the files said it at the time. The same
+# content stands here once, and nobody changes it.
+catalog_entries = Table(
+    "catalog_entries",
+    metadata,
+    # It is made from the kind and the content.
+    Column("id", Uuid, primary_key=True),
+    one_of("kind", get_args(CatalogEntryKind), nullable=False),
+    # The name stands in the content too. The lists read it alone.
+    Column("name", Text, nullable=False),
+    Column("content", JSONB, nullable=False),
+)
+
+
 agents = Table(
     "agents",
     metadata,
     Column("id", Uuid, primary_key=True),
     Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
     Column("parent_id", Uuid, ForeignKey("agents.id")),
-    # Everything that makes the type, as its file said it at the time.
-    Column("type", JSONB, nullable=False),
-    # The workflow that it leads, in the same way.
-    Column("workflow", JSONB(none_as_null=True)),
-    # What its commands have to pass, in the same way.
-    Column("check", JSONB(none_as_null=True)),
+    # Its type, the workflow that it leads, and what its commands have to pass.
+    Column("type_id", Uuid, ForeignKey("catalog_entries.id"), nullable=False),
+    Column("workflow_id", Uuid, ForeignKey("catalog_entries.id")),
+    Column("check_id", Uuid, ForeignKey("catalog_entries.id")),
     # The agent that its workplace was made for, which can be itself, and the one whose
     # copy the copy there was made from.
     Column("workplace_owner_id", Uuid, ForeignKey("agents.id")),
     Column("workplace_origin_id", Uuid, ForeignKey("agents.id")),
     # Whether the workplace holds a copy of a repository.
-    Column("workplace_has_copy", Boolean, nullable=False),
+    Column("workplace_has_copy", Boolean),
     # The commit with which the copy begins, when that is the work of another agent.
     Column("workplace_start_commit", Text),
     # Whether what changes in the workplace is stored as a branch.
-    Column("workplace_keeps_work", Boolean, nullable=False),
+    Column("workplace_keeps_work", Boolean),
     Column("task", Text, nullable=False),
     one_of("state", AgentState, nullable=False),
-    # The number of the newest turn and whether it is still going on.
+    # The number of the newest turn. It goes on as long as the agent works.
     Column("turn", BigInteger, nullable=False),
-    Column("turn_open", Boolean, nullable=False),
     # The id of the request that began the newest turn.
     Column("turn_request_id", Uuid),
     # How many turns in a row began and never ended.
@@ -222,17 +240,48 @@ agents = Table(
     Column("wish_id", Uuid),
     Column("wish_keep", Text),
     Column("wish_asked_at", DateTime(timezone=True)),
-    Column("wish_begun", Boolean, nullable=False, server_default=false()),
+    Column("wish_begun", Boolean),
     Column("wish_by_user_id", Uuid),
-    # What it asks the level above, until the answer is there.
-    Column("question", Text),
     # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
     Column("commit", Text),
     set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
+    # A run has one first agent.
+    Index(
+        "agents_root_key",
+        "run_id",
+        unique=True,
+        postgresql_where=Column("parent_id").is_(None),
+    ),
+    # Those that are not at an end, and when a paused one goes on.
+    Index(
+        "agents_open_idx",
+        "state",
+        "goes_on_at",
+        "id",
+        postgresql_where=not_(is_among("state", ENDED)),
+    ),
+    CheckConstraint(
+        "(state = 'paused') = (goes_on_at IS NOT NULL)"
+        " AND (goes_on_at IS NULL OR paused_at IS NOT NULL)",
+        name="pause",
+    ),
+    # What to keep can be missing in a wish.
+    CheckConstraint(
+        "num_nulls(wish_id, wish_asked_at, wish_begun, wish_by_user_id) IN (0, 4)"
+        " AND (wish_keep IS NULL OR wish_id IS NOT NULL)",
+        name="wish",
+    ),
     CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
+    # The origin and the commit can be missing in a workplace.
+    CheckConstraint(
+        "num_nulls(workplace_owner_id, workplace_has_copy, workplace_keeps_work)"
+        " IN (0, 3) AND (workplace_owner_id IS NOT NULL"
+        " OR num_nonnulls(workplace_origin_id, workplace_start_commit) = 0)",
+        name="workplace",
+    ),
 )
 
 
@@ -246,6 +295,12 @@ steps = Table(
     Column("message", LargeBinary, nullable=False),
     # Whether it belongs to a compaction or is the mark that one left.
     one_of("kind", get_args(StepSort), nullable=False, key="sort"),
+    Index(
+        "steps_marks_idx",
+        "agent_id",
+        "number",
+        postgresql_where=Column("kind") == "mark",
+    ),
 )
 
 
@@ -277,25 +332,42 @@ calls = Table(
     Column("agent_id", Uuid, ForeignKey("agents.id"), primary_key=True),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
-    # The child that it waits for. A question waits for the level above.
+    # What it waits for: a child, the answer of the level above to a question, or the
+    # verdict of a person on a command.
     Column("child_id", Uuid, ForeignKey("agents.id")),
+    Column("question", Text),
+    Column("command", Text),
+    # What the judge said about the command.
+    Column("reason", Text),
     # Both are missing until the result is there.
     one_of("outcome", get_args(CallOutcome)),
     Column("result", Text),
-    # A command that waits for a person, and what the judge said about it.
-    Column("command", Text),
-    Column("reason", Text),
-    # What an agent asked the level above.
-    Column("question", Text),
     # The user who answered the question or decided on the command.
     Column("answered_by_user_id", Uuid),
+    CheckConstraint("num_nonnulls(child_id, question, command) = 1", name="one_thing"),
     CheckConstraint("(outcome IS NULL) = (result IS NULL)", name="ended"),
-    # At most one call waits for an agent.
+    # At most one call waits for an agent, and an agent asks one question at a time.
     Index(
         "calls_open_child_key",
         "child_id",
         unique=True,
         postgresql_where=Column("outcome").is_(None),
+    ),
+    Index(
+        "calls_open_question_key",
+        "agent_id",
+        unique=True,
+        postgresql_where=and_(
+            Column("question").is_not(None), Column("outcome").is_(None)
+        ),
+    ),
+    # What can wait for a person.
+    Index(
+        "calls_waiting_idx",
+        "agent_id",
+        postgresql_where=and_(
+            Column("outcome").is_(None), Column("child_id").is_(None)
+        ),
     ),
 )
 
@@ -331,8 +403,7 @@ notices = Table(
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     # The run of the console that gets it.
     Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
-    # The thread that it tells of, and the run that ended there or asks.
-    Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
+    # The run that it tells of, which ended or asks.
     Column("about_run_id", Uuid, ForeignKey("runs.id"), nullable=False, key="about"),
     one_of("reason", NoticeReason, nullable=False),
     Column("text", Text, nullable=False),
@@ -380,7 +451,7 @@ events = Table(
         "events_end_key",
         "agent_id",
         unique=True,
-        postgresql_where=Column("kind").in_(ENDS),
+        postgresql_where=is_among("kind", ENDS),
     ),
     Index(
         "events_skill_idx",

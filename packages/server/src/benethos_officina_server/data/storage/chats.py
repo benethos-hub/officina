@@ -49,13 +49,12 @@ class ChatTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, chat_id: UUID, title: str, by: UUID) -> None:
+    async def add(self, chat_id: UUID, title: str, short: str, by: UUID) -> None:
         await self._connection.execute(
             insert(threads).values(
                 id=chat_id,
                 title=title,
-                # It gets one of its own when it goes into a project.
-                short="chat",
+                short=short,
                 kind=ThreadKind.CHAT,
                 opened_by=Author.PERSON,
                 opened_by_id=by,
@@ -108,7 +107,12 @@ class ChatTable:
         )
 
     async def move(
-        self, chat_id: UUID, project_id: UUID, short: str, after_run: int
+        self,
+        chat_id: UUID,
+        project_id: UUID,
+        short: str,
+        kind: ThreadKind,
+        after_run: int,
     ) -> None:
         """Make a chat a thread of a project. Its id, title and runs stay."""
         await self._connection.execute(
@@ -117,7 +121,7 @@ class ChatTable:
             .values(
                 project_id=project_id,
                 short=short,
-                kind=ThreadKind.WORK,
+                kind=kind,
                 moved_after_place=after_run,
                 moved_at=func.clock_timestamp(),
             )

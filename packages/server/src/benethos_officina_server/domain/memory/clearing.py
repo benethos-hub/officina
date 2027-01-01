@@ -47,7 +47,12 @@ class Archive:
 
     @property
     def full(self) -> bool:
-        return self.size >= self.limit
+        return is_full(self.size, self.limit)
+
+
+def is_full(size: int, limit: int) -> bool:
+    """Say whether archives of a size have reached what their project allows."""
+    return size >= limit
 
 
 async def archive_of(data: Transaction, project_id: UUID, limit: int) -> Archive:
