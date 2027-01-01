@@ -11,7 +11,7 @@ STATEMENTS: Final = (
         project_id uuid REFERENCES projects (id),
         chat_id uuid REFERENCES threads (id),
         name text NOT NULL,
-        belongs_to text NOT NULL,
+        belongs_to text NOT NULL CHECK (belongs_to IN ('attachments', 'results')),
         version bigint,
         size bigint NOT NULL,
         run_id uuid REFERENCES runs (id),
@@ -20,7 +20,7 @@ STATEMENTS: Final = (
         saved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         removed_at timestamptz,
         removal uuid,
-        removed_by text,
+        removed_by text CHECK (removed_by IN ('person', 'coordinator', 'server')),
         removed_by_id uuid,
         CONSTRAINT files_removed_together_check
             CHECK ((removed_at IS NULL) = (removal IS NULL)),

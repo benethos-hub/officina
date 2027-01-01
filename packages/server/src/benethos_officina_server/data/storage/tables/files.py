@@ -16,7 +16,9 @@ from sqlalchemy import (
     text,
 )
 
-from benethos_officina_server.data.storage.tables.columns import set_by_clock
+from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.states import Author
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 files = Table(
@@ -29,7 +31,7 @@ files = Table(
     Column("chat_id", Uuid, ForeignKey("threads.id")),
     Column("name", Text, nullable=False),
     # Among the attachments or the results. The same for every version of a name.
-    Column("belongs_to", Text, nullable=False),
+    one_of("belongs_to", FileSide, nullable=False),
     # Missing until all parts are there.
     Column("version", BigInteger),
     Column("size", BigInteger, nullable=False),
@@ -46,7 +48,7 @@ files = Table(
     Column("removed_at", DateTime(timezone=True)),
     Column("removal", Uuid),
     # Whether a person or the coordinator removed it, and the user.
-    Column("removed_by", Text),
+    one_of("removed_by", Author),
     Column("removed_by_id", Uuid),
     CheckConstraint(
         "(removed_at IS NULL) = (removal IS NULL)", name="removed_together"

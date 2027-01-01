@@ -16,7 +16,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from benethos_officina_server.data.storage.tables.columns import set_by_clock
+from benethos_officina_common.messaging.memory import FindingOutcome, PointKind
+from benethos_officina_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 
@@ -30,20 +37,20 @@ points = Table(
     metadata,
     # An agent names a point with it.
     Column("id", BigInteger, Identity(always=True), primary_key=True),
-    Column("level", Text, nullable=False),
+    one_of("level", PointLevel, nullable=False),
     # Missing for the agents of a run without a project.
     Column("project_id", Uuid, ForeignKey("projects.id")),
     Column("thread_id", Uuid, ForeignKey("threads.id")),
     Column("agent_id", Uuid, ForeignKey("agents.id")),
     Column("turn", BigInteger),
-    Column("kind", Text, nullable=False),
+    one_of("kind", PointKind, nullable=False),
     Column("text", Text, nullable=False),
     # What a later agent needs it for. Empty when nobody said it.
     Column("line", Text, nullable=False),
     Column("reason", Text, nullable=False),
     Column("evidence", JSONB, nullable=False),
-    Column("state", Text, nullable=False),
-    Column("outcome", Text),
+    one_of("state", PointState, nullable=False),
+    one_of("outcome", FindingOutcome),
     Column("outcome_reason", Text, nullable=False),
     Column("found_by", Uuid, ForeignKey("agents.id")),
     _to_point("made_from"),
@@ -82,8 +89,8 @@ point_changes = Table(
     ),
     # The same for everything that was done together.
     Column("decision", Uuid, nullable=False),
-    Column("what", Text, nullable=False),
-    Column("by", Text, nullable=False),
+    one_of("what", PointChange, nullable=False),
+    one_of("by", PointAuthor, nullable=False),
     # The user, when a person did it.
     Column("by_id", Uuid),
     Column("agent_id", Uuid, ForeignKey("agents.id")),

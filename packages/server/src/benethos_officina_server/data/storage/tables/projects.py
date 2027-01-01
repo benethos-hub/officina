@@ -19,7 +19,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from benethos_officina_server.data.storage.tables.columns import set_by_clock
+from benethos_officina_common.messaging.console import MemoryMode, Mode
+from benethos_officina_common.messaging.requests_to_merge import GitServer
+from benethos_officina_common.states import FilePlace, PackState, ProjectAct
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 projects = Table(
@@ -37,7 +40,7 @@ projects = Table(
     # The address of the repository at a Git server.
     Column("remote", Text),
     # The product that runs there.
-    Column("git_server", Text),
+    one_of("git_server", GitServer),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
     # Whether a confirmed result moves the branch that threads start from, unless the
@@ -54,10 +57,10 @@ projects = Table(
     # The paths that its coordinator reads, as a list.
     Column("papers", JSONB, nullable=False),
     # Who confirms a result, and who answers a question of a thread.
-    Column("results", Text, nullable=False),
-    Column("questions", Text, nullable=False),
+    one_of("results", Mode, nullable=False),
+    one_of("questions", Mode, nullable=False),
     # Who decides what enters its memory.
-    Column("memory", Text, nullable=False),
+    one_of("memory", MemoryMode, nullable=False),
     # The most characters of the pinned entries, and of the points of a thread that
     # come with a task. Then the size at which its archives count as full, in bytes.
     Column("pinned_size", BigInteger, nullable=False),
@@ -65,7 +68,7 @@ projects = Table(
     Column("directory_size", BigInteger, nullable=False),
     Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
-    Column("files_at", Text, nullable=False),
+    one_of("files_at", FilePlace, nullable=False),
     Column("folders", JSONB, nullable=False),
     Column("links", JSONB, nullable=False),
     # The names of the skills that it allows, or one text for all of them.
@@ -127,7 +130,7 @@ project_changes = Table(
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
     set_by_clock("time"),
     Column("by_id", Uuid, nullable=False),
-    Column("what", Text, nullable=False),
+    one_of("what", ProjectAct, nullable=False),
     # The names of what it was done with, such as fields, a link or a file, as a list.
     Column("about", JSONB, nullable=False),
     Index(None, "project_id", "number"),
@@ -141,7 +144,7 @@ repository_packs = Table(
     Column("id", Uuid, primary_key=True),
     # A new pack takes the place of the one before.
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False, unique=True),
-    Column("state", Text, nullable=False),
+    one_of("state", PackState, nullable=False),
     Column("attempt", BigInteger, nullable=False),
     set_by_clock("asked_at"),
     set_by_clock("changed_at"),

@@ -8,9 +8,11 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from psycopg.errors import ForeignKeyViolation
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Connection,
     DateTime,
     LargeBinary,
@@ -39,8 +41,39 @@ ANYTHING: dict[type, Any] = {
 }
 # What a row of each table says that breaks no rule.
 HOLDS: dict[str, dict[str, Any]] = {
-    "projects": {"results": "auto", "questions": "auto", "memory": "auto"},
+    "agents": {"state": "ready"},
+    "calls": {},
+    "files": {"belongs_to": "results"},
+    "notices": {"reason": "asks"},
+    "person_messages": {},
+    "point_changes": {"what": "marked", "by": "agent"},
+    "points": {"level": "project", "kind": "fact", "state": "in_use"},
+    "project_changes": {"what": "changed"},
+    "projects": {
+        "results": "auto",
+        "questions": "auto",
+        "memory": "auto",
+        "files_at": "server",
+    },
+    "repository_packs": {"state": "waiting"},
+    "runs": {"state": "opened", "entered_by": "server"},
+    "sign_ins": {"kind": "signed_in"},
+    "steps": {"sort": "message"},
+    "tasks": {"kind": "turn"},
+    "threads": {
+        "kind": "work",
+        "state": "open",
+        "opened_by": "server",
+        "project_id": uuid4(),
+    },
 }
+# The columns with a fixed list of words.
+LISTS = [
+    (table.name, column.name)
+    for table in metadata.tables.values()
+    for column in table.c
+    if any(isinstance(one, CheckConstraint) for one in column.constraints)
+]
 MADE = {"makes_repository": True, "moves_start": True, "repository": "Gates"}
 REMOTE = {"remote": "https://git.example/gates"}
 
@@ -64,16 +97,32 @@ def _row(table: Table, **given: Any) -> dict[str, Any]:
     return filled | HOLDS[table.name] | given
 
 
-def _refused_by(connection: Connection, table: str, **given: Any) -> str | None:
-    """Return the rule that refuses a row, or ``None``."""
+def _refused_by(connection: Connection, table: str, **given: Any) -> Any:
+    """Return the name of the rule that refuses a row, or ``None``."""
     row = _row(metadata.tables[table], **given)
     try:
         with connection.begin_nested():
             connection.execute(insert(metadata.tables[table]).values(row))
     except IntegrityError as error:
-        rule: str | None = error.orig.diag.constraint_name  # type: ignore[union-attr]
-        return rule
+        # A key is looked at last, and the rows of the tests refer to nothing.
+        if not isinstance(error.orig, ForeignKeyViolation):
+            return error.orig.diag.constraint_name
     return None
+
+
+@pytest.mark.parametrize("table", HOLDS)
+def test_a_row_that_breaks_no_rule_is_stored(
+    table: str, connection: Connection
+) -> None:
+    assert _refused_by(connection, table) is None
+
+
+@pytest.mark.parametrize(("table", "column"), LISTS)
+def test_a_word_that_stands_in_no_list_is_refused(
+    table: str, column: str, connection: Connection
+) -> None:
+    given = {column: "another"}
+    assert _refused_by(connection, table, **given) == f"{table}_{column}_check"
 
 
 @pytest.mark.parametrize(

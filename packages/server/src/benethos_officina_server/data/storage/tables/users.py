@@ -16,7 +16,8 @@ from sqlalchemy import (
     Uuid,
 )
 
-from benethos_officina_server.data.storage.tables.columns import set_by_clock
+from benethos_officina_common.users import Happened
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
 users = Table(
@@ -122,7 +123,7 @@ sign_ins = Table(
     metadata,
     Column("number", BigInteger, Identity(always=True), primary_key=True),
     Column("time", DateTime(timezone=True), nullable=False),
-    Column("kind", Text, nullable=False),
+    one_of("kind", Happened, nullable=False),
     Column("address", Text, nullable=False),
     # Missing for a name that nobody has.
     Column("user_id", Uuid),

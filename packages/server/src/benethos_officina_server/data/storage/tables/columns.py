@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, func
+from sqlalchemy import CheckConstraint, Column, DateTime, Text, func
+
+
+def one_of(name: str, words: Iterable[str], *, nullable: bool = True) -> Column[str]:
+    """Hold one word of a fixed list. The database refuses any other.
+
+    A new word in the list needs a revision.
+    """
+    listed = Column(name).in_([str(word) for word in words])
+    return Column(name, Text, CheckConstraint(listed, name=name), nullable=nullable)
 
 
 def set_by_clock(name: str) -> Column[datetime]:

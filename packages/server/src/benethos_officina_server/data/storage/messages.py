@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import insert, select, update
@@ -16,7 +15,11 @@ from benethos_officina_server.data.storage.tables.threads import (
     person_messages,
     runs,
 )
-from benethos_officina_server.shared.records import MessageOfRun, WaitingMessage
+from benethos_officina_server.shared.messages import (
+    MessageOfRun,
+    MessageOutcome,
+    WaitingMessage,
+)
 
 
 class PersonMessageTable:
@@ -112,7 +115,7 @@ class PersonMessageTable:
         ]
 
     async def end(
-        self, agent_id: UUID, ids: Sequence[UUID], outcome: Literal["taken", "returned"]
+        self, agent_id: UUID, ids: Sequence[UUID], outcome: MessageOutcome
     ) -> None:
         """Note what became of messages of an agent. One that has ended stays."""
         table = person_messages

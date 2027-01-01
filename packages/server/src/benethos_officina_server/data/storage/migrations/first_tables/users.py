@@ -80,7 +80,13 @@ STATEMENTS: Final = (
     CREATE TABLE sign_ins (
         number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         time timestamptz NOT NULL,
-        kind text NOT NULL,
+        kind text NOT NULL
+            CHECK (kind IN ('signed_in', 'refused', 'password_changed',
+                'one_time_password_given', 'factor_added', 'factor_removed',
+                'factors_taken_away', 'recovery_code_used', 'recovery_codes_made',
+                'token_made', 'token_removed', 'user_made', 'renamed',
+                'made_administrator', 'mark_taken', 'switched_off', 'switched_on',
+                'sessions_ended', 'tokens_ended', 'user_removed')),
         address text NOT NULL,
         user_id uuid,
         by_id uuid,
