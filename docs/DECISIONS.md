@@ -305,8 +305,9 @@ joins two decisions.
 
 ## Files of a project
 
-- Where results that are not code are stored is a setting. The first two
-  places are a disk and the server. (2026-12-29)
+- Every project keeps its files at the server. There is no place for
+  files on a disk of the workers, and no setting for the place.
+  (2027-01-01)
 - A project tells apart what goes in and what comes out. What goes in
   are attachments: files that a person put there and links. What comes
   out are results: files that agents saved. A project names no folder
