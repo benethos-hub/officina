@@ -354,6 +354,7 @@ async def test_an_agent_keeps_what_its_newest_request_sent(family: Any) -> None:
     assert (root.context_tokens, root.context_window) == (7, 100)
 
 
+@pytest.mark.usefixtures("sign_clock")
 async def test_the_lists_hear_how_far_an_answer_is(
     system: System, working: Working
 ) -> None:

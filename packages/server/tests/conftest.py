@@ -10,6 +10,7 @@ from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import count
+from types import SimpleNamespace
 from typing import Any, Protocol, TypeVar
 from uuid import UUID, uuid4
 
@@ -112,6 +113,7 @@ from given_console import Coordinator
 from given_memory import Marking, Memories, Upkeep
 from given_messages import given
 from given_runs import Family, Work, Yard
+from given_times import Clock
 
 Part = TypeVar("Part")
 
@@ -213,6 +215,18 @@ def stored_runs(database: Database, as_user: AsUser) -> StoredRuns:
 @pytest.fixture
 def live(stored_runs: StoredRuns, as_user: AsUser) -> Live:
     return as_user(Live(stored_runs))
+
+
+@pytest.fixture
+def sign_clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """The clock of what is shown. A sign counts the seconds since it came."""
+    clock = Clock()
+    # Only the signs read it. The loop of asyncio keeps the real clock.
+    monkeypatch.setattr(
+        "benethos_officina_server.domain.runs.live.time",
+        SimpleNamespace(monotonic=clock),
+    )
+    return clock
 
 
 @pytest.fixture
