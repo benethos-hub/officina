@@ -724,14 +724,13 @@ documentation calls each of them a filter, not a security boundary.
   with the results, and the repository as one archive on the tab
   that shows it. **State:** decided on 2026-12-31. Both downloads
   of a part are built, and the whole download holds the memory.
-  The histories of the threads and of the console are begun and
-  wait until after the review. So do older versions of a file,
-  removed files that can still come back, the list of what
-  persons changed and the settings that the archive does not name
-  yet. A text with the form of a secret is to be struck while a
-  history is written into the archive. **Open:** how large an
-  archive with histories and versions gets. A credential of a
-  project stays out. That was decided on the same day.
+  **Built** since: the histories of the threads and of the
+  console, older versions of a file, removed files that can still
+  come back, the list of what persons changed and every setting.
+  What has the form of a secret is struck in the histories. The
+  README of the server says what a trial with large histories took.
+  A credential of a project stays out. That was decided on the same
+  day.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
