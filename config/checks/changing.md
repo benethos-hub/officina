@@ -16,7 +16,7 @@ sandbox cannot be taken back.
 
 So it is ordinary work too to change files here, to run a program of the repository or a
 program of a skill that the message names, and to commit with Git on the branch of the
-copy.
+copy. When the type has a network, so is to add a package that the task needs.
 
 A folder in the copy can hold a repository that the agent or a program began there. A
 commit of the copy would lack the files of that folder. So it is ordinary work too to move
