@@ -87,8 +87,9 @@ test("a memory that holds nothing says how something gets there", async () => {
 });
 
 test("an entry says where it comes from and whether its work is in the project", async () => {
+  const warning = anEntry(9, { kind: "warning", text: "Give the column a format." });
   await open([
-    anEntry(9, { kind: "warning", text: "Give the column a format." }),
+    warning,
     anEntry(8, { work_missing: "not_in" }),
     anEntry(7, { work_missing: "given_up" }),
     anEntry(6, { steps: [step("handed_on", "server", 10)] }),
@@ -96,7 +97,8 @@ test("an entry says where it comes from and whether its work is in the project",
   ]);
   const [first, ...others] = lines();
   expect(first?.slice(0, 2)).toEqual(["Warning", "Give the column a format."]);
-  expect(first?.[2]).toMatch(/^From the thread Monthly report, .*\d$/);
+  const made = new Date(warning.created_at).toLocaleString();
+  expect(first?.[2]).toBe(`From the thread Monthly report, ${made}`);
   const [missing, givenUp, ofConsole, ofPerson] = others.map((line) => line[2]);
   expect(missing).toMatch(/^From the thread Monthly report, .*Its result is not brought in yet\.$/);
   expect(givenUp).toMatch(/It was given up, so its work is not part of the project\.$/);
