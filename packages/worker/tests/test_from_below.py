@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,15 +16,9 @@ from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -56,22 +49,22 @@ def test_a_branch_from_below_is_named_until_it_is_merged(copies: Copies) -> None
     first = _work_below(copies, above, "first.txt")
     second = _work_below(copies, above, "second.txt")
     assert set(copies.not_merged(RUN, above)) == {first, second}
-    _git(folder, "merge", "--quiet", "--no-edit", first)
+    run_git(folder, "merge", "--quiet", "--no-edit", first)
     assert copies.not_merged(RUN, above) == [second]
     # Work that is merged and not committed can still be lost.
-    _git(folder, "merge", "--quiet", "--no-ff", "--no-commit", second)
+    run_git(folder, "merge", "--quiet", "--no-ff", "--no-commit", second)
     assert copies.not_merged(RUN, above) == [second]
-    _git(folder, "commit", "--quiet", "--no-edit")
+    run_git(folder, "commit", "--quiet", "--no-edit")
     assert copies.not_merged(RUN, above) == []
 
 
 def test_only_the_names_that_the_worker_gives_are_looked_for(copies: Copies) -> None:
     copy = _copy()
     folder = copies.open(RUN, copy, new=True).working_copy
-    begin = _git(folder, "rev-parse", "HEAD")
+    begin = run_git(folder, "rev-parse", "HEAD")
     (folder / "own.txt").write_text("words")
-    _git(folder, "add", "own.txt")
-    _git(folder, "commit", "--quiet", "--message", "Add a file")
+    run_git(folder, "add", "own.txt")
+    run_git(folder, "commit", "--quiet", "--message", "Add a file")
     of_run = folder_of(RUN)
     for name in (
         "notes",
@@ -80,14 +73,14 @@ def test_only_the_names_that_the_worker_gives_are_looked_for(copies: Copies) -> 
         f"{of_run}/0b0b0b0b-later",
         f"{folder_of(uuid4())}/0a0a0a0a",
     ):
-        _git(folder, "branch", name)
+        run_git(folder, "branch", name)
     # Its own branch has a commit that the last one lacks, and all the others too.
-    _git(folder, "switch", "--quiet", "--create", "work", begin)
-    assert _git(folder, "branch", "--list", branch_of(RUN, copy.owner)) != ""
+    run_git(folder, "switch", "--quiet", "--create", "work", begin)
+    assert run_git(folder, "branch", "--list", branch_of(RUN, copy.owner)) != ""
     assert copies.not_merged(RUN, copy) == []
     # A name that stands for other work already gets a number at its end.
     for name in (f"{of_run}/0c0c0c0c", f"{of_run}/0c0c0c0c-2"):
-        _git(folder, "branch", name, branch_of(RUN, copy.owner))
+        run_git(folder, "branch", name, branch_of(RUN, copy.owner))
     assert len(copies.not_merged(RUN, copy)) == 2
 
 
@@ -126,7 +119,7 @@ def test_what_is_not_merged_goes_along_beside_the_work(
     folder = copies.open(RUN, above, new=True).working_copy
     first = _work_below(copies, above, "first.txt")
     second = _work_below(copies, above, "second.txt")
-    _git(folder, "merge", "--quiet", "--no-edit", first)
+    run_git(folder, "merge", "--quiet", "--no-edit", first)
     stored = copies.store(RUN, above)
     assert stored is not None
     # A worker can be lost before it reports what it did, so it comes twice.
@@ -135,11 +128,11 @@ def test_what_is_not_merged_goes_along_beside_the_work(
         assert (left.branch, left.origin) == (second, None)
     copies.remove(above)
     assert copies.store_from_below(RUN, above) == ()
-    names = _git(trial_repository, "branch", "--list", "--format=%(refname:short)")
+    names = run_git(trial_repository, "branch", "--list", "--format=%(refname:short)")
     assert {stored.branch, second} <= set(names.splitlines())
     assert first not in names
-    assert _git(trial_repository, "rev-parse", second) == left.commit
-    assert _git(trial_repository, "show", f"{second}:second.txt") == "words"
+    assert run_git(trial_repository, "rev-parse", second) == left.commit
+    assert run_git(trial_repository, "show", f"{second}:second.txt") == "words"
 
 
 def test_it_goes_along_from_level_to_level(
@@ -159,7 +152,7 @@ def test_it_goes_along_from_level_to_level(
     assert copies.store(RUN, top) is None
     (left,) = copies.store_from_below(RUN, top)
     assert (left.branch, left.origin) == (branch, None)
-    assert _git(trial_repository, "show", f"{branch}:deep.txt") == "words"
+    assert run_git(trial_repository, "show", f"{branch}:deep.txt") == "words"
 
 
 def test_a_name_that_is_in_use_gets_a_number_on_each_level(
@@ -170,16 +163,16 @@ def test_a_name_that_is_in_use_gets_a_number_on_each_level(
     middle = _copy(top.owner)
     copies.open(RUN, middle, new=True)
     branch = _work_below(copies, middle, "deep.txt")
-    _git(in_top, "commit", "--quiet", "--allow-empty", "--message", "Other work")
-    _git(in_top, "branch", branch)
-    _git(trial_repository, "branch", f"{branch}-2")
+    run_git(in_top, "commit", "--quiet", "--allow-empty", "--message", "Other work")
+    run_git(in_top, "branch", branch)
+    run_git(trial_repository, "branch", f"{branch}-2")
     (left,) = copies.store_from_below(RUN, middle)
     assert left.branch == f"{branch}-2"
     copies.remove(middle)
     assert copies.not_merged(RUN, top) == [f"{branch}-2"]
     (left,) = copies.store_from_below(RUN, top)
     assert left.branch == f"{branch}-2-2"
-    assert _git(trial_repository, "show", f"{left.branch}:deep.txt") == "words"
+    assert run_git(trial_repository, "show", f"{left.branch}:deep.txt") == "words"
 
 
 def test_a_branch_that_cannot_be_stored_keeps_the_copy_and_not_the_work(
@@ -187,20 +180,20 @@ def test_a_branch_that_cannot_be_stored_keeps_the_copy_and_not_the_work(
 ) -> None:
     above = _copy()
     folder = copies.open(RUN, above, new=True).working_copy
-    _git(folder, "switch", "--quiet", "--create", f"{folder_of(RUN)}/0a0a0a0a")
+    run_git(folder, "switch", "--quiet", "--create", f"{folder_of(RUN)}/0a0a0a0a")
     (folder / "first.txt").write_text("words")
-    _git(folder, "add", "first.txt")
-    _git(folder, "commit", "--quiet", "--message", "Add a file")
+    run_git(folder, "add", "first.txt")
+    run_git(folder, "commit", "--quiet", "--message", "Add a file")
     # The commit is there, and the list of its files is not.
-    tree = _git(folder, "rev-parse", "HEAD^{tree}")
-    _git(folder, "switch", "--quiet", "-")
+    tree = run_git(folder, "rev-parse", "HEAD^{tree}")
+    run_git(folder, "switch", "--quiet", "-")
     (folder / "own.txt").write_text("words")
     lost = folder / ".git" / "objects" / tree[:2] / tree[2:]
     lost.chmod(0o600)
     lost.unlink()
     stored = copies.store(RUN, above)
     assert stored is not None
-    assert _git(trial_repository, "show", f"{stored.branch}:own.txt") == "words"
+    assert run_git(trial_repository, "show", f"{stored.branch}:own.txt") == "words"
     with pytest.raises(CopyError, match="A branch from below could not be stored"):
         copies.store_from_below(RUN, above)
     assert (tmp_path / "copies" / f"{above.owner}.closing").is_dir()

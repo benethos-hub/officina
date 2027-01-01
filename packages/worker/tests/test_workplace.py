@@ -37,6 +37,7 @@ from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.turns.closing import close_copy
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -95,13 +96,6 @@ async def _run(
     return agents.json(), events.json()
 
 
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
-
-
 def _spawn(kind: str, task: str) -> tuple[str, dict[str, str]]:
     return "spawn_agent", {"type": kind, "task": task}
 
@@ -147,9 +141,9 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     assert by_agent.keys() == {agents[0]["id"], agents[3]["id"]}
     root = by_agent[agents[0]["id"]]
     assert root["origin"] is None
-    files = _git(trial_repository, "ls-tree", "--name-only", root["branch"])
+    files = run_git(trial_repository, "ls-tree", "--name-only", root["branch"])
     assert {"shared.txt", "first.txt", "next.txt"} <= set(files.splitlines())
-    assert _git(trial_repository, "show", f"{root['branch']}:shared.txt") == "one"
+    assert run_git(trial_repository, "show", f"{root['branch']}:shared.txt") == "one"
     # The branch of the one below went into the copy above it, which is told so.
     own = by_agent[agents[3]["id"]]
     assert own["origin"] == agents[0]["id"]
@@ -162,12 +156,12 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     of_root = [one for one in events if one["agent_id"] == agents[0]["id"]]
     left = of_root[-2]["data"]
     assert left == {"branch": own["branch"], "commit": own["commit"], "origin": None}
-    assert _git(trial_repository, "show", f"{own['branch']}:shared.txt") == "other"
+    assert run_git(trial_repository, "show", f"{own['branch']}:shared.txt") == "other"
     # Both events come before the end of the agent.
     kinds = [one["kind"] for one in of_root]
     assert kinds[-3:] == ["branch_stored", "branch_left", "agent_finished"]
     # The working state of the person is as it was, and the copies are gone.
-    assert _git(trial_repository, "status", "--short") == ""
+    assert run_git(trial_repository, "status", "--short") == ""
     assert list(copies.iterdir()) == []
 
 
@@ -206,7 +200,7 @@ async def test_agents_share_the_part_for_work_in_between(
     (branch,) = [
         one["data"]["branch"] for one in events if one["kind"] == "branch_stored"
     ]
-    changed = _git(trial_repository, "diff", "--name-only", f"HEAD..{branch}")
+    changed = run_git(trial_repository, "diff", "--name-only", f"HEAD..{branch}")
     assert changed == "new.txt"
 
 
@@ -248,11 +242,11 @@ async def test_two_runs_that_begin_at_once_work_in_one_new_repository(
     (repository,) = repositories.iterdir()
     assert repository.name == project["repository"]
     runs += await first.runs()
-    start = _git(repository, "rev-parse", "main")
+    start = run_git(repository, "rev-parse", "main")
     assert [run["start_commit"] == start for run in runs] == [True, True, False]
     # Each has its own work, and the next run of a thread goes on with it.
     branches = [run["branch"] for run in runs[:2]]
-    files = [_git(repository, "ls-tree", "--name-only", one) for one in branches]
+    files = [run_git(repository, "ls-tree", "--name-only", one) for one in branches]
     assert files == ["two.txt", "one.txt"]
     assert model.said["next"] == ["1\t1"]
 
@@ -311,10 +305,10 @@ async def test_the_work_of_agents_that_wait_is_kept_when_the_run_is_stopped(
     (left,) = [event for event in events if event["kind"] == "branch_left"]
     assert (left["agent_id"], left["data"]["origin"]) == (root["id"], None)
     assert left["data"]["branch"] == branches[own["id"]]["branch"]
-    assert _git(trial_repository, "show", f"{left['data']['branch']}:own.txt") == "2"
+    assert run_git(trial_repository, "show", f"{left['data']['branch']}:own.txt") == "2"
     name = branches[root["id"]]["branch"]
-    assert _git(trial_repository, "show", f"{name}:root.txt") == "1"
-    assert _git(trial_repository, "status", "--short") == ""
+    assert run_git(trial_repository, "show", f"{name}:root.txt") == "1"
+    assert run_git(trial_repository, "status", "--short") == ""
 
 
 async def test_the_work_of_an_agent_that_failed_is_kept(
@@ -334,10 +328,10 @@ async def test_the_work_of_an_agent_that_failed_is_kept(
         (agent,), _ = await _run(api, begin_on, trial_repository, "engineer")
         await _closed(copies)
     assert agent["state"] == "failed"
-    name = _git(
+    name = run_git(
         trial_repository, "branch", "--list", "officina/*", "--format=%(refname:short)"
     )
-    assert _git(trial_repository, "show", f"{name}:new.txt") == "words"
+    assert run_git(trial_repository, "show", f"{name}:new.txt") == "words"
 
 
 async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
@@ -472,7 +466,7 @@ async def test_commands_pass_the_check_and_run_in_the_copy(
     (name,) = [
         one["data"]["branch"] for one in events if one["kind"] == "branch_stored"
     ]
-    assert _git(trial_repository, "show", f"{name}:new.txt") == "words"
+    assert run_git(trial_repository, "show", f"{name}:new.txt") == "words"
     # The judge is part of what the agent used.
     used = sum(one["input_tokens"] for one in checked)
     asked = [one["data"] for one in events if one["kind"] == "model_responded"]

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -14,6 +13,7 @@ from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
 LIMIT = 2_000
@@ -30,13 +30,6 @@ WRITTEN = {
     # The copy of the agent holds another repository. Its files get there all the same.
     INNER: False,
 }
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True
-    )
-    return done.stdout.decode()
 
 
 @pytest.fixture
@@ -61,13 +54,13 @@ def _write(folder: Path) -> None:
     for name in WRITTEN:
         (folder / name).parent.mkdir(exist_ok=True)
         (folder / name).write_text("words")
-    _git(folder, "add", "--force", "out/kept.md")
+    run_git(folder, "add", "--force", "out/kept.md")
     (folder / ".gitignore").write_text("out/\n*.log\n")
     other = folder / "other"
-    _git(other, "init", "--quiet")
-    _git(other, "add", "inner.md")
+    run_git(other, "init", "--quiet")
+    run_git(other, "add", "inner.md")
     author = ("-c", "user.name=Any", "-c", "user.email=any@example.org")
-    _git(other, *author, "commit", "--quiet", "--message", "Any")
+    run_git(other, *author, "commit", "--quiet", "--message", "Any")
 
 
 def test_git_names_the_files_that_come_into_the_branch(
@@ -81,7 +74,9 @@ def test_git_names_the_files_that_come_into_the_branch(
     assert not copies.in_repository(copy, "gone.md", 5)
     stored = copies.store(RUN, copy)
     assert stored is not None
-    listed = _git(trial_repository, "ls-tree", "-r", "-z", "--name-only", stored.branch)
+    listed = run_git(
+        trial_repository, "ls-tree", "-r", "-z", "--name-only", stored.branch
+    )
     there = {name: name in listed.split("\0") for name in WRITTEN}
     assert there == WRITTEN | {INNER: True}
     # Nobody can ask a workplace that is closed.

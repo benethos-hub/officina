@@ -67,6 +67,7 @@ from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
 from given_copies import make_repository
 from given_messages import given
+from running_git import run_git
 
 PREFIX = "OFFICINA_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
@@ -260,14 +261,7 @@ class GitRemote:
 
     def git(self, *arguments: str) -> str:
         """Run Git in the bare repository."""
-        done = subprocess.run(
-            ["git", *arguments],
-            cwd=self.repository,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return done.stdout.strip()
+        return run_git(self.repository, *arguments)
 
     def take(self, folder: Path, *branches: str) -> None:
         """Take branches from a repository of the test, as if somebody pushed them."""
@@ -766,21 +760,12 @@ def commit_file() -> Callable[[Path, str, str], str]:
     """Commit a file as a person would, and return the commit."""
 
     def commit(repository: Path, name: str, text: str) -> str:
-        def git(*arguments: str) -> str:
-            done = subprocess.run(
-                ["git", *arguments],
-                cwd=repository,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            return done.stdout.strip()
-
         (repository / name).write_text(text)
-        git("add", name)
+        run_git(repository, "add", name)
         author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
-        git(*author, "commit", "--quiet", "--message", f"Write {name}")
-        return git("rev-parse", "HEAD")
+        message = f"Write {name}"
+        run_git(repository, *author, "commit", "--quiet", "--message", message)
+        return run_git(repository, "rev-parse", "HEAD")
 
     return commit
 

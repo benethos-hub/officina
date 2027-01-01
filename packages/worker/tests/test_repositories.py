@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.turns import Source
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories
 from given_messages import given
+from running_git import run_git
 
 
 def _source(name: str, *, make: bool = False) -> Source:
@@ -102,10 +103,10 @@ def test_a_repository_is_made_with_one_empty_commit(tmp_path: Path) -> None:
     start = repositories.start_of(_source("fees", make=True))
     assert start.branch == "main"
     folder = tmp_path / "fees"
-    assert _git(folder, "log", "--format=%H %ae") == (
+    assert run_git(folder, "log", "--format=%H %ae") == (
         f"{start.commit} officina@example.org"
     )
-    assert _git(folder, "ls-files") == ""
+    assert run_git(folder, "ls-files") == ""
     # From then on it is one as every other.
     assert repositories.start_of(_source("fees", make=True)) == start
     assert repositories.start_of(_source("fees")) == start
@@ -145,13 +146,6 @@ def test_a_repository_that_cannot_be_made_is_refused_without_a_path(
     with pytest.raises(CopyError, match="could not be made") as refused:
         repositories.start_of(_source("fees", make=True))
     assert tmp_path.name not in str(refused.value)
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 def _make(folder: Path) -> None:

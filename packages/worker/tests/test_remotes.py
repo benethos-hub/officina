@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-import subprocess
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,17 +34,11 @@ from benethos_officina_worker.copies.remotes import fetch, place_of
 from benethos_officina_worker.copies.repositories import Repositories, Start
 from benethos_officina_worker.shared.signing_in import SignIn
 from given_messages import given
+from running_git import run_git
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 CommitFile = Callable[[Path, str, str], str]
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -76,12 +69,12 @@ def sign_in(git_remote: Any) -> SignIn:
 def test_a_fetch_moves_no_branch_of_the_folder(
     source: Path, git_remote: Any, ahead: str, sign_in: SignIn
 ) -> None:
-    before = _git(source, "for-each-ref", "refs/heads"), _git(source, "status")
+    before = run_git(source, "for-each-ref", "refs/heads"), run_git(source, "status")
     found = RemoteState(branch="main", commit=ahead)
     for branch in (None, "main"):
         remote = Remote(address=git_remote.address, branch=branch)
         assert fetch(source, remote, sign_in) == found
-    after = _git(source, "for-each-ref", "refs/heads"), _git(source, "status")
+    after = run_git(source, "for-each-ref", "refs/heads"), run_git(source, "status")
     assert after == before
     # The credential is in no file of the folder.
     for file in source.rglob("*"):
@@ -128,7 +121,7 @@ def test_a_branch_that_the_remote_lost_is_forgotten(
     git_remote.git("branch", "team/next", "main")
     assert fetch(source, remote, sign_in) is None
     place = place_of(git_remote.address)
-    names = _git(source, "for-each-ref", "--format=%(refname)", place).splitlines()
+    names = run_git(source, "for-each-ref", "--format=%(refname)", place).splitlines()
     assert names == [f"{place}main", f"{place}team/next"]
 
 
@@ -139,14 +132,14 @@ def test_a_copy_gets_the_branches_of_the_remote(
     fetch(source, Remote(address=address, branch=None), sign_in)
     copy = tmp_path / "copy"
     assert clone(source, copy, "work", uuid4(), ahead, place_of(address)) == ahead
-    assert _git(copy, "rev-parse", "origin/main") == ahead
+    assert run_git(copy, "rev-parse", "origin/main") == ahead
     # An agent below gets a copy of the copy, and it is told of the same branches.
     below = tmp_path / "below"
-    _git(copy, "update-ref", "refs/remotes/origin/team/next", ahead)
+    run_git(copy, "update-ref", "refs/remotes/origin/team/next", ahead)
     assert unpack(OnMachine(copy), below, "part", uuid4()) == ahead
     names = ("for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes")
-    assert _git(below, *names) == _git(copy, *names)
-    assert len(_git(below, *names).splitlines()) == 2
+    assert run_git(below, *names) == run_git(copy, *names)
+    assert len(run_git(below, *names).splitlines()) == 2
     # Nothing in the copies names a folder of this machine.
     for file in (*(copy / ".git").rglob("*"), *(below / ".git").rglob("*")):
         if file.is_file() and "objects" not in file.parts:
@@ -208,8 +201,8 @@ def test_a_run_goes_on_where_its_thread_ended(
     source: Path, git_remote: Any, ahead: str, sign_in: SignIn
 ) -> None:
     repositories = Repositories(source.parent)
-    local = _git(source, "rev-parse", "main")
-    _git(source, "branch", "officina/one", "main")
+    local = run_git(source, "rev-parse", "main")
+    run_git(source, "branch", "officina/one", "main")
     state = RemoteState(branch="main", commit=ahead)
     begun = repositories.start_of(_source(git_remote.address, None), sign_in)
     assert begun == Start("main", ahead, state)

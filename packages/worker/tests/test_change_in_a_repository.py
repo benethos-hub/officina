@@ -27,6 +27,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
+from running_git import run_git
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -120,14 +121,7 @@ class Place:
         copies.mkdir()
 
     def git(self, *arguments: str) -> str:
-        done = subprocess.run(
-            ["git", *arguments],
-            cwd=self.repository,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return done.stdout.strip()
+        return run_git(self.repository, *arguments)
 
     def branches(self) -> list[str]:
         form = "--format=%(refname:short)"

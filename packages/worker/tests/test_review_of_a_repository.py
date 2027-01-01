@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-import subprocess
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
@@ -26,6 +25,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
+from running_git import run_git
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -135,13 +135,6 @@ def config_folder() -> Path:
     return Path(__file__).resolve().parents[3] / "config"
 
 
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
-
-
 async def test_a_review_leaves_a_list_and_changes_nothing(
     api: httpx.AsyncClient,
     open_line: OpenLine,
@@ -153,7 +146,7 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     source, copies = tmp_path / "repositories" / "parking", tmp_path / "copies"
     shutil.copytree(trial_repository, source)
     copies.mkdir()
-    before = _git(source, "for-each-ref")
+    before = run_git(source, "for-each-ref")
     line = await open_line(name="parking", repository="parking")
     project = (await api.get("/api/projects")).json()[0]
     run_id = await line.enter("Review the repository.")
@@ -185,7 +178,7 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     assert [kinds.count(one) for one in ("agent_waits", "agent_went_on")] == [2, 2]
     commit, tests, no_way, ways_out, built = team.said["lead"][1:6]
     first, second, folder, *files = team.said["lead"][6:11]
-    assert _git(source, "rev-parse", "--short", "HEAD") in commit
+    assert run_git(source, "rev-parse", "--short", "HEAD") in commit
     assert "FAILED" in tests
     # It alone can add what the tests need, and with a command that was judged.
     assert no_way.endswith("\n0")
@@ -203,6 +196,6 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     url = f"/api/projects/{project['id']}/files/{NAME}/content"
     assert (await api.get(url)).text == LIST
     # What a command left in the copy is in no branch, and everybody was told so.
-    assert (run["commit"], _git(source, "for-each-ref")) == (None, before)
+    assert (run["commit"], run_git(source, "for-each-ref")) == (None, before)
     for one in ("lead", "security", "bugs"):
         assert "does not count and reaches no branch" in team.given[one]

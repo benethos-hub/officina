@@ -38,24 +38,18 @@ from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
 from given_messages import given, usual
+from running_git import run_git
 
 CONFIG = Path(__file__).resolve().parents[3] / "config"
 MERGE = "git merge --no-edit officina/start"
 JOINED = {"answer": "Both are in.", "start_is_in": True, "tests": "passed"}
 
 
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
-
-
 def _source(repository: Path, **fields: Any) -> Source:
     known: dict[str, Any] = {
         "repository": repository.name,
         "branch": None,
-        "commit": _git(repository, "rev-parse", "HEAD"),
+        "commit": run_git(repository, "rev-parse", "HEAD"),
         "thread_branch": None,
         "remote": None,
     }
@@ -73,13 +67,13 @@ def _copy(repository: Path, folder: Path, source: Source) -> Path:
 def test_a_copy_names_the_newest_start(
     trial_repository: Path, tmp_path: Path, commit_file: Any, *, named: bool
 ) -> None:
-    start = _git(trial_repository, "branch", "--show-current")
+    start = run_git(trial_repository, "branch", "--show-current")
     # The work of the thread began before the start moved.
     source = _source(trial_repository, start_branch=start if named else None)
     newest = commit_file(trial_repository, "new.txt", "new")
     folder = _copy(trial_repository, tmp_path / "copies", source)
-    assert _git(folder, "rev-parse", "HEAD") == source.commit
-    assert _git(folder, "rev-parse", "officina/start") == newest
+    assert run_git(folder, "rev-parse", "HEAD") == source.commit
+    assert run_git(folder, "rev-parse", "officina/start") == newest
     subprocess.run(MERGE.split(), cwd=folder, check=True, capture_output=True)
     assert (folder / "new.txt").read_text() == "new"
 
@@ -92,7 +86,7 @@ def test_a_copy_can_be_without_the_start(
     with_remote = _source(trial_repository, remote=remote)
     for source in (gone, with_remote):
         folder = _copy(trial_repository, tmp_path / "copies", source)
-        assert _git(folder, "for-each-ref", "refs/remotes/officina") == ""
+        assert run_git(folder, "for-each-ref", "refs/remotes/officina") == ""
 
 
 class Server:
