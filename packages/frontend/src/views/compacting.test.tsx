@@ -304,6 +304,25 @@ test("a mark names the results that were too large for the summary", async () =>
   expect(calls).toEqual(["read_file", "c9"]);
 });
 
+// Only a request that was too large leaves results out today. The page lists what a mark
+// names, whatever began the compaction.
+test.each(["person", "limit", "another"])(
+  "a mark of the cause %s names results that were left out",
+  async (cause) => {
+    const asked = cause as Compacted["data"]["asked_by"];
+    await open(
+      started(),
+      called(2, "c1", "read_file", { path: "all.csv" }),
+      returned(3, "c1", "read_file", "many rows"),
+      compacted(4, { asked_by: asked, left_out: ["c1"] }),
+    );
+    const said = "The summary was written without these results.";
+    expect(within(mark()).getByText(said, { exact: false })).toBeTruthy();
+    const calls = [...mark().querySelectorAll(".without code")].map((one) => one.textContent);
+    expect(calls).toEqual(["read_file"]);
+  },
+);
+
 function entries(): string[] {
   return [...document.querySelectorAll(".event")].map((one) => {
     const said = [...one.querySelectorAll("strong, p")].map((part) => part.textContent);

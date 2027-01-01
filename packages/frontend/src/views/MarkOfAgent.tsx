@@ -116,6 +116,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
           A person asked for it{keep !== null && " and said what to keep"}. {STAYS}
         </p>
         {keep !== null && <p className="quoted">{showHidden(keep)}</p>}
+        <LeftOut kept={kept} />
       </div>
     );
   }
@@ -126,6 +127,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
           Its context had reached the size at which the history of this agent is compacted.{" "}
           {STAYS}
         </p>
+        <LeftOut kept={kept} />
         <FromEarlierWish keep={keep} />
       </div>
     );
@@ -139,13 +141,7 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
             " The newest results made it so, and the summary was written without them. The" +
               " agent can ask for them again:"}
         </p>
-        <ul className="without">
-          {kept.leftOut.map(({ id, tool }) => (
-            <li key={id}>
-              <code className="branch">{tool ?? id}</code>
-            </li>
-          ))}
-        </ul>
+        <Without leftOut={kept.leftOut} />
         <FromEarlierWish keep={keep} />
       </div>
     );
@@ -153,8 +149,36 @@ function Why({ mark, kept }: Pick<Props, "mark" | "kept">) {
   return (
     <div>
       <p className="hint">{STAYS}</p>
+      <LeftOut kept={kept} />
       <Wish said="A person said what to keep. That held for this summary:" keep={keep} />
     </div>
+  );
+}
+
+/** The results that a summary was written without, whatever began the compaction. */
+function LeftOut({ kept }: Pick<Props, "kept">) {
+  if (kept.leftOut.length === 0) return null;
+  return (
+    <>
+      <p className="hint">
+        The summary was written without these results. The agent can ask for them again:
+      </p>
+      <Without leftOut={kept.leftOut} />
+    </>
+  );
+}
+
+/** Such results, each named by its tool. */
+function Without({ leftOut }: { leftOut: Kept["leftOut"] }) {
+  if (leftOut.length === 0) return null;
+  return (
+    <ul className="without">
+      {leftOut.map(({ id, tool }) => (
+        <li key={id}>
+          <code className="branch">{tool ?? id}</code>
+        </li>
+      ))}
+    </ul>
   );
 }
 
