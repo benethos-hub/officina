@@ -529,6 +529,30 @@ is left that was not folded. A line that a failed run holds goes on with it.
 
 ## The points of the memory
 
+The memory has three levels: an agent, a thread and a project. An agent writes into its
+own alone. The [README of the folder `config`](../../config/README.md#the-memory) names
+the tools for it and says how far each type reads.
+
+- When an agent ends, the one that spawned it gets its points beside the answer and
+  decides on each. What it takes in becomes a point of its own and names the one that it
+  was made from. What it leaves stays stored and goes no further. An agent hands its
+  points up once.
+- An agent that is about to end is reminded once of the points that it did not decide
+  on.
+- At every end of a run, also when it failed or was stopped, the points of its first
+  agent go into the memory of the thread. A thread that comes to rest offers its points
+  to the project.
+- A point has a number. An agent that may not read it gets the same answer as for a
+  number that does not exist.
+- A point has at most 600 characters, a reason 400 and a line 120. An agent marks at
+  most 20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit.
+- `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`,
+  for a question that stays open, is in use only when it stands there.
+- A text that has the form of a password, a token or a key is refused. A secret of
+  another form is not recognized.
+- What an agent gets of the points of others is marked as information. That does not
+  keep every model from following it.
+
 | Path | What it returns |
 |---|---|
 | `GET /api/runs/{id}/points` | the points of all agents of a run, the oldest first, also those that went no further |
@@ -538,9 +562,8 @@ is left that was not folded. A line that a failed run holds goes on with it.
 
 - Each point has `steps`: what was done with it, by whom, in which run, when and why. A
   step that changed the words has the earlier ones in `words_before`.
-- At every end of a run the server hands the points of its first agent on to the thread.
-  Settled findings stay behind. A point that corrects one of the thread takes its
-  place.
+- Settled findings do not go along, neither to the agent above nor to the thread. A
+  point that corrects one of the thread takes its place there.
 - `above` says what the level above did with a point that it was handed. An agent has
   `taken_in` it, `left` it or is `undecided`. The first agent of a run has its points
   `handed_on`. It is missing when the point was not handed up.
@@ -573,8 +596,12 @@ single one to a person.
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
-- What the coordinator marks itself goes into use at the end of its run. A person decides
-  on it when it has the words of a point that a person left out or still decides on.
+- A finding of a thread that a later run settled or dropped is not offered. An offer
+  that nobody decided on yet is taken back.
+- The coordinator gets the offers with its run. What it marks itself goes into use at
+  the end of its run. A person decides on it when it has the words of a point that a
+  person left out or still decides on. What it marks while it folds the conversation, or
+  in a run that failed or was stopped, is only offered.
 - `entries` holds the entries whose place a point takes when a person puts it to use. They
   are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
   waits for a person has it, and so has the answer for a single point.
@@ -592,9 +619,9 @@ single one to a person.
   one gets the pin when it fits.
 - A later run of a thread can settle or drop a finding that is an entry of the project
   already. The entry stays as it is, since no agent of a thread changes one. Each run of
-  the coordinator is told of it until the entry is out of date.
+  the coordinator that does not fold is told of it until the entry is out of date.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
-  the thread was `given_up`.
+  the thread was `given_up`. An agent that gets the entry is told the same in words.
 - The pinned entries come with the task of every agent whose type reads the project, as
   many as fit into `pinned_size` characters. Behind them comes a directory of the other
   entries in use, the newest first, up to `directory_size` characters. It has the number,

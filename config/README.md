@@ -229,12 +229,9 @@ own for what helps only on the way, such as a script that it runs once.
 
 An agent keeps points in a memory of its own at the server. A point is a decision, a
 fact, a convention, a warning or a finding. The coordinator of a project also writes
-notes, which only it and a person read. The memory has three levels: an agent, a thread
-and a project. An agent writes into its own alone. When it ends, the
-agent that spawned it gets its points beside the answer and decides on each one. At the
-end of a run the points of its first agent go into the memory of the thread. A thread
-that comes to rest offers its points to the project, and the coordinator decides on each
-one.
+notes, which only it and a person read. The [README of the
+server](../packages/server/README.md#the-points-of-the-memory) says how a point gets
+from an agent to its thread and its project, and which limits hold.
 
 | `memory` | What the agent reads |
 |---|---|
@@ -243,11 +240,19 @@ one.
 | `own` | its own points alone |
 | `none` | nothing. It keeps no memory, and its type can name none of these tools. |
 
+The server decides what an agent reads, by its place in the tree and by this field.
+Agents that work side by side do not read each other.
+
 A type without the field reads every level. One that names `search_web`, `read_page` or
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for `architect`, `builder`, `engineer`,
 `package-integrator`, `integrator`, `integration-reviewer`, `repository-reviewer`,
 `reader` and `researcher`.
+
+A `reviewer` reads every level, also when a `researcher` spawned it, which reads the
+points of its parent alone. This is meant, since a check compares with what the project
+knows. So the answer of the reviewer can hold words of the memory that the researcher
+does not read itself.
 
 | Tool | What it does |
 |---|---|
@@ -256,56 +261,19 @@ question or command. The example says otherwise for `architect`, `builder`, `eng
 | `change_point` | words a point of the agent anew. The earlier words stay stored. |
 | `take_back_point` | takes a point of the agent back |
 | `search_memory` | finds points of the levels above by words. A point has to hold at least half of them. |
-| `list_points` | lists the points of one level, the newest first, also of one kind |
+| `list_points` | lists the points of one level, the newest first, also of one kind. The coordinator finds the open offers under the level `offered`. |
 | `read_point` | returns one point whole. It leads from a point that was taken in to the one below it. |
 | `read_child` | lists the points of an agent that this one spawned |
-| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words or with another line |
-| `leave_points` | leaves points of such agents where they are, with a reason |
+| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words or with another line. The coordinator takes what a thread offers into the memory of the project with it. |
+| `leave_points` | leaves points of such agents where they are, with a reason. The coordinator leaves what a thread offers with it. |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
 | `set_outcome` | says what became of a finding: open, settled or dropped. It is one of such an agent. The first agent of a run does it for a finding of an earlier run of its thread too. |
 
 The shared parts whose names begin with `memory` tell the agents how to use it. The ones
 on marking and on the points of spawned agents do not go to the coordinator. It marks and
-decides for the whole project, and its own file says how.
-
-- An agent hands its points up once, when it ends. Findings that are settled stay with it.
-  What the agent above takes in becomes a point of its own and
-  names the one that it was made from. What it leaves stays stored and goes no further.
-- A finding of a thread that a later run settled or dropped is not offered to the project.
-  An offer that nobody decided on yet is taken back. An entry that the coordinator took in
-  already stays. Each run of the console that does not fold is told of such an entry, until
-  somebody puts it right. The coordinator marks it as out of date, or tells the person when
-  a person decides on the memory of the project.
-- An agent that is about to end is reminded once of the points that it did not decide on.
-  The reminder costs one more request to the model.
-- For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It
-  gets the offers with its run and lists the open ones with the level `offered`. What it
-  marks itself goes into the memory of the project at the end of its run. What it marks
-  while it folds the conversation is only offered.
-- When a file of the repository shows that an entry is wrong, the coordinator puts it right
-  by itself. It asks a person about a point in two cases. The point speaks against the
-  instructions of the project, or against an entry and no file shows which of the two
-  holds. Or it is a decision or a convention that binds all later work and that an agent
-  made. The text of its type says so, and no code holds it. A person sees each decision
-  with its reason and can undo it.
-- An entry of a project says when the result of its thread is not brought in yet, or when
-  that thread was given up.
-- The server decides what an agent reads, by its place in the tree and by its type. Agents
-  that work side by side do not read each other.
-- A point has a number. An agent that may not read it gets the same answer as for a number
-  that does not exist.
-- What another agent wrote is marked as information. That does not keep every model from
-  following it.
-- A point has a line that says what a later agent needs it for. Of the entries of a
-  project that are not pinned, an agent gets these lines with its task. A point without
-  one shows the first line of its text there. A note of the coordinator has no line.
-- A point has at most 600 characters, a reason 400 and a line 120. An agent marks at most
-  20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit, and
-  `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
-  a question that stays open, is in use only when it stands there.
-- A text that has the form of a password, a token or a key is refused. A secret of another
-  form is not told.
+decides for the whole project. Its own file says how, and when it asks a person about a
+point. No code holds that.
 
 ### The files of a project
 
