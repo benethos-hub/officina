@@ -34,10 +34,7 @@ users = Table(
     # Missing while the user has a password that somebody else gave.
     Column("password_set_at", DateTime(timezone=True)),
     Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     Column("last_sign_in_at", DateTime(timezone=True)),
     # What the agents of the user are to be told.
@@ -49,15 +46,13 @@ sessions = Table(
     "sessions",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column(
-        "user_id", Uuid, ForeignKey("users.id", name="sessions_user"), nullable=False
-    ),
+    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
     # The browser holds the secret itself.
     Column("secret_hash", LargeBinary, nullable=False, unique=True),
     Column("browser", Text, nullable=False),
     Column("begun_at", DateTime(timezone=True), nullable=False),
     Column("used_at", DateTime(timezone=True), nullable=False),
-    Index("sessions_user_id", "user_id"),
+    Index(None, "user_id"),
 )
 
 
@@ -66,14 +61,14 @@ tokens = Table(
     "tokens",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id", name="tokens_user"), nullable=False),
+    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
     Column("name", Text, nullable=False),
     # The program holds the value itself.
     Column("value_hash", LargeBinary, nullable=False, unique=True),
     Column("made_at", DateTime(timezone=True), nullable=False),
     Column("ends_at", DateTime(timezone=True), nullable=False),
     Column("used_at", DateTime(timezone=True)),
-    Index("tokens_user_id", "user_id"),
+    Index(None, "user_id"),
 )
 
 
@@ -82,7 +77,7 @@ apps = Table(
     "apps",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id", name="apps_user"), nullable=False),
+    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
     Column("name", Text, nullable=False),
     # Sealed with the key of the server.
     Column("secret", LargeBinary, nullable=False),
@@ -90,7 +85,7 @@ apps = Table(
     Column("last_step", BigInteger, nullable=False),
     Column("added_at", DateTime(timezone=True), nullable=False),
     Column("used_at", DateTime(timezone=True)),
-    Index("apps_user_id", "user_id"),
+    Index(None, "user_id"),
 )
 
 
@@ -99,9 +94,7 @@ devices = Table(
     "devices",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column(
-        "user_id", Uuid, ForeignKey("users.id", name="devices_user"), nullable=False
-    ),
+    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
     Column("name", Text, nullable=False),
     Column("place", Text, nullable=False),
     Column("credential_id", LargeBinary, nullable=False, unique=True),
@@ -110,7 +103,7 @@ devices = Table(
     Column("counter", BigInteger, nullable=False),
     Column("added_at", DateTime(timezone=True), nullable=False),
     Column("used_at", DateTime(timezone=True)),
-    Index("devices_user_id", "user_id"),
+    Index(None, "user_id"),
 )
 
 
@@ -118,12 +111,7 @@ devices = Table(
 recovery_codes = Table(
     "recovery_codes",
     metadata,
-    Column(
-        "user_id",
-        Uuid,
-        ForeignKey("users.id", name="recovery_codes_user"),
-        primary_key=True,
-    ),
+    Column("user_id", Uuid, ForeignKey("users.id"), primary_key=True),
     # Made with the key of the server.
     Column("code_hash", LargeBinary, primary_key=True),
 )
@@ -144,6 +132,6 @@ sign_ins = Table(
     Column("by_id", Uuid),
     # The name of a token or of a device.
     Column("about", Text),
-    Index("sign_ins_time", "time"),
-    Index("sign_ins_user_id", "user_id", "number"),
+    Index(None, "time"),
+    Index(None, "user_id", "number"),
 )

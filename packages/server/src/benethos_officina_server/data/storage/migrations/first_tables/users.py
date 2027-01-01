@@ -1,0 +1,92 @@
+"""The tables of the users, as the first revision makes them."""
+
+from __future__ import annotations
+
+from typing import Final
+
+STATEMENTS: Final = (
+    """
+    CREATE TABLE users (
+        id uuid PRIMARY KEY,
+        name text NOT NULL,
+        name_key text NOT NULL UNIQUE,
+        administrator boolean NOT NULL,
+        active boolean NOT NULL,
+        password text NOT NULL,
+        one_time_until timestamptz,
+        password_set_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        last_sign_in_at timestamptz,
+        text text NOT NULL DEFAULT ''
+    )
+    """,
+    """
+    CREATE TABLE sessions (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id),
+        secret_hash bytea NOT NULL UNIQUE,
+        browser text NOT NULL,
+        begun_at timestamptz NOT NULL,
+        used_at timestamptz NOT NULL
+    )
+    """,
+    "CREATE INDEX ON sessions (user_id)",
+    """
+    CREATE TABLE tokens (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        value_hash bytea NOT NULL UNIQUE,
+        made_at timestamptz NOT NULL,
+        ends_at timestamptz NOT NULL,
+        used_at timestamptz
+    )
+    """,
+    "CREATE INDEX ON tokens (user_id)",
+    """
+    CREATE TABLE apps (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        secret bytea NOT NULL,
+        last_step bigint NOT NULL,
+        added_at timestamptz NOT NULL,
+        used_at timestamptz
+    )
+    """,
+    "CREATE INDEX ON apps (user_id)",
+    """
+    CREATE TABLE devices (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        place text NOT NULL,
+        credential_id bytea NOT NULL UNIQUE,
+        credential bytea NOT NULL,
+        counter bigint NOT NULL,
+        added_at timestamptz NOT NULL,
+        used_at timestamptz
+    )
+    """,
+    "CREATE INDEX ON devices (user_id)",
+    """
+    CREATE TABLE recovery_codes (
+        user_id uuid NOT NULL REFERENCES users (id),
+        code_hash bytea NOT NULL,
+        PRIMARY KEY (user_id, code_hash)
+    )
+    """,
+    """
+    CREATE TABLE sign_ins (
+        number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        time timestamptz NOT NULL,
+        kind text NOT NULL,
+        address text NOT NULL,
+        user_id uuid,
+        by_id uuid,
+        about text
+    )
+    """,
+    "CREATE INDEX ON sign_ins (time)",
+    "CREATE INDEX ON sign_ins (user_id, number)",
+)

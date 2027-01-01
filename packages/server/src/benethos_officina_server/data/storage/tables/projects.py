@@ -70,15 +70,12 @@ projects = Table(
     # The names of the skills that it allows, or one text for all of them.
     Column("skills", JSONB, nullable=False),
     Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     # An archived project takes no task, and its name is free.
     Column("archived_at", DateTime(timezone=True)),
     Index(
-        "projects_name",
+        "projects_name_key",
         "name",
         unique=True,
         postgresql_where=text("archived_at IS NULL"),
@@ -98,19 +95,14 @@ settings_for_all = Table(
     # Who changed them last, and when.
     Column("by_id", Uuid),
     Column("changed_at", DateTime(timezone=True)),
-    CheckConstraint("is_only", name="settings_for_all_only"),
+    CheckConstraint("is_only", name="only"),
 )
 
 
 credentials = Table(
     "credentials",
     metadata,
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="credentials_project"),
-        primary_key=True,
-    ),
+    Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
     # What signs in at the remote, encrypted. The key is not in the database.
     Column("sealed", LargeBinary, nullable=False),
     # Who set it.
@@ -123,12 +115,7 @@ project_changes = Table(
     "project_changes",
     metadata,
     Column("number", BigInteger, Identity(always=True), primary_key=True),
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="project_changes_project"),
-        nullable=False,
-    ),
+    Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
     Column(
         "time",
         DateTime(timezone=True),
@@ -139,7 +126,7 @@ project_changes = Table(
     Column("what", Text, nullable=False),
     # The names of what it was done with, such as fields, a link or a file, as a list.
     Column("about", JSONB, nullable=False),
-    Index("project_changes_of_project", "project_id", "number"),
+    Index(None, "project_id", "number"),
 )
 
 
@@ -149,26 +136,14 @@ repository_packs = Table(
     # A pack that is handed to the workers once more gets another one.
     Column("id", Uuid, primary_key=True),
     # A new pack takes the place of the one before.
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="repository_packs_project"),
-        nullable=False,
-        unique=True,
-    ),
+    Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False, unique=True),
     Column("state", Text, nullable=False),
     Column("attempt", BigInteger, nullable=False),
     Column(
-        "asked_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "asked_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     Column(
-        "changed_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "changed_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     Column("published_at", DateTime(timezone=True)),
     # What was packed. These are missing until the first part is there.
@@ -188,11 +163,7 @@ repository_pack_parts = Table(
     Column(
         "pack_id",
         Uuid,
-        ForeignKey(
-            "repository_packs.id",
-            name="repository_pack_parts_pack",
-            ondelete="CASCADE",
-        ),
+        ForeignKey("repository_packs.id", ondelete="CASCADE"),
         primary_key=True,
     ),
     Column("number", BigInteger, primary_key=True, autoincrement=False),

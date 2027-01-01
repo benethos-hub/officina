@@ -357,7 +357,7 @@ class EventTable:
                     kind=event.kind,
                     data=event.data.model_dump(mode="json"),
                 )
-                .on_conflict_do_nothing(constraint="events_id")
+                .on_conflict_do_nothing(index_elements=["id"])
                 .returning(events.c.position)
             )
         except IntegrityError:

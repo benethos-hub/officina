@@ -29,7 +29,7 @@ threads = Table(
     metadata,
     Column("id", Uuid, primary_key=True),
     # Missing for a chat, and for nothing else.
-    Column("project_id", Uuid, ForeignKey("projects.id", name="threads_project")),
+    Column("project_id", Uuid, ForeignKey("projects.id")),
     Column("title", Text, nullable=False),
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
@@ -68,23 +68,18 @@ threads = Table(
     # The number and the address of its request to merge.
     Column("result_request_to_merge", JSONB(none_as_null=True)),
     Column(
-        "opened_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
-    UniqueConstraint("project_id", "short", name="threads_short_of_project"),
-    CheckConstraint(
-        "(project_id IS NULL) = (kind = 'chat')", name="threads_project_or_chat"
-    ),
+    UniqueConstraint("project_id", "short"),
+    CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
     Index(
-        "threads_console_of_project",
+        "threads_console_key",
         "project_id",
         unique=True,
         postgresql_where=Column("kind") == "console",
     ),
     Index(
-        "threads_upkeep_of_project",
+        "threads_upkeep_key",
         "project_id",
         unique=True,
         postgresql_where=Column("kind") == "upkeep",
@@ -103,7 +98,7 @@ runs = Table(
     Column("entered_by_id", Uuid),
     Column("stopped_by_id", Uuid),
     # A run that belongs to no thread has neither.
-    Column("thread_id", Uuid, ForeignKey("threads.id", name="runs_thread")),
+    Column("thread_id", Uuid, ForeignKey("threads.id")),
     Column("place", BigInteger),
     # Where it started in the repository of its project.
     Column("start_branch", Text),
@@ -125,12 +120,9 @@ runs = Table(
     Column("purpose", Text),
     Column("conversation", Text),
     Column(
-        "opened_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
-    UniqueConstraint("thread_id", "place", name="runs_place_in_thread"),
+    UniqueConstraint("thread_id", "place"),
 )
 
 
@@ -138,8 +130,8 @@ agents = Table(
     "agents",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("run_id", Uuid, ForeignKey("runs.id", name="agents_run"), nullable=False),
-    Column("parent_id", Uuid, ForeignKey("agents.id", name="agents_parent")),
+    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
+    Column("parent_id", Uuid, ForeignKey("agents.id")),
     # Everything that makes the type, as its file said it at the time.
     Column("type", JSONB, nullable=False),
     # The workflow that it leads, in the same way.
@@ -148,8 +140,8 @@ agents = Table(
     Column("check", JSONB(none_as_null=True)),
     # The agent that its workplace was made for, which can be itself, and the one whose
     # copy the copy there was made from.
-    Column("copy_owner", Uuid, ForeignKey("agents.id", name="agents_copy_owner")),
-    Column("copy_origin", Uuid, ForeignKey("agents.id", name="agents_copy_origin")),
+    Column("copy_owner", Uuid, ForeignKey("agents.id")),
+    Column("copy_origin", Uuid, ForeignKey("agents.id")),
     # Whether the workplace holds a copy of a repository.
     Column("has_copy", Boolean, nullable=False),
     # The commit with which the copy begins, when that is the work of another agent.
@@ -196,16 +188,14 @@ agents = Table(
         # Not the time of the transaction. Agents of one get different ones.
         server_default=func.clock_timestamp(),
     ),
-    Index("agents_of_run", "run_id", "created_at"),
+    Index(None, "run_id", "created_at"),
 )
 
 
 steps = Table(
     "steps",
     metadata,
-    Column(
-        "agent_id", Uuid, ForeignKey("agents.id", name="steps_agent"), primary_key=True
-    ),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), primary_key=True),
     Column("number", BigInteger, primary_key=True, autoincrement=False),
     Column("turn", BigInteger, nullable=False),
     # The server does not look inside.
@@ -219,9 +209,7 @@ tasks = Table(
     "tasks",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column(
-        "agent_id", Uuid, ForeignKey("agents.id", name="tasks_agent"), nullable=False
-    ),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
     # Whether it asks for a turn of the agent, to close its working copy, to bring in
     # the result of its thread or to remove what its run was given to read.
     Column("kind", Text, nullable=False),
@@ -235,9 +223,9 @@ tasks = Table(
         server_default=func.clock_timestamp(),
     ),
     Column("published_at", DateTime(timezone=True)),
-    Index("tasks_of_agent", "agent_id"),
+    Index(None, "agent_id"),
     Index(
-        "tasks_to_publish",
+        "tasks_to_publish_idx",
         "created_at",
         postgresql_where=Column("published_at").is_(None),
     ),
@@ -247,13 +235,11 @@ tasks = Table(
 calls = Table(
     "calls",
     metadata,
-    Column(
-        "agent_id", Uuid, ForeignKey("agents.id", name="calls_agent"), primary_key=True
-    ),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), primary_key=True),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
     # The child that it waits for. A question waits for the level above.
-    Column("child_id", Uuid, ForeignKey("agents.id", name="calls_child")),
+    Column("child_id", Uuid, ForeignKey("agents.id")),
     # Both are missing until the result is there.
     Column("outcome", Text),
     Column("result", Text),
@@ -266,7 +252,7 @@ calls = Table(
     Column("answered_by_id", Uuid),
     # At most one call waits for an agent.
     Index(
-        "calls_waiting_for_child",
+        "calls_open_child_key",
         "child_id",
         unique=True,
         postgresql_where=Column("outcome").is_(None),
@@ -280,12 +266,7 @@ person_messages = Table(
     # The order in which the agent gets them.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     Column("id", Uuid, nullable=False),
-    Column(
-        "agent_id",
-        Uuid,
-        ForeignKey("agents.id", name="person_messages_agent"),
-        nullable=False,
-    ),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
     Column("text", Text, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),
     # Missing while it waits. Then a step of the agent holds it, or the agent came
@@ -293,9 +274,9 @@ person_messages = Table(
     Column("outcome", Text),
     # The user who wrote it.
     Column("by_id", Uuid),
-    UniqueConstraint("id", name="person_messages_id"),
+    UniqueConstraint("id"),
     Index(
-        "person_messages_waiting",
+        "person_messages_waiting_idx",
         "agent_id",
         "position",
         postgresql_where=Column("outcome").is_(None),
@@ -309,15 +290,10 @@ notices = Table(
     # The order in which the coordinator gets them.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     # The run of the console that gets it.
-    Column("run_id", Uuid, ForeignKey("runs.id", name="notices_run"), nullable=False),
+    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
     # The thread that it tells of, and the run that ended there or asks.
-    Column(
-        "thread_id",
-        Uuid,
-        ForeignKey("threads.id", name="notices_thread"),
-        nullable=False,
-    ),
-    Column("about", Uuid, ForeignKey("runs.id", name="notices_about"), nullable=False),
+    Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
+    Column("about", Uuid, ForeignKey("runs.id"), nullable=False),
     Column("reason", Text, nullable=False),
     Column("text", Text, nullable=False),
     Column(
@@ -326,7 +302,7 @@ notices = Table(
         nullable=False,
         server_default=func.clock_timestamp(),
     ),
-    Index("notices_of_run", "run_id", "position"),
+    Index(None, "run_id", "position"),
 )
 
 
@@ -334,12 +310,7 @@ answered_requests = Table(
     "answered_requests",
     metadata,
     # The three that a call of a tool is known by.
-    Column(
-        "agent_id",
-        Uuid,
-        ForeignKey("agents.id", name="answered_requests_agent"),
-        primary_key=True,
-    ),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), primary_key=True),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
     # What was asked, and the whole answer. The same request gets it again.
@@ -354,10 +325,8 @@ events = Table(
     # Grows with every event. The browser asks for what comes after one.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     Column("id", Uuid, nullable=False),
-    Column("run_id", Uuid, ForeignKey("runs.id", name="events_run"), nullable=False),
-    Column(
-        "agent_id", Uuid, ForeignKey("agents.id", name="events_agent"), nullable=False
-    ),
+    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
+    Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
     Column("turn", BigInteger, nullable=False),
     Column("seq", BigInteger, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),
@@ -369,11 +338,11 @@ events = Table(
         nullable=False,
         server_default=func.now(),
     ),
-    UniqueConstraint("id", name="events_id"),
-    UniqueConstraint("run_id", "agent_id", "seq", name="events_seq_of_agent"),
-    Index("events_of_run", "run_id", "position"),
+    UniqueConstraint("id"),
+    UniqueConstraint("run_id", "agent_id", "seq"),
+    Index(None, "run_id", "position"),
     Index(
-        "events_of_skills",
+        "events_skill_idx",
         text("(data ->> 'skill')"),
         "position",
         postgresql_where=text("kind = 'skill_load_ended'"),
