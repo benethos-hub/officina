@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 from pydantic_ai import DeferredToolRequests, ToolOutput
+from pydantic_ai.messages import ModelResponse
 from pydantic_ai.output import OutputSpec
 
 from benethos_officina_common.messaging.outcomes import Ends
@@ -34,6 +35,14 @@ _ENDS: dict[Ends, Callable[..., Awaitable[Ended | str]]] = {
 def ends_with_text(briefing: Briefing) -> bool:
     """Say whether a plain text is a result of the agent."""
     return str in ways_to_end(briefing)
+
+
+def ends_with(answer: ModelResponse, briefing: Briefing) -> bool:
+    """Say whether an answer of the model does nothing but end the run of the agent."""
+    if not answer.tool_calls:
+        return ends_with_text(briefing) and bool(answer.text)
+    ends = {one.name for one in ways_to_end(briefing) if isinstance(one, ToolOutput)}
+    return all(one.tool_name in ends for one in answer.tool_calls)
 
 
 def ways_to_end(briefing: Briefing) -> list[OutputSpec[Output]]:

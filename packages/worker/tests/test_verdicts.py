@@ -74,7 +74,7 @@ class Place(PlaceOfAgent):
         self.asked: list[AskVerdict] = []
         self.answer: Accepted | NotAllowed = Accepted()
 
-    async def open(self) -> Surroundings:
+    async def open(self, *, closed: bool = False) -> Surroundings:
         return Surroundings(Parts(self._folder), self._tree, self)
 
     async def check(

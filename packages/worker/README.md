@@ -879,8 +879,8 @@ at its end.
 - An agent that has just given its last answer goes on when a message came with it.
   A message that comes later is not taken. An event of the agent says so. The same holds
   when its worker was lost after it had begun to store the work. The workplace is closed
-  then, and the last answer stays the result. An agent that ends with a tool makes that
-  call once more, and its model is not asked.
+  or gone then, and the last answer stays the result. An agent that ends with a tool
+  makes that call once more, and its model is not asked.
 - Several messages keep their order. A worker that is lost loses none of them.
 
 ## A history that has become long

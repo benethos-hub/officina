@@ -260,10 +260,15 @@ class Conversation:
         return [one for one in calls if one.tool_call_id not in returned]
 
     @property
+    def last_answer(self) -> ModelResponse | None:
+        """The last message, when it is an answer and nothing came after it."""
+        last = self.messages[-1] if self.messages else None
+        return last if isinstance(last, ModelResponse) else None
+
+    @property
     def has_answered(self) -> bool:
         """Whether the last message is an answer that calls no tool."""
-        last = self.messages[-1] if self.messages else None
-        return isinstance(last, ModelResponse) and not last.tool_calls
+        return self.last_answer is not None and not self.last_answer.tool_calls
 
     @property
     def result(self) -> str | None:

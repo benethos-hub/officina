@@ -106,8 +106,11 @@ class PlaceOfAgent:
         self._reader = reader
         self._ask_to_merge = ask_to_merge
 
-    async def open(self) -> Surroundings:
-        """Return what the tools of the agent work on, or raise ``CopyError``."""
+    async def open(self, *, closed: bool = False) -> Surroundings:
+        """Return what the tools of the agent work on, or raise ``CopyError``.
+
+        ``closed`` is what ``was_closed`` said.
+        """
         remote, sign_in = self._copies.remote_to_fetch, None
         if remote is not None and self._sign_ins is not None:
             sign_in = await self._sign_ins.ask(remote.address, "fetch")
@@ -115,7 +118,7 @@ class PlaceOfAgent:
         if start is not None and self._keep_start is not None:
             self._copies = self._copies.started_at(await self._keep_start(start))
         one = self._workplace
-        if one is not None and await self.was_closed():
+        if one is not None and closed:
             # The agent was at its end. What it ends with needs no workplace.
             return replace(self._around(None), ask_to_merge=self._ask_to_merge)
         # A clone of a large repository takes a while.
@@ -182,12 +185,18 @@ class PlaceOfAgent:
         except ContainerError as error:
             _log.warning("A command of the last turn can still run. %s", error)
 
-    async def was_closed(self) -> bool:
-        """Say whether the work in a workplace of its own was being stored before."""
+    async def was_closed(self, *, had_ended: bool) -> bool:
+        """Say whether the work in a workplace of its own was being stored before.
+
+        ``had_ended`` says that the last answer of the agent ended its run. A workplace
+        that is gone was then removed after its work was stored.
+        """
         one = self._workplace
         if one is None or not one.own:
             return False
-        return await asyncio.to_thread(self._copies.is_closing, one.workplace)
+        return await asyncio.to_thread(
+            self._copies.is_closing, one.workplace, or_gone=had_ended
+        )
 
     async def close(self) -> None:
         """Take out of the copy what was there for this turn alone."""
