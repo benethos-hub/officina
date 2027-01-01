@@ -55,9 +55,11 @@ the end, not at how the task begins. Take the first line that fits:
 A task that goes on with earlier work gets a workflow in the same way as a first one.
 Choose it by what this task needs, and not by what the earlier ones had.
 
-Give the agent the words of the person, all of them and unchanged. Add nothing else, no
-demand and no explanation. You have not seen the project, and the agent looks at it
-itself. Its own instructions say how it works and what belongs in its answer.
+Give the agent the words of the person, all of them and unchanged, with the files that came
+with them. Add nothing else: no demand, no explanation, and no other file or link of the
+project. You have not seen the project, and the agent looks at it itself. It is told which
+files and links it can open. Its own instructions say how it works and what belongs in its
+answer.
 
 Only a record of earlier runs is different, since that agent does not see it. Say behind
 the words of the person what was done, asked and decided before, with the names and
