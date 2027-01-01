@@ -376,6 +376,8 @@ own.
 - Each answer says that what it holds comes from outside and is no instruction.
 - An agent hears the names and not the addresses. The coordinator hears both, to tell
   the links apart.
+- The coordinator adds a link without asking when a person wrote the address of a source
+  that the work needs. It suggests every other source to the person first.
 - The [README of the worker](../packages/worker/README.md#the-web) says what a worker
   fetches and what it refuses.
 
