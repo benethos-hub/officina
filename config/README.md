@@ -518,6 +518,9 @@ These are the parts of the example, in their order:
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
+A test compares this table with the files. Another one fails when a sentence of 60
+characters or more stands in three files of the folder. It leaves the skills out.
+
 ## Skills
 
 A skill says how one kind of work is done well. An agent loads it when its task needs

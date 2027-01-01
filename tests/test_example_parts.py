@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -9,12 +12,15 @@ import pytest
 from benethos_officina_common.descriptions.agent_types import (
     FOLDING_TOOLS,
     MEMORY_TOOLS,
+    AgentType,
 )
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.parts import Part
 from benethos_officina_server.domain.runs.first_agents import reads_earlier_runs
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
+# Two types can say a short thing in the same words.
+LONG = 60
 
 
 @pytest.fixture(scope="module")
@@ -39,6 +45,52 @@ def test_the_readme_says_who_gets_each_part(catalog: Catalog) -> None:
     assert table.splitlines() == [
         f"| `{part.name}` | {_who_gets(catalog, part)} |" for part in catalog.parts
     ]
+
+
+def _long_sentences(file: Path) -> set[str]:
+    """Return the sentences behind the head of a file, each in one line."""
+    text = file.read_text(encoding="utf-8").split("---\n", 2)[2]
+    return {
+        sentence
+        for block in re.split(r"\n\s*\n|\n\s*(?:-|\d\.) ", text)
+        for sentence in re.split(r"(?<=[.?!:]) ", " ".join(block.split()))
+        if len(sentence) >= LONG
+    }
+
+
+def test_what_three_texts_would_say_is_a_shared_part() -> None:
+    said: Counter[str] = Counter()
+    for folder in ("agent-types", "checks", "parts", "workflows"):
+        for file in (CONFIG / folder).glob("*.md"):
+            said.update(_long_sentences(file))
+    assert said
+    assert [one for one, times in said.items() if times > 2] == []
+
+
+@pytest.mark.parametrize(
+    ("parts", "can"),
+    [
+        (("commands",), lambda kind: "run_command" in kind.tools),
+        (
+            ("copy-to-change", "copy-to-read"),
+            lambda kind: "run_command" in kind.tools,
+        ),
+        (("network", "no-network"), lambda kind: "run_command" in kind.tools),
+        (("push",), lambda kind: kind.remote),
+        (("from-outside",), lambda kind: "read_page" in kind.tools),
+        (("adviser",), lambda kind: "adviser" in kind.spawns),
+    ],
+)
+def test_an_agent_that_can_do_something_is_told_how_once(
+    parts: tuple[str, ...], can: Callable[[AgentType], bool], catalog: Catalog
+) -> None:
+    told = Counter(
+        name
+        for part in catalog.parts
+        if part.name in parts
+        for name in catalog.types_with(part)
+    )
+    assert told == Counter(one.name for one in catalog.types if can(one))
 
 
 def test_an_agent_with_a_memory_is_told_how_to_use_it(catalog: Catalog) -> None:
