@@ -186,13 +186,14 @@ form says that.
 
 ## The result of a thread
 
-Closing a thread asks whether its result is taken or given up. Neither choice is the
+Closing a thread asks whether its result is taken or not. Neither choice is the
 one that the Enter key picks. Where a project moves nothing, the question says so. It says
 it too when the thread changed nothing in the repository, and it names no branch then.
 
-What the project took into its memory from a thread stays in use when the result is given
-up. The question says how many entries that are, and the closed thread says it too. A link
-leads to them, since some can speak of work that is no part of the project then.
+What the project took into its memory from a thread stays in use when the thread is closed
+without its result. The question says how many entries that are, and the closed thread says
+it too. A link leads to them, since some can speak of work that is no part of the project
+then.
 
 A thread says what became of its result, at its head and beside its runs: whether the
 start of the project holds the work, whether a worker or an agent still brings it in,
@@ -307,9 +308,9 @@ and tells by them which entry to read. Without a line it gets the beginning of t
 
 Another line below an entry says where it comes from and when: from a thread, the console or a
 person. It adds the time of the last change when something happened after the entry came
-into the memory. It also says when the result of that thread is not brought in yet or was
-given up, since the entry can speak of work that nobody finds in the project. An entry that
-is not in use says why in a line above that.
+into the memory. It also says when the result of that thread is not brought in yet, or when
+the thread was closed without it, since the entry can speak of work that nobody finds in the
+project. An entry that is not in use says why in a line above that.
 
 An entry opens in its row, as a point of a run does. While a person searches, the closed
 rows show the whole text too, since what was found can stand at its end. What an entry was

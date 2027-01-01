@@ -285,7 +285,7 @@ test("a thread can be closed and then takes no task", async () => {
   await press("Close the thread");
   // The button asks first. Nothing is sent by it.
   expect(server.sent).toEqual([]);
-  await press("Give the result up");
+  await press("Close without the result");
   expect(server.sent).toEqual([
     { method: "POST", path: "/api/threads/cars/close", body: { take_result: false } },
   ]);
@@ -347,7 +347,7 @@ test("the result of a thread is not taken in an archived project", async () => {
     "The project is archived. Take it back in its settings first.",
   );
   // The thread can be closed all the same.
-  await press("Give the result up");
+  await press("Close without the result");
   expect(server.sent.map((one) => one.body)).toEqual([{ take_result: false }]);
 });
 
@@ -480,7 +480,7 @@ test("closing a thread asks whether its result is taken", async () => {
   const [take, giveUp] = asked.getAllByRole("button");
   expect([take?.textContent, giveUp?.textContent]).toEqual([
     "Take the result",
-    "Give the result up",
+    "Close without the result",
   ]);
   expect([take?.getAttribute("type"), giveUp?.getAttribute("type")]).toEqual([
     "button",
@@ -574,7 +574,7 @@ test.each([
   await open([{ ...FIRST, ...run }]);
   await press("Close the thread");
   expect(hintOf("Take the result")).toBe(taken);
-  expect(hintOf("Give the result up")).toBe(given);
+  expect(hintOf("Close without the result")).toBe(given);
 });
 
 test("while a run works the question says what the thread changed so far", async () => {
@@ -584,7 +584,7 @@ test("while a run works the question says what the thread changed so far", async
     aRunOf("cars", 2, { state: "running" }),
   ]);
   await press("Close the thread");
-  expect(hintOf("Give the result up")).toBe(
+  expect(hintOf("Close without the result")).toBe(
     "The thread changed nothing in the repository so far. A run that works or waits still has its turn.",
   );
 });
@@ -596,7 +596,7 @@ test("without a repository the question on closing speaks of none that changed",
   expect(hintOf("Take the result")).toBe(
     "The result is confirmed. This project has no repository, so nothing is moved.",
   );
-  expect(hintOf("Give the result up")).toBe(
+  expect(hintOf("Close without the result")).toBe(
     "The result is not confirmed. The files that the thread saved stay in the project.",
   );
 });
@@ -624,12 +624,12 @@ function giveEntries(inUse: number, changes: Partial<Point> = {}) {
   server.gives.set(FROM_IT, page);
 }
 
-test("who gives a result up reads which entries of the memory stay in use", async () => {
+test("who closes without the result reads which entries of the memory stay in use", async () => {
   giveMoving();
   giveEntries(3);
   await open([FIRST]);
   await press("Close the thread");
-  const giveUp = page().getByRole("button", { name: "Give the result up" });
+  const giveUp = page().getByRole("button", { name: "Close without the result" });
   const hint = () =>
     document.getElementById(giveUp.getAttribute("aria-describedby") ?? "")?.textContent;
   expect(hint()).toMatch(
@@ -646,7 +646,7 @@ test("who gives a result up reads which entries of the memory stay in use", asyn
   expect(hint()).not.toMatch(/memory/);
 });
 
-test("a thread whose result was given up leads to its entries in use", async () => {
+test("a thread that was closed without its result leads to its entries in use", async () => {
   giveMoving();
   giveEntries(2, { work_missing: "given_up" });
   const result = { state: "not_asked", taken: false, commit: null, start_branch: null } as const;
@@ -673,7 +673,7 @@ test("a result is taken when every run of the thread is at its end", async () =>
   expect(take).toHaveProperty("disabled", true);
   expect(asked.getByText(/taken when all are at their end/)).toBeTruthy();
   // The thread can be closed without its result.
-  expect(asked.getByRole("button", { name: "Give the result up" })).toHaveProperty(
+  expect(asked.getByRole("button", { name: "Close without the result" })).toHaveProperty(
     "disabled",
     false,
   );

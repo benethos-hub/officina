@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * The question before a thread is closed: is its result taken or given up.
+ * The question before a thread is closed: is its result taken or not.
  *
  * Neither choice is the one that the Enter key picks. A result is taken by a
  * person who pressed its button.
@@ -53,14 +53,14 @@ export function CloseThread({ thread, project, entries, runs, held, cancel }: Pr
           }}
           hint={
             <>
-              {onGivingUp(project, runs)}
+              {onClosing(project, runs)}
               {atWork && !held && " A run that works or waits still has its turn."}
               {atWork && held && " What waits begins when the line goes on."}{" "}
               <StillInUse thread={thread} entries={entries} />
             </>
           }
         >
-          Give the result up
+          Close without the result
         </HintedButton>
       </HintedButtons>
       {failed !== null && <p role="alert">{failed}</p>}
@@ -95,8 +95,8 @@ function hasCommit(runs: RunOfThread[]): boolean {
   return runs.some((run) => run.commit !== null);
 }
 
-/** What stays of the thread when its result is given up. */
-function onGivingUp(project: Project | null, runs: RunOfThread[]): string {
+/** What stays of the thread when it is closed without its result. */
+function onClosing(project: Project | null, runs: RunOfThread[]): string {
   const saved = runs.some((run) => (run.files?.length ?? 0) > 0);
   const files = saved ? " The files that the thread saved stay in the project." : "";
   if (hasCommit(runs)) {
