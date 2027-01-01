@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     BranchLeftData,
     BranchStoredData,
 )

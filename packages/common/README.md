@@ -8,6 +8,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | Module | What it holds |
 |---|---|
 | `messaging/events` | the events an agent reports, and their form as a message |
+| `messaging/event_data` | what an event says: the data of each kind |
 | `messaging/turns` | the task for a worker, the requests of a turn and their answers |
 | `messaging/beginnings` | what an agent begins with anew when its history was compacted |
 | `messaging/giving_back` | how a worker that is stopped ends its turn |
@@ -29,7 +30,8 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `descriptions/checks` | what a shell command of an agent has to pass |
 | `descriptions/skills` | what the head of a skill can say, and which skills a type or a project allows |
 | `descriptions/workflows` | what makes a workflow |
-| `api` | what the HTTP API of the server takes and sends |
+| `threads` | what the HTTP API of the server takes and sends about a thread and a chat |
+| `runs` | what it takes and sends about a run and its agents, what waits for a person and what the live connection sends |
 | `lists` | what that API answers for a list with filters |
 | `points` | what that API answers on the memory |
 | `projects` | what that API takes and sends about a project |

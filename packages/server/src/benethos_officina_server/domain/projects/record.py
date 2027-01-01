@@ -18,7 +18,8 @@ from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.copies import left_in_thread
 from benethos_officina_server.domain.runs.results_in_words import taken_before_in_words
 from benethos_officina_server.domain.texts import shortened, without_middle
-from benethos_officina_server.shared.records import EarlierRun, Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import EarlierRun, Run
 
 _MAX_BRANCHES = 10
 _MAX_FILES = 10

@@ -28,7 +28,8 @@ IMPORTS: dict[str, set[str]] = {
     "descriptions": {"messages", "texts"},
     "messaging": {"descriptions", "messages", "texts"},
     "results": {"messaging", "states", "texts", "users"},
-    "api": {"messaging", "projects", "results", "states", "texts", "users"},
+    "runs": {"messaging", "projects", "states", "texts", "users"},
+    "threads": {"results", "runs", "states", "texts", "users"},
     "projects": {"descriptions", "messaging", "states", "texts", "users"},
     "skills": set(),
     "system": {
@@ -39,7 +40,7 @@ IMPORTS: dict[str, set[str]] = {
         "texts",
         "users",
     },
-    "lists": {"api", "messaging", "projects", "states", "users"},
+    "lists": {"messaging", "projects", "states", "threads", "users"},
     "points": {"messaging", "states", "users"},
     "stored_events": {"messaging", "users"},
     "users": {"texts"},
@@ -102,7 +103,7 @@ def test_a_module_imports_only_what_its_part_may(part: str, file: Path) -> None:
             "from benethos_officina_common.messaging.events import Event",
             True,
         ),
-        ("messaging", "from benethos_officina_common.api import Run", True),
+        ("messaging", "from benethos_officina_common.runs import Run", True),
         ("messaging", "from benethos_officina_common.messaging import events", False),
         (
             "messaging",

@@ -22,7 +22,8 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.points.decisions import Decision, block, put_to_use
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import Run
 
 
 def is_open_offer(point: Point) -> bool:

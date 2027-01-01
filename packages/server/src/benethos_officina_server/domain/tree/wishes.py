@@ -15,7 +15,7 @@ from benethos_officina_server.domain.tree.messages import (
     lock_run_of,
     works_alone,
 )
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 class WishRefusedError(Exception):

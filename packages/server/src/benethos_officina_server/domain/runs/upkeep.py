@@ -16,7 +16,8 @@ from benethos_officina_server.domain.points.directory import directory_of
 from benethos_officina_server.domain.runs.first_agents import add_run, first_agent
 from benethos_officina_server.domain.runs.line import ENDS, Effect
 from benethos_officina_server.domain.runs.live import Change
-from benethos_officina_server.shared.records import NewRun, NewThread, Run
+from benethos_officina_server.shared.projects import NewThread
+from benethos_officina_server.shared.runs import NewRun, Run
 
 # No person can give a thread this short form, since it is no plain name.
 _SHORT: Final = "_upkeep"

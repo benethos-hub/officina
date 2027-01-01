@@ -8,7 +8,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 def can_bring_work(agent: Agent) -> bool:

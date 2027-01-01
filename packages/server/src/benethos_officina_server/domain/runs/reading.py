@@ -9,7 +9,7 @@ from uuid import UUID
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.rights import may_see
-from benethos_officina_server.shared.records import Agent, Run, StoredEvent
+from benethos_officina_server.shared.runs import Agent, Run, StoredEvent
 from benethos_officina_server.shared.waiting import (
     HeldLine,
     PausedForPerson,

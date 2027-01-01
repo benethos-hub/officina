@@ -16,7 +16,7 @@ from benethos_officina_server.data.storage.tables.threads import (
     runs,
 )
 from benethos_officina_server.shared.chats import UsedTool
-from benethos_officina_server.shared.records import Failure, Fold, RunOfConsole
+from benethos_officina_server.shared.runs import Failure, Fold, RunOfConsole
 
 # The runs that began, each with the event that ended it, if there is one.
 _RUNS = (

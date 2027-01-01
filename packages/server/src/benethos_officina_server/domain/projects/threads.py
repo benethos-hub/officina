@@ -50,10 +50,8 @@ from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.notices import (
     Notice,
 )
-from benethos_officina_server.shared.records import (
-    RunOfThread,
-    Thread,
-)
+from benethos_officina_server.shared.projects import Thread
+from benethos_officina_server.shared.runs import RunOfThread
 
 # The layers above take this from here and not from the data.
 __all__ = [

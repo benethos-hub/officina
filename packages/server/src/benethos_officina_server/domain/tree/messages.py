@@ -37,7 +37,7 @@ from benethos_officina_server.domain.tree.waiting import (
     give_result,
     is_known,
 )
-from benethos_officina_server.shared.records import Agent, Run, StoredCall
+from benethos_officina_server.shared.runs import Agent, Run, StoredCall
 
 
 class UnknownReceiverError(Exception):

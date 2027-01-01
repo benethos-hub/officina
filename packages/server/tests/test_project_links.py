@@ -19,7 +19,7 @@ from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
-from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.shared.projects import LinkFields
 
 Work = Callable[[UUID], Awaitable[Any]]
 RULES = {

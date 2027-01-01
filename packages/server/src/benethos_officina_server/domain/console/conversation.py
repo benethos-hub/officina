@@ -18,7 +18,7 @@ from benethos_officina_common.texts import MAX_LONG_TEXT
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.runs.given_files import tasks_with_files
-from benethos_officina_server.shared.records import Run, RunOfConsole
+from benethos_officina_server.shared.runs import Run, RunOfConsole
 
 
 @dataclass(frozen=True)

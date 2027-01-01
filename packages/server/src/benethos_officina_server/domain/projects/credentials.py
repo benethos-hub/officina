@@ -26,7 +26,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.states import has_turn
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 # The layers above take these from here and not from the data.
 __all__ = [

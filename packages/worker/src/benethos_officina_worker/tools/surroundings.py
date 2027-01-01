@@ -11,7 +11,7 @@ from typing import Protocol
 from pydantic_ai import RunContext
 
 from benethos_officina_common.messaging.console import Papers
-from benethos_officina_common.messaging.events import MissingNeeds
+from benethos_officina_common.messaging.event_data import MissingNeeds
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.requests_to_merge import Requested
 from benethos_officina_common.messaging.skills import SkillLoaded

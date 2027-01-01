@@ -9,7 +9,7 @@ from pydantic import Field, TypeAdapter
 
 from benethos_officina_common.messages import Message, Refused, TurnOver
 from benethos_officina_common.messaging.console import ConsoleBriefing
-from benethos_officina_common.messaging.events import Count, Number
+from benethos_officina_common.messaging.event_data import Count, Number
 from benethos_officina_common.messaging.turns import PersonMessages
 from benethos_officina_common.texts import MAX_NAMES, BoundedText, GivenId, LongText
 

@@ -12,11 +12,8 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
-    AgentFailedData,
-    AgentPaused,
-)
+from benethos_officina_common.messaging.event_data import AgentFailedData
+from benethos_officina_common.messaging.events import AgentFailed, AgentPaused
 from benethos_officina_common.messaging.pauses import AgentPausedData, PauseReason
 from benethos_officina_common.messaging.turns import (
     AddStep,
@@ -50,7 +47,7 @@ from benethos_officina_server.domain.tree.messages import (
 from benethos_officina_server.domain.tree.pauses import NotPausedError, Pauses
 from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 from given_messages import given
 
 PAUSED, READY = AgentState.PAUSED, AgentState.READY

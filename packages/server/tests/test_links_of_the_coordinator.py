@@ -14,7 +14,7 @@ from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.person import Person, _without_what_follows
 from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.shared.projects import LinkFields
 
 DOCS = "https://docs.example/parking"
 NOBODY = "No person asked for this in this run. Suggest it in your answer."

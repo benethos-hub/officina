@@ -35,7 +35,8 @@ from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.shared.memory import Change, Point
-from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.projects import Thread
+from benethos_officina_server.shared.runs import Run
 from given_messages import given
 from given_runs import Family, Work, open_as_coordinator
 

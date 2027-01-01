@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 
-from benethos_officina_common.messaging.events import BranchLeftData
+from benethos_officina_common.messaging.event_data import BranchLeftData
 
 
 class Note(BaseModel):

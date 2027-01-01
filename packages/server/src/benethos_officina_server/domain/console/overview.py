@@ -23,7 +23,8 @@ from benethos_officina_server.domain.runs.results_in_words import (
     why_in_words,
 )
 from benethos_officina_server.domain.texts import shortened
-from benethos_officina_server.shared.records import Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import Run
 from benethos_officina_server.shared.waiting import WaitingForPerson
 
 # How much of a question stands in a list.

@@ -17,7 +17,7 @@ from benethos_officina_server.domain.projects.opening import UnknownThreadError
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.shared.chats import ChatHit
 from benethos_officina_server.shared.project_steps import ProjectStep
-from benethos_officina_server.shared.records import (
+from benethos_officina_server.shared.projects import (
     ListedProject,
     ListedThread,
     Project,

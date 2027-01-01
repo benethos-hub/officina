@@ -16,7 +16,7 @@ from benethos_officina_common.states import (
     RunState,
     ThreadKind,
 )
-from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.runs import StoredCall
 
 
 @dataclass(frozen=True)

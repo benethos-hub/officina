@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.domain.runs.states import is_at_end, remove_files
-from benethos_officina_server.shared.records import Agent, Run
+from benethos_officina_server.shared.runs import Agent, Run
 
 
 async def close_copies(data: Transaction, run_id: UUID) -> bool:

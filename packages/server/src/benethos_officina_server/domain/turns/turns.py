@@ -65,7 +65,7 @@ from benethos_officina_server.domain.turns.day import day_in_words
 from benethos_officina_server.domain.turns.events import let_fail
 from benethos_officina_server.domain.turns.skills import skills_for
 from benethos_officina_server.shared.memory import KINDS_IN_USE
-from benethos_officina_server.shared.records import Agent, Run, StoredCall
+from benethos_officina_server.shared.runs import Agent, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
 _PAGE = 500

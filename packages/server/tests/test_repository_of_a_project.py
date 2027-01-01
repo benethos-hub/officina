@@ -13,7 +13,7 @@ from benethos_officina_server.domain.console.repository import (
     about_places,
     about_repository,
 )
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 NO_REMOTE = "It has no remote. So there is no origin"
 MOVES = "a worker moves that branch forward"

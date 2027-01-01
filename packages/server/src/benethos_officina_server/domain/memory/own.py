@@ -38,7 +38,7 @@ from benethos_officina_server.shared.memory import (
     NewPoint,
     Point,
 )
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 @dataclass(frozen=True)

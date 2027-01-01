@@ -33,11 +33,8 @@ from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.notices import (
     Notice,
 )
-from benethos_officina_server.shared.records import (
-    Agent,
-    Project,
-    Run,
-)
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent, Run
 
 
 async def console_briefing(

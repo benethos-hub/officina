@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 
-from benethos_officina_common.api import NewCompaction, Run
+from benethos_officina_common.runs import NewCompaction, Run
 from benethos_officina_server.domain.console.by_person import (
     ConsoleByPerson,
     FoldRefusedError,

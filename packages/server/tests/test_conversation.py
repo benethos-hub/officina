@@ -35,7 +35,7 @@ from benethos_officina_server.domain.console.folding import those_that_leave
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.projects.threads import RunOfThread, Threads
 from benethos_officina_server.domain.tree.messages import Messages
-from benethos_officina_server.shared.records import RunOfConsole
+from benethos_officina_server.shared.runs import RunOfConsole
 
 Work = Callable[[UUID], Awaitable[Any]]
 

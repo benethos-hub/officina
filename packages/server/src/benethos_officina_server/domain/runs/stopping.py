@@ -8,7 +8,7 @@ from uuid import UUID
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.domain.runs.states import is_at_end, stopped
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 async def stop_below(data: Transaction, agent: Agent) -> tuple[UUID, ...]:

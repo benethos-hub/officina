@@ -137,7 +137,6 @@ async def _serve(
         )
         queue = TaskQueue(client, prefix)
         tasks = await _open_tasks(database, queue, settings.task_confirm_within)
-        runs = Runs(database, live, tasks, catalog)
         summaries = SummarySizes(
             run=settings.summary_of_run,
             runs=settings.summaries_of_runs,
@@ -145,31 +144,6 @@ async def _serve(
             texts_of_chat=settings.texts_of_chat,
             chat=settings.summary_of_chat,
         )
-        points = PointLimits(settings.points_per_turn, settings.point_kinds)
-        turns = Turns(
-            database,
-            live,
-            tasks,
-            catalog,
-            confirm_within=settings.task_confirm_within,
-            max_requests=settings.requests_per_turn,
-            summaries=summaries,
-            point_kinds=settings.point_kinds,
-        )
-        closing = Closing(database, live, tasks, catalog)
-        sign_in = _sign_in(
-            settings, database, seal, ChatsLeftBehind(live, tasks, catalog)
-        )
-        results = Results(database, live, tasks, catalog)
-        limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
-        tree = Tree(database, live, tasks, catalog, limits)
-        messages = Messages(database, live, tasks, settings.questions_per_agent)
-        verdicts = Verdicts(database, live, tasks)
-        credentials = Credentials(database, live, seal)
-        files = Files(database, live)
-        removed_files = RemovedFiles(database, live)
-        packs = RepositoryPacks(database, live, queue)
-        waiting_files = WaitingFiles(database)
         events = Events(
             database,
             live,
@@ -178,46 +152,24 @@ async def _serve(
             summaries,
             pause_at_most=timedelta(hours=settings.pause_hours),
         )
-        pauses = Pauses(database, live, tasks)
         workers = Workers()
         intake = Intake(client, prefix, events.take, events.give_up)
+        of_web = _parts_of_web(
+            settings,
+            database,
+            catalog,
+            seal,
+            reader=reader,
+            live=live,
+            tasks=tasks,
+            queue=queue,
+            workers=workers,
+        )
+        of_intake = _parts_of_intake(
+            settings, database, catalog, of_web, tasks=tasks, summaries=summaries
+        )
         app = create_app(
-            PartsOfWeb(
-                reader=reader,
-                projects=Projects(
-                    database, live, tasks, catalog, settings.remotes_without_tls
-                ),
-                credentials=credentials,
-                files=files,
-                removed_files=removed_files,
-                packs=packs,
-                waiting_files=waiting_files,
-                links=Links(database, live),
-                threads=Threads(database, live, tasks, catalog),
-                chats=Chats(
-                    database, live, tasks, catalog, settings.remotes_without_tls
-                ),
-                results=results,
-                lists=Lists(database),
-                runs=runs,
-                messages=messages,
-                verdicts=verdicts,
-                wishes=Wishes(database, live),
-                pauses=pauses,
-                console=ConsoleByPerson(database, live, tasks, catalog),
-                points=PointStories(database),
-                written_memory=MemoryWrittenOut(database),
-                histories=Histories(database),
-                every_file=EveryFile(database),
-                point_questions=PointQuestions(database),
-                memory=MemoryByPerson(database, live, tasks, catalog),
-                skills=SkillLists(database, catalog),
-                system=System(database, catalog, workers, queue),
-                live=live,
-                sign_in=sign_in,
-            ),
-            host=settings.host,
-            public_address=settings.public_address,
+            of_web, host=settings.host, public_address=settings.public_address
         )
         web = _WebServer(
             uvicorn.Config(
@@ -243,36 +195,110 @@ async def _serve(
             await stop.wait()
             web.should_exit = True
             tasks.wake()
-            packs.wake()
+            of_web.packs.wake()
 
         await take_signs(client, prefix, Signs(database, live).take)
         await take_worker_signs(client, prefix, workers.take)
-        ending = _finishing_record(sign_in.entrance.sessions)
+        ending = _finishing_record(of_web.sign_in.entrance.sessions)
         async with ending, asyncio.TaskGroup() as group:
             group.create_task(take_events())
-            for one in (tasks, pauses, removed_files, packs, waiting_files):
+            for one in (
+                tasks,
+                of_web.pauses,
+                of_web.removed_files,
+                of_web.packs,
+                of_web.waiting_files,
+            ):
                 group.create_task(one.run(stop))
             group.create_task(stop_web())
-            await answer_requests(
-                client,
-                prefix,
-                PartsOfIntake(
-                    turns=turns,
-                    closing=closing,
-                    results=results,
-                    tree=tree,
-                    messages=messages,
-                    verdicts=verdicts,
-                    console=Console(database, live, tasks, catalog, summaries),
-                    memory=Memory(database, live, points),
-                    credentials=credentials,
-                    files=AgentFiles(database, live),
-                    skills=SkillsOfAgents(database, catalog),
-                    packs=packs,
-                ),
-            )
+            await answer_requests(client, prefix, of_intake)
             await web.serve()
             stop.set()
+
+
+def _parts_of_web(
+    settings: Settings,
+    database: Database,
+    catalog: Catalog,
+    seal: Seal | None,
+    *,
+    reader: StoredRuns,
+    live: Live,
+    tasks: Tasks,
+    queue: TaskQueue,
+    workers: Workers,
+) -> PartsOfWeb:
+    """Make the parts that the routes of the web interface ask."""
+    return PartsOfWeb(
+        reader=reader,
+        projects=Projects(database, live, tasks, catalog, settings.remotes_without_tls),
+        credentials=Credentials(database, live, seal),
+        files=Files(database, live),
+        removed_files=RemovedFiles(database, live),
+        packs=RepositoryPacks(database, live, queue),
+        waiting_files=WaitingFiles(database),
+        links=Links(database, live),
+        threads=Threads(database, live, tasks, catalog),
+        chats=Chats(database, live, tasks, catalog, settings.remotes_without_tls),
+        results=Results(database, live, tasks, catalog),
+        lists=Lists(database),
+        runs=Runs(database, live, tasks, catalog),
+        messages=Messages(database, live, tasks, settings.questions_per_agent),
+        verdicts=Verdicts(database, live, tasks),
+        wishes=Wishes(database, live),
+        pauses=Pauses(database, live, tasks),
+        console=ConsoleByPerson(database, live, tasks, catalog),
+        points=PointStories(database),
+        written_memory=MemoryWrittenOut(database),
+        histories=Histories(database),
+        every_file=EveryFile(database),
+        point_questions=PointQuestions(database),
+        memory=MemoryByPerson(database, live, tasks, catalog),
+        skills=SkillLists(database, catalog),
+        system=System(database, catalog, workers, queue),
+        live=live,
+        sign_in=_sign_in(
+            settings, database, seal, ChatsLeftBehind(live, tasks, catalog)
+        ),
+    )
+
+
+def _parts_of_intake(
+    settings: Settings,
+    database: Database,
+    catalog: Catalog,
+    of_web: PartsOfWeb,
+    *,
+    tasks: Tasks,
+    summaries: SummarySizes,
+) -> PartsOfIntake:
+    """Make the parts that answer the workers. Some are those of the web too."""
+    live = of_web.live
+    points = PointLimits(settings.points_per_turn, settings.point_kinds)
+    limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
+    return PartsOfIntake(
+        turns=Turns(
+            database,
+            live,
+            tasks,
+            catalog,
+            confirm_within=settings.task_confirm_within,
+            max_requests=settings.requests_per_turn,
+            summaries=summaries,
+            point_kinds=settings.point_kinds,
+        ),
+        closing=Closing(database, live, tasks, catalog),
+        results=of_web.results,
+        tree=Tree(database, live, tasks, catalog, limits),
+        messages=of_web.messages,
+        verdicts=of_web.verdicts,
+        console=Console(database, live, tasks, catalog, summaries),
+        memory=Memory(database, live, points),
+        credentials=of_web.credentials,
+        files=AgentFiles(database, live),
+        skills=SkillsOfAgents(database, catalog),
+        packs=of_web.packs,
+    )
 
 
 async def _open_tasks(

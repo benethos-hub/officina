@@ -21,12 +21,8 @@ from benethos_officina_server.domain.catalog import (
     Catalog,
 )
 from benethos_officina_server.domain.copies import fitted, has_repository, workplace_for
-from benethos_officina_server.shared.records import (
-    NewAgent,
-    NewProject,
-    NewRun,
-    Project,
-)
+from benethos_officina_server.shared.projects import NewProject, Project
+from benethos_officina_server.shared.runs import NewAgent, NewRun
 
 
 class UnknownTypeError(Exception):

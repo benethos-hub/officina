@@ -36,7 +36,7 @@ from benethos_officina_server.domain.points.offering import (
     is_open_offer,
 )
 from benethos_officina_server.shared.memory import Origin, Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 # How many points a search returns, and how many characters of each around the hit.
 _HITS = 10

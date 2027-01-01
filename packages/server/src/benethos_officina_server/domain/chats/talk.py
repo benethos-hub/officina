@@ -9,7 +9,7 @@ from benethos_officina_common.messaging.chats import MAX_SAID, MAX_TALK, Said, T
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.chats.used import used_in_words
 from benethos_officina_server.domain.runs.given_files import tasks_with_files
-from benethos_officina_server.shared.records import Run, RunOfConsole
+from benethos_officina_server.shared.runs import Run, RunOfConsole
 
 
 async def talk_before(

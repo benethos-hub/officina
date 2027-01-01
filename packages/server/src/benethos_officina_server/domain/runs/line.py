@@ -19,7 +19,8 @@ from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.past_notices import end_without_news
 from benethos_officina_server.domain.runs.work_in_copies import threads_to_wait_for
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.projects import Thread
+from benethos_officina_server.shared.runs import Run
 
 # So many runs of a console begin with notices, until a person writes to it.
 MAX_NOTICE_RUNS = 10

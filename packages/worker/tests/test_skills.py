@@ -15,12 +15,11 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.exceptions import ToolFailed
 
-from benethos_officina_common.messaging.events import (
-    Event,
+from benethos_officina_common.messaging.event_data import (
     MissingNeeds,
-    SkillLoadEnded,
     SkillLoadEndedData,
 )
+from benethos_officina_common.messaging.events import Event, SkillLoadEnded
 from benethos_officina_common.messaging.files import FILE_PART
 from benethos_officina_common.messaging.skills import (
     LoadSkill,

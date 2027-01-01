@@ -31,16 +31,18 @@ from benethos_officina_common.descriptions.agent_types import (
 )
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_common.messaging.event_data import (
+    AgentFailedData,
+    AgentFinishedData,
+    AgentStartedData,
+    ModelRequestedData,
+)
 from benethos_officina_common.messaging.events import (
     AgentFailed,
-    AgentFailedData,
     AgentFinished,
-    AgentFinishedData,
     AgentStarted,
-    AgentStartedData,
     Event,
     ModelRequested,
-    ModelRequestedData,
 )
 from benethos_officina_common.messaging.subjects import tasks_stream
 from benethos_officina_common.messaging.turns import (

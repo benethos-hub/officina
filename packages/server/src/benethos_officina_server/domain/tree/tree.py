@@ -21,7 +21,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.waiting import agent_at_work, is_known
-from benethos_officina_server.shared.records import Agent, NewAgent, StoredCall
+from benethos_officina_server.shared.runs import Agent, NewAgent, StoredCall
 
 
 @dataclass(frozen=True)

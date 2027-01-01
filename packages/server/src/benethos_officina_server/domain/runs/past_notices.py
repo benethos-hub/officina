@@ -20,8 +20,9 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.shared.notices import Notice
-from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.projects import Thread
 from benethos_officina_server.shared.results import ARRIVED, ON_THEIR_WAY
+from benethos_officina_server.shared.runs import Run
 
 _OF_A_HELD_LINE = frozenset({NoticeReason.FAILED, NoticeReason.STOPPED})
 _OF_A_RESULT = frozenset({NoticeReason.STAYED_OUT, NoticeReason.NOT_REQUESTED})

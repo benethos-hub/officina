@@ -18,7 +18,8 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.domain.skills import Skill
-from benethos_officina_server.shared.records import Agent, Project
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent
 
 
 def skills_for(catalog: Catalog, agent: Agent, project: Project | None) -> list[Skill]:

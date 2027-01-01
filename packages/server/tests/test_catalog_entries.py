@@ -15,7 +15,7 @@ from benethos_officina_server.data.storage.catalog_entries import id_of
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.reading import StoredRuns
-from benethos_officina_server.shared.records import Agent, NewAgent
+from benethos_officina_server.shared.runs import Agent, NewAgent
 
 BeginRun = Callable[..., Awaitable[UUID]]
 

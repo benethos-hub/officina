@@ -161,5 +161,6 @@ A method that fails raises `RefusedError`, with the reason that the server gave,
 secret.
 
 The answers are the models of the package `benethos_officina_common`, most of them in the
-modules `api`, `lists`, `points`, `projects`, `system` and `users`. The client does not
-follow a run live. For that the server has a WebSocket, which the web interface uses.
+modules `lists`, `points`, `projects`, `runs`, `system`, `threads` and `users`. The
+client does not follow a run live. For that the server has a WebSocket, which the web
+interface uses.

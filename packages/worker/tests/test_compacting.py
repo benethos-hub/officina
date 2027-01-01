@@ -35,9 +35,9 @@ from benethos_officina_common.messaging.beginnings import (
 )
 from benethos_officina_common.messaging.chats import Said, Talk
 from benethos_officina_common.messaging.console import Done
+from benethos_officina_common.messaging.event_data import AgentCompactedData
 from benethos_officina_common.messaging.events import (
     AgentCompacted,
-    AgentCompactedData,
     AgentFinished,
     AgentPaused,
     CompactionFailed,

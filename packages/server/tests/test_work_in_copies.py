@@ -8,11 +8,8 @@ from uuid import UUID
 
 import pytest
 
-from benethos_officina_common.messaging.events import (
-    BranchStored,
-    BranchStoredData,
-    CopyKeptData,
-)
+from benethos_officina_common.messaging.event_data import BranchStoredData, CopyKeptData
+from benethos_officina_common.messaging.events import BranchStored
 from benethos_officina_common.messaging.turns import (
     Briefing,
     CloseCopy,

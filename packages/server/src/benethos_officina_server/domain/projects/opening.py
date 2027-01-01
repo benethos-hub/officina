@@ -27,7 +27,8 @@ from benethos_officina_server.domain.runs.given_files import (
     with_files,
 )
 from benethos_officina_server.domain.runs.line import begin_waiting, place_for_text
-from benethos_officina_server.shared.records import NewRun, NewThread, Project, Thread
+from benethos_officina_server.shared.projects import NewThread, Project, Thread
+from benethos_officina_server.shared.runs import NewRun
 
 # The most characters of a short form that is made from a title.
 _SHORT = 40

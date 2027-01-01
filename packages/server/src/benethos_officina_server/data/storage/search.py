@@ -13,7 +13,7 @@ from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.chats import ChatHit
-from benethos_officina_server.shared.records import Project, ThreadHit
+from benethos_officina_server.shared.projects import Project, ThreadHit
 
 # What belongs to a project in the archive comes last.
 _ARCHIVED = projects.c.archived_at.is_not(None)

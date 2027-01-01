@@ -18,7 +18,7 @@ from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.domain.runs.work_in_copies import can_bring_work
 from benethos_officina_server.domain.texts import CUT, shortened
-from benethos_officina_server.shared.records import Agent, StoredCall
+from benethos_officina_server.shared.runs import Agent, StoredCall
 
 
 async def agent_at_work(data: Transaction, call: TreeCall) -> Agent | None:

@@ -16,7 +16,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import newest_revision
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.workers import KnownWorker, Workers
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 from benethos_officina_server.shared.settings_for_all import SettingsForAll
 
 # The layers above take this from here.

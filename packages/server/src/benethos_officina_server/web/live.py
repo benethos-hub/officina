@@ -17,8 +17,8 @@ from uuid import UUID
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
-from benethos_officina_common.api import AgentChanged, Change
 from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.runs import AgentChanged, Change
 from benethos_officina_common.texts import MAX_NUMBER
 from benethos_officina_server.domain.runs import live as live_news
 from benethos_officina_server.domain.runs import reading

@@ -27,12 +27,7 @@ from benethos_officina_server.data.storage.tables.threads import (
     threads,
 )
 from benethos_officina_server.shared.agent_states import ENDED
-from benethos_officina_server.shared.records import (
-    Agent,
-    NewAgent,
-    StoredTask,
-    TaskKind,
-)
+from benethos_officina_server.shared.runs import Agent, NewAgent, StoredTask, TaskKind
 
 # What an agent asks the level above, until the answer is there.
 _question = (

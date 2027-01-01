@@ -16,11 +16,11 @@ from pydantic import TypeAdapter, ValidationError
 from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_common.descriptions.skills import SkillPath
-from benethos_officina_common.messaging.events import (
+from benethos_officina_common.messaging.event_data import (
     MissingNeeds,
-    SkillLoadEnded,
     SkillLoadEndedData,
 )
+from benethos_officina_common.messaging.events import SkillLoadEnded
 from benethos_officina_common.messaging.files import parts_of
 from benethos_officina_common.messaging.skills import (
     LoadSkill,

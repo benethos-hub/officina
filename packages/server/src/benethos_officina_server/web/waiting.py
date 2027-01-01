@@ -6,8 +6,8 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
-from benethos_officina_common.api import WaitingForPerson
 from benethos_officina_common.lists import HeldLine, PausedForPerson, WaitingResult
+from benethos_officina_common.runs import WaitingForPerson
 from benethos_officina_server.domain.runs.reading import Reader
 from benethos_officina_server.web.answers import (
     held_line_sent,

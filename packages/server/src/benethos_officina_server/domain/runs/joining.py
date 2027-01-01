@@ -28,7 +28,8 @@ from benethos_officina_server.domain.runs.first_agents import add_run, first_age
 from benethos_officina_server.domain.runs.line import Effect, begin_waiting
 from benethos_officina_server.domain.runs.notices import last_words
 from benethos_officina_server.domain.texts import shortened
-from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import NewRun, Run
 
 # How much of the words of an agent stands beside a result.
 MAX_SAID = 1_000

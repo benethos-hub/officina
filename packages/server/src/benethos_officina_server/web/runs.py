@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
 
-from benethos_officina_common.api import Agent, Run
+from benethos_officina_common.runs import Agent, Run
 from benethos_officina_common.stored_events import Event
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.web.answers import agent_sent, event_sent, run_sent

@@ -14,7 +14,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter, model_validator
 
 from benethos_officina_common.messages import Message, Refused
-from benethos_officina_common.messaging.events import Count, Number, UtcTime
+from benethos_officina_common.messaging.event_data import Count, Number, UtcTime
 from benethos_officina_common.messaging.files import FILE_PART, PathOfCopy, parts_of
 from benethos_officina_common.texts import AnyBranch, Commit, is_commit_hash
 

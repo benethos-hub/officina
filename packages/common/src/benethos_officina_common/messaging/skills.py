@@ -22,7 +22,7 @@ from benethos_officina_common.descriptions.skills import (
     SkillPath,
 )
 from benethos_officina_common.messages import Message, Refused, TurnOver
-from benethos_officina_common.messaging.events import Number
+from benethos_officina_common.messaging.event_data import Number
 from benethos_officina_common.messaging.tree import NotAllowed
 
 

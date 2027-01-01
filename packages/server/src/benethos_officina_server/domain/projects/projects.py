@@ -31,7 +31,8 @@ from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.results import on_their_way
 from benethos_officina_server.domain.runs.runs import stop_run
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import LinkFields, NewProject, Project, Run
+from benethos_officina_server.shared.projects import LinkFields, NewProject, Project
+from benethos_officina_server.shared.runs import Run
 
 # The layers above take this from here and not from the data.
 __all__ = [

@@ -201,7 +201,7 @@ def test_an_import_against_the_layers_is_found(layer: str, line: str) -> None:
             "from benethos_officina_server.domain.tree.waiting import after_turn",
         ),
         ("domain/tree", "from benethos_officina_server.domain.tasks import Tasks"),
-        ("data/storage", "from benethos_officina_server.shared.records import Agent"),
+        ("data/storage", "from benethos_officina_server.shared.runs import Agent"),
         ("web", "from benethos_officina_server.shared.settings import Settings"),
         ("data/storage", "import sqlalchemy"),
         ("data/messaging", "import nats"),

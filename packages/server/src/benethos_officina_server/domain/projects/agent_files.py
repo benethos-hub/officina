@@ -48,7 +48,7 @@ from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.states import has_turn
 from benethos_officina_server.shared.chats import Chat
 from benethos_officina_server.shared.files import NewFile, StoredFile
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 # A tool that changes a file reads it first.
 _READING_TOOLS: Final = PROJECT_FILE_TOOLS - {

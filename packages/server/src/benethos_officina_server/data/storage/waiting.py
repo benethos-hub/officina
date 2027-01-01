@@ -27,7 +27,7 @@ from benethos_officina_server.data.storage.tables.threads import (
     runs,
     threads,
 )
-from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.runs import StoredCall
 from benethos_officina_server.shared.waiting import HeldLine, WaitingForPerson
 
 

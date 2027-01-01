@@ -69,6 +69,13 @@ def _without_outer_space(text: str) -> str:
     return text
 
 
+def not_blank(text: str) -> str:
+    """Return the text, or raise when it holds nothing but white space."""
+    if not text.strip():
+        raise ValueError("the text is empty")
+    return text
+
+
 def _without_two_dots(name: str) -> str:
     if ".." in name:
         raise ValueError("two dots follow each other")

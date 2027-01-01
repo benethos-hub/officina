@@ -34,7 +34,8 @@ from benethos_officina_server.domain.runs.person import person_in
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.texts import done
 from benethos_officina_server.domain.tree.waiting import agent_at_work
-from benethos_officina_server.shared.records import Agent, Project, Run
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent, Run
 
 _SUMMARIES = (SummarizeRun, SummarizeConversation)
 # What the coordinator does only when a person asks for it.

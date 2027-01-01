@@ -12,7 +12,7 @@ from uuid import UUID
 from pydantic import Field
 
 from benethos_officina_common.messages import Message
-from benethos_officina_common.messaging.events import Count, Number
+from benethos_officina_common.messaging.event_data import Count, Number
 from benethos_officina_common.texts import GivenId
 
 # Nothing has arrived yet, or the newest part that arrived is thinking, text or the

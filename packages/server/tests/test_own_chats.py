@@ -28,7 +28,7 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.users import end_all
 from benethos_officina_server.shared.memory import NewPoint
-from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.runs import StoredCall
 from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in

@@ -7,15 +7,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Final
 
-from benethos_officina_common.messaging.events import (
-    AgentFailed,
-    AgentFailedData,
-    AgentPaused,
-    Event,
-)
+from benethos_officina_common.messaging.event_data import AgentFailedData
+from benethos_officina_common.messaging.events import AgentFailed, AgentPaused, Event
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import AgentState
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 # How long each of the first pauses lasts. Every later one lasts ``_LONGEST``.
 _FIRST = (timedelta(minutes=10), timedelta(minutes=20), timedelta(minutes=40))

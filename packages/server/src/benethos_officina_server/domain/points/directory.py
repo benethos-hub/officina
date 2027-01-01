@@ -15,7 +15,7 @@ from benethos_officina_server.domain.points.lines import (
     what_for,
 )
 from benethos_officina_server.shared.memory import Point, WrittenDirectory
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.projects import Project
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -20,7 +20,7 @@ from benethos_officina_server.domain.runs.first_agents import (
 )
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.domain.texts import how_many_leave
-from benethos_officina_server.shared.records import NewRun, Run
+from benethos_officina_server.shared.runs import NewRun, Run
 
 _TASK: Final = (
     "[A note of the system: the person did not write this.] The chat has become long."

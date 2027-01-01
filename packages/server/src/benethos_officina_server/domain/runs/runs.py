@@ -16,7 +16,7 @@ from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import set_state_of_run
 from benethos_officina_server.domain.runs.stopping import stop_all
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import Run
+from benethos_officina_server.shared.runs import Run
 
 
 class NotWaitingError(Exception):

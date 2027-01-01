@@ -11,17 +11,17 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import AwareDatetime
 
-from benethos_officina_common.api import (
+from benethos_officina_common.lists import ChatPage, ChatsInPage
+from benethos_officina_common.runs import Run
+from benethos_officina_common.states import ChatAge
+from benethos_officina_common.texts import Name
+from benethos_officina_common.threads import (
     Chat,
     ChatChange,
     MoveOfChat,
-    Run,
     TextForChat,
     Thread,
 )
-from benethos_officina_common.lists import ChatPage, ChatsInPage
-from benethos_officina_common.states import ChatAge
-from benethos_officina_common.texts import Name
 from benethos_officina_server.domain.chats.chats import (
     ChatAtWorkError,
     Chats,

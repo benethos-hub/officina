@@ -7,7 +7,7 @@ from itertools import count
 from pathlib import Path
 from uuid import UUID
 
-from benethos_officina_common.messaging.events import ThreadBranchData
+from benethos_officina_common.messaging.event_data import ThreadBranchData
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.git import (
     FETCH,

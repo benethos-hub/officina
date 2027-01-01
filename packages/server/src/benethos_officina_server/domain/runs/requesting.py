@@ -52,8 +52,9 @@ from benethos_officina_server.domain.runs.notices import (
 )
 from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.texts import shortened
-from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
+from benethos_officina_server.shared.projects import Project, Thread
 from benethos_officina_server.shared.results import MadeRequest, StoredResult
+from benethos_officina_server.shared.runs import NewRun, Run
 
 # It stays as it is when the project loses its product. The instructions of the worker
 # say then that there is nothing to do.

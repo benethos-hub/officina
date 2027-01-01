@@ -38,8 +38,9 @@ from benethos_officina_server.domain.runs.requesting import (
     settled,
 )
 from benethos_officina_server.domain.runs.results_in_words import WHY_OUT
-from benethos_officina_server.shared.records import Run, Thread
+from benethos_officina_server.shared.projects import Thread
 from benethos_officina_server.shared.results import ON_THEIR_WAY
+from benethos_officina_server.shared.runs import Run
 
 # So often agents bring a result together with the start until it stays out.
 MAX_ROUNDS = 2

@@ -19,13 +19,8 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import (
-    Agent,
-    Project,
-    Run,
-    StoredTask,
-    Thread,
-)
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import Agent, Run, StoredTask
 
 # In bytes. Larger files belong in the files of the project. A repository that a
 # person brought has no limit.

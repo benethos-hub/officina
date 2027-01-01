@@ -31,12 +31,8 @@ from benethos_officina_server.domain.projects.thread_in_words import (
 from benethos_officina_server.domain.projects.threads import runs_in
 from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.project_steps import ProjectStep
-from benethos_officina_server.shared.records import (
-    Project,
-    RunOfThread,
-    StoredEvent,
-    Thread,
-)
+from benethos_officina_server.shared.projects import Project, Thread
+from benethos_officina_server.shared.runs import RunOfThread, StoredEvent
 
 # So many events are held at a time.
 _AT_ONCE: Final = 100

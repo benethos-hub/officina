@@ -17,7 +17,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.points.pins import characters_over
 from benethos_officina_server.shared.memory import NewChange, Point
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 @dataclass(frozen=True, kw_only=True)

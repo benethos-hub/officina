@@ -11,7 +11,7 @@ from benethos_officina_common.states import ResultReason, ResultState
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.bringing_in import goes_somewhere
 from benethos_officina_server.domain.projects.opening import known
-from benethos_officina_server.shared.records import Project, Thread
+from benethos_officina_server.shared.projects import Project, Thread
 from benethos_officina_server.shared.results import ARRIVED, ON_THEIR_WAY, StoredResult
 
 

@@ -9,17 +9,19 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
+from benethos_officina_common.messaging.event_data import (
+    CompactionNotDoneData,
+    PersonMessageData,
+)
 from benethos_officina_common.messaging.events import (
     CompactionNotDone,
-    CompactionNotDoneData,
     Event,
     EventFrame,
     MessageNotTaken,
-    PersonMessageData,
 )
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.shared.records import Agent
+from benethos_officina_server.shared.runs import Agent
 
 
 async def add_event(

@@ -49,7 +49,8 @@ from benethos_officina_server.domain.points.offering import (
     touched_entry,
 )
 from benethos_officina_server.shared.memory import Point
-from benethos_officina_server.shared.records import Agent, Project, Run
+from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.runs import Agent, Run
 
 OfferRequest = TakeInPoint | LeavePoints | MarkOutOfDate | AskAboutPoint | ListUndecided
 

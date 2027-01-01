@@ -17,7 +17,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import lock_run_of
 from benethos_officina_server.domain.tree.waiting import agent_at_work, give_result
-from benethos_officina_server.shared.records import StoredCall
+from benethos_officina_server.shared.runs import StoredCall
 
 
 class NoSuchCommandError(Exception):

@@ -17,7 +17,7 @@ from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.results import on_their_way
 from benethos_officina_server.domain.tasks import Tasks
-from benethos_officina_server.shared.records import NewThread
+from benethos_officina_server.shared.projects import NewThread
 from benethos_officina_server.shared.results import ON_THEIR_WAY
 from given_messages import given, usual
 

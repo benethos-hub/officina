@@ -14,7 +14,7 @@ from benethos_officina_common.states import ProjectAct
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.runs.live import Change, Live
-from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.shared.projects import LinkFields
 
 # The layers above take this from here and not from the data.
 __all__ = ["LinkFields", "Links", "NameRefusedError", "UnknownNameError"]
