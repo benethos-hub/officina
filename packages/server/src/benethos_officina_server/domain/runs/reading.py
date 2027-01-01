@@ -12,6 +12,7 @@ from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.shared.records import Agent, Run, StoredEvent
 from benethos_officina_server.shared.waiting import (
     HeldLine,
+    PausedForPerson,
     WaitingForPerson,
     WaitingResult,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "Agent",
     "AgentState",
     "HeldLine",
+    "PausedForPerson",
     "Reader",
     "Run",
     "RunState",
@@ -100,6 +102,12 @@ class Reader(Protocol):
         """Return the results on which a person decides, the oldest first."""
         ...
 
+    async def waiting_pauses(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[PausedForPerson]:
+        """Return the paused agents that wait for a person, the oldest first."""
+        ...
+
 
 class StoredRuns:
     """Reads the runs from the database."""
@@ -171,3 +179,9 @@ class StoredRuns:
     ) -> list[WaitingResult]:
         async with self._database.transaction() as data:
             return await data.waiting_results.every(project_id)
+
+    async def waiting_pauses(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[PausedForPerson]:
+        async with self._database.transaction() as data:
+            return await data.waiting_pauses.every(project_id, by=by)

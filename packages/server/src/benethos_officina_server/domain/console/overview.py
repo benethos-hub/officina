@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import (
     Author,
     RunState,
@@ -15,6 +16,7 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.projects.record import chat_before, write_record
 from benethos_officina_server.domain.runs.line import ENDS
+from benethos_officina_server.domain.runs.pausing import WHY_PAUSED
 from benethos_officina_server.domain.runs.results_in_words import (
     WHAT_BECAME,
     why_in_words,
@@ -40,6 +42,8 @@ class Standing:
     has_repository: bool = True
     # The run that holds the line.
     held_by: Run | None = None
+    # Why agents of its run are paused, each reason once.
+    paused: tuple[PauseReason, ...] = ()
 
     @property
     def at_work(self) -> Run | None:
@@ -55,6 +59,7 @@ async def standings(data: Transaction, project: Project) -> list[Standing]:
     """
     unfinished = await data.runs.unfinished(project.id)
     waiting = await data.waiting.every(project.id)
+    paused = await data.waiting_pauses.of_project(project.id)
     found = [
         Standing(
             thread,
@@ -62,6 +67,7 @@ async def standings(data: Transaction, project: Project) -> list[Standing]:
             tuple(one for one in waiting if one.thread_id == thread.id),
             project.repository is not None,
             await data.runs.one(thread.held_by) if thread.held_by else None,
+            tuple(reason for of_thread, reason in paused if of_thread == thread.id),
         )
         for thread in await data.threads.of_project(project.id)
         if thread.kind == ThreadKind.WORK
@@ -120,6 +126,7 @@ def _line_of(standing: Standing) -> list[str]:
     run = standing.at_work
     if run is not None:
         parts.append(f"Run {run.place} is at work.")
+        parts += [_why_paused(reason) for reason in standing.paused]
     elif thread.held:
         parts.append(_why_held(standing.held_by))
     elif standing.runs:
@@ -130,6 +137,15 @@ def _line_of(standing: Standing) -> list[str]:
     if waiting:
         parts.append(f"Tasks that wait in its line: {waiting}.")
     return parts
+
+
+def _why_paused(reason: PauseReason) -> str:
+    goes_on = (
+        "It goes on by itself when that is over."
+        if reason == "provider_away"
+        else "It waits until a person lets it go on."
+    )
+    return f"An agent of it is paused, since {WHY_PAUSED[reason]}. {goes_on}"
 
 
 def _why_held(run: Run | None) -> str:

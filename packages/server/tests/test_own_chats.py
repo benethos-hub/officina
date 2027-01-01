@@ -18,7 +18,7 @@ from websockets.exceptions import ConnectionClosed
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.turns import Task
-from benethos_officina_common.states import PointLevel
+from benethos_officina_common.states import AgentState, PointLevel
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.rights import UserGoneError
@@ -291,6 +291,24 @@ async def test_the_lists_hold_the_own_chats_alone(
     # Neither is a run of it.
     behind = await people.cy.browser.get("/api/runs", params={"after": run_id})
     assert behind.status_code == 404
+
+
+async def test_a_pause_in_a_chat_is_ended_by_the_one_who_has_the_chat(
+    people: People, work: Work
+) -> None:
+    chat_id = await people.bo.begin("Heat pumps")
+    (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.pause(reason="money")
+    path, every = "/api/waiting/pauses", "POST /api/agents/go-on"
+    (pause,) = await people.bo.read(path)
+    assert (pause["thread_id"], pause["project_id"]) == (chat_id, None)
+    for other in (people.ada, people.cy):
+        assert await other.read(path) == []
+        assert (await other.ask(every, {"reason": "money"})).status_code == 204
+        assert await family.state() == AgentState.PAUSED
+    assert (await people.program.ask(every, {"reason": "money"})).status_code == 204
+    assert await family.state() == AgentState.READY
 
 
 async def test_a_file_that_waits_is_read_by_the_one_who_sent_it(

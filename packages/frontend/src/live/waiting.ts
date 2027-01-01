@@ -2,6 +2,7 @@
 
 import type {
   HeldLine,
+  PausedForPerson,
   PointQuestion,
   ResultToConfirm,
   WaitingForPerson,
@@ -11,11 +12,16 @@ import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
 /**
- * A question or a command of an agent, a line that somebody has to let go on, or a result
- * or points for the memory of a project on which a person decides. No run waits for the
- * last two.
+ * A question or a command of an agent, a line that somebody has to let go on, an agent
+ * that is paused until somebody ends that, or a result or points for the memory of a
+ * project on which a person decides. No run waits for the last two.
  */
-export type Waiting = WaitingForPerson | HeldLine | WaitingResult | PointQuestion;
+export type Waiting =
+  | WaitingForPerson
+  | HeldLine
+  | PausedForPerson
+  | WaitingResult
+  | PointQuestion;
 
 export function isLine(one: Waiting): one is HeldLine {
   return "held_by" in one;
@@ -31,6 +37,10 @@ export function isOnPoints(one: Waiting): one is PointQuestion {
 
 export function isAsked(one: Waiting): one is WaitingForPerson {
   return "command" in one;
+}
+
+export function isPause(one: Waiting): one is PausedForPerson {
+  return "pause_reason" in one;
 }
 
 export interface AllWaiting {
@@ -60,6 +70,11 @@ export function useAsked(): WaitingForPerson[] {
   return useList<WaitingForPerson>("/api/waiting").data ?? [];
 }
 
+/** The agents that are paused until a person ends that. */
+export function usePauses(): PausedForPerson[] {
+  return useList<PausedForPerson>("/api/waiting/pauses").data ?? [];
+}
+
 /** The result of a thread that the coordinator checked, while a person has to confirm it. */
 export function useResultToConfirm(projectId: string, threadId: string): ResultToConfirm | null {
   const { data } = useList<WaitingResult>(`/api/waiting/results${ofProject(projectId)}`);
@@ -79,16 +94,17 @@ function ofProject(id: string): string {
 function useEvery(query: string): AllWaiting {
   const asked = useList<WaitingForPerson>(`/api/waiting${query}`);
   const lines = useList<HeldLine>(`/api/waiting/lines${query}`);
+  const pauses = useList<PausedForPerson>(`/api/waiting/pauses${query}`);
   const results = useList<WaitingResult>(`/api/waiting/results${query}`);
   const points = usePoints(query);
+  const later = [lines, pauses, results, points];
   return {
-    waiting: [asked, lines, results, points]
+    waiting: [asked, ...later]
       .flatMap<Waiting>(({ data }) => data ?? [])
       .sort((one, other) => Date.parse(one.since) - Date.parse(other.since)),
-    // A server of an earlier version knows no held lines, no results or no memory.
+    // A server of an earlier version does not know all of them.
     complete:
-      asked.data !== null &&
-      [lines, results, points].every(({ data, unknown }) => data !== null || unknown),
+      asked.data !== null && later.every(({ data, unknown }) => data !== null || unknown),
   };
 }
 

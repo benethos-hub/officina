@@ -206,6 +206,7 @@ function activityOf(project: ProjectInList, everywhere: Waiting[]): ReactNode {
     project.commands_waiting +
     (project.lines_waiting ?? 0) +
     (project.results_waiting ?? 0) +
+    (project.pauses_waiting ?? 0) +
     onPoints.length;
   const working = project.runs_working;
   if (waiting > 0 || working > 0) return sayStanding({ waiting, working });

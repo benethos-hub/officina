@@ -220,6 +220,11 @@ async def _reach_an_agent(
     await family.pause()
     await person.do(f"POST {path}/go-on", **at)
     assert (await agent())["went_on_by_user"] == person.user
+    told.append(await family.begin(family.root))
+    await family.pause(reason="money")
+    await person.do("POST /api/agents/go-on", {"reason": "money"})
+    now = await agent()
+    assert (now["state"], now["went_on_by_user"]) == ("ready", person.user)
     return told, await family.begin(family.root)
 
 

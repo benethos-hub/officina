@@ -20,6 +20,7 @@ from pydantic import (
 
 from benethos_officina_common.messaging.events import MAX_KEEP, Number
 from benethos_officina_common.messaging.files import MAX_FILES_OF_TEXT
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.signs import Phase
 from benethos_officina_common.projects import ProjectFile
 from benethos_officina_common.results import ResultOfThread
@@ -420,11 +421,13 @@ class Agent(BaseModel):
     compacts_at: int | None
     # What a person asked for and the agent did not do yet.
     compaction_wish: CompactionWish | None
-    # When it goes on by itself. Missing unless it is paused.
-    goes_on_at: datetime | None
-    # Since when the provider of its model gave no answer. It stays while the agent
-    # tries again, until there is one.
+    # Why it is paused, and since when it has had no answer for this reason. Both stay
+    # while the agent tries again, until the model answers.
+    pause_reason: PauseReason | None
     paused_since: datetime | None
+    # When it goes on by itself. It is there only for one that is paused while its
+    # provider is away. With every other reason it waits for a person.
+    goes_on_at: datetime | None
     # The user who last ended a pause of it. The server did it when this is missing.
     went_on_by_user: NamedUser | None
     # What it asks the level above, until the answer is there. The question of

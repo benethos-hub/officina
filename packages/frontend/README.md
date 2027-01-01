@@ -108,7 +108,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest chats. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
-| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, take a result that the coordinator checked or close its thread without it, and ask once more for a result that did not arrive or leave it on its branch |
+| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, let a line go on that is held while something waits in it, let agents go on that are paused until a person acts, take a result that the coordinator checked or close its thread without it, and ask once more for a result that did not arrive or leave it on its branch |
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
@@ -637,7 +637,13 @@ has the same button.
 An agent is paused while its model gives no answer for long. Its mark in the tree has two
 bars in the place of the dot then. The mark has no colour, since nothing failed and nobody is
 asked. The card of the agent says since when the model has given no answer and when the work
-goes on by itself. A button lets it go on now. The page then waits for the server to say how
+goes on by itself. When the money for the model is used up, its key was refused or the model is
+not known, the work does not go on by itself. The mark has the colour of a question then, the
+card says what a person has to put in order, and the agent stands among what waits for a
+person. When several agents are paused for one of these reasons, the page "Waiting for you" has
+one button for all of them.
+
+A button lets a paused agent go on now. The page then waits for the server to say how
 the agent stands. When the pause was over before, the page says so, and not as an error.
 The timeline says when a pause began, with the error, and when it ended. When a person ended
 the newest pause, its end names that person. The server does not say who ended an older one.

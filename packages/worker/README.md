@@ -812,28 +812,37 @@ link as the place.
   are not fetched, and a large file that Git keeps elsewhere is only named.
 - The agent is told to take over ideas and to copy no code. Nothing checks that.
 
-## When a provider is away
+## When a provider or the gateway cannot serve an agent
 
-An agent does not fail because its provider or the gateway is away for a while.
+An agent pauses then, and it says why. It fails only when its own request is at fault.
 
-- A request is repeated after a lost connection, a time that ran out, an overload, an error
-  of the server and a rate limit. The waits are 2, 4, 8 seconds and so on, up to a minute.
-  When the provider names a longer one, that one counts.
-- After ten minutes the turn ends with a pause, and the worker is free. The variable
+| Reason | When |
+|---|---|
+| `provider_away` | a lost connection, a time that ran out, an overload, an error of the server, a rate limit, and an answer that is empty or breaks the protocol |
+| `money` | the money or the quota is used up, or the gateway has reached its spending limit |
+| `key` | the key is refused, or it may not use the model. The status is 401 or 403 |
+| `model` | the model or the address is not known there |
+
+- For `provider_away` the request is repeated first. The waits are 2, 4, 8 seconds and so
+  on, up to a minute. When the provider names a longer one, that one counts.
+- After ten minutes the turn ends with the pause, and the worker is free. The variable
   `OFFICINA_WORKER_REPEAT_WITHIN` changes that time. It holds seconds. When the provider
   asks for a longer wait than is left, the pause begins at once.
 - The server lets a paused agent go on later, after its last stored step. The README of the
   server says when, and when the agent fails for good. A turn after a pause repeats a
   request for one minute at most.
-- A request that the provider refuses is not repeated. Neither is one for which there is no
-  money left, also when the gateway has reached its spending limit. The agent fails then.
+- For the other three reasons the pause begins at once, since asking again changes nothing.
+- An agent fails when the provider refuses its request for another reason or refuses what it
+  says. It also fails when the settings of the worker have no entry for its model.
+- A history that is too large is compacted. When the summary meets one of these reasons,
+  the agent pauses too.
 - An answer that broke off is not kept. A server that speaks the protocol of OpenAI can
-  end one early without a sign of it, and the worker cannot tell. The request is made again as a whole, and it is
-  paid again.
+  end one early without a sign of it, and the worker cannot tell. The request is made
+  again as a whole, and it is paid again.
 - The log names the kind of the error and its status for each attempt.
-- When an agent fails, its page and the agent above read the same two. What the provider
-  or the gateway answered is not passed on, since it can hold a part of a key.
-  The lines of the worker in the log do not hold it either.
+- When an agent pauses or fails, its page shows the same two. After a failure the agent
+  above reads them too. What the provider or the gateway answered is not passed on, since
+  it can hold a part of a key. The lines of the worker in the log do not hold it either.
 - This holds for the requests of an agent. The judge of a command and the search of the web
   are asked once. A command that has no verdict counts as unsure.
 

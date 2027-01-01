@@ -1,6 +1,7 @@
 import type { Agent } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
+import { isForPerson } from "./whyPaused";
 
 const STATE: Record<Agent["state"], [Look, string]> = {
   ready: ["idle", "ready"],
@@ -62,6 +63,9 @@ export function AgentChip({ agent }: { agent: Agent }) {
   const asksAPerson = agent.parent_id === null && agent.question !== null;
   if (agent.commands.length > 0 || (agent.state === "waiting" && asksAPerson)) {
     return <Chip look="wait">asks</Chip>;
+  }
+  if (agent.state === "paused" && isForPerson(agent.pause_reason)) {
+    return <Chip look="wait">paused</Chip>;
   }
   const [look, words] = STATE[agent.state];
   return <Chip look={look}>{words}</Chip>;

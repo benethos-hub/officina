@@ -60,6 +60,7 @@ def agent_after(agent: Agent, event: Event) -> Agent:
                 context_tokens=data.input_tokens,
                 context_window=data.context_window,
                 compacts_at=data.compacts_at,
+                pause_reason=None,
                 paused_since=None,
             )
         case CommandChecked(data=data) | WebSearched(data=data):
@@ -71,9 +72,9 @@ def agent_after(agent: Agent, event: Event) -> Agent:
             return replace(agent, wish=None, wish_begun=False)
         case AgentWaits():
             return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
-        case AgentPaused():
+        case AgentPaused(data=data):
             ended = _turn_ended(agent, AgentState.PAUSED)
-            return paused(ended, datetime.now(UTC))
+            return paused(ended, data.reason, datetime.now(UTC))
         case AgentFailed():
             return _turn_ended(agent, AgentState.FAILED)
         case AgentFinished(data=data):
@@ -117,7 +118,7 @@ def _turn_ended(agent: Agent, state: AgentState) -> Agent:
     ended = replace(agent, state=state, lost_turns=0)
     if state == AgentState.PAUSED:
         return ended
-    return replace(ended, paused_since=None, goes_on_at=None)
+    return replace(ended, pause_reason=None, paused_since=None, goes_on_at=None)
 
 
 def state_of_run(root: Agent) -> RunState:

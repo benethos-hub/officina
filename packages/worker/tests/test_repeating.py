@@ -14,6 +14,7 @@ from pydantic_ai.direct import model_request
 from pydantic_ai.exceptions import (
     ModelConnectionError,
     ModelContextWindowExceededError,
+    ModelEmptyResponseError,
     ModelHTTPError,
     ModelOverloadedError,
     ModelQuotaExceededError,
@@ -73,11 +74,12 @@ async def test_an_outage_that_passes_ends_nobody(
         _over_http(ModelRateLimitError, 429),
         _over_http(ModelServerError, 500),
         ModelConnectionError("small", "The connection was cut."),
+        ModelEmptyResponseError("small", "private words"),
     )
     # What came before the errors is no part of it.
     assert await _answer(provider) == "Half and whole."
-    assert provider.asked == 5
-    assert [record.levelno for record in caplog.records] == [logging.WARNING] * 4
+    assert provider.asked == 6
+    assert [record.levelno for record in caplog.records] == [logging.WARNING] * 5
     assert "OverloadedError, status 529" in caplog.text
     assert "ModelConnectionError, status None" in caplog.text
     assert "private words" not in caplog.text

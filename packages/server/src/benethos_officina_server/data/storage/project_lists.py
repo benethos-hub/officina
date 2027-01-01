@@ -31,6 +31,7 @@ from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.memory import points
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.data.storage.waiting import every_held_line, every_waiting
+from benethos_officina_server.data.storage.waiting_pauses import every_waiting_pause
 from benethos_officina_server.data.storage.waiting_results import every_waiting_result
 from benethos_officina_server.shared.records import ListedProject, WantedProjects
 
@@ -54,6 +55,7 @@ class ProjectListTable:
                 project=project_of(row),
                 questions_waiting=row.questions_waiting,
                 commands_waiting=row.commands_waiting,
+                pauses_waiting=row.pauses_waiting,
                 threads_waiting=row.threads_waiting,
                 lines_waiting=row.lines_waiting,
                 results_waiting=row.results_waiting,
@@ -115,6 +117,7 @@ def _counted(text: str) -> Subquery:
             waits.c.project_id,
             func.count(waits.c.question).label("questions_waiting"),
             func.count(waits.c.command).label("commands_waiting"),
+            func.count(waits.c.pause_reason).label("pauses_waiting"),
             func.count(waits.c.thread_id.distinct()).label("threads_waiting"),
             func.count(waits.c.held_for).label("lines_waiting"),
             func.count(waits.c.result_state).label("results_waiting"),
@@ -140,6 +143,7 @@ def _counted(text: str) -> Subquery:
     numbers = (
         of_waits.c.questions_waiting,
         of_waits.c.commands_waiting,
+        of_waits.c.pauses_waiting,
         of_waits.c.threads_waiting,
         of_waits.c.lines_waiting,
         of_waits.c.results_waiting,
@@ -174,11 +178,13 @@ def _counted(text: str) -> Subquery:
 
 def _what_waits() -> Subquery:
     """Select everything that waits in a thread, each in the column of its kind."""
-    asks, held, results = every_waiting(), every_held_line(), every_waiting_result()
+    asks, held = every_waiting(), every_held_line()
+    pauses, results = every_waiting_pause(), every_waiting_result()
     kinds = (
         (asks, asks.c.question),
         (asks, asks.c.command),
         (held, held.c.held_for),
+        (pauses, pauses.c.pause_reason),
         (results, results.c.result_state),
     )
     return union_all(
@@ -191,7 +197,7 @@ def _what_waits() -> Subquery:
                     for of, one in kinds
                 ),
             )
-            for found in (asks, held, results)
+            for found in (asks, held, pauses, results)
         )
     ).subquery()
 

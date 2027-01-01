@@ -112,7 +112,7 @@ export function whoEndedPauses(events: Event[], agents: Agent[]): Map<number, Na
 
 /** Whether a pause begins or ends with an event. */
 function isOfPause(event: Event): boolean {
-  if (event.kind === "agent_went_on") return event.data.reason === "provider_away";
+  if (event.kind === "agent_went_on") return event.data.reason === "pause_over";
   return event.kind === "agent_paused";
 }
 

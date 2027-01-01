@@ -17,6 +17,7 @@ from benethos_officina_common.messaging.events import (
     AgentFailedData,
     AgentPaused,
 )
+from benethos_officina_common.messaging.pauses import AgentPausedData, PauseReason
 from benethos_officina_common.messaging.turns import (
     AddStep,
     Briefing,
@@ -107,7 +108,7 @@ async def test_an_agent_without_its_provider_pauses_and_goes_on_by_itself(
 
     briefing = await family.begin(family.root)
     assert isinstance(briefing, Briefing)
-    assert (briefing.turn, briefing.went_on) == (2, "provider_away")
+    assert (briefing.turn, briefing.went_on) == (2, "pause_over")
     # The worker is held for a minute and not for its own ten.
     assert briefing.repeat_within == 60
     assert (await _agent(family)).goes_on_at is None
@@ -137,8 +138,12 @@ async def test_an_answer_of_the_model_ends_the_time_without_a_provider(
 )
 async def test_the_pauses_become_longer(family: Any, away: int, pause: int) -> None:
     now = datetime.now(UTC)
-    agent = replace(await _agent(family), paused_since=now - away * MINUTE)
-    goes_on = paused(agent, now).goes_on_at
+    agent = replace(
+        await _agent(family),
+        pause_reason="provider_away",
+        paused_since=now - away * MINUTE,
+    )
+    goes_on = paused(agent, "provider_away", now).goes_on_at
     assert goes_on is not None
     assert pause * MINUTE <= goes_on - now <= (pause + 1) * MINUTE
 
@@ -205,7 +210,7 @@ async def test_a_provider_that_is_away_for_too_long_ends_the_agent(
 
 async def test_a_pause_that_lasts_no_time_is_a_failure(family: Any) -> None:
     now = datetime.now(UTC)
-    data = AgentFailedData(error="ModelServerError", message=cut_text("away"))
+    last = {"error": "ModelServerError", "message": cut_text("away")}
     event = AgentPaused(
         id=uuid4(),
         run_id=family.run_id,
@@ -213,13 +218,74 @@ async def test_a_pause_that_lasts_no_time_is_a_failure(family: Any) -> None:
         turn=1,
         seq=1,
         time=now,
-        data=data,
+        data=AgentPausedData(reason="provider_away", **last),
     )
     agent = await _agent(family)
     failed = or_failure(agent, event, timedelta(0), now)
     assert isinstance(failed, AgentFailed)
-    assert (failed.id, failed.seq, failed.data) == (event.id, 1, data)
+    assert (failed.id, failed.seq) == (event.id, 1)
+    assert failed.data == AgentFailedData(**last)
     assert or_failure(agent, event, HOUR, now) is event
+
+
+@pytest.mark.parametrize("reason", ["money", "key", "model"])
+async def test_a_pause_for_a_person_has_no_end_of_its_own(
+    reason: PauseReason, family: Any, pauses: Pauses, database: Database
+) -> None:
+    await family.pause(reason=reason)
+    agent = await _agent(family)
+    assert (agent.state, agent.pause_reason) == (PAUSED, reason)
+    assert agent.goes_on_at is None
+    await _let_pass(database, family.root, 1_000 * HOUR)
+    await pauses.end_due()
+    assert await family.new_tasks() == set()
+    # A person lets it go on, and the trouble is still there. So it waits again.
+    await pauses.go_on(family.root)
+    since = (await _agent(family)).paused_since
+    briefing = await family.begin(family.root)
+    assert (briefing.went_on, briefing.repeat_within) == ("pause_over", None)
+    await family.pause(reason=reason)
+    agent = await _agent(family)
+    assert (agent.state, agent.paused_since) == (PAUSED, since)
+    await pauses.go_on(family.root)
+    await family.begin(family.root)
+    await family.answered()
+    agent = await _agent(family)
+    assert (agent.pause_reason, agent.paused_since) == (None, None)
+
+
+async def test_the_time_of_a_pause_counts_for_one_reason_alone(
+    family: Any, pauses: Pauses, database: Database
+) -> None:
+    await family.pause(reason="money")
+    await _let_pass(database, family.root, 72 * HOUR)
+    await pauses.go_on(family.root)
+    await family.begin(family.root)
+    before = datetime.now(UTC)
+    await family.pause()
+    agent = await _agent(family)
+    assert (agent.state, agent.pause_reason) == (PAUSED, "provider_away")
+    assert agent.paused_since is not None
+    assert agent.goes_on_at is not None
+    assert agent.paused_since >= before
+    assert agent.goes_on_at - agent.paused_since <= 11 * MINUTE
+
+
+async def test_an_agent_without_money_pauses_when_no_time_is_allowed(
+    family: Any,
+) -> None:
+    last = {"error": "ModelQuotaExceededError", "message": cut_text("spent")}
+    event = AgentPaused(
+        id=uuid4(),
+        run_id=family.run_id,
+        agent_id=family.root,
+        turn=1,
+        seq=1,
+        time=datetime.now(UTC),
+        data=AgentPausedData(reason="money", **last),
+    )
+    agent = await _agent(family)
+    assert or_failure(agent, event, timedelta(0), datetime.now(UTC)) is event
 
 
 @pytest.mark.parametrize("family", ["engineer"], indirect=True)
@@ -346,6 +412,7 @@ async def test_the_api_tells_of_a_pause_and_ends_it(
     await family.pause()
     held = await agent()
     assert (held["state"], held["went_on_by_user"]) == ("paused", None)
+    assert held["pause_reason"] == "provider_away"
     assert held["paused_since"] < held["goes_on_at"]
     assert (await api.post(path)).status_code == 204
     held = await agent()

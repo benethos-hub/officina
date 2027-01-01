@@ -422,6 +422,58 @@
         }
       }
     },
+    "/api/waiting/pauses": {
+      "get": {
+        "summary": "List Waiting Pauses",
+        "description": "List every paused agent that waits for a person.\n\nMoney, a key or the model is the reason. An agent whose provider is away goes on\nby itself and is not here. Those of the chats of others are left out. `project`\nleaves those of a project.",
+        "operationId": "list_waiting_pauses_api_waiting_pauses_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PausedForPerson"
+                  },
+                  "title": "Response List Waiting Pauses Api Waiting Pauses Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/session": {
       "get": {
         "summary": "Read Session",
@@ -6463,6 +6515,38 @@
           }
         }
       }
+    },
+    "/api/agents/go-on": {
+      "post": {
+        "summary": "End Every Pause",
+        "description": "Let all agents go on now that are paused for this reason.\n\nThose of the chats of others stay paused.",
+        "operationId": "end_every_pause_api_agents_go_on_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EveryPause"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6680,17 +6764,22 @@
               }
             ]
           },
-          "goes_on_at": {
+          "pause_reason": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "date-time"
+                "enum": [
+                  "provider_away",
+                  "money",
+                  "key",
+                  "model"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Goes On At"
+            "title": "Pause Reason"
           },
           "paused_since": {
             "anyOf": [
@@ -6703,6 +6792,18 @@
               }
             ],
             "title": "Paused Since"
+          },
+          "goes_on_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goes On At"
           },
           "went_on_by_user": {
             "anyOf": [
@@ -6786,8 +6887,9 @@
           "context_window",
           "compacts_at",
           "compaction_wish",
-          "goes_on_at",
+          "pause_reason",
           "paused_since",
+          "goes_on_at",
           "went_on_by_user",
           "question",
           "commands",
@@ -7310,7 +7412,7 @@
             "default": "agent_paused"
           },
           "data": {
-            "$ref": "#/components/schemas/AgentFailedData"
+            "$ref": "#/components/schemas/AgentPausedData"
           }
         },
         "additionalProperties": false,
@@ -7328,6 +7430,37 @@
           "data"
         ],
         "title": "AgentPaused"
+      },
+      "AgentPausedData": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "provider_away",
+              "money",
+              "key",
+              "model"
+            ],
+            "title": "Reason"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Error"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "error",
+          "message"
+        ],
+        "title": "AgentPausedData",
+        "description": "The last error before the pause, without the words of the provider."
       },
       "AgentReminded": {
         "properties": {
@@ -7928,7 +8061,7 @@
               "worker_lost",
               "worker_stopped",
               "results",
-              "provider_away"
+              "pause_over"
             ],
             "title": "Reason"
           }
@@ -9347,6 +9480,26 @@
             "web_searched": "#/components/schemas/WebSearched"
           }
         }
+      },
+      "EveryPause": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "provider_away",
+              "money",
+              "key",
+              "model"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "EveryPause",
+        "description": "Which pauses end: those of every agent that is paused for this reason."
       },
       "Evidence": {
         "properties": {
@@ -11976,6 +12129,95 @@
         "title": "PasswordChange",
         "description": "A new password for the own user.\n\n``proof`` holds the one until now. It is left out after a sign-in with a one-time\npassword."
       },
+      "PausedForPerson": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "pause_reason": {
+            "type": "string",
+            "enum": [
+              "provider_away",
+              "money",
+              "key",
+              "model"
+            ],
+            "title": "Pause Reason"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place"
+          },
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "agent",
+          "pause_reason",
+          "since",
+          "run_id",
+          "task",
+          "place",
+          "thread_id",
+          "thread",
+          "project_id",
+          "project"
+        ],
+        "title": "PausedForPerson",
+        "description": "An agent that is paused until somebody puts the reason in order.\n\nAn agent whose provider is away is none of them. It goes on by itself."
+      },
       "PersonMessageData": {
         "properties": {
           "id": {
@@ -13939,6 +14181,10 @@
             "type": "integer",
             "title": "Commands Waiting"
           },
+          "pauses_waiting": {
+            "type": "integer",
+            "title": "Pauses Waiting"
+          },
           "lines_waiting": {
             "type": "integer",
             "title": "Lines Waiting"
@@ -14020,6 +14266,7 @@
           "standing",
           "questions_waiting",
           "commands_waiting",
+          "pauses_waiting",
           "lines_waiting",
           "results_waiting",
           "threads_waiting",
@@ -16607,6 +16854,10 @@
             "type": "integer",
             "title": "Commands Waiting"
           },
+          "pauses_waiting": {
+            "type": "integer",
+            "title": "Pauses Waiting"
+          },
           "work_branch": {
             "anyOf": [
               {
@@ -16642,6 +16893,7 @@
           "last_run",
           "questions_waiting",
           "commands_waiting",
+          "pauses_waiting",
           "work_branch"
         ],
         "title": "ThreadInPage",

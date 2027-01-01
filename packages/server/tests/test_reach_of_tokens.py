@@ -19,6 +19,7 @@ pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
 
 REACHED = """
+POST /api/agents/go-on
 POST /api/agents/{agent_id}/answer
 DELETE /api/agents/{agent_id}/compaction
 POST /api/agents/{agent_id}/compaction
@@ -113,6 +114,7 @@ GET /api/threads/{thread_id}/runs
 POST /api/threads/{thread_id}/runs
 GET /api/waiting
 GET /api/waiting/lines
+GET /api/waiting/pauses
 GET /api/waiting/points
 GET /api/waiting/results
 """

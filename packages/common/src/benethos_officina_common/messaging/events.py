@@ -23,6 +23,7 @@ from pydantic import (
 from benethos_officina_common.descriptions.skills import Packages, Programs, SkillName
 from benethos_officina_common.messages import ContractError
 from benethos_officina_common.messaging.outcomes import Outcome
+from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.texts import (
     MAX_NAMES,
     MAX_NUMBER,
@@ -79,7 +80,7 @@ class AgentStartedData(_Part):
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one
 # that was lost did not.
-WentOn = Literal["worker_lost", "worker_stopped", "results", "provider_away"]
+WentOn = Literal["worker_lost", "worker_stopped", "results", "pause_over"]
 
 
 class AgentWentOnData(_Part):
@@ -442,7 +443,7 @@ class AgentWaits(EventFrame):
 
 class AgentPaused(EventFrame):
     kind: Literal["agent_paused"] = "agent_paused"
-    data: AgentFailedData
+    data: AgentPausedData
 
 
 class AgentFinished(EventFrame):

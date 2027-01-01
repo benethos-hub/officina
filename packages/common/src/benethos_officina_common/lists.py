@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from benethos_officina_common.api import Thread
 from benethos_officina_common.messaging.files import FileSide
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.projects import Project, ProjectFile, ProjectStep
 from benethos_officina_common.states import (
@@ -76,16 +77,46 @@ class WaitingResult(BaseModel):
     since: datetime
 
 
+class PausedForPerson(BaseModel):
+    """An agent that is paused until somebody puts the reason in order.
+
+    An agent whose provider is away is none of them. It goes on by itself.
+    """
+
+    agent_id: UUID
+    # The name of its type.
+    agent: str
+    pause_reason: PauseReason
+    since: datetime
+    run_id: UUID
+    # The task of the run.
+    task: str
+    # The place in the thread, and the thread with its title.
+    place: int
+    thread_id: UUID
+    thread: str
+    # The project with its name. A chat belongs to none.
+    project_id: UUID | None
+    project: str | None
+
+
+class EveryPause(BaseModel):
+    """Which pauses end: those of every agent that is paused for this reason."""
+
+    reason: PauseReason
+
+
 class ProjectInList(Project):
     """A project with what a list of projects says about it."""
 
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
-    # How many questions and commands wait for a person, how many lines are held while
-    # runs wait in them, on how many results a person decides, and in how many threads
-    # any of it is.
+    # How many questions, commands and pauses wait for a person, how many lines are held
+    # while runs wait in them, on how many results a person decides, and in how many
+    # threads any of it is.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
@@ -140,9 +171,10 @@ class ThreadInPage(Thread):
     # Whether one of them is at work.
     working: bool
     last_run: LastRun | None
-    # How many questions and commands wait for a person.
+    # How many questions, commands and pauses wait for a person.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     # Its branch with a lasting name, or the last one that a run of it left.
     work_branch: str | None
 

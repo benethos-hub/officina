@@ -480,7 +480,7 @@ async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
         await _wait_for(api, run_id, "agent_finished", 1)
     events = await _events(api, run_id)
     (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
-    assert went_on["data"]["reason"] == "provider_away"
+    assert went_on["data"]["reason"] == "pause_over"
     assert [one["kind"] for one in events].count("tool_called") == 1
 
 

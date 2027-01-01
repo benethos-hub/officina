@@ -31,6 +31,7 @@ from benethos_officina_server.data.storage.tables.threads import (
 )
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of
 from benethos_officina_server.data.storage.waiting import every_waiting
+from benethos_officina_server.data.storage.waiting_pauses import every_waiting_pause
 from benethos_officina_server.data.storage.waiting_results import waits_for_person
 from benethos_officina_server.shared.records import (
     LastRun,
@@ -139,6 +140,12 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         .group_by(waits.c.thread_id)
         .subquery()
     )
+    pauses = every_waiting_pause(threads.c.project_id == project_id)
+    of_pauses = (
+        select(pauses.c.thread_id, func.count().label("pauses_waiting"))
+        .group_by(pauses.c.thread_id)
+        .subquery()
+    )
     query = (
         select(
             *by_key(*threads.c),
@@ -149,13 +156,18 @@ def _counted(project_id: UUID, title: str) -> Subquery:
             of_runs,
             *(
                 func.coalesce(one, 0).label(one.name)
-                for one in (of_waits.c.questions_waiting, of_waits.c.commands_waiting)
+                for one in (
+                    of_waits.c.questions_waiting,
+                    of_waits.c.commands_waiting,
+                    of_pauses.c.pauses_waiting,
+                )
             ),
         )
         .join(projects, projects.c.id == threads.c.project_id)
         .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
         .join(of_runs, true())
         .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
+        .outerjoin(of_pauses, of_pauses.c.thread_id == threads.c.id)
         .where(threads.c.project_id == project_id, threads.c.kind == ThreadKind.WORK)
     )
     if title:
@@ -183,7 +195,7 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
         case ThreadFilter.WAITING:
             asks = every.c.questions_waiting + every.c.commands_waiting > 0
             held = and_(every.c.held_by.is_not(None), every.c.in_line > 0)
-            return or_(asks, held, every.c.result_waits)
+            return or_(asks, every.c.pauses_waiting > 0, held, every.c.result_waits)
         case ThreadFilter.OUTSIDE:
             return every.c.outside
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:
@@ -210,6 +222,7 @@ def _listed(row: Row[*tuple[Any, ...]]) -> ListedThread:
         at_work=row.at_work,
         questions_waiting=row.questions_waiting,
         commands_waiting=row.commands_waiting,
+        pauses_waiting=row.pauses_waiting,
         last_run=last,
         last_state=None if row.last_state is None else RunState(row.last_state),
         last_branch=row.last_branch,

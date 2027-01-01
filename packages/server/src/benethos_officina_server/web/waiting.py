@@ -7,10 +7,11 @@ from uuid import UUID
 from fastapi import FastAPI
 
 from benethos_officina_common.api import WaitingForPerson
-from benethos_officina_common.lists import HeldLine, WaitingResult
+from benethos_officina_common.lists import HeldLine, PausedForPerson, WaitingResult
 from benethos_officina_server.domain.runs.reading import Reader
 from benethos_officina_server.web.answers import (
     held_line_sent,
+    pause_sent,
     waiting_result_sent,
     waiting_sent,
 )
@@ -50,3 +51,15 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
         """
         found = await reader.waiting_results(project)
         return [waiting_result_sent(one) for one in found]
+
+    @app.get("/api/waiting/pauses")
+    async def list_waiting_pauses(
+        by: By, project: UUID | None = None
+    ) -> list[PausedForPerson]:
+        """List every paused agent that waits for a person.
+
+        Money, a key or the model is the reason. An agent whose provider is away goes on
+        by itself and is not here. Those of the chats of others are left out. `project`
+        leaves those of a project.
+        """
+        return [pause_sent(one) for one in await reader.waiting_pauses(project, by=by)]

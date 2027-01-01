@@ -112,13 +112,15 @@ class Provider:
     """A server on this machine that stands in for a gateway or a provider.
 
     ``requests`` holds the path, the headers and the body of each request.
-    ``answers`` holds what a path answers with. ``refusals`` come before them.
+    ``answers`` holds what a path answers with. ``refusals`` come before them, with the
+    status ``refused_with``.
     """
 
     address: str
     requests: list[tuple[str, dict[str, str], Any]] = field(default_factory=list)
     answers: dict[str, Any] = field(default_factory=dict)
     refusals: list[dict[str, Any]] = field(default_factory=list)
+    refused_with: int = 400
 
 
 SAID = {"role": "assistant", "content": "Done."}
@@ -192,7 +194,8 @@ def provider() -> Iterator[Provider]:
             standing.requests.append((self.path, headers, asked))
             status, kind = 200, "application/json"
             if standing.refusals:
-                status, answer = 400, json.dumps(standing.refusals.pop(0))
+                status = standing.refused_with
+                answer = json.dumps(standing.refusals.pop(0))
             elif asked.get("stream"):
                 kind, answer = "text/event-stream", _streamed(standing.answers[path])
             else:
@@ -200,6 +203,8 @@ def provider() -> Iterator[Provider]:
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(answer.encode())))
+            # The libraries of the providers would ask again by themselves.
+            self.send_header("x-should-retry", "false")
             self.end_headers()
             self.wfile.write(answer.encode())
 

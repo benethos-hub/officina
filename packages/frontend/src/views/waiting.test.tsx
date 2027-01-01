@@ -14,6 +14,7 @@ import {
   aHeldLine,
   aMissingResult,
   aQuestion,
+  aWaitingPause,
   join,
   settle,
   tell,
@@ -78,7 +79,7 @@ test("nothing waits", async () => {
 });
 
 test("a server that knows the questions alone keeps nobody waiting", async () => {
-  for (const kind of ["lines", "results", "points"]) {
+  for (const kind of ["lines", "pauses", "results", "points"]) {
     server.gives.delete(`/api/waiting/${kind}`);
   }
   await open();
@@ -98,6 +99,7 @@ test("the filters narrow what waits by its kind and its project", async () => {
     "Commands 1",
     "Memory 0",
     "Held lines 0",
+    "Pauses 0",
     "Results 0",
   ]);
   expect(said("Project")).toEqual(["All", "parking 1", "trains 1"]);
@@ -446,4 +448,54 @@ test("an answer that is refused says why and stays", async () => {
   await press("Send the answer");
   expect(page().getByRole("alert").textContent).toContain(detail);
   expect(page().getByLabelText<HTMLTextAreaElement>("Answer").value).toBe("One.");
+});
+
+const SPENT = aWaitingPause("a", { ...IN_A_THREAD, agent_id: "one" });
+
+test.each([
+  ["money", "The money for the model is used up."],
+  ["key", "The key for the model was refused."],
+  ["model", "The model is not known where the system asks for it."],
+] as const)("a pause for the reason %s says what a person has to do", async (reason, why) => {
+  server.gives.set("/api/waiting/pauses", [{ ...SPENT, pause_reason: reason }]);
+  await open();
+  const entry = within(page().getByRole("article", { name: "The pause of reader" }));
+  expect(entry.getByRole("heading").textContent).toBe(why);
+  expect(entry.getByText(/then let the work go on\.$/)).toBeTruthy();
+  expect(entry.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    "#/projects/parking",
+    "#/threads/cars",
+    "#/runs/a",
+  ]);
+  expect(page().getByRole("button", { name: "Pauses 1" })).toBeTruthy();
+  // One agent alone needs no button for all.
+  expect(page().queryByRole("button", { name: /^Let all/ })).toBeNull();
+});
+
+test("a person lets a paused agent go on, also when another one was faster", async () => {
+  server.gives.set("/api/waiting/pauses", [SPENT]);
+  await open();
+  const path = "/api/agents/one/go-on";
+  server.answers.set(path, { status: 409, body: { detail: "It is not paused any more." } });
+  await press("Let it go on");
+  expect(server.sent).toEqual([{ method: "POST", path, body: undefined }]);
+  expect(page().queryByRole("alert")).toBeNull();
+  server.gives.set("/api/waiting/pauses", []);
+  await tell({ what: "waiting" });
+  expect(page().getByText("Nothing waits for you.")).toBeTruthy();
+});
+
+test("one button lets every agent go on that is paused for the same reason", async () => {
+  server.gives.set("/api/waiting/pauses", [
+    SPENT,
+    aWaitingPause("b", { agent_id: "two" }),
+    aWaitingPause("c", { agent_id: "three", pause_reason: "key" }),
+  ]);
+  await open();
+  expect(entries()).toHaveLength(3);
+  const all = page().getAllByRole("button", { name: /^Let all/ });
+  expect(all.map((button) => button.textContent)).toEqual(["Let all 2 go on"]);
+  await press("Let all 2 go on");
+  const body = { reason: "money" };
+  expect(server.sent).toEqual([{ method: "POST", path: "/api/agents/go-on", body }]);
 });

@@ -33,6 +33,7 @@ import type {
   Thread,
   ThreadInPage,
   ThreadPage,
+  PausedForPerson,
   WaitingForPerson,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
@@ -69,6 +70,7 @@ export class FakeServer {
     ["/api/waiting", []],
     ["/api/waiting/lines", []],
     ["/api/waiting/results", []],
+    ["/api/waiting/pauses", []],
     ["/api/waiting/points", []],
   ]);
   /** The answers to the requests that change something, by their path. */
@@ -344,6 +346,7 @@ export function aProjectInList(
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,
+    pauses_waiting: 0,
     lines_waiting: 0,
     results_waiting: 0,
     points_waiting: 0,
@@ -386,6 +389,27 @@ export function aQuestion(
     agent: "dispatcher",
     question: "Which one?",
     command: null,
+    since: "2026-01-02T03:04:05Z",
+    run_id: runId,
+    task: `task ${runId}`,
+    place: 1,
+    thread_id: "fees",
+    thread: "thread fees",
+    project_id: null,
+    project: null,
+    ...changes,
+  };
+}
+
+/** An agent of a run that is paused until a person ends that. */
+export function aWaitingPause(
+  runId: string,
+  changes: Partial<PausedForPerson> = {},
+): PausedForPerson {
+  return {
+    agent_id: `agent of ${runId}`,
+    agent: "reader",
+    pause_reason: "money",
     since: "2026-01-02T03:04:05Z",
     run_id: runId,
     task: `task ${runId}`,
@@ -642,6 +666,7 @@ export function aThreadInPage(
     last_run: null,
     questions_waiting: 0,
     commands_waiting: 0,
+    pauses_waiting: 0,
     work_branch: null,
     ...changes,
   };
@@ -699,8 +724,9 @@ export function anAgent(
     turn: 1,
     input_tokens: 12,
     output_tokens: 34,
-    goes_on_at: null,
+    pause_reason: null,
     paused_since: null,
+    goes_on_at: null,
     went_on_by_user: null,
     question: null,
     commands: [],
@@ -720,6 +746,7 @@ export function aPausedAgent(
 ): Agent {
   return anAgent(id, parent, {
     state: "paused",
+    pause_reason: "provider_away",
     paused_since: "2026-01-02T03:14:05Z",
     goes_on_at: "2026-01-02T03:24:35Z",
     ...changes,

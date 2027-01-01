@@ -14,6 +14,7 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.events import Event, WentOn
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import CompactionWish, Workplace
 from benethos_officina_common.states import (
@@ -117,6 +118,7 @@ class ListedProject:
     # them, on how many results a person decides, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
@@ -222,6 +224,7 @@ class ListedThread:
     # How many of each wait for a person.
     questions_waiting: int
     commands_waiting: int
+    pauses_waiting: int
     last_run: LastRun | None
     # The state of the last run that does not wait in the line.
     last_state: RunState | None
@@ -428,7 +431,9 @@ class Agent(NewAgent):
     commands: tuple[StoredCall, ...] = ()
     # What persons wrote to it and it did not take yet. Filled in for a reader too.
     messages: tuple[WaitingMessage, ...] = ()
-    # Since when its provider gave no answer, and when it goes on while it is paused.
+    # Why it got no answer from its model and since when. Both are missing once it got
+    # one. Then when it goes on by itself while it is paused.
+    pause_reason: PauseReason | None = None
     paused_since: datetime | None = None
     goes_on_at: datetime | None = None
     # The users whose wish it is and who ended its last pause, as ids and for a reader.

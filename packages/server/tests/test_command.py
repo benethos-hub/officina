@@ -417,7 +417,7 @@ def test_tables_of_another_version_are_named(
         " tables."
     )
     # No script leads from an earlier state of the first tables to the one of today.
-    for revision in ("unknown", "1012"):
+    for revision in ("unknown", "1014"):
         with psycopg.connect(empty_postgres_url) as connection:
             connection.execute(
                 "UPDATE alembic_version SET version_num = %s", [revision]

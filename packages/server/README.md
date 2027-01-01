@@ -164,26 +164,43 @@ of the error, since that can hold data. The same holds for each event that was n
 
 ## A pause
 
-An agent pauses when the provider of its model is away for longer than its worker repeats
-a request. The worker ends the turn with the event `agent_paused`, which holds the error,
-and is free for other agents.
+An agent pauses when its model cannot answer, since there is trouble with the provider or
+with the gateway. The worker ends the turn with the event `agent_paused`, which holds the
+reason and the error, and is free for other agents. The README of the worker says what
+counts for each reason.
 
 - The agent has the state `paused`. Its run stays `running` and its thread keeps its place.
-  The agent above goes on waiting. It is in no list of what waits for a person.
-- The server lets it go on by itself, after 10, 20 and 40 minutes and then once an hour. Up
-  to a minute comes on top, so that not all agents come back at once. The server looks once
-  a minute who goes on. The times are stored, so a restart loses none.
+  The agent above goes on waiting.
 - `POST /api/agents/{agent_id}/go-on` lets it go on now. The server refuses it with the
   status 409 for an agent that is not paused.
-- The next turn goes on after the last stored step, with `provider_away` as its reason. Its
-  worker repeats a request for one minute only. The whole history is sent once more.
-- When the provider was away for 24 hours, the next pause becomes a failure with the last
-  error. The first answer of the model ends that time. `OFFICINA_SERVER_PAUSE_HOURS`
-  changes it, and with 0 an agent fails at once.
+- The next turn goes on after the last stored step, with `pause_over` as its reason. The
+  whole history is sent once more.
 - A stop, and all else that ends an agent, holds during a pause too. A message is kept for
   the next request.
-- An agent carries `goes_on_at`, `paused_since` and `went_on_by_user`, the user who last
-  ended a pause.
+- An agent carries `pause_reason` and `paused_since` until the model answers. The time
+  counts for one reason alone and begins anew with another one. `went_on_by_user` is the
+  user who last ended a pause.
+- The overview that the coordinator gets of its threads says that an agent is paused and
+  why. The coordinator gets no notice, since that would begin a run that pauses as well.
+
+With the reason `provider_away` the pause ends by itself:
+
+- The server lets the agent go on after 10, 20 and 40 minutes and then once an hour. Up to
+  a minute comes on top, so that not all agents come back at once. The server looks once a
+  minute who goes on. `goes_on_at` says when. The times are stored, so a restart loses none.
+- The worker repeats a request for one minute only in the next turn.
+- When the provider was away for 24 hours, the next pause becomes a failure with the last
+  error. `OFFICINA_SERVER_PAUSE_HOURS` changes that time, and with 0 an agent fails at once.
+
+With the reasons `money`, `key` and `model` it waits for a person:
+
+- It has no `goes_on_at`, and it never becomes a failure. `OFFICINA_SERVER_PAUSE_HOURS`
+  does not count for it. Its thread keeps its place all the time.
+- `GET /api/waiting/pauses` lists such agents, and the lists of the projects and of the
+  threads count them as `pauses_waiting`.
+- `POST /api/agents/go-on` with a `reason` lets every agent go on that is paused for it.
+  Agents in the chats of other users stay paused. An agent that still gets no answer pauses
+  again after one request.
 
 ## A stop
 
@@ -239,10 +256,11 @@ task to bring a result in, since the next result of the project waits for it.
 
 `GET /api/overview/projects` lists projects with how each one stands.
 
-- A project needs a person when a question or a command waits for one, when the line of a
-  thread is held while runs wait in it, or when a person decides on a result. It works when
-  a run is at work, and it is at rest when neither holds. One that needs a person can work
-  too. Its `standing` names the first of them.
+- A project needs a person when a question or a command waits for one, when an agent is
+  paused until a person acts, when the line of a thread is held while runs wait in it, or
+  when a person decides on a result. It works when a run is at work, and it is at rest when
+  neither holds. One that needs a person can work too. Its `standing` names the first of
+  them.
 - `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
   all projects that are not in the archive.
 - `text` is a part of the name or of the description.
@@ -531,11 +549,12 @@ and change them too. No other agent gets them.
 |---|---|
 | `GET /api/waiting` | the questions and the commands of the agents |
 | `GET /api/waiting/lines` | the threads whose line is held while at least one run waits in it, with the run that holds it, why, how many runs wait and since when |
+| `GET /api/waiting/pauses` | the agents that are paused until a person lets them go on, with the reason and since when |
 | `GET /api/waiting/results` | the results on which a person decides. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
-the lists sends one change, `waiting`, for the first three, and `memory` for the last.
+the lists sends one change, `waiting`, for the first four, and `memory` for the last.
 The line of a console counts too, also when it is held since too many runs began with
 notices. A line that is held with no run behind it is in no list, since it holds nobody
 up.

@@ -60,8 +60,10 @@ The class `Client` has one method for each request of the API:
 | `memory_archive`, `clear_memory_archive` | read how full the archives of the memory are, and remove points from them for good |
 | `notes`, `write_note`, `take_back_note` | read the notes of the coordinator, write one for it and take one back |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
+| `waiting_pauses` | reads the agents that are paused until a person acts, from all projects or from one |
 | `waiting_results` | reads the results on which a person decides, from all projects or from one. The coordinator checked them, or somebody took them and they did not arrive. |
 | `stop_run` | stops a run |
+| `end_pause`, `end_every_pause` | let one paused agent go on, or all that are paused for the same reason |
 | `answer_agent` | answers the question of the first agent of a run |
 | `write_to_agent` | gives an agent a message that it takes before its next request |
 | `compact_history`, `take_compaction_back` | ask an agent to compact its history, and take that back while it has not begun |

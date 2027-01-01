@@ -68,6 +68,7 @@ from benethos_officina_common.messaging.events import (
     event_from_bytes,
     event_to_bytes,
 )
+from benethos_officina_common.messaging.pauses import AgentPausedData
 from benethos_officina_common.texts import (
     MAX_ADDRESS,
     MAX_BRANCH,
@@ -188,7 +189,9 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 calls=(WaitingCall(call_id="call-1", tool=name, waits_for="verdict"),)
             ),
         ),
-        AgentPaused(**_frame(), data=AgentFailedData(error=name, message=cut)),
+        AgentPaused(
+            **_frame(), data=AgentPausedData(reason="money", error=name, message=cut)
+        ),
         AgentFinished(
             **_frame(),
             data=AgentFinishedData(

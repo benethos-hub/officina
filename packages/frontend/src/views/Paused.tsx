@@ -5,6 +5,7 @@ import type { Agent } from "../api/types";
 import { Button } from "../blocks/Button";
 import { useSending } from "./sending";
 import { Time } from "./Time";
+import { isForPerson, sayWhatHelps, sayWhy } from "./whyPaused";
 import "./paused.css";
 
 interface Props {
@@ -14,17 +15,18 @@ interface Props {
 }
 
 /**
- * Why an agent is paused and until when, and the button that ends the pause. Whoever reads
- * it need not know what an agent or a provider is.
+ * Why an agent is paused and until when, or what a person has to do, and the button that
+ * ends the pause. Whoever reads it need not know what an agent or a provider is.
  */
 export function Paused({ agent, name }: Props) {
   if (agent.state !== "paused") return null;
   // What was said about one pause does not hold for the next.
-  return <Pause key={`${agent.id} ${String(agent.goes_on_at)}`} agent={agent} name={name} />;
+  const pause = `${agent.id} ${String(agent.pause_reason)} ${String(agent.goes_on_at)}`;
+  return <Pause key={pause} agent={agent} name={name} />;
 }
 
 function Pause({ agent, name }: Props) {
-  const { paused_since: since, goes_on_at: until } = agent;
+  const { paused_since: since, goes_on_at: until, pause_reason: reason } = agent;
   const { sending, failed, send } = useSending();
   const [over, setOver] = useState(false);
 
@@ -44,6 +46,7 @@ function Pause({ agent, name }: Props) {
         <p>The pause is over already.</p>
       ) : (
         <>
+          {isForPerson(reason) && <p>{sayWhy(reason)}</p>}
           <p>
             The model has given no answer
             {since !== null && (
@@ -52,7 +55,7 @@ function Pause({ agent, name }: Props) {
                 since <Time value={since} />
               </>
             )}
-            .
+            .{isForPerson(reason) && ` ${sayWhatHelps(reason)}`}
             {until !== null && (
               <>
                 {" "}

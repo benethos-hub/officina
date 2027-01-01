@@ -275,6 +275,14 @@ def is_spent(error: ModelAPIError) -> bool:
     return any("budget_exceeded" in str(one) for one in said)
 
 
+def is_unknown(error: ModelAPIError) -> bool:
+    """Say whether the gateway refuses since it does not know the model.
+
+    LiteLLM says it with the status of a wrong request.
+    """
+    return "Invalid model name passed in" in str(error.body)
+
+
 def sees(model: Model) -> bool:
     """Say whether a model takes pictures.
 

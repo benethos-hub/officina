@@ -34,6 +34,7 @@ from benethos_officina_worker.turns.marks import mark_with
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.requests import RequestsOfCompaction
 from benethos_officina_worker.turns.size import without_newest_results
+from benethos_officina_worker.turns.trouble import pause_reason
 from benethos_officina_worker.turns.wording import (
     MOST_OF_SUMMARY,
     SUMMARY_SIZE,
@@ -134,6 +135,9 @@ class Compacting:
             if conversation.wish == wish:
                 conversation.wish = None
             await self._report_failure(error, cause, size)
+            if cause == "too_large" and pause_reason(error) is not None:
+                # The request cannot be made smaller now, but it can be later.
+                raise
             return False
         return True
 

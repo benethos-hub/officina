@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.exceptions import (
+    ModelAPIError,
     ModelAuthenticationError,
     ModelConnectionError,
     ModelHTTPError,
@@ -304,8 +305,8 @@ async def test_what_a_provider_says_of_an_error_is_told_to_nobody(
     server.answers = [error]
     await server.turn(folder)
     failed = server.events[-1]
-    away = isinstance(error, ModelConnectionError)
-    assert isinstance(failed, AgentPaused if away else AgentFailed)
+    pauses = isinstance(error, ModelAPIError)
+    assert isinstance(failed, AgentPaused if pauses else AgentFailed)
     assert failed.data.error == kind
     assert failed.data.message.text.endswith(words)
     assert "made-up-value" not in failed.model_dump_json() + caplog.text
@@ -329,7 +330,7 @@ async def test_an_agent_goes_on_after_the_pause_from_its_last_step(
 
 
 @pytest.mark.parametrize("status", [402, 429])
-async def test_an_agent_without_money_fails_and_does_not_pause(
+async def test_an_agent_without_money_pauses_and_says_why(
     status: int, folder: Path
 ) -> None:
     kind = ModelQuotaExceededError if status == 402 else ModelRateLimitError
@@ -341,7 +342,12 @@ async def test_an_agent_without_money_fails_and_does_not_pause(
         )
     ]
     await server.turn(folder)
-    assert isinstance(server.events[-1], AgentFailed)
+    paused = server.events[-1]
+    assert isinstance(paused, AgentPaused)
+    assert paused.data.reason == "money"
+    assert paused.data.message.text == (
+        f"The model did not answer. The status was {status} ({paused.data.error})."
+    )
 
 
 async def test_an_answer_that_the_provider_stopped_is_no_result(folder: Path) -> None:

@@ -613,6 +613,8 @@ async def _write_and_ask_to_compact(client: Client, agent_id: UUID) -> None:
         await client.take_compaction_back(agent_id)
     with pytest.raises(RefusedError, match="not paused"):
         await client.end_pause(agent_id)
+    # Nobody is paused, so nothing happens.
+    await client.end_every_pause("money")
 
 
 async def _keep_the_own_user(client: Client, ids: dict[str, str]) -> None:
@@ -700,9 +702,10 @@ async def _begin_a_run(client: Client, type: str | None = None) -> Run:
 
 
 async def _nothing_else_waits(client: Client) -> None:
-    """Look at the two lists in which no agent waits."""
+    """Look at the lists in which no question and no command waits."""
     for project_id in (None, uuid4()):
         assert await client.held_lines(project_id) == []
+        assert await client.waiting_pauses(project_id) == []
         assert await client.waiting_results(project_id) == []
 
 
