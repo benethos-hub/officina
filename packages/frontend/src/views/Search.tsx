@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { Chip } from "../blocks/Chip";
+import { Loading } from "../blocks/Loading";
 import { None } from "../blocks/Page";
 import { Hit, HitGroup, Hits, Palette, PaletteField } from "../blocks/Palette";
 import { useNewestChats } from "../live/chats";
@@ -53,7 +54,8 @@ export function Search({ close }: { close: () => void }) {
 const MORE = "More fit. A longer text narrows them.";
 
 function FoundFor({ text, pick }: { text: string; pick: () => void }) {
-  const found = useFound(text);
+  const { data: found, unknown } = useFound(text);
+  if (unknown) return <Loading unknown />;
   if (found === null) return null;
   const { projects, threads, chats } = found;
   const all = projects.hits.length + threads.hits.length + chats.hits.length;

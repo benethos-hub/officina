@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { Loading } from "../blocks/Loading";
 import { askForPack, contentOfPackAddress, fileOfPackAddress } from "../api/repositoryPack";
 import type {
   RepositoryFile,
@@ -10,7 +11,7 @@ import type {
 import type { Project } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
 import { Card } from "../blocks/Card";
-import { None, Section, Sheet } from "../blocks/Page";
+import { Section, Sheet } from "../blocks/Page";
 import { Tree, TreeFile, TreeFolder, TreeNote } from "../blocks/Tree";
 import { MAX_FILE } from "../live/files";
 import type { ShownFile } from "../live/files";
@@ -38,7 +39,7 @@ interface Props {
  */
 export function RepositoryFiles({ project, head }: Props) {
   const [asked, setAsked] = useState(0);
-  const said = useRepositoryPack(project.id, asked);
+  const { data: said, unknown } = useRepositoryPack(project.id, asked);
   const { sending, failed, send } = useSending();
   const pack = said?.pack ?? null;
   const atWork = pack?.state === "waiting" || pack?.state === "packing";
@@ -59,9 +60,8 @@ export function RepositoryFiles({ project, head }: Props) {
             This page shows the files of the repository as a worker packed them. It does not
             follow the work of the agents by itself.
           </p>
-          {said === null ? (
-            <None>The repository is loading.</None>
-          ) : (
+          <Loading unknown={unknown}>{said === null && "The repository is loading."}</Loading>
+          {said !== null && (
             <>
               <Card title="What is shown">
                 <p role="status">{sayState(pack)}</p>
@@ -148,6 +148,14 @@ interface FolderProps {
 /** What one folder of the pack holds. A folder in it loads when a person opens it. */
 function FolderOfPack({ projectId, path }: FolderProps) {
   const { data, unknown } = useFolderOfPack(projectId, path);
+  // Every pack has its top folder. So there it is the request that the server lacks.
+  if (unknown && path === "") {
+    return (
+      <TreeNote>
+        <Loading unknown />
+      </TreeNote>
+    );
+  }
   if (unknown) return <TreeNote>The pack has no such folder.</TreeNote>;
   if (data === null) return <TreeNote>The files are loading.</TreeNote>;
   if (data.folder === null) {

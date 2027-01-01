@@ -25,13 +25,13 @@ export function useKindOf(id: string | null): Thread["kind"] | null {
  *
  * They hold the files that they saved. A new one arrives as a change of the project.
  */
-export function useRunsOfThread(id: string, projectId: string): RunOfThread[] | null {
+export function useRunsOfThread(id: string, projectId: string): Loaded<RunOfThread[]> {
   return useLoaded<RunOfThread[]>(
     `${pathOf(id)}/runs`,
     (change: Change) =>
       change.thread_id === id ||
       (change.what === "project" && change.project_id === projectId),
-  ).data;
+  );
 }
 
 /**

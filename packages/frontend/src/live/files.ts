@@ -106,8 +106,8 @@ export function useCountOfAttachments(project: Project): number | null {
 }
 
 /** Every version of one file, the newest first, or null before the first load. */
-export function useVersions(projectId: string, name: string): ProjectFile[] | null {
-  return useLoaded<ProjectFile[]>(pathOf(projectId, name), ofProject(projectId)).data;
+export function useVersions(projectId: string, name: string): Loaded<ProjectFile[]> {
+  return useLoaded<ProjectFile[]>(pathOf(projectId, name), ofProject(projectId));
 }
 
 /**

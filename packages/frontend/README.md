@@ -39,6 +39,10 @@ It notices when the server asks for a sign-in.
 `main.tsx` starts the interface, `views/Entrance.tsx` lets a person in, and `App.tsx` picks
 the page.
 
+A list that cannot be loaded says so and asks to load the page again. A page meets that
+when it stayed open over an update of the server and asks for a list whose request is gone.
+`blocks/Loading.tsx` holds this sentence, and it stands where each list says that it loads.
+
 ## The sign-in
 
 Nobody sees a page before they signed in. The address stays, so the page opens that the

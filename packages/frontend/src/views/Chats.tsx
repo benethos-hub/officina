@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Picks, SearchField } from "../blocks/Filters";
 import { ButtonLink, Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
@@ -49,7 +50,7 @@ function useFilters(): { filter: ChatFilter; fields: (page: ChatPage) => ReactNo
 export function ChatList() {
   const { filter, fields } = useFilters();
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page } = useChatPage(filter, soFar.most);
+  const { data: page, unknown } = useChatPage(filter, soFar.most);
   return (
     <Page>
       <PageHead
@@ -65,6 +66,7 @@ export function ChatList() {
       </PageHead>
       {page !== null && <Tools>{fields(page)}</Tools>}
       <Sheet>
+        <Loading unknown={unknown} />
         {page !== null && (
           <Section title="Chats" bare>
             {page.chats.length === 0 && <None>{wordsWithout(page, filter)}</None>}
@@ -90,8 +92,8 @@ export function ChatList() {
  */
 export function RecentChats() {
   const { filter, fields } = useFilters();
-  const { data: page } = useChatPage(filter, ON_OVERVIEW);
-  if (page === null) return null;
+  const { data: page, unknown } = useChatPage(filter, ON_OVERVIEW);
+  if (page === null) return <Loading unknown={unknown} />;
   // Without a chat there is nothing to filter.
   const some = filter.title !== "" || page.by_age.every > 0;
   return (

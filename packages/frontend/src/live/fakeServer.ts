@@ -58,6 +58,16 @@ export class Refusal {
 }
 
 /**
+ * What a server has for every project, thread and user, and no test needs to say when it
+ * is empty. A page says of a missing list that it cannot be loaded.
+ */
+const EMPTY: readonly (readonly [RegExp, unknown])[] = [
+  [/^\/api\/projects\/[^/]+\/removed-files\?belongs_to=/, { files: [], total: 0, more: false }],
+  [/^\/api\/projects\/[^/]+\/notes$/, []],
+  [/^\/api\/threads\/[^/]+\/points\?/, []],
+];
+
+/**
  * Gives what a test put under a path, and keeps what was sent. A test puts a long list whole
  * under its path with the filter alone. It is given in parts, as the server does it.
  */
@@ -72,6 +82,9 @@ export class FakeServer {
     ["/api/waiting/results", []],
     ["/api/waiting/pauses", []],
     ["/api/waiting/points", []],
+    ["/api/me/sessions", { sessions: [] }],
+    ["/api/me/tokens", { tokens: [] }],
+    ["/api/me/sign-ins", { entries: [], older: false, total: 0 }],
   ]);
   /** The answers to the requests that change something, by their path. */
   readonly answers = new Map<
@@ -118,7 +131,9 @@ export class FakeServer {
     const method = request?.method ?? "GET";
     if (method === "GET") {
       this.asked.push(path);
-      const given = this.given(path);
+      const put = this.given(path);
+      // A test can put `null`, which is an answer of the server.
+      const given = put !== undefined ? put : EMPTY.find(([form]) => form.test(path))?.[1];
       if (given === undefined) return new Response(null, { status: 404 });
       if (given instanceof Refusal) {
         return Response.json(given.body, { status: given.status });

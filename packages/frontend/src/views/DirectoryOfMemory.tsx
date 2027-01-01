@@ -1,6 +1,7 @@
 import type { Directory } from "../api/directory";
 import type { Project } from "../api/types";
 import { Fold } from "../blocks/Fold";
+import { Loading } from "../blocks/Loading";
 import { useDirectory } from "../live/memory";
 import { DirectoryBySubject, StandOfWriting } from "./DirectoryBySubject";
 import { OnePoint } from "./FoundPoints";
@@ -23,9 +24,9 @@ export function DirectoryOfMemory({ project }: { project: Project }) {
 }
 
 function Lines({ projectId }: { projectId: string }) {
-  const { data: directory } = useDirectory(projectId);
-  if (directory === null) {
-    return <p className="hint">The directory is loading.</p>;
+  const { data: directory, unknown } = useDirectory(projectId);
+  if (directory === null || unknown) {
+    return <Loading unknown={unknown}>The directory is loading.</Loading>;
   }
   const { lines, by_subject: written, out_of_use: outOfUse } = directory;
   const what = written === null ? sayWhat(directory) : saySince(directory);

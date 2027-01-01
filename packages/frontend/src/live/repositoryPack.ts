@@ -15,12 +15,12 @@ interface Said {
  * The newest pack of a project, or null as long as nobody knows. A server of an earlier
  * version packs no repository, and it stays null there. Without a project nothing is asked.
  */
-export function useRepositoryPack(projectId: string | null, stand: number): Said | null {
+export function useRepositoryPack(projectId: string | null, stand: number): Loaded<Said> {
   return useLoaded<Said>(
     projectId === null ? null : packPath(projectId),
     (change) => change.what === "project" && change.project_id === projectId,
     { stand, read: readPack },
-  ).data;
+  );
 }
 
 async function readPack(path: string, signal: AbortSignal): Promise<Said | null> {

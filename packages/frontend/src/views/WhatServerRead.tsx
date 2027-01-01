@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { AgentType } from "../api/types";
 import type { Check, SharedPart, SkillList, Workflow } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Fact, Facts, Written } from "../blocks/Card";
 import { Picks } from "../blocks/Filters";
 import { Fold } from "../blocks/Fold";
@@ -20,10 +21,10 @@ type Kind = "types" | "parts" | "workflows" | "checks" | "skills";
  * leaves the section away.
  */
 export function WhatServerRead() {
-  const config = useConfigRead();
-  const skills = useSkills();
+  const { data: config, unknown } = useConfigRead();
+  const { data: skills, unknown: noSkills } = useSkills();
   const [kind, setKind] = useState<Kind>("types");
-  if (config === null) return null;
+  if (config === null) return <Loading unknown={unknown} />;
   const kinds = [
     { value: "types" as const, label: "Types of agents", count: config.agent_types.length },
     { value: "parts" as const, label: "Shared parts", count: config.parts.length },
@@ -67,6 +68,7 @@ export function WhatServerRead() {
         </Listed>
       )}
       {kind === "skills" && skills !== null && <Skills list={skills} />}
+      <Loading unknown={noSkills} />
       <p className="hint">
         The server read these files when it started. They are changed in their files and not
         here.

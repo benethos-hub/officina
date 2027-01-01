@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Loading } from "../blocks/Loading";
 import { DAYS_TO_COME_BACK } from "../api/removedFiles";
 import type { ProjectFile } from "../api/types";
 import { Button, DownloadButton } from "../blocks/Button";
@@ -222,8 +223,10 @@ interface VersionsProps {
 
 /** Every version of a file, the newest first. They are loaded when a person asks. */
 function Versions({ projectId, name, show }: VersionsProps) {
-  const versions = useVersions(projectId, name);
-  if (versions === null) return <p className="none">The versions are loading.</p>;
+  const { data: versions, unknown } = useVersions(projectId, name);
+  if (versions === null || unknown) {
+    return <Loading unknown={unknown}>The versions are loading.</Loading>;
+  }
   return (
     <ul className="versions" aria-label={`Versions of ${name}`}>
       {versions.map((one) => (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Loading } from "../blocks/Loading";
 import { MAX_TOKEN_NAME, makeToken, removeToken } from "../api/me";
 import type { Token } from "../api/me";
 import { Button, Buttons } from "../blocks/Button";
@@ -21,7 +22,7 @@ interface Props {
 
 /** The tokens with which programs use the API in the name of a person. */
 export function OwnTokens({ stand, changed }: Props) {
-  const { data } = useTokens(stand);
+  const { data, unknown } = useTokens(stand);
   const [making, setMaking] = useState(false);
   const tokens = data?.tokens ?? [];
   return (
@@ -52,6 +53,7 @@ export function OwnTokens({ stand, changed }: Props) {
           }}
         />
       )}
+      <Loading unknown={unknown} />
       {tokens.length > 0 && (
         <Rows label="Your tokens">
           {tokens.map((token) => (

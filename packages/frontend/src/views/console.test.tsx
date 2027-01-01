@@ -20,6 +20,7 @@ import type {
 } from "../api/types";
 import {
   FakeServer,
+  Refusal,
   aFile,
   aHeldLine,
   aMissingResult,
@@ -1148,7 +1149,8 @@ test("the threads beside the talk come in pages, and the runs of the project do 
 });
 
 test("the list beside the talk says when it loads and never counts below zero", async () => {
-  server.gives.delete("/api/projects/parking/threads/page?state=open");
+  // An error of the server is asked again, so the list goes on loading.
+  server.gives.set("/api/projects/parking/threads/page?state=open", new Refusal(500, null));
   await open();
   const threads = page().getByRole("region", { name: "Threads at work" });
   expect(threads.textContent).toBe("Threads at workThe threads are loading.");

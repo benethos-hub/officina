@@ -101,7 +101,7 @@ interface OwnProps extends ActProps {
 
 /** What the coordinator marked itself. The project gets it when the run ends. */
 function Own({ act, words, runId, events }: OwnProps) {
-  const own = usePointsOfRun(runId, events)?.find((one) => one.id === act.number);
+  const own = usePointsOfRun(runId, events).data?.find((one) => one.id === act.number);
   const entry = own?.taken_in_as ?? null;
   const project = own?.project_id ?? null;
   return (

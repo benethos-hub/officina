@@ -1,6 +1,7 @@
 import type { Project, Thread, ThreadInPage } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
+import { Loading } from "../blocks/Loading";
 import { Link } from "../blocks/Link";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
@@ -44,13 +45,14 @@ import { whoHas, whoLets } from "./whoHas";
 /** The console of a project: the talk with its coordinator and what needs a person. */
 export function ConsoleView({ projectId }: { projectId: string }) {
   const { data: project, unknown } = useProject(projectId);
-  const threads = useThreads(projectId);
+  const { data: threads, unknown: noThreads } = useThreads(projectId);
   const console = threads?.find((one) => one.kind === "console");
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
     <Page>
       <ProjectHead project={project} open="console" />
+      <Loading unknown={noThreads} />
       {threads !== null && console !== undefined && (
         <Known
           project={project}
@@ -70,7 +72,7 @@ interface KnownProps {
 }
 
 function Known({ project, console, threads }: KnownProps) {
-  const runs = useRunsOfThread(console.id, project.id);
+  const { data: runs, unknown } = useRunsOfThread(console.id, project.id);
   const { waiting } = useWaitingIn(project.id);
   const soFar = useSoFar({ all: runs?.length ?? null });
   const shown = runs?.slice(-soFar.most) ?? [];
@@ -94,7 +96,7 @@ function Known({ project, console, threads }: KnownProps) {
     <Columns>
       <Talk>
         <History label="The talk with the coordinator">
-          {runs === null && <None>The talk is loading.</None>}
+          <Loading unknown={unknown}>{runs === null && "The talk is loading."}</Loading>
           {runs?.length === 0 && (
             <None>
               Nothing was said yet.
@@ -200,15 +202,12 @@ const MOST_AT_WORK = 10;
 
 /** The threads in which work goes on, those first that need a person. */
 function ThreadsAside({ project, threads }: ThreadsAsideProps) {
-  const atWork = useThreadsAtWork(project.id, MOST_AT_WORK);
+  const { data: atWork, unknown } = useThreadsAtWork(project.id, MOST_AT_WORK);
   return (
     <section aria-label="Threads at work">
       <h2>Threads at work</h2>
-      {atWork === null ? (
-        <p className="none">The threads are loading.</p>
-      ) : (
-        <AtWork project={project} threads={threads} atWork={atWork} />
-      )}
+      <Loading unknown={unknown}>{atWork === null && "The threads are loading."}</Loading>
+      {atWork !== null && <AtWork project={project} threads={threads} atWork={atWork} />}
     </section>
   );
 }

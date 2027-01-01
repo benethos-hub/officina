@@ -4,6 +4,7 @@ import type { Point, Project } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Count } from "../blocks/Chip";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Section } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
@@ -22,7 +23,7 @@ interface Props {
 
 /** The notes of the coordinator, below what every agent can read. */
 export function NotesInMemory({ project, words, led }: Props) {
-  const { data: notes } = useNotes(project.id);
+  const { data: notes, unknown } = useNotes(project.id);
   const [writing, setWriting] = useState(false);
   // The server gives them all at once.
   const fitting = notes?.filter((note) => hasWords(note, words)) ?? null;
@@ -62,7 +63,8 @@ export function NotesInMemory({ project, words, led }: Props) {
           />
         </Card>
       )}
-      {all !== null && all > 0 ? (
+      <Loading unknown={unknown}>{notes === null && "The notes are loading."}</Loading>
+      {all !== null && all > 0 && (
         <LongList soFar={soFar} shown={shown.length} of={all}>
           <Unfolds label="Notes of the coordinator">
             {shown.map((note) => (
@@ -70,16 +72,12 @@ export function NotesInMemory({ project, words, led }: Props) {
             ))}
           </Unfolds>
         </LongList>
-      ) : (
-        <None>{sayNone(notes)}</None>
+      )}
+      {notes !== null && all === 0 && (
+        <None>{notes.length === 0 ? "None yet." : "No note fits."}</None>
       )}
     </Section>
   );
-}
-
-function sayNone(notes: Point[] | null): string {
-  if (notes !== null) return notes.length === 0 ? "None yet." : "No note fits.";
-  return "The notes are loading.";
 }
 
 /** A mark around a word does not count. */

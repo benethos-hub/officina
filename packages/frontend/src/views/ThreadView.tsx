@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Project, RunOfThread, Thread } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { Fact, Facts } from "../blocks/Card";
@@ -78,10 +79,10 @@ function sayOpened(thread: Thread, { first, isOther }: Persons): string | undefi
 function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
   const persons = usePersons();
   const { data: project } = useProject(thread.project_id);
-  const runs = useRunsOfThread(thread.id, thread.project_id);
+  const { data: runs, unknown: noRuns } = useRunsOfThread(thread.id, thread.project_id);
   const soFar = useSoFar({ all: runs?.length ?? null });
   const shown = runs?.slice(-soFar.most) ?? [];
-  const points = usePointsOfThread(thread.id);
+  const { data: points, unknown: noPoints } = usePointsOfThread(thread.id);
   const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const asked = useAsked().filter((one) => one.thread_id === thread.id);
@@ -130,7 +131,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
       <Columns>
         <Talk>
           <History label="The runs of the thread">
-            {runs === null && <None>The runs are loading.</None>}
+            <Loading unknown={noRuns}>{runs === null && "The runs are loading."}</Loading>
             {runs?.length === 0 && <None>No task was entered yet.</None>}
             <LongList soFar={soFar} shown={shown.length} of={runs?.length ?? 0} upwards>
               {shown.map((run) => [
@@ -196,6 +197,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
               entries={entries}
             />
           )}
+          <Loading unknown={noPoints} />
           {/* What came in above it would push a point that a link leads to out of sight. */}
           {project !== null &&
             runs !== null &&

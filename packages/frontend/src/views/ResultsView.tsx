@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Project } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
 import { SearchField } from "../blocks/Filters";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
@@ -91,7 +92,7 @@ function Results({ project, head }: PartProps) {
   const [picked, setPicked] = useState(ALL_FILES);
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page } = useFilePage(
+  const { data: page, unknown } = useFilePage(
     project.id,
     "results",
     filter,
@@ -124,7 +125,8 @@ function Results({ project, head }: PartProps) {
             corrections.
             {sayCopies(files)}
           </p>
-          {page !== null && files.length > 0 ? (
+          <Loading unknown={unknown}>{page === null && "The results are loading."}</Loading>
+          {page !== null && files.length > 0 && (
             <LongList
               soFar={soFar}
               shown={files.length}
@@ -141,9 +143,8 @@ function Results({ project, head }: PartProps) {
                 ))}
               </Rows>
             </LongList>
-          ) : (
-            <None>{sayNone(page?.total)}</None>
           )}
+          {page !== null && files.length === 0 && <None>{sayNone(page.total)}</None>}
           <RemovedFiles projectId={project.id} side="results" />
         </Section>
       </Sheet>
@@ -152,8 +153,6 @@ function Results({ project, head }: PartProps) {
 }
 
 /** What stands in the place of the rows. There can be results that do not fit. */
-function sayNone(total: number | undefined): string {
-  if (total !== undefined)
-    return total === 0 ? "No result yet." : "No result fits.";
-  return "The results are loading.";
+function sayNone(total: number): string {
+  return total === 0 ? "No result yet." : "No result fits.";
 }
