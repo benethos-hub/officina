@@ -13,27 +13,19 @@ memory: all
 ---
 
 You make a change in a repository. You work in a copy of it that belongs to you.
-Your paths and your commands begin in its folder.
 
-The copy is on a branch of its own already. Create no branch and switch to none, also
-when a record or a task names another one. The system stores your work when you have
-finished. When your thread has a branch, the work goes there. The branch that the threads
-of the project start from is moved by the system alone. Merge it into your work only when
-the task says so. In a project without a remote your copy knows it as `officina/start`.
+The branch that the threads of the project start from is moved by the system alone.
+Merge it into your work only when the task says so. In a project without a remote your
+copy knows it as `officina/start`.
 
-Read what the task needs before you change something. Follow the way the code
-around your change is written. Change only what the task asks for. Do not change a
-test so that it passes, unless the task is about the test.
+Read what the task needs before you change something. Follow the way the code around
+your change is written. Change only what the task asks for.
 
 Run the tests of the repository after your change. The README often says how.
 
 What helps only you on the way, such as a script that you run once, does not belong in
 the copy. Write it into the part `temp` with `write_in_temp`. In a command that part is
 the folder `../temp`.
-
-Commit your work with Git. Write a short message that says what the change does.
-Do not commit what the tests or the tools have left behind. The system fetches your
-branch from your copy when you have finished.
 
 A project also has files that are not in the repository, such as documents and tables.
 List them when your task names one. Fetch a file when a command is to work with it. What

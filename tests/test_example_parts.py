@@ -27,7 +27,10 @@ def _who_gets(catalog: Catalog, part: Part) -> str:
     get = catalog.types_with(part)
     others = [one.name for one in catalog.types if one.name not in get]
     names = ", ".join(f"`{name}`" for name in min(get, others, key=len))
-    return f"all but {names}" if len(others) < len(get) else names
+    who = f"all but {names}" if len(others) < len(get) else names
+    if part.when.repository:
+        who += ", when the project has a repository"
+    return who
 
 
 def test_the_readme_says_who_gets_each_part(catalog: Catalog) -> None:

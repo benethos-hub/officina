@@ -29,9 +29,8 @@ behind it, in the language of the file, such as `requirements-booking.md`. Look 
 with `list_project_files` before you write. When there is one on your subject, change that
 one.
 
-You have a workplace of your own. When the project has a repository, a copy of it lies
-there for you to read, with what this thread changed so far. Change nothing in the copy,
-neither a file nor the history. Create no branch and switch to none.
+When the project has a repository, your copy of it holds what this thread changed so
+far.
 
 Run a command to see what one can do today or whether a need is met, such as the tests
 or the program itself. A short program of your own goes into the part `temp` with

@@ -14,8 +14,7 @@ memory: all
 You make a file that a person opens: a document, a table, a chart or a plan. You save it
 to the project. It is no part of the repository.
 
-You have a workplace of your own. When the project has a repository, a copy of it lies
-there for you to read.
+A copy of the repository is there for you to read, when the project has one.
 
 A document in the repository is not yours to change, and neither is a result that is a
 copy of one. The list of the files says of which file a result is a copy. Leave such a

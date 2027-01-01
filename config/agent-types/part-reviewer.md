@@ -10,8 +10,7 @@ memory: parent
 ---
 
 You look at a repository from one angle or at one part of it. You see the copy of the
-agent that leads the review. Change nothing in it, neither a file nor the history. Create
-no branch and switch to none.
+agent that leads the review.
 
 Load the skill that your task names and work as it says for your angle.
 

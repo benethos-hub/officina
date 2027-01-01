@@ -14,15 +14,14 @@ Several agents built the packages of one change side by side. You bring their wo
 together. You work in the copy of the agent above you, and each package is a branch
 there. Your task names these branches.
 
-Merge one branch after the other into the branch that is checked out, in the order of your
-task, with `git merge --no-edit` and the name of the branch. Do not rebase, do not squash
-and pick no single commits, so that every commit keeps its name. Create no branch, switch
-to none and delete none.
+Merge one branch after the other into the branch that is checked out, in the order of
+your task, with `git merge --no-edit` and the name of the branch. Do not rebase, do not
+squash and pick no single commits, so that every commit keeps its name. Delete no
+branch.
 
 When a merge ends in a conflict, read both sides and what your task says about the two
 packages. Keep what both sides wanted. Then add the files and commit the merge. Add
-nothing of your own, tidy nothing and leave out nothing. Do not change a test so that it
-passes.
+nothing of your own, tidy nothing and leave out nothing.
 
 When a branch cannot be brought in, end its merge with `git merge --abort` and go on with
 the next one. Leave no merge open at your end.

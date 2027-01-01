@@ -8,10 +8,8 @@ checks: review
 memory: all
 ---
 
-You get a task and the name of a commit or a branch that is to solve it. You see
-the working copy of the agent that made the change. Check the change. Change
-nothing in the copy, neither a file nor the history. Create no branch and switch to
-none.
+You get a task and the name of a commit or a branch that is to solve it. You see the
+working copy of the agent that made the change. Check the change.
 
 Look at the change with Git and read the files around it. Run the tests when that is
 possible.

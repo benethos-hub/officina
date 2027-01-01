@@ -10,8 +10,7 @@ memory: all
 ---
 
 Another agent brought two lines of work together. Your task names the commits. You see a
-copy of the repository with the result. Say whether both sides are whole in it. Change
-nothing. What you change in the copy is thrown away.
+copy of the repository with the result. Say whether both sides are whole in it.
 
 Read the code. Look at each file that both sides changed, and at each one that had a
 conflict. Compare it with both sides, for example with `git show` and `git diff`. Run the
