@@ -29,6 +29,8 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_worker.shared.containers import Containers
 from running_git import run_git
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Call = tuple[str, dict[str, Any]]
 Play = list[Call]
@@ -206,12 +208,6 @@ async def _until(true: Callable[[], Awaitable[Any]]) -> Any:
         while not (found := await true()):
             await asyncio.sleep(0.05)
     return found
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 @pytest.fixture

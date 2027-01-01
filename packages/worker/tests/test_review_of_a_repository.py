@@ -27,6 +27,8 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_worker.shared.containers import Containers
 from running_git import run_git
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 Call = tuple[str, dict[str, str]]
@@ -127,12 +129,6 @@ class Team:
         if number < len(PLAYS[who]):
             return ModelResponse([ToolCallPart(*call) for call in PLAYS[who][number]])
         return ModelResponse([TextPart(f"Done, says {who}.")])
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 async def test_a_review_leaves_a_list_and_changes_nothing(

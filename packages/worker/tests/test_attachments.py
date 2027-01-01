@@ -241,13 +241,9 @@ async def test_nobody_is_asked_when_nothing_would_be_said() -> None:
     assert "- Links: board." in told
 
 
+@pytest.mark.example_config
 class TestInARun:
     """A whole run, in which a person changes the project while agents work."""
-
-    @pytest.fixture
-    def config_folder(self) -> Path:
-        """The example of the repository, in place of the types for tests."""
-        return Path(__file__).resolve().parents[3] / "config"
 
     async def test_the_instructions_stay_the_same(
         self,

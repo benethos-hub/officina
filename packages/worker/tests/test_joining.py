@@ -36,11 +36,11 @@ from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from example_config import CONFIG
 from given_copies import reading_of
 from given_messages import given, usual
 from running_git import run_git
 
-CONFIG = Path(__file__).resolve().parents[3] / "config"
 MERGE = "git merge --no-edit officina/start"
 JOINED = {"answer": "Both are in.", "start_is_in": True, "tests": "passed"}
 

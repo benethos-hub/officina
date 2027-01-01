@@ -30,6 +30,8 @@ from benethos_officina_worker.files.disk import Disk
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.web.pages import Page
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 Call = tuple[str, dict[str, str]]
@@ -103,12 +105,6 @@ class Team:
         if call is None:
             return ModelResponse([TextPart(f"Done after {number} answers.")])
         return ModelResponse([ToolCallPart(*call)])
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 @pytest.fixture

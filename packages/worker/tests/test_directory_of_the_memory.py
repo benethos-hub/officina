@@ -37,6 +37,8 @@ from benethos_officina_worker.tools.ending import end_directory
 from benethos_officina_worker.tools.surroundings import Surroundings
 from given_messages import usual
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 Call = tuple[str, dict[str, Any]]
@@ -138,12 +140,6 @@ async def test_a_run_fails_when_no_directory_holds() -> None:
 
 def test_the_tool_names_the_limit_of_the_subjects() -> None:
     assert f"at most {MAX_SUBJECTS}," in str(end_directory.__doc__)
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 async def test_the_next_agent_gets_the_directory_and_the_costs_name_the_project(

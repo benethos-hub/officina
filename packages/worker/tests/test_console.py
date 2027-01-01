@@ -24,6 +24,8 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 
 GOAL = "We need weekend rates and a report of the takings."
@@ -33,12 +35,6 @@ REPORT = "The report is a table."
 SENT_BACK = "Send it back. The flat rate is 6 euros."
 QUESTION = "Is the flat rate of 5 euros right?"
 NOTICES = "The server has these notices for you."
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The types of the repository, in place of those for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 class Yard:

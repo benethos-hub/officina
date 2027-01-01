@@ -30,6 +30,8 @@ from pydantic_ai.profiles import ModelProfile
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.web.pages import Page
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 
@@ -37,12 +39,6 @@ PAGE = "https://pages.example/one"
 FIND = "Find the newest release."
 READ = "Read the page on it."
 BOTH = "Find the newest release and read the page on it."
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 @pytest.fixture

@@ -65,6 +65,7 @@ from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
+from example_config import CONFIG
 from given_copies import make_repository
 from given_messages import given
 from running_git import run_git
@@ -509,9 +510,21 @@ WORKING_TOOLS = (
 )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    about = "example_config: the server of the test reads the config of the repository"
+    config.addinivalue_line("markers", about)
+
+
 @pytest.fixture
-def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Types that may spawn others, and one workflow."""
+def config_folder(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """Types that may spawn others, and one workflow.
+
+    A test with the mark ``example_config`` gets those of the repository.
+    """
+    if request.node.get_closest_marker("example_config"):
+        return CONFIG
     folder = tmp_path_factory.mktemp("config")
     (folder / "agent-types").mkdir()
     (folder / "workflows").mkdir()

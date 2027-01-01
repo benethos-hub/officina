@@ -26,16 +26,12 @@ from benethos_officina_worker.tools.web import read_page, search_web
 from benethos_officina_worker.turns.web import MAX_READ, WebOfAgent
 from benethos_officina_worker.web.pages import Page, PageError
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 RULES = "https://rules.example/parking?word=hidden"
 WIKI = "http://wiki.example:8080/fees"
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 @pytest.fixture

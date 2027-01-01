@@ -29,6 +29,8 @@ from pydantic_ai.models.function import AgentInfo
 from benethos_officina_worker.shared.containers import Containers
 from running_git import run_git
 
+pytestmark = pytest.mark.example_config
+
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Call = tuple[str, dict[str, str]]
@@ -126,12 +128,6 @@ class Place:
     def branches(self) -> list[str]:
         form = "--format=%(refname:short)"
         return self.git("branch", "--list", "officina/*", form).splitlines()
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 @pytest.fixture

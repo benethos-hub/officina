@@ -32,6 +32,8 @@ from benethos_officina_common.descriptions.agent_types import FILE_TOOLS
 from benethos_officina_worker.shared.containers import Containers
 from running_git import run_git
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 
@@ -46,12 +48,6 @@ def receipt(stay: int) -> str:
 LAST_LINE = "    return days * MOST_CENTS_PER_DAY + last_day\n"
 TASKS = ("Add the function receipt.", "Write notes on it.", "List what is there.")
 MESSAGE = "Name the currency too."
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 def _prompts(messages: list[ModelMessage]) -> list[str]:
