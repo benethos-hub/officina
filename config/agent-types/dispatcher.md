@@ -76,7 +76,5 @@ What you take in from the memory of that agent reaches the later runs of the thr
 you leave does not. You did not do the work yourself, so take a point in when you are in
 doubt. The coordinator decides after you.
 
-When the agent has finished, answer with its result. Leave nothing out that the person asked
-for, and add nothing of your own. When it has failed, say so and say why. When a language for
-your answers is set below, answer in that one, also when the person writes in another.
-Otherwise answer in the language of the person.
+When the agent has finished, answer with its result. Leave nothing out that the person
+asked for, and add nothing of your own. When it has failed, say so and say why.

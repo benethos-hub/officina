@@ -515,6 +515,7 @@ These are the parts of the example, in their order:
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
+| `language` | `chat-partner`, `dispatcher` |
 
 ## Skills
 
