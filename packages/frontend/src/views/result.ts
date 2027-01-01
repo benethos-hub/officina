@@ -10,12 +10,13 @@ import type {
 } from "../api/types";
 import type { Look } from "../blocks/Chip";
 import { GIT_SERVERS, requestsAt } from "./gitServer";
+import { takenUpTo } from "./takenBefore";
 
 type State = ResultOfThread["state"];
 type Reason = NonNullable<ResultOfThread["reason"]>;
 /** What the words follow from. */
-type Ended = Pick<Thread, "state" | "result"> & {
-  /** A run of the thread left work. */
+type Ended = Pick<Thread, "state" | "result" | "taken_before"> & {
+  /** A run of the thread left work that no earlier result counts for. */
   left: boolean;
 };
 
@@ -262,15 +263,50 @@ const NOT_KNOWN: Words = {
   long: "The thread was closed before the server kept what became of a result. The start of the project may hold its work or not.",
 };
 
+/** The words for a thread that goes on after its result was taken up to a run. */
+function goesOnAfter(run: string): Words {
+  return {
+    look: "idle",
+    short: `taken up to ${run}`,
+    long: `The thread is open again. What comes after ${run} has to be taken anew.`,
+  };
+}
+
+/** The words for a thread that was closed without what came after such a run. */
+function notTakenAfter(run: string, left: boolean, project: Project): Words {
+  if (!left) {
+    return {
+      look: "idle",
+      short: `no work after ${run}`,
+      long: `After ${run} the thread changed nothing in the repository.`,
+    };
+  }
+  let follows = whyNothingMoves(project);
+  if (whatIsRequested(project) !== null) {
+    follows = `It does not go to the Git server. A person can push the branch by hand. ${KEPT}`;
+  } else if (movesStart(project)) {
+    follows = `New threads do not start with it. ${KEPT}`;
+  }
+  return {
+    look: "idle",
+    short: `not taken after ${run}`,
+    long: `Nobody took what came after ${run}. ${follows}`,
+  };
+}
+
 /**
  * The words for the result of a thread, or null where there is nothing to say. An
- * open thread has a result only when it stayed out. A server of an earlier version
- * leaves the result out.
+ * open thread has a result only when it stayed out. One that was opened again has the
+ * result of before. A server of an earlier version leaves the result out.
  */
-export function wordsOf({ state, result, left }: Ended, project: Project): Words | null {
+export function wordsOf(thread: Ended, project: Project): Words | null {
+  const { state, result, left } = thread;
   // A project without a repository has no start that could hold the work.
   if (project.repository === null || result === undefined) return null;
+  const upTo = takenUpTo(thread);
+  const run = `run ${String(upTo)}`;
   if (result === null) {
+    if (upTo > 0) return goesOnAfter(run);
     return state === "closed" && left && movesStart(project) ? NOT_KNOWN : null;
   }
   if (isMissing(result.state)) return wordsOfMissing(result, requestsAt(project));
@@ -280,6 +316,7 @@ export function wordsOf({ state, result, left }: Ended, project: Project): Words
   }
   if (result.state === "waiting" && requests !== null) return BEING_STORED;
   if (result.state !== "not_asked") return WORDS[result.state];
+  if (upTo > 0 && !(left && result.taken)) return notTakenAfter(run, left, project);
   if (!left) return WORDS.nothing;
   if (requests !== null) return notAskedYet(result.taken);
   if (movesStart(project) && result.taken) {
@@ -349,6 +386,24 @@ export function onLeaving(at: GitServer | null): string {
   return at === null
     ? "New threads do not start with it. The page of the thread can still bring it in."
     : "Nothing more goes to the Git server. The page of the thread can still send it.";
+}
+
+/** What follows when a person opens a closed thread again. */
+export function onOpening({ result }: Pick<Thread, "result">, project: Project): string {
+  const tasks = "It takes further tasks then. No run begins by itself.";
+  if (result == null) return tasks;
+  return hasArrived(result, project)
+    ? `${tasks} What was taken stays taken. What comes after it has to be taken anew.`
+    : `${tasks} The work so far becomes part of its next result.`;
+}
+
+/** Say whether a result was taken and has nowhere to go. The server has the same rule. */
+function hasArrived(result: ResultOfThread, project: Project): boolean {
+  if (!result.taken) return false;
+  if (result.state === "not_asked") {
+    return !movesStart(project) && requestsAt(project) === null;
+  }
+  return !isMissing(result.state) || result.reason === "made_before";
 }
 
 /**

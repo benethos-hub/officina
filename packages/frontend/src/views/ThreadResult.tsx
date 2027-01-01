@@ -18,13 +18,14 @@ import { usePersons } from "./persons";
 import { leftWork, wayIn, wordsOf } from "./result";
 import { useSending } from "./sending";
 import { StillInUse } from "./StillInUse";
+import { runsSince, whereItWent } from "./takenBefore";
 import "./result.css";
 import "./turn.css";
 
 interface ChipProps {
-  thread: Pick<Thread, "state" | "result">;
+  thread: Pick<Thread, "state" | "result" | "taken_before">;
   project: Project;
-  /** A run of the thread left work. */
+  /** A run of the thread left work that no earlier result counts for. */
   left: boolean;
 }
 
@@ -45,14 +46,14 @@ interface Props {
 
 /**
  * What became of the result of a thread, beside its runs. An open thread has none,
- * unless its result stayed out.
+ * unless its result stayed out or was taken before somebody opened the thread again.
  */
 export function ThreadResult({ thread, project, runs, entries }: Props) {
   const { first } = usePersons();
-  const left = leftWork(runs);
+  const left = leftWork(runsSince(thread, runs));
   const words = wordsOf({ ...thread, left }, project);
   if (words === null) return null;
-  const { result } = thread;
+  const { result, taken_before: before } = thread;
   // Null when the coordinator took it, and when nobody knows who did.
   const taker = result?.confirmed_by_user ?? null;
   const way = wayIn({ ...thread, left }, project);
@@ -86,7 +87,47 @@ export function ThreadResult({ thread, project, runs, entries }: Props) {
       {way !== null && (
         <Ask threadId={thread.id} button={way.button} follows={way.follows} />
       )}
+      {before != null && <TakenBefore before={before} runs={runs} now={result ?? null} />}
     </section>
+  );
+}
+
+interface BeforeProps {
+  before: ResultOfThread;
+  runs: RunOfThread[];
+  /** The result of now, when there is one. */
+  now: ResultOfThread | null;
+}
+
+/** What was taken before somebody opened the thread again, by whom and where it is. */
+function TakenBefore({ before, runs, now }: BeforeProps) {
+  const { first } = usePersons();
+  const taker = before.confirmed_by_user ?? null;
+  const run = runs.find((one) => one.place === before.counts_to);
+  const upTo = run !== undefined && (
+    <>
+      {" "}
+      up to <ToRun run={run} />
+    </>
+  );
+  const made = before.request_to_merge ?? null;
+  return (
+    <>
+      <p className="hint">
+        {taker === null ? (
+          <>The result{upTo} was taken before.</>
+        ) : (
+          <>
+            {first(taker)} took the result{upTo}.
+          </>
+        )}{" "}
+        {whereItWent(before)}
+      </p>
+      {/* Further work can go to the same one. */}
+      {made !== null && made.number !== now?.request_to_merge?.number && (
+        <ToRequest made={made} />
+      )}
+    </>
   );
 }
 

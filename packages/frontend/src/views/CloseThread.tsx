@@ -5,6 +5,7 @@ import { closeThread } from "../live/threads";
 import { isAtWork, leftWork, movesStart, whatIsRequested, whyNothingMoves } from "./result";
 import { useSending } from "./sending";
 import { StillInUse } from "./StillInUse";
+import { isWhereItBelongs, onRequestOfBefore, runsSince, takenUpTo } from "./takenBefore";
 
 interface Props {
   thread: Thread;
@@ -42,7 +43,7 @@ export function CloseThread({ thread, project, entries, runs, held, cancel }: Pr
           onClick={() => {
             close(true);
           }}
-          hint={whyNot ?? onTaking(project, runs)}
+          hint={whyNot ?? onTaking(thread, project, runs)}
         >
           Take the result
         </HintedButton>
@@ -53,7 +54,7 @@ export function CloseThread({ thread, project, entries, runs, held, cancel }: Pr
           }}
           hint={
             <>
-              {onClosing(project, runs)}
+              {onClosing(thread, project, runs)}
               {atWork && !held && " A run that works or waits still has its turn."}
               {atWork && held && " What waits begins when the line goes on."}{" "}
               <StillInUse thread={thread} entries={entries} />
@@ -96,30 +97,53 @@ function hasCommit(runs: RunOfThread[]): boolean {
 }
 
 /** What stays of the thread when it is closed without its result. */
-function onClosing(project: Project | null, runs: RunOfThread[]): string {
-  const saved = runs.some((run) => (run.files?.length ?? 0) > 0);
+function onClosing(thread: Thread, project: Project | null, runs: RunOfThread[]): string {
+  const since = runsSince(thread, runs);
+  const upTo = takenUpTo(thread);
+  const after = upTo === 0 ? null : `after run ${String(upTo)}`;
+  const saved = since.some((run) => (run.files?.length ?? 0) > 0);
   const files = saved ? " The files that the thread saved stay in the project." : "";
-  if (hasCommit(runs)) {
-    return `The work stays on the branch of the thread. New threads do not start with it.${files}`;
+  const rest = after === null ? files : `${files} What was taken before stays taken.`;
+  if (after !== null && since.length === 0) return `No run came ${after}.${rest}`;
+  if (hasCommit(since)) {
+    const work = after === null ? "The work" : `What came ${after}`;
+    return `${work} stays on the branch of the thread. New threads do not start with it.${rest}`;
   }
   if (project === null || project.repository === null) {
-    return `The result is not confirmed.${files}`;
+    return `${after === null ? "The result" : `What came ${after}`} is not confirmed.${rest}`;
   }
   const soFar = isAtWork(runs) ? " so far" : "";
-  return `The thread changed nothing in the repository${soFar}.${files}`;
+  const nothing = "the thread changed nothing in the repository";
+  return `${sentence(nothing, after)}${soFar}.${rest}`;
+}
+
+/** Begin a sentence with after which run it holds, when somebody took a result before. */
+function sentence(words: string, after: string | null): string {
+  const all = after === null ? words : `${after} ${words}`;
+  return all.charAt(0).toUpperCase() + all.slice(1);
 }
 
 /** What taking a result means in this project. */
-function onTaking(project: Project | null, runs: RunOfThread[]): string {
+function onTaking(thread: Thread, project: Project | null, runs: RunOfThread[]): string {
+  const since = runsSince(thread, runs);
+  const upTo = takenUpTo(thread);
+  const after = upTo === 0 || since.length === 0 ? null : `after run ${String(upTo)}`;
+  if (since.length === 0 && isWhereItBelongs(thread)) {
+    return "It was taken before, and no run came since. Nothing more follows.";
+  }
   if (project === null) return "The result is confirmed.";
-  if (project.repository !== null && !leftWork(runs)) {
-    const why = hasCommit(runs)
-      ? "No run that finished left work"
-      : "The thread changed nothing in the repository";
-    return `The result is confirmed. ${why}, so nothing is moved.`;
+  // Without a run since then, what was taken before is asked for once more.
+  const counted = after === null ? runs : since;
+  if (project.repository !== null && !leftWork(counted)) {
+    const why = hasCommit(counted)
+      ? "no run that finished left work"
+      : "the thread changed nothing in the repository";
+    return `The result is confirmed. ${sentence(why, after)}, so nothing is moved.`;
   }
   if (movesStart(project)) {
     return "The work comes into the start of the project. New threads then start with it.";
   }
-  return whatIsRequested(project) ?? `The result is confirmed. ${whyNothingMoves(project)}`;
+  const requested = whatIsRequested(project);
+  if (requested !== null) return `${requested}${onRequestOfBefore(thread)}`;
+  return `The result is confirmed. ${whyNothingMoves(project)}`;
 }

@@ -210,6 +210,13 @@ A button brings in what the start lacks, for the first time or once more. It sta
 where the server takes the request. No page asks a person to confirm what agents brought
 together.
 
+A closed thread has the button "Open it again" where the field for the next task was. Its
+hint says what becomes of the work so far. While the result is on its way, the page says that
+the thread can be opened again after that. `views/takenBefore.ts` holds what follows from a
+result that was taken before. The page says up to which run it counts, who took it and where
+the work is, with its request to merge. Later runs are counted apart, in the list of the
+threads too, and the question on closing speaks of them alone.
+
 The server enters runs of its own into a thread to bring its result in. The history
 names them and folds their task, which is written for the agent. What they leave is not
 shown as work of the thread. Of every other long task the first lines stand there, and a

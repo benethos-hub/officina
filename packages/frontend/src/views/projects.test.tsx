@@ -336,6 +336,8 @@ test("a closed thread says in its row what became of its result", async () => {
     work_branch: "officina/first/agent",
   } as const;
   const again = { ...closed, state: "open", result: result("beside") } as const;
+  // Somebody opened it again after its result was taken.
+  const before = { taken_before: { ...result("brought_in"), counts_to: 1 } };
   server.gives.set(
     `${THREADS}?state=open`,
     aThreadPage([
@@ -347,6 +349,8 @@ test("a closed thread says in its row what became of its result", async () => {
       aThreadInPage("again", { ...again, standing: "finished" }),
       aThreadInPage("works", { ...again, standing: "working" }),
       aThreadInPage("open", { ...closed, state: "open", standing: "finished" }),
+      aThreadInPage("on", { ...closed, ...before, state: "open", standing: "finished" }),
+      aThreadInPage("rest", { ...closed, ...before, runs: 2, result: result("not_asked") }),
     ]),
   );
   await open("#/projects/parking/threads");
@@ -361,6 +365,8 @@ test("a closed thread says in its row what became of its result", async () => {
     ["1 run. Opened by a person. Result: not brought in.", "open again"],
     ["1 run. Opened by a person. Result: not brought in.", "running"],
     ["1 run. Opened by a person.", "up to date"],
+    ["1 run. Opened by a person. Result: taken up to run 1.", "up to date"],
+    ["2 runs. Opened by a person. Result: not taken after run 1.", "closed"],
   ]);
 });
 
