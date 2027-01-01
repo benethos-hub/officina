@@ -93,8 +93,7 @@ export function RepositoryCard({ project }: { project: Project }) {
             <p className="hint">
               The system makes this repository. A worker creates it when the first run
               begins, in the folder of repositories of the workers and under the name
-              above.
-              {remote === "" && " It takes no remote, so the work lies in that folder alone."}
+              above. It takes no remote, so the work lies in that folder alone.
             </p>
           )}
           {requestsAt(project) !== null && !project.has_credential && (
@@ -130,9 +129,8 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [lasting, setLasting] = useState(project.lasting_branches);
   const [moves, setMoves] = useState(project.moves_start === true);
   const [server, setServer] = useState<string>(project.git_server ?? "");
-  // The server takes no remote for a repository that the system makes. One that was named
-  // before it refused that can be removed.
-  const takesRemote = !project.makes_repository || before !== "";
+  // The server takes no remote for a repository that the system makes.
+  const takesRemote = !project.makes_repository;
   // A server of an earlier version makes no request to merge.
   const canName = project.git_server !== undefined && remote.trim() !== "";
   const isNamedAnew =

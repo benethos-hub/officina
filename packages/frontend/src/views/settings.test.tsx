@@ -444,17 +444,6 @@ test("a repository that the system makes says where the work lies", async () => 
   expect(words.textContent).toMatch(/in the folder of repositories of the workers/);
   expect(words.textContent).toMatch(/no remote, so the work lies in that folder alone\.$/);
 
-  // With a remote the work does not lie in the folder alone.
-  giveProject({
-    repository: "parking_1f2e",
-    makes_repository: true,
-    remote: "https://git.example.org/one/parking.git",
-  });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Repository").getByText(/The system makes this repository/).textContent).not.toMatch(
-    /no remote/,
-  );
-
   // A repository that a person named says nothing of that kind.
   giveProject({ repository: "Parking" });
   await tell({ what: "project", project_id: "parking" });
@@ -505,15 +494,6 @@ test("a repository that the system makes takes no remote", async () => {
   expect(page().queryByLabelText("Address of the remote")).toBeNull();
   await press("Keep the settings");
   expect(server.sent[0]?.body).not.toHaveProperty("remote");
-  cleanup();
-
-  // One from before the server refused it can be removed.
-  giveProject({ ...made, remote: "https://git.example.org/one/parking.git" });
-  await open();
-  await press("Change", card("Repository"));
-  fill("Address of the remote", "");
-  await press("Keep the settings");
-  expect(server.sent[1]?.body).toHaveProperty("remote", null);
 });
 
 test("a repository that the system makes always moves its start", async () => {
