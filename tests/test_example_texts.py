@@ -30,6 +30,9 @@ ON_THE_MEMORY = ROOT / "packages/frontend/src/views/AboutMemory.tsx"
 SPAWNING = {"spawn_agent", "answer_agent"}
 LOADING = {"load_skill", "read_skill_file"}
 EVERY = {*get_args(Tool), *SPAWNING, *LOADING, "ask_above"}
+# The heads of two tables in the README of the folder.
+CHECKS = "Check | Types | What it is for"
+WAYS = "What is wanted | Workflow | Who works"
 
 
 @pytest.fixture(scope="module")
@@ -77,6 +80,20 @@ def _named_in(file: Path, begin: str, end: str) -> set[str]:
     text = " ".join(file.read_text(encoding="utf-8").split())
     [part] = re.findall(f"{re.escape(begin)}([^.]*?){re.escape(end)}", text)
     return set(re.findall(r"`([a-z_-]+)`", part))
+
+
+def _rows(head: str) -> dict[str, list[set[str]]]:
+    """Return a table of the README of the folder, by the first name of each row.
+
+    Of each cell only what stands in backticks counts.
+    """
+    text = (CONFIG / "README.md").read_text(encoding="utf-8")
+    table = text.split(f"| {head} |\n")[1].split("\n\n")[0]
+    rows = {}
+    for line in table.splitlines()[1:]:
+        cells = [set(re.findall(r"`([a-z-]+)`", cell)) for cell in line.split(" | ")]
+        rows[re.findall(r"`([a-z-]+)`", line)[0]] = cells
+    return rows
 
 
 def _marks_of(chart: Any, names: set[str]) -> Counter[str]:
@@ -156,6 +173,32 @@ def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
     near = {one.name for one in catalog.types if one.memory in {"own", "none"}}
     far = _named_in(about, "The example says otherwise for ", ".")
     assert far == (network | web) - near
+
+
+def test_the_readme_names_the_checks_and_the_skills(catalog: Catalog) -> None:
+    checks = {name: types for name, (_, types, _) in _rows(CHECKS).items()}
+    assert checks == {
+        check.name: {one.name for one in catalog.types if one.checks == check.name}
+        for check in catalog.checks
+    }
+    skills = list(_rows("Skill | What it does"))
+    assert skills == [one.name for one in catalog.skills.every]
+
+
+def test_the_readme_has_a_row_for_each_way(catalog: Catalog) -> None:
+    ways = {name: who for name, (_, _, who) in _rows(WAYS).items()}
+    chosen = catalog.workflows_led_by(catalog.root.spawns)
+    assert ways.keys() == {one.name for one in chosen}
+    for one in chosen:
+        lead = catalog.type(one.lead)
+        assert lead is not None
+        # A row names the lead, those that it spawns and the skill that it works by.
+        others = {
+            lead.name,
+            *lead.spawns,
+            *(skill.name for skill in catalog.skills.every),
+        }
+        assert lead.name in ways[one.name] <= others, one.name
 
 
 def test_the_readme_names_the_tools_that_need_a_workplace() -> None:
