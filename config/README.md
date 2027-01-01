@@ -13,6 +13,13 @@ descriptions of other types it gets anew with its next turn.
 A file begins with a head in YAML between two lines of three dashes. The text
 after it holds up to 16,000 characters. A skill has limits of its own.
 
+An agent gets more than the text of its type. This prints how many characters it gets in
+all before it has done anything, for each type of the example:
+
+```
+uv run python tests/size_of_types.py
+```
+
 ## The text on the system
 
 The body of `system-prompt.md` goes to every agent, also to the coordinator and to one
