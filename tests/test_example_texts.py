@@ -172,6 +172,9 @@ def test_the_dispatcher_hands_on_what_a_person_gave_and_no_more(
     # The server writes the files of a text behind its words.
     assert "all of them and unchanged, with the files that came with them" in text
     assert "no other file or link of the project" in text
+    # Each agent is told the day in its first message, as the dispatcher is.
+    assert "no date," in text
+    assert "It is told the day and which files and links it can open." in text
 
 
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
