@@ -177,6 +177,16 @@ def test_the_dispatcher_hands_on_what_a_person_gave_and_no_more(
     assert "It is told the day and which files and links it can open." in text
 
 
+def test_an_answer_keeps_each_of_its_parts_on_its_way_to_the_person(
+    catalog: Catalog,
+) -> None:
+    system = " ".join((catalog.system or "").split())
+    assert "When your instructions name what the answer holds" in system
+    text = " ".join(catalog.root.instructions.split())
+    assert "Pass on each part of it, also one that the person did not ask for" in text
+    assert "you do not shorten it" in text
+
+
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
     about = CONFIG / "README.md"
     network = {one.name for one in catalog.types if one.network}
