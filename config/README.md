@@ -587,7 +587,7 @@ the same time, and when a review sends work back.
 An agent that may spawn the lead of a workflow is told of the workflow, by its name and
 its description. With the field `workflows` its type names those that it is told of. The
 agent can name each workflow when it spawns the lead, also one that it was not told of. The
-agent that leads gets the text. Nothing checks that it follows it.
+agent that leads gets the name and the text. Nothing checks that it follows it.
 
 Most workflows of the example have numbered stages with a short name each, such as "Look"
 or "Review". Two of them only load a skill, which names the steps.

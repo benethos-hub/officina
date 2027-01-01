@@ -419,7 +419,10 @@ async def test_an_agent_that_leads_a_workflow_gets_its_text(tmp_path: Path) -> N
     )
     agent = build_agent(_briefing(workflow=workflow), FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
-    assert str(result.output).endswith("Work in this way:\n\nRead twice.")
+    assert str(result.output).endswith(
+        "Work in this way. It is the workflow read, and all its steps stand here:\n\n"
+        "Read twice."
+    )
 
 
 class ConsoleServer:
