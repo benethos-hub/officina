@@ -93,6 +93,10 @@ threads = Table(
     set_by_clock("opened_at"),
     UniqueConstraint("project_id", "short"),
     CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
+    CheckConstraint("kind <> 'chat' OR opened_by_id IS NOT NULL", name="chat"),
+    CheckConstraint("(opened_by = 'person') = (opened_by_id IS NOT NULL)", name="user"),
+    CheckConstraint("(held_by IS NULL) = (held_for IS NULL)", name="held"),
+    CheckConstraint("(from_chat_at IS NULL) = (from_chat_run IS NULL)", name="moved"),
     Index(
         "threads_console_key",
         "project_id",
@@ -142,6 +146,11 @@ runs = Table(
     Column("conversation", Text),
     set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
+    CheckConstraint(
+        "(entered_by = 'person') = (entered_by_id IS NOT NULL)", name="user"
+    ),
+    CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
+    CheckConstraint("keep IS NULL OR folds_to IS NOT NULL", name="keep"),
 )
 
 
@@ -203,6 +212,7 @@ agents = Table(
     set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
+    CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
 )
 
 
@@ -259,6 +269,7 @@ calls = Table(
     Column("question", Text),
     # The user who answered the question or decided on the command.
     Column("answered_by_id", Uuid),
+    CheckConstraint("(outcome IS NULL) = (result IS NULL)", name="ended"),
     # At most one call waits for an agent.
     Index(
         "calls_open_child_key",

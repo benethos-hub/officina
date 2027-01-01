@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -66,6 +67,10 @@ points = Table(
     # The run of the console that was told of it last.
     Column("told_in", Uuid, ForeignKey("runs.id")),
     set_by_clock("created_at"),
+    CheckConstraint("(kind = 'finding') = (outcome IS NOT NULL)", name="finding"),
+    CheckConstraint(
+        "NOT pinned OR (level = 'project' AND state = 'in_use')", name="pin"
+    ),
     Index(None, "project_id", "level", "state"),
     Index(None, "thread_id"),
     Index(None, "agent_id"),
@@ -99,6 +104,7 @@ point_changes = Table(
     # The fields that it changed, as they were before.
     Column("before", JSONB, nullable=False),
     set_by_clock("time"),
+    CheckConstraint("(by = 'person') = (by_id IS NOT NULL)", name="user"),
     Index(None, "point_id", "position"),
     Index(None, "decision"),
 )
@@ -119,4 +125,8 @@ directories = Table(
     Column("reaches_to", BigInteger),
     Column("run_id", Uuid, ForeignKey("runs.id")),
     Column("written_at", DateTime(timezone=True)),
+    CheckConstraint(
+        "num_nulls(text, subjects, reaches_to, run_id, written_at) IN (0, 5)",
+        name="written",
+    ),
 )

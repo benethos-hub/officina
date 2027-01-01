@@ -96,7 +96,7 @@ async def fold_on_request(
     catalog: Catalog,
     console: Thread,
     keep: str | None,
-    by: UUID | None,
+    by: UUID,
 ) -> UUID:
     """Enter a run that folds everything that was not folded yet. Return its id.
 

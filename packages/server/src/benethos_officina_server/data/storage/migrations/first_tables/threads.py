@@ -42,7 +42,14 @@ STATEMENTS: Final = (
         opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (project_id, short),
         CONSTRAINT threads_project_or_chat_check
-            CHECK ((project_id IS NULL) = (kind = 'chat'))
+            CHECK ((project_id IS NULL) = (kind = 'chat')),
+        CONSTRAINT threads_chat_check
+            CHECK (kind <> 'chat' OR opened_by_id IS NOT NULL),
+        CONSTRAINT threads_user_check
+            CHECK ((opened_by = 'person') = (opened_by_id IS NOT NULL)),
+        CONSTRAINT threads_held_check CHECK ((held_by IS NULL) = (held_for IS NULL)),
+        CONSTRAINT threads_moved_check
+            CHECK ((from_chat_at IS NULL) = (from_chat_run IS NULL))
     )
     """,
     """
@@ -79,7 +86,11 @@ STATEMENTS: Final = (
             CHECK (purpose IN ('joining', 'check', 'directory', 'request_to_merge')),
         conversation text,
         opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        UNIQUE (thread_id, place)
+        UNIQUE (thread_id, place),
+        CONSTRAINT runs_user_check
+            CHECK ((entered_by = 'person') = (entered_by_id IS NOT NULL)),
+        CONSTRAINT runs_work_check CHECK ((branch IS NULL) = (commit IS NULL)),
+        CONSTRAINT runs_keep_check CHECK (keep IS NULL OR folds_to IS NOT NULL)
     )
     """,
     """
@@ -123,7 +134,8 @@ STATEMENTS: Final = (
         branch text,
         commit text,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        UNIQUE (run_id, id)
+        UNIQUE (run_id, id),
+        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL))
     )
     """,
     """
@@ -166,7 +178,8 @@ STATEMENTS: Final = (
         reason text,
         question text,
         answered_by_id uuid,
-        PRIMARY KEY (agent_id, step, call_id)
+        PRIMARY KEY (agent_id, step, call_id),
+        CONSTRAINT calls_ended_check CHECK ((outcome IS NULL) = (result IS NULL))
     )
     """,
     """

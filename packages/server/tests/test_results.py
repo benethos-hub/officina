@@ -158,8 +158,8 @@ async def test_a_task_that_has_nothing_to_bring_in_ends(
     await yard.close(thread)
     # Nothing known leads to this. The task would come round for good.
     with psycopg.connect(tables) as connection:
-        connection.execute('UPDATE agents SET "commit" = NULL')
-        connection.execute('UPDATE runs SET "commit" = NULL')
+        for table in ("agents", "runs"):
+            connection.execute(f"UPDATE {table} SET branch = NULL, commit = NULL")
     assert await yard.handed_out() == []
     with psycopg.connect(tables) as connection:
         found = connection.execute(

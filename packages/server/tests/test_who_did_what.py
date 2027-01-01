@@ -346,7 +346,7 @@ async def _ask_for_a_request(yard: Yard, database: Database) -> None:
     family = await yard.begin(run)
     async with database.transaction() as data:
         await data.runs._connection.exec_driver_sql(
-            "UPDATE runs SET commit = %(commit)s WHERE id = %(run)s",
+            "UPDATE runs SET branch = 'fees', commit = %(commit)s WHERE id = %(run)s",
             {"commit": "0a" * 20, "run": UUID(run)},
         )
     await yard.finish(family)

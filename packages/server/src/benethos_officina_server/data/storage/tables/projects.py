@@ -156,7 +156,9 @@ repository_packs = Table(
     Column("size", BigInteger),
     Column("left_out", JSONB, nullable=False),
     Column("more_left_out", BigInteger, nullable=False),
+    # Why it failed.
     Column("reason", Text),
+    CheckConstraint("(state = 'failed') = (reason IS NOT NULL)", name="failed"),
 )
 
 

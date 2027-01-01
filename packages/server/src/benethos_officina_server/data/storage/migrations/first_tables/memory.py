@@ -36,7 +36,11 @@ STATEMENTS: Final = (
         against bigint REFERENCES points (id) ON DELETE SET NULL,
         against_instructions boolean NOT NULL,
         told_in uuid REFERENCES runs (id),
-        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT points_finding_check
+            CHECK ((kind = 'finding') = (outcome IS NOT NULL)),
+        CONSTRAINT points_pin_check
+            CHECK (NOT pinned OR (level = 'project' AND state = 'in_use'))
     )
     """,
     "CREATE INDEX ON points (project_id, level, state)",
@@ -62,7 +66,9 @@ STATEMENTS: Final = (
         run_id uuid REFERENCES runs (id),
         reason text NOT NULL,
         before jsonb NOT NULL,
-        time timestamptz NOT NULL DEFAULT clock_timestamp()
+        time timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT point_changes_user_check
+            CHECK ((by = 'person') = (by_id IS NOT NULL))
     )
     """,
     "CREATE INDEX ON point_changes (point_id, position)",
@@ -75,7 +81,9 @@ STATEMENTS: Final = (
         subjects jsonb,
         reaches_to bigint,
         run_id uuid REFERENCES runs (id),
-        written_at timestamptz
+        written_at timestamptz,
+        CONSTRAINT directories_written_check
+            CHECK (num_nulls(text, subjects, reaches_to, run_id, written_at) IN (0, 5))
     )
     """,
 )

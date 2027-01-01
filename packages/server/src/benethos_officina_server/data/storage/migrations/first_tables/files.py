@@ -24,8 +24,13 @@ STATEMENTS: Final = (
         removed_by_id uuid,
         CONSTRAINT files_removed_together_check
             CHECK ((removed_at IS NULL) = (removal IS NULL)),
-        CONSTRAINT files_in_one_place_check
-            CHECK (project_id IS NULL OR chat_id IS NULL)
+        CONSTRAINT files_place_check
+            CHECK (CASE
+                WHEN project_id IS NOT NULL THEN chat_id IS NULL
+                WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal IS NULL
+                ELSE by_id IS NOT NULL AND version IS NULL AND removal IS NULL
+                END),
+        CONSTRAINT files_author_check CHECK (num_nonnulls(run_id, by_id) = 1)
     )
     """,
     """

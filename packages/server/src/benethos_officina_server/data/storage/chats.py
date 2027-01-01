@@ -30,14 +30,13 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.chats import Chat, ListedChat, WantedChats
-from benethos_officina_server.shared.users import NOBODY
 
 _CHATS = select(
     threads.c.id,
     threads.c.title,
     threads.c.opened_at,
     named(threads.c.opened_by_id, "opened_by_user"),
-    func.coalesce(threads.c.opened_by_id, NOBODY).label("private_to"),
+    threads.c.opened_by_id.label("private_to"),
 ).where(threads.c.kind == ThreadKind.CHAT)
 
 # Today is the last one of them.
@@ -50,7 +49,7 @@ class ChatTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, chat_id: UUID, title: str, by: UUID | None) -> None:
+    async def add(self, chat_id: UUID, title: str, by: UUID) -> None:
         await self._connection.execute(
             insert(threads).values(
                 id=chat_id,
@@ -75,9 +74,7 @@ class ChatTable:
             threads.c.kind == ThreadKind.CHAT, threads.c.from_chat_at.is_not(None)
         )
         found: UUID | None = await self._connection.scalar(
-            select(func.coalesce(threads.c.opened_by_id, NOBODY)).where(
-                threads.c.id == chat_id, was_one
-            )
+            select(threads.c.opened_by_id).where(threads.c.id == chat_id, was_one)
         )
         return found
 
@@ -169,11 +166,9 @@ class ChatTable:
 def private_to() -> ColumnElement[UUID | None]:
     """Return the user who alone sees a thread. It has to be in the query.
 
-    A chat has one. It is ``NOBODY`` when no user opened it. A thread of a project has
-    none.
+    A chat has one. A thread of a project has none.
     """
-    owner = func.coalesce(threads.c.opened_by_id, NOBODY)
-    return case((threads.c.kind == ThreadKind.CHAT, owner))
+    return case((threads.c.kind == ThreadKind.CHAT, threads.c.opened_by_id))
 
 
 def seen_by(user_id: UUID | None) -> ColumnElement[bool]:

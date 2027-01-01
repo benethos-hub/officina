@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -38,6 +39,10 @@ users = Table(
     Column("last_sign_in_at", DateTime(timezone=True)),
     # What the agents of the user are to be told.
     Column("text", Text, nullable=False, server_default=""),
+    # A password is one that the user set, or one of somebody else that ends.
+    CheckConstraint(
+        "(one_time_until IS NULL) <> (password_set_at IS NULL)", name="password"
+    ),
 )
 
 

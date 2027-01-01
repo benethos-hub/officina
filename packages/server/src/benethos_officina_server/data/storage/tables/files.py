@@ -70,7 +70,16 @@ files = Table(
         unique=True,
         postgresql_where=text("chat_id IS NOT NULL"),
     ),
-    CheckConstraint("project_id IS NULL OR chat_id IS NULL", name="in_one_place"),
+    # It lies in a project, or in a chat as a whole file, or it waits for the text of
+    # its user.
+    CheckConstraint(
+        "CASE WHEN project_id IS NOT NULL THEN chat_id IS NULL"
+        " WHEN chat_id IS NOT NULL THEN version IS NOT NULL AND removal IS NULL"
+        " ELSE by_id IS NOT NULL AND version IS NULL AND removal IS NULL END",
+        name="place",
+    ),
+    # Either an agent saved it or a person did.
+    CheckConstraint("num_nonnulls(run_id, by_id) = 1", name="author"),
 )
 
 

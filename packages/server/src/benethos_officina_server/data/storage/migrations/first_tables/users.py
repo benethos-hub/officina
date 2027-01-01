@@ -17,7 +17,9 @@ STATEMENTS: Final = (
         password_set_at timestamptz,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         last_sign_in_at timestamptz,
-        text text NOT NULL DEFAULT ''
+        text text NOT NULL DEFAULT '',
+        CONSTRAINT users_password_check
+            CHECK ((one_time_until IS NULL) <> (password_set_at IS NULL))
     )
     """,
     """

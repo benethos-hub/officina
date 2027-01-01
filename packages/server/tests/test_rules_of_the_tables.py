@@ -29,21 +29,23 @@ from sqlalchemy.exc import IntegrityError
 from benethos_officina_server.data.storage.address import with_driver
 from benethos_officina_server.data.storage.tables.all_tables import metadata
 
+SOME_ID, NOW = uuid4(), datetime.now(UTC)
 # What a column of each type holds when a test says nothing of it.
 ANYTHING: dict[type, Any] = {
     BigInteger: 0,
     Boolean: False,
-    DateTime: datetime.now(UTC),
+    DateTime: NOW,
     JSONB: {},
     LargeBinary: b"",
     Text: "",
-    Uuid: uuid4(),
+    Uuid: SOME_ID,
 }
 # What a row of each table says that breaks no rule.
 HOLDS: dict[str, dict[str, Any]] = {
     "agents": {"state": "ready"},
     "calls": {},
-    "files": {"belongs_to": "results"},
+    "directories": {},
+    "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
     "notices": {"reason": "asks"},
     "person_messages": {},
     "point_changes": {"what": "marked", "by": "agent"},
@@ -57,6 +59,7 @@ HOLDS: dict[str, dict[str, Any]] = {
     },
     "repository_packs": {"state": "waiting"},
     "runs": {"state": "opened", "entered_by": "server"},
+    "settings_for_all": {"is_only": True},
     "sign_ins": {"kind": "signed_in"},
     "steps": {"sort": "message"},
     "tasks": {"kind": "turn"},
@@ -64,8 +67,15 @@ HOLDS: dict[str, dict[str, Any]] = {
         "kind": "work",
         "state": "open",
         "opened_by": "server",
-        "project_id": uuid4(),
+        "project_id": SOME_ID,
     },
+    "users": {"password_set_at": NOW},
+}
+# What another rule asks for when a column with a list holds a word.
+TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
+    ("calls", "outcome"): {"result": ""},
+    ("points", "outcome"): {"kind": "finding"},
+    ("threads", "held_for"): {"held_by": SOME_ID},
 }
 # The columns with a fixed list of words.
 LISTS = [
@@ -75,7 +85,62 @@ LISTS = [
     if any(isinstance(one, CheckConstraint) for one in column.constraints)
 ]
 MADE = {"makes_repository": True, "moves_start": True, "repository": "Gates"}
-REMOTE = {"remote": "https://git.example/gates"}
+REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
+BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
+CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
+REMOVED = {"removed_at": NOW, "removal": SOME_ID}
+IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
+WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
+WRITTEN = {
+    "text": "",
+    "subjects": [],
+    "reaches_to": 1,
+    "run_id": SOME_ID,
+    "written_at": NOW,
+}
+# For each rule a row that keeps it, and what breaks it there.
+RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
+    ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
+    ("calls", "ended", {"outcome": "finished", "result": ""}, {"result": None}),
+    ("directories", "written", WRITTEN, {"run_id": None}),
+    ("files", "author", {}, {"by_id": SOME_ID}),
+    ("files", "author", {}, {"run_id": None}),
+    ("files", "place", {}, {"chat_id": SOME_ID}),
+    ("files", "place", IN_CHAT, {"version": None}),
+    ("files", "place", IN_CHAT, REMOVED),
+    ("files", "place", WAITS, {"version": 1}),
+    ("files", "removed_together", REMOVED, {"removal": None}),
+    ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
+    ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
+    ("points", "pin", {"pinned": True}, {"state": "offered"}),
+    ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
+    ("projects", "made_repository", MADE, {"moves_start": False}),
+    ("projects", "made_repository", MADE, {"repository": None}),
+    ("projects", "made_repository", MADE, REMOTE),
+    ("projects", "remote", REMOTE, {"repository": None}),
+    (
+        "repository_packs",
+        "failed",
+        {"state": "failed", "reason": "It was lost."},
+        {"reason": None},
+    ),
+    ("runs", "keep", {"folds_to": 1, "keep": "The names."}, {"folds_to": None}),
+    ("runs", "user", {}, {"entered_by": "person"}),
+    ("runs", "work", {"branch": "a", "commit": "b"}, {"branch": None}),
+    ("settings_for_all", "only", {}, {"is_only": False}),
+    ("threads", "chat", CHAT, {"opened_by": "server", "opened_by_id": None}),
+    ("threads", "held", {"held_by": SOME_ID, "held_for": "notices"}, {"held_by": None}),
+    (
+        "threads",
+        "moved",
+        {"from_chat_at": NOW, "from_chat_run": 1},
+        {"from_chat_at": None},
+    ),
+    ("threads", "project_or_chat", CHAT, {"project_id": SOME_ID}),
+    ("threads", "project_or_chat", {}, {"project_id": None}),
+    ("threads", "user", BY_PERSON, {"opened_by": "coordinator"}),
+    ("users", "password", {}, {"one_time_until": NOW}),
+]
 
 
 @pytest.fixture
@@ -121,31 +186,27 @@ def test_a_row_that_breaks_no_rule_is_stored(
 def test_a_word_that_stands_in_no_list_is_refused(
     table: str, column: str, connection: Connection
 ) -> None:
-    given = {column: "another"}
+    given = TOGETHER.get((table, column), {}) | {column: "another"}
     assert _refused_by(connection, table, **given) == f"{table}_{column}_check"
 
 
-@pytest.mark.parametrize(
-    ("table", "given", "broken", "rule"),
-    [
-        ("projects", MADE, {"moves_start": False}, "made_repository"),
-        ("projects", MADE, {"repository": None}, "made_repository"),
-        ("projects", MADE, REMOTE, "made_repository"),
-        ("projects", {"repository": "Gates"} | REMOTE, {"repository": None}, "remote"),
-        (
-            "projects",
-            {"repository": "Gates", "git_server": "gitlab"} | REMOTE,
-            {"remote": None},
-            "git_server_of_remote",
-        ),
-    ],
-)
+@pytest.mark.parametrize(("table", "rule", "given", "broken"), RULES)
 def test_a_row_that_breaks_a_rule_is_refused(
     table: str,
+    rule: str,
     given: dict[str, Any],
     broken: dict[str, Any],
-    rule: str,
     connection: Connection,
 ) -> None:
     assert _refused_by(connection, table, **given) is None
     assert _refused_by(connection, table, **given | broken) == f"{table}_{rule}_check"
+
+
+def test_every_rule_is_tested() -> None:
+    of_tables = {
+        one.name
+        for table in metadata.tables.values()
+        for one in table.constraints
+        if isinstance(one, CheckConstraint)
+    }
+    assert {f"{table}_{rule}_check" for table, rule, *_ in RULES} == of_tables

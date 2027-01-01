@@ -98,7 +98,9 @@ STATEMENTS: Final = (
         size bigint,
         left_out jsonb NOT NULL,
         more_left_out bigint NOT NULL,
-        reason text
+        reason text,
+        CONSTRAINT repository_packs_failed_check
+            CHECK ((state = 'failed') = (reason IS NOT NULL))
     )
     """,
     """
