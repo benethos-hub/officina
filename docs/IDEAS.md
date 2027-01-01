@@ -444,9 +444,10 @@ slice builds both parts without the harness.
   rules, then a judge, then a person when the judge is unsure. The
   judge is a model or an agent that the configuration names. The
   configuration switches the stage of the person on and off.
-- **Not a decision. Corrected 2026-12-29.** The slices built so far
-  give agents no token for Git and push nothing. This stood here as
-  a decision and is none. It is expected to change.
+- **Not a decision. Corrected 2026-12-29.** The slices built until
+  then gave agents no token for Git and pushed nothing. This stood
+  here as a decision and is none. Since 2026-12-29 an engineer
+  fetches and pushes with the credential of the project.
 - **Idea.** A worker on a machine without a container runtime runs
   commands through the sandbox of the operating system. This is a
   passing idea and part of no plan.
@@ -575,12 +576,13 @@ slice builds both parts without the harness.
   repository. An agent without a repository needs it as well. An
   agent gets a workplace, and a copy of a repository is one part of
   it. This is built with the sixth slice too.
-- **Idea, 2026-12-29.** An agent keeps notes for itself over a long
-  run. When its context is shortened by itself, what matters is
-  written there first, and the agent reads it again afterwards. The
-  seventh slice gives such notes to the coordinator alone. They lie at
-  the server and not in the workplace. The ninth slice, which shortens
-  a context, gives them to other agents too.
+- **Idea, 2026-12-29.** An agent keeps notes for itself over a
+  long run. When its context is shortened by itself, what matters
+  is written there first, and the agent reads it again afterwards.
+  The seventh slice gives such notes to the coordinator alone.
+  They lie at the server and not in the workplace. The ninth
+  slice, which shortens a context, gives them none. Decided on
+  2026-12-30: for now the other agents keep no notes.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
@@ -602,10 +604,12 @@ slice builds both parts without the harness.
   sources of packages and nothing else, or adding a package is a
   fixed step outside of the commands of the agent.
   - **Decided 2026-12-29, for now.** The type of the engineer
-    allows the network. Every command still passes the fixed
-    rules, the judge and a person. A command with a network can
-    send the content of the working copy out. Which of the other
-    two ways follows is open.
+    allows the network. Every command passes the fixed rules.
+    Since 2026-12-31 one that they allow runs without the network
+    and without the credential. The judge decides on the others
+    and may ask a person. A command with a network can send the
+    content of the working copy out. Which of the other two ways
+    follows is open.
 - **Idea.** The worker gives a container a store of packages that
   were loaded before, so that a new container does not load them
   all again. The design of the third slice gives a container one
@@ -673,16 +677,14 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
   **Built** with the sixth slice.
-- **Idea, 2026-12-30.** A link of a project can lead to a repository
-  that somebody else keeps. The worker fetches it and lays a copy
-  beside the work of an agent, to read. The address that a person
-  entered is the permission for it. Today a link is read as one page
-  of text, and a fixed rule refuses `git clone` and `curl` in a
-  command. So an agent that is to build on a public program gets no
-  further than its README. A yes of a person in the console changes
-  nothing about the rule. **Open:** whether a page below a link may be
-  read too, how large such a copy may be, and how the licence of the
-  other repository is respected.
+- **Idea, 2026-12-30.** A link of a project can lead to a
+  repository that somebody else keeps. The worker fetches it and
+  lays a copy beside the work of an agent, to read. The address
+  that a person entered is the permission for it. When this was
+  noted a link was read as one page of text. **Built:** an agent
+  reads the source code behind a link, within limits for its size.
+  It is told to copy no code, and nothing checks that. **Open:**
+  whether a page below a link may be read too.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files, links and folders as
   context, instructions, a memory and skills. Each part is
@@ -756,22 +758,23 @@ documentation calls each of them a filter, not a security boundary.
   to the server through NATS, packed as a bundle, and the server
   alone talks to the Git server, as it alone writes to PostgreSQL.
 - **Idea, 2026-12-29.** Bringing branches together is an ordinary
-  run with an agent of a type for it, on three levels: the branches
-  of the children of one agent, the branch of a thread and a newer
-  state of its start, and the branches of several threads of a
-  project. Fixed code checks first whether it goes without a
-  conflict and then only moves a branch forward. An agent works
-  when there is a conflict, runs the tests and leaves a branch.
-  The result is confirmed as any other. Built is the second level,
-  as said below. The results of several threads come together at
-  the start of the project, one after another. The branches of the
-  children of one agent are not brought together.
+  run with an agent of a type for it, on three levels: the
+  branches of the children of one agent, the branch of a thread
+  and a newer state of its start, and the branches of several
+  threads of a project. Fixed code checks first whether it goes
+  without a conflict and then only moves a branch forward. An
+  agent works when there is a conflict, runs the tests and leaves
+  a branch. The result is confirmed as any other. Built is the
+  second level, as said below. The results of several threads come
+  together at the start of the project, one after another. The
+  branches of the children of one agent were not brought together.
+  Since 2026-12-30 the type `package-integrator` does that.
   **What a run showed, 2026-12-30.** A project had a repository
   that the system made, without a remote. A first thread built a
   program and was closed as confirmed. Its work stayed on its
-  branch, and the branch that every thread starts at stayed empty.
-  A second thread was to change the program, found nothing and
-  gave up. Four gaps showed:
+  branch, and the branch that every thread starts at stayed
+  empty. A second thread was to change the program, found nothing
+  and gave up. Four gaps showed:
   1. Nothing moves the start of a project forward when a result is
      confirmed, also when that goes without a conflict.
   2. The coordinator cannot name a start for a thread, such as the
@@ -813,29 +816,16 @@ documentation calls each of them a filter, not a security boundary.
 
   For the second gap: a further thread now finds the work of the
   first at the start. The coordinator still cannot name another
-  start, and nothing showed yet that it has to.
-  **Open:** what holds at a remote, where the start can be
-  protected. Nothing is moved or pushed there.
+  start, and nothing showed yet that it has to. **Open:** what
+  holds at a remote, where the start can be protected. Nothing was
+  moved or pushed there when this was written. Since 2026-12-31 a
+  confirmed result goes there as a request to merge, when the
+  project names the product of its Git server.
 
-  **Idea, 2026-12-30** for the fourth gap. A person takes a state
-  of the repository of a project out through the web interface,
-  without a way into the folder of a worker. Two forms are
-  thought of: the whole state of a branch or of a commit as one
-  packed file, and a single file of that state on request. Nothing
-  is decided. Notes for a design:
-  - The repository lies at a worker, so the server asks a worker
-    for it, as it does for the files of a project. Git packs a
-    state by itself and gives one file of a commit by itself.
-  - A packed state can be large. The files of a project have a
-    limit for one file, and a limit of the same kind is needed
-    here.
-  - A state of a repository can hold what a person would not
-    hand out. Who may take it out is a question for the sign-in
-    that is still missing.
-  - This is not the way for a document that a person orders, such
-    as a text document or a table. An agent makes that in a
-    container and saves it as a result, and it is taken out on
-    the page of the files of the project. That way is built.
+  **Built** for the fourth gap, on 2026-12-31 and 2027-01-01. A
+  person looks at the repository on the page Results, downloads a
+  single file of it and has the files of a branch, a tag or a
+  commit packed.
 - **Idea, 2026-12-31.** An agent works with a Git server through
   its API and not by a push alone. A request to merge at GitHub
   needs that. The same way could change more there: the
@@ -872,17 +862,17 @@ documentation calls each of them a filter, not a security boundary.
   goes on at its branch, and when the branch is gone its next run
   fails and holds the line. A person then closes the thread and
   opens a new one.
-- **Idea, 2026-12-29.** The check for commands has a base that each
-  type of agent extends, so that not every agent may do the same.
-  Today a type names one check, and one check exists. One way is
-  that a check is a part for one subject, such as reading with
-  Git, committing or the remote, and a type names several parts on
-  top of the base. A rule that refuses then still goes before one
-  that allows. An example of what types could get: a researcher
-  reads with Git and no more, an architect and an engineer work
-  with Git and with the remote. **Open:** whether parts are
-  listed or one check builds on another, and how the texts for
-  the judge come together.
+- **Idea, 2026-12-29.** The check for commands has a base that
+  each type of agent extends, so that not every agent may do the
+  same. A type names one check. Since 2027-01-01 a check can
+  extend another one, and the example has `base`, `changing` and
+  `reading`. One way is that a check is a part for one subject,
+  such as reading with Git, committing or the remote, and a type
+  names several parts on top of the base. A rule that refuses then
+  still goes before one that allows. An example of what types
+  could get: a researcher reads with Git and no more, an architect
+  and an engineer work with Git and with the remote. **Open:**
+  whether a type also names several parts.
 - **Idea, 2026-12-29.** How an agent that only reads gets the
   newest state of a remote. One way is that every agent fetches
   it itself. The other is that the worker fetches before a run
@@ -922,10 +912,10 @@ documentation calls each of them a filter, not a security boundary.
   the worker that makes the copy.
   - **Decided 2026-12-29.** The third way is built. The agent that
     spawns names the agent whose work the child begins from.
-  - The field belongs to every agent that spawns. For now the
-    dispatcher uses it, since it alone spawns an engineer today.
-    It belongs to the engineer once the engineer cuts work
-    packages and spawns the agents that build them.
+  - The field belongs to every agent that spawns. When this was
+    built only the dispatcher spawned an engineer. Since
+    2026-12-30 the architect spawns one too, and the engineer
+    spawns builders that begin from its work.
   - **Noted for later, 2026-12-29.** Bringing branches together
     can mean a rebase and not a merge alone. A rebase gives the
     commits new names. A start that is held as a commit can then
@@ -1181,16 +1171,16 @@ documentation calls each of them a filter, not a security boundary.
   **Proposed:** each format has a skill of its own, since an agent loads
   the text of a skill as a whole. Slides would come after that. The
   image has no library for them yet.
-- **Idea, 2026-12-29.** The coordinator of a project gets an address
-  in the A2A protocol and is listed at the gateway. Another system
-  then hands work to a project as a person does in the console. The
-  address would belong to the server, one for each project, since
-  an agent has none of its own. A text that arrives there is a text
-  into the console. Workers and their agents get no such address.
-  **Open:** who may call it. The sign-in of the server is not
-  required yet, and a call starts work that changes files and costs
-  money. The A2A
-  protocol was not read for this.
+- **Idea, 2026-12-29.** The coordinator of a project gets an
+  address in the A2A protocol and is listed at the gateway.
+  Another system then hands work to a project as a person does in
+  the console. The address would belong to the server, one for
+  each project, since an agent has none of its own. A text that
+  arrives there is a text into the console. Workers and their
+  agents get no such address. **Open:** who may call it. A call
+  starts work that changes files and costs money. Since 2026-12-31
+  the server requires a sign-in, and a program uses a token. The
+  A2A protocol was not read for this.
 - **Idea.** Several tasks of a project that belong together form
   one piece of work that is coordinated as a whole. It serves two
   uses. In the first a person gives a project one task after
@@ -1219,9 +1209,9 @@ documentation calls each of them a filter, not a security boundary.
 - **Decided 2026-12-30.** Every agent gets a short text on the system
   itself, so that it can use the system better. It is a static text in
   a file of the folder `config`. The web interface does not show it.
-- **Direction given 2026-12-30.** Later each user has a text of their
-  own for their agents and can change it.
-  [TWELFTH_SLICE.md](TWELFTH_SLICE.md) names what is open about it.
+- **Direction given 2026-12-30.** Each user has a text of their
+  own for their agents and can change it. **Built** since: the
+  agents of the runs that this user started get it.
 - **Direction given 2026-12-29.** The server gets users and a
   sign-in, later and in the usual way: an administration of users,
   a sign-in with a second factor by a code that changes with the
@@ -1330,10 +1320,9 @@ through its subjects in a hierarchy, its request and reply and its
 rights per subject **(to verify)**. It became a graduated project of
 the CNCF in November 2026 and is licensed under Apache 2.0.
 
-- **Idea, 2026-12-29.** The server knows which workers are there and
-  shows it. Today it does not, so a task that no worker takes looks
-  like one that is about to begin. [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md)
-  proposes a way.
+- **Idea, 2026-12-29.** The server knows which workers are there
+  and shows it. **Built:** each worker sends a sign, and the
+  server names what no worker can do.
 - **Idea, 2026-12-29.** The server can ask for workers when tasks
   wait and none is free. Today a person starts each worker by
   hand. **Open:** who starts the process. A server cannot start one
@@ -1396,17 +1385,16 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
 - **Idea.** Another gateway is a changed line of that mapping. No
   gateway means that every entry points to a provider directly.
 - **Idea, direction given 2026-12-29.** A request to a model
-  through the gateway says which run, which agent and which project
-  it belongs to. Today all agents of a worker use one key, and the
-  gateway sees one sum. With the marks it can show what a run or a
-  project cost, and a limit for a project becomes thinkable. The
-  marks are ids and no text of a task. **Open:** whether the gateway
-  passes a mark on to the provider. It must not.
-- **To do, noted 2026-12-29.** A request through the gateway names
-  this system in its `User-Agent` header. Today the header is that
-  of the framework, so the gateway lists the framework as the
-  caller. The name comes from one place in the code, since the name
-  of the project is to be thought over again.
+  through the gateway says which run, which agent and which
+  project it belongs to. All agents of a worker use one key, so
+  the gateway saw one sum. **Built:** each request through the
+  gateway carries the ids of its run, its agent and its project,
+  and no text of a task. The gateway stores them with the cost and
+  does not pass them on. With them it can show what a run or a
+  project cost, and a limit for a project becomes thinkable.
+- **Built.** A request through the gateway names this system and
+  its version in its `User-Agent` header. The name comes from one
+  place in the code.
 
 The page of LiteLLM on spend was read on 2026-12-29. A request can
 carry a field or a header with data of its own that lands in the log
@@ -1694,15 +1682,15 @@ Accepted as a direction, not decided in detail.
     two turns loses its thinking too. Today that happens when a person
     changes the settings of a project while an agent of it waits.
 - **Idea, 2026-12-29.** An agent knows the time and how long
-  something took. Today the server stores a time for every event, run,
-  thread and note, and the page shows them. No model gets one. An
-  agent knows neither the date nor the hour, and it cannot say how
-  long a run or a step took. Two ways are noted, and they can stand
-  side by side. A tool gives every agent the time. The texts that an
-  agent gets carry times: when a run began, how long it took, how
-  long a tool call took. A time that changes with every request
-  does not belong at the front of a prompt, since the cache of the
-  provider would not apply then. Nothing is built.
+  something took. The server stores a time for every event, run,
+  thread and note, and the page shows them. An agent is told the
+  date. It is told neither the hour nor how long a run or a step
+  took. Two ways are noted, and they can stand side by side. A
+  tool gives every agent the time. The texts that an agent gets
+  carry times: when a run began, how long it took, how long a tool
+  call took. A time that changes with every request does not
+  belong at the front of a prompt, since the cache of the provider
+  would not apply then. Of this the date is built.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
@@ -1730,14 +1718,14 @@ Accepted as a direction, not decided in detail.
     of the provider. It covers the protocol of Anthropic and the
     newer one of OpenAI. A hook takes a way of one's own, such as
     a model that summarizes. No ready part of that kind was found.
-  - What follows for this system. The agents reach the gateway
-    with the older protocol of OpenAI, so the way of a provider
-    does not apply there. A way of our own in the hook works for
-    every model. The framework takes the size of a context window
-    from a list of known models. A name that the gateway gives is
-    not in it, so the size has to be set. Without a size the part
-    that asks does nothing and warns. The history of an agent is
-    stored between its turns.
+  - What follows for this system. A Claude model is reached with
+    the protocol of Anthropic and the other models with that of
+    OpenAI. A way of our own in the hook works for every model,
+    and the ninth slice built one. The framework takes the size of
+    a context window from a list of known models. A name that the
+    gateway gives is not in it, so the size has to be set. Without
+    a size the part that asks does nothing and warns. The history
+    of an agent is stored between its turns.
   - **Direction given 2026-12-29, not decided.** A compacted
     history does not take the place of the whole one. A mark of
     the compaction is stored in the history and holds the
@@ -1918,20 +1906,11 @@ Read on 2026-12-28.
 7. Who gets which token and for how long (section 9).
 8. How the rules are written that say which code may go to which
    model provider (section 12).
-9. Which role keeps the knowledge of the project current: a project
-   manager or a knowledge keeper (section 3). The proposal is a keeper
-   that offers changes and the coordinator that decides on them.
-10. The final cut of the packages and their names (section 15).
-11. Which roles the API of the server knows, what each may do and how
-    a caller proves who it is (section 10). This is decided when it is
-    needed.
-12. The strategy for compacting the session of an agent in detail: at
-    which share of the context it starts, what is kept and what goes
-    into the memory before (section 16).
-13. How the tools and the packages of a project get into the
-    sandbox: an image for each kind of project,
-    access to the network, a store of loaded packages, or several
-    of these (section 9).
-14. What a project is at the server and what it holds. What joins
-    several tasks of a project into one piece of work. What the
-    coordinator of a project may do (section 10).
+9. The final cut of the packages and their names (section 15).
+10. Which further roles and rights the server needs (section 10).
+    Today every user has one role, administrator or user. This is
+    decided when it is needed.
+11. How the tools and the packages of a project get into the
+    sandbox: an image for each kind of project, access to the
+    network, a store of loaded packages, or several of these
+    (section 9).
