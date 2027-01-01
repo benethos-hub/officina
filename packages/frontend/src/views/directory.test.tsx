@@ -60,6 +60,9 @@ function part() {
   return within(screen.getByRole("region", { name: "The directory" }));
 }
 
+/** A search by text that keeps the spaces of the page. French groups digits with its own. */
+const AS_WRITTEN = { normalizer: (text: string) => text };
+
 test("the page shows the lines as an agent gets them", async () => {
   give({
     lines: [
@@ -78,7 +81,8 @@ test("the page shows the lines as an agent gets them", async () => {
   expect(server.asked).not.toContain(DIRECTORY);
   await unfold();
   const most = (2_000).toLocaleString();
-  expect(part().getByText(new RegExp(`They take 118 of ${most} characters\\.$`))).toBeTruthy();
+  const taken = new RegExp(`They take 118 of ${most} characters\\.$`);
+  expect(part().getByText(taken, AS_WRITTEN)).toBeTruthy();
   const [first, finding, last] = part().getAllByRole("listitem");
   expect(first?.textContent).toMatch(/^Convention.*Read before you change how a fee is rounded\./);
   expect(finding?.textContent).toMatch(/^Finding.*missing\. \(open, entry 7\)$/);

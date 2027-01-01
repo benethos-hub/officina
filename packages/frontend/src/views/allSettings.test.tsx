@@ -70,6 +70,9 @@ async function press(within_: ReturnType<typeof card>, name: string) {
   await settle();
 }
 
+/** A search by text that keeps the spaces of the page. French groups digits with its own. */
+const AS_WRITTEN = { normalizer: (text: string) => text };
+
 test("the settings for all projects have an address of their own", () => {
   expect(pageOf(ALL_SETTINGS)).toEqual({ name: "all-settings" });
   // The settings of one project stand below the project.
@@ -104,7 +107,8 @@ test("the writing rules are changed, and the other text goes along as it is", as
   const field = rules.getByRole<HTMLTextAreaElement>("textbox", { name: "Writing rules" });
   expect([field.value, field.maxLength]).toEqual([RULES, 4000]);
   // A number stands in the form of the browser, as everywhere on the pages.
-  expect(rules.getByText(`52 of ${(4_000).toLocaleString()} characters.`)).toBeTruthy();
+  const most = (4_000).toLocaleString();
+  expect(rules.getByText(`52 of ${most} characters.`, AS_WRITTEN)).toBeTruthy();
   fireEvent.change(field, { target: { value: "  Write plainly.\n" } });
   give({ writing_rules: "Write plainly." });
   await press(rules, "Keep");

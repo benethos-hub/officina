@@ -83,6 +83,9 @@ function hintOf(name: string) {
   return document.getElementById(id ?? "")?.textContent;
 }
 
+/** A search by text that keeps the spaces of the page. French groups digits with its own. */
+const AS_WRITTEN = { normalizer: (text: string) => text };
+
 test("a person sets how much of the memory goes along with a task", async () => {
   give({}, { pinned_size: 4_000, directory_size: 3_000, thread_points_size: 2_000 });
   await open();
@@ -129,7 +132,7 @@ test("the page says how full the archive is, and that a full one stops nothing",
   const meter = limits().getByRole("meter", { name: "Used of the archive" });
   expect(meter.getAttribute("aria-valuenow")).toBe("8300000");
   const many = (1_240).toLocaleString();
-  expect(limits().getByText(`8.3 MB of 10 MB, ${many} points`)).toBeTruthy();
+  expect(limits().getByText(`8.3 MB of 10 MB, ${many} points`, AS_WRITTEN)).toBeTruthy();
   expect(limits().queryByText(/The archive is full/)).toBeNull();
 
   give({ ...FILLED, points: 1, size: 10_000_000, full: true });

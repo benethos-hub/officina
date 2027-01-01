@@ -6,6 +6,21 @@ import { FakeDialog } from "./blocks/fakeDialog";
 import { FakeGrowth } from "./blocks/fakeGrowth";
 import { FakeSight } from "./blocks/fakeSight";
 
+// The tests write numbers and times as American English does, whatever the machine has.
+// Many of them expect "20 of 45" in those digits, and a runner of a CI has that language.
+// No variable of the environment can set it: Node takes it from the system on Windows.
+for (const [prototype, name] of [
+  [Number.prototype, "toLocaleString"],
+  [Date.prototype, "toLocaleString"],
+  [Date.prototype, "toLocaleDateString"],
+  [Date.prototype, "toLocaleTimeString"],
+] as const) {
+  const write = Reflect.get(prototype, name) as (language: unknown, options?: object) => string;
+  Reflect.set(prototype, name, function (this: unknown, language?: unknown, options?: object) {
+    return write.call(this, language ?? "en-US", options);
+  });
+}
+
 // A history watches its own growth. No test has to say so.
 Object.assign(globalThis, { ResizeObserver: FakeGrowth });
 // What waits until it comes near is near, unless a test says otherwise.
