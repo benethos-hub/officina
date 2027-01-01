@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-import uvicorn
-from fastapi import FastAPI
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
@@ -37,12 +35,19 @@ Working = Callable[..., Awaitable[UUID]]
 class System:
     """A server of the test and the way an event takes into it."""
 
-    def __init__(self, reader: StoredRuns, live: Live, events: Events) -> None:
+    def __init__(
+        self,
+        reader: StoredRuns,
+        live: Live,
+        events: Events,
+        address: str,
+        headers: dict[str, str],
+    ) -> None:
         self.live = live
-        self.address = ""
-        self.headers: dict[str, str] = {}
+        self.address = address
         self._reader = reader
         self._events = events
+        self._headers = headers
 
     async def add(self, event: Event) -> int:
         """Store an event and return its position."""
@@ -56,32 +61,17 @@ class System:
     def connect(self, path: str, origin: Any = None) -> connect:
         """Open a live connection as the page of the user does."""
         return connect(
-            self.address + path, origin=origin, additional_headers=self.headers
+            self.address + path, origin=origin, additional_headers=self._headers
         )
 
 
 @pytest.fixture
-async def system(
-    app: FastAPI,
-    stored_runs: StoredRuns,
-    live: Live,
-    events: Events,
-    signed_in: Any,
-) -> AsyncIterator[System]:
-    system = System(stored_runs, live, events)
-    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
-    server = uvicorn.Server(config)
-    serving = asyncio.create_task(server.serve())
-    async with asyncio.timeout(5):
-        while not server.started:
-            await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    system.address = f"ws://127.0.0.1:{port}"
+def system(
+    stored_runs: StoredRuns, live: Live, events: Events, address: str, signed_in: Any
+) -> System:
     # A live connection names its origin in a way of its own.
-    system.headers = {k: v for k, v in signed_in.headers.items() if k == "Cookie"}
-    yield system
-    server.should_exit = True
-    await serving
+    headers = {"Cookie": signed_in.headers["Cookie"]}
+    return System(stored_runs, live, events, address, headers)
 
 
 async def _receive(connection: ClientConnection, count: int) -> list[Any]:
