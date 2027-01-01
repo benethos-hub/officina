@@ -47,7 +47,7 @@ ANYTHING: dict[type, Any] = {
 # What a row of each table says that breaks no rule.
 HOLDS: dict[str, dict[str, Any]] = {
     "agents": {"state": "ready"},
-    "calls": {},
+    "calls": {"question": "Which file?"},
     "memory_directories": {},
     "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
     "notices": {"reason": "asks"},
@@ -109,7 +109,10 @@ WRITTEN = {
 # For each rule a row that keeps it, and what breaks it there.
 RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("agents", "work", {"branch": "a", "commit": "b"}, {"commit": None}),
-    ("calls", "ended", {"outcome": "finished", "result": ""}, {"result": None}),
+    ("calls", "ended", {"outcome": "answered", "result": ""}, {"result": None}),
+    ("calls", "one_thing", {}, {"question": None}),
+    ("calls", "one_thing", {}, {"command": "make"}),
+    ("calls", "one_thing", {}, {"child_id": SOME_ID}),
     ("memory_directories", "written", WRITTEN, {"run_id": None}),
     ("files", "author", {}, {"by_id": SOME_ID}),
     ("files", "author", {}, {"run_id": None}),

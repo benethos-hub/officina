@@ -25,7 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.states import (
-    AgentState,
     PointLevel,
     PointState,
     ThreadKind,
@@ -39,6 +38,7 @@ from benethos_officina_server.data.storage.tables.threads import (
     thread_results,
     threads,
 )
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.memory import PointInArchives
 from benethos_officina_server.shared.results import ON_THEIR_WAY
 from benethos_officina_server.shared.run_states import UNFINISHED
@@ -110,12 +110,9 @@ def _sized(*more: ColumnElement[Any]) -> Select[Any]:
         points.c.outcome_reason,
         points.c.question,
     )
-    ended = agents.c.state.in_(
-        (AgentState.FINISHED, AgentState.FAILED, AgentState.STOPPED)
-    )
     # The memory of an agent is closed when it ends, and that of a thread with it.
     archived = or_(
-        and_(points.c.level == PointLevel.AGENT, ended),
+        and_(points.c.level == PointLevel.AGENT, agents.c.state.in_(ENDED)),
         and_(
             points.c.level == PointLevel.THREAD, threads.c.state == ThreadState.CLOSED
         ),

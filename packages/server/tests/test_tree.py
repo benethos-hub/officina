@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.tree import (
@@ -17,6 +19,7 @@ from benethos_officina_common.messaging.tree import (
 )
 from benethos_officina_common.messaging.turns import Briefing, NothingToDo
 from benethos_officina_common.texts import MAX_TEXT
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.reading import (
     AgentState,
     RunState,
@@ -261,6 +264,18 @@ async def test_an_agent_asks_the_one_above_it_only_so_often(
         assert await family.ask(family.root, call_id=f"why {number}") == Accepted()
         await family.wait(f"why {number}")
         await messages.send_as_person(Answer(to=family.root, text="So."))
+
+
+async def test_the_database_keeps_one_open_question_of_an_agent(
+    family: Any, database: Database
+) -> None:
+    await family.ask(family.root)
+    async with database.transaction() as data:
+        open_one = await data.calls.question_of(family.root)
+    assert open_one is not None
+    with pytest.raises(IntegrityError, match="calls_open_question_key"):
+        async with database.transaction() as data:
+            await data.calls.add(replace(open_one, call_id="more"))
 
 
 async def test_a_parent_hears_a_question_only_when_the_child_waits(

@@ -139,7 +139,6 @@ STATEMENTS: Final = (
         wish_asked_at timestamptz,
         wish_begun boolean NOT NULL DEFAULT false,
         wish_by_user_id uuid,
-        question text,
         branch text,
         commit text,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -179,21 +178,31 @@ STATEMENTS: Final = (
         step bigint NOT NULL,
         call_id text NOT NULL,
         child_id uuid REFERENCES agents (id),
+        question text,
+        command text,
+        reason text,
         outcome text
             CHECK (outcome IN ('finished', 'failed', 'asks', 'answered', 'allowed',
                 'refused')),
         result text,
-        command text,
-        reason text,
-        question text,
         answered_by_user_id uuid,
         PRIMARY KEY (agent_id, step, call_id),
+        CONSTRAINT calls_one_thing_check
+            CHECK (num_nonnulls(child_id, question, command) = 1),
         CONSTRAINT calls_ended_check CHECK ((outcome IS NULL) = (result IS NULL))
     )
     """,
     """
     CREATE UNIQUE INDEX calls_open_child_key ON calls (child_id)
     WHERE outcome IS NULL
+    """,
+    """
+    CREATE UNIQUE INDEX calls_open_question_key ON calls (agent_id)
+    WHERE question IS NOT NULL AND outcome IS NULL
+    """,
+    """
+    CREATE INDEX calls_waiting_idx ON calls (agent_id)
+    WHERE outcome IS NULL AND child_id IS NULL
     """,
     """
     CREATE TABLE person_messages (

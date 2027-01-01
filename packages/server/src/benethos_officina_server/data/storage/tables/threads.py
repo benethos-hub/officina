@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    and_,
     false,
     text,
 )
@@ -224,8 +225,6 @@ agents = Table(
     Column("wish_asked_at", DateTime(timezone=True)),
     Column("wish_begun", Boolean, nullable=False, server_default=false()),
     Column("wish_by_user_id", Uuid),
-    # What it asks the level above, until the answer is there.
-    Column("question", Text),
     # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
     Column("commit", Text),
@@ -277,25 +276,42 @@ calls = Table(
     Column("agent_id", Uuid, ForeignKey("agents.id"), primary_key=True),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
-    # The child that it waits for. A question waits for the level above.
+    # What it waits for: a child, the answer of the level above to a question, or the
+    # verdict of a person on a command.
     Column("child_id", Uuid, ForeignKey("agents.id")),
+    Column("question", Text),
+    Column("command", Text),
+    # What the judge said about the command.
+    Column("reason", Text),
     # Both are missing until the result is there.
     one_of("outcome", get_args(CallOutcome)),
     Column("result", Text),
-    # A command that waits for a person, and what the judge said about it.
-    Column("command", Text),
-    Column("reason", Text),
-    # What an agent asked the level above.
-    Column("question", Text),
     # The user who answered the question or decided on the command.
     Column("answered_by_user_id", Uuid),
+    CheckConstraint("num_nonnulls(child_id, question, command) = 1", name="one_thing"),
     CheckConstraint("(outcome IS NULL) = (result IS NULL)", name="ended"),
-    # At most one call waits for an agent.
+    # At most one call waits for an agent, and an agent asks one question at a time.
     Index(
         "calls_open_child_key",
         "child_id",
         unique=True,
         postgresql_where=Column("outcome").is_(None),
+    ),
+    Index(
+        "calls_open_question_key",
+        "agent_id",
+        unique=True,
+        postgresql_where=and_(
+            Column("question").is_not(None), Column("outcome").is_(None)
+        ),
+    ),
+    # What can wait for a person.
+    Index(
+        "calls_waiting_idx",
+        "agent_id",
+        postgresql_where=and_(
+            Column("outcome").is_(None), Column("child_id").is_(None)
+        ),
     ),
 )
 

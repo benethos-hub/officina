@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, or_, select, update
+from sqlalchemy import Row, case, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.descriptions.agent_types import AgentType
@@ -20,11 +20,13 @@ from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
+    calls,
     runs,
     steps,
     tasks,
     threads,
 )
+from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.records import (
     Agent,
     NewAgent,
@@ -32,8 +34,18 @@ from benethos_officina_server.shared.records import (
     TaskKind,
 )
 
+# What an agent asks the level above, until the answer is there.
+_question = (
+    select(calls.c.question)
+    .where(calls.c.agent_id == agents.c.id)
+    .where(calls.c.question.is_not(None), calls.c.outcome.is_(None))
+    .correlate(agents)
+    .scalar_subquery()
+)
 _AGENTS = select(
     agents,
+    # A question ends with its agent.
+    case((agents.c.state.not_in(ENDED), _question)).label("question"),
     named(agents.c.wish_by_user_id, "wish_by_user"),
     named(agents.c.went_on_by_user_id, "went_on_by_user"),
 )
@@ -136,7 +148,6 @@ class AgentTable:
                 wish_begun=agent.wish_begun,
                 # It goes with the wish.
                 wish_by_user_id=None if agent.wish is None else agent.wish_by_id,
-                question=agent.question,
                 branch=agent.branch,
                 commit=agent.commit,
             )

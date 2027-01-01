@@ -409,7 +409,7 @@ class Agent(NewAgent):
     # What a person asked for, and whether the agent has begun with it.
     wish: CompactionWish | None
     wish_begun: bool
-    # What it asks the level above, until the answer is there.
+    # What it asks the level above, until the answer is there or it is at its end.
     question: str | None
     # The branch with the work that it did in a copy of its own, and its last commit.
     branch: str | None
@@ -456,16 +456,16 @@ class StoredCall:
     agent_id: UUID
     step: int
     call_id: str
-    # The child that it waits for. A question waits for the level above.
+    # It waits for one of three: a child, the answer to a question from the level above,
+    # or the verdict of a person on a command.
     child_id: UUID | None
     # Both are missing until the result is there.
     outcome: str | None
     result: str | None
-    # A command that waits for a person, and what the judge said about it.
-    command: str | None = None
-    reason: str | None = None
-    # What an agent asked the level above.
     question: str | None = None
+    command: str | None = None
+    # What the judge said about the command.
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

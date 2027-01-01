@@ -25,11 +25,11 @@ class CallTable:
                 step=call.step,
                 call_id=call.call_id,
                 child_id=call.child_id,
-                outcome=call.outcome,
-                result=call.result,
+                question=call.question,
                 command=call.command,
                 reason=call.reason,
-                question=call.question,
+                outcome=call.outcome,
+                result=call.result,
             )
         )
 
@@ -71,8 +71,7 @@ class CallTable:
         rows = await self._connection.execute(
             select(calls).where(
                 calls.c.agent_id == agent_id,
-                calls.c.child_id.is_(None),
-                calls.c.command.is_(None),
+                calls.c.question.is_not(None),
                 calls.c.outcome.is_(None),
             )
         )
@@ -83,9 +82,7 @@ class CallTable:
         """Say whether an agent got an answer to a question from above."""
         found = await self._connection.scalar(
             select(func.count()).where(
-                calls.c.agent_id == agent_id,
-                calls.c.child_id.is_(None),
-                calls.c.outcome == "answered",
+                calls.c.agent_id == agent_id, calls.c.outcome == "answered"
             )
         )
         return bool(found)
@@ -103,11 +100,7 @@ class CallTable:
         """Return the questions of an agent that the level above answered."""
         rows = await self._connection.execute(
             select(calls)
-            .where(
-                calls.c.agent_id == agent_id,
-                calls.c.child_id.is_(None),
-                calls.c.outcome == "answered",
-            )
+            .where(calls.c.agent_id == agent_id, calls.c.outcome == "answered")
             .order_by(calls.c.step)
         )
         return [_call(row) for row in rows]
