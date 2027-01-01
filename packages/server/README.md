@@ -491,8 +491,9 @@ wrote to the coordinator or answered a question of it.
 - **The instructions of the project reach every agent of every later run.** So the exact
   words have to have stood before the person in this very run, those that come and those
   that go: in what the person wrote, in a question that the person answered, or in the
-  answer that the task of the run replies to. The coordinator gets the earlier text
-  back. It stands in the timeline of the run and nowhere else.
+  answer that the task of the run replies to. What goes is made of whole sentences or
+  whole lines, and a sentence that goes over several lines counts as one. The coordinator
+  gets the earlier text back. It stands in the timeline of the run and nowhere else.
 - **A link cannot lead into the network of the workers through the coordinator.** One
   that gets a new address loses the mark for that.
 - When the files of the project lie on a disk, the coordinator changes no attachment and

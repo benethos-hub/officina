@@ -7,7 +7,12 @@ from benethos_officina_common.messaging.console import ChangeInstructions
 from benethos_officina_common.messaging.turns import MAX_INSTRUCTIONS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person, is_mark
+from benethos_officina_server.domain.runs.person import (
+    NOBODY_ASKED,
+    Person,
+    begins_with_mark,
+    is_mark,
+)
 from benethos_officina_server.shared.records import Project
 
 
@@ -66,7 +71,7 @@ def _with_other(before: str, passage: str, new: str) -> str:
     if not _is_whole(front, passage, behind):
         raise NotDoneError(
             "Give the whole sentence or the whole line that would change, and ask the"
-            " person with exactly these words."
+            " person with exactly these words. A sentence can go on in the next line."
         )
     return front + new + behind if new else _joined(front, behind)
 
@@ -74,20 +79,46 @@ def _with_other(before: str, passage: str, new: str) -> str:
 def _is_whole(front: str, passage: str, behind: str) -> bool:
     """Say whether a passage is made of whole sentences or whole lines.
 
-    A part of a sentence can turn around what the sentence says.
+    A part of a sentence can turn around what the sentence says, and a sentence can go
+    over several lines.
     """
     before = front.rstrip(" ")
-    begins = is_mark(front.rpartition("\n")[2]) or (
+    above, _, mark = front.rpartition("\n")
+    lines = (mark + passage).split("\n")
+    begins = (is_mark(mark) and not _goes_on(above, lines[0])) or (
         before != front and before.endswith((".", "!", "?", ":"))
     )
-    ends = behind[:1] in ("", "\n") or (
+    ends = (behind[:1] in ("", "\n") and not _goes_on(lines[-1], behind[1:])) or (
         behind.startswith(" ") and passage.endswith((".", "!", "?"))
     )
     return begins and ends
 
 
+def _goes_on(above: str, below: str) -> bool:
+    """Say whether a sentence can go on from the last line of a text to the next one.
+
+    It cannot when the line ends like a sentence or is a heading, when the next one is
+    empty, and when that begins with a mark of Markdown, as the entry of a list does.
+    """
+    last = above.rpartition("\n")[2].strip()
+    following = below.partition("\n")[0].strip()
+    return not (
+        not last
+        or not following
+        or last.startswith("#")
+        or last.rstrip("*_`\"')").endswith((".", "!", "?", ":"))
+        or begins_with_mark(following)
+    )
+
+
 def _joined(front: str, behind: str) -> str:
     """Put together what stood around a passage that is gone, without a gap."""
+    at_start = is_mark(front.rpartition("\n")[2])
+    if at_start and behind.startswith(" "):
+        # The next sentence takes the place at the start of the line.
+        return front + behind.lstrip(" ")
+    if not at_start and behind[:1] in ("", "\n"):
+        front = front.rstrip(" ")
     begin, end = front.rstrip("\n"), behind.lstrip("\n")
     if not begin or not end:
         return begin + end

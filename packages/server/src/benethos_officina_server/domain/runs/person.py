@@ -104,6 +104,11 @@ def is_mark(text: str) -> bool:
     return _MARKS.fullmatch(text) is not None
 
 
+def begins_with_mark(line: str) -> bool:
+    """Say whether a line begins with such a mark, and not with a word."""
+    return _MARKS.sub("", line, count=1) != line.lstrip(" \t")
+
+
 def _words(text: str) -> str:
     return " ".join(_MARKS.sub("", text).split()).casefold()
 

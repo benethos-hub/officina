@@ -103,6 +103,13 @@ async def test_a_passage_goes_when_the_person_has_seen_it(
         ("Two.\n\nThree.", "Two.", "Three."),
         ("One.\n\nTwo.", "Two.", "One."),
         ("Two.", "Two.", ""),
+        # The first and the last sentence of a line.
+        ("Two. Three.", "Two.", "Three."),
+        ("One.\n\nTwo.  Three.", "Two.", "One.\n\nThree."),
+        ("- Two. Three.\n- Four.", "Two.", "- Three.\n- Four."),
+        ("  - Two. Three.", "Two.", "  - Three."),
+        ("One. Two.\n\nThree.", "Two.", "One.\n\nThree."),
+        ("One. Two.", "Two.", "One."),
     ],
 )
 async def test_no_gap_stays_where_a_passage_was(
@@ -150,6 +157,46 @@ async def test_a_part_of_a_sentence_does_not_change_alone(
     await coordinator.asks(f"Shall this go: {whole}", "Yes.")
     assert (await instructions.change("", whole)).startswith(CHANGED)
     assert await instructions.now() == "Answer briefly."
+
+
+@pytest.mark.parametrize(
+    ("before", "passage"),
+    [
+        ("Do not\npush to main.", "Do not"),
+        ("Do not\npush to main.", "push to main."),
+        ("- Do not\n  push to main.", "Do not"),
+        ("Never\nPush to main.\nAsk first.", "Never"),
+        ("Be brief. Do not\npush to main.", "push to main."),
+    ],
+)
+async def test_a_line_of_a_longer_sentence_does_not_change_alone(
+    instructions: Instructions, coordinator: Any, before: str, passage: str
+) -> None:
+    await instructions.are(before)
+    await coordinator.begin(f"Take out: {passage}")
+    refused = await instructions.change("", passage)
+    assert "A sentence can go on in the next line." in refused
+    assert await instructions.now() == before
+
+
+@pytest.mark.parametrize(
+    ("before", "passage", "after"),
+    [
+        ("Do not\npush to main.\nAsk first.", "Do not\npush to main.", "Ask first."),
+        ("# Rules\nAsk first.", "Ask first.", "# Rules"),
+        ("Ask first:\n- Ada\n- Bo", "- Ada", "Ask first:\n- Bo"),
+        ("- Use tabs\n- Ask first", "- Use tabs", "- Ask first"),
+        ("**Ask first.**\nUse tabs.", "**Ask first.**", "Use tabs."),
+        ("Use tabs\n\nAsk first", "Use tabs", "Ask first"),
+    ],
+)
+async def test_a_whole_sentence_and_a_whole_line_can_go(
+    instructions: Instructions, coordinator: Any, before: str, passage: str, after: str
+) -> None:
+    await instructions.are(before)
+    await coordinator.begin(f"Take out: {passage}")
+    assert (await instructions.change("", passage)).startswith(CHANGED)
+    assert await instructions.now() == after
 
 
 async def test_nothing_changes_without_a_person(
