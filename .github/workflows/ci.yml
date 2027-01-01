@@ -30,11 +30,16 @@ jobs:
     with:
       python-versions: '["3.13", "3.14", "3.15"]'
       coverage-python: "3.15"
-      cov-fail-under: 0
+      cov-fail-under: 61
 
-  # Every version in uv.lock against the lists of known vulnerabilities.
+  # Every version in uv.lock against the lists of known vulnerabilities. The one
+  # that is waived is of pillow 13.0.0, which has no fixed version yet. It is about
+  # ImageMath, which the repository does not use. The line goes with the first
+  # version of pillow that mends it.
   audit:
     uses: benethos-hub/.github/.github/workflows/python-dependency-audit.yml@main
+    with:
+      ignore-vulns: GHSA-rr9w-vmjp-9cg9
 
   # The web interface. types:check compares its types with the description of the
   # API, so this job has a use also when only the server changed.
