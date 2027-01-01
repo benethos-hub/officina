@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from psycopg.errors import ForeignKeyViolation
+from psycopg.errors import ForeignKeyViolation, NotNullViolation
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -95,6 +95,8 @@ CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
 REMOVED = {"removed_at": NOW, "removal": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
 WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
+OF_AGENT = {"level": "agent", "agent_id": SOME_ID, "thread_id": SOME_ID}
+NOTE = {"kind": "note", "level": "thread", "thread_id": SOME_ID}
 WRITTEN = {
     "text": "",
     "subjects": [],
@@ -116,7 +118,11 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("files", "removed_together", REMOVED, {"removal": None}),
     ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
     ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
+    ("points", "note", NOTE, OF_AGENT),
     ("points", "pin", {"pinned": True}, {"state": "offered"}),
+    ("points", "place", OF_AGENT, {"thread_id": None}),
+    ("points", "place", OF_AGENT, {"level": "thread"}),
+    ("points", "place", {}, {"thread_id": SOME_ID}),
     ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
     ("projects", "made_repository", MADE, {"moves_start": False}),
     ("projects", "made_repository", MADE, {"repository": None}),
@@ -215,6 +221,20 @@ def test_every_rule_is_tested() -> None:
         if isinstance(one, CheckConstraint)
     }
     assert {f"{table}_{rule}_check" for table, rule, *_ in RULES} == of_tables
+
+
+@pytest.mark.parametrize(
+    ("table", "missing"),
+    [("points", "project_id"), ("runs", "thread_id"), ("runs", "place")],
+)
+def test_a_row_without_what_it_belongs_to_is_refused(
+    table: str, missing: str, connection: Connection
+) -> None:
+    row = _row(metadata.tables[table], **{missing: None})
+    with pytest.raises(IntegrityError) as refused:
+        connection.execute(insert(metadata.tables[table]).values(row))
+    assert isinstance(refused.value.orig, NotNullViolation)
+    assert refused.value.orig.diag.column_name == missing
 
 
 def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:

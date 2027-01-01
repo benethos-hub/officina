@@ -36,7 +36,6 @@ async def test_a_person_sees_what_became_of_each_point(
     child = await marking.spawn("all")
     beside = await marking.spawn("all")
     taken, left, open_one = [await marking.mark(child) for _ in range(3)]
-    note = await marking.old_note(beside)
     gone = await marking.mark(beside)
     changed = await marking.mark(beside)
     await marking.told(TakeBackPoint(point=gone, reason="Wrong."), beside)
@@ -58,7 +57,6 @@ async def test_a_person_sees_what_became_of_each_point(
         taken: "taken_in",
         left: "left",
         open_one: "undecided",
-        note: None,
         gone: None,
         changed: "undecided",
         entry: None,

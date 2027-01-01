@@ -47,8 +47,6 @@ async def console_briefing(
     ``begins`` says that no step of the agent is stored yet. It is told of the memory
     then alone, since a later turn does not show it. What comes up goes to the next run.
     """
-    if run.thread_id is None or run.place is None:
-        return None
     thread = await data.threads.one(run.thread_id)
     project = await data.projects.of_run(run.id)
     if thread is None or project is None or thread.kind != ThreadKind.CONSOLE:

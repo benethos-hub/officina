@@ -176,7 +176,7 @@ class Results:
             run = await data.runs.lock(task.run_id)
             # Another answer can have been faster.
             task = await data.tasks.one(request.task)
-            if run is None or run.thread_id is None or task is None or task.ended:
+            if run is None or task is None or task.ended:
                 return Noted()
             await data.tasks.end_one(task.id)
             thread = known(await data.threads.one(run.thread_id), run.thread_id)

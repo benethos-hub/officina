@@ -47,7 +47,6 @@ PATHS: dict[str, Any] = {
     "GET /api/runs/{run_id}/agents": None,
     "GET /api/runs/{run_id}/events": None,
     "GET /api/runs/{run_id}/points": None,
-    "GET /api/points/{number}": None,
     "GET /api/files/{file_id}/content": None,
     "DELETE /api/files/{file_id}": None,
     "POST /api/agents/{agent_id}/messages": {"text": "Hurry."},
@@ -64,15 +63,6 @@ PATHS: dict[str, Any] = {
     "POST /api/runs/{run_id}/stop": None,
     "POST /api/chats/{chat_id}/move": {"new_project": {"name": "pumps"}},
 }
-# These are for the memory of a project. They take no point of a chat from anybody.
-FOR_PROJECTS: dict[str, Any] = {
-    "PATCH /api/points/{number}": {"text": "Other words."},
-    "POST /api/points/{number}/block": WHY,
-    "POST /api/points/{number}/decision": {"answer": "take"},
-    "POST /api/points/{number}/take-back": WHY,
-    "POST /api/points/{number}/undo": WHY,
-    "POST /api/points/{number}/use-again": WHY,
-}
 # A chat is stored as a thread. It is none for these requests, whoever asks.
 FOR_THREADS: dict[str, Any] = {
     "GET /api/threads/{thread_id}": None,
@@ -83,14 +73,7 @@ FOR_THREADS: dict[str, Any] = {
     "POST /api/threads/{thread_id}/runs": {"task": "Because."},
     "GET /api/threads/{thread_id}/points": None,
 }
-NAMES = (
-    "{chat_id}",
-    "{thread_id}",
-    "{run_id}",
-    "{agent_id}",
-    "{file_id}",
-    "{number}",
-)
+NAMES = ("{chat_id}", "{thread_id}", "{run_id}", "{agent_id}", "{file_id}")
 # What the owner is told of a file that went along already.
 WENT_ALONG = "DELETE /api/files/{file_id}"
 
@@ -174,7 +157,7 @@ Work = Callable[[UUID], Awaitable[Any]]
 
 @pytest.fixture
 async def chat(people: People, work: Work, database: Database) -> dict[str, Any]:
-    """The ids of a chat of Bo, with a file, a point and an agent that waits."""
+    """The ids of a chat of Bo, with a file and an agent that waits."""
     file_id = await people.bo.send("plan.csv")
     chat_id = await people.bo.begin("Heat pumps", file_id)
     (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
@@ -192,18 +175,6 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
                 reason="Not sure.",
             )
         )
-        number = await data.points.add(
-            NewPoint(
-                level=PointLevel.AGENT,
-                project_id=None,
-                thread_id=None,
-                agent_id=family.root,
-                turn=1,
-                kind=PointKind.FACT,
-                text="A pump is loud.",
-                found_by=family.root,
-            )
-        )
     await family.ask(family.root)
     await family.wait("ask", "run")
     return {
@@ -212,14 +183,12 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
         "run_id": run["id"],
         "agent_id": family.root,
         "file_id": file_id,
-        "number": number,
     }
 
 
 def _nowhere() -> dict[str, Any]:
     """Return ids that nothing has."""
-    ids = {name[1:-1]: uuid4() for name in NAMES}
-    return ids | {"number": 10**12}
+    return {name[1:-1]: uuid4() for name in NAMES}
 
 
 def _told(answer: Response) -> tuple[int, str]:
@@ -234,14 +203,14 @@ def test_every_path_to_something_of_a_chat_is_tried(api: AsyncClient) -> None:
         if isinstance(route, APIRoute) and any(one in route.path for one in NAMES)
         for method in route.methods
     }
-    assert found == PATHS.keys() | FOR_PROJECTS.keys() | FOR_THREADS.keys()
+    assert found == PATHS.keys() | FOR_THREADS.keys()
 
 
 async def test_for_another_user_a_chat_does_not_exist(
     people: People, chat: dict[str, Any]
 ) -> None:
     before = await people.bo.read(f"/api/chats/{chat['chat_id']}")
-    for act, body in (PATHS | FOR_PROJECTS | FOR_THREADS).items():
+    for act, body in (PATHS | FOR_THREADS).items():
         for other in (people.ada, people.cy):
             told = _told(await other.ask(act, body, **chat))
             assert told == _told(await other.ask(act, body, **_nowhere())), act
@@ -252,6 +221,33 @@ async def test_for_another_user_a_chat_does_not_exist(
     for act, body in PATHS.items():
         answer = await people.program.ask(act, body, **chat)
         assert (answer.status_code == 404) == (act == WENT_ALONG), (act, answer.text)
+
+
+async def test_a_point_of_an_agent_of_a_chat_is_for_its_user(
+    people: People, chat: dict[str, Any], database: Database
+) -> None:
+    """No agent of a chat has a memory today, so the test stores the point itself."""
+    made = await people.ada.ask("POST /api/projects", {"name": "parking"})
+    async with database.transaction() as data:
+        number = await data.points.add(
+            NewPoint(
+                level=PointLevel.AGENT,
+                project_id=UUID(made.json()["id"]),
+                thread_id=UUID(chat["chat_id"]),
+                agent_id=chat["agent_id"],
+                turn=1,
+                kind=PointKind.FACT,
+                text="A pump is loud.",
+                found_by=chat["agent_id"],
+            )
+        )
+    act = "GET /api/points/{number}"
+    for owner in (people.bo, people.program):
+        assert (await owner.ask(act, number=number)).is_success
+    for other in (people.ada, people.cy):
+        told = _told(await other.ask(act, number=number))
+        assert told == _told(await other.ask(act, number=10**12))
+        assert told[0] == 404
 
 
 async def test_no_answer_holds_the_id_of_the_one_who_alone_sees_it(

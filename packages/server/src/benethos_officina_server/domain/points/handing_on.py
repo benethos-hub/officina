@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from benethos_officina_common.messaging.memory import FindingOutcome, PointKind
+from benethos_officina_common.messaging.memory import FindingOutcome
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -29,12 +29,10 @@ from benethos_officina_server.shared.records import Run
 def goes_up(point: Point) -> bool:
     """Say whether an agent hands a point up when it ends.
 
-    A note stays with its agent. What was wrong in a settled finding is mended. One that
-    was dropped goes up, so that a later reviewer does not bring it up again.
+    What was wrong in a settled finding is mended. One that was dropped goes up, so that
+    a later reviewer does not bring it up again.
     """
-    if point.kind == PointKind.NOTE or point.outcome == FindingOutcome.SETTLED:
-        return False
-    return point.state == PointState.IN_USE
+    return point.state == PointState.IN_USE and point.outcome != FindingOutcome.SETTLED
 
 
 async def hand_on(
@@ -45,7 +43,7 @@ async def hand_on(
     That happens at every end of a run. ``finished`` says that it neither failed nor was
     stopped. The run, its thread and its project are locked.
     """
-    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    thread = await data.threads.one(run.thread_id)
     if thread is None:
         return
     if not finished and await data.steps.last_number(root_id) == 0:

@@ -112,7 +112,6 @@ class PointTable:
         """Return the notes that the coordinator keeps in a console, by age."""
         return await self._of(
             points.c.thread_id == thread_id,
-            points.c.level == PointLevel.THREAD,
             points.c.kind == PointKind.NOTE,
             points.c.state == PointState.IN_USE,
         )
@@ -123,27 +122,9 @@ class PointTable:
         )
 
     async def numbers_in(self, project_id: UUID) -> list[int]:
-        """Return the numbers of all points of a project, the notes included.
-
-        An agent of a chat that moved into the project marked its points without one.
-        """
-        of_threads = (
-            select(agents.c.id)
-            .join(runs, runs.c.id == agents.c.run_id)
-            .join(threads, threads.c.id == runs.c.thread_id)
-            .where(threads.c.project_id == project_id)
-        )
-        rows = await self._connection.execute(
-            select(points.c.id)
-            .where(
-                or_(
-                    points.c.project_id == project_id,
-                    points.c.agent_id.in_(of_threads),
-                )
-            )
-            .order_by(points.c.id)
-        )
-        return list(rows.scalars())
+        """Return the numbers of all points of a project, the notes included."""
+        query = select(points.c.id).where(points.c.project_id == project_id)
+        return list(await self._connection.scalars(query.order_by(points.c.id)))
 
     async def numbered(self, numbers: Collection[int]) -> list[Point]:
         """Return the points with these numbers that are there."""
@@ -282,7 +263,7 @@ class PointTable:
                 moves_start().label("moves_start"),
             )
             .join(runs, runs.c.id == agents.c.run_id)
-            .outerjoin(threads, threads.c.id == runs.c.thread_id)
+            .join(threads, threads.c.id == runs.c.thread_id)
             .outerjoin(projects, projects.c.id == threads.c.project_id)
             .where(agents.c.id.in_(agent_ids))
         )

@@ -40,8 +40,9 @@ points = Table(
     # An agent names a point with it.
     Column("id", BigInteger, Identity(always=True), primary_key=True),
     one_of("level", PointLevel, nullable=False),
-    # Missing for the agents of a run without a project.
-    Column("project_id", Uuid, ForeignKey("projects.id")),
+    Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
+    # A point of an agent names both, one of a thread the thread and one of a project
+    # neither.
     Column("thread_id", Uuid, ForeignKey("threads.id")),
     Column("agent_id", Uuid, ForeignKey("agents.id")),
     Column("turn", BigInteger),
@@ -68,7 +69,16 @@ points = Table(
     # The run of the console that was told of it last.
     Column("told_in_run_id", Uuid, ForeignKey("runs.id"), key="told_in"),
     set_by_clock("created_at"),
+    CheckConstraint(
+        "CASE level"
+        " WHEN 'agent' THEN agent_id IS NOT NULL AND thread_id IS NOT NULL"
+        " WHEN 'thread' THEN agent_id IS NULL AND thread_id IS NOT NULL"
+        " ELSE agent_id IS NULL AND thread_id IS NULL END",
+        name="place",
+    ),
     CheckConstraint("(kind = 'finding') = (outcome IS NOT NULL)", name="finding"),
+    # The coordinator keeps its notes in the console, which is a thread.
+    CheckConstraint("kind <> 'note' OR level = 'thread'", name="note"),
     CheckConstraint(
         "NOT pinned OR (level = 'project' AND state = 'in_use')", name="pin"
     ),

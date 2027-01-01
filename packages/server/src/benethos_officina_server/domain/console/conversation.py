@@ -39,8 +39,6 @@ async def conversation_before(data: Transaction, run: Run) -> str | None:
 
     A run that folds gets the summary of the conversation and the summaries that leave.
     """
-    if run.thread_id is None or run.place is None:
-        return None
     fold = await data.conversations.newest_fold(run.thread_id, run.place)
     after = fold.folds_to if fold else 0
     before = run.place if run.folds_to is None else run.folds_to + 1
@@ -111,14 +109,14 @@ async def summarize(
 ) -> Outcome:
     """Store the summary that a run leaves, or raise ``NotDoneError``."""
     match request:
-        case SummarizeRun(text=text) if run.folds_to is None:
-            _refuse_longer(text, sizes.run)
-            await data.conversations.summarize(run.id, text)
-        case SummarizeConversation(text=text) if run.folds_to is not None:
-            _refuse_longer(text, sizes.conversation)
-            await data.conversations.fold(run.id, text)
+        case SummarizeRun() if run.folds_to is None:
+            size = sizes.run
+        case SummarizeConversation() if run.folds_to is not None:
+            size = sizes.conversation
         case _:
             raise NotDoneError("This run does not leave such a summary.")
+    _refuse_longer(request.text, size)
+    await data.conversations.summarize(run.id, request.text)
     return Outcome("The summary is stored.")
 
 

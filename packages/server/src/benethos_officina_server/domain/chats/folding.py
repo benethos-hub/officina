@@ -44,7 +44,7 @@ async def fold_long_chat(
     ``run`` has just finished. When another text waits, the run after that one looks
     again. A run that folds is never followed by another one.
     """
-    if run.thread_id is None or run.place is None or run.folds_to is not None:
+    if run.folds_to is not None:
         return ()
     if await data.chats.one(run.thread_id) is None:
         return ()

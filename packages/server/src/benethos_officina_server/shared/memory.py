@@ -34,8 +34,8 @@ class NewPoint:
 
     level: PointLevel
     # Whose it is. A point of a thread names no agent, and one of a project names
-    # neither. A run without a project has points of agents alone.
-    project_id: UUID | None
+    # neither.
+    project_id: UUID
     thread_id: UUID | None = None
     agent_id: UUID | None = None
     # The turn in which its agent marked it.
@@ -97,11 +97,9 @@ class Point(NewPoint):
 
         Nobody but the coordinator and a person reads such a point.
         """
-        return self.level == PointLevel.THREAD and self.kind == PointKind.NOTE
+        return self.kind == PointKind.NOTE
 
-    def raised(
-        self, level: PointLevel, project_id: UUID | None, **other: Any
-    ) -> NewPoint:
+    def raised(self, level: PointLevel, project_id: UUID, **other: Any) -> NewPoint:
         """Return the point as a level above gets it.
 
         It keeps what it says. ``other`` holds what is its own at that level, such as
@@ -119,18 +117,15 @@ class Point(NewPoint):
 
 @dataclass(frozen=True, kw_only=True)
 class Origin:
-    """An agent that had to do with a point, and its run.
-
-    A run can belong to no thread.
-    """
+    """An agent that had to do with a point, and its run."""
 
     id: UUID
     # The name of its type.
     agent: str
     run_id: UUID
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
+    place: int
+    thread_id: UUID
+    thread: str
     # Whether the work of its thread is missing in what new threads start from.
     work_missing: WorkMissing | None = None
 

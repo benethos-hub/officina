@@ -268,7 +268,8 @@ async def test_the_oldest_summaries_are_folded_into_one(talk: Talk) -> None:
     assert isinstance(folded, Done)
     await talk.answer("Written.")
     last = (await talk.runs())[-1]
-    assert (last.folds_to, last.conversation) == (2, "One and two.")
+    assert (last.folds_to, last.summary) == (2, None)
+    assert last.conversation == "One and two."
     assert await talk.say("Go on.") == (
         "The conversation so far, in your words:\nOne and two.\n\n"
         f"Run 3, finished. Its summary:\n{THREE}\n\n"

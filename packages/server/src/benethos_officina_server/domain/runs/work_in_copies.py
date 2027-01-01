@@ -38,13 +38,9 @@ async def threads_to_wait_for(data: Transaction, project_id: UUID) -> set[UUID]:
         # A copy with an open one below it has no task yet.
         tasks = await data.tasks.to_close(run_id)
         run = await data.runs.one(run_id)
-        if (
-            run is not None
-            and run.thread_id is not None
-            and any(
-                can_bring_work(one) and not tasks.get(one.id, False)
-                for one in await data.agents.of_run(run_id)
-            )
+        if run is not None and any(
+            can_bring_work(one) and not tasks.get(one.id, False)
+            for one in await data.agents.of_run(run_id)
         ):
             found.add(run.thread_id)
     return found

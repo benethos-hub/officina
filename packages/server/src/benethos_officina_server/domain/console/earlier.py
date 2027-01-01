@@ -46,8 +46,6 @@ async def read_run(
     data: Transaction, reader: Run, request: ReadRun, *, in_console: bool = True
 ) -> Outcome:
     """Return a part of an earlier run, or raise ``NotDoneError``."""
-    if reader.thread_id is None or reader.place is None:
-        raise NotDoneError("This run belongs to no thread.")
     if request.run >= reader.place:
         raise NotDoneError(
             f"Only a run before this one can be read. This is run {reader.place}."

@@ -58,8 +58,6 @@ async def tell_of_rest(
     A thread rests when its line is empty or held. Return the runs of the console
     that are new, begin now or got the notice.
     """
-    if run.thread_id is None:
-        return ()
     thread = await data.threads.one(run.thread_id)
     if thread is None:
         return ()
@@ -99,7 +97,7 @@ async def tell_of_question(
     as ``tell_of_rest``.
     """
     project = await data.projects.of_run(run.id)
-    if project is None or run.thread_id is None or project.questions == Mode.MANUAL:
+    if project is None or project.questions == Mode.MANUAL:
         return ()
     thread = await data.threads.one(run.thread_id)
     if thread is None:

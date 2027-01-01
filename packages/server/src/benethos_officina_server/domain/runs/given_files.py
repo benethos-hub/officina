@@ -135,15 +135,13 @@ async def runs_with_files(data: Transaction, thread_id: UUID) -> list[RunOfThrea
     """Return the runs of a line with the files that went along with their tasks."""
     at = files_by_place(await data.given_files.of_thread(thread_id))
     return [
-        replace(run, attachments=tuple(at.get(run.place or 0, ())))
+        replace(run, attachments=tuple(at.get(run.place, ())))
         for run in await data.runs.read_in_thread(thread_id)
     ]
 
 
 async def files_of_task(data: Transaction, run: Run) -> tuple[FileOfTask, ...]:
     """Return what a person sent with the task of a run, for its first agent."""
-    if run.thread_id is None or run.place is None:
-        return ()
     at = files_by_place(await data.given_files.of_thread(run.thread_id))
     return tuple(
         FileOfTask(name=one.name, version=one.version or 1)

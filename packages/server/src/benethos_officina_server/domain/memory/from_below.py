@@ -163,8 +163,6 @@ async def _handed(data: Transaction, agent: Agent, number: int) -> Point:
     ):
         # It does not say whether another one has it.
         raise PointRefusedError(f"No agent below you hands you a point {number}.")
-    if point.kind == PointKind.NOTE:
-        raise PointRefusedError(f"Point {number} is a note. It stays with its agent.")
     child = await data.agents.one(point.agent_id)
     if child is None or not is_at_end(child):
         raise PointRefusedError(

@@ -231,11 +231,11 @@ def test_messages_and_notices_stand_with_the_run_that_got_them() -> None:
 
 
 def test_a_run_of_a_console_has_what_a_later_one_is_told() -> None:
-    run = replace(RUN, folds_to=8, summary="Counted.", conversation="Fees so far.")
-    told = about_run(run, [])
+    told = about_run(replace(RUN, summary="Counted."), [])
+    assert told.endswith("### What a later run is told of it\n\n> Counted.\n")
+    told = about_run(replace(RUN, folds_to=8, conversation="Fees so far."), [])
     assert "- It sums up the runs up to run 8\n" in told
     assert told.endswith(
-        "### What a later run is told of it\n\n> Counted.\n\n"
         "### The conversation before it, summed up\n\n> Fees so far.\n"
     )
 

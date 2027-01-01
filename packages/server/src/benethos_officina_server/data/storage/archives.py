@@ -141,11 +141,7 @@ def _bytes(*parts: ColumnElement[Any]) -> ColumnElement[int]:
 
 def _is_old_note() -> ColumnElement[bool]:
     """Say whether a point is a note out of use. The console, its thread, stays open."""
-    return and_(
-        points.c.level == PointLevel.THREAD,
-        points.c.kind == PointKind.NOTE,
-        points.c.state != PointState.IN_USE,
-    )
+    return and_(points.c.kind == PointKind.NOTE, points.c.state != PointState.IN_USE)
 
 
 def _at_rest() -> ColumnElement[bool]:

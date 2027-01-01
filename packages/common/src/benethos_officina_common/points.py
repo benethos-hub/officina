@@ -96,9 +96,8 @@ class Point(BaseModel):
     replaced_by: int | None
     # The points of its level whose place it took, the oldest first.
     took_place_of: list[int]
-    # What the level above did with it. It is missing when the point was not handed up:
-    # its agent still works, its run has no thread, or the point is a note, a settled
-    # finding or not in use.
+    # What the level above did with it. It is missing when no agent handed the point up:
+    # its agent still works, or the point is a settled finding or not in use.
     above: DoneAbove | None
     # The point that was made from it last, one level above.
     taken_in_as: int | None

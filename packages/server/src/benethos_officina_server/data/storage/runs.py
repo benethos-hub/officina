@@ -74,7 +74,8 @@ _RUNS = (
         named(runs.c.stopped_by_user_id, "stopped_by_user"),
         private_to().label("private_to"),
     )
-    .outerjoin(threads, threads.c.id == runs.c.thread_id)
+    .join(threads, threads.c.id == runs.c.thread_id)
+    # A chat belongs to no project.
     .outerjoin(projects, projects.c.id == threads.c.project_id)
 )
 
@@ -161,11 +162,9 @@ class RunTable:
         the project, and ``at_work`` those that have begun and not ended, or begin next.
         With ``after`` they begin behind that run. At most ``most`` come.
         """
-        # A run without a thread has no kind.
-        kind = threads.c.kind
-        query = _RUNS.where(
-            or_(kind.is_(None), kind != ThreadKind.UPKEEP), seen_by(by)
-        ).order_by(runs.c.opened_at.desc(), runs.c.id)
+        query = _RUNS.where(threads.c.kind != ThreadKind.UPKEEP, seen_by(by)).order_by(
+            runs.c.opened_at.desc(), runs.c.id
+        )
         if after is not None:
             at_once = and_(runs.c.opened_at == after.opened_at, runs.c.id > after.id)
             query = query.where(or_(runs.c.opened_at < after.opened_at, at_once))
@@ -442,8 +441,12 @@ def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
     # The one who stopped it is read with the name alone.
     fields = {**row._mapping}
     del fields["stopped_by_user_id"]
+    # A run that folds sums up the conversation, and any other one sums up itself.
+    folds = row.folds_to is not None
     return {
         **fields,
+        "summary": None if folds else row.summary,
+        "conversation": row.summary if folds else None,
         "entered_by_user": user_in(row.entered_by_user),
         "stopped_by_user": user_in(row.stopped_by_user),
         "state": RunState(row.state),

@@ -23,7 +23,6 @@ from benethos_officina_common.messaging.memory import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import (
-    PointLevel,
     PointState,
     RunState,
     ThreadKind,
@@ -33,7 +32,7 @@ from benethos_officina_server.domain.memory.by_person import MemoryByPerson, New
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.runs import Runs
-from benethos_officina_server.shared.memory import Change, NewPoint, Point
+from benethos_officina_server.shared.memory import Change, Point
 from benethos_officina_server.shared.records import Run, Thread
 from given_messages import given
 from given_runs import Family, Work
@@ -88,24 +87,6 @@ class Marking:
         answer = await self.ask(self.point(**fields), agent_id)
         assert isinstance(answer, Done), answer
         return int(answer.text.split()[1])
-
-    async def old_note(self, agent_id: UUID | None = None, text: str = "a") -> int:
-        """Store a note at the level of an agent, as every agent once marked one."""
-        async with self._database.transaction() as data:
-            run = await data.runs.one(self.family.run_id)
-            assert run is not None
-            return await data.points.add(
-                NewPoint(
-                    level=PointLevel.AGENT,
-                    project_id=run.project_id,
-                    thread_id=run.thread_id,
-                    agent_id=agent_id or self.root,
-                    turn=1,
-                    kind=PointKind.NOTE,
-                    text=text,
-                    found_by=agent_id or self.root,
-                )
-            )
 
     async def told(self, request: MemoryRequest, agent_id: UUID | None = None) -> str:
         answer = await self.ask(request, agent_id)

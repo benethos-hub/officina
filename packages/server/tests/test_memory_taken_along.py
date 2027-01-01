@@ -17,23 +17,20 @@ from benethos_officina_common.messaging.memory import (
     PointKind,
     TakeBackPoint,
 )
-from benethos_officina_common.states import PointLevel, RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.memory import written_out
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared import times
-from benethos_officina_server.shared.memory import NewPoint, SubjectOfMemory
+from benethos_officina_server.shared.memory import SubjectOfMemory
 
 
 @pytest.fixture
 def catalog(memory_types: list[AgentType]) -> Catalog:
-    partner = memory_types[0].model_copy(update={"name": "chat-partner"})
-    return Catalog([*memory_types, partner])
+    return Catalog(memory_types)
 
 
 @pytest.fixture
@@ -215,32 +212,3 @@ async def test_the_memory_is_read_in_parts(
     )
     found = await _written(memory_files, project_id)
     assert list(found) == [f"memory/project/{n}-{'a' * 50}.md" for n in numbers]
-
-
-async def test_what_an_agent_marked_in_a_chat_moves_along(
-    project_id: UUID,
-    chats: Chats,
-    work: Any,
-    database: Database,
-    memory_files: MemoryWrittenOut,
-) -> None:
-    chat = await chats.begin("How many cars?")
-    family = await work((await chats.runs(chat.id))[-1].id)
-    async with database.transaction() as data:
-        await data.points.add(
-            NewPoint(
-                level=PointLevel.AGENT,
-                project_id=None,
-                agent_id=family.root,
-                turn=1,
-                kind=PointKind.FACT,
-                text="Nine cars.",
-                found_by=family.root,
-            )
-        )
-    await family.finish(family.root, "Nine.")
-    assert (await chats.runs(chat.id))[-1].state == RunState.FINISHED
-    assert await _written(memory_files, project_id) == {}
-    await chats.move(chat.id, project_id)
-    [text] = (await _written(memory_files, project_id)).values()
-    assert "Nine cars." in text

@@ -70,12 +70,14 @@ async def mark(
     if asked.corrects is not None:
         await _refuse_what_is_not_above(data, agent, asked.corrects)
     run = await data.runs.one(agent.run_id)
+    if run is None or run.project_id is None:
+        raise PointRefusedError("A run without a project has no memory.")
     finding = asked.point_kind == PointKind.FINDING
     number = await data.points.add(
         NewPoint(
             level=PointLevel.AGENT,
-            project_id=None if run is None else run.project_id,
-            thread_id=None if run is None else run.thread_id,
+            project_id=run.project_id,
+            thread_id=run.thread_id,
             agent_id=agent.id,
             turn=agent.turn,
             kind=asked.point_kind,

@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from benethos_officina_common.messaging.memory import TakeInPoint
+from benethos_officina_common.messaging.memory import TakeBackPoint, TakeInPoint
 from benethos_officina_common.states import PointState
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
@@ -71,7 +71,8 @@ async def test_only_what_nothing_refers_to_goes_first(
     child = await run.spawn("all")
     taken = await run.mark(child, text="Two gates.")
     left = await run.mark(child, text="A crow.")
-    await run.old_note(text="To do.")
+    gone = await run.mark(text="Three gates.")
+    await run.told(TakeBackPoint(point=gone, reason="Wrong."))
     await run.family.finish(child)
     await run.told(TakeInPoint(point=taken, text=None, reason="", replaces=None))
     await run.family.finish(run.root)
@@ -247,7 +248,8 @@ async def test_nothing_goes_while_a_closed_thread_works(
 ) -> None:
     thread = await project.thread()
     run = await project.begin(thread)
-    await run.old_note(text="To do.")
+    gone = await run.mark(text="Three gates.")
+    await run.told(TakeBackPoint(point=gone, reason="Wrong."))
     waits = await threads.enter(thread, "b")
     await threads.close(thread)
     await run.family.finish(run.root)

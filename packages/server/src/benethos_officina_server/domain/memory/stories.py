@@ -189,7 +189,11 @@ class PointStories:
 
 
 async def _is_seen(data: Transaction, point: Point, by: UUID | None) -> bool:
-    """Say whether a user sees a point. An agent of a chat can have one."""
+    """Say whether a user sees a point.
+
+    No agent of a chat has a memory today. Should one get it, what it marks is for the
+    user of the chat alone.
+    """
     if point.agent_id is None:
         return True
     run_id = await data.agents.run_of(point.agent_id)

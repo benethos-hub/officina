@@ -104,24 +104,21 @@ class ConversationTable:
     async def newest_fold(self, console: UUID, before: int) -> Fold | None:
         """Return what the newest run before a place wrote that folded."""
         rows = await self._connection.execute(
-            select(runs.c.folds_to, runs.c.conversation)
+            select(runs.c.folds_to, runs.c.summary)
             .where(runs.c.thread_id == console, runs.c.place < before)
+            .where(runs.c.folds_to.is_not(None), runs.c.summary.is_not(None))
             # One that failed or was stopped can have written it before.
-            .where(runs.c.conversation.is_not(None), runs.c.state == RunState.FINISHED)
+            .where(runs.c.state == RunState.FINISHED)
             .order_by(runs.c.place.desc())
             .limit(1)
         )
         row = rows.one_or_none()
-        return None if row is None else Fold(row.folds_to, row.conversation)
+        return None if row is None else Fold(row.folds_to, row.summary)
 
     async def summarize(self, run_id: UUID, summary: str) -> None:
+        """Store what a run leaves. One that folds leaves that of the conversation."""
         await self._connection.execute(
             update(runs).where(runs.c.id == run_id).values(summary=summary)
-        )
-
-    async def fold(self, run_id: UUID, conversation: str) -> None:
-        await self._connection.execute(
-            update(runs).where(runs.c.id == run_id).values(conversation=conversation)
         )
 
 

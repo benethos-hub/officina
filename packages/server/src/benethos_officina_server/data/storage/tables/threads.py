@@ -64,8 +64,10 @@ threads = Table(
     Column("closed_by_user_id", Uuid),
     one_of("state", ThreadState, nullable=False),
     # The run behind which the others wait until somebody lets the line go on, and
-    # why. It has no foreign key, since the runs refer to the threads.
-    Column("held_by_run_id", Uuid, key="held_by"),
+    # why. The runs refer to the threads, so the key is added after both are there.
+    Column(
+        "held_by_run_id", Uuid, ForeignKey("runs.id", use_alter=True), key="held_by"
+    ),
     one_of("held_for", HeldFor),
     # When it left the chats for its project, and its last run until then.
     Column("moved_at", DateTime(timezone=True)),
@@ -124,9 +126,9 @@ runs = Table(
     # The users who entered it and who stopped it.
     Column("entered_by_user_id", Uuid, key="entered_by_id"),
     Column("stopped_by_user_id", Uuid),
-    # A run that belongs to no thread has neither.
-    Column("thread_id", Uuid, ForeignKey("threads.id")),
-    Column("place", BigInteger),
+    # Its thread and its place there, counted from 1.
+    Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
+    Column("place", BigInteger, nullable=False),
     # Where it started in the repository of its project.
     Column("start_branch", Text),
     Column("start_commit", Text),
@@ -136,16 +138,14 @@ runs = Table(
     # The first branch with work that an agent of it finished there.
     Column("branch", Text),
     Column("commit", Text),
-    # What a run of a console leaves of itself for the later ones.
-    Column("summary", Text),
-    # A run that folds the summaries of a console up to this place into the summary of
-    # the conversation, and that summary.
+    # A run that folds sums up the conversation to this place for the later ones.
     Column("folds_to", BigInteger),
     # What a person who asked for it wants to keep.
     Column("keep", Text),
+    # That summary, or the one that any other run of a console leaves of itself.
+    Column("summary", Text),
     # What a run is for that the server entered by itself.
     one_of("purpose", RunPurpose),
-    Column("conversation", Text),
     set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
     CheckConstraint(

@@ -152,7 +152,7 @@ def _with_run(*columns: Any) -> Select[Any]:
             *columns,
         )
         .join(runs, runs.c.id == agents.c.run_id)
-        .outerjoin(threads, threads.c.id == runs.c.thread_id)
+        .join(threads, threads.c.id == runs.c.thread_id)
         .outerjoin(projects, projects.c.id == threads.c.project_id)
         .where(agents.c.state == AgentState.WAITING)
     )

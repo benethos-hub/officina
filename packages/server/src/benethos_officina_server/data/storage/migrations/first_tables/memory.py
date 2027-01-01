@@ -9,7 +9,7 @@ STATEMENTS: Final = (
     CREATE TABLE points (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         level text NOT NULL CHECK (level IN ('agent', 'thread', 'project')),
-        project_id uuid REFERENCES projects (id),
+        project_id uuid NOT NULL REFERENCES projects (id),
         thread_id uuid REFERENCES threads (id),
         agent_id uuid REFERENCES agents (id),
         turn bigint,
@@ -37,8 +37,15 @@ STATEMENTS: Final = (
         against_instructions boolean NOT NULL,
         told_in_run_id uuid REFERENCES runs (id),
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT points_place_check
+            CHECK (CASE level
+                WHEN 'agent' THEN agent_id IS NOT NULL AND thread_id IS NOT NULL
+                WHEN 'thread' THEN agent_id IS NULL AND thread_id IS NOT NULL
+                ELSE agent_id IS NULL AND thread_id IS NULL
+                END),
         CONSTRAINT points_finding_check
             CHECK ((kind = 'finding') = (outcome IS NOT NULL)),
+        CONSTRAINT points_note_check CHECK (kind <> 'note' OR level = 'thread'),
         CONSTRAINT points_pin_check
             CHECK (NOT pinned OR (level = 'project' AND state = 'in_use'))
     )

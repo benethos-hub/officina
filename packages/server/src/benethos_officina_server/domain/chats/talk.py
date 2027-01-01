@@ -20,8 +20,6 @@ async def talk_before(
     A run that folds gets what its summary will stand for, and nothing after it.
     ``summary_size`` is how long that summary can be.
     """
-    if run.thread_id is None or run.place is None:
-        return None
     if await data.chats.one(run.thread_id) is None:
         return None
     fold = await data.conversations.newest_fold(run.thread_id, run.place)
