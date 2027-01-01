@@ -130,7 +130,7 @@ async def test_a_worker_is_there_until_it_leaves_or_is_silent(
         str(second.worker_id),
     ]
     assert told[0]["models"] == ["default", "judge"]
-    assert told[0]["can"] == ["search", "commands", "disk", "repository", "folder"]
+    assert told[0]["can"] == ["search", "commands", "disk", "repository"]
     assert (told[1]["models"], told[1]["can"]) == ([], [])
     assert told[0]["first_seen_at"] < told[0]["last_seen_at"]
 
