@@ -103,7 +103,9 @@ def pytest_collection_modifyitems(
     Every third test is in one of three parts, so each gets its share of a slow file.
     """
     for item in items:
-        for name in MARKS.keys() & set(getattr(item, "fixturenames", ())):
+        # A value that a test is given can have the name of a fixture.
+        given = getattr(getattr(item, "callspec", None), "params", {})
+        for name in MARKS.keys() & set(getattr(item, "fixturenames", ())) - set(given):
             item.add_marker(MARKS[name])
     if named := config.getoption("part"):
         part, parts = (int(number) for number in named.split("/"))

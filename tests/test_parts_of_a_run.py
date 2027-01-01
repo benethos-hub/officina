@@ -41,6 +41,10 @@ def test_of_everything(whole_server):
 @pytest.mark.parametrize("number", range(4))
 def test_any(number):
     pass
+
+@pytest.mark.parametrize("git_server", ["one"])
+def test_a_name(git_server):
+    pass
 """
 SETTINGS = """
 [pytest]
@@ -50,8 +54,12 @@ markers =
     git_server
     whole_server
 """
-ALL = {"test_in_a_sandbox", "test_with_git", "test_of_everything"} | {
-    f"test_any[{number}]" for number in range(4)
+ALL = {
+    "test_in_a_sandbox",
+    "test_with_git",
+    "test_of_everything",
+    *(f"test_any[{number}]" for number in range(4)),
+    "test_a_name[one]",
 }
 
 
@@ -92,7 +100,7 @@ def test_a_test_is_marked_by_what_it_starts(folder: Path, mark: str, test: str) 
 
 def test_the_parts_of_a_run_hold_every_test_once(folder: Path) -> None:
     parts = [_collected(folder, "--part", f"{one}/3")[1] for one in (1, 2, 3)]
-    assert [len(part) for part in parts] == [3, 2, 2]
+    assert [len(part) for part in parts] == [3, 3, 2]
     assert sorted(sum(parts, [])) == sorted(ALL)
 
 
