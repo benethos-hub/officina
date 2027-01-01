@@ -354,7 +354,7 @@ benethos-officina-worker work --copies path/to/copies
   from what the agent above has committed.
 - Storing a copy changes no file of the repository and pushes nothing. What happens to a
   confirmed result is said below.
-- All workers of one pool need the same folders, so they run on one machine.
+- All workers need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
 - A worker that is killed while it makes a workplace or the repository of a project
   leaves a folder that is half made. A removal that fails leaves one whose name ends with
