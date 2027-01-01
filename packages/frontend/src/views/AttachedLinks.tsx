@@ -5,7 +5,7 @@ import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { LinkOutside } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
-import { removeLink } from "../live/foldersAndLinks";
+import { removeLink } from "../live/links";
 import { AttachedPart } from "./AttachedPart";
 import type { Shared } from "./AttachedPart";
 import { showHidden } from "./hidden";

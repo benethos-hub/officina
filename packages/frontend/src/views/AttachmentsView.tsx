@@ -10,9 +10,7 @@ import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
 import { WORDS } from "./attached";
 import { AttachedFiles, FilesOnDisk } from "./AttachedFiles";
-import { AttachedFolders } from "./AttachedFolders";
 import { AttachedLinks } from "./AttachedLinks";
-import { MAX_FOLDERS } from "./folderNames";
 import { MAX_LINKS } from "./linkRule";
 import { ProjectHead } from "./ProjectHead";
 import { Unknown } from "./Unknown";
@@ -24,8 +22,8 @@ interface Props {
 }
 
 /**
- * What a person gives a project for its agents. Files, links and folders have a page each,
- * and a row of tabs leads to the three. They share the words of a search and nothing else.
+ * What a person gives a project for its agents. Files and links have a page each, and a row
+ * of tabs leads from one to the other. They share the words of a search and nothing else.
  */
 export function AttachmentsView({ projectId, part }: Props) {
   const { data: project, unknown } = useProject(projectId);
@@ -36,31 +34,28 @@ export function AttachmentsView({ projectId, part }: Props) {
   if (form !== null && form.on !== part) setForm(null);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
-  // A server of an earlier version knows no links and no folders.
-  const { id, name, links = [], folders = [] } = project;
+  // A server of an earlier version knows no links.
+  const { id, name, links = [] } = project;
   const onDisk = project.files_at === "disk";
   const counts = {
     // Nobody knows how many files a person put on a disk.
     files: onDisk ? undefined : (files ?? undefined),
     links: links.length,
-    folders: folders.length,
   };
   const hasRoom = {
     // The server puts nothing on a disk of the workers.
     files: !onDisk,
     links: links.length < MAX_LINKS,
-    folders: folders.length < MAX_FOLDERS,
   };
   const fitting = {
     links: links.filter((link) => holds(`${link.name} ${link.address}`, words)),
-    folders: folders.filter((folder) => holds(folder, words)),
   };
   const adding = form?.on === part;
   const shared = {
     projectId: id,
     words,
     search: setWords,
-    fitting: { links: fitting.links.length, folders: fitting.folders.length },
+    fitting: { links: fitting.links.length },
     onDisk,
     adding,
     close: () => {
@@ -105,9 +100,6 @@ export function AttachmentsView({ projectId, part }: Props) {
         (onDisk ? <FilesOnDisk projectId={id} /> : <AttachedFiles shared={shared} />)}
       {part === "links" && (
         <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
-      )}
-      {part === "folders" && (
-        <AttachedFolders shared={shared} all={folders} fitting={fitting.folders} />
       )}
     </Page>
   );

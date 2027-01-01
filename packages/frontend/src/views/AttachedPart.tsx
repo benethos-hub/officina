@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { Card } from "../blocks/Card";
@@ -9,18 +8,18 @@ import type { SoFar } from "../blocks/LongList";
 import { None, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import { useCountOfFitting } from "../live/files";
-import { ATTACHED, attachmentsAddress } from "./address";
+import { attachmentsAddress } from "./address";
 import type { Attached } from "./address";
 import { WORDS, sayMany } from "./attached";
 import "./files.css";
 
-/** What the head tells the page below it, whichever of the three that is. */
+/** What the head tells the page below it, whichever of the two that is. */
 export interface Shared {
   projectId: string;
   /** What a person looks for. The words go along from one page to the next. */
   words: string;
   search: (words: string) => void;
-  /** How many links and folders fit these words. They come with the project. */
+  /** How many links fit these words. They come with the project. */
   fitting: Record<Exclude<Attached, "files">, number>;
   /** Nobody knows which files a person put on a disk. */
   onDisk: boolean;
@@ -100,28 +99,20 @@ export function AttachedPart(props: Props) {
   );
 }
 
-/** Says at the end of an empty line what fits on the other two pages, and leads there. */
+/** Says at the end of an empty line what fits on the other page, and leads there. */
 function Elsewhere({ part, shared }: Pick<Props, "part" | "shared">) {
   const { projectId, words, fitting, onDisk } = shared;
   // The files come in parts. So the server says how many of all of them fit.
   const asks = part !== "files" && !onDisk;
   const files = useCountOfFitting(projectId, asks ? words.trim() : null);
-  const counts = { files: files ?? 0, ...fitting };
-  const found = ATTACHED.flatMap((kind) => {
-    const count = kind === part ? 0 : counts[kind];
-    return count === 0 ? [] : [{ kind, count }];
-  });
-  if (found.length === 0) return null;
-  const isOne = found.length === 1 && found[0]?.count === 1;
+  const other: Attached = part === "files" ? "links" : "files";
+  const count = other === "files" ? (files ?? 0) : fitting.links;
+  if (count === 0) return null;
   return (
     <>
-      {found.map(({ kind, count }, index) => (
-        <Fragment key={kind}>
-          {index === 0 ? " " : " and "}
-          <Link href={attachmentsAddress(projectId, kind)}>{sayMany(count, kind)}</Link>
-        </Fragment>
-      ))}
-      {isOne ? " does." : " do."}
+      {" "}
+      <Link href={attachmentsAddress(projectId, other)}>{sayMany(count, other)}</Link>
+      {count === 1 ? " does." : " do."}
     </>
   );
 }

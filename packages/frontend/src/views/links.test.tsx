@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Project, ProjectLink } from "../api/types";
@@ -25,21 +25,13 @@ function give(project: Partial<Project>) {
   server.gives.set(PATH, aProject("parking", project));
 }
 
-/** Open the page with one of its parts. */
-async function open(part: "links" | "folders", project: Partial<Project> = {}) {
+/** Open the page of the links. */
+async function open(project: Partial<Project> = {}) {
   give(project);
   server.giveFiles("parking", []);
-  window.location.hash = `#/projects/parking/attachments/${part}`;
+  window.location.hash = "#/projects/parking/attachments/links";
   render(<App />);
   await join();
-}
-
-async function show(part: "links" | "folders") {
-  act(() => {
-    window.location.hash = `#/projects/parking/attachments/${part}`;
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-  });
-  await settle();
 }
 
 function page() {
@@ -69,7 +61,7 @@ function button(name: string) {
 }
 
 test("a link shows its address and its mark, and its name opens the page", async () => {
-  await open("links", { links: [DOCS, WIKI] });
+  await open({ links: [DOCS, WIKI] });
   expect(rows("Links")).toEqual([
     "docshttps://docs.example.org/guide",
     "wikihttp://wiki.example:8080/",
@@ -84,7 +76,7 @@ test("a link shows its address and its mark, and its name opens the page", async
 });
 
 test("a link is added by itself", async () => {
-  await open("links", { links: [DOCS] });
+  await open({ links: [DOCS] });
   await press("Add a link");
   expect(button("Add the link").disabled).toBe(true);
   // What a link leads to is a page or something else.
@@ -105,7 +97,7 @@ test("a link is added by itself", async () => {
 });
 
 test("a link that the server would refuse is not sent", async () => {
-  await open("links", { links: [DOCS] });
+  await open({ links: [DOCS] });
   await press("Add a link");
   fill("Name", "docs");
   expect(page().getByRole("alert").textContent).toBe("The project has a link docs already.");
@@ -124,7 +116,7 @@ test("a link that the server would refuse is not sent", async () => {
 });
 
 test("the form of a link says what the server answers", async () => {
-  await open("links", { links: [] });
+  await open({ links: [] });
   await press("Add a link");
   fill("Name", "docs");
   fill("Address", DOCS.address);
@@ -144,7 +136,7 @@ test("the form of a link says what the server answers", async () => {
 });
 
 test("a link is changed by itself and can get another name", async () => {
-  await open("links", { links: [DOCS, WIKI] });
+  await open({ links: [DOCS, WIKI] });
   await press("Change the link docs");
   const form = page().getByRole("form", { name: "Change the link docs" });
   expect(within(form).getByLabelText("Name")).toHaveProperty("value", "docs");
@@ -172,7 +164,7 @@ test("a link is changed by itself and can get another name", async () => {
 });
 
 test("a link is removed after a question", async () => {
-  await open("links", { links: [DOCS, WIKI] });
+  await open({ links: [DOCS, WIKI] });
   await press("Remove the link docs");
   expect(page().getByText(/^Remove the link docs\?.* what it leads to\.$/)).toBeTruthy();
   await press("Keep it");
@@ -187,66 +179,30 @@ test("a link is removed after a question", async () => {
   expect(rows("Links")).toHaveLength(1);
 });
 
-test("a project takes no more than 20 links and 20 folders", async () => {
-  const many = Array.from({ length: 20 }, (_, at) => `name-${String(at)}`);
-  await open("links", { links: many.map((name) => ({ ...DOCS, name })), folders: many });
+test("a project takes no more than 20 links", async () => {
+  const many = Array.from({ length: 20 }, (_, at) => ({ ...DOCS, name: `name-${String(at)}` }));
+  await open({ links: many });
   expect(page().getByText(/The project has as many links as it can have\.$/)).toBeTruthy();
   expect(page().queryByRole("button", { name: "Add a link" })).toBeNull();
-  await show("folders");
-  expect(page().getByText(/The project has as many folders as it can have\.$/)).toBeTruthy();
-  expect(page().queryByRole("button", { name: "Add a folder" })).toBeNull();
   // With room for one more the button is there again.
-  give({ folders: many.slice(1) });
+  give({ links: many.slice(1) });
   await tell({ what: "project", project_id: "parking" });
-  expect(page().queryByText(/as many folders as it can have/)).toBeNull();
-  expect(page().getByRole("button", { name: "Add a folder" })).toBeTruthy();
-});
-
-test("a folder is added by itself", async () => {
-  await open("folders", { folders: ["plans"] });
-  expect(rows("Folders")).toEqual(["plans"]);
-  expect(page().getByText(/They write nothing there\./)).toBeTruthy();
-  await press("Add a folder");
-  expect(page().getByText(/can pass it on in an answer, a file or a commit/)).toBeTruthy();
-  expect(button("Add the folder").disabled).toBe(true);
-  fill("Name", "temp");
-  expect(page().getByRole("alert").textContent).toMatch(/part of a workplace/);
-  fill("Name", "plans");
-  expect(page().getByRole("alert").textContent).toBe("The project has a folder plans already.");
-  fireEvent.submit(page().getByRole("form", { name: "A new folder" }));
-  await settle();
-  expect(server.sent).toEqual([]);
-  fill("Name", " Contracts_2026 ");
-  await press("Add the folder");
-  expect(server.sent).toEqual([
-    { method: "POST", path: `${PATH}/folders`, body: { name: "Contracts_2026" } },
-  ]);
-  expect(page().queryByRole("form")).toBeNull();
-});
-
-test("a folder is removed after a question and stays at the workers", async () => {
-  await open("folders", { folders: ["plans"] });
-  expect(page().queryByRole("button", { name: /^Change/ })).toBeNull();
-  await press("Remove the folder plans");
-  expect(page().getByText(/What is in it stays at the workers\.$/)).toBeTruthy();
-  await press("Remove the folder");
-  expect(server.sent).toEqual([
-    { method: "DELETE", path: `${PATH}/folders/plans`, body: undefined },
-  ]);
+  expect(page().queryByText(/as many links as it can have/)).toBeNull();
+  expect(page().getByRole("button", { name: "Add a link" })).toBeTruthy();
 });
 
 test("a server that does not know the requests yet is named as the reason", async () => {
-  await open("folders", { folders: ["plans"], links: [DOCS] });
+  await open({ links: [DOCS] });
   const older = "The server does not know this request. It can be older than this page.";
-  server.answers.set(`${PATH}/folders`, { status: 404, body: { detail: "Not Found" } });
-  await press("Add a folder");
-  fill("Name", "contracts");
-  await press("Add the folder");
+  server.answers.set(`${PATH}/links`, { status: 404, body: { detail: "Not Found" } });
+  await press("Add a link");
+  fill("Name", "wiki");
+  fill("Address", WIKI.address);
+  await press("Add the link");
   expect(page().getByRole("alert").textContent).toBe(older);
   await press("Cancel");
   const no = { status: 405, body: { detail: "Method Not Allowed" } };
   server.answers.set(`${PATH}/links/docs`, no);
-  await show("links");
   await press("Remove the link docs");
   await press("Remove the link");
   expect(page().getByRole("alert").textContent).toBe(older);

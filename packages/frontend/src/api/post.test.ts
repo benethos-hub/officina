@@ -24,7 +24,7 @@ async function reason(sending: Promise<unknown>): Promise<string> {
 
 test("a change goes as JSON with its method, and without a body it has none", async () => {
   const asked = answerWith(204);
-  await post("/api/projects/p", { folders: ["plans"] }, "PATCH");
+  await post("/api/projects/p", { links: ["plans"] }, "PATCH");
   await post("/api/threads/t/close");
   expect(asked.mock.calls).toEqual([
     [
@@ -32,7 +32,7 @@ test("a change goes as JSON with its method, and without a body it has none", as
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: '{"folders":["plans"]}',
+        body: '{"links":["plans"]}',
       },
     ],
     ["/api/threads/t/close", { method: "POST" }],
@@ -80,27 +80,27 @@ test("a refused field is named with what the server says about it", async () => 
     detail: [
       {
         type: "value_error",
-        loc: ["body", "folders"],
+        loc: ["body", "links"],
         msg: "Value error, a name stands there twice",
       },
       { type: "string_too_long", loc: ["body", "description"], msg: "Too long" },
     ],
   });
   expect(await reason(post("/api/projects/p", {}, "PATCH"))).toBe(
-    "The server does not take the field folders: a name stands there twice",
+    "The server does not take the field links: a name stands there twice",
   );
 
   // In a list the place ends with the number of the entry.
   answerWith(422, {
     detail: [
       {
-        loc: ["body", "folders", 1],
+        loc: ["body", "links", 1],
         msg: "Value error, a part of a workplace has this name",
       },
     ],
   });
   expect(await reason(post("/api/projects/p", {}, "PATCH"))).toBe(
-    "The server does not take the field folders: a part of a workplace has this name",
+    "The server does not take the field links: a part of a workplace has this name",
   );
 
   // The name of a file stands in the path, not in the body.

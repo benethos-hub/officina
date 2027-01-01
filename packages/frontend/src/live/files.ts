@@ -96,13 +96,13 @@ export function useCountOfFiles(
 }
 
 /**
- * How many files of a person, links and folders a project has, or null before the first
+ * How many files of a person and links a project has, or null before the first
  * load of the number of files.
  */
 export function useCountOfAttachments(project: Project): number | null {
-  const { id, links = [], folders = [] } = project;
+  const { id, links = [] } = project;
   const files = useCountOfFiles(id, "attachments", { keep: true });
-  return files === null ? null : files + links.length + folders.length;
+  return files === null ? null : files + links.length;
 }
 
 /** Every version of one file, the newest first, or null before the first load. */
