@@ -486,7 +486,8 @@ test("a person has the talk of a console at rest summed up", async () => {
   expect(page().queryByRole("button", { name: ask })).toBeNull();
   give([aRunOf("talk", 1, done), aRunOf("talk", 2, done)] as RunOfThread[]);
   await tell({ what: "thread", thread_id: "talk" });
-  expect(page().getByText(/The coordinator is at rest/)).toBeTruthy();
+  const rest = "The coordinator is at rest.";
+  expect(page().getByText(`${rest} Runs 1 to 2 are not summed up yet.`)).toBeTruthy();
   await press(ask);
   const label = { name: "Compact the talk with the coordinator" };
   const form = within(page().getByRole("form", label));
@@ -524,6 +525,18 @@ test("a person has the talk of a console at rest summed up", async () => {
   ] as RunOfThread[]);
   await tell({ what: "thread", thread_id: "talk" });
   expect(page().getByRole("button", { name: ask })).toBeTruthy();
+  expect(page().getByText(`${rest} Run 4 is not summed up yet.`)).toBeTruthy();
+});
+
+test("behind a fold of the server the page names the runs that are left", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null } as const;
+  const fold = { ...done, entered_by: "server", folds_to: 4, conversation: "Cars." } as const;
+  const runs = [1, 2, 3, 4, 5, 6, 7].map((place) => aRunOf("talk", place, done));
+  // The server folds up to a place and leaves the newest runs as they are.
+  give([...runs, aRunOf("talk", 8, fold)] as RunOfThread[]);
+  await open();
+  const line = "The coordinator is at rest. Runs 5 to 7 are not summed up yet.";
+  expect(page().getByText(line)).toBeTruthy();
 });
 
 test("a console offers no fold where nobody could make one", async () => {

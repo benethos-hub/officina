@@ -12,7 +12,7 @@ import {
   useThreadsOutside,
 } from "../live/projects";
 import type { ThreadsAtWork } from "../live/projects";
-import { canFold } from "../live/compaction";
+import { runsToFold } from "../live/compaction";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { isAsked, isLine, isOnPoints, useWaitingIn } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
@@ -72,6 +72,7 @@ function Known({ project, console, threads }: KnownProps) {
   // The line of the console itself stands above the field in any case.
   const others = waiting.filter((one) => !isLine(one) || one.thread_id !== console.id);
   const done = useDoneLast();
+  const toFold = runsToFold(runs ?? []);
 
   function noteOn(one: Waiting): string | undefined {
     const told = runs ?? [];
@@ -105,8 +106,8 @@ function Known({ project, console, threads }: KnownProps) {
               />
             ))}
           </LongList>
-          {project.archived_at == null && canFold(runs ?? []) && (
-            <FoldConsole projectId={project.id} />
+          {project.archived_at == null && toFold !== null && (
+            <FoldConsole projectId={project.id} runs={toFold} />
           )}
         </History>
         {(others.length > 0 || done !== null) && (
