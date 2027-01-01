@@ -441,8 +441,12 @@ def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
     # The one who stopped it is read with the name alone.
     fields = {**row._mapping}
     del fields["stopped_by_user_id"]
+    # A run that folds sums up the conversation, and any other one sums up itself.
+    folds = row.folds_to is not None
     return {
         **fields,
+        "summary": None if folds else row.summary,
+        "conversation": row.summary if folds else None,
         "entered_by_user": user_in(row.entered_by_user),
         "stopped_by_user": user_in(row.stopped_by_user),
         "state": RunState(row.state),

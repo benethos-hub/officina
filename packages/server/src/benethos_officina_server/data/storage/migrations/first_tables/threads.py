@@ -80,12 +80,11 @@ STATEMENTS: Final = (
         remote_commit text,
         branch text,
         commit text,
-        summary text,
         folds_to bigint,
         keep text,
+        summary text,
         purpose text
             CHECK (purpose IN ('joining', 'check', 'directory', 'request_to_merge')),
-        conversation text,
         opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (thread_id, place),
         CONSTRAINT runs_user_check

@@ -136,16 +136,14 @@ runs = Table(
     # The first branch with work that an agent of it finished there.
     Column("branch", Text),
     Column("commit", Text),
-    # What a run of a console leaves of itself for the later ones.
-    Column("summary", Text),
-    # A run that folds the summaries of a console up to this place into the summary of
-    # the conversation, and that summary.
+    # A run that folds sums up the conversation to this place for the later ones.
     Column("folds_to", BigInteger),
     # What a person who asked for it wants to keep.
     Column("keep", Text),
+    # That summary, or the one that any other run of a console leaves of itself.
+    Column("summary", Text),
     # What a run is for that the server entered by itself.
     one_of("purpose", RunPurpose),
-    Column("conversation", Text),
     set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
     CheckConstraint(

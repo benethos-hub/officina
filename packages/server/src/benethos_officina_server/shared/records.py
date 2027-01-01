@@ -283,7 +283,7 @@ class Run(NewRun):
     commit: str | None
     # What a run of a console leaves of itself for the later ones.
     summary: str | None
-    # The summary of the conversation that a run wrote which folds.
+    # What a run that folds leaves in place of it, the summary of the conversation.
     conversation: str | None
     opened_at: datetime
     # The title of its thread.

@@ -109,14 +109,14 @@ async def summarize(
 ) -> Outcome:
     """Store the summary that a run leaves, or raise ``NotDoneError``."""
     match request:
-        case SummarizeRun(text=text) if run.folds_to is None:
-            _refuse_longer(text, sizes.run)
-            await data.conversations.summarize(run.id, text)
-        case SummarizeConversation(text=text) if run.folds_to is not None:
-            _refuse_longer(text, sizes.conversation)
-            await data.conversations.fold(run.id, text)
+        case SummarizeRun() if run.folds_to is None:
+            size = sizes.run
+        case SummarizeConversation() if run.folds_to is not None:
+            size = sizes.conversation
         case _:
             raise NotDoneError("This run does not leave such a summary.")
+    _refuse_longer(request.text, size)
+    await data.conversations.summarize(run.id, request.text)
     return Outcome("The summary is stored.")
 
 
