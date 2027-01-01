@@ -484,10 +484,16 @@ the model that judges.
 |---|---|
 | `name` | the name of the check |
 | `description` | one sentence for a reader |
+| `extends` | the name of the check that this one adds to. May be left out. |
 | `allow` | patterns of commands that run without the judge and without a network. May be left out. |
 | `refuse` | patterns of commands that do not run. May be left out. |
 | `judge` | the logical name of the model that judges every other command |
 | `person` | `true` when a person is asked where the judge is unsure |
+
+A check that extends another one begins with what that one says. Its own patterns and its
+own text come behind. Which model judges and whether a person is asked it says by itself. It
+can refuse more than the other one and takes no refusal back, since `refuse` goes before
+`allow`. The check that is extended extends none itself.
 
 A pattern is a regular expression of Python. It has to fit the whole command.
 A pattern of `refuse` goes before one of `allow`. It knows the words of a command and not
