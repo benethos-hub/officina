@@ -17,7 +17,6 @@ The class `Client` has one method for each request of the API:
 | `archive_project`, `take_project_back` | put a project into the archive in which nothing works or waits, and take it out again |
 | `changes_of_project` | reads what persons did with a project itself, the newest first |
 | `set_credential`, `remove_credential` | give the server the credential for the remote of a project, and take it away. No method returns it |
-| `add_folder`, `remove_folder` | name a folder at the workers that the agents of a project read, and take it away from them |
 | `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
 | `files` | reads the newest version of each file of a project |
 | `attachments`, `results` | read the files that a person gave a project, or those that its agents saved, page by page and chosen by words |

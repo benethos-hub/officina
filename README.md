@@ -53,7 +53,7 @@ Three come with the system. One makes a Word document from a text and changes
 one that exists. One brings the packages up to date that a repository pins.
 One reviews a repository and leaves a list of what to change.
 
-A person can give a project files, links and folders for its agents. An
+A person can give a project files and links for its agents. An
 agent reads texts, PDF files, Word documents and Excel tables among them, and
 it looks at a picture when its model can. Files that agents make are the
 results of the project. The console shows such a file as a card, with a
@@ -284,35 +284,26 @@ The worker of the section above has that folder already, with the repository
 
 ### What a project holds beside its repository
 
-- **Attachments.** Persons give the project files, links and folders for its agents. They
+- **Attachments.** Persons give the project files and links for its agents. They
   stand on the page "Context". Agents read them. Only the coordinator changes them, when
   a person asks for it. It also adds a link to a source whose address a person wrote.
   - A file lies at the server, or on a disk of the workers when the project says so. The
     workers then need the option `--files`.
   - A link leads to a source from outside, such as a page or a public Git repository. The
     agents read it under the name of the link.
-  - A folder lies at the workers, which need the option `--folders` for it.
 - **Results.** Agents save files to the project with tools, when their type names them.
   The page "Results" lists these files. A person downloads one there or looks at it.
 - **The archive.** A project can be put away with all that it holds. It takes no task
   until it is taken back.
 
-None of this needs a repository. This starts a worker for files that lie at
-the server and for folders. A person can then attach the folder `handbook`:
-
-```
-mkdir -p ~/folders/handbook
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --repositories ~/repositories --copies ~/copies --folders ~/folders
-```
-
-With `stays.csv` among the attachments and the rules for a report in that folder, a
-goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
-and save both to the files of the project". The image of the sandbox holds the libraries
-for that. An agent hears at its start which files, folders and links the project has,
+None of this needs a repository. With `stays.csv` and the rules for a report among the
+attachments, a goal can say "Make a table and a chart of stays.csv by the rules for a
+report, and save both to the files of the project". The image of the sandbox holds the
+libraries for that. An agent hears at its start which files and links the project has,
 when it or an agent that it can start opens them.
 
 The [README of the worker](packages/worker/README.md) describes the options, and the
-[README of the server](packages/server/README.md) the limits of files, folders and links.
+[README of the server](packages/server/README.md) the limits of files and links.
 
 The search opens from the bar and with Ctrl and K. It finds projects by name and
 description. It finds threads and your chats by their titles.
@@ -373,9 +364,9 @@ The [README of the folder config](config/README.md) names the tools of the coord
 
 In a project an agent reads what is committed in the repository, at the commit where
 the run starts. When its type has the tools for them, it also reads the attachments of
-the project, which are files, folders and links, and the files that agents saved to it.
+the project, which are files and links, and the files that agents saved to it.
 What it reads goes to the model and to the server.
-Do not name a folder or a repository that holds passwords or keys, and add no such file.
+Do not name a repository that holds passwords or keys, and add no such file.
 The root of this repository is one, once `.env` and the folders named `secrets` are
 there.
 

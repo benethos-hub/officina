@@ -99,7 +99,7 @@ change its width.
 The pages of a project are tabs at its head. The tab Context stands for what its agents are
 given: the instructions, the memory, the attachments and the skills. These pages stand in a
 second row of tabs right below the first, and the bar shows Context alone. The attachments
-have a third row, since files, links and folders have a page each. A number behind the word
+have a third row, since files and links have a page each. A number behind the word
 of a page says how much there is. A number in the colour for what waits says that a person
 has to decide on something in the memory. It stands at Context too, so that nobody misses it
 on another page. Context leads to the memory then, and to the instructions else.
@@ -116,7 +116,6 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version, remove it and bring it back. The tab Attachments leads here. |
 | the links of a project | `#/projects/<id>/attachments/links` | the sources from outside that its agents may read: find one, add one, change it and remove it |
-| the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
@@ -420,19 +419,18 @@ server answered, also when the card is gone by then.
 
 ## The attachments and the results of a project
 
-Attachments are what a person gives a project for its agents: files, links and folders. Each
-of the three has a page of its own, with its list, its forms and what the server says to
+Attachments are what a person gives a project for its agents: files and links. Each of the
+two has a page of its own, with its list, its forms and what the server says to
 them. The button at the head of the page adds one. Results are the files that agents saved.
 
 The files of each side come in parts, the newest first. A person finds one by its name, and
 a result by the title of its thread too. At the end of the bar a person picks one kind of file
-or the order of the names. The server filters and sorts them. Links and folders come with the
-project, at most 20 of each. The page itself finds one by its name, and a link by its address
-too.
+or the order of the names. The server filters and sorts them. Links come with the project, at
+most 20. The page itself finds one by its name or its address.
 
-The words go along when a person goes from the files to the links or to the folders. The
-numbers at the tabs are those of all and do not follow the words. When nothing fits on one of
-the three pages, the line there says what fits on the other two and leads there.
+The words go along when a person goes from the files to the links. The numbers at the tabs
+are those of all and do not follow the words. When nothing fits on one of the two pages, the
+line there says what fits on the other one and leads there.
 
 A link leads to a source from outside that the agents may read, such as a page or a public
 Git repository. An agent is told the names and not the addresses. The coordinator is told
@@ -441,10 +439,9 @@ and the name leads to the links of the project. The name of a link opens the add
 new tab, and the address stands below it. A mark at a link lets its address lead inside the
 network of the worker.
 
-A folder lies at the workers, and the server knows its name alone. `views/linkRule.ts` and
-`views/folderNames.ts` hold the rules for a link and for a folder as the server has them.
-Each of them is changed by a request of its own. So a page that is open for long does not
-undo what the coordinator did meanwhile.
+`views/linkRule.ts` holds the rules for a link as the server has them. Each link is changed
+by a request of its own. So a page that is open for long does not undo what the coordinator
+did meanwhile.
 
 A file belongs to one of two sides, and the first save of its name decides which. What a
 person gave the project is an attachment. What an agent saved is a result. Each side has a
