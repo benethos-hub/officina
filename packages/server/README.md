@@ -460,23 +460,38 @@ says which type it has and which tools are for it alone.
 The texts of a person and the notices of the server share the line of the console. A
 text goes before the notices that wait there. It does not break off a run that works.
 
-The coordinator does not wait for a thread. When a thread comes to rest, the server
-enters a notice into the line, and that becomes a run of the coordinator.
+The coordinator does not wait for a thread. When one of its threads comes to rest, the
+server enters a notice into the line, and that becomes a run of the coordinator. Its threads
+are those that it opened, those in which it entered a task, and those whose result it
+checked.
 
 - A thread rests when its line is empty or held.
-- The question of a first agent becomes a notice too, unless a person answers every
-  question of the project.
 - A thread that a person closed becomes a notice once it is settled what became of its
   result. When it is closed without its result, that is at once. A result that is to go into
   the start of new threads or to the Git server has to arrive there first.
 - A taken result that no worker could bring in becomes a notice too, and the thread stays
   closed.
-- Both of these are told of a thread of the coordinator alone. It opened the thread, entered
-  a task in it or checked its result.
+- The question of a first agent becomes a notice in every thread, unless a person answers
+  every question of the project.
 - Notices that wait together become one run.
 - After ten runs that notices began, the console is held until a person writes to it or
   lets it go on. A notice of a thread that a person closed begins that count anew.
 - A project can switch the notices off.
+
+In all other threads persons work without the coordinator. No run begins for what happens
+there. The next run of the console takes it along, whoever began that run.
+
+- That is the end of a run that brought the thread to rest, or a result that did not arrive.
+  Who closed such a thread is no news. The list of the threads says it.
+- Of each thread the newest notice waits, with at most 500 characters of an answer.
+- The points that such a thread offers to the memory wait for the same run.
+- A run that folds takes nothing along.
+- `wakes` at a notice says whether the coordinator was woken for it.
+
+A notice can be past when its run begins. The line that it calls held goes on by then, or
+the result that did not arrive is on its way again. The coordinator is not told of it any
+more. A run that was to begin for it and has nothing else to tell ends as `stopped`, without
+a request to a model.
 
 ### Who decides in a project
 
@@ -1135,9 +1150,6 @@ person asks for it. The server keeps both in PostgreSQL.
   the notice says what the thread saved since the end before. A run that another one follows
   in the line ends without a notice, so its files come with the next one. A file that was
   removed is missing at both.
-- A notice that a line is held can wait behind a run of the console. When the line goes on
-  before the notice is read, the coordinator is not told of it any more. A run that has
-  nothing else to tell ends as `stopped` without a request to a model.
 - The setting `files_at` of a project says where its files lie. With `disk` they lie in a
   folder of the workers, and the server keeps the list of what agents saved there. Then it
   takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on

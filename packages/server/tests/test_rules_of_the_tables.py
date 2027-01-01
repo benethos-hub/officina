@@ -164,6 +164,7 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("files", "place", IN_CHAT, {"version": None}),
     ("files", "place", IN_CHAT, REMOVED),
     ("files", "place", WAITS, {"version": 1}),
+    ("notices", "run", {"wakes": True, "run_id": SOME_ID}, {"run_id": None}),
     ("file_removals", "user", REMOVED_BY_PERSON, {"removed_by": "coordinator"}),
     ("file_removals", "user", {}, {"removed_by": "person"}),
     ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),

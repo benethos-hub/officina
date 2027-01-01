@@ -114,7 +114,7 @@ async def test_no_result_goes_without_a_person(
     files: Files, coordinator: Any, project: Any
 ) -> None:
     await files.save("report.md")
-    await project.leave(await project.thread(), "Remove report.md.")
+    await project.leave(await project.thread_of_coordinator(), "Remove report.md.")
     await coordinator.begin_by_notice()
     assert await files.remove() == NOBODY
     await coordinator.gets("Yes, do that.")
@@ -157,7 +157,7 @@ async def test_an_attachment_is_no_result(
     assert await files.remove("fees.csv") == said
     await coordinator.family.finish(coordinator.id)
     # Nobody has to be asked before the coordinator hears that.
-    await project.leave(await project.thread(), "Two gates.")
+    await project.leave(await project.thread_of_coordinator(), "Two gates.")
     await coordinator.begin_by_notice()
     assert await files.remove("fees.csv") == said
     assert await files.left() == {"fees.csv": ("attachments", 1)}

@@ -29,6 +29,7 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.pauses import Pauses
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from given_runs import open_as_coordinator
 
 Working = Callable[..., Awaitable[UUID]]
 
@@ -231,10 +232,7 @@ async def test_the_list_learns_about_new_runs_and_states(
         await system.add(make_event(run_id, 2))
         assert await _is_silent(connection)
         await system.add(make_event(run_id, 3, "agent_failed"))
-        failed, told = await _receive(connection, 2)
-        assert failed == change
-        # The console of the project gets a notice, which is a run there.
-        assert (told["what"], told["project_id"]) == ("run", project["project_id"])
+        assert await _receive(connection, 1) == [change]
         assert await _is_silent(connection)
 
 
@@ -242,6 +240,19 @@ async def _next(changes: Changes) -> Change:
     change = await changes.next()
     assert isinstance(change, Change)
     return change
+
+
+async def _told(changes: Changes) -> list[Change]:
+    """Take the changes that are there, but for those about an agent."""
+    told = []
+    try:
+        while True:
+            async with asyncio.timeout(0.2):
+                change = await changes.next()
+            if isinstance(change, Change):
+                told.append(change)
+    except TimeoutError:
+        return told
 
 
 async def test_a_slow_listener_gets_a_change_once(
@@ -255,6 +266,22 @@ async def test_a_slow_listener_gets_a_change_once(
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
                 await changes.next()
+
+
+async def test_the_list_learns_about_a_run_that_a_notice_begins(
+    database: Database, threads: Threads, work: Any, console: UUID, live: Live
+) -> None:
+    project_id = (await threads.one(console)).project_id
+    thread_id = await open_as_coordinator(database, project_id, "Count")
+    family = await work(await threads.enter(thread_id, "a task"))
+    with live.changes() as changes:
+        await family.finish(family.root)
+        told = await _told(changes)
+    (begun,) = await threads.runs(console)
+    assert told == [
+        Change("run", run_id=run_id, thread_id=line, project_id=project_id)
+        for run_id, line in ((family.run_id, thread_id), (begun.id, console))
+    ]
 
 
 async def test_projects_and_threads_are_told_with_their_ids(
@@ -272,10 +299,6 @@ async def test_projects_and_threads_are_told_with_their_ids(
         assert (await _next(changes)).what == "project"
         await runs.stop(run_id)
         assert (await _next(changes)).run_id == run_id
-        # The console of the project gets a notice, which is a run there.
-        told = await _next(changes)
-        assert (told.what, told.project_id) == ("run", project.id)
-        assert told.thread_id != thread.id
         for change in (threads.go_on, threads.close):
             await change(thread.id)
             assert await _next(changes) == of_thread

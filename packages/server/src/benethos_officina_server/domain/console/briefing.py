@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from benethos_officina_common.messaging.console import (
     MAX_NOTICES,
+    MAX_OTHER_THREADS,
     MAX_OVERVIEW,
     ConsoleBriefing,
 )
@@ -53,6 +54,8 @@ async def console_briefing(
         return None
     of_run = await data.notices.of_run(run.id)
     notices = await still_true(data, project.id, of_run)
+    woken_for = [one for one in notices if one.wakes]
+    told_along = [one for one in notices if not one.wakes]
     folds = run.folds_to is not None
     is_told = begins and not folds and _reads_the_project(agent)
     return ConsoleBriefing(
@@ -60,7 +63,10 @@ async def console_briefing(
         conversation=await conversation_before(data, run),
         folds=folds,
         summary_size=sizes.conversation if folds else sizes.run,
-        notices=write_notices(notices) if notices else None,
+        notices=write_notices(woken_for) if woken_for else None,
+        other_threads=(
+            write_notices(told_along, MAX_OTHER_THREADS) if told_along else None
+        ),
         points=await news_of_points(data, project, run) if is_told else None,
         overview=write_overview(
             project,
@@ -95,18 +101,18 @@ def write_overview(
 _THREADS = 6_000
 
 
-def write_notices(notices: Sequence[Notice]) -> str:
+def write_notices(notices: Sequence[Notice], most: int = MAX_NOTICES) -> str:
     """Write the notices of a run in the order in which they came.
 
-    When they are too long together, each of them is shortened alike. The oldest are
-    left out last.
+    When they have more than ``most`` characters together, each of them is shortened
+    alike. The oldest are left out last.
     """
     for size in (MAX_NOTICE, 2_000, 1_000, 500, 200):
         text = "\n\n".join(write_notice(one, size) for one in notices)
-        if len(text) <= MAX_NOTICES:
+        if len(text) <= most:
             return text
     left = [write_notice(one, 200) for one in notices]
-    while len(text := _with_rest(left, len(notices))) > MAX_NOTICES:
+    while len(text := _with_rest(left, len(notices))) > most:
         del left[0]
     return text
 
@@ -118,9 +124,11 @@ def _with_rest(left: list[str], count: int) -> str:
 def write_notice(notice: Notice, size: int = MAX_NOTICE) -> str:
     """Write one notice. With the given size nothing of what is stored is cut."""
     by = "you" if notice.opened_by == Author.COORDINATOR else "a person"
+    finished = not notice.wakes and notice.reason == NoticeReason.FINISHED
+    reason = _FINISHED_SINCE if finished else _REASONS[notice.reason]
     text = (
         f"Thread {notice.short}: {notice.thread}. Opened by {by}."
-        f" {_REASONS[notice.reason].format(run=notice.place)}"
+        f" {reason.format(run=notice.place)}"
     )
     if notice.text:
         text += f"\n{shortened(notice.text, size)}"
@@ -140,3 +148,5 @@ _REASONS = {
     NoticeReason.ASKS: "The first agent of run {run} asks and waits for an answer:",
     NoticeReason.CLOSED: "A person closed it:",
 }
+# A notice that waited says nothing of now. The thread can be at work again or closed.
+_FINISHED_SINCE = "Run {run} has finished with this answer:"

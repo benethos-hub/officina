@@ -23,6 +23,7 @@ from benethos_officina_server.domain.copies import source_of
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.runs.runs import Runs
+from given_runs import open_as_coordinator
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 ONE, TWO = "0a" * 20, "0b" * 20
@@ -60,8 +61,10 @@ async def yard(yard_of: YardOf) -> Any:
     return await yard_of(notices=False, **fields)
 
 
-async def _confirmed(yard: Any, title: str = "Count", commit: str = ONE) -> UUID:
-    thread: UUID = await yard.thread(title)
+async def _confirmed(
+    yard: Any, title: str = "Count", commit: str = ONE, thread: UUID | None = None
+) -> UUID:
+    thread = thread or await yard.thread(title)
     await yard.run(thread, commit)
     await yard.close(thread)
     return thread
@@ -550,10 +553,10 @@ async def _notices(yard: Any) -> list[Any]:
     ],
 )
 async def test_the_coordinator_hears_that_there_is_no_request(
-    take: bool, outcome: Any, text: str, yard_of: YardOf
+    take: bool, outcome: Any, text: str, yard_of: YardOf, database: Database
 ) -> None:
     yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
-    thread = await yard.thread("Count")
+    thread = await open_as_coordinator(database, yard.project_id, "Count")
     await yard.run(thread, ONE)
     await yard.close(thread, take)
     if take:
@@ -565,9 +568,12 @@ async def test_the_coordinator_hears_that_there_is_no_request(
         assert notice["text"] == text
 
 
-async def test_a_run_of_the_console_begins_with_such_a_notice(yard_of: YardOf) -> None:
+async def test_a_run_of_the_console_begins_with_such_a_notice(
+    yard_of: YardOf, database: Database
+) -> None:
     yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
-    thread, console = await yard.thread("Count"), await _console(yard)
+    thread = await open_as_coordinator(database, yard.project_id, "Count")
+    console = await _console(yard)
     await yard.run(thread, ONE)
     before = await yard.begin_last(console)
     await before.finish(before.root)
@@ -576,7 +582,7 @@ async def test_a_run_of_the_console_begins_with_such_a_notice(yard_of: YardOf) -
     await yard.end(making, None, _none("remote_silent"), "No answer came.")
     briefing = await (await yard.begin_last(console)).briefing()
     assert briefing.console.notices == (
-        "Thread count: Count. Opened by a person. Its result was taken and was to go to"
+        "Thread count: Count. Opened by you. Its result was taken and was to go to"
         f" the Git server of the project. This is known after run 2:\n{SILENT}"
     )
 
@@ -596,11 +602,12 @@ CAN_ASK = "A person can ask for the request on its page."
 )
 @pytest.mark.parametrize("stays", [True, False])
 async def test_a_notice_names_the_way_to_ask_only_where_there_is_one(
-    stays: bool, outcome: Any, reason: str, yard_of: YardOf
+    stays: bool, outcome: Any, reason: str, yard_of: YardOf, database: Database
 ) -> None:
     """The project can lose its Git server while the agent works."""
     yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
-    thread = await _confirmed(yard)
+    thread = await open_as_coordinator(database, yard.project_id, "Count")
+    await _confirmed(yard, thread=thread)
     family = await yard.begin_last(thread)
     if not stays:
         await _change(yard, git_server=None)
@@ -614,9 +621,11 @@ async def test_a_notice_names_the_way_to_ask_only_where_there_is_one(
     assert answer.status_code == (200 if stays else 409)
 
 
-async def test_a_notice_names_the_way_to_the_server_of_today(yard_of: YardOf) -> None:
+async def test_a_notice_names_the_way_to_the_server_of_today(
+    yard_of: YardOf, database: Database
+) -> None:
     yard = await yard_of(repository="parking", remote=REMOTE, git_server="forgejo")
-    thread = await yard.thread("Count")
+    thread = await open_as_coordinator(database, yard.project_id, "Count")
     to_close = await yard.run(thread, ONE, closed=False)
     await yard.close(thread)
     await _change(yard, remote=OTHER, git_server="gitea")

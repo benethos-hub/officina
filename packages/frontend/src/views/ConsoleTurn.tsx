@@ -43,15 +43,18 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
   const writer = run.entered_by_user;
   const byOther = isOther(writer);
   const mine = run.entered_by === "person" && !byOther;
-  // What the coordinator saved itself, and what the threads saved that it was told of. A
+  // The turn is about what woke the coordinator. The rest went along with it.
+  const woken = run.notices.filter((notice) => notice.wakes);
+  const along = run.notices.filter((notice) => !notice.wakes);
+  // What the coordinator saved itself, and what the threads saved that it was woken for. A
   // server of an earlier version says less about files.
   // An attachment that the coordinator saved stands among its acts. It gets no card too.
-  const files = [run, ...run.notices]
+  const files = [run, ...woken]
     .flatMap((one) => one.files ?? [])
     .filter((file) => file.belongs_to !== "attachments");
   return (
     <article className="turn" aria-label={name}>
-      {run.notices.length === 0 ? (
+      {woken.length === 0 ? (
         <Said
           side={mine ? "mine" : "theirs"}
           who={
@@ -63,9 +66,10 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
           <LongText text={run.task} whole={withLines("The whole message", run.task)} />
         </Said>
       ) : (
-        <Notices notices={run.notices} />
+        <Notices label="From the server" notices={woken} />
       )}
       <FilesOfText files={run.attachments ?? []} />
+      <ToldAlong notices={along} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
         {run.answer !== null && (
@@ -195,10 +199,26 @@ const REASONS: Record<Notice["reason"], [Look, string, string]> = {
   closed: ["idle", "closed", "Result"],
 };
 
-/** What the server told the coordinator about threads. */
-function Notices({ notices }: { notices: Notice[] }) {
+/**
+ * What happened since the run before in threads that persons run without the coordinator.
+ * No run begins for it, so it goes along with the next one.
+ */
+function ToldAlong({ notices }: { notices: Notice[] }) {
+  const newest = notices.at(-1);
+  if (newest === undefined) return null;
+  const more = notices.length - 1;
+  const rest = more === 0 ? "" : ` and ${String(more)} more thread${more === 1 ? "" : "s"}`;
   return (
-    <ul className="card told" aria-label="From the server">
+    <Fold summary={`Told with it: ${newest.thread}${rest}`}>
+      <Notices label="Told with it" notices={notices} />
+    </Fold>
+  );
+}
+
+/** What the server told the coordinator about threads. */
+function Notices({ label, notices }: { label: string; notices: Notice[] }) {
+  return (
+    <ul className="card told" aria-label={label}>
       {notices.map((notice, index) => {
         const [look, word, what] = REASONS[notice.reason];
         return (

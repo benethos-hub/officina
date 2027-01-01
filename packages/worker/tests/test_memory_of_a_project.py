@@ -196,12 +196,11 @@ class Gates:
 
 async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobody(
     api: httpx.AsyncClient,
-    open_line: OpenLine,
+    console: Console,
     run_worker: RunWorker,
     tmp_path: Path,
     make_cast: MakeCast,
 ) -> None:
-    line = await open_line(name="fees", notices=True)
     (project,) = (await api.get("/api/projects")).json()
     memory = Memory(api, project["id"])
     cast = make_cast([_decides, _has_nothing_to_decide])
@@ -210,7 +209,9 @@ async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobo
         "Read about fees.": _reader,
     }
     async with run_worker(cast, tmp_path):
-        await line.enter("How are fees rounded?", "researcher")
+        first = await memory.enter("Fees", "How are fees rounded?", "researcher")
+        await memory.rests(1)
+        await console.say("What did it find?")
         await memory.rests(2)
         entries = await memory.entries()
         assert {text: one["state"] for text, one in entries.items()} == {
@@ -219,8 +220,7 @@ async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobo
             BLOCKED: "in_use",
         }
         await memory.block(entries[BLOCKED]["id"])
-        (first,) = await line.runs()
-        marked = await memory.in_run(first["id"])
+        marked = await memory.in_run(first)
         # What another thread must not get is asked for by its number too.
         gates = Gates(
             entries[ROUNDED]["id"],
@@ -229,6 +229,8 @@ async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobo
         )
         cast.plays = gates.plays()
         run = await memory.enter("Gates", "Look at the gates.", "researcher")
+        await memory.rests(3)
+        await console.say("And what about the gates?")
         await memory.rests(4)
 
     for told in gates.found:
@@ -370,6 +372,8 @@ async def test_a_person_decides_while_the_run_of_the_console_waits(
     cast.plays = {"Read about fees.": finds}
     async with run_worker(cast, tmp_path):
         await memory.enter("Fees", "Read about fees.", "researcher")
+        await memory.rests(1)
+        await console.say("What did it find?")
         question = await console.question()
         entries = await memory.entries()
         for text, verdict in ((ROUNDED, "take"), (BLOCKED, "leave")):
@@ -432,6 +436,8 @@ async def test_the_coordinator_puts_right_what_a_file_shows_to_be_wrong(
     cast.plays = {"Read about fees.": finds}
     async with run_worker(cast, tmp_path):
         await memory.enter("Fees", "Read about fees.", "reviewer")
+        await memory.rests(1)
+        await console.say("What did it find?")
         await memory.rests(2)
     entries = await memory.entries()
     assert {text: point["state"] for text, point in entries.items()} == {
@@ -442,7 +448,7 @@ async def test_the_coordinator_puts_right_what_a_file_shows_to_be_wrong(
     }
     assert entries[dot]["replaced_by"] == entries[comma]["id"]
     assert entries[one]["replaced_by"] == entries[two]["id"]
-    # Nobody had to say anything to it.
+    # A person has to decide on neither of them.
     for path in ("/api/waiting", "/api/waiting/points"):
         assert (await api.get(path)).json() == []
 
@@ -482,21 +488,25 @@ async def test_a_thread_with_many_entries_is_given_up(
 
     (project,) = (await api.get("/api/projects")).json()
     memory = Memory(api, project["id"])
-    cast = make_cast([takes_all, takes_all, gives_up, _has_nothing_to_decide])
+    cast = make_cast([takes_all, takes_all, gives_up])
     cast.plays = {"Read once.": finds, "Read twice.": finds}
     async with run_worker(cast, tmp_path):
         await memory.enter("Fees", "Read once.", "researcher")
+        await memory.rests(1)
+        await console.say("What did it find?")
         await memory.rests(2)
         threads = (await api.get(f"/api/projects/{project['id']}/threads")).json()
         (thread,) = [one["id"] for one in threads if one["short"] == "fees"]
         path = f"/api/threads/{thread}/runs"
         await api.post(path, json={"task": "Read twice.", "type": "researcher"})
+        await memory.rests(3)
+        await console.say("And what did it find now?")
         await memory.rests(4)
         await console.say("Give the thread up.")
         await memory.rests(5)
         cast.plays = {"What is known?": looks}
         await memory.enter("Gates", "What is known?", "reviewer")
-        await memory.rests(7)
+        await memory.rests(6)
     closed, listed = heard
     # The coordinator is told of the newest ones and how to read the others.
     begin = "- .*, fact: Fee [0-9]+ of the (?:first|second) run"

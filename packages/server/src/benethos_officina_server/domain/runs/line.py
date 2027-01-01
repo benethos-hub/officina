@@ -124,6 +124,9 @@ async def begin_waiting(
             continue
         room -= thread.id not in consoles
         await _begin(data, run.id)
+        if thread.id in consoles and run.folds_to is None:
+            # It learns what happened in other threads since the run before.
+            await data.notices.give_waiting(project.id, run.id)
         begun.append(run.id)
     return tuple(begun)
 

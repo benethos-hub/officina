@@ -14,13 +14,16 @@ from benethos_officina_server.shared.files import StoredFile
 class NewNotice:
     """What the server tells a console about a thread, not stored yet."""
 
-    # The run of the console that gets it.
-    run_id: UUID
+    # The run of the console that gets it. Missing for one that waits.
+    run_id: UUID | None
     # The run that it tells of, which ended or asks.
     about: UUID
     reason: NoticeReason
     # The answer of the run, why it failed, or the question.
     text: str
+    # Whether the coordinator is woken for it. Otherwise it waits for the next run of
+    # the console and goes along with that one.
+    wakes: bool = True
 
 
 @dataclass(frozen=True, kw_only=True)

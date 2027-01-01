@@ -24,9 +24,9 @@ from benethos_officina_server.data.storage.results import RESULT_OF_THREAD
 from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import (
     runs,
-    thread_results,
     threads,
 )
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of

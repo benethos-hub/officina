@@ -4594,6 +4594,11 @@ export interface components {
             /** Text */
             text: string;
             /**
+             * Wakes
+             * @default true
+             */
+            wakes: boolean;
+            /**
              * Time
              * Format: date-time
              */

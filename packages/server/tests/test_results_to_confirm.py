@@ -22,7 +22,8 @@ from benethos_officina_common.messaging.console import (
 )
 from benethos_officina_common.messaging.requests_to_merge import Requested
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.messaging.turns import BroughtIn
+from benethos_officina_common.messaging.turns import BringIn, BroughtIn
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.projects.projects import Projects
@@ -31,6 +32,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.line import MAX_NOTICE_RUNS
 from benethos_officina_server.domain.runs.live import Change, Changes, Live
 from given_messages import usual
+from given_runs import open_as_coordinator
 
 ONE = "0a" * 20
 PAGE = "https://git.example/team/parking/pulls/7"
@@ -115,9 +117,10 @@ class Scene:
         assert answer.status_code == 200
         return list(answer.json())
 
-    async def brings_in(self, state: str) -> None:
-        """Let a worker answer to the only task to bring a result in."""
-        (task,) = await self.yard.handed_out()
+    async def brings_in(self, state: str, task: BringIn | None = None) -> None:
+        """Let a worker answer to a task to bring a result in, or to the new one."""
+        if task is None:
+            (task,) = await self.yard.handed_out()
         fields = {"task": task.id, "state": state, "branch": "main"}
         said = BroughtIn.model_validate(usual(BroughtIn) | fields)
         await self._results.brought_in(said)
@@ -448,6 +451,27 @@ async def test_it_hears_nothing_of_what_it_took_itself_unless_it_stays_out(
     assert (reason, text.endswith(STAYS)) == ("stayed_out", True)
 
 
+@pytest.mark.parametrize("asked_again", [True, False])
+async def test_it_hears_nothing_of_a_result_that_is_on_its_way_again(
+    asked_again: bool, scene_of: SceneOf
+) -> None:
+    """A person was faster. The run that was to begin for it costs nothing then."""
+    scene = await scene_of(**AT_HOME, results=Mode.AUTO)
+    thread = await scene.thread()
+    await scene.asks(TAKE)
+    (task,) = await scene.yard.handed_out()
+    await scene.family.finish(scene.family.root)
+    at_work = await scene.yard.begin_last(scene.console)
+    await scene.brings_in("in_use", task)
+    if asked_again:
+        again = await scene.yard.api.post(f"/api/threads/{thread}/bring-in")
+        assert again.status_code == 200
+    await at_work.finish(at_work.root)
+    runs = (await scene.yard.api.get(f"/api/threads/{scene.console}/runs")).json()
+    assert [one["reason"] for one in runs[-1]["notices"]] == ["stayed_out"]
+    assert runs[-1]["state"] == ("stopped" if asked_again else "opened")
+
+
 async def test_it_hears_nothing_of_a_thread_that_it_has_nothing_to_do_with(
     scene_of: SceneOf, results: Results
 ) -> None:
@@ -482,7 +506,7 @@ async def test_a_thread_of_a_person_can_become_one_of_the_coordinator(
 
 
 async def test_a_decision_of_a_person_sets_the_count_of_notices_back(
-    scene_of: SceneOf, threads: Threads
+    scene_of: SceneOf, threads: Threads, database: Database
 ) -> None:
     """A coordinator goes on as long as a person takes part, in the console or not."""
     scene = await scene_of(**AT_HOME)
@@ -490,8 +514,8 @@ async def test_a_decision_of_a_person_sets_the_count_of_notices_back(
     await scene.family.finish(scene.family.root)
     for number in range(MAX_NOTICE_RUNS - 1):
         before = await scene.yard.begin_last(scene.console)
-        other = await scene.yard.thread(f"Paint {number}")
-        await scene.yard.run(other)
+        project, title = scene.yard.project_id, f"Paint {number}"
+        await scene.yard.run(await open_as_coordinator(database, project, title))
         await before.finish(before.root)
     assert (await threads.one(scene.console)).notice_runs == MAX_NOTICE_RUNS
     last = await scene.yard.begin_last(scene.console)

@@ -22,6 +22,7 @@ from benethos_officina_server.shared.notices import (
     NewNotice,
 )
 from given_messages import given
+from given_runs import open_as_coordinator
 
 Work = Callable[[UUID], Awaitable[Any]]
 
@@ -50,16 +51,18 @@ class Yard:
         threads: Threads,
         work: Work,
         console: UUID,
+        database: Database,
     ) -> None:
         self._api = api
         self._files = agent_files
         self._threads = threads
         self._work = work
         self.console = console
+        self._database = database
 
     async def thread(self, title: str) -> UUID:
         project = (await self._threads.one(self.console)).project_id
-        return (await self._threads.open(project, title, None)).id
+        return await open_as_coordinator(self._database, project, title)
 
     async def begin(self, thread_id: UUID, *names: str) -> Any:
         """Enter a run and let it begin. Its agent saves files. Return its agents."""
@@ -107,8 +110,9 @@ def yard(
     threads: Threads,
     work: Work,
     console: UUID,
+    database: Database,
 ) -> Yard:
-    return Yard(api, agent_files, threads, work, console)
+    return Yard(api, agent_files, threads, work, console, database)
 
 
 async def test_a_notice_has_what_its_thread_saved_since_the_end_before(

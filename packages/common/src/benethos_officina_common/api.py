@@ -192,6 +192,9 @@ class Notice(BaseModel):
     reason: NoticeReason
     # The answer of the run or the question. It is empty for a run that was stopped.
     text: str
+    # Whether the coordinator was woken for it. Otherwise it went along with a run that
+    # began for another reason.
+    wakes: bool = True
     time: datetime
     # What the thread saved since the last end that the console heard of, in the order
     # in which it did. A question has none, since its run goes on.

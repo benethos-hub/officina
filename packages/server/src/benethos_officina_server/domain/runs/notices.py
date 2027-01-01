@@ -1,6 +1,7 @@
 """Tell the console of a project that a thread came to rest or asks something.
 
-A notice becomes a run of the coordinator. Notices that wait together become one.
+A notice becomes a run of the coordinator. Notices that wait together become one. Of a
+thread in which persons work without the coordinator the next run takes it along.
 All of it happens in the transaction that stores the reason for a notice, so none
 is lost and none comes twice.
 """
@@ -46,6 +47,9 @@ from benethos_officina_server.shared.records import (
 
 # How much of an answer or a question a notice holds.
 MAX_NOTICE = 4_000
+# The same for one that waits for the next run of the console. There is nothing to do in
+# its thread, and the coordinator can read the whole there.
+MAX_WAITING_NOTICE = 500
 
 # The task of a run that notices begin. The notices come with its briefing.
 _TASK = (
@@ -108,23 +112,23 @@ async def tell_what_became(
 ) -> tuple[UUID, ...]:
     """Enter a notice once it is settled what became of the result of a thread.
 
-    The coordinator goes on from there. It hears of a thread that a person closed, and
-    of a taken result that stayed out. It hears of no thread that it has nothing to do
-    with. Return the same as ``tell_of_rest``.
+    The coordinator goes on from there. It hears of a taken result that stayed out, and
+    of a thread of its own that a person closed. Of any other closed thread the list of
+    the threads tells it. Return the same as ``tell_of_rest``.
     """
     thread = await data.threads.one(thread_id)
     project = None if thread is None else await data.projects.one(thread.project_id)
     if thread is None or project is None or thread.result is None:
         return ()
     line = await data.runs.of_thread(thread.id)
-    if not line or not is_of_coordinator(thread, line):
+    if not line:
         return ()
     if thread.result.state in _STAYED_OUT:
         text = stayed_out_in_words(thread.result)
         return await _enter(
             data, catalog, thread, line[-1], NoticeReason.STAYED_OUT, text
         )
-    if thread.closed_by_user is None:
+    if thread.closed_by_user is None or not is_of_coordinator(thread, line):
         return ()
     text = decided_in_words(thread.result, project)
     return await _enter(data, catalog, thread, line[-1], NoticeReason.CLOSED, text)
@@ -178,11 +182,22 @@ async def _enter(
     reason: NoticeReason,
     text: str,
 ) -> tuple[UUID, ...]:
+    """Wake the coordinator for a notice, or let it wait for the next run.
+
+    It is woken for a question, and for every thread that it has to do with.
+    """
     project = await data.projects.one(thread.project_id)
     if project is None or not project.notices or thread.kind == ThreadKind.CONSOLE:
         return ()
     if project.archived_at is not None:
         # A person can close a thread there, and no run begins.
+        return ()
+    line = await data.runs.of_thread(thread.id)
+    if reason != NoticeReason.ASKS and not is_of_coordinator(thread, line):
+        # The newest one says how the thread stands.
+        await data.notices.forget_waiting(thread.id)
+        short = shortened(text, MAX_WAITING_NOTICE)
+        await data.notices.add(NewNotice(None, run.id, reason, short, wakes=False))
         return ()
     threads = await data.threads.of_project(project.id)
     console = next(one for one in threads if one.kind == ThreadKind.CONSOLE)

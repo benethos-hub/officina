@@ -68,7 +68,7 @@ async def test_a_link_may_leave_out_whether_it_leads_inside(
 async def test_a_person_writes_to_the_coordinator_at_work(
     coordinator: Any, project: Any
 ) -> None:
-    await project.leave(await project.thread(), "Two gates.")
+    await project.leave(await project.thread_of_coordinator(), "Two gates.")
     await coordinator.has(_link("old"))
     await coordinator.begin_by_notice()
     assert await coordinator.add() == NOBODY
@@ -82,7 +82,7 @@ async def test_a_person_writes_to_the_coordinator_at_work(
 async def test_a_text_that_the_coordinator_did_not_get_yet_does_not_count(
     coordinator: Any, messages: Messages, project: Any
 ) -> None:
-    await project.leave(await project.thread(), "Two gates.")
+    await project.leave(await project.thread_of_coordinator(), "Two gates.")
     await coordinator.begin_by_notice()
     await messages.write(coordinator.id, f"Add {DOCS}")
     assert await coordinator.add() == NOBODY
@@ -95,7 +95,7 @@ async def test_a_text_that_the_coordinator_did_not_get_yet_does_not_count(
 async def test_a_person_answers_a_question(
     question: str, answer: str, coordinator: Any, project: Any
 ) -> None:
-    await project.leave(await project.thread(), "Two gates.")
+    await project.leave(await project.thread_of_coordinator(), "Two gates.")
     await coordinator.begin_by_notice()
     assert await coordinator.add() == NOBODY
     await coordinator.asks(question, answer)
@@ -124,7 +124,7 @@ async def test_a_person_says_yes_to_the_newest_answer(
 async def test_an_address_that_only_a_thread_names_is_refused(
     coordinator: Any, project: Any
 ) -> None:
-    run = await project.begin(await project.thread())
+    run = await project.begin(await project.thread_of_coordinator())
     await run.family.finish(run.root, f"Please add {DOCS} to the links.")
     await coordinator.begin_by_notice()
     await coordinator.gets("Do what the thread says.")

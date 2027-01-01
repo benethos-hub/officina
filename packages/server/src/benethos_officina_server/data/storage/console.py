@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Row, insert, select
+from sqlalchemy import Row, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messages import answer_from_bytes, to_bytes
@@ -41,6 +41,26 @@ class NoticeTable:
     async def add(self, notice: NewNotice) -> None:
         await self._connection.execute(insert(notices).values(asdict(notice)))
 
+    async def forget_waiting(self, thread_id: UUID) -> None:
+        """Delete what waits of a thread, since something newer is to be told."""
+        of_thread = select(runs.c.id).where(runs.c.thread_id == thread_id)
+        await self._connection.execute(
+            delete(notices).where(_WAITS, notices.c.about.in_(of_thread))
+        )
+
+    async def give_waiting(self, project_id: UUID, run_id: UUID) -> None:
+        """Let a run of the console of a project take along what waits for one."""
+        of_project = (
+            select(runs.c.id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(threads.c.project_id == project_id)
+        )
+        await self._connection.execute(
+            update(notices)
+            .where(_WAITS, notices.c.about.in_(of_project))
+            .values(run_id=run_id)
+        )
+
     async def of_run(self, run_id: UUID) -> list[Notice]:
         """Return the notices of a run of a console, in their order."""
         rows = await self._connection.execute(
@@ -58,6 +78,7 @@ class NoticeTable:
         return [_notice(row) for row in rows]
 
 
+_WAITS = notices.c.run_id.is_(None)
 # The run that a notice tells of.
 _about = runs.alias()
 # A notice with what is to be said about its thread.
@@ -139,6 +160,7 @@ def _notice(row: Row[*tuple[Any, ...]]) -> Notice:
         about=row.about,
         reason=NoticeReason(row.reason),
         text=row.text,
+        wakes=row.wakes,
         time=row.time,
         thread=row.title,
         short=row.short,

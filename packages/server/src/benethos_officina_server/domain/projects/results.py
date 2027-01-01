@@ -36,6 +36,7 @@ from benethos_officina_server.domain.runs.notices import tell_what_became
 from benethos_officina_server.domain.runs.results import hand_out, take_in
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.records import Project, Thread
+from benethos_officina_server.shared.results import ARRIVED, ON_THEIR_WAY
 
 
 class ThreadAtWorkError(Exception):
@@ -212,11 +213,4 @@ class Results:
         return Noted()
 
 
-_DONE = (
-    ResultState.WAITING,
-    ResultState.JOINING,
-    ResultState.BROUGHT_IN,
-    ResultState.REQUESTING,
-    ResultState.REQUESTED,
-    ResultState.PUSHED,
-)
+_DONE = (*ON_THEIR_WAY, *ARRIVED)

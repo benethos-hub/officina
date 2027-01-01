@@ -48,7 +48,10 @@ from benethos_officina_common.messaging.turns import (
     NothingToDo,
     Task,
 )
+from benethos_officina_common.states import Author
 from benethos_officina_common.texts import cut_text
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.opening import open_thread
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from benethos_officina_server.domain.tasks import Tasks
@@ -58,6 +61,17 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from given_messages import given
+
+
+async def open_as_coordinator(database: Database, project_id: UUID, title: str) -> UUID:
+    """Open a thread as the coordinator of a project does.
+
+    The coordinator is woken for what becomes of such a thread. One that a person
+    opened wakes it with a question alone.
+    """
+    async with database.transaction() as data:
+        thread = await open_thread(data, project_id, title, by=Author.COORDINATOR)
+    return thread.id
 
 
 class Family:

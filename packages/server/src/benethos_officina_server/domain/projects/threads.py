@@ -206,7 +206,7 @@ class Threads:
 
 async def runs_in(data: Transaction, thread_id: UUID) -> list[RunOfThread]:
     """Return the runs of a thread with all that a person reads of them there."""
-    told: dict[UUID, list[Notice]] = {}
+    told: dict[UUID | None, list[Notice]] = {}
     for one in await _notices(data, thread_id):
         told.setdefault(one.run_id, []).append(one)
     saved = await data.files.of_threads(thread_id)

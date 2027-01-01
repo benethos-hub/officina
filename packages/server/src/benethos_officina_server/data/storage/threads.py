@@ -19,8 +19,8 @@ from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.results import RESULT_OF_THREAD, result_of
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import (
-    thread_results,
     threads,
 )
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread

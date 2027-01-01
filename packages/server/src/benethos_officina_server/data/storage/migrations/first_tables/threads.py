@@ -257,13 +257,15 @@ STATEMENTS: Final = (
     """
     CREATE TABLE notices (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        run_id uuid NOT NULL REFERENCES runs (id),
+        wakes boolean NOT NULL,
+        run_id uuid REFERENCES runs (id),
         about_run_id uuid NOT NULL REFERENCES runs (id),
         reason text NOT NULL
             CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',
                 'not_requested', 'closed')),
         text text NOT NULL,
-        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT notices_run_check CHECK (run_id IS NOT NULL OR NOT wakes)
     )
     """,
     "CREATE INDEX ON notices (run_id, position)",

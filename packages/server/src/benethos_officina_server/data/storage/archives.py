@@ -33,10 +33,10 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.run_states import UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     runs,
-    thread_results,
     threads,
 )
 from benethos_officina_server.shared.agent_states import ENDED

@@ -32,6 +32,7 @@ from benethos_officina_server.domain.projects.threads import (
 from benethos_officina_server.domain.runs.line import MAX_NOTICE_RUNS
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tree.messages import Messages
+from given_runs import open_as_coordinator
 
 Work = Callable[[UUID], Awaitable[Any]]
 FINISHED, OPENED, RUNNING, WAITING = (
@@ -43,7 +44,7 @@ FINISHED, OPENED, RUNNING, WAITING = (
 
 
 class Yard:
-    """A project with its console and one thread."""
+    """A project with its console and a thread that the coordinator opened."""
 
     def __init__(self, threads: Threads, work: Work, console: UUID, thread: UUID):
         self._threads = threads
@@ -73,10 +74,10 @@ class Yard:
 
 
 @pytest.fixture
-async def yard(console: UUID, threads: Threads, work: Work) -> Yard:
+async def yard(console: UUID, threads: Threads, work: Work, database: Database) -> Yard:
     project = (await threads.one(console)).project_id
-    thread = await threads.open(project, "Count cars", None)
-    return Yard(threads, work, console, thread.id)
+    thread = await open_as_coordinator(database, project, "Count cars")
+    return Yard(threads, work, console, thread)
 
 
 async def test_a_thread_that_came_to_rest_begins_a_run_of_the_console(
@@ -88,14 +89,14 @@ async def test_a_thread_that_came_to_rest_begins_a_run_of_the_console(
     (notice,) = told.notices
     assert (notice.about, notice.thread_id) == (run_id, yard.thread)
     assert (notice.reason, notice.text) == (NoticeReason.FINISHED, "There are 12.")
-    assert notice.opened_by == Author.PERSON
+    assert notice.opened_by == Author.COORDINATOR
     family = await work(told.id)
     briefing = await family.begin(family.root)
     assert isinstance(briefing, Briefing)
     assert briefing.type.name == "coordinator"
     assert briefing.console is not None
     assert briefing.console.notices == (
-        "Thread count-cars: Count cars. Opened by a person. It is at rest. Run 1 has"
+        "Thread count-cars: Count cars. Opened by you. It is at rest. Run 1 has"
         " finished with this answer:\nThere are 12."
     )
     assert "- count-cars: Count cars. " in briefing.console.overview
