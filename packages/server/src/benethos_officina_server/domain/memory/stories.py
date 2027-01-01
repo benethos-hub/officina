@@ -9,12 +9,12 @@ from uuid import UUID
 from benethos_officina_common.points import DoneAbove, WorkMissing
 from benethos_officina_common.states import PointChange, PointLevel
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.by_subject import (
     DirectoryNow,
     directory_now,
 )
 from benethos_officina_server.domain.memory.clearing import Archive, archive_of
-from benethos_officina_server.domain.memory.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.listing import (
     ChosenPoints,
     WantedPoints,

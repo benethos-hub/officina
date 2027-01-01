@@ -16,12 +16,10 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.clearing import Cleared, clear
 from benethos_officina_server.domain.memory.decided import what_was_decided
-from benethos_officina_server.domain.memory.errors import (
-    PointRefusedError,
-    UnknownProjectError,
-)
+from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.notes import (
     add_note,
     console_in,
@@ -57,7 +55,6 @@ __all__ = [
     "MemoryByPerson",
     "NewEntry",
     "PointRefusedError",
-    "UnknownProjectError",
     "Verdict",
 ]
 

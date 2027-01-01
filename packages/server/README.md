@@ -63,13 +63,11 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 The modules beside these folders are for all of them: in `domain` the
 `catalog` of the types, checks and workflows, the `parts` that types share, the `workers`
-that are there, the `system`
-with how the server stands, the `skills`, the `tasks` for the
-workers, the
-`copies` in which agents work, `bringing_in` for what follows from the result of a thread and
-what shortens `texts`, the `rights` that say what a user may do, what a text in the
-`archives` of a download looks like, the zone of the `times` there, and what does work
-again and again, `repeating`. In
+that are there, the `system` with how the server stands, the `skills`, the `tasks` for
+the workers, the `copies` in which agents work, `bringing_in` for what follows from the
+result of a thread and what shortens `texts`, the `errors` that several folders raise, the
+`rights` that say what a user may do, what a text in the `archives` of a download looks
+like, the zone of the `times` there, and what does work again and again, `repeating`. In
 `data` they are the reading of the `description_files` and the
 `skill_folders`, and the `sealing` of what is stored encrypted.
 

@@ -124,7 +124,7 @@ def refuse_points() -> Iterator[None]:
     """Refuse what the memory of a project does not take, with a reason."""
     try:
         yield
-    except by_person.UnknownProjectError:
+    except UnknownProjectError:
         raise unknown_project() from None
     except UnknownPointError:
         raise HTTPException(404, "There is no point with this number.") from None
