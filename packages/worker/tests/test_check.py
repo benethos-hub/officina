@@ -231,6 +231,27 @@ async def test_the_judge_sees_the_command_the_task_and_the_type() -> None:
     assert "Private to the agent." not in str(info.instructions)
 
 
+@pytest.mark.parametrize("remote", [True, False])
+async def test_the_judge_sees_what_the_project_asks_for_when_a_push_is_possible(
+    remote: bool,
+) -> None:
+    judge = Judge({"reason": "Fine.", "verdict": "allow"})
+    check = CommandCheck(
+        CHECK,
+        KIND.model_copy(update={"remote": remote}),
+        "Add a function.",
+        lambda _: FunctionModel(judge),
+        instructions="Push at the end.",
+    )
+    await check.verdict_on("git fetch", SCRIPTS)
+    ((messages, _),) = judge.asked
+    (prompt,) = messages[0].parts
+    assert isinstance(prompt, UserPromptPart)
+    asked = json.loads(str(prompt.content))
+    seen = "Push at the end." if remote else None
+    assert (asked["remote"], asked.get("project_instructions")) == (remote, seen)
+
+
 @pytest.mark.parametrize(
     ("answer", "tokens"),
     [

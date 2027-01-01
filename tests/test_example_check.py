@@ -247,3 +247,9 @@ def test_an_agent_that_changes_files_has_the_check_for_it(catalog: Catalog) -> N
         assert (check.name, check.person) == (
             ("changing", True) if changes else ("reading", False)
         ), kind.name
+
+
+def test_the_judge_knows_who_can_ask_for_a_push(check: Check) -> None:
+    """The worker gives it the instructions of the project for a type with a remote."""
+    text = " ".join(check.instructions.split())
+    assert "when the task or the instructions of the project ask for it" in text

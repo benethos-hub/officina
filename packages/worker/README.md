@@ -460,6 +460,9 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   judge is unsure and the check asks a person, the turn ends and the agent waits. A
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
+- The judge sees the command, the task, the type of the agent and the names of the skills
+  that lie in the workplace as a person chose them. For a type that works with a remote it
+  sees the instructions of the project too, since they can ask for a push.
 - The judge can read text files of the workplace, such as a script that the command runs.
   A long file comes in parts of at most 16,000 characters, and the end of each says how
   many there are. The judge can read five parts for one command. That is enough for a

@@ -507,9 +507,10 @@ command reads what the part before it wrote.
 
 Any other command goes to the judge. So does one with another operator of the shell,
 such as a redirection to a file or a variable, and one with an operator inside
-quotes. The judge sees the command, the task of the agent and its type. It can read
-text files of the workplace, such as a script that the command runs. It gets a long file
-in parts and can read five parts for one command. When it fails or gives no clear
+quotes. The judge sees the command, the task of the agent and its type. For a type with a
+remote it sees the instructions of the project too, since they can ask for a push. It can
+read text files of the workplace, such as a script that the command runs. It gets a long
+file in parts and can read five parts for one command. When it fails or gives no clear
 answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a

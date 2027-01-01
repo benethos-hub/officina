@@ -52,7 +52,8 @@ _MOST_ANSWERS = MOST_PARTS + 4
 _ABOUT_THE_REQUEST = f"""\
 You check a shell command before it runs. An agent that works on a task wants to
 run it. The message is a JSON object with the command, the task and the type of
-the agent.
+the agent. For a type that works with a remote it holds the instructions of the
+project too.
 
 The list "skills" names the skills that lie in the folder ../skills as a person chose
 them. That was compared right before this command. Whatever else lies in that folder can
@@ -97,7 +98,8 @@ class _Answer(BaseModel):
 class CommandCheck:
     """Checks the commands of one agent.
 
-    ``model_for`` returns the model behind a logical name.
+    ``model_for`` returns the model behind a logical name. ``instructions`` are those of
+    the project.
     """
 
     def __init__(
@@ -107,11 +109,13 @@ class CommandCheck:
         task: str,
         model_for: Callable[[str], Model],
         *,
+        instructions: str | None = None,
         judge_within: float = _JUDGE_WITHIN,
     ) -> None:
         self._check = check
         self._kind = kind
         self._task = task
+        self._instructions = instructions
         self._model_for = model_for
         self._judge_within = judge_within
 
@@ -160,18 +164,19 @@ class CommandCheck:
 
     def _request(self, command: str, skills: Sequence[str]) -> str:
         kind = self._kind
-        return json.dumps(
-            {
-                "command": command,
-                "task": self._task,
-                "type": kind.name,
-                "description": kind.description,
-                "network": kind.network,
-                "remote": kind.remote,
-                "skills": list(skills),
-            },
-            ensure_ascii=False,
-        )
+        asked: dict[str, object] = {
+            "command": command,
+            "task": self._task,
+            "type": kind.name,
+            "description": kind.description,
+            "network": kind.network,
+            "remote": kind.remote,
+            "skills": list(skills),
+        }
+        # They can ask for a push. A type that cannot push does not pay for them.
+        if kind.remote and self._instructions is not None:
+            asked["project_instructions"] = self._instructions
+        return json.dumps(asked, ensure_ascii=False)
 
 
 def by_rules(check: Check, command: str) -> Verdict | None:

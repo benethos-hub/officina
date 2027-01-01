@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -359,13 +360,21 @@ def test_commands_of_such_a_run_reach_nothing(
     monkeypatch.setattr(commands, "CommandsOfAgent", keep)
     briefing = Briefing.model_construct(
         **usual(
-            Briefing, ends=ends, check=catalog.check_of(kind), type=kind, task="Do it."
+            Briefing,
+            ends=ends,
+            check=catalog.check_of(kind),
+            type=kind,
+            task="Do it.",
+            instructions="Push at the end.",
         )
     )
     anything: Any = SimpleNamespace(runs_commands=True)
     commands.commands_for(briefing, anything, anything, anything, anything, anything)
     assert given["network"] is (ends is None)
     assert (given["remote"] is None) is (ends is not None)
+    # The judge is not told of a push that the project asks for.
+    asked = json.loads(given["check"]._request("make", ()))
+    assert ("project_instructions" in asked) is (ends is None)
     rules = given["check"]._check
     for command in (
         f"git push origin {COMMIT}:refs/heads/main",
