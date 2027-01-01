@@ -369,6 +369,9 @@ joins two decisions.
 - An agent with a working copy gets the file `AGENTS.md` at the root of
   the repository, as it stood at the start of the run. The instructions
   of the project come before it, and it gives no right. (2027-01-01)
+- No file of a workplace gives a right, whatever it is called. What a
+  file asks for or permits is no reason to allow a command.
+  (2027-01-01)
 
 ## The web interface
 
@@ -424,9 +427,11 @@ joins two decisions.
   alone. A push happens on the word of the user alone. A release to
   PyPI is not set up by that. (2026-12-31)
 - Each push to `main` and each pull request is checked on GitHub. The
-  run is kept simple for now. It is built from the shared workflows of
-  the organisation and runs the tests that need no server. A run should
-  take about five minutes at most. One finding of the audit of the
+  run is built from the shared workflows of the organisation and from
+  jobs of its own for the tests with PostgreSQL and NATS. It leaves out
+  the tests that need the sandbox or the Git server, and those that
+  start a server and a worker together. A run should take about five
+  minutes at most. One finding of the audit of the
   Python packages is waived. A job on Windows is not set up.
   (2027-01-01)
 - The Python packages support Python 3.11 to 3.15. (2027-01-01)

@@ -127,7 +127,8 @@ uv run pytest --cov
   how, and which other groups of tests there are. With
   `OFFICINA_NO_SKIPS` a skipped test fails.
 - The run on GitHub does not replace these checks. It leaves out the
-  tests that need a server.
+  tests that need the sandbox or the Git server, and those that start
+  a server and a worker together.
 - For the web interface, in `packages/frontend`: `npm run lint`,
   `npm run typecheck`, `npm run test`, `npm run build` and
   `npm run types:check`.
