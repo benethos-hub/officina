@@ -31,14 +31,19 @@ const BEGAN: Partial<Record<string, string>> = {
   too_large: " by itself, after a request was too large",
 } satisfies Record<AgentCompacted["data"]["asked_by"], string>;
 
+/** Who or what began a compaction, in words that follow what is said of it. */
+export function beganBy(mark: AgentCompacted): string {
+  // A later worker can name a cause that this page does not know.
+  return BEGAN[mark.data.asked_by] ?? "";
+}
+
 /** The mark of a compaction: what the agent goes on with, and how that came about. */
 export function MarkOfAgent({ mark, name, after, kept, points }: Props) {
   const { data } = mark;
   const before = data.context_tokens;
   return (
     <HistoryMark
-      // A later worker can name a cause that this page does not know.
-      title={`${name} compacted its history${BEGAN[data.asked_by] ?? ""}`}
+      title={`${name} compacted its history${beganBy(mark)}`}
       about={
         <>
           {after === undefined

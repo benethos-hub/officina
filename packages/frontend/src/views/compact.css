@@ -24,14 +24,16 @@
 }
 
 .keptpoints,
-.without {
+.without,
+.marklist {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .keptpoints > li + li,
-.without > li + li {
+.without > li + li,
+.marklist > li + li {
   margin-top: 4px;
 }
 

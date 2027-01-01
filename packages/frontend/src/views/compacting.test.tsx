@@ -395,10 +395,17 @@ test("the card of an agent shows its context up to the next compaction", async (
   const seen = vi.fn();
   (mark().parentElement as HTMLElement).scrollIntoView = seen;
   const marks = card().getByText("Compacted").nextElementSibling as HTMLElement;
-  expect(marks.textContent).toMatch(/^once, at /);
+  expect(marks.textContent).toMatch(/^once, at .+ by itself, at its size limit$/);
   fireEvent.click(within(marks).getByRole("button"));
   expect(seen).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(mark().querySelector("summary"));
+
+  // Each of two marks has a line with its cause.
+  follow(compacted(7, { asked_by: "person" }));
+  expect(marks.textContent).toMatch(/^2 times:/);
+  const lines = within(marks).getAllByRole("listitem");
+  expect(lines[0]?.textContent).toMatch(/^at .+ by itself, at its size limit$/);
+  expect(lines[1]?.textContent).toMatch(/^at .+, as a person asked$/);
 });
 
 test("an agent that is never compacted has its context in words", async () => {
