@@ -1116,12 +1116,11 @@ documentation calls each of them a filter, not a security boundary.
   earlier versions. Not ordered.
 - **Decided 2026-12-30.** A person can download a project as an
   archive. **Built** for its files, its repository, its memory, its
-  histories and its settings. Files that lie on a disk of the
-  workers are listed in the archive and are not in it. A person
-  asks for the repository as a pack. A worker packs the files of the
-  commit that new threads start from, without the history, and the
-  archive holds the pack for a day. For a project with a remote it is
-  the state that was fetched last. It was tried by hand against a
+  histories and its settings. A person asks for the repository as a
+  pack. A worker packs the files of the commit that new threads
+  start from, without the history, and the archive holds the pack
+  for a day. For a project with a remote it is the state that was
+  fetched last. It was tried by hand against a
   real server with a real worker on 2026-12-31, with repositories
   made by hand and without a model. A second trial on that day used
   the work of a real agent: an engineer wrote two files, the result
@@ -1236,8 +1235,8 @@ documentation calls each of them a filter, not a security boundary.
   from the server itself. Not ordered.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
-- **Decided 2026-12-29.** Where results that are not code are stored
-  is a setting. The first two places are a disk and the server.
+- **Decided 2027-01-01.** Every project keeps its files at the
+  server. **Built.**
 - **Idea.** Results that are not code are uploaded to the server:
   documents, reports, logs. Their description is stored in PostgreSQL,
   the files in the file system of the server, behind an interface. The

@@ -44,7 +44,9 @@ Decided on 2026-12-28:
 Decided on 2026-12-29:
 
 - Where results that are not code are stored is a setting. The first
-  two places are a disk and the server.
+  two places are a disk and the server. Since 2027-01-01 every
+  project keeps its files at the server, and there is no disk for
+  them.
 - A shell command of an agent runs in a container. It has no access
   to the network, unless the type of its agent allows it.
 - Agents work on a copy of a repository, not on the working state of

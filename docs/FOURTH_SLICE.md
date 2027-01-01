@@ -54,7 +54,9 @@ Decided on 2026-12-29:
   a person. Not every agent gets a copy or a branch of its own.
   Agents can share one, and some have none.
 - Where results that are not code are stored is a setting. The
-  first two places are a disk and the server.
+  first two places are a disk and the server. Since 2027-01-01 every
+  project keeps its files at the server, and there is no disk for
+  them.
 - For now the image of the sandbox does not get the tools of many
   languages.
 
