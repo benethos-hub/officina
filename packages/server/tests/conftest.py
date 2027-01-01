@@ -13,6 +13,7 @@ from itertools import count
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
+import nats
 import psycopg
 import pytest
 import uvicorn
@@ -574,6 +575,17 @@ async def nats_client(
 async def stream(nats_client: Client, subject_prefix: str) -> str:
     """The name of the stream of the test."""
     return await create_stream(nats_client, subject_prefix, max_bytes=1024 * 1024)
+
+
+@pytest.fixture
+async def worker_client(
+    nats_address: str, nats_worker: tuple[str, str]
+) -> AsyncIterator[Client]:
+    """A bare connection as the user ``worker``."""
+    user, password = nats_worker
+    client = await nats.connect(nats_address, user=user, password=password)
+    yield client
+    await client.close()
 
 
 @pytest.fixture

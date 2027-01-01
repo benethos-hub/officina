@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from uuid import UUID, uuid4
 
-import nats
 import pytest
 from nats.aio.client import Client
 from nats.errors import TimeoutError as NatsTimeoutError
@@ -66,20 +65,9 @@ from given_messages import given
 ANSWERS_WITHIN = 30
 
 
-@pytest.fixture
-async def bare(
-    nats_address: str, nats_worker: tuple[str, str]
-) -> AsyncIterator[Client]:
-    """A bare connection as the user ``worker``."""
-    user, password = nats_worker
-    client = await nats.connect(nats_address, user=user, password=password)
-    yield client
-    await client.close()
-
-
 async def test_a_worker_begins_a_turn_and_stores_a_step(
     nats_client: Client,
-    bare: Client,
+    worker_client: Client,
     subject_prefix: str,
     turns: Turns,
     closing: Closing,
@@ -114,7 +102,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     task = await start()
 
     request = to_bytes(BeginTurn(id=uuid4(), task=task))
-    message = await bare.request(
+    message = await worker_client.request(
         subjects.begin_turn(subject_prefix), request, timeout=ANSWERS_WITHIN
     )
     briefing = answer_from_bytes(BEGIN_TURN_ANSWER, message.data)
@@ -124,7 +112,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     request = to_bytes(
         given(AddStep, agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
     )
-    message = await bare.request(
+    message = await worker_client.request(
         subjects.add_step(subject_prefix), request, timeout=ANSWERS_WITHIN
     )
     assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == given(
@@ -132,7 +120,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     )
 
     request = to_bytes(ReadSteps(agent_id=task.agent_id, after=0))
-    message = await bare.request(
+    message = await worker_client.request(
         subjects.read_steps(subject_prefix), request, timeout=ANSWERS_WITHIN
     )
     assert answer_from_bytes(READ_STEPS_ANSWER, message.data) == StepsPage(
@@ -141,7 +129,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
 
     # Nothing here allows a skill.
     ask = to_bytes(LoadSkill(agent_id=task.agent_id, turn=briefing.turn, name="letter"))
-    message = await bare.request(
+    message = await worker_client.request(
         subjects.load_skill(subject_prefix), ask, timeout=ANSWERS_WITHIN
     )
     answer = answer_from_bytes(LOAD_SKILL_ANSWER, message.data)
@@ -160,7 +148,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         (subjects.list_files, ListFiles(**asks), LIST_ANSWER),
         (subjects.read_file, ReadPart(**named, version=None), READ_ANSWER),
     ):
-        message = await bare.request(
+        message = await worker_client.request(
             subject(subject_prefix), to_bytes(asked), timeout=ANSWERS_WITHIN
         )
         answer = answer_from_bytes(form, message.data)
@@ -195,7 +183,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
 async def test_a_broken_request_is_refused_without_its_content(
     subject: Callable[[str], str],
     nats_client: Client,
-    bare: Client,
+    worker_client: Client,
     subject_prefix: str,
     turns: Turns,
     closing: Closing,
@@ -226,7 +214,7 @@ async def test_a_broken_request_is_refused_without_its_content(
         skills,
         packs,
     )
-    message = await bare.request(
+    message = await worker_client.request(
         subject(subject_prefix), b'{"private": 1}', timeout=ANSWERS_WITHIN
     )
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
@@ -236,7 +224,7 @@ async def test_a_broken_request_is_refused_without_its_content(
 
 async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     nats_client: Client,
-    bare: Client,
+    worker_client: Client,
     subject_prefix: str,
     live: Live,
     tasks: Tasks,
@@ -286,7 +274,9 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     )
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
-        await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
+        await worker_client.request(
+            subjects.read_steps(subject_prefix), request, timeout=0.3
+        )
     async with asyncio.timeout(ANSWERS_WITHIN):
         while "RuntimeError" not in caplog.text:
             await asyncio.sleep(0.01)
@@ -301,7 +291,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
 async def test_a_worker_cannot_send_the_reply_elsewhere(
     reply: str,
     nats_client: Client,
-    bare: Client,
+    worker_client: Client,
     stream: str,
     subject_prefix: str,
     turns: Turns,
@@ -337,7 +327,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     )
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)
-    await bare.publish(
+    await worker_client.publish(
         subject,
         to_bytes(BeginTurn(id=uuid4(), task=first)),
         reply=reply.format(prefix=subject_prefix),
@@ -345,7 +335,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     # The requests are answered in their order. Two turns begin meanwhile. That takes
     # longer when other tests run at the same time.
     begin = to_bytes(BeginTurn(id=uuid4(), task=second))
-    await bare.request(subject, begin, timeout=ANSWERS_WITHIN)
+    await worker_client.request(subject, begin, timeout=ANSWERS_WITHIN)
 
     async def turn_of(run_id: UUID) -> int:
         (agent,) = await stored_runs.agents(run_id)
