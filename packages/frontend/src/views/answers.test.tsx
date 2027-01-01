@@ -104,7 +104,8 @@ test("the size of a context that nobody knows is not guessed", () => {
   const used = { context_tokens: 500 };
   const known = sayContext(anAgent("a", null, { ...used, context_window: 2_000 }));
   expect(known).toContain((2_000).toLocaleString());
-  expect(known).toMatch(/25\s?%$/);
+  const quarter = (0.25).toLocaleString(undefined, { style: "percent" });
+  expect(known?.endsWith(`, ${quarter}`)).toBe(true);
   expect(sayContext(anAgent("a", null, { ...used, context_window: null }))).toBe(
     "500 tokens, its size is unknown",
   );
