@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection
+from dataclasses import replace
 from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
@@ -143,16 +144,11 @@ class Projects:
         ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
         names an unknown type for its coordinator, and ``RemoteRefusedError``.
         """
+        new = new_project(name, repository, makes_repository=makes_repository, **fields)
+        self._refuse_unusable(new)
         async with self._database.transaction() as data:
-            project_id = await add_project(
-                data,
-                name,
-                repository,
-                by=by,
-                makes_repository=makes_repository,
-                **fields,
-            )
-            project = self._usable(await data.projects.one(project_id), project_id)
+            await add_project(data, new, by=by)
+            project = _known(await data.projects.one(new.id), new.id)
         self._live.put(Change("project", project_id=project.id))
         return project
 
@@ -235,14 +231,17 @@ class Projects:
         unless one is given with the change.
         """
         async with self._database.transaction() as data:
-            before = await data.projects.lock(project_id)
-            if before and fields.get("remote", before.remote) != before.remote:
-                _refuse_remote_of_made(before, fields.get("remote"))
+            before = _known(await data.projects.lock(project_id), project_id)
+            if fields.get("remote", before.remote) != before.remote:
                 # It was given for the other address and must not reach a new one.
                 await data.credentials.remove(project_id)
                 # A wrong product takes a push and says nothing of it.
                 fields.setdefault("git_server", None)
-            if before and fields.get("files_at", before.files_at) != before.files_at:
+            if before.makes_repository:
+                # It moves its start in any case.
+                fields.pop("moves_start", None)
+            self._refuse_unusable(replace(before, **fields))
+            if fields.get("files_at", before.files_at) != before.files_at:
                 if await data.files.any(project_id):
                     raise FilesStayError
             if "pinned_size" in fields:
@@ -251,13 +250,13 @@ class Projects:
                     raise PinnedAlreadyError(count)
             if fields:
                 await data.projects.change(project_id, dict(fields))
-            decides = fields.get("memory")
-            other_decides = before and decides not in (None, before.memory)
+            decides = fields.get("memory", before.memory)
+            other_decides = decides != before.memory
             if other_decides:
                 await hand_over(
                     data, project_id, to_person=decides == MemoryMode.MANUAL
                 )
-            project = self._usable(await data.projects.one(project_id), project_id)
+            project = _known(await data.projects.one(project_id), project_id)
             await _keep_change(data, before, project, fields, by)
             # More of its threads can work side by side now.
             begun = await begin_waiting(data, project_id)
@@ -267,21 +266,23 @@ class Projects:
             self._live.put(Change("memory", project_id=project.id))
         return project
 
-    def _usable(self, project: Project | None, project_id: UUID) -> Project:
-        """Return a project that can be worked with. A wrong one is not stored."""
-        found = _known(project, project_id)
-        if found.coordinator is not None:
-            coordinator_of(self._catalog, found)
-        if found.remote is not None:
-            self._refuse_remote(found.remote, found.repository)
-        elif found.git_server is not None:
+    def _refuse_unusable(self, project: NewProject) -> None:
+        """Refuse a project that nobody can work with, before it is stored."""
+        if project.coordinator is not None:
+            coordinator_of(self._catalog, project)
+        if project.remote is not None:
+            self._refuse_remote(project, project.remote)
+        elif project.git_server is not None:
             raise RemoteRefusedError(
                 "Only a project with a remote names what runs there."
             )
-        return found
 
-    def _refuse_remote(self, address: str, repository: str | None) -> None:
-        if repository is None:
+    def _refuse_remote(self, project: NewProject, address: str) -> None:
+        if project.makes_repository:
+            raise RemoteRefusedError(
+                "A repository that the system makes has no remote."
+            )
+        if project.repository is None:
             raise RemoteRefusedError("Only a project with a repository has a remote.")
         scheme, _, rest = address.partition("://")
         if scheme != "https" and rest.partition("/")[0] not in self._without_tls:
@@ -291,50 +292,46 @@ class Projects:
             )
 
 
-def _refuse_remote_of_made(before: Project, address: str | None) -> None:
-    """Refuse a remote for a repository that the system makes, as entering does."""
-    if before.makes_repository and address is not None:
-        raise RemoteRefusedError("A repository that the system makes has no remote.")
-
-
-async def add_project(
-    data: Transaction,
+def new_project(
     name: str,
     repository: str | None = None,
     *,
-    by: UUID | None,
     makes_repository: bool = False,
     **fields: Unpack[NewProjectFields],
-) -> UUID:
-    """Store a project with its console and return its id. Nobody looks at the fields.
-
-    ``by`` is the user who enters it. Raise ``NameTakenError`` when its name is not
-    free.
-    """
+) -> NewProject:
+    """Make a project that is not stored yet. Nobody looks at the fields."""
     project_id = uuid4()
     if makes_repository:
         # No other project ever has this name.
         repository = f"{name}_{project_id}"
-    new = NewProject(
+        # Nobody else works there, so a confirmed result moves its start.
+        fields["moves_start"] = True
+    return NewProject(
         id=project_id,
         name=name,
         repository=repository,
         makes_repository=makes_repository,
         **fields,
     )
+
+
+async def add_project(data: Transaction, new: NewProject, *, by: UUID) -> None:
+    """Store a project with its console. ``by`` is the user who enters it.
+
+    Raise ``NameTakenError`` when its name is not free.
+    """
     if not await data.projects.add(new):
-        raise NameTakenError(name)
-    await data.threads.add(new_console(project_id))
-    await data.project_steps.add(project_id, ProjectAct.ENTERED, by)
-    return project_id
+        raise NameTakenError(new.name)
+    await data.threads.add(new_console(new.id))
+    await data.project_steps.add(new.id, ProjectAct.ENTERED, by)
 
 
 async def _keep_change(
     data: Transaction,
-    before: Project | None,
+    before: Project,
     after: Project,
     fields: Collection[str],
-    by: UUID | None,
+    by: UUID,
 ) -> None:
     """Keep which fields of a project have another value now, if any has."""
     names = [one for one in fields if getattr(before, one) != getattr(after, one)]

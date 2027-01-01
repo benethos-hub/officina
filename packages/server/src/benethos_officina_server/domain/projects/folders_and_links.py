@@ -93,7 +93,7 @@ class FoldersAndLinks:
 
     @asynccontextmanager
     async def _changing(
-        self, project_id: UUID, what: ProjectAct, by: UUID | None, about: str
+        self, project_id: UUID, what: ProjectAct, by: UUID, about: str
     ) -> AsyncIterator[tuple[list[str], list[LinkFields]]]:
         """Hand out the folders and the links, and store what becomes of the two lists.
 

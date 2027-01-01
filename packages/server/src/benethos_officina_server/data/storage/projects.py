@@ -12,7 +12,6 @@ from sqlalchemy import (
     and_,
     exists,
     func,
-    or_,
     select,
     update,
 )
@@ -45,12 +44,12 @@ def moves_start() -> ColumnElement[bool]:
     """Say whether a confirmed result moves the branch that threads start from.
 
     It says for a query what ``moves_start`` in ``domain/bringing_in.py`` says of a
-    project. Nobody else works in a repository that the system made.
+    project.
     """
     return and_(
         projects.c.repository.is_not(None),
         projects.c.remote.is_(None),
-        or_(projects.c.moves_start, projects.c.makes_repository),
+        projects.c.moves_start,
     )
 
 
@@ -150,7 +149,5 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         # A link without the word for it does not lead inside.
         "links": tuple({"inside": False, **one} for one in row.links),
         "skills": "all" if row.skills == "all" else tuple(row.skills),
-        # Nobody else works in a repository that the system made.
-        "moves_start": row.moves_start or row.makes_repository,
     }
     return Project(**fields)

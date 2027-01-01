@@ -553,7 +553,6 @@ REMOTE = {"repository": "Gates", "remote": "https://git.example/team/gates"}
     [
         # Nobody knows what a person brings in at a remote.
         (REMOTE | {"moves_start": True}, True, None),
-        (REMOTE | {"makes_repository": True}, True, None),
         ({"repository": None, "moves_start": True}, True, None),
         ({"repository": "Gates", "moves_start": False}, True, None),
         ({"repository": "Gates", "moves_start": True}, True, "not_in"),

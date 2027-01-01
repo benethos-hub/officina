@@ -35,7 +35,14 @@ STATEMENTS: Final = (
         links jsonb NOT NULL,
         skills jsonb NOT NULL,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        archived_at timestamptz
+        archived_at timestamptz,
+        CONSTRAINT projects_made_repository_check
+            CHECK (NOT makes_repository OR (repository IS NOT NULL AND remote IS NULL
+                AND moves_start)),
+        CONSTRAINT projects_remote_check
+            CHECK (remote IS NULL OR repository IS NOT NULL),
+        CONSTRAINT projects_git_server_of_remote_check
+            CHECK (git_server IS NULL OR remote IS NOT NULL)
     )
     """,
     """
@@ -57,7 +64,7 @@ STATEMENTS: Final = (
     CREATE TABLE credentials (
         project_id uuid PRIMARY KEY REFERENCES projects (id),
         sealed bytea NOT NULL,
-        by_id uuid
+        by_id uuid NOT NULL
     )
     """,
     """
@@ -65,7 +72,7 @@ STATEMENTS: Final = (
         number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         project_id uuid NOT NULL REFERENCES projects (id),
         time timestamptz NOT NULL DEFAULT clock_timestamp(),
-        by_id uuid,
+        by_id uuid NOT NULL,
         what text NOT NULL,
         about jsonb NOT NULL
     )

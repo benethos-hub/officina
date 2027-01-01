@@ -21,7 +21,7 @@ class ProjectStepTable:
         self._connection = connection
 
     async def add(
-        self, project_id: UUID, what: ProjectAct, by: UUID | None, *about: str
+        self, project_id: UUID, what: ProjectAct, by: UUID, *about: str
     ) -> None:
         """Keep that a person did something, and the names of what it was done with."""
         await self._connection.execute(

@@ -40,7 +40,8 @@ projects = Table(
     Column("git_server", Text),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
-    # Whether a confirmed result moves the branch that threads start from.
+    # Whether a confirmed result moves the branch that threads start from, unless the
+    # project has a remote.
     Column("moves_start", Boolean, nullable=False),
     # The type of the agent in its console and its model. Without them the server
     # and the type say it.
@@ -72,6 +73,16 @@ projects = Table(
     set_by_clock("created_at"),
     # An archived project takes no task, and its name is free.
     Column("archived_at", DateTime(timezone=True)),
+    # Nobody else works in a repository that the system makes, so its start moves.
+    CheckConstraint(
+        "NOT makes_repository"
+        " OR (repository IS NOT NULL AND remote IS NULL AND moves_start)",
+        name="made_repository",
+    ),
+    CheckConstraint("remote IS NULL OR repository IS NOT NULL", name="remote"),
+    CheckConstraint(
+        "git_server IS NULL OR remote IS NOT NULL", name="git_server_of_remote"
+    ),
     Index(
         "projects_name_key",
         "name",
@@ -104,7 +115,7 @@ credentials = Table(
     # What signs in at the remote, encrypted. The key is not in the database.
     Column("sealed", LargeBinary, nullable=False),
     # Who set it.
-    Column("by_id", Uuid),
+    Column("by_id", Uuid, nullable=False),
 )
 
 
@@ -115,7 +126,7 @@ project_changes = Table(
     Column("number", BigInteger, Identity(always=True), primary_key=True),
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
     set_by_clock("time"),
-    Column("by_id", Uuid),
+    Column("by_id", Uuid, nullable=False),
     Column("what", Text, nullable=False),
     # The names of what it was done with, such as fields, a link or a file, as a list.
     Column("about", JSONB, nullable=False),
