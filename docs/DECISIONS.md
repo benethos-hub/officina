@@ -254,6 +254,8 @@ joins two decisions.
 - An agent may fetch public source code from an address that a project
   names as a link. It looks something up there and takes over an idea.
   It copies no code from there. (2026-12-30)
+- The system gives a project its repository and names it. Nobody enters
+  the name of a repository, and no administrator does. (2027-01-01)
 
 ## Projects, threads and chats
 

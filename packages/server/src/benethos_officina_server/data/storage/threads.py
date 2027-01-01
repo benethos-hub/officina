@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import asdict
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy import ColumnElement, Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import (
     Author,
     HeldFor,
+    ResultState,
     ThreadKind,
     ThreadState,
 )
@@ -23,6 +25,7 @@ from benethos_officina_server.data.storage.results import (
 )
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.projects import FromChat, NewThread, Thread
 
@@ -52,10 +55,19 @@ class ThreadTable:
 
     async def of_project(self, project_id: UUID) -> list[Thread]:
         """Return the threads of a project, the newest first."""
+        return await self._those(threads.c.project_id == project_id)
+
+    async def with_result(
+        self, project_id: UUID, states: Collection[ResultState]
+    ) -> list[Thread]:
+        """Return those whose result of now has one of the states, the newest first."""
+        return await self._those(
+            threads.c.project_id == project_id, thread_results.c.state.in_(states)
+        )
+
+    async def _those(self, *which: ColumnElement[bool]) -> list[Thread]:
         rows = await self._connection.execute(
-            _THREADS.where(threads.c.project_id == project_id).order_by(
-                threads.c.opened_at.desc(), threads.c.id
-            )
+            _THREADS.where(*which).order_by(threads.c.opened_at.desc(), threads.c.id)
         )
         return [thread_of(row) for row in rows]
 

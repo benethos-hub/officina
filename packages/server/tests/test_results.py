@@ -10,10 +10,15 @@ import psycopg
 import pytest
 
 from benethos_officina_common.messaging.turns import BringIn, BroughtIn
+from benethos_officina_common.states import ResultState
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.results import on_their_way
 from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.shared.projects import NewThread
+from benethos_officina_server.shared.results import ON_THEIR_WAY
 from given_messages import given, usual
 
 ONE, TWO = "0a" * 20, "0b" * 20
@@ -118,6 +123,38 @@ async def test_the_results_of_a_project_come_one_after_the_other(
     stayed = _result(yard, "beside", ONE, "main") | {"reason": "no_agent"}
     assert await yard.result(first) == stayed
     assert await yard.state(first) == "closed"
+
+
+async def test_what_is_on_its_way_is_found_among_all_threads(
+    yard: Any, projects: Projects, database: Database, user_id: UUID
+) -> None:
+    other = await projects.enter("garden")
+    async with database.transaction() as data:
+        # One thread without a result, and two for each state that a result can have.
+        for number, state in enumerate([None, *ResultState, *reversed(ResultState)]):
+            for project in (yard.project_id, other.id):
+                thread = NewThread(
+                    id=uuid4(),
+                    project_id=project,
+                    title="Count",
+                    short=f"c{number}",
+                    opened_by_id=user_id,
+                )
+                await data.threads.add(thread)
+                # An earlier result is none that is on its way.
+                await data.results.ask(thread.id, ResultState.WAITING)
+                await data.results.keep(thread.id, counts_to=1)
+                if state is not None:
+                    await data.results.ask(thread.id, state)
+        asked = [
+            (one.result.state != ResultState.JOINING, one.result.asked_at, one)
+            for one in await data.threads.of_project(yard.project_id)
+            if one.result is not None and one.result.state in ON_THEIR_WAY
+        ]
+        found = await on_their_way(data, yard.project_id)
+    assert len(found) == 2 * len(ON_THEIR_WAY)
+    # One that agents bring together comes first, and then the one that waits longest.
+    assert found == [one for *_, one in sorted(asked, key=lambda one: one[:2])]
 
 
 async def test_a_lost_task_holds_the_other_results_up_for_ten_minutes(

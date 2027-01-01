@@ -14,6 +14,7 @@ from typing import Any
 from uuid import uuid4
 
 import httpx
+import psycopg
 import pytest
 from pydantic_ai.exceptions import (
     ModelHTTPError,
@@ -452,17 +453,21 @@ async def test_a_task_that_comes_three_times_without_an_end_fails_its_agent(
     assert failed["data"]["error"] == "WorkerLost"
 
 
-async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
-    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
-) -> None:
-    away = ModelHTTPError.for_category(
+def _away() -> ModelHTTPError:
+    """Return the error of a provider that answers no request for an hour."""
+    return ModelHTTPError.for_category(
         # So long no worker waits. The pause begins at once.
         ModelRateLimitError,
         status_code=429,
         model_name="small",
         retry_after=3600,
     )
-    errors = [away]
+
+
+async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
+) -> None:
+    errors = [_away()]
 
     def answers(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         if len(messages) > 1 and errors:
@@ -481,6 +486,50 @@ async def test_an_agent_pauses_without_its_provider_and_goes_on_when_asked(
     events = await _events(api, run_id)
     (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
     assert went_on["data"]["reason"] == "pause_over"
+    assert [one["kind"] for one in events].count("tool_called") == 1
+
+
+@pytest.mark.parametrize("by_person", [True, False])
+async def test_a_pause_outlasts_a_restart_of_the_server(
+    by_person: bool,
+    whole_server: Any,
+    empty_postgres_url: str,
+    run_worker: RunWorker,
+    folder: Path,
+    begin_on: BeginOn,
+) -> None:
+    api = whole_server.api
+    errors = [_away()]
+
+    def answers(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) > 1 and errors:
+            raise errors.pop()
+        return _reads_and_answers(messages, info)
+
+    async def agent() -> dict[str, Any]:
+        (one,) = (await api.get(f"/api/runs/{run_id}/agents")).json()
+        return dict(one)
+
+    run_id = await begin_on(folder, "Read notes.txt.")
+    async with run_worker(answers, folder):
+        await _wait_for(api, run_id, "agent_paused", 1)
+        before = await agent()
+        await whole_server.stop()
+        if not by_person:
+            # Its time comes while no server is there.
+            with psycopg.connect(empty_postgres_url) as connection:
+                connection.execute("UPDATE agents SET goes_on_at = now()")
+        await whole_server.start()
+        if by_person:
+            assert await agent() == before
+            answer = await api.post(f"/api/agents/{before['id']}/go-on")
+            assert answer.status_code == 204
+        await _wait_for(api, run_id, "agent_finished", 1)
+    assert before["state"] == "paused"
+    events = await _events(api, run_id)
+    (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
+    assert (went_on["turn"], went_on["data"]["reason"]) == (2, "pause_over")
+    # What the agent did before the pause is not done again.
     assert [one["kind"] for one in events].count("tool_called") == 1
 
 

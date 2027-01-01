@@ -1515,6 +1515,21 @@ is enough.
   central secrets.
 - **Idea.** Podman is left out for now. Its strength is running without
   a root daemon, which matters where a worker starts containers itself.
+- **Idea, 2027-01-01.** Three practices for the images that Officina
+  builds. None is decided. They come from a summary and were not checked
+  against a source **(to verify)**.
+  - An image is built in stages. The last stage holds what runs and
+    nothing that built it: no shell, no package manager and no tool of
+    the system. Base images of that kind are called distroless or
+    hardened. Where this fits is to be explored. The sandbox is the
+    case where it does not fit as it stands, since it exists to give an
+    agent a shell.
+  - A published image carries a list of what it contains and a
+    signature. A system then starts only an image that it can check.
+  - A container alone may not hold code that nobody trusts, such as a
+    command of an agent. A small virtual machine or a sandbox of the
+    kernel holds more. gVisor and Firecracker are two names for it.
+    This concerns the sandbox of [section 9](#9-security).
 - **Idea.** The packages are laid out so that they can be published,
   and publishing itself waits.
 - **Proposed 2026-12-30** for the time on GitHub. The packages `common`,

@@ -325,12 +325,19 @@ async def test_a_message_does_not_fail_an_agent_whose_work_is_stored(
     assert len(server.asked_with) == asked + (lost_before is None)
 
 
+# Its workplace is closed before the branch is reported, and gone before the last event.
+@pytest.mark.parametrize("lost_before", ["branch_stored", "agent_finished"])
+@pytest.mark.parametrize("console", [None, CONSOLE], ids=["text", "tool"])
 @pytest.mark.parametrize("waiting", [(), ("Go on",)])
-async def test_an_agent_that_ended_with_a_tool_ends_after_its_worker_was_lost(
-    waiting: tuple[str, ...], trial_repository: Path, tmp_path: Path
+async def test_an_agent_that_had_ended_ends_after_its_worker_was_lost(
+    waiting: tuple[str, ...],
+    console: ConsoleBriefing | None,
+    lost_before: str,
+    trial_repository: Path,
+    tmp_path: Path,
 ) -> None:
     server = _in_a_copy(trial_repository, tmp_path)
-    server.console, server.lost_before = CONSOLE, "branch_stored"
+    server.console, server.lost_before = console, lost_before
     with pytest.raises(ServerConnectionError):
         await server.turn(tmp_path)
     server.lost_before = None
@@ -339,8 +346,24 @@ async def test_an_agent_that_ended_with_a_tool_ends_after_its_worker_was_lost(
     events = await server.turn(tmp_path, 2)
     assert [one.kind for one in events[-2:]] == ["branch_stored", "agent_finished"]
     assert server.result == "I got words"
-    # The model is not asked again. The call that ended the run is made once more.
+    # The model is not asked again. A call that ended the run is made once more.
     assert len(server.asked_with) == asked
+
+
+async def test_an_agent_that_had_not_ended_fails_without_its_workplace(
+    trial_repository: Path, tmp_path: Path
+) -> None:
+    server = _in_a_copy(trial_repository, tmp_path)
+    # Its last answer calls a tool that needs the workplace.
+    server.console, server.lost_after = CONSOLE, 2
+    with pytest.raises(ServerConnectionError):
+        await server.turn(tmp_path)
+    server.lost_after = None
+    assert server.place is not None
+    copies, one = server.place
+    copies.remove(one.workplace)
+    events = await server.turn(tmp_path, 2)
+    assert [one.kind for one in events] == ["agent_went_on", "agent_failed"]
 
 
 def _calls(kind: str, task: str) -> ModelResponse:

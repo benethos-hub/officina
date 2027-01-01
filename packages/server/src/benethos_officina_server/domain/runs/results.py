@@ -131,8 +131,8 @@ async def on_their_way(data: Transaction, project_id: UUID) -> list[Thread]:
     """Return the threads whose result is on its way, the next one first."""
     asked = [
         (one.result.state != ResultState.JOINING, one.result.asked_at, one)
-        for one in await data.threads.of_project(project_id)
-        if one.result is not None and one.result.state in ON_THEIR_WAY
+        for one in await data.threads.with_result(project_id, ON_THEIR_WAY)
+        if one.result is not None
     ]
     return [thread for *_, thread in sorted(asked, key=lambda one: one[:2])]
 
