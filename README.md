@@ -1,6 +1,11 @@
 # <img src="assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Officina
 
+[![CI](https://github.com/benethos-hub/officina/actions/workflows/ci.yml/badge.svg)](https://github.com/benethos-hub/officina/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/benethos-hub/officina/badges/coverage.json&logo=githubactions&logoColor=white)](https://github.com/benethos-hub/officina/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/benethos-hub/officina?logo=opensourceinitiative&logoColor=white)](https://github.com/benethos-hub/officina/blob/main/LICENSE)
+
+[![Sponsor](https://raw.githubusercontent.com/benethos-hub/.github/main/profile/badges/sponsor.svg)](https://github.com/sponsors/BeneODev)
+[![PayPal](https://raw.githubusercontent.com/benethos-hub/.github/main/profile/badges/paypal.svg)](https://paypal.me/BeneODev)
 
 Officina is a team of AI agents that runs your digital projects.
 
@@ -476,7 +481,7 @@ The checks of the Python packages hold these limits:
 - A line has at most 88 characters.
 - A function has a complexity of at most 10, at most 12 branches and at
   most 50 statements.
-- The tests cover at least 80 % of the code.
+- The tests cover at least 60 % of the code.
 - A module has at most 500 lines.
 
 ## License

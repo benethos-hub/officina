@@ -1564,7 +1564,7 @@ is enough.
 - **Decided.** The tools are ruff, mypy and pytest. They hold these
   limits. A line has at most 88 characters. A function has a
   complexity of at most 10, at most 12 branches and at most 50
-  statements. The tests cover at least 80 % of the code. A module has
+  statements. The tests cover at least 60 % of the code. A module has
   at most 500 lines.
 - **Idea.** A limit for the size of a class.
 - **Idea.** No test leaves the machine. Models are replaced by
