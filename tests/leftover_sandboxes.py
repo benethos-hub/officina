@@ -60,11 +60,10 @@ def remove_left_over(image: str, basetemp: Path) -> None:
     """Remove the containers and networks of the rounds of tests that have ended."""
     # A test on Windows cannot ask whether a process runs, without ending it.
     rounds = folder_of_the_rounds(basetemp)
-    if sys.platform == "win32" or rounds is None:
-        return
-    sandboxes = Containers(image)
-    for name in left_over(_sandboxes(), rounds, _runs):
-        sandboxes.remove(name)
+    if sys.platform != "win32" and rounds is not None:
+        sandboxes = Containers(image)
+        for name in left_over(_sandboxes(), rounds, _runs):
+            sandboxes.remove(name)
 
 
 def _has_ended(folder: Path, runs: Callable[[int], bool]) -> bool:

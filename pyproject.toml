@@ -136,6 +136,8 @@ mypy_path = [
     "tests",
 ]
 strict = true
+# A line that mypy takes for unreachable is a line that it does not check.
+warn_unreachable = true
 # Knows that settings are read from the environment.
 plugins = ["pydantic.mypy"]
 
