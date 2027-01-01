@@ -27,8 +27,8 @@ from benethos_officina_common.states import (
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.own import PointLimits, mark
+from benethos_officina_server.domain.memory.refusals import PointRefusedError
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.shared.memory import NewPoint, Point
 from given_memory import change_point

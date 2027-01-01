@@ -6,19 +6,17 @@ one.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
-from benethos_officina_common.forms_of_secrets import secret_in
 from benethos_officina_common.messaging.memory import (
     ChangePoint,
     FindingOutcome,
     MarkPoint,
     PointKind,
     TakeBackPoint,
-    most_characters,
 )
 from benethos_officina_common.states import (
     PointAuthor,
@@ -27,8 +25,12 @@ from benethos_officina_common.states import (
     PointState,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.reach import reach_of
+from benethos_officina_server.domain.memory.refusals import (
+    PointRefusedError,
+    refuse_long_text,
+    refuse_secrets,
+)
 from benethos_officina_server.domain.points.decisions import Decision
 from benethos_officina_server.shared.memory import (
     KINDS_IN_USE,
@@ -134,24 +136,6 @@ async def take_back(data: Transaction, agent: Agent, asked: TakeBackPoint) -> st
     done = change_by(agent, point.id, PointChange.TAKEN_BACK, asked.reason, before)
     await data.points.change(done, {"state": PointState.TAKEN_BACK})
     return f"Point {point.id} is taken back."
-
-
-def refuse_long_text(kind: PointKind, text: str) -> None:
-    if len(text) > most_characters(kind):
-        what = "note" if kind == PointKind.NOTE else "point"
-        raise PointRefusedError(
-            f"A {what} has at most {most_characters(kind)} characters."
-        )
-
-
-def refuse_secrets(texts: Iterable[str]) -> None:
-    """Refuse texts that seem to hold a secret. The answer does not repeat it."""
-    for text in texts:
-        if (found := secret_in(text)) is not None:
-            raise PointRefusedError(
-                f"The text seems to hold {found}. The memory keeps no secret. Say"
-                " where it is kept instead."
-            )
 
 
 async def own_point(data: Transaction, agent_id: UUID, number: int) -> Point:

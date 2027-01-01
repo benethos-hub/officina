@@ -27,9 +27,12 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
-from benethos_officina_server.domain.memory.own import refuse_long_text, refuse_secrets
 from benethos_officina_server.domain.memory.reach import console_for_notes, console_of
+from benethos_officina_server.domain.memory.refusals import (
+    PointRefusedError,
+    refuse_long_text,
+    refuse_secrets,
+)
 from benethos_officina_server.domain.points.decisions import (
     Decision,
     by_coordinator,

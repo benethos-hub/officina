@@ -24,14 +24,13 @@ from benethos_officina_common.states import (
     PointState,
 )
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
-from benethos_officina_server.domain.memory.own import (
-    change_by,
-    own_point,
+from benethos_officina_server.domain.memory.own import change_by, own_point
+from benethos_officina_server.domain.memory.reach import reach_of
+from benethos_officina_server.domain.memory.refusals import (
+    PointRefusedError,
     refuse_long_text,
     refuse_secrets,
 )
-from benethos_officina_server.domain.memory.reach import reach_of
 from benethos_officina_server.domain.points.decisions import Decision, set_fields
 from benethos_officina_server.domain.points.handing_on import goes_up, withdraw
 from benethos_officina_server.domain.runs.states import is_at_end

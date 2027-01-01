@@ -18,10 +18,12 @@ from benethos_officina_common.messaging.memory import (
 )
 from benethos_officina_common.states import RunPurpose, RunState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.errors import PointRefusedError
-from benethos_officina_server.domain.memory.own import refuse_secrets
-from benethos_officina_server.domain.memory.reading import found_in, words_in
+from benethos_officina_server.domain.memory.refusals import (
+    PointRefusedError,
+    refuse_secrets,
+)
 from benethos_officina_server.domain.memory.with_task import from_memory
+from benethos_officina_server.domain.memory.words import found_in, words_in
 from benethos_officina_server.domain.points.directory import (
     Directory,
     directory_of,

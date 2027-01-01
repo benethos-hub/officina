@@ -9,11 +9,8 @@ from uuid import UUID
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.states import PointState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.memory.reading import (
-    found_in_thread,
-    hits_in,
-    words_in,
-)
+from benethos_officina_server.domain.memory.reading import found_in_thread
+from benethos_officina_server.domain.memory.words import hits_in, words_in
 from benethos_officina_server.shared.memory import Point
 
 

@@ -21,6 +21,7 @@ from benethos_officina_server.domain.memory.listing import (
     choose,
 )
 from benethos_officina_server.domain.memory.notes import console_in, notes_in
+from benethos_officina_server.domain.memory.refusals import UnknownPointError
 from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
 from benethos_officina_server.domain.points.missing_work import work_missing
@@ -42,10 +43,6 @@ __all__ = [
     "UnknownRunError",
     "WantedPoints",
 ]
-
-
-class UnknownPointError(Exception):
-    """There is no point with this number."""
 
 
 @dataclass(frozen=True, kw_only=True)
