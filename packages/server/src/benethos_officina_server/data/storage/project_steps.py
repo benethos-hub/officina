@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, insert, or_, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ProjectAct
@@ -21,7 +21,7 @@ class ProjectStepTable:
         self._connection = connection
 
     async def add(
-        self, project_id: UUID, what: ProjectAct, by: UUID | None, *about: str
+        self, project_id: UUID, what: ProjectAct, by: UUID, *about: str
     ) -> None:
         """Keep that a person did something, and the names of what it was done with."""
         await self._connection.execute(
@@ -73,7 +73,7 @@ class ProjectStepTable:
             select(table.number)
             .where(table.project_id == project_id)
             .where(table.what == ProjectAct.CHANGED)
-            .where(or_(*(table.about.contains([one]) for one in fields)))
+            .where(table.about.overlap(fields))
             .where(table.time > time)
             .limit(1)
         )

@@ -206,7 +206,9 @@ async def test_each_removal_of_a_name_stands_for_itself(pages: Pages) -> None:
 async def test_removed_files_come_in_pages_with_filters(
     pages: Pages, files: Files, project: Project
 ) -> None:
-    result = NewFile(uuid4(), project.id, "fees-report.md", 0, run_id=None)
+    result = NewFile(
+        uuid4(), project.id, "fees-report.md", 0, run_id=None, by_id=uuid4()
+    )
     async with files._database.transaction() as data:
         await data.files.begin(result)
         await data.files.finish(result.id)
@@ -287,7 +289,7 @@ async def test_on_a_disk_a_file_keeps_its_name(
 ) -> None:
     project = await projects.enter("on-a-disk", files_at=FilePlace.DISK)
     pages = Pages(api, project.id)
-    new = NewFile(uuid4(), project.id, "a.txt", 1, run_id=None)
+    new = NewFile(uuid4(), project.id, "a.txt", 1, run_id=None, by_id=uuid4())
     async with database.transaction() as data:
         await data.files.put_in_list(new, 1)
     await pages.remove("a.txt")

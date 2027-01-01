@@ -29,9 +29,9 @@ from benethos_officina_server.domain.projects.thread_in_words import (
 )
 from benethos_officina_server.domain.projects.threads import runs_in
 from benethos_officina_server.shared.archives import PartOfArchive, TextFile, struck
+from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.project_steps import ProjectStep
 from benethos_officina_server.shared.records import (
-    MessageOfRun,
     Project,
     RunOfThread,
     StoredEvent,

@@ -14,8 +14,9 @@ from benethos_officina_common.forms_of_secrets import strike_secrets
 from benethos_officina_common.states import Author, HeldFor
 from benethos_officina_server.shared import times
 from benethos_officina_server.shared.archives import quoted
+from benethos_officina_server.shared.messages import MessageOfRun
 from benethos_officina_server.shared.notices import Notice
-from benethos_officina_server.shared.records import MessageOfRun, RunOfThread, Thread
+from benethos_officina_server.shared.records import RunOfThread, Thread
 from benethos_officina_server.shared.results import StoredResult
 from benethos_officina_server.shared.users import Named
 

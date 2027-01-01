@@ -294,7 +294,9 @@ class TaskTable:
 
     async def mark_published(self, task_id: UUID) -> None:
         await self._connection.execute(
-            update(tasks).where(tasks.c.id == task_id).values(published_at=func.now())
+            update(tasks)
+            .where(tasks.c.id == task_id)
+            .values(published_at=func.clock_timestamp())
         )
 
     async def forget_published(self, kind: TaskKind, age: timedelta) -> None:

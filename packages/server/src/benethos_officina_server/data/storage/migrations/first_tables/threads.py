@@ -11,30 +11,45 @@ STATEMENTS: Final = (
         project_id uuid REFERENCES projects (id),
         title text NOT NULL,
         short text NOT NULL,
-        kind text NOT NULL,
-        opened_by text NOT NULL,
+        kind text NOT NULL CHECK (kind IN ('work', 'console', 'chat', 'upkeep')),
+        opened_by text NOT NULL
+            CHECK (opened_by IN ('person', 'coordinator', 'server')),
         opened_by_id uuid,
         closed_by_id uuid,
-        state text NOT NULL,
+        state text NOT NULL CHECK (state IN ('open', 'closed')),
         held_by uuid,
-        held_for text,
+        held_for text CHECK (held_for IN ('failure', 'notices')),
         from_chat_at timestamptz,
         from_chat_run bigint,
         notice_runs bigint NOT NULL,
         branch text,
-        result_state text,
+        result_state text
+            CHECK (result_state IN ('not_asked', 'waiting', 'joining', 'brought_in',
+                'beside', 'in_use', 'nothing', 'failed', 'requesting', 'requested',
+                'pushed', 'not_requested')),
         result_taken boolean,
         result_commit text,
         result_branch text,
         result_asked_at timestamptz,
         result_asked_by_id uuid,
-        result_reason text,
+        result_reason text
+            CHECK (result_reason IN ('no_agent', 'not_finished', 'gave_up',
+                'tests_failed', 'work_missing', 'refused', 'unsure', 'moved_again',
+                'no_request', 'not_pushed', 'remote_silent', 'made_before',
+                'target_refused', 'confirmed_before')),
         result_said text,
         result_request_to_merge jsonb,
-        opened_at timestamptz NOT NULL DEFAULT now(),
+        opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (project_id, short),
         CONSTRAINT threads_project_or_chat_check
-            CHECK ((project_id IS NULL) = (kind = 'chat'))
+            CHECK ((project_id IS NULL) = (kind = 'chat')),
+        CONSTRAINT threads_chat_check
+            CHECK (kind <> 'chat' OR opened_by_id IS NOT NULL),
+        CONSTRAINT threads_user_check
+            CHECK ((opened_by = 'person') = (opened_by_id IS NOT NULL)),
+        CONSTRAINT threads_held_check CHECK ((held_by IS NULL) = (held_for IS NULL)),
+        CONSTRAINT threads_moved_check
+            CHECK ((from_chat_at IS NULL) = (from_chat_run IS NULL))
     )
     """,
     """
@@ -49,8 +64,11 @@ STATEMENTS: Final = (
     CREATE TABLE runs (
         id uuid PRIMARY KEY,
         task text NOT NULL,
-        state text NOT NULL,
-        entered_by text NOT NULL,
+        state text NOT NULL
+            CHECK (state IN ('waiting', 'opened', 'running', 'finished', 'failed',
+                'stopped')),
+        entered_by text NOT NULL
+            CHECK (entered_by IN ('person', 'coordinator', 'server')),
         entered_by_id uuid,
         stopped_by_id uuid,
         thread_id uuid REFERENCES threads (id),
@@ -64,10 +82,15 @@ STATEMENTS: Final = (
         summary text,
         folds_to bigint,
         keep text,
-        purpose text,
+        purpose text
+            CHECK (purpose IN ('joining', 'check', 'directory', 'request_to_merge')),
         conversation text,
-        opened_at timestamptz NOT NULL DEFAULT now(),
-        UNIQUE (thread_id, place)
+        opened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        UNIQUE (thread_id, place),
+        CONSTRAINT runs_user_check
+            CHECK ((entered_by = 'person') = (entered_by_id IS NOT NULL)),
+        CONSTRAINT runs_work_check CHECK ((branch IS NULL) = (commit IS NULL)),
+        CONSTRAINT runs_keep_check CHECK (keep IS NULL OR folds_to IS NOT NULL)
     )
     """,
     """
@@ -84,12 +107,16 @@ STATEMENTS: Final = (
         copy_start text,
         copy_counts boolean NOT NULL,
         task text NOT NULL,
-        state text NOT NULL,
+        state text NOT NULL
+            CHECK (state IN ('ready', 'working', 'waiting', 'paused', 'finished',
+                'failed', 'stopped')),
         turn bigint NOT NULL,
         turn_open boolean NOT NULL,
         turn_request uuid,
         lost_turns bigint NOT NULL,
-        went_on text,
+        went_on text
+            CHECK (went_on IN ('worker_lost', 'worker_stopped', 'results',
+                'provider_away')),
         paused_since timestamptz,
         goes_on_at timestamptz,
         went_on_by_id uuid,
@@ -107,7 +134,8 @@ STATEMENTS: Final = (
         branch text,
         commit text,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        UNIQUE (run_id, id)
+        UNIQUE (run_id, id),
+        CONSTRAINT agents_work_check CHECK ((branch IS NULL) = (commit IS NULL))
     )
     """,
     """
@@ -116,7 +144,7 @@ STATEMENTS: Final = (
         number bigint NOT NULL,
         turn bigint NOT NULL,
         message bytea NOT NULL,
-        sort text NOT NULL DEFAULT 'message',
+        sort text NOT NULL CHECK (sort IN ('message', 'compaction', 'mark')),
         PRIMARY KEY (agent_id, number)
     )
     """,
@@ -124,7 +152,8 @@ STATEMENTS: Final = (
     CREATE TABLE tasks (
         id uuid PRIMARY KEY,
         agent_id uuid NOT NULL REFERENCES agents (id),
-        kind text NOT NULL,
+        kind text NOT NULL
+            CHECK (kind IN ('turn', 'close_copy', 'bring_in', 'remove_reading_copy')),
         ended boolean NOT NULL,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         published_at timestamptz
@@ -141,13 +170,16 @@ STATEMENTS: Final = (
         step bigint NOT NULL,
         call_id text NOT NULL,
         child_id uuid REFERENCES agents (id),
-        outcome text,
+        outcome text
+            CHECK (outcome IN ('finished', 'failed', 'asks', 'answered', 'allowed',
+                'refused')),
         result text,
         command text,
         reason text,
         question text,
         answered_by_id uuid,
-        PRIMARY KEY (agent_id, step, call_id)
+        PRIMARY KEY (agent_id, step, call_id),
+        CONSTRAINT calls_ended_check CHECK ((outcome IS NULL) = (result IS NULL))
     )
     """,
     """
@@ -161,7 +193,7 @@ STATEMENTS: Final = (
         agent_id uuid NOT NULL REFERENCES agents (id),
         text text NOT NULL,
         time timestamptz NOT NULL,
-        outcome text,
+        outcome text CHECK (outcome IN ('taken', 'returned')),
         by_id uuid
     )
     """,
@@ -175,7 +207,9 @@ STATEMENTS: Final = (
         run_id uuid NOT NULL REFERENCES runs (id),
         thread_id uuid NOT NULL REFERENCES threads (id),
         about uuid NOT NULL REFERENCES runs (id),
-        reason text NOT NULL,
+        reason text NOT NULL
+            CHECK (reason IN ('finished', 'failed', 'stopped', 'asks', 'stayed_out',
+                'not_requested')),
         text text NOT NULL,
         time timestamptz NOT NULL DEFAULT clock_timestamp()
     )

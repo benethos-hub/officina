@@ -17,7 +17,7 @@ class CredentialTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def keep(self, project_id: UUID, sealed: bytes, by: UUID | None) -> None:
+    async def keep(self, project_id: UUID, sealed: bytes, by: UUID) -> None:
         """Store the credential of a project in place of the one before."""
         row = insert_or_change(credentials).values(
             project_id=project_id, sealed=sealed, by_id=by

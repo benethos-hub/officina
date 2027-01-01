@@ -8,18 +8,22 @@ STATEMENTS: Final = (
     """
     CREATE TABLE points (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        level text NOT NULL,
+        level text NOT NULL CHECK (level IN ('agent', 'thread', 'project')),
         project_id uuid REFERENCES projects (id),
         thread_id uuid REFERENCES threads (id),
         agent_id uuid REFERENCES agents (id),
         turn bigint,
-        kind text NOT NULL,
+        kind text NOT NULL
+            CHECK (kind IN ('decision', 'fact', 'convention', 'warning', 'question',
+                'finding', 'note')),
         text text NOT NULL,
         line text NOT NULL,
         reason text NOT NULL,
         evidence jsonb NOT NULL,
-        state text NOT NULL,
-        outcome text,
+        state text NOT NULL
+            CHECK (state IN ('in_use', 'taken_back', 'out_of_date', 'offered',
+                'left_out', 'blocked')),
+        outcome text CHECK (outcome IN ('open', 'settled', 'dropped')),
         outcome_reason text NOT NULL,
         found_by uuid REFERENCES agents (id),
         made_from bigint REFERENCES points (id) ON DELETE SET NULL,
@@ -32,7 +36,11 @@ STATEMENTS: Final = (
         against bigint REFERENCES points (id) ON DELETE SET NULL,
         against_instructions boolean NOT NULL,
         told_in uuid REFERENCES runs (id),
-        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT points_finding_check
+            CHECK ((kind = 'finding') = (outcome IS NOT NULL)),
+        CONSTRAINT points_pin_check
+            CHECK (NOT pinned OR (level = 'project' AND state = 'in_use'))
     )
     """,
     "CREATE INDEX ON points (project_id, level, state)",
@@ -47,14 +55,20 @@ STATEMENTS: Final = (
         position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         point_id bigint NOT NULL REFERENCES points (id) ON DELETE CASCADE,
         decision uuid NOT NULL,
-        what text NOT NULL,
-        by text NOT NULL,
+        what text NOT NULL
+            CHECK (what IN ('marked', 'written', 'taken_in', 'handed_on', 'offered',
+                'reworded', 'taken_back', 'left', 'outcome_set', 'put_to_use',
+                'left_out', 'replaced', 'out_of_date', 'blocked', 'pinned', 'unpinned',
+                'asked', 'undone', 'original_removed')),
+        by text NOT NULL CHECK (by IN ('agent', 'coordinator', 'person', 'server')),
         by_id uuid,
         agent_id uuid REFERENCES agents (id),
         run_id uuid REFERENCES runs (id),
         reason text NOT NULL,
         before jsonb NOT NULL,
-        time timestamptz NOT NULL DEFAULT clock_timestamp()
+        time timestamptz NOT NULL DEFAULT clock_timestamp(),
+        CONSTRAINT point_changes_user_check
+            CHECK ((by = 'person') = (by_id IS NOT NULL))
     )
     """,
     "CREATE INDEX ON point_changes (point_id, position)",
@@ -67,7 +81,9 @@ STATEMENTS: Final = (
         subjects jsonb,
         reaches_to bigint,
         run_id uuid REFERENCES runs (id),
-        written_at timestamptz
+        written_at timestamptz,
+        CONSTRAINT directories_written_check
+            CHECK (num_nulls(text, subjects, reaches_to, run_id, written_at) IN (0, 5))
     )
     """,
 )

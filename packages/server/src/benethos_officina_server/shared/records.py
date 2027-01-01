@@ -15,11 +15,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.events import Event, WentOn
 from benethos_officina_common.messaging.requests_to_merge import GitServer
-from benethos_officina_common.messaging.turns import (
-    CompactionWish,
-    PersonMessage,
-    Workplace,
-)
+from benethos_officina_common.messaging.turns import CompactionWish, Workplace
 from benethos_officina_common.states import (
     AgentState,
     Author,
@@ -33,6 +29,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.shared.files import GivenFile, StoredFile
+from benethos_officina_server.shared.messages import WaitingMessage
 from benethos_officina_server.shared.notices import Notice
 from benethos_officina_server.shared.results import StoredResult
 from benethos_officina_server.shared.users import Named
@@ -428,26 +425,6 @@ class Agent(NewAgent):
     wish_by_user: Named | None = None
     went_on_by_id: UUID | None = None
     went_on_by_user: Named | None = None
-
-
-@dataclass(frozen=True)
-class WaitingMessage:
-    """What a person wrote to an agent that did not take it yet, and the user."""
-
-    message: PersonMessage
-    by_user: Named | None
-
-
-@dataclass(frozen=True)
-class MessageOfRun:
-    """What a person wrote to an agent of a run, and the user."""
-
-    run_id: UUID
-    text: str
-    time: datetime
-    # Missing while it waits. Then the agent took it, or came to its end before.
-    outcome: Literal["taken", "returned"] | None
-    by_user: Named | None
 
 
 TaskKind = Literal["turn", "close_copy", "bring_in", "remove_reading_copy"]

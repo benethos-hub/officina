@@ -72,6 +72,7 @@ async def test_each_level_holds_its_own_points(
             thread_id=console,
             kind=PointKind.FINDING,
             text="The fee has no test.",
+            outcome=FindingOutcome.OPEN,
             found_by=agent.id,
             made_from=first,
         )
@@ -93,7 +94,7 @@ async def test_a_change_keeps_what_was_there_before(
     database: Database, console: UUID
 ) -> None:
     project_id = await _project_of(database, console)
-    decision = uuid4()
+    decision, user_id = uuid4(), uuid4()
     async with database.transaction() as data:
         number = await data.points.add(_of_project(project_id))
         await data.points.change(
@@ -102,6 +103,7 @@ async def test_a_change_keeps_what_was_there_before(
                 decision=decision,
                 what=PointChange.REWORDED,
                 by=PointAuthor.PERSON,
+                by_id=user_id,
                 reason="It was unclear.",
                 before={"text": "The fee is rounded up.", "evidence": (FILE,)},
             ),
@@ -123,10 +125,10 @@ async def test_a_change_of_no_point_is_refused(database: Database) -> None:
         point_id=1,
         decision=uuid4(),
         what=PointChange.BLOCKED,
-        by=PointAuthor.PERSON,
+        by=PointAuthor.SERVER,
         before={},
     )
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError, match="point_changes_point_id_fkey"):
         async with database.transaction() as data:
             await data.points.note(change)
 

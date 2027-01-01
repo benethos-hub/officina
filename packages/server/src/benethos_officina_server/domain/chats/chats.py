@@ -184,7 +184,7 @@ class Chats:
         chat: Chat,
         text: str,
         files: Sequence[UUID],
-        by: UUID | None,
+        by: UUID,
     ) -> tuple[UUID, tuple[UUID, ...]]:
         """Enter a run at the end of the line. Return it and those that begin now."""
         new = NewRun(
@@ -211,18 +211,18 @@ class Chats:
         self._live.put(Change("thread", thread_id=chat.id, private_to=private_to))
 
 
-async def _hold(data: Transaction, by: UUID | None) -> None:
+async def _hold(data: Transaction, by: UUID) -> None:
     """Keep the user who writes from being removed until the text is entered.
 
     The removal stops what works in the chats, and so does switching the user off. A
     text after it would work for nobody. The user is held before the chat, as both of
     them do it.
     """
-    if by is None or not await data.users.hold(by):
+    if not await data.users.hold(by):
         raise UserGoneError
 
 
-def _known(chat: Chat | None, chat_id: UUID, by: UUID | None) -> Chat:
+def _known(chat: Chat | None, chat_id: UUID, by: UUID) -> Chat:
     if chat is None or not may_see(by, chat.private_to):
         raise UnknownChatError(str(chat_id))
     return chat

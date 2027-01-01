@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -20,12 +20,29 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     false,
-    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from benethos_officina_common.messaging.events import WentOn
+from benethos_officina_common.messaging.tree import CallOutcome
+from benethos_officina_common.messaging.turns import StepSort
+from benethos_officina_common.states import (
+    AgentState,
+    Author,
+    HeldFor,
+    NoticeReason,
+    ResultReason,
+    ResultState,
+    RunPurpose,
+    RunState,
+    ThreadKind,
+    ThreadState,
+)
+from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
+from benethos_officina_server.shared.messages import MessageOutcome
+from benethos_officina_server.shared.records import TaskKind
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")
@@ -40,16 +57,16 @@ threads = Table(
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
     # Work, the console of the project, its upkeep, or a chat.
-    Column("kind", Text, nullable=False),
-    Column("opened_by", Text, nullable=False),
+    one_of("kind", ThreadKind, nullable=False),
+    one_of("opened_by", Author, nullable=False),
     # The users who opened and closed it.
     Column("opened_by_id", Uuid),
     Column("closed_by_id", Uuid),
-    Column("state", Text, nullable=False),
+    one_of("state", ThreadState, nullable=False),
     # The run behind which the others wait until somebody lets the line go on, and
     # why. It has no foreign key, since the runs refer to the threads.
     Column("held_by", Uuid),
-    Column("held_for", Text),
+    one_of("held_for", HeldFor),
     # When it left the chats for its project, and its last run until then.
     Column("from_chat_at", DateTime(timezone=True)),
     Column("from_chat_run", BigInteger),
@@ -59,7 +76,7 @@ threads = Table(
     Column("branch", Text),
     # What became of its result, the commit that was to be brought in, the branch
     # that it was to go into, and when somebody asked for it.
-    Column("result_state", Text),
+    one_of("result_state", ResultState),
     # Whether it was confirmed. A thread that was given up has none to take.
     Column("result_taken", Boolean),
     Column("result_commit", Text),
@@ -69,15 +86,17 @@ threads = Table(
     Column("result_asked_by_id", Uuid),
     # Why it stayed beside that branch or has no request to merge, and what the agent
     # said about it.
-    Column("result_reason", Text),
+    one_of("result_reason", ResultReason),
     Column("result_said", Text),
     # The number and the address of its request to merge.
     Column("result_request_to_merge", JSONB(none_as_null=True)),
-    Column(
-        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("opened_at"),
     UniqueConstraint("project_id", "short"),
     CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
+    CheckConstraint("kind <> 'chat' OR opened_by_id IS NOT NULL", name="chat"),
+    CheckConstraint("(opened_by = 'person') = (opened_by_id IS NOT NULL)", name="user"),
+    CheckConstraint("(held_by IS NULL) = (held_for IS NULL)", name="held"),
+    CheckConstraint("(from_chat_at IS NULL) = (from_chat_run IS NULL)", name="moved"),
     Index(
         "threads_console_key",
         "project_id",
@@ -98,8 +117,8 @@ runs = Table(
     metadata,
     Column("id", Uuid, primary_key=True),
     Column("task", Text, nullable=False),
-    Column("state", Text, nullable=False),
-    Column("entered_by", Text, nullable=False),
+    one_of("state", RunState, nullable=False),
+    one_of("entered_by", Author, nullable=False),
     # The users who entered it and who stopped it.
     Column("entered_by_id", Uuid),
     Column("stopped_by_id", Uuid),
@@ -123,12 +142,15 @@ runs = Table(
     # What a person who asked for it wants to keep.
     Column("keep", Text),
     # What a run is for that the server entered by itself.
-    Column("purpose", Text),
+    one_of("purpose", RunPurpose),
     Column("conversation", Text),
-    Column(
-        "opened_at", DateTime(timezone=True), nullable=False, server_default=func.now()
-    ),
+    set_by_clock("opened_at"),
     UniqueConstraint("thread_id", "place"),
+    CheckConstraint(
+        "(entered_by = 'person') = (entered_by_id IS NOT NULL)", name="user"
+    ),
+    CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
+    CheckConstraint("keep IS NULL OR folds_to IS NOT NULL", name="keep"),
 )
 
 
@@ -155,7 +177,7 @@ agents = Table(
     # Whether what changes in the workplace is stored as a branch.
     Column("copy_counts", Boolean, nullable=False),
     Column("task", Text, nullable=False),
-    Column("state", Text, nullable=False),
+    one_of("state", AgentState, nullable=False),
     # The number of the newest turn and whether it is still going on.
     Column("turn", BigInteger, nullable=False),
     Column("turn_open", Boolean, nullable=False),
@@ -164,7 +186,7 @@ agents = Table(
     # How many turns in a row began and never ended.
     Column("lost_turns", BigInteger, nullable=False),
     # Why the newest turn began or, between two turns, why the next one will.
-    Column("went_on", Text),
+    one_of("went_on", get_args(WentOn)),
     # Since when its provider gave no answer, when it goes on and who ended its pause.
     Column("paused_since", DateTime(timezone=True)),
     Column("goes_on_at", DateTime(timezone=True)),
@@ -187,15 +209,10 @@ agents = Table(
     # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
     Column("commit", Text),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        # Not the time of the transaction. Agents of one get different ones.
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("created_at"),
     # An event names both. It also finds the agents of a run.
     UniqueConstraint("run_id", "id"),
+    CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
 )
 
 
@@ -208,7 +225,7 @@ steps = Table(
     # The server does not look inside.
     Column("message", LargeBinary, nullable=False),
     # Whether it belongs to a compaction or is the mark that one left.
-    Column("sort", Text, nullable=False, server_default="message"),
+    one_of("sort", get_args(StepSort), nullable=False),
 )
 
 
@@ -219,16 +236,11 @@ tasks = Table(
     Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
     # Whether it asks for a turn of the agent, to close its working copy, to bring in
     # the result of its thread or to remove what its run was given to read.
-    Column("kind", Text, nullable=False),
+    one_of("kind", get_args(TaskKind), nullable=False),
     # A task ends when a turn that it began has ended, its copy is closed or its
     # result has an outcome. Nobody waits for the end of the last kind.
     Column("ended", Boolean, nullable=False),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("created_at"),
     Column("published_at", DateTime(timezone=True)),
     Index(None, "agent_id"),
     Index(
@@ -248,7 +260,7 @@ calls = Table(
     # The child that it waits for. A question waits for the level above.
     Column("child_id", Uuid, ForeignKey("agents.id")),
     # Both are missing until the result is there.
-    Column("outcome", Text),
+    one_of("outcome", get_args(CallOutcome)),
     Column("result", Text),
     # A command that waits for a person, and what the judge said about it.
     Column("command", Text),
@@ -257,6 +269,7 @@ calls = Table(
     Column("question", Text),
     # The user who answered the question or decided on the command.
     Column("answered_by_id", Uuid),
+    CheckConstraint("(outcome IS NULL) = (result IS NULL)", name="ended"),
     # At most one call waits for an agent.
     Index(
         "calls_open_child_key",
@@ -278,7 +291,7 @@ person_messages = Table(
     Column("time", DateTime(timezone=True), nullable=False),
     # Missing while it waits. Then a step of the agent holds it, or the agent came
     # to its end before.
-    Column("outcome", Text),
+    one_of("outcome", get_args(MessageOutcome)),
     # The user who wrote it.
     Column("by_id", Uuid),
     UniqueConstraint("id"),
@@ -301,14 +314,9 @@ notices = Table(
     # The thread that it tells of, and the run that ended there or asks.
     Column("thread_id", Uuid, ForeignKey("threads.id"), nullable=False),
     Column("about", Uuid, ForeignKey("runs.id"), nullable=False),
-    Column("reason", Text, nullable=False),
+    one_of("reason", NoticeReason, nullable=False),
     Column("text", Text, nullable=False),
-    Column(
-        "time",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.clock_timestamp(),
-    ),
+    set_by_clock("time"),
     Index(None, "run_id", "position"),
 )
 
@@ -340,6 +348,8 @@ events = Table(
     Column("id", Uuid, nullable=False),
     Column("turn", BigInteger, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),
+    # No list is held for it. The contract of the events refuses an unknown one, and a
+    # new one comes often.
     Column("kind", Text, nullable=False),
     Column("data", JSONB, nullable=False),
     UniqueConstraint("agent_id", "seq"),

@@ -84,7 +84,7 @@ class FileTable:
         rows = await self._connection.execute(
             update(files)
             .where(files.c.id == file_id)
-            .values(version=last + 1, saved_at=func.now())
+            .values(version=last + 1, saved_at=func.clock_timestamp())
             .returning(files.c.version)
         )
         version: int = rows.scalar_one()
@@ -239,6 +239,7 @@ class FileTable:
             .where(files.c.project_id == project_id, files.c.name == name)
             .where(_IS_THERE)
             .values(
+                # The same time for every version.
                 removed_at=func.now(),
                 removal=uuid4(),
                 removed_by=author,

@@ -19,7 +19,12 @@ from benethos_officina_server.domain.catalog import (
     Catalog,
 )
 from benethos_officina_server.domain.copies import fitted, has_repository, workplace_for
-from benethos_officina_server.shared.records import NewAgent, NewRun, Project
+from benethos_officina_server.shared.records import (
+    NewAgent,
+    NewProject,
+    NewRun,
+    Project,
+)
 
 
 class UnknownTypeError(Exception):
@@ -40,7 +45,7 @@ def first_type(
     return fitted(root_type, project)
 
 
-def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
+def coordinator_of(catalog: Catalog, project: NewProject) -> AgentType:
     """Return the type of the agent that works in the console of a project.
 
     The project can name the type and the model. The agent works alone and has no

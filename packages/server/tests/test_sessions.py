@@ -123,7 +123,10 @@ async def test_every_refused_sign_in_gets_the_same_answer(
     ]
     _change(tables, "UPDATE users SET one_time_until = now() - interval '1 second'")
     refused.append(await _sign_in(api, one_time))
-    _change(tables, "UPDATE users SET one_time_until = NULL, active = false")
+    _change(
+        tables,
+        "UPDATE users SET one_time_until = now() + interval '1 hour', active = false",
+    )
     refused.append(await _sign_in(api, one_time))
     assert {one.status_code for one in refused} == {403}
     assert len({one.text for one in refused}) == 1

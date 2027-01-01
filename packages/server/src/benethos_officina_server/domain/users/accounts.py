@@ -237,8 +237,6 @@ class Accounts:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             stopped = await self._chats.stop(data, user_id, by.id)
-            await end_all(data, user_id)
-            await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
         self._factors.forget_wrong_codes(user_id)

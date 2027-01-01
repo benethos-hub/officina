@@ -60,7 +60,17 @@ def test_the_comparison_sees_each_kind_of_difference(tables: str) -> None:
 
 def test_the_metadata_holds_the_tables_of_every_subject() -> None:
     files = {one.stem for one in Path(all_tables.__file__).parent.glob("*.py")}
-    assert files - {"__init__", "all_tables"} == set(all_tables.__all__)
+    assert files - {"__init__", "all_tables", "columns"} == set(all_tables.__all__)
+
+
+def test_each_time_that_the_database_sets_comes_from_the_clock(tables: str) -> None:
+    with psycopg.connect(tables) as connection:
+        found = connection.execute(
+            "SELECT DISTINCT column_default FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND udt_name = 'timestamptz'"
+            " AND column_default IS NOT NULL"
+        )
+        assert found.fetchall() == [("clock_timestamp()",)]
 
 
 def test_a_second_upgrade_changes_nothing(empty_postgres_url: str) -> None:
