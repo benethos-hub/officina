@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -11,6 +12,8 @@ import pytest
 from version_sources import OSV, Known, Release, Repository, Sources, day, lock_file
 
 Run = Callable[..., str]
+# The program names the Python that runs it, where a project allows that one.
+RUNNING = "{}.{}".format(*sys.version_info)
 SHOP = """\
 [project]
 name = "shop"
@@ -57,7 +60,7 @@ def test_a_project_is_listed_in_five_parts(shop: Repository, run: Run) -> None:
     assert (
         run("list")
         == f"""\
-Measured on {day(0)}. What fits was worked out for Python 3.15. That is an \
+Measured on {day(0)}. What fits was worked out for Python {RUNNING}. That is an \
 estimate. The tool that writes the lock file has the last word.
 
 ## Inside the limits
@@ -279,7 +282,7 @@ def test_a_vulnerability_belongs_to_the_version_that_has_it(
             "b/pyproject.toml": text.format("idna<4"),
             "b/uv.lock": lock_file("idna 3.9"),
             "c/pyproject.toml": text.format("idna<3.5"),
-            "c/uv.lock": lock_file("idna 3.4").replace(">=3.12", "<3.14"),
+            "c/uv.lock": lock_file("idna 3.4").replace(">=3.12", "<3.10"),
             "package-lock.json": node,
         }
     )
@@ -289,9 +292,8 @@ def test_a_vulnerability_belongs_to_the_version_that_has_it(
     more = Known("GHSA-dddd-bbbb-cccc", "idna", ("3.4",), "9.0", ecosystem="npm")
     sources.vulnerability(more)
     printed = run("list")
-    assert "worked out for Python 3.15 in a/uv.lock, Python 3.15 in b/uv.lock," in (
-        printed.replace("\n", " ")
-    )
+    ours = f"Python {RUNNING} in a/uv.lock, Python {RUNNING} in b/uv.lock"
+    assert f"worked out for {ours}, Python 3.9 in c/uv.lock." in printed
     begin = printed.index("## Past a limit")
     assert (
         printed[begin : printed.index("## Only listed")]
@@ -323,7 +325,7 @@ requires = ["hatchling<2"]
 
 [project]
 name = "shop"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.9,<3.11"
 dependencies = [
     "idna<3.5",  # the old names
     "attrs>=22",
@@ -349,7 +351,7 @@ own = { path = "../own" }
     sources.package("hatchling", "1.27", Release("2.1", ago=2))
     sources.language("python", ("3.12", "3.12.16", 600))
     printed = run("list")
-    assert f"Measured on {day(0)}. What fits was worked out for Python 3.13." in printed
+    assert f"Measured on {day(0)}. What fits was worked out for Python 3.10." in printed
     begin = printed.index("## Past a limit")
     assert (
         printed[begin : printed.index("## Known vulnerabilities")]
