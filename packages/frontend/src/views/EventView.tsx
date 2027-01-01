@@ -71,7 +71,7 @@ const WENT_ON = {
   worker_stopped:
     "Its worker was stopped. Another one goes on after the last stored step.",
   results: "The results it waited for have arrived.",
-  provider_away: "Its pause is over. It goes on after the last stored step.",
+  pause_over: "Its pause is over. It goes on after the last stored step.",
 };
 
 const STAGE = { rules: "The rules", judge: "The judge" };

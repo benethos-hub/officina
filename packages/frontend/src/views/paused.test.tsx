@@ -177,7 +177,7 @@ function paused(position: number): Event {
 
 function wentOn(
   position: number,
-  reason: "provider_away" | "worker_lost" = "provider_away",
+  reason: "pause_over" | "worker_lost" = "pause_over",
 ): Event {
   return { ...at(position), kind: "agent_went_on", data: { reason } };
 }

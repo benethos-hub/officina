@@ -24,6 +24,7 @@ from benethos_officina_server.domain.projects.thread_in_words import (
     name_of,
     when,
 )
+from benethos_officina_server.domain.runs.pausing import WHY_PAUSED
 from benethos_officina_server.shared.records import Agent, RunOfThread, StoredEvent
 
 # What an event holds, in the form of the API and without its secrets.
@@ -37,7 +38,7 @@ _ASKS: Final = "ask_above"
 _WENT_ON: Final = {
     "worker_lost": "went on after its worker was lost",
     "worker_stopped": "went on after its worker was stopped",
-    "provider_away": "went on after its pause",
+    "pause_over": "went on after its pause",
 }
 # What is told of an event, and which of its texts stands below that.
 _TOLD: Final[dict[str, tuple[str, str | None]]] = {
@@ -51,7 +52,7 @@ _TOLD: Final[dict[str, tuple[str, str | None]]] = {
     "agent_reminded": ("was reminded before it ended", "text"),
     "compaction_failed": ("kept its whole history. It was not compacted", "reason"),
     "compaction_not_done": ("ended before its history was compacted", None),
-    "agent_paused": ("paused, since its provider was away with {error}", "message"),
+    "agent_paused": ("paused with {error}, since {why}", "message"),
     "agent_failed": ("failed with {error}", "message"),
 }
 
@@ -96,7 +97,7 @@ class Steps:
                 self._tell(event, f"{_WENT_ON[held['reason']]}.")
             case kind if kind in _TOLD:
                 said, below = _TOLD[kind]
-                said = said.format(**held, by=name_of(stored.by_user))
+                said = said.format(**_words(stored, held))
                 end = "." if below is None else f":{_below(held[below])}"
                 self._tell(event, said + end)
 
@@ -155,6 +156,14 @@ def _names(agents: Sequence[Agent]) -> dict[UUID, str]:
         seen[name] += 1
         names[one.id] = name if of_type[name] == 1 else f"{name} {seen[name]}"
     return names
+
+
+def _words(stored: StoredEvent, held: Held) -> dict[str, Any]:
+    """Return what the sentence on an event can name."""
+    words = {**held, "by": name_of(stored.by_user)}
+    if stored.event.kind == "agent_paused":
+        words["why"] = WHY_PAUSED[held["reason"]]
+    return words
 
 
 def _called(held: Held) -> str:

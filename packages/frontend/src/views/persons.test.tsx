@@ -137,7 +137,7 @@ test.each([
 });
 
 test("the end of a pause names who ended it, and nobody when the server did", () => {
-  const event: Entry = { ...frame, kind: "agent_went_on", data: { reason: "provider_away" } };
+  const event: Entry = { ...frame, kind: "agent_went_on", data: { reason: "pause_over" } };
   const view = (user?: NamedUser) =>
     shown(<EventView event={event} endedBy={user} last={false} />);
   expect(view(KIM)).toContain("Kim ended its pause. It goes on after");

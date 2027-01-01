@@ -1,4 +1,4 @@
-"""Let the agents go on that are paused, since their provider was away."""
+"""Let the agents go on that are paused."""
 
 from __future__ import annotations
 

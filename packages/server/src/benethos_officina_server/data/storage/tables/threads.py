@@ -26,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 
 from benethos_officina_common.messaging.events import WentOn
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.messaging.tree import CallOutcome
 from benethos_officina_common.messaging.turns import StepSort
 from benethos_officina_common.states import (
@@ -251,7 +252,9 @@ agents = Table(
     Column("lost_turns", BigInteger, nullable=False),
     # Why the newest turn began or, between two turns, why the next one will.
     one_of("went_on", get_args(WentOn)),
-    # Since when its provider gave no answer, when it goes on and who ended its pause.
+    # Why it got no answer from its model and since when, when it goes on by itself, and
+    # who ended its pause.
+    one_of("pause_reason", get_args(PauseReason)),
     Column("paused_at", DateTime(timezone=True)),
     Column("goes_on_at", DateTime(timezone=True)),
     Column("went_on_by_user_id", Uuid),
@@ -290,8 +293,10 @@ agents = Table(
         postgresql_where=not_(is_among("state", ENDED)),
     ),
     CheckConstraint(
-        "(state = 'paused') = (goes_on_at IS NOT NULL)"
-        " AND (goes_on_at IS NULL OR paused_at IS NOT NULL)",
+        "(pause_reason IS NULL) = (paused_at IS NULL)"
+        " AND (state <> 'paused' OR pause_reason IS NOT NULL)"
+        " AND (goes_on_at IS NOT NULL)"
+        " = (state = 'paused' AND pause_reason = 'provider_away')",
         name="pause",
     ),
     # What to keep can be missing in a wish.

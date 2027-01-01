@@ -1,10 +1,11 @@
-"""When an agent goes on whose provider is away."""
+"""How long an agent is paused, and when its pause becomes a failure."""
 
 from __future__ import annotations
 
 import secrets
 from dataclasses import replace
 from datetime import datetime, timedelta
+from typing import Final
 
 from benethos_officina_common.messaging.events import (
     AgentFailed,
@@ -12,6 +13,7 @@ from benethos_officina_common.messaging.events import (
     AgentPaused,
     Event,
 )
+from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.shared.records import Agent
 
@@ -23,24 +25,50 @@ _SPREAD = 60
 # How long a worker repeats a request after a pause, in seconds. A provider that is
 # still away would hold it for longer each time.
 _REPEAT_WITHIN = 60.0
+# Why an agent is paused, as a part of a sentence.
+WHY_PAUSED: Final[dict[PauseReason, str]] = {
+    "provider_away": "the provider of its model is away",
+    "money": "the money for its model is used up",
+    "key": "the key for its model is refused",
+    "model": "its model is not known where the system asks for it",
+}
 
 
-def paused(agent: Agent, now: datetime) -> Agent:
-    """Return an agent whose turn has ended as it is while its provider is away."""
-    since = agent.paused_since or now
-    spread = timedelta(seconds=secrets.randbelow(_SPREAD + 1))
+def paused(agent: Agent, reason: PauseReason, now: datetime) -> Agent:
+    """Return an agent whose turn has ended as it is in its pause.
+
+    It goes on by itself when its provider can be back. Else it waits for a person.
+    """
+    since = _since(agent, reason) or now
+    goes_on_at = None
+    if reason == "provider_away":
+        spread = timedelta(seconds=secrets.randbelow(_SPREAD + 1))
+        goes_on_at = now + _pause_after(now - since) + spread
     return replace(
         agent,
         state=AgentState.PAUSED,
-        went_on="provider_away",
+        went_on="pause_over",
+        pause_reason=reason,
         paused_since=since,
-        goes_on_at=now + _pause_after(now - since) + spread,
+        goes_on_at=goes_on_at,
     )
 
 
+def _since(agent: Agent, reason: PauseReason) -> datetime | None:
+    """Return since when an agent has had no answer for this reason, if it has one.
+
+    The time of another reason does not count. An agent can wait for days for money and
+    find its provider away after that.
+    """
+    return agent.paused_since if agent.pause_reason == reason else None
+
+
 def repeat_within(agent: Agent) -> float | None:
-    """Return how long a request is repeated, or nothing for the time of the worker."""
-    return None if agent.paused_since is None else _REPEAT_WITHIN
+    """Return how long a request is repeated after a provider was away.
+
+    Without a value the time of the worker counts.
+    """
+    return _REPEAT_WITHIN if agent.pause_reason == "provider_away" else None
 
 
 def _pause_after(away: timedelta) -> timedelta:
@@ -58,9 +86,9 @@ def or_failure(agent: Agent, event: Event, at_most: timedelta, now: datetime) ->
 
     It keeps the id and the number of the event, so it counts as the same one.
     """
-    if not isinstance(event, AgentPaused):
+    if not isinstance(event, AgentPaused) or event.data.reason != "provider_away":
         return event
-    if now - (agent.paused_since or now) < at_most:
+    if now - (_since(agent, "provider_away") or now) < at_most:
         return event
     fields = {name: getattr(event, name) for name in type(event).model_fields}
     data = AgentFailedData(error=event.data.error, message=event.data.message)

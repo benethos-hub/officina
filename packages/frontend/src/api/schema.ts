@@ -2355,10 +2355,12 @@ export interface components {
             /** Compacts At */
             compacts_at: number | null;
             compaction_wish: components["schemas"]["CompactionWish"] | null;
-            /** Goes On At */
-            goes_on_at: string | null;
+            /** Pause Reason */
+            pause_reason: ("provider_away" | "money" | "key" | "model") | null;
             /** Paused Since */
             paused_since: string | null;
+            /** Goes On At */
+            goes_on_at: string | null;
             went_on_by_user: components["schemas"]["NamedUser"] | null;
             /** Question */
             question: string | null;
@@ -2888,7 +2890,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "worker_lost" | "worker_stopped" | "results" | "provider_away";
+            reason: "worker_lost" | "worker_stopped" | "results" | "pause_over";
         };
         /**
          * Answer

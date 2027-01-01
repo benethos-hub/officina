@@ -80,7 +80,7 @@ class AgentStartedData(_Part):
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one
 # that was lost did not.
-WentOn = Literal["worker_lost", "worker_stopped", "results", "provider_away"]
+WentOn = Literal["worker_lost", "worker_stopped", "results", "pause_over"]
 
 
 class AgentWentOnData(_Part):

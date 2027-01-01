@@ -590,7 +590,7 @@ async def test_an_agent_pauses_when_its_summary_meets_trouble_with_the_gateway(
     assert server.failed().data.asked_by == "too_large"
     # The same request is refused again, and the summary can be written now.
     server.answers = [TOO_LARGE, _said("done"), _said("Words."), _said("End.")]
-    (*_, last) = await server.turn(folder, turn=2, went_on="provider_away")
+    (*_, last) = await server.turn(folder, turn=2, went_on="pause_over")
     assert last.kind == "agent_finished"
     assert server.compacted().asked_by == "too_large"
 

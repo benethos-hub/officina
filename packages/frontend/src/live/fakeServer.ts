@@ -699,8 +699,9 @@ export function anAgent(
     turn: 1,
     input_tokens: 12,
     output_tokens: 34,
-    goes_on_at: null,
+    pause_reason: null,
     paused_since: null,
+    goes_on_at: null,
     went_on_by_user: null,
     question: null,
     commands: [],
@@ -720,6 +721,7 @@ export function aPausedAgent(
 ): Agent {
   return anAgent(id, parent, {
     state: "paused",
+    pause_reason: "provider_away",
     paused_since: "2026-01-02T03:14:05Z",
     goes_on_at: "2026-01-02T03:24:35Z",
     ...changes,

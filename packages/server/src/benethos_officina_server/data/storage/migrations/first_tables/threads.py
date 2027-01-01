@@ -143,7 +143,9 @@ STATEMENTS: Final = (
         lost_turns bigint NOT NULL,
         went_on text
             CHECK (went_on IN ('worker_lost', 'worker_stopped', 'results',
-                'provider_away')),
+                'pause_over')),
+        pause_reason text
+            CHECK (pause_reason IN ('provider_away', 'money', 'key', 'model')),
         paused_at timestamptz,
         goes_on_at timestamptz,
         went_on_by_user_id uuid,
@@ -162,8 +164,9 @@ STATEMENTS: Final = (
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         UNIQUE (run_id, id),
         CONSTRAINT agents_pause_check
-            CHECK ((state = 'paused') = (goes_on_at IS NOT NULL) AND (goes_on_at IS NULL
-                OR paused_at IS NOT NULL)),
+            CHECK ((pause_reason IS NULL) = (paused_at IS NULL) AND (state <> 'paused'
+                OR pause_reason IS NOT NULL) AND (goes_on_at IS NOT NULL) = (state =
+                'paused' AND pause_reason = 'provider_away')),
         CONSTRAINT agents_wish_check
             CHECK (num_nulls(wish_id, wish_asked_at, wish_begun, wish_by_user_id) IN (0,
                 4) AND (wish_keep IS NULL OR wish_id IS NOT NULL)),

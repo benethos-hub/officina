@@ -6680,17 +6680,22 @@
               }
             ]
           },
-          "goes_on_at": {
+          "pause_reason": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "date-time"
+                "enum": [
+                  "provider_away",
+                  "money",
+                  "key",
+                  "model"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Goes On At"
+            "title": "Pause Reason"
           },
           "paused_since": {
             "anyOf": [
@@ -6703,6 +6708,18 @@
               }
             ],
             "title": "Paused Since"
+          },
+          "goes_on_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goes On At"
           },
           "went_on_by_user": {
             "anyOf": [
@@ -6786,8 +6803,9 @@
           "context_window",
           "compacts_at",
           "compaction_wish",
-          "goes_on_at",
+          "pause_reason",
           "paused_since",
+          "goes_on_at",
           "went_on_by_user",
           "question",
           "commands",
@@ -7959,7 +7977,7 @@
               "worker_lost",
               "worker_stopped",
               "results",
-              "provider_away"
+              "pause_over"
             ],
             "title": "Reason"
           }

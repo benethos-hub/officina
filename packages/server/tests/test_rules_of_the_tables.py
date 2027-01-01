@@ -80,6 +80,7 @@ HOLDS: dict[str, dict[str, Any]] = {
 }
 # What another rule asks for when a column with a list holds a word.
 TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
+    ("agents", "pause_reason"): {"paused_at": NOW},
     ("calls", "outcome"): {"result": ""},
     ("points", "outcome"): {"kind": "finding"},
     ("repository_packs", "wanted_kind"): {"wanted_name": "v1"},
@@ -110,7 +111,13 @@ WRITTEN = {
     "run_id": SOME_ID,
     "written_at": NOW,
 }
-PAUSED = {"state": "paused", "paused_at": NOW, "goes_on_at": NOW}
+PAUSED = {
+    "state": "paused",
+    "pause_reason": "provider_away",
+    "paused_at": NOW,
+    "goes_on_at": NOW,
+}
+WITHOUT_MONEY = {"state": "paused", "pause_reason": "money", "paused_at": NOW}
 WISH = {
     "wish_id": SOME_ID,
     "wish_asked_at": NOW,
@@ -128,7 +135,16 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("agents", "pause", PAUSED, {"goes_on_at": None}),
     ("agents", "pause", PAUSED, {"paused_at": None}),
     # It goes on, and nobody knows yet whether its provider is back.
-    ("agents", "pause", {"paused_at": NOW}, {"state": "paused"}),
+    (
+        "agents",
+        "pause",
+        {"pause_reason": "provider_away", "paused_at": NOW},
+        {"state": "paused"},
+    ),
+    ("agents", "pause", PAUSED, {"pause_reason": None}),
+    ("agents", "pause", PAUSED, {"pause_reason": None, "paused_at": None}),
+    # It waits for a person, so there is no time at which it goes on.
+    ("agents", "pause", WITHOUT_MONEY, {"goes_on_at": NOW}),
     ("agents", "wish", WISH, {"wish_by_user_id": None}),
     ("agents", "wish", WISH, {"wish_begun": None}),
     ("agents", "wish", {}, {"wish_keep": "The prices."}),

@@ -250,7 +250,8 @@ TOLD: dict[type, tuple[Any, str]] = {
             error="ModelServerError",
             message=cut_text("Away."),
         ),
-        "paused, since its provider was away with ModelServerError:\n\n  > Away.",
+        "paused with ModelServerError, since the provider of its model is away:"
+        "\n\n  > Away.",
     ),
     kinds.AgentFinished: (_finished("Seven."), "finished:\n\n  > Seven."),
     kinds.AgentFailed: (
