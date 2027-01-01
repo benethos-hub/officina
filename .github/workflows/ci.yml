@@ -55,3 +55,8 @@ jobs:
     uses: benethos-hub/.github/.github/workflows/node-dependency-audit.yml@main
     with:
       directory: packages/frontend
+
+  # The icon in assets/brand and the two pictures made from it: their sizes, and that
+  # neither was last changed before the icon.
+  brand:
+    uses: benethos-hub/.github/.github/workflows/brand.yml@main
