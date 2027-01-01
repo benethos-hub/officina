@@ -264,8 +264,11 @@ joins two decisions.
   itself. Requirements, a design, an architecture, a plan and a concept
   are made in a thread, also when they are short. (2027-01-01)
 - In a project where a person confirms each result, the server refuses
-  a coordinator that takes a result over itself. The person takes it
-  over on the page of the thread. (2027-01-01)
+  a coordinator that takes a result over itself. The thread stays open
+  until the person decided. The person takes the result over or closes
+  the thread without it, on the page of the thread or among what waits
+  for a person. The coordinator learns of the decision once it is
+  settled what became of the result. (2027-01-01)
 - A result that somebody took over and that did not arrive stands among
   what waits for a person. It stays there until somebody asks for it
   again or leaves it on its branch. (2027-01-01)

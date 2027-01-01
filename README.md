@@ -328,8 +328,9 @@ leads to it.
 2. When a thread comes to rest, the server tells the coordinator, and that begins a run
    of the console. The coordinator compares the result with what was asked. It closes the
    thread or gives it another task.
-3. What needs a person stands on the same page: the questions of the coordinator, and the
-   questions and commands of all threads of the project.
+3. What needs a person stands on the same page: the questions of the coordinator, the
+   questions and commands of all threads of the project, and the results that the
+   coordinator checked and a person confirms.
 
 - The coordinator works with a stronger model than the other agents. Every text of a
   person and every notice of the server is a run of its own with several requests. The
@@ -337,9 +338,12 @@ leads to it.
   used by hand as before.
 - The settings also say who confirms a result and who answers the question of a thread:
   a person, the coordinator, or the coordinator with a person when it is unsure. The last
-  one holds unless the project says otherwise.
+  one holds unless the project says otherwise. Where a person confirms, the coordinator
+  checks the result and puts it before the person. The person takes it, or closes the
+  thread without it, on the page of the thread or among what waits for a person.
 - After ten runs in a row that notices began, the console is held. It goes on when a
-  person writes to the coordinator.
+  person writes to the coordinator. A decision of a person on a thread of the
+  coordinator sets the count back as well.
 - A worker does one turn at a time. For threads that work side by side, start as many
   workers as threads are to work. A project lets three of them work at a time unless its
   settings say otherwise. Agents that one agent lets work side by side need a free worker
