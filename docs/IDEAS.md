@@ -686,9 +686,9 @@ documentation calls each of them a filter, not a security boundary.
   It is told to copy no code, and nothing checks that. **Open:**
   whether a page below a link may be read too.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
-  adds to it one by one: a repository, files, links and folders as
-  context, instructions, a memory and skills. Each part is
-  optional.
+  adds to it one by one: a repository, files and links as context,
+  instructions, a memory and skills. Each part is optional. Folders
+  of a worker were a part until 2027-01-01.
 - **Idea, 2026-12-29.** The repository of a project is one of three
   kinds: none, a local one, or a remote one with an address. A
   repository then is an entry of its own with a name and a place,
@@ -1094,8 +1094,8 @@ documentation calls each of them a filter, not a security boundary.
   files of its project. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 7,
   says how.
 - **Decided 2026-12-30.** A project tells apart what goes in and what
-  comes out: attachments of a person, which are files, links and
-  folders, and results, which are files that agents saved. An agent
+  comes out: attachments of a person, which are files and links,
+  and results, which are files that agents saved. An agent
   sees a picture when its model can, and gets the text of a PDF, a
   Word document and an Excel table.
   **Built.** [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says how.
@@ -1104,7 +1104,7 @@ documentation calls each of them a filter, not a security boundary.
   its instructions and its skills. That agents can use MCP servers is
   decided. How a project or a type names one is open. Not ordered.
 - **Decided 2026-12-30.** The coordinator also adds, changes and
-  removes the files and folders among the attachments of a project
+  removes the files among the attachments of a project
   when a person asks for it, as it does with the links. **Built.**
 - **Decided 2026-12-30.** A removed file of a project can be brought
   back for 30 days. **Built.**

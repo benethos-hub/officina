@@ -304,8 +304,9 @@ joins two decisions.
 - Where results that are not code are stored is a setting. The first two
   places are a disk and the server. (2026-12-29)
 - A project tells apart what goes in and what comes out. What goes in
-  are attachments: files that a person put there, links and folders.
-  What comes out are results: files that agents saved. (2026-12-30)
+  are attachments: files that a person put there and links. What comes
+  out are results: files that agents saved. A project names no folder
+  of a worker for its agents to read. (2026-12-30 and 2027-01-01)
 - An agent that reads a source from outside has no network and no
   remote. It may not start an agent that has one, and it does not
   work in the folder of such an agent.
@@ -320,7 +321,7 @@ joins two decisions.
   the files among them, and what lies behind a link by the rule on
   sources from outside. It changes none, apart from the coordinator. A
   person removes them. The coordinator adds, changes and removes the
-  files and folders among the attachments when a person asks for it,
+  files among the attachments when a person asks for it,
   as it does with the links. A file that a person attached to a text
   can become an attachment in the same way. An agent reads and changes
   results. A person removes a result, and the coordinator does so when
@@ -405,10 +406,10 @@ joins two decisions.
   its agents are given: the instructions, the memory, the attachments
   and the skills. These four stand in this order in a second row of tabs
   on that page, in the same form and right below the first row. The bar
-  at the side does not show them. Files, links and folders are all
-  handled on the page Attachments. Links and folders are not in the
-  settings of the project. The pages Attachments and Results both have a
-  search, for a start in the names alone. (2026-12-30)
+  at the side does not show them. Files and links are both handled on
+  the page Attachments. Links are not in the settings of the project.
+  The pages Attachments and Results both have a search, for a start in
+  the names alone. (2026-12-30 and 2027-01-01)
 - A list that can get long comes in pages, with filters and a search.
   One building block does the pages for every list of the web interface,
   so that no list does it in a way of its own. (2026-12-30)
