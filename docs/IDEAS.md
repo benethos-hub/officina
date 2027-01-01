@@ -1114,7 +1114,9 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea, 2026-12-30.** The page of the instructions lists their
   earlier versions. Not ordered.
 - **Decided 2026-12-30.** A person can download a project as an
-  archive. **Built** for its files and for its repository. A person
+  archive. **Built** for its files, its repository, its memory, its
+  histories and its settings. Files that lie on a disk of the
+  workers are listed in the archive and are not in it. A person
   asks for the repository as a pack. A worker packs the files of the
   commit that new threads start from, without the history, and the
   archive holds the pack for a day. For a project with a remote it is
