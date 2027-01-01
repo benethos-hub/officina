@@ -8,9 +8,9 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
-from pydantic import ValidationError
 
 from benethos_officina_common.states import AgentState
+from benethos_officina_server.data.storage.address import StorageError
 from benethos_officina_server.data.storage.catalog_entries import id_of
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
@@ -99,27 +99,42 @@ async def test_an_entry_that_was_taken_back_is_stored_again(
 
 
 @pytest.mark.parametrize(
-    "content",
+    ("kind", "content", "said"),
     [
-        """content || '{"gone": true}'""",
-        """content || '{"tools": ["gone"]}'""",
-        "content - 'model'",
+        ("agent_type", """content || '{"gone": true}'""", "an agent type"),
+        ("agent_type", """content || '{"tools": ["gone"]}'""", "an agent type"),
+        ("agent_type", "content - 'model'", "an agent type"),
+        ("workflow", """content || '{"gone": true}'""", "a workflow"),
+        ("check", """content || '{"gone": true}'""", "a check"),
     ],
-    ids=["a field that is gone", "a tool that is gone", "a field that is new"],
+    ids=[
+        "a field that is gone",
+        "a tool that is gone",
+        "a field that is new",
+        "a workflow",
+        "a check",
+    ],
 )
-async def test_an_entry_that_does_not_fit_its_class_cannot_be_read(
-    content: str, begin_run: BeginRun, tables: str, user_id: UUID
+async def test_a_database_with_an_entry_that_does_not_fit_is_refused(
+    kind: str,
+    content: str,
+    said: str,
+    begin_run: BeginRun,
+    stored_runs: StoredRuns,
+    catalog: Catalog,
+    database: Database,
+    tables: str,
 ) -> None:
-    """Its run is still in the lists. The agents of the run cannot be read."""
-    run_id = await begin_run("a task")
+    (root,) = await stored_runs.agents(await begin_run("a task"))
+    (workflow,), (check,) = catalog.workflows, catalog.checks
+    await _add(database, _below(root, workflow=workflow, check=check))
+    await database.look_at_tables()
     with psycopg.connect(tables) as connection:
-        connection.execute(f"UPDATE catalog_entries SET content = {content}")
-    # A server that starts knows no entry yet.
-    database = Database(tables)
-    runs = StoredRuns(database)
-    try:
-        assert [one.id for one in await runs.runs(by=user_id)] == [run_id]
-        with pytest.raises(ValidationError):
-            await runs.agents(run_id)
-    finally:
-        await database.close()
+        change = f"UPDATE catalog_entries SET content = {content} WHERE kind = %s"
+        connection.execute(change, (kind,))
+    with pytest.raises(StorageError) as refused:
+        await database.look_at_tables()
+    assert str(refused.value) == (
+        "The database belongs to another version of the server. It holds"
+        f" {said} that this server cannot read. Make a new database."
+    )
