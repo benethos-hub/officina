@@ -12,7 +12,6 @@ import pytest
 from httpx import AsyncClient, Response
 
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
 from given_browsers import another_browser
 
 NAME = "agents.example.org"
@@ -20,11 +19,6 @@ pytestmark = pytest.mark.nobody_signed_in
 PAGE = f"https://{NAME}"
 PASSWORD = "a password of my own"
 COOKIE = "__Host-officina_session"
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 @pytest.fixture

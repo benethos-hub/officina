@@ -12,16 +12,10 @@ from httpx import AsyncClient
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.web.who_asks import SignIn
 from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 async def _enter(api: AsyncClient, name: str, password: str, says: str) -> AsyncClient:

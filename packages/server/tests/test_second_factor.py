@@ -30,17 +30,11 @@ from benethos_officina_server.domain.users.passkeys import Answer
 from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.users.signed_in import SignedIn
-from benethos_officina_server.web.who_asks import SignIn
 from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
 PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 async def _enter(

@@ -38,7 +38,6 @@ from benethos_officina_server.domain.users.passkeys import (
 from benethos_officina_server.domain.users.questions import Questions
 from benethos_officina_server.shared.users import Device
 from benethos_officina_server.web.asking import answer_of
-from benethos_officina_server.web.who_asks import SignIn
 from given_browsers import another_browser
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -46,11 +45,6 @@ PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 PAGE = "http://localhost"
 FLAG = AuthenticatorData.FLAG
-
-
-@pytest.fixture
-def sign_in(entrance: Entrance) -> SignIn:
-    return SignIn(entrance, "officina_session")
 
 
 async def _enter(browser: AsyncClient, name: str = "Ada") -> dict[str, Any]:
