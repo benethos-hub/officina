@@ -15,7 +15,6 @@ import logging
 import posixpath
 import sys
 from collections.abc import Iterable, Iterator
-from itertools import batched
 from pathlib import Path
 from typing import Final
 from uuid import uuid4
@@ -56,7 +55,8 @@ def dissolve_inner_repositories(copy: Repository, workplace: Path, start: str) -
         if _holds_something(workplace, folder / path)
     ]
     # Git looks for no file behind a pointer, also when the repository is gone.
-    for some in batched(pointers, _AT_ONCE):
+    for first in range(0, len(pointers), _AT_ONCE):
+        some = pointers[first : first + _AT_ONCE]
         copy.git("update-index", "--force-remove", "--", *some)
     inner, trees = set[str](), set[str]()
     # One can lie inside of another one. Git names it once the outer one is gone.

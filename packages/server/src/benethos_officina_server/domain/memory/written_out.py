@@ -8,7 +8,6 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
-from itertools import batched
 from typing import Any, Final
 from uuid import UUID
 
@@ -83,11 +82,12 @@ class MemoryWrittenOut:
     ) -> AsyncIterator[TextFile]:
         if directory is not None:
             yield _directory(directory)
-        for some in batched(numbers, _AT_ONCE):
+        for first in range(0, len(numbers), _AT_ONCE):
+            some = numbers[first : first + _AT_ONCE]
             for file in await self._some(project_id, some):
                 yield file
 
-    async def _some(self, project_id: UUID, numbers: tuple[int, ...]) -> list[TextFile]:
+    async def _some(self, project_id: UUID, numbers: Sequence[int]) -> list[TextFile]:
         async with self._database.transaction() as data:
             points = await data.points.numbered(numbers)
             changes = await data.points.changes_of(*numbers)
