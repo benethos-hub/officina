@@ -255,7 +255,8 @@ the review of a repository is spawned with a larger model. A test holds both. To
 further type an adviser:
 
 1. Add `adviser` to the field `spawns` of the type that is to ask.
-2. Say in its instructions when it is to ask.
+2. Say in its instructions when it is to ask. How it asks stands in the shared part
+   `adviser`, which it then gets.
 3. Enter what stands behind the name `sonnet` in the settings of every worker,
    in the variable `OFFICINA_WORKER_MODELS`, next to the name `default`. The file
    `.env.example` has such an entry. Without it the adviser fails, and the agent
@@ -500,10 +501,25 @@ These are the parts of the example, in their order:
 
 | Part | Who gets it |
 |---|---|
+| `work` | all but `adviser`, `chat-partner`, `directory-writer` |
+| `copy-to-change` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, when the project has a repository |
+| `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `writer`, when the project has a repository |
+| `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `researcher`, `reviewer`, `web-researcher` |
+| `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
+| `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
+| `push` | `architect`, `engineer` |
+| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `researcher`, `web-researcher` |
+| `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
+| `web-researcher` | `architect`, `researcher`, `writer` |
+| `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
+| `language` | `chat-partner`, `dispatcher` |
+
+A test compares this table with the files. Another one fails when a sentence of 60
+characters or more stands in three files of the folder. It leaves the skills out.
 
 ## Skills
 
