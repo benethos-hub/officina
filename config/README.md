@@ -8,7 +8,7 @@ what every agent is told about the system. This file and the folders `checks`, `
 and `skills` may be missing. The server reads the files at its start. After a change it
 has to be started again. An agent that is under way keeps its type, its workflow and its
 check as they were when it began. The text on the system, the shared parts, the skills
-and the descriptions of other types it gets anew with its next turn.
+and the descriptions of other types and of the workflows it gets anew with its next turn.
 
 A file begins with a head in YAML between two lines of three dashes. The text
 after it holds up to 16,000 characters. A skill has limits of its own.
@@ -117,7 +117,10 @@ The server starts some agents by itself, and it finds their types by these names
   branch when that one holds other work. The [README of the
   server](../packages/server/README.md#when-the-branch-holds-other-work) says what
   follows from each end.
-- A folder without the workflow `request-to-merge` opens no request.
+- A folder without the workflow `request-to-merge` opens no request. Its lead needs a
+  workplace of its own. The [README of the
+  server](../packages/server/README.md#when-the-project-names-its-git-server) says what
+  the agent has in such a run, whatever its type says. No agent merges a request.
 - No agent is offered these two workflows, and none can name them when it spawns.
 
 The server does not start without `dispatcher`, `coordinator` and `chat-partner`. Nor
@@ -425,11 +428,11 @@ characters or more stands in three files of the folder. It leaves the skills out
 
 ## Skills
 
-A skill says how one kind of work is done well. An agent loads it when its task needs
-such work. A skill has the format of Agent Skills, so one that was written for another
-agent system can be put here as it is. Its text counts as instructions. Read a skill from
-somebody else before you put it here, with its programs. An agent is told to work in the
-way of the skill, also when its task or a point of the memory describes another way.
+A skill says how one kind of work is done well. An agent loads it when its task needs such
+work. It is told to work in the way of the skill then, also when its task or a point of the
+memory describes another one. A skill has the format of Agent Skills, so one that was
+written for another agent system can be put here as it is. Its text counts as instructions.
+Read a skill from somebody else before you put it here, with its programs.
 
 A skill is a folder below `skills` with a file `SKILL.md`. That file begins with a head
 between two lines of three dashes, and the instructions follow. The folder can hold more
@@ -449,6 +452,8 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 | `officina-python-packages` | the names of the Python packages that it needs, in the same way |
 | `officina-network` | `true` when it needs a network for its commands |
 
+What holds for the files of a skill:
+
 - Every value of the head is read as the text that stands there. A field that stands there
   twice is refused. Any other field is left alone. That holds for `allowed-tools` too: a
   skill does not widen what an agent may do.
@@ -456,30 +461,32 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   skill has at most 200 files and 10 MB. One that holds a link is refused.
 - What has the name `.git` or `__pycache__` is left out, be it a folder or a file.
 - A skill that is wrong does not stop the server. Its log names the folder and the reason.
-  So does the request `GET /api/skills`.
+- A program can write a file that the agent alone is to read, such as a long list. It
+  makes a folder with the name of the skill in the part `temp` and writes it there. A
+  file that can be a result belongs beside that folder. The agent is then reminded to
+  save it.
+
+Who gets a skill:
+
 - An agent may use a skill when its type and its project both allow it. The field `skills`
   of a type names them, as in `skills: [letter]`, or says `skills: all`. A project begins
   with all. Without a project the type alone decides.
 - A skill that needs a network is only for agents whose commands have one. The others do
   not hear of it, also when their type names it.
 - An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
-  does not name them.
-- A program of a skill runs in the sandbox of the agent, after the same check as every
-  command. When the image of the sandbox lacks a program or a package that the skill needs,
-  an agent whose commands have no network cannot load it.
-- A program can write a file that the agent alone is to read, such as a long list. It
-  makes a folder with the name of the skill in the part `temp` and writes it there. A
-  file that can be a result belongs beside that folder. The agent is then reminded to
-  save it.
+  does not name them. The [README of the worker](../packages/worker/README.md#skills) says
+  where the files of a skill lie, and what follows when the sandbox lacks what it needs.
 
-The skill `word-document` makes a Word document from a text in Markdown, and it changes
-one that exists without touching the rest of it. The skill `refresh-dependencies` brings
-the packages of a project up to date, tests them and lists what needs a decision. Its
-program asks public sources for the newest versions and for known vulnerabilities. It
-sends them the names and versions of public packages and nothing else. The skill `review`
-reviews a repository and makes a list of what to change. It has no program. The types
-`architect`, `builder`, `engineer` and `writer` may use every skill. A writer gets all but
-`refresh-dependencies`, which needs a network.
+These are the skills of the example:
+
+| Skill | What it does |
+|---|---|
+| `refresh-dependencies` | brings the packages of a project up to date, tests them and lists what needs a decision. Its program asks public sources for the newest versions and for known vulnerabilities. It sends them the names and versions of public packages and nothing else. |
+| `review` | reviews a repository and makes a list of what to change. It has no program. |
+| `word-document` | makes a Word document from a text in Markdown, and changes one that exists without touching the rest of it |
+
+The types `architect`, `builder`, `engineer` and `writer` may use every skill. A writer does
+not get `refresh-dependencies`, which needs a network.
 
 ## Checks
 
@@ -513,16 +520,28 @@ command reads what the part before it wrote.
 
 Any other command goes to the judge. So does one with another operator of the shell,
 such as a redirection to a file or a variable, and one with an operator inside
-quotes. The judge sees the command, the task of the agent and its type. For a type with a
-remote it sees the instructions of the project too, since they can ask for a push. It can
-read text files of the workplace, such as a script that the command runs. It gets a long
-file in parts and can read five parts for one command. When it fails or gives no clear
-answer, it counts as unsure.
+quotes. The judge sees the command, the task of the agent and its type, and it can read
+text files of the workplace. The [README of the
+worker](../packages/worker/README.md#commands) says what else it sees. When it fails or
+gives no clear answer, it counts as unsure.
 
 A check is no border. A script can load another one that the judge has not read, and a
 text can mislead the judge. A rule that allows a test run allows code that nobody read,
 since the agent can write a test itself. So a command that a rule allowed runs without the
 network and without the credential for a remote. The border is the sandbox.
+
+These are the checks of the example. The first one holds what the other two have in common,
+and no type names it.
+
+| Check | Types | What it is for |
+|---|---|---|
+| `base` | none | lets commands pass that only read or run the tests of a Python project, and refuses some that lead out of the sandbox |
+| `changing` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, `writer` | for an agent that changes its copy. A person is asked where the judge is unsure. |
+| `reading` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `request-writer` | for an agent that only reads. It refuses what changes the copy, and nobody is asked. |
+
+In a project without a remote the branch that threads start from has the name
+`officina/start` in each copy. The check `changing` lets `git merge officina/start` pass
+without its judge, and no other merge.
 
 ## Workflows
 
@@ -542,117 +561,58 @@ its description. With the field `workflows` its type names those that it is told
 agent can name each workflow when it spawns the lead, also one that it was not told of. The
 agent that leads gets the text. Nothing checks that it follows it.
 
+Most workflows of the example have numbered stages with a short name each, such as "Look"
+or "Review". Two of them only load a skill, which names the steps.
+
 The text of the dispatcher has a line for each way. It says what has to be there in the
 end, which type to spawn and which workflow to name. The dispatcher runs with a small
 model, and the lines settle it where two descriptions could both fit. For a workflow of your
 own write such a line, and enter its lead in the field `spawns` of the dispatcher.
 
-The same text says how the dispatcher hands a task on: in the words of the person, with
-nothing added. So the text of a type says by itself what such words can leave open, such as
-the language of a file, its name and where it goes. Behind the words the dispatcher only
-reports what the earlier runs of the thread did. It asks no question before an agent works,
-since it does not see the project. A question of that agent it passes on.
+A dispatcher hands a task on in the words of the person, with nothing added. So the text of
+a type says by itself what such words can leave open, such as the language of a file, its
+name and where it goes.
 
 ## The example
 
-The files here are an example. The dispatcher picks the workflow
-`question-about-files` and spawns a researcher. When a few files are enough, the
-researcher reads them itself. Otherwise it splits the question, lets a reader work on
-each part and has a reviewer check the joined answer. A question that needs the web goes
-to a `web-researcher`.
+These are the ways of the example. The dispatcher picks one by what has to be there in the
+end.
 
-For a change in a repository the dispatcher picks the workflow
-`change-in-a-repository` and spawns an engineer. The engineer works in a working
-copy of its own, runs the tests, commits and has a change-reviewer look at the
-change in the same copy. The check `changing` stands before the commands of the engineer,
-and the check `reading` before those of the change-reviewer. Both extend the check `base`.
-Its rules let commands pass that only read or run the tests of a Python project, and refuse
-some that lead out of the sandbox. With `changing` a person is asked where the judge is
-unsure. `reading` also refuses what changes the copy, and nobody is asked.
-The work ends as a branch in the repository of the project.
+| What is wanted | Workflow | Who works |
+|---|---|---|
+| an answer from the files | `question-about-files` | A `researcher` reads a few files itself. When it needs many, it has a `reader` work on each part of the question and a `reviewer` check the joined answer. |
+| one change in a repository | `change-in-a-repository` | An `engineer` makes it in a copy of its own, runs the tests and commits. A `change-reviewer` looks at it in the same copy. |
+| a change with several large parts that can be built apart from each other | `change-in-parts` | An `engineer` commits what the parts have in common and spawns up to three agents of the type `builder` at once. A `package-integrator` merges their work, and a `change-reviewer` looks at the whole. |
+| a large change whose new areas have to fit together, or a design to see first | `change-with-a-design` | An `architect` writes the design. An `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
+| newer versions of what a project depends on | `refresh-dependencies` | An `engineer` works as the skill of this name says. Nobody reviews it. |
+| a new version to publish | `prepare-a-release` | An `engineer` writes the list of changes and the number, and runs the tests. A `change-reviewer` compares the list with the history. A person sets the tag and publishes. |
+| a list of what to change in a repository | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. |
+| a file for a person, such as a Word document, a table, a chart or a plan | `make-a-document` | A `writer` makes it and saves it to the files of the project. A `reviewer` compares it with what it was made from. |
+| what a goal needs, before somebody builds it | `write-requirements` | A `product-owner` saves a file with numbered needs. Each says how one sees that it is met. |
+| whether a result holds what was needed | `compare-with-requirements` | A `product-owner` goes through the numbers. A need that is not met becomes a finding, and the next run of the thread gets it. |
+| a tidy memory of a project | `go-through-the-memory` | A `memory-keeper` compares the entries with each other and with the repository. It changes none and offers points. The coordinator or a person decides. |
 
-When a change has several large parts that can be built apart from each other, the
-dispatcher picks the workflow `change-in-parts`. The engineer writes what the parts have in
-common and commits it. Then it spawns up to three builders at once. Each of them works in a
-copy of its own that begins with this commit. Their work comes back into the copy of the
-engineer as branches. A package-integrator merges them there and runs the tests, and a
-change-reviewer looks at the whole. An engineer that finds no such parts does the work
-alone. This way costs more than one engineer alone, and for small parts it saves no time.
-The commands of a builder and of a package-integrator reach the network, so that the tests
-get the packages of the project.
+Two kinds of questions have no workflow. One that only the web can answer goes to a
+`web-researcher`, and one that needs a command or Git goes to an `engineer`. The server
+alone begins the workflows `bring-together` and `request-to-merge`.
 
-When a large change brings several new areas that have to fit together, the dispatcher
-picks the workflow `change-with-a-design` and spawns an architect. It writes the parts,
-what they offer each other and the restrictions, each with a way to check it. It hands
-this design to one engineer, which builds it in one of the two ways above. Then the
-architect merges the work into its own copy and compares it with the design. When the
-instructions of a project name a folder for designs, the design becomes a file there.
-Otherwise it is a part of the task of the engineer. This way takes four levels of the tree,
-which is what the server allows without another setting. The commands of the architect reach
-the network, and it works with the remote of the project, as the engineer does.
-
-The architect has its design built without waiting for a person. It stops after it when the
-person asks for a design first, or when the task, its record, the memory or the
-instructions of the project show that the person wants to approve it. The design is a file
-in the branch of the thread then. The next task of the thread says what to change in it, or
-has it built.
-
-To bring the dependencies of a repository up to date the dispatcher picks the workflow
-`refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
-looks at it.
-
-For a review of a repository the dispatcher picks the workflow `review-a-repository` and
-spawns a repository-reviewer. That one works as the skill `review` says. It spawns a
-part-reviewer for each angle, such as security, and all of them read its working copy.
-They leave their findings in the part `temp`. The repository-reviewer reads each one in the
-code and saves a list as a file of the project. Nothing of the repository is changed. The
-list has packages, and the coordinator can hand out each one as a task for a thread. The
-check `reading` stands before the commands. It refuses what changes the copy, and nobody is
-asked during a review.
-
-The commands of the repository-reviewer reach the network, so that it can add the packages
-that the checks of the project need. It does so before it spawns the part-reviewers. Their
-commands have no network and use what is installed in the workplace. What a build or
-another command leaves in the copy does not count, so it comes into no branch.
-
-The model of the repository-reviewer has the logical name `sonnet`, and that of the
-part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every
-worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the
-repository-reviewer fails before it asks a model, and the dispatcher gets the reason.
-
-For a file that a person opens the dispatcher picks the workflow `make-a-document` and
-spawns a writer. That can be a Word document, a table, a chart or a plan. The writer makes
-it in a workplace of its own, with a skill when one fits, and saves it to the files of the
-project. Then a reviewer compares the file with what it was made from. The writer changes
-no document of the repository. An engineer does that, as with every other change. The check
-`changing` stands before the commands of a writer.
-
-What a goal needs can be written down before somebody builds it. The dispatcher picks the
-workflow `write-requirements` and spawns a product-owner. That one saves a file with
-numbered needs. Each says how one sees that it is met. What is open stands there too, with a
-proposal for each question. When the work is done, the workflow
-`compare-with-requirements` goes through the numbers and says which ones are met. A need
-that is not met becomes a finding, and the next run of the thread gets it.
-
-The workflow `go-through-the-memory` keeps the memory of a project in order. A
-memory-keeper reads the entries against each other and against the repository. It changes
-none of them. It offers points, and its answer lists the entries that are out of date. The
-coordinator or a person decides on both.
-
-To prepare a new version the dispatcher picks the workflow `prepare-a-release`. The engineer
-collects what changed since the last version, writes the list and the number, and runs the
-tests. A change-reviewer compares the list with the history. The text of the workflow leaves
-the tag and the publication to a person.
-
-The writer, the product-owner and the memory-keeper have a copy of the repository to read
-from. What changes in it comes into no branch, and their commands have no network. The check
-`reading` stands before the commands of the last two.
-
-A request-writer leads the workflow `request-to-merge`. It reads the commits and writes
-the text of the request. The worker pushes and opens the request. The type of this agent
-needs a workplace of its own. Whatever its file says, the agent has the tool `run_command`
-alone, no network and no credential. No agent merges a request.
-
-The copy of an agent in a project without a remote names that branch `officina/start`. The
-check `changing` lets `git merge officina/start` pass without its judge, and no other
-merge.
+- **The way in parts** costs more than one engineer alone, and for small parts it saves no
+  time. An engineer that finds no large parts does the work alone.
+- **A design** is built without waiting for a person. The architect stops after it when the
+  person asks for the design first, or when something shows that the person wants to approve
+  it. The design is a file in the branch of the thread then, and the next task has it built
+  or changed. When the instructions of a project name a folder for designs, each design
+  becomes a file there.
+- **The tree** of a change with a design has four levels. That is what the server allows
+  without another setting.
+- **A review** changes nothing. Its list has packages, and the coordinator can hand out each
+  one as a task for a thread.
+- **A document of the repository** is changed by an engineer, as everything else there.
+- **A copy to read from** is what the writer, the product-owner, the memory-keeper, the
+  repository-reviewer and the request-writer have. What changes in it comes into no branch.
+- **The network** is there for the packages that the tests of a project need. A
+  repository-reviewer adds them to its workplace before it spawns the part-reviewers. Their
+  commands have no network.
+- **The repository-reviewer** has the model `sonnet`. Without an entry for this name in the
+  variable `OFFICINA_WORKER_MODELS` of its worker it fails before it asks a model, and the
+  dispatcher gets the reason.

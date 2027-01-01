@@ -158,8 +158,8 @@ then.
 
 The page of the skills lists the skills of the server. A project lets its agents use all
 of them or only those that a person ticks. Each skill names what it needs, the types of
-agents that allow it and how its newest load went. A name in the project for which there
-is no skill stays in sight, so that a person can take it out. What is wrong with the
+agents that can load it and how its newest load went. A name in the project for which
+there is no skill stays in sight, so that a person can take it out. What is wrong with the
 skills at the server stands below them in every project. The number at the tab counts the
 skills that an agent of the project can load.
 
