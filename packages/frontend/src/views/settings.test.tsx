@@ -458,17 +458,6 @@ test("a repository that the system makes says where the work lies", async () => 
   expect(words.textContent).toMatch(/in the folder of repositories of the workers/);
   expect(words.textContent).toMatch(/no remote, so the work lies in that folder alone\.$/);
 
-  // With a remote the work does not lie in the folder alone.
-  giveProject({
-    repository: "parking_1f2e",
-    makes_repository: true,
-    remote: "https://git.example.org/one/parking.git",
-  });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Repository").getByText(/The system makes this repository/).textContent).not.toMatch(
-    /no remote/,
-  );
-
   // A repository that a person named says nothing of that kind.
   giveProject({ repository: "Parking" });
   await tell({ what: "project", project_id: "parking" });

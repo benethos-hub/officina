@@ -93,8 +93,7 @@ export function RepositoryCard({ project }: { project: Project }) {
             <p className="hint">
               The system makes this repository. A worker creates it when the first run
               begins, in the folder of repositories of the workers and under the name
-              above.
-              {remote === "" && " It takes no remote, so the work lies in that folder alone."}
+              above. It takes no remote, so the work lies in that folder alone.
             </p>
           )}
           {requestsAt(project) !== null && !project.has_credential && (
