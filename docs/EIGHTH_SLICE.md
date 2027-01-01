@@ -368,13 +368,14 @@ parts.
 - A request that was there before is not claimed. When a worker is
   lost after its push, the next try at Gitea ends that way. At
   Forgejo it ends as requested.
-- A thread stays closed once its request was made. Work that goes
-  on needs a new thread, and that makes a second request.
+- When this was written, a thread stayed closed once its request
+  was made. Since 2027-01-01 a closed thread can be opened again.
+  What comes then is confirmed anew. It goes into the same request
+  while that is open. Otherwise it gets a second one.
 - A second push for the same thread was tried at both Git servers
-  by hand. No way of the system leads there today. The open
-  request moves to the new commit and keeps its earlier title and
-  text. When the new commit does not follow from the one before,
-  the Git server refuses the push.
+  by hand. The open request moves to the new commit and keeps its
+  earlier title and text. When the new commit does not follow from
+  the one before, the Git server refuses the push.
 - The system does not learn that a request was merged, refused or
   commented on. A new thread starts at the branch of the remote, so
   it lacks the work until somebody merged it there. Conflicts are

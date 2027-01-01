@@ -169,6 +169,7 @@ larger goal into tasks and hands them over together.
 - A thread holds runs in a fixed order. A run of a thread is entered
   with its task and the type of its first agent, as a run is today.
 - A closed thread takes no new run. Its runs and its branch stay.
+  Since 2027-01-01 it can be opened again, and it takes runs then.
 
 ### One run at a time
 
@@ -447,8 +448,8 @@ before it differ, this section says what is built.
    step.
 3. A waiting run that is taken out is stored as stopped. It does not
    hold the line.
-4. A closed thread still gives its waiting runs their turn. A closed
-   thread cannot be opened again.
+4. A closed thread still gives its waiting runs their turn. Since
+   2027-01-01 it can be opened again.
 5. Only an agent that finished moves the branch of a thread or sets
    where the next run starts. The work of an agent that was stopped
    or failed stays in the branch of its own. The record names up to

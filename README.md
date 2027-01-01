@@ -268,6 +268,8 @@ The worker of the section above has that folder already, with the repository
   the run. The agent reads it before its next request to the model.
 - A run that failed or was stopped holds the line. The page of the thread says so and
   lets it go on.
+- A closed thread can be opened again on its page. What was confirmed of it stays
+  confirmed. What comes then is confirmed anew.
 - A project can ask for a repository of its own in place of naming one. The form for a
   new project has the field "The system makes the repository" for that, and the API
   the field `makes_repository`. A worker makes the repository when the first run
