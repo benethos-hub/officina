@@ -6,8 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from benethos_officina_common.descriptions.agent_types import OUTSIDE_TOOLS
+from benethos_officina_common.descriptions.agent_types import (
+    CONSOLE_TOOLS,
+    OUTSIDE_TOOLS,
+)
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.ways_out import ways_out
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 # With these an agent reads the files of its project.
@@ -21,41 +25,33 @@ def catalog() -> Catalog:
     return read_catalog(CONFIG)
 
 
-def _with_a_way_out(catalog: Catalog) -> set[str]:
-    """Name the types whose work can reach a network.
-
-    Such a type has a network or a remote itself, or it may spawn an agent with a way
-    out. Or it works in the folder of one, which can run what lies there.
-    """
-    found: set[str] = set()
-    out = {one.name for one in catalog.types if one.network or one.remote}
-    while found != out:
-        found = set(out)
-        for above in catalog.types:
-            for below in map(catalog.type, above.spawns):
-                assert below is not None
-                if below.name in out:
-                    out.add(above.name)
-                elif above.name in out and below.workplace == "parent":
-                    out.add(below.name)
-    return out
+@pytest.fixture(scope="module")
+def with_a_way_out(catalog: Catalog) -> set[str]:
+    """The types whose work can reach a network. The server refuses one that reads."""
+    return set(ways_out(catalog.types))
 
 
-def test_whoever_reads_from_outside_has_no_way_out(catalog: Catalog) -> None:
+def test_whoever_reads_from_outside_has_no_way_out(
+    catalog: Catalog, with_a_way_out: set[str]
+) -> None:
     """A source can hold an instruction, and a command could carry something out.
 
     The question of a search is the one way out that is left.
     """
     readers = {one.name for one in catalog.types if OUTSIDE_TOOLS & set(one.tools)}
     assert readers
-    assert not readers & _with_a_way_out(catalog)
+    assert not readers & with_a_way_out
 
 
-def test_every_other_reader_of_files_reads_the_sources_too(catalog: Catalog) -> None:
+def test_every_other_reader_of_files_reads_the_sources_too(
+    catalog: Catalog, with_a_way_out: set[str]
+) -> None:
     of_files = {one.name for one in catalog.types if READS_FILES <= set(one.tools)}
     of_sources = {one.name for one in catalog.types if READS_SOURCES <= set(one.tools)}
     # A coordinator acts in the whole project. So it has others read for it.
-    assert of_files - _with_a_way_out(catalog) - of_sources == {"coordinator"}
+    in_console = {one.name for one in catalog.types if CONSOLE_TOOLS <= set(one.tools)}
+    assert in_console
+    assert of_files - with_a_way_out - in_console == of_sources
 
 
 def test_another_address_that_a_source_names_goes_to_a_person(
