@@ -21,7 +21,9 @@ from sqlalchemy import (
     Text,
     Uuid,
     create_engine,
+    delete,
     insert,
+    select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.exc import IntegrityError
@@ -160,7 +162,7 @@ def _row(table: Table, **given: Any) -> dict[str, Any]:
         if not one.nullable and one.server_default is None and one.identity is None
     ]
     filled = {one.name: ANYTHING[type(one.type)] for one in needed}
-    return filled | HOLDS[table.name] | given
+    return filled | HOLDS.get(table.name, {}) | given
 
 
 def _refused_by(connection: Connection, table: str, **given: Any) -> Any:
@@ -211,3 +213,14 @@ def test_every_rule_is_tested() -> None:
         if isinstance(one, CheckConstraint)
     }
     assert {f"{table}_{rule}_check" for table, rule, *_ in RULES} == of_tables
+
+
+def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:
+    users = metadata.tables["users"]
+    connection.execute(insert(users).values(_row(users)))
+    names = ("sessions", "tokens", "apps", "devices", "recovery_codes")
+    of_user = [metadata.tables[name] for name in names]
+    for table in of_user:
+        connection.execute(insert(table).values(_row(table)))
+    connection.execute(delete(users))
+    assert [connection.execute(select(one)).all() for one in of_user] == [[]] * 5

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -20,6 +22,13 @@ from sqlalchemy import (
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
 from benethos_officina_server.data.storage.tables.metadata import metadata
+
+
+def _of_user(*, primary_key: bool = False) -> Column[UUID]:
+    """Name the user who signs in with it. The row goes when the user is removed."""
+    key = ForeignKey("users.id", ondelete="CASCADE")
+    return Column("user_id", Uuid, key, primary_key=primary_key, nullable=False)
+
 
 users = Table(
     "users",
@@ -50,7 +59,7 @@ sessions = Table(
     "sessions",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     # The browser holds the secret itself.
     Column("secret_hash", LargeBinary, nullable=False, unique=True),
     Column("browser", Text, nullable=False),
@@ -65,7 +74,7 @@ tokens = Table(
     "tokens",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     # The program holds the value itself.
     Column("value_hash", LargeBinary, nullable=False, unique=True),
@@ -81,7 +90,7 @@ apps = Table(
     "apps",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     # Sealed with the key of the server.
     Column("secret", LargeBinary, nullable=False),
@@ -98,7 +107,7 @@ devices = Table(
     "devices",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("user_id", Uuid, ForeignKey("users.id"), nullable=False),
+    _of_user(),
     Column("name", Text, nullable=False),
     Column("place", Text, nullable=False),
     Column("credential_id", LargeBinary, nullable=False, unique=True),
@@ -115,7 +124,7 @@ devices = Table(
 recovery_codes = Table(
     "recovery_codes",
     metadata,
-    Column("user_id", Uuid, ForeignKey("users.id"), primary_key=True),
+    _of_user(primary_key=True),
     # Made with the key of the server.
     Column("code_hash", LargeBinary, primary_key=True),
 )

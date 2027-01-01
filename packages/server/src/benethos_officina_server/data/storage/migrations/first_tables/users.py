@@ -25,7 +25,7 @@ STATEMENTS: Final = (
     """
     CREATE TABLE sessions (
         id uuid PRIMARY KEY,
-        user_id uuid NOT NULL REFERENCES users (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         secret_hash bytea NOT NULL UNIQUE,
         browser text NOT NULL,
         begun_at timestamptz NOT NULL,
@@ -36,7 +36,7 @@ STATEMENTS: Final = (
     """
     CREATE TABLE tokens (
         id uuid PRIMARY KEY,
-        user_id uuid NOT NULL REFERENCES users (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         name text NOT NULL,
         value_hash bytea NOT NULL UNIQUE,
         made_at timestamptz NOT NULL,
@@ -48,7 +48,7 @@ STATEMENTS: Final = (
     """
     CREATE TABLE apps (
         id uuid PRIMARY KEY,
-        user_id uuid NOT NULL REFERENCES users (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         name text NOT NULL,
         secret bytea NOT NULL,
         last_step bigint NOT NULL,
@@ -60,7 +60,7 @@ STATEMENTS: Final = (
     """
     CREATE TABLE devices (
         id uuid PRIMARY KEY,
-        user_id uuid NOT NULL REFERENCES users (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         name text NOT NULL,
         place text NOT NULL,
         credential_id bytea NOT NULL UNIQUE,
@@ -73,7 +73,7 @@ STATEMENTS: Final = (
     "CREATE INDEX ON devices (user_id)",
     """
     CREATE TABLE recovery_codes (
-        user_id uuid NOT NULL REFERENCES users (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         code_hash bytea NOT NULL,
         PRIMARY KEY (user_id, code_hash)
     )
