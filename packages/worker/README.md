@@ -372,7 +372,8 @@ benethos-officina-worker work --copies path/to/copies
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
   from what the agent above has committed.
-- The files of the repository itself are never changed.
+- Storing a copy changes no file of the repository and pushes nothing. What happens to a
+  confirmed result is said below.
 - All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
 - A worker that is killed while it makes a workplace leaves a folder that is half made. A
@@ -382,8 +383,7 @@ benethos-officina-worker work --copies path/to/copies
 - When the agent that a copy was made for has finished, its work is a branch in
   the repository that the copy came from. What it did not commit is committed
   first. A lock that a killed Git left in the copy is removed before that. The name of the
-  branch begins with `officina/`. The worker pushes nothing, and
-  the branch that a person works on stays as it is. Then the copy is removed.
+  branch begins with `officina/`. Then the copy is removed.
 - A commit in a copy names the agent that the copy was made for. The name is `An agent of
   Officina`, and the address holds the first eight characters of the id of the agent. That
   stays so when a command gives another name with `user.name`. With `--author` an agent can
