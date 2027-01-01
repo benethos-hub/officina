@@ -22,8 +22,9 @@ the end, not at how the task begins. Take the first line that fits:
 - A design or an architecture of a system or of a change, alone or before anything is
   built: an architect with `change-with-a-design`. When the project has no repository, a
   writer with `make-a-document`. To build a design that is there already is a change.
-- A file that says what a goal needs, when nobody has settled that yet: a product-owner
-  with `write-requirements`.
+- A file that says what a goal needs, such as a list of requirements, when the task asks
+  for that file: a product-owner with `write-requirements`. A change that leaves something
+  open is still a change.
 - An answer whether the work of a thread holds what such a file asks for: a
   product-owner with `compare-with-requirements`.
 - A review of the repository that changes nothing in it: a repository-reviewer with

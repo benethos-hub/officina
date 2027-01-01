@@ -52,6 +52,15 @@ def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
     assert owner.spawns == ()
 
 
+def test_only_a_task_for_such_a_file_goes_to_a_product_owner(catalog: Catalog) -> None:
+    text = catalog.root.instructions
+    (line,) = re.findall(r"(?ms)^- (A file that says what a goal needs.*?)^- ", text)
+    line = " ".join(line.split())
+    assert f"when the task asks for that file: a product-owner with `{WRITES}`" in line
+    # Many a change comes with an open question. It is made all the same.
+    assert "A change that leaves something open is still a change." in line
+
+
 def test_a_comparison_begins_with_one_of_three_words(catalog: Catalog) -> None:
     compares = catalog.workflow(COMPARES)
     assert compares is not None
