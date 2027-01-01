@@ -103,7 +103,7 @@ test("a new password needs the one of now, which stands first", async () => {
     body: { detail: "The password is wrong." },
   });
   await press("Set the password");
-  expect(screen.getByRole("alert").textContent).toBe("The password is wrong.");
+  expect(within(form).getByRole("alert").textContent).toBe("The password is wrong.");
   expect(screen.getByLabelText<HTMLInputElement>("Your password now").value).toBe("");
   expect(screen.getByLabelText<HTMLInputElement>("New password").value).toBe(
     "maple orbit seven",

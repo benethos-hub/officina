@@ -26,15 +26,10 @@ interface Props {
   file: ProjectFile;
 }
 
-interface EntryProps extends Props {
-  /** A removed file can come back for some days. */
-  comesBack: boolean;
-}
-
 type Open = "adding" | "versions" | "removing" | null;
 
 /** One file in a list of a project, with its preview, its versions and the way to remove it. */
-export function FileEntry({ projectId, file, comesBack }: EntryProps) {
+export function FileEntry({ projectId, file }: Props) {
   const [open, setOpen] = useState<Open>(null);
   // The version that a person looks at in a window.
   const [shown, setShown] = useState<ProjectFile | null>(null);
@@ -99,7 +94,7 @@ export function FileEntry({ projectId, file, comesBack }: EntryProps) {
         <Versions projectId={projectId} name={file.name} show={setShown} />
       ) : open === "removing" ? (
         <Removing
-          question={questionOn(file, comesBack)}
+          question={questionOn(file)}
           button="Remove the file"
           remove={() => removeFile(projectId, file.name)}
           keep={close}
@@ -257,9 +252,7 @@ function wordsOnVersions(newest: number): string {
 }
 
 /** The question before a file goes, with what a person can do about it later. */
-function questionOn(file: ProjectFile, comesBack: boolean): string {
-  const back = comesBack
-    ? `You can bring it back for ${String(DAYS_TO_COME_BACK)} days.`
-    : "Nobody can take that back.";
+function questionOn(file: ProjectFile): string {
+  const back = `You can bring it back for ${String(DAYS_TO_COME_BACK)} days.`;
   return `Remove ${file.name}${wordsOnVersions(file.version)}? ${back}${sayWhatStays(file)}`;
 }

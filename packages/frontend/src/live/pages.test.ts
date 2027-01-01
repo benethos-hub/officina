@@ -50,18 +50,6 @@ test("a short list takes one request, and a full page one more", async () => {
   expect(server.asked).toHaveLength(4);
 });
 
-test("a server that knows no pages gives the whole list, and the reading ends", async () => {
-  const givesAlways = (points: Point[]) => {
-    server.gives.set(`${OF_RUN}?most=100`, points);
-    server.gives.set(`${OF_RUN}?most=100&after=${String(points.length)}`, points);
-  };
-  givesAlways(some(1, 150));
-  expect(await readPoints(OF_RUN, never)).toEqual(some(1, 150));
-  givesAlways(some(1, 100));
-  expect(await readPoints(OF_RUN, never)).toEqual(some(1, 100));
-  expect(server.asked).toHaveLength(3);
-});
-
 test("what the server does not know is no list, also when it goes meanwhile", async () => {
   expect(await readPoints(OF_RUN, never)).toBeNull();
   expect(await readEntries(OF_THREAD, never)).toBeNull();

@@ -11,7 +11,6 @@ import { Rows } from "../blocks/Rows";
 import { Tabs } from "../blocks/Tabs";
 import { countOf, useFilePage } from "../live/files";
 import { downloadOfResultsAddress, useProject } from "../live/projects";
-import { useComesBack } from "../live/removedFiles";
 import { OF_RESULTS, resultsAddress } from "./address";
 import type { PartOfResults } from "./address";
 import { sayCopies } from "./copies";
@@ -98,7 +97,6 @@ function Results({ project, head }: PartProps) {
     filter,
     soFar.most,
   );
-  const comesBack = useComesBack(project.id);
   const files = page?.files ?? [];
   return (
     <>
@@ -138,7 +136,6 @@ function Results({ project, head }: PartProps) {
                     key={file.name}
                     projectId={project.id}
                     file={file}
-                    comesBack={comesBack}
                   />
                 ))}
               </Rows>

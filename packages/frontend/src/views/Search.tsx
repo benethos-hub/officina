@@ -4,7 +4,6 @@ import { Chip } from "../blocks/Chip";
 import { Loading } from "../blocks/Loading";
 import { None } from "../blocks/Page";
 import { Hit, HitGroup, Hits, Palette, PaletteField } from "../blocks/Palette";
-import { useNewestChats } from "../live/chats";
 import { useFound } from "../live/search";
 import { chatAddress, projectAddress, threadAddress } from "./address";
 
@@ -31,13 +30,11 @@ export function useSearchKeys(open: () => void) {
 export function Search({ close }: { close: () => void }) {
   const [words, setWords] = useState("");
   const text = words.trim();
-  // A server of an earlier version knows no chats.
-  const withChats = useNewestChats() !== null;
   return (
     <Palette label="Search" close={close}>
       <PaletteField
         label="Search"
-        placeholder={withChats ? "Find a project, a thread or a chat" : "Find a project or a thread"}
+        placeholder="Find a project, a thread or a chat"
         words={words}
         change={setWords}
       />

@@ -17,7 +17,7 @@ type Kind = "types" | "parts" | "workflows" | "checks" | "skills";
 /**
  * The files that the server read when it started: the types of agents, the texts that
  * several types share, the workflows, the checks for commands and the skills. They can be
- * looked at here and are changed in their files. A server that hands none of them out
+ * looked at here and are changed in their files. Before the server has said what it read, it
  * leaves the section away.
  */
 export function WhatServerRead() {
