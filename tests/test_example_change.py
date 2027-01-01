@@ -63,6 +63,14 @@ def test_a_fault_is_shown_before_it_is_mended(catalog: Catalog) -> None:
     assert "Say in your answer which ones you read." in text
 
 
+def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) -> None:
+    request = catalog.workflow_of_server("request-to-merge")
+    assert request is not None
+    text = " ".join(request.instructions.split())
+    assert "Write nothing of yourself, also not what you did not run or check." in text
+    assert "Begin without a heading, since the request has a title." in text
+
+
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:
     engineer = _type(catalog, "engineer")
     stages = ("change-reviewer", "builder", "package-integrator")
