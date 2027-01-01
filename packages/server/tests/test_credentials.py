@@ -113,7 +113,9 @@ async def test_the_database_holds_it_encrypted(
 ) -> None:
     await credentials.keep(project.id, credential)
     with psycopg.connect(tables) as connection:
-        ((sealed,),) = connection.execute("SELECT sealed FROM credentials").fetchall()
+        ((sealed,),) = connection.execute(
+            "SELECT sealed FROM project_credentials"
+        ).fetchall()
     assert credential.secret.get_secret_value().encode() not in bytes(sealed)
     assert credential.user.encode() not in bytes(sealed)
 
@@ -156,8 +158,9 @@ async def _waiting(tables: str, wanted: int) -> None:
     [
         # The row of another project with the same remote.
         (
-            "UPDATE credentials SET sealed = (SELECT sealed FROM credentials"
-            " WHERE project_id = %(other)s) WHERE project_id = %(one)s",
+            "UPDATE project_credentials SET sealed = (SELECT sealed"
+            " FROM project_credentials WHERE project_id = %(other)s)"
+            " WHERE project_id = %(one)s",
             ADDRESS,
         ),
         # The remote of the project is another one in the table alone.

@@ -30,7 +30,7 @@ class SettingsForAllTable:
             table.answer_language,
             table.new_project,
             table.changed_at,
-            named(table.by_id, "by_user"),
+            named(table.changed_by_user_id, "by_user"),
         )
         found = await self._connection.execute(
             query.with_for_update() if lock else query
@@ -46,7 +46,7 @@ class SettingsForAllTable:
             "writing_rules": settings.writing_rules,
             "answer_language": settings.answer_language,
             "new_project": settings.new_project,
-            "by_id": by,
+            "changed_by_user_id": by,
             "changed_at": func.clock_timestamp(),
         }
         await self._connection.execute(

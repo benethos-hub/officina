@@ -13,6 +13,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Column,
     Connection,
     DateTime,
     LargeBinary,
@@ -82,7 +83,7 @@ TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
 }
 # The columns with a fixed list of words.
 LISTS = [
-    (table.name, column.name)
+    column
     for table in metadata.tables.values()
     for column in table.c
     if any(isinstance(one, CheckConstraint) for one in column.constraints)
@@ -161,7 +162,7 @@ def _row(table: Table, **given: Any) -> dict[str, Any]:
         for one in table.c
         if not one.nullable and one.server_default is None and one.identity is None
     ]
-    filled = {one.name: ANYTHING[type(one.type)] for one in needed}
+    filled = {one.key: ANYTHING[type(one.type)] for one in needed}
     return filled | HOLDS.get(table.name, {}) | given
 
 
@@ -185,12 +186,13 @@ def test_a_row_that_breaks_no_rule_is_stored(
     assert _refused_by(connection, table) is None
 
 
-@pytest.mark.parametrize(("table", "column"), LISTS)
+@pytest.mark.parametrize("column", LISTS, ids=str)
 def test_a_word_that_stands_in_no_list_is_refused(
-    table: str, column: str, connection: Connection
+    column: Column[str], connection: Connection
 ) -> None:
-    given = TOGETHER.get((table, column), {}) | {column: "another"}
-    assert _refused_by(connection, table, **given) == f"{table}_{column}_check"
+    table = column.table.name
+    given = TOGETHER.get((table, column.key), {}) | {column.key: "another"}
+    assert _refused_by(connection, table, **given) == f"{table}_{column.name}_check"
 
 
 @pytest.mark.parametrize(("table", "rule", "given", "broken"), RULES)

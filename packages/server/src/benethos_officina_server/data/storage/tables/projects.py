@@ -51,16 +51,16 @@ projects = Table(
     Column("coordinator", Text),
     Column("coordinator_model", Text),
     # Whether its console gets notices.
-    Column("notices", Boolean, nullable=False),
+    Column("gets_notices", Boolean, nullable=False, key="notices"),
     # How many of its threads work side by side at most.
     Column("threads_at_work", BigInteger, nullable=False),
     # The paths that its coordinator reads.
     Column("papers", ARRAY(Text), nullable=False),
     # Who confirms a result, and who answers a question of a thread.
-    one_of("results", Mode, nullable=False),
-    one_of("questions", Mode, nullable=False),
+    one_of("results_mode", Mode, nullable=False, key="results"),
+    one_of("questions_mode", Mode, nullable=False, key="questions"),
     # Who decides what enters its memory.
-    one_of("memory", MemoryMode, nullable=False),
+    one_of("memory_mode", MemoryMode, nullable=False, key="memory"),
     # The most characters of the pinned entries, and of the points of a thread that
     # come with a task. Then the size at which its archives count as full, in bytes.
     Column("pinned_size", BigInteger, nullable=False),
@@ -68,7 +68,7 @@ projects = Table(
     Column("directory_size", BigInteger, nullable=False),
     Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
-    one_of("files_at", FilePlace, nullable=False),
+    one_of("files_place", FilePlace, nullable=False, key="files_at"),
     Column("folders", ARRAY(Text), nullable=False),
     Column("links", JSONB, nullable=False),
     # The names of the skills that it allows. Missing when it allows all.
@@ -105,20 +105,20 @@ settings_for_all = Table(
     # The values with which the form of a new project begins.
     Column("new_project", JSONB, nullable=False),
     # Who changed them last, and when.
-    Column("by_id", Uuid),
+    Column("changed_by_user_id", Uuid),
     Column("changed_at", DateTime(timezone=True)),
     CheckConstraint("is_only", name="only"),
 )
 
 
-credentials = Table(
-    "credentials",
+project_credentials = Table(
+    "project_credentials",
     metadata,
     Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
     # What signs in at the remote, encrypted. The key is not in the database.
     Column("sealed", LargeBinary, nullable=False),
     # Who set it.
-    Column("by_id", Uuid, nullable=False),
+    Column("set_by_user_id", Uuid, nullable=False),
 )
 
 
@@ -126,10 +126,12 @@ credentials = Table(
 project_changes = Table(
     "project_changes",
     metadata,
-    Column("number", BigInteger, Identity(always=True), primary_key=True),
+    Column(
+        "position", BigInteger, Identity(always=True), primary_key=True, key="number"
+    ),
     Column("project_id", Uuid, ForeignKey("projects.id"), nullable=False),
-    set_by_clock("time"),
-    Column("by_id", Uuid, nullable=False),
+    set_by_clock("happened_at", key="time"),
+    Column("by_user_id", Uuid, nullable=False),
     one_of("what", ProjectAct, nullable=False),
     # The names of what it was done with, such as fields, a link or a file.
     Column("about", ARRAY(Text), nullable=False),
