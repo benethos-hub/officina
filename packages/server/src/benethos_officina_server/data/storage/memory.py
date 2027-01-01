@@ -112,7 +112,6 @@ class PointTable:
         """Return the notes that the coordinator keeps in a console, by age."""
         return await self._of(
             points.c.thread_id == thread_id,
-            points.c.level == PointLevel.THREAD,
             points.c.kind == PointKind.NOTE,
             points.c.state == PointState.IN_USE,
         )

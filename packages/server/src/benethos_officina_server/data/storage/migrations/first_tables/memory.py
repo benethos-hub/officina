@@ -45,6 +45,7 @@ STATEMENTS: Final = (
                 END),
         CONSTRAINT points_finding_check
             CHECK ((kind = 'finding') = (outcome IS NOT NULL)),
+        CONSTRAINT points_note_check CHECK (kind <> 'note' OR level = 'thread'),
         CONSTRAINT points_pin_check
             CHECK (NOT pinned OR (level = 'project' AND state = 'in_use'))
     )

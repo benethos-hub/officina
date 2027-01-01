@@ -11,11 +11,13 @@ import pytest
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.memory import (
+    FindingOutcome,
     ListPoints,
     PointKind,
     ReadChild,
     ReadPoint,
     SearchMemory,
+    SetOutcome,
     TakeBackPoint,
 )
 from benethos_officina_common.states import (
@@ -146,8 +148,14 @@ async def test_the_next_run_of_a_thread_reads_the_thread_and_not_the_run_before(
 ) -> None:
     of_thread = await store(PointLevel.THREAD, "of the thread")
     of_project = await store(PointLevel.PROJECT, "of the project")
-    # A note is not handed on to the thread, so it stays with its run.
-    of_run = await marking.old_note(text="of the run before")
+    child = await marking.spawn("all")
+    found = await marking.mark(child, point_kind=PointKind.FINDING, text="of the run")
+    await marking.family.finish(child)
+    settled = SetOutcome(point=found, outcome=FindingOutcome.SETTLED, reason="")
+    await marking.told(settled)
+    # A settled finding is not handed on to the thread, so it stays with its run.
+    async with database.transaction() as data:
+        (of_run,) = [one.id for one in await data.points.of_agent(marking.root)]
     await marking.family.finish(marking.root)
     async with database.transaction() as data:
         run = await data.runs.one(marking.family.run_id)
@@ -241,12 +249,10 @@ async def test_a_parent_reads_its_children_while_they_work(
 ) -> None:
     child = await marking.spawn("own")
     fact = await marking.mark(child, text="The fee is wrong.")
-    note = await marking.old_note(child, "Look at b.txt.")
     grandchild = await marking.spawn("own", await marking.spawn("all"))
     text = await marking.told(ReadChild(child=child, after=None))
     assert text.splitlines() == [
         INFORMATION,
-        f"- {note}, note, of an agent below you: Look at b.txt.",
         f"- {fact}, fact, of an agent below you: The fee is wrong.",
     ]
     assert await marking.told(ReadChild(child=child, after=fact)) == (

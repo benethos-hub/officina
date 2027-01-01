@@ -96,6 +96,7 @@ REMOVED = {"removed_at": NOW, "removal": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
 WAITS = {"project_id": None, "run_id": None, "by_id": SOME_ID}
 OF_AGENT = {"level": "agent", "agent_id": SOME_ID, "thread_id": SOME_ID}
+NOTE = {"kind": "note", "level": "thread", "thread_id": SOME_ID}
 WRITTEN = {
     "text": "",
     "subjects": [],
@@ -117,6 +118,7 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("files", "removed_together", REMOVED, {"removal": None}),
     ("point_changes", "user", {"by": "person", "by_id": SOME_ID}, {"by": "agent"}),
     ("points", "finding", {"kind": "finding", "outcome": "open"}, {"outcome": None}),
+    ("points", "note", NOTE, OF_AGENT),
     ("points", "pin", {"pinned": True}, {"state": "offered"}),
     ("points", "place", OF_AGENT, {"thread_id": None}),
     ("points", "place", OF_AGENT, {"level": "thread"}),

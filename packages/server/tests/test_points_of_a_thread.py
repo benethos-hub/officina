@@ -57,7 +57,6 @@ async def test_the_first_agent_leaves_its_points_to_the_thread(
     texts = ("Mended.", "Taste.", "Open.")
     found = [await marking.mark(child, point_kind=FINDING, text=text) for text in texts]
     own = await marking.mark(text="My own.")
-    note = await marking.old_note()
     await marking.family.finish(child)
     for number, outcome in zip(found, ("settled", "dropped"), strict=False):
         sets = SetOutcome(
@@ -86,7 +85,7 @@ async def test_the_first_agent_leaves_its_points_to_the_thread(
     assert len({one["decision"] for one in steps}) == 1
     answer = await api.get(f"/api/runs/{marking.family.run_id}/points")
     of_run = {one["id"]: one for one in answer.json()}
-    assert (of_run[own]["above"], of_run[note]["above"]) == ("handed_on", None)
+    assert of_run[own]["above"] == "handed_on"
     assert of_run[own]["taken_in_as"] == mine["id"]
 
 

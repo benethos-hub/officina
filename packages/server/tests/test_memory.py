@@ -10,7 +10,6 @@ from benethos_officina_common.descriptions.agent_types import (
     AgentType,
 )
 from benethos_officina_common.messages import TurnOver
-from benethos_officina_common.messaging.console import Done
 from benethos_officina_common.messaging.memory import (
     ChangePoint,
     Evidence,
@@ -134,8 +133,6 @@ async def test_a_change_that_does_not_fit_is_refused(marking: Any) -> None:
     long = "a" * 601
     reason = await marking.refused(_change(number, text=long))
     assert reason.startswith("A point has at most 600 characters.")
-    note = await marking.old_note()
-    assert isinstance(await marking.ask(_change(note, text=long)), Done)
 
 
 async def test_a_point_is_taken_back_and_stays_stored(

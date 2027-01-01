@@ -77,6 +77,8 @@ points = Table(
         name="place",
     ),
     CheckConstraint("(kind = 'finding') = (outcome IS NOT NULL)", name="finding"),
+    # The coordinator keeps its notes in the console, which is a thread.
+    CheckConstraint("kind <> 'note' OR level = 'thread'", name="note"),
     CheckConstraint(
         "NOT pinned OR (level = 'project' AND state = 'in_use')", name="pin"
     ),

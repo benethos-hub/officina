@@ -97,7 +97,7 @@ class Point(NewPoint):
 
         Nobody but the coordinator and a person reads such a point.
         """
-        return self.level == PointLevel.THREAD and self.kind == PointKind.NOTE
+        return self.kind == PointKind.NOTE
 
     def raised(self, level: PointLevel, project_id: UUID, **other: Any) -> NewPoint:
         """Return the point as a level above gets it.
