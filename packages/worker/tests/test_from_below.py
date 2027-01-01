@@ -100,7 +100,7 @@ async def test_only_who_has_a_copy_of_its_own_that_counts_can_ask(
 
     async def asks(place: Workplace, *, own: bool = True) -> bool:
         one = WorkplaceOfAgent(place, own=own, new=own)
-        around = await PlaceOfAgent(copies, RUN, no_tree, one).open()
+        around = await PlaceOfAgent(copies, RUN, no_tree, workplace=one).open()
         return around.not_merged is not None
 
     copy = _copy()

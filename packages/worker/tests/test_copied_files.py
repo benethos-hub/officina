@@ -98,7 +98,7 @@ async def test_an_agent_asks_only_when_it_has_a_copy(copies: Copies) -> None:
     for has_copy in (True, False):
         workplace = given(Workplace, owner=uuid4(), has_copy=has_copy, origin=None)
         one = WorkplaceOfAgent(workplace, own=True, new=True)
-        around = await PlaceOfAgent(copies, RUN, no_tree, one).open()
+        around = await PlaceOfAgent(copies, RUN, no_tree, workplace=one).open()
         if around.in_repository is None:
             assert not has_copy
         else:

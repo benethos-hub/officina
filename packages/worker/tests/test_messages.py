@@ -190,7 +190,7 @@ class Server:
                 copies,
                 RUN,
                 Tree(server, uuid4(), number),
-                workplace,
+                workplace=workplace,
             ),
             Reporter(uuid4(), uuid4(), number, before, self._report),
         )

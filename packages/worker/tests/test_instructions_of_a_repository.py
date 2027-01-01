@@ -110,7 +110,7 @@ class Agent:
             lambda one: build_agent(one, FunctionModel(self._answer)),
             briefing,
             Conversation(self.steps, self._store, (), None),
-            PlaceOfAgent(self.copies, RUN, Tree(server, self.id, 1), own),
+            PlaceOfAgent(self.copies, RUN, Tree(server, self.id, 1), workplace=own),
             Reporter(RUN, self.id, 1, 0, report),
             "The project has one link.",
             beginning_for(
@@ -290,7 +290,7 @@ async def test_the_credential_of_the_remote_is_struck_out(
     assert agent.workplace is not None
     own = WorkplaceOfAgent(agent.workplace, own=True, new=True)
     tree: Any = None
-    place = PlaceOfAgent(agent.copies, RUN, tree, own, remote=remote)
+    place = PlaceOfAgent(agent.copies, RUN, tree, workplace=own, remote=remote)
     around = await place.open()
     assert str(around.from_repository).endswith("> Sign in with ***.")
 

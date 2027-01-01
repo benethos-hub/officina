@@ -178,7 +178,7 @@ class Project:
                 self.copies,
                 RUN,
                 Tree(no_server, agent_id, number),
-                WorkplaceOfAgent(self.workplace, own=True, new=False),
+                workplace=WorkplaceOfAgent(self.workplace, own=True, new=False),
                 files=files,
                 reader=reader,
             ),
