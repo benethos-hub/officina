@@ -119,7 +119,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
-| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files, its download and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
 | a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
@@ -127,7 +127,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
-| one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, and what happened to the account |
+| one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, who gets the projects of one who is removed, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds

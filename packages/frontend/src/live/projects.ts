@@ -171,6 +171,11 @@ export async function removeCredential(id: string) {
 }
 
 /** Put a project into the archive. The server refuses while it has open work. */
+/** The credential for the remote goes with it. Only the owner can do this. */
+export async function handProjectOver(id: string, userId: string) {
+  await post(`${pathOf(id)}/owner`, { user_id: userId }, "PUT");
+}
+
 export async function archiveProject(id: string) {
   await post(`${pathOf(id)}/archive`);
 }

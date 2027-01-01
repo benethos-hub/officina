@@ -277,6 +277,46 @@ test("a user is removed with the own password, and the page leads back to the li
   expect(window.location.hash).toBe("#/users");
 });
 
+test("the projects of a user who is removed go to somebody who is picked", async () => {
+  give([anAccount("u1", "Robin"), anAccount("u2", "Kim", { projects: 2 })]);
+  const active = [
+    { id: "u1", name: "Robin" },
+    { id: "u2", name: "Kim" },
+    { id: "u3", name: "Sam" },
+  ];
+  server.gives.set("/api/users/active", { users: active });
+  await open("#/users/u2");
+  await press("Remove");
+  expect(screen.getByText(/^Kim owns 2 projects, those in the archive included\./)).toBeDefined();
+  const field = screen.getByLabelText<HTMLSelectElement>("Who gets the projects");
+  // The removed user is no choice.
+  expect([...field.options].map(({ text }) => text)).toEqual(["Pick a user", "Robin", "Sam"]);
+  // Nobody is picked for the person, and nothing is sent before they do it.
+  await prove("Remove Kim");
+  expect(server.sent).toEqual([]);
+  fireEvent.change(field, { target: { value: "u3" } });
+  await prove("Remove Kim");
+  expect(server.sent).toEqual([
+    { method: "DELETE", path: "/api/users/u2", body: { proof: PROOF, next_owner: "u3" } },
+  ]);
+  expect(window.location.hash).toBe("#/users");
+});
+
+test("a user who got a project meanwhile is not removed before somebody is picked", async () => {
+  await open("#/users/u2");
+  await press("Remove");
+  expect(screen.queryByLabelText("Who gets the projects")).toBeNull();
+  const detail = "This user owns one project. Name who gets what they own.";
+  server.answers.set("/api/users/u2", { status: 409, body: { detail } });
+  give([anAccount("u2", "Kim", { projects: 1 })]);
+  server.gives.set("/api/users/active", { users: [{ id: "u2", name: "Kim" }] });
+  await prove("Remove Kim");
+  expect(screen.getByRole("alert").textContent).toBe(detail);
+  expect(screen.getByText(/^Kim owns one project, those/)).toBeDefined();
+  const field = screen.getByLabelText<HTMLSelectElement>("Who gets the projects");
+  expect([...field.options].map(({ text }) => text)).toEqual(["There is no other user"]);
+});
+
 test("nobody ends, unmarks or resets the own user, but the own name can change", async () => {
   const anew = vi.spyOn(page, "beginAnew").mockImplementation(() => undefined);
   give([anAccount("u1", "Robin", { role: "administrator", sessions: 1, tokens: ["editor"] })]);

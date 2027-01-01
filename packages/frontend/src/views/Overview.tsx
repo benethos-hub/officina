@@ -25,6 +25,7 @@ import {
 import { RecentChats } from "./Chats";
 import { EnterProject } from "./EnterProject";
 import { LastAct } from "./LastAct";
+import { usePersons } from "./persons";
 import { sayStanding } from "./standing";
 import { Time } from "./Time";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -146,7 +147,12 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
               title={project.name}
               state={<StateChip standing={project.standing} />}
               about={project.description === "" ? undefined : project.description}
-              foot={footOf(project, waiting)}
+              foot={
+                <>
+                  <OwnerLine owner={project.owner} />
+                  {footOf(project, waiting)}
+                </>
+              }
               quiet={project.standing === "archived"}
             />
           ))}
@@ -169,7 +175,19 @@ function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
   return <Chip look={look}>{words}</Chip>;
 }
 
-/** The last line of a tile: what goes on in the project, or when it last worked. */
+/** Whose project it is. That of a server of an earlier version belongs to nobody. */
+function OwnerLine({ owner }: { owner: ProjectInList["owner"] }) {
+  const { inside } = usePersons();
+  if (owner === undefined) return null;
+  return (
+    <>
+      Belongs to {inside(owner)}
+      <br />
+    </>
+  );
+}
+
+/** The last lines of a tile: what goes on in the project, or when it last worked. */
 function footOf(project: ProjectInList, waiting: Waiting[]): ReactNode {
   if (project.archived_at !== null) {
     return (
