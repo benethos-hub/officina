@@ -16,6 +16,7 @@ import benethos_officina_server
 
 PACKAGE = "benethos_officina_server"
 SOURCE = Path(benethos_officina_server.__file__).parent
+README = Path(__file__).parents[1] / "README.md"
 
 # What the modules of each layer may import from this package, beside the
 # modules of their own layer.
@@ -116,6 +117,17 @@ def test_every_module_belongs_to_a_layer_or_stands_above() -> None:
 @pytest.mark.parametrize("layer", FOLDERS)
 def test_the_folders_of_a_layer_form_no_circle(layer: str) -> None:
     TopologicalSorter(FOLDERS[layer]).prepare()
+
+
+def test_the_readme_names_every_folder_and_module_of_the_domain() -> None:
+    text = README.read_text(encoding="utf-8")
+    # Names such as `tasks` stand elsewhere too, so the modules count in one paragraph.
+    beside = text.split("The modules beside these folders")[1].split("In `data`")[0]
+    for folder in FOLDERS["domain"]:
+        assert f"| `domain/{folder}` |" in text, folder
+    for module in (SOURCE / "domain").glob("*.py"):
+        if module.stem != "__init__":
+            assert f"`{module.stem}`" in beside, module.stem
 
 
 @pytest.mark.parametrize(
