@@ -7538,6 +7538,22 @@
             "type": "array",
             "title": "Spawns"
           },
+          "workflows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflows"
+          },
           "workplace": {
             "type": "string",
             "enum": [

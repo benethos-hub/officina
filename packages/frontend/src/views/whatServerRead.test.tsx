@@ -159,6 +159,18 @@ test("the page lists the types of agents with what their files say", async () =>
   expect(part().getByText(/They are changed in their files and not here/)).toBeTruthy();
 });
 
+test.each([
+  [null, undefined],
+  [[], "Is told of the workflows: none"],
+  [["change"], "Is told of the workflows: change"],
+])("a type whose file names the workflows %j", async (workflows, fact) => {
+  const types = CONFIG.agent_types.map((type) => ({ ...type, workflows }));
+  server.gives.set("/api/config", { ...CONFIG, agent_types: types });
+  await open();
+  const { facts } = factsOf("engineer");
+  expect(facts.find((one) => one.includes("workflows"))).toBe(fact);
+});
+
 test("the page lists the shared parts with the types that get them", async () => {
   server.gives.set("/api/config", CONFIG);
   await open();

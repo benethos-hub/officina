@@ -65,6 +65,7 @@ The text holds the instructions of the agent.
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
 | `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `change_project_file`, `save_result`, those for the memory and those of the coordinator, which both stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
+| `workflows` | the names of the workflows that its agents are told of. Each needs a lead that stands in `spawns`. Without the field they are told of all such workflows, and with `[]` of none. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `keeps_work` | `false` when what the agent changes in a copy of its own does not count. It then comes neither into the repository nor into the thread. Files that the agent saves in the project stay. An agent in the workplace of the agent above it takes over what holds there. Without the field the work counts. |
 | `network` | `true` when its commands may reach the network. Without it they may not. One that a fixed rule allows does not reach it either. |
@@ -536,9 +537,10 @@ the same time, and when a review sends work back.
 | `lead` | the name of the type of the agent that leads it |
 | `reviewer` | the name of the type that checks the work. May be left out. Only a workflow has it whose agents the server starts by itself. |
 
-An agent that may spawn the lead of a workflow sees the workflow and can name it
-when it spawns. The agent that leads gets the text. Nothing checks that it
-follows it.
+An agent that may spawn the lead of a workflow is told of the workflow, by its name and
+its description. With the field `workflows` its type names those that it is told of. The
+agent can name each workflow when it spawns the lead, also one that it was not told of. The
+agent that leads gets the text. Nothing checks that it follows it.
 
 The text of the dispatcher has a line for each way. It says what has to be there in the
 end, which type to spawn and which workflow to name. The dispatcher runs with a small

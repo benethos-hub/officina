@@ -339,7 +339,7 @@ class Turns:
             repeat_within=repeat_within(agent),
             spawns=self._catalog.choices(agent.type.spawns),
             skills=() if run.folds_to is not None else in_a_list(skills),
-            workflows=self._catalog.workflows_led_by(agent.type.spawns),
+            workflows=self._catalog.workflows_for(agent.type),
             workflow=agent.workflow,
             check=agent.check,
             results=await _results(data, agent),

@@ -65,6 +65,7 @@ class _TypeHead(BaseModel):
     effort: Effort | None = None
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
+    workflows: tuple[str, ...] | None = None
     workplace: Place = "none"
     keeps_work: bool = True
     network: bool = False
@@ -219,6 +220,19 @@ class Catalog:
             if one.lead in names and one.name not in _OF_THE_SERVER
         )
 
+    def workflows_for(self, kind: AgentType) -> tuple[WorkflowChoice, ...]:
+        """Describe the workflows that an agent of a type is told of.
+
+        These are all that it can have led, unless its type names some of them. It can
+        name each of them when it spawns, also one that it is not told of.
+        """
+        led = self.workflows_led_by(kind.spawns)
+        if kind.workflows is None:
+            return led
+        by_name = {one.name: one for one in led}
+        # The type can be a stored one, and a workflow can be gone by now.
+        return tuple(by_name[name] for name in kind.workflows if name in by_name)
+
 
 def read_catalog(folder: Path) -> Catalog:
     """Read what lies below a folder, or raise ``DescriptionError``."""
@@ -236,7 +250,7 @@ def read_catalog(folder: Path) -> Catalog:
     for name in (ROOT_TYPE, COORDINATOR_TYPE, CHAT_TYPE):
         if name not in types:
             raise DescriptionError(f"There is no agent type {name}.")
-    return Catalog(
+    catalog = Catalog(
         [kind for _, kind in types.values()],
         [workflow for _, workflow in workflows.values()],
         [check for _, check in checks.values()],
@@ -244,6 +258,9 @@ def read_catalog(folder: Path) -> Catalog:
         read_skills(folder / "skills"),
         _system_text(folder / "system-prompt.md"),
     )
+    for file, kind in types.values():
+        _refuse_strange_workflows(file, kind, catalog)
+    return catalog
 
 
 def _checks(folder: Path) -> dict[str, tuple[str, Check]]:
@@ -351,6 +368,17 @@ def _by_name[Described: AgentType | Workflow | Check | Part](
 def _refuse_unknown_type(file: str, name: str, types: Container[str]) -> None:
     if name not in types:
         raise DescriptionError(f"The file {file} names the unknown type {name}.")
+
+
+def _refuse_strange_workflows(file: str, kind: AgentType, catalog: Catalog) -> None:
+    """Refuse a workflow that no agent of the type can have led."""
+    led = {one.name for one in catalog.workflows_led_by(kind.spawns)}
+    for name in kind.workflows or ():
+        if name not in led:
+            raise DescriptionError(
+                f"The file {file} names the workflow {name}, which an agent of this"
+                " type cannot have led."
+            )
 
 
 def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) -> None:

@@ -2685,6 +2685,8 @@ export interface components {
             tools: ("read_file" | "list_folder" | "write_file" | "change_file" | "run_command" | "search_web" | "read_page" | "list_threads" | "open_thread" | "add_task" | "read_thread" | "message_thread" | "answer_thread" | "release_thread" | "close_thread" | "write_note" | "read_run" | "add_link" | "remove_link" | "add_folder" | "remove_folder" | "change_instructions" | "save_attachment" | "remove_attachment" | "remove_result" | "list_project_files" | "read_project_file" | "save_text" | "change_project_file" | "save_result" | "fetch_project_file" | "write_in_temp" | "mark_point" | "change_point" | "take_back_point" | "search_memory" | "list_points" | "read_point" | "read_child" | "take_in_point" | "leave_points" | "set_outcome" | "mark_out_of_date" | "ask_about_point")[];
             /** Spawns */
             spawns: string[];
+            /** Workflows */
+            workflows?: string[] | null;
             /**
              * Workplace
              * @default none
