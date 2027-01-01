@@ -103,7 +103,7 @@ class RunTable:
             select(runs.c.thread_id).where(runs.c.id == run_id)
         )
         if thread_id is not None:
-            await ThreadTable(self._connection).lock(thread_id)
+            await ThreadTable(self._connection).lock_line(thread_id)
         return await self._one(run_id, lock=True)
 
     async def set_state(self, run_id: UUID, state: RunState) -> None:
@@ -213,6 +213,13 @@ class RunTable:
             _RUNS.where(runs.c.thread_id == thread_id).order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
+
+    async def last_place(self, thread_id: UUID) -> int:
+        """Return the place of the last run in the line of a thread, or 0."""
+        place: int | None = await self._connection.scalar(
+            select(func.max(runs.c.place)).where(runs.c.thread_id == thread_id)
+        )
+        return place or 0
 
     async def read_in_thread(self, thread_id: UUID) -> list[RunOfThread]:
         """Return the runs of a thread with how they ended, in the order of its line."""

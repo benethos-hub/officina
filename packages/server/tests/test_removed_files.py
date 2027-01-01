@@ -239,6 +239,7 @@ async def test_a_file_is_deleted_for_good(pages: Pages, database: Database) -> N
     assert (await pages.removed())["total"] == 0
     assert (await pages.delete(gone["id"])).status_code == 404
     assert await _stored(database) == 1
+    assert await _stored(database, "file_parts") == 1
     assert await pages.names() == ["plan.md"]
 
 

@@ -71,6 +71,17 @@ async def test_three_runs_work_one_after_another(
     assert await states(thread) == [FINISHED] * 3 + [OPENED]
 
 
+async def test_the_last_place_of_a_line_is_that_of_its_newest_run(
+    project: UUID, thread: UUID, threads: Threads, database: Database
+) -> None:
+    other = await threads.open(project, "Paint the gate", None)
+    for task in "ab":
+        await threads.enter(other.id, task)
+    async with database.transaction() as data:
+        assert await data.runs.last_place(other.id) == 2
+        assert await data.runs.last_place(thread) == 0
+
+
 async def test_the_line_goes_on_over_a_restart(
     thread: UUID, threads: Threads, work: Work, tables: str
 ) -> None:

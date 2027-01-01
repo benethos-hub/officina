@@ -49,6 +49,7 @@ from benethos_officina_server.data.storage.tables.metadata import metadata
 from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.messages import MessageOutcome
 from benethos_officina_server.shared.records import TaskKind
+from benethos_officina_server.shared.run_states import UNFINISHED
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")
@@ -103,6 +104,12 @@ threads = Table(
         "project_id",
         unique=True,
         postgresql_where=Column("kind") == "upkeep",
+    ),
+    # The list of the threads of a project in its order.
+    Index("threads_list_idx", "project_id", text("opened_at DESC"), "id"),
+    # The chats of a user.
+    Index(
+        "threads_chats_idx", "opened_by_id", postgresql_where=Column("kind") == "chat"
     ),
 )
 
@@ -178,6 +185,13 @@ runs = Table(
     ),
     CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
     CheckConstraint("keep IS NULL OR folds_to IS NOT NULL", name="keep"),
+    # What is at work or waits in a line. Most runs have ended.
+    Index(
+        "runs_unfinished_idx",
+        "thread_id",
+        "place",
+        postgresql_where=is_among("state", UNFINISHED),
+    ),
 )
 
 
@@ -318,10 +332,19 @@ tasks = Table(
     set_by_clock("created_at"),
     Column("published_at", DateTime(timezone=True)),
     Index(None, "agent_id"),
+    # Nearly every task has ended.
+    Index(
+        "tasks_open_idx",
+        "kind",
+        "published_at",
+        postgresql_where=not_(Column("ended", Boolean)),
+    ),
     Index(
         "tasks_to_publish_idx",
         "created_at",
-        postgresql_where=Column("published_at").is_(None),
+        postgresql_where=and_(
+            Column("published_at").is_(None), not_(Column("ended", Boolean))
+        ),
     ),
 )
 
@@ -387,12 +410,7 @@ person_messages = Table(
     # The user who wrote it.
     Column("by_user_id", Uuid),
     UniqueConstraint("id"),
-    Index(
-        "person_messages_waiting_idx",
-        "agent_id",
-        "position",
-        postgresql_where=Column("outcome").is_(None),
-    ),
+    Index(None, "agent_id", "position"),
 )
 
 

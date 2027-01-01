@@ -10,7 +10,6 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     Subquery,
-    Text,
     and_,
     any_,
     delete,
@@ -19,6 +18,7 @@ from sqlalchemy import (
     not_,
     or_,
     select,
+    true,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -53,11 +53,11 @@ class ArchiveTable:
     async def every(self, project_id: UUID) -> list[PointInArchives]:
         """Return all points of a project, its entries included."""
         query = _sized(
-            _at_rest().label("at_rest"), *by_key(points.c.state, points.c.made_from)
+            _at_rest().label("at_rest"),
+            *by_key(points.c.state, points.c.made_from),
+            project_id=project_id,
         )
-        rows = await self._connection.execute(
-            query.where(points.c.project_id == project_id).order_by(points.c.id)
-        )
+        rows = await self._connection.execute(query.order_by(points.c.id))
         return [
             PointInArchives(
                 id=row.id,
@@ -65,7 +65,7 @@ class ArchiveTable:
                 kind=PointKind(row.kind),
                 state=PointState(row.state),
                 made_from=row.made_from,
-                size=row.size,
+                size=int(row.size),
                 archived=bool(row.archived),
                 at_rest=bool(row.at_rest),
             )
@@ -90,29 +90,27 @@ def archive_sizes() -> Subquery:
     )
 
 
-def _sized(*more: ColumnElement[Any]) -> Select[Any]:
-    """Select points with their size and whether they lie in the archives."""
+def _sized(*more: ColumnElement[Any], project_id: UUID | None = None) -> Select[Any]:
+    """Select points with their size and whether they lie in the archives.
+
+    They are those of a project, or of all.
+    """
+    which: ColumnElement[bool] = true()
+    of_which: ColumnElement[bool] = true()
+    if project_id is not None:
+        which = points.c.project_id == project_id
+        of_which = point_changes.c.point_id.in_(select(points.c.id).where(which))
     of_changes = (
-        select(
-            point_changes.c.point_id,
-            func.sum(_bytes(point_changes.c.reason, point_changes.c.before)).label(
-                "size"
-            ),
-        )
+        select(point_changes.c.point_id, func.sum(point_changes.c.size).label("size"))
+        .where(of_which)
         .group_by(point_changes.c.point_id)
         .subquery()
     )
-    words = _bytes(
-        points.c.text,
-        points.c.line,
-        points.c.reason,
-        points.c.evidence,
-        points.c.outcome_reason,
-        points.c.question,
-    )
+    # Nearly every agent has ended, so those that have not are looked up.
+    going_on = select(agents.c.id).where(agents.c.state.not_in(ENDED))
     # The memory of an agent is closed when it ends, and that of a thread with it.
     archived = or_(
-        and_(points.c.level == PointLevel.AGENT, agents.c.state.in_(ENDED)),
+        and_(points.c.level == PointLevel.AGENT, points.c.agent_id.not_in(going_on)),
         and_(
             points.c.level == PointLevel.THREAD, threads.c.state == ThreadState.CLOSED
         ),
@@ -124,21 +122,14 @@ def _sized(*more: ColumnElement[Any]) -> Select[Any]:
             points.c.project_id,
             points.c.level,
             points.c.kind,
-            (words + func.coalesce(of_changes.c.size, 0)).label("size"),
+            (points.c.size + func.coalesce(of_changes.c.size, 0)).label("size"),
             archived.label("archived"),
             *more,
         )
         .outerjoin(of_changes, of_changes.c.point_id == points.c.id)
-        .outerjoin(agents, agents.c.id == points.c.agent_id)
         .outerjoin(threads, threads.c.id == points.c.thread_id)
+        .where(which)
     )
-
-
-def _bytes(*parts: ColumnElement[Any]) -> ColumnElement[int]:
-    first, *others = (
-        func.coalesce(func.octet_length(one.cast(Text)), 0) for one in parts
-    )
-    return sum(others, first)
 
 
 def _is_old_note() -> ColumnElement[bool]:

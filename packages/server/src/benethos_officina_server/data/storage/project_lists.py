@@ -13,6 +13,7 @@ from sqlalchemy import (
     null,
     or_,
     select,
+    true,
     union_all,
 )
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -77,19 +78,32 @@ class ProjectListTable:
 
 def _counted(text: str) -> Subquery:
     """Select the projects with the numbers of their runs and what waits."""
-    at_work = runs.c.state.in_(AT_WORK)
-    of_runs = (
+    # Nobody asked for the upkeep of a project, and no list shows it.
+    is_shown = threads.c.kind != ThreadKind.UPKEEP
+    of_work = (
         select(
             threads.c.project_id,
-            func.count().filter(at_work).label("runs_working"),
-            func.count(threads.c.id.distinct())
-            .filter(at_work)
-            .label("threads_working"),
-            func.max(runs.c.opened_at).label("last_run_at"),
+            func.count().label("runs_working"),
+            func.count(threads.c.id.distinct()).label("threads_working"),
         )
-        .join(threads, threads.c.id == runs.c.thread_id)
-        # Nobody asked for the upkeep of a project, and no list shows it.
-        .where(threads.c.kind != ThreadKind.UPKEEP)
+        .join_from(runs, threads, threads.c.id == runs.c.thread_id)
+        .where(runs.c.state.in_(AT_WORK), is_shown)
+        .group_by(threads.c.project_id)
+        .subquery()
+    )
+    newest = (
+        select(runs.c.opened_at)
+        .where(runs.c.thread_id == threads.c.id)
+        # A text of a person goes before the notices that wait in a console. So the
+        # newest run is the last one of a line or the one before it.
+        .order_by(runs.c.place.desc())
+        .limit(2)
+        .lateral()
+    )
+    of_newest = (
+        select(threads.c.project_id, func.max(newest.c.opened_at).label("last_run_at"))
+        .join(newest, true())
+        .where(is_shown)
         .group_by(threads.c.project_id)
         .subquery()
     )
@@ -141,8 +155,8 @@ def _counted(text: str) -> Subquery:
         of_waits.c.lines_waiting,
         of_points.c.points_waiting,
         of_archives.c.archive_bytes,
-        of_runs.c.runs_working,
-        of_runs.c.threads_working,
+        of_work.c.runs_working,
+        of_work.c.threads_working,
         of_outside.c.threads_outside,
     )
     projects = PROJECTS.subquery()
@@ -150,9 +164,10 @@ def _counted(text: str) -> Subquery:
         select(
             projects,
             *(func.coalesce(one, 0).label(one.name) for one in numbers),
-            of_runs.c.last_run_at,
+            of_newest.c.last_run_at,
         )
-        .outerjoin(of_runs, of_runs.c.project_id == projects.c.id)
+        .outerjoin(of_work, of_work.c.project_id == projects.c.id)
+        .outerjoin(of_newest, of_newest.c.project_id == projects.c.id)
         .outerjoin(of_waits, of_waits.c.project_id == projects.c.id)
         .outerjoin(of_points, of_points.c.project_id == projects.c.id)
         .outerjoin(of_archives, of_archives.c.project_id == projects.c.id)

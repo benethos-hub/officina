@@ -41,8 +41,8 @@ class WantedChats:
     age: ChatAge | None = None
     # A part of the title.
     title: str = ""
-    # The user who reads.
-    by: UUID | None = None
+    # The user who reads. Nobody else sees the chats of this user.
+    by: UUID
 
 
 @dataclass(frozen=True, kw_only=True)

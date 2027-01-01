@@ -19,9 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.selectable import LateralFromClause
 
 from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
-from benethos_officina_server.data.storage.outside import threads_outside
+from benethos_officina_server.data.storage.outside import is_outside
 from benethos_officina_server.data.storage.results import RESULT_OF_THREAD
 from benethos_officina_server.data.storage.tables.columns import by_key
+from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     runs,
     thread_results,
@@ -114,18 +115,20 @@ class ThreadListTable:
 
 
 def _counted(project_id: UUID, title: str) -> Subquery:
-    """Select the threads for work with the numbers of their runs and what waits."""
+    """Select the threads for work with the numbers of their runs and what waits.
+
+    The runs are counted thread by thread. So a page counts those that it shows alone.
+    """
     of_runs = (
         select(
-            runs.c.thread_id,
             func.count().label("runs"),
             func.count().filter(runs.c.state == RunState.WAITING).label("in_line"),
             func.count().filter(runs.c.state.in_(AT_WORK)).label("at_work"),
         )
-        .group_by(runs.c.thread_id)
-        .subquery()
+        .where(runs.c.thread_id == threads.c.id)
+        .lateral()
     )
-    waits = every_waiting()
+    waits = every_waiting(threads.c.project_id == project_id)
     of_waits = (
         select(
             waits.c.thread_id,
@@ -135,28 +138,22 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         .group_by(waits.c.thread_id)
         .subquery()
     )
-    outside = threads_outside()
     query = (
         select(
             *by_key(*threads.c),
             *USERS_OF_THREAD,
             *RESULT_OF_THREAD,
-            outside.c.id.is_not(None).label("outside"),
+            is_outside().label("outside"),
+            of_runs,
             *(
                 func.coalesce(one, 0).label(one.name)
-                for one in (
-                    of_runs.c.runs,
-                    of_runs.c.in_line,
-                    of_runs.c.at_work,
-                    of_waits.c.questions_waiting,
-                    of_waits.c.commands_waiting,
-                )
+                for one in (of_waits.c.questions_waiting, of_waits.c.commands_waiting)
             ),
         )
+        .join(projects, projects.c.id == threads.c.project_id)
         .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
-        .outerjoin(of_runs, of_runs.c.thread_id == threads.c.id)
+        .join(of_runs, true())
         .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
-        .outerjoin(outside, outside.c.id == threads.c.id)
         .where(threads.c.project_id == project_id, threads.c.kind == ThreadKind.WORK)
     )
     if title:

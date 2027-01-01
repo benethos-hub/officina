@@ -130,9 +130,7 @@ async def begin_waiting(
 
 async def begin_in_chat(data: Transaction, chat_id: UUID) -> tuple[UUID, ...]:
     """Begin the first run that waits in a locked chat, when no other one works."""
-    unfinished = [
-        one for one in await data.runs.of_thread(chat_id) if one.state not in ENDS
-    ]
+    unfinished = await data.runs.unfinished_in([chat_id])
     if not unfinished or any(one.state != RunState.WAITING for one in unfinished):
         return ()
     await _begin(data, unfinished[0].id)

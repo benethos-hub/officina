@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from benethos_officina_common.messaging.console import MAX_NOTICES, Mode
 from benethos_officina_common.messaging.tree import Answer
@@ -290,6 +291,18 @@ async def test_a_text_of_a_person_goes_before_the_notices_that_wait(
     carried = briefing.console.conversation
     assert "Stop it." in carried
     assert "And tell me why." in carried
+
+
+async def test_the_newest_run_of_a_project_can_stand_before_the_notices(
+    yard: Yard, threads: Threads, api: AsyncClient
+) -> None:
+    await yard.do()
+    await yard.do()
+    text = await threads.enter(yard.console, "Stop it.")
+    *_, entered, notices = await yard.told()
+    assert (entered.id, notices.state) == (text, WAITING)
+    (listed,) = (await api.get("/api/overview/projects")).json()["projects"]
+    assert datetime.fromisoformat(listed["last_run_at"]) == entered.opened_at
 
 
 async def test_a_console_is_held_after_too_many_notices(

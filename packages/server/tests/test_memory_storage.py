@@ -120,6 +120,40 @@ async def test_a_change_keeps_what_was_there_before(
     assert change.before == {"text": "The fee is rounded up.", "evidence": (FILE,)}
 
 
+async def test_the_size_of_a_point_counts_each_of_its_texts_in_bytes(
+    database: Database, console: UUID
+) -> None:
+    project_id = await _project_of(database, console)
+    new = NewPoint(
+        level=PointLevel.PROJECT,
+        project_id=project_id,
+        kind=PointKind.FINDING,
+        text="Two cafés.",
+        line="For the map.",
+        reason="One is new.",
+        outcome=FindingOutcome.OPEN,
+        outcome_reason="Nobody drew it.",
+    )
+    # The evidence is an empty list.
+    texts = [new.text, new.line, new.reason, new.outcome_reason, "[]"]
+    async with database.transaction() as data:
+        number = await data.points.add(new)
+        (before,) = await data.archives.every(project_id)
+        asks = NewChange(
+            point_id=number,
+            decision=uuid4(),
+            what=PointChange.ASKED,
+            by=PointAuthor.SERVER,
+            reason="It is not clear.",
+            before={"question": None},
+        )
+        await data.points.change(asks, {"question": "Is it a café?"})
+        (after,) = await data.archives.every(project_id)
+    assert before.size == sum(len(one.encode()) for one in texts)
+    added = ["Is it a café?", asks.reason, '{"question": null}']
+    assert after.size - before.size == sum(len(one.encode()) for one in added)
+
+
 async def test_a_change_of_no_point_is_refused(database: Database) -> None:
     change = NewChange(
         point_id=1,
