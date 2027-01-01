@@ -46,7 +46,8 @@ async def hold_project(
 ) -> UUID:
     """Return the project that a chat goes into, held until the end.
 
-    That is done before the chat is held, as everywhere. ``by`` is the user. Raise
+    That is done before the chat is held, as everywhere. ``by`` is the user. A project
+    that ``by`` does not read is one that is not there. Raise
     ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` or
     ``RemoteRefusedError`` for a new one.
     """
@@ -57,7 +58,9 @@ async def hold_project(
         refuse_remote(new, without_tls)
         await add_project(data, new, by=by)
         return new.id
-    if await data.projects.lock(to) is None:
+    if await data.projects.lock(to) is None or not await data.projects.is_read_by(
+        to, by
+    ):
         raise UnknownProjectError(str(to))
     await refuse_archived(data, to)
     return to
