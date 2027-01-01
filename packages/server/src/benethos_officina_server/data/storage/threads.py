@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import Row, insert, select, update
@@ -57,6 +57,27 @@ class ThreadTable:
         )
         return [thread_of(row) for row in rows]
 
+    async def only_one(
+        self, project_id: UUID, kind: Literal[ThreadKind.CONSOLE, ThreadKind.UPKEEP]
+    ) -> UUID | None:
+        """Return the console of a project, or the thread for its upkeep.
+
+        A project has one of each at most.
+        """
+        thread_id: UUID | None = await self._connection.scalar(
+            select(threads.c.id).where(
+                threads.c.project_id == project_id, threads.c.kind == kind
+            )
+        )
+        return thread_id
+
+    async def shorts_of(self, project_id: UUID) -> set[str]:
+        """Return the short forms of all threads of a project."""
+        shorts = await self._connection.scalars(
+            select(threads.c.short).where(threads.c.project_id == project_id)
+        )
+        return set(shorts)
+
     async def one(self, thread_id: UUID) -> Thread | None:
         rows = await self._connection.execute(
             _THREADS.where(threads.c.id == thread_id).where(
@@ -67,22 +88,25 @@ class ThreadTable:
         return None if row is None else thread_of(row)
 
     async def lock(self, thread_id: UUID) -> Thread | None:
-        """Return a thread and hold back other writers of its line until the end.
+        """Return a thread and hold back other writers of its line until the end."""
+        return await self.one(thread_id) if await self.lock_line(thread_id) else None
 
-        Its project is held too, and always before the thread. Two transactions
-        that each need several threads of a project never wait for each other then.
-        The line of a chat is held in the same way. It has no project.
+    async def lock_line(self, thread_id: UUID) -> bool:
+        """Hold back other writers of the line of a thread until the end.
+
+        Say whether it is one of a project. The project is held too, and always before
+        the thread. Two transactions that each need several threads of a project never
+        wait for each other then. The line of a chat is held in the same way.
         """
         if not await self._lock_project_of(thread_id):
             # The savepoint lets the thread go again when it is no chat any more.
             async with self._connection.begin_nested() as attempt:
-                await self._lock_row(thread_id)
-                if await self.one(thread_id) is None:
-                    return None
+                if await self._lock_row(thread_id) is None:
+                    return False
                 await attempt.rollback()
             await self._lock_project_of(thread_id)
         await self._lock_row(thread_id)
-        return await self.one(thread_id)
+        return True
 
     async def _lock_project_of(self, thread_id: UUID) -> bool:
         """Say whether a thread has a project, which is held then."""
@@ -94,10 +118,14 @@ class ThreadTable:
         )
         return rows.one_or_none() is not None
 
-    async def _lock_row(self, thread_id: UUID) -> None:
-        await self._connection.execute(
-            select(threads.c.id).where(threads.c.id == thread_id).with_for_update()
+    async def _lock_row(self, thread_id: UUID) -> UUID | None:
+        """Hold a thread alone. Return its project, if it has one."""
+        project_id: UUID | None = await self._connection.scalar(
+            select(threads.c.project_id)
+            .where(threads.c.id == thread_id)
+            .with_for_update()
         )
+        return project_id
 
     async def close(self, thread_id: UUID, by: UUID | None) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED, closed_by_user_id=by)

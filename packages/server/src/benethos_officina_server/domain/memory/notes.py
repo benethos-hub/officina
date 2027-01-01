@@ -69,9 +69,7 @@ async def notes_in(data: Transaction, console_id: UUID) -> list[Note]:
 
 async def console_in(data: Transaction, project_id: UUID) -> UUID | None:
     """Return the console of a project. Without one there is no such project."""
-    threads = await data.threads.of_project(project_id)
-    consoles = [one.id for one in threads if one.kind == ThreadKind.CONSOLE]
-    return consoles[0] if consoles else None
+    return await data.threads.only_one(project_id, ThreadKind.CONSOLE)
 
 
 async def add_note(

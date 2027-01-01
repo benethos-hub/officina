@@ -84,7 +84,7 @@ async def open_thread(
     ``ProjectArchivedError``.
     """
     await refuse_archived(data, project_id)
-    taken = await _taken_in(data, project_id)
+    taken = await data.threads.shorts_of(project_id)
     if short in taken:
         raise ShortTakenError(short)
     new = NewThread(
@@ -115,9 +115,9 @@ async def enter_run(
     refuse_upkeep(thread)
     run_id = uuid4()
     project = await data.projects.one(thread.project_id)
-    line = await data.runs.of_thread(thread.id)
+    last = await data.runs.last_place(thread.id)
     kind = _type(catalog, thread, project, task.kind)
-    if line and thread.kind == ThreadKind.WORK:
+    if last and thread.kind == ThreadKind.WORK:
         kind = reads_earlier_runs(kind)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
@@ -132,7 +132,7 @@ async def enter_run(
     if thread.kind == ThreadKind.CONSOLE:
         place = await place_for_text(data, thread.id)
     else:
-        place = len(line) + 1
+        place = last + 1
     run = NewRun(
         id=run_id,
         task=task.text,
@@ -188,11 +188,7 @@ def _type(
 
 async def free_short_form(data: Transaction, project_id: UUID, title: str) -> str:
     """Return a short form for a title that is free in a locked project."""
-    return _short_form(title, await _taken_in(data, project_id))
-
-
-async def _taken_in(data: Transaction, project_id: UUID) -> set[str]:
-    return {one.short for one in await data.threads.of_project(project_id)}
+    return _short_form(title, await data.threads.shorts_of(project_id))
 
 
 def _short_form(title: str, taken: set[str]) -> str:

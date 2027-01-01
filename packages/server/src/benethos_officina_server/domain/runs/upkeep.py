@@ -86,19 +86,13 @@ async def write_directory_when_due(
 
 async def runs_for_directory(data: Transaction, project_id: UUID) -> list[Run]:
     """Return the runs that were to write the directory of a project, by their place."""
-    thread_id = await _known_thread(data, project_id)
+    thread_id = await data.threads.only_one(project_id, ThreadKind.UPKEEP)
     return [] if thread_id is None else await data.runs.of_thread(thread_id)
-
-
-async def _known_thread(data: Transaction, project_id: UUID) -> UUID | None:
-    of_project = await data.threads.of_project(project_id)
-    upkeep = (one.id for one in of_project if one.kind == ThreadKind.UPKEEP)
-    return next(upkeep, None)
 
 
 async def _thread_of(data: Transaction, project_id: UUID) -> UUID:
     """Return the thread for the upkeep of a project. The first run makes it."""
-    known = await _known_thread(data, project_id)
+    known = await data.threads.only_one(project_id, ThreadKind.UPKEEP)
     if known is not None:
         return known
     thread = NewThread(

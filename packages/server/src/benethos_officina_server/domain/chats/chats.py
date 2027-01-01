@@ -197,7 +197,7 @@ class Chats:
             state=RunState.WAITING,
             entered_by_id=by,
             thread_id=chat.id,
-            place=len(await data.runs.of_thread(chat.id)) + 1,
+            place=await data.runs.last_place(chat.id) + 1,
         )
         given = await give_to_chat(data, chat.id, files, by)
         told = with_files(text, given)

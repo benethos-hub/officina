@@ -109,7 +109,7 @@ async def fold_on_request(
             "A run of the console works or waits. The conversation is summed up between"
             " two runs."
         )
-    place = len(await data.runs.of_thread(console.id)) + 1
+    place = await data.runs.last_place(console.id) + 1
     leaving = await _not_folded(data, console, place)
     if not leaving:
         raise FoldRefusedError("There is no run that is not summed up already.")
@@ -158,7 +158,7 @@ async def _enter(
         entered_by=by,
         entered_by_id=by_id,
         thread_id=console.id,
-        place=len(await data.runs.of_thread(console.id)) + 1,
+        place=await data.runs.last_place(console.id) + 1,
         folds_to=leaving[-1].place,
         keep=keep,
     )
