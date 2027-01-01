@@ -76,6 +76,10 @@ def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) ->
     assert request is not None
     text = " ".join(request.instructions.split())
     assert "Begin without a heading, since the request has a title." in text
+    # A text said which months had been wrong, which no commit says, and named one of
+    # two new tests.
+    assert "also nothing that you conclude from them yourself" in text
+    assert "Name each test that the commits add." in text
     # The text on the system asks every agent to say what it checked. The type takes
     # this text out of that, since an agent reads it right after the system.
     system = " ".join((catalog.system or "").split())
