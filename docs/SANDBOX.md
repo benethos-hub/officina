@@ -23,7 +23,9 @@ This section says what the code does. Nothing in it is new.
 - It has no network. A type of agent that allows a network gets a
   second container with a network of its own for the same workplace.
 - It runs as the user of the worker, never as root, with limits on
-  memory and on the number of processes.
+  memory, on processors, on the number of processes and on the size
+  of a file. A command does not start when the disk of the
+  workplaces has less than 2 gigabytes left.
 - It ends with the workplace, and the workplace ends with its agent.
   What a command left running lasts until then.
 - The image is never fetched. It has to lie on the machine of the
