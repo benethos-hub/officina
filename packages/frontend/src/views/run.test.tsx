@@ -165,9 +165,17 @@ test("a run that ended before it began says that no agent read its task", async 
   expect(page().queryByText(words)).toBeNull();
 });
 
+/** A run of a chat, which belongs to no project. */
+const OF_CHAT = aRun("one", {
+  thread_id: "talk",
+  thread: "Fees of the car park",
+  place: 2,
+  project_id: null,
+  project: null,
+});
+
 test("the way to a run of a chat leads through its chat", async () => {
-  const run = aRun("one", { thread_id: "talk", thread: "Fees of the car park", place: 2 });
-  server.gives.set("/api/runs/one", run);
+  server.gives.set("/api/runs/one", OF_CHAT);
   await open();
   const path = within(page().getByRole("navigation", { name: "Path" }));
   expect(path.getAllByRole("link").map((one) => [one.textContent, one.getAttribute("href")])).toEqual([
@@ -180,8 +188,7 @@ test("the way to a run of a chat leads through its chat", async () => {
 });
 
 test("the agent of a chat takes no message on the page of its run", async () => {
-  const run = aRun("one", { thread_id: "talk", thread: "Fees of the car park", place: 2 });
-  server.gives.set("/api/runs/one", run);
+  server.gives.set("/api/runs/one", OF_CHAT);
   await open();
   follow(anAgent("a", null, { state: "working", turn: 1 }));
   const line = page().getByText(/^The agent of a chat takes no message here/);
@@ -196,7 +203,7 @@ test("what waits in a run stands above the field, and the head says that it asks
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
   await open();
   const path = page().getByRole("navigation", { name: "Path" });
-  expect(path.textContent).toBe("Overview / Run");
+  expect(path.textContent).toBe("Overview / parking / Threads / thread fees / Run 1");
   expect(page().getByRole("banner").querySelector(".chip")?.textContent).toBe("running");
   follow(anAgent("a", null, { state: "waiting", question: "Which rate?" }));
   expect(page().getByRole("banner").querySelector(".chip")?.textContent).toBe("asks");

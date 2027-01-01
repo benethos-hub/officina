@@ -104,7 +104,7 @@ test("a result shows its size, its kind and who saved it, and its name saves it"
   await open([
     aResult("fees.csv", { version: 3, size: 48_600, thread: "Weekend rates" }),
     aFile("notes.md", { kind: "text/markdown", size: 1, ...OF_PERSON }),
-    aFile("table.xlsx", { run_id: "alone", kind: "application/octet-stream" }),
+    aResult("table.xlsx", { kind: "application/octet-stream" }),
   ]);
   const fees = entry("fees.csv");
   const [name, thread] = fees.getAllByRole("link");
@@ -122,11 +122,8 @@ test("a result shows its size, its kind and who saved it, and its name saves it"
   expect(notes.getByText("1 byte")).toBeTruthy();
   expect(notes.queryByRole("button", { name: /All versions/ })).toBeNull();
 
-  // A run without a thread leads to the run. Nothing is said of a kind nobody knows.
-  expect(entry("table.xlsx").getByText(/^Saved .*by an agent of/)).toBeTruthy();
-  expect(entry("table.xlsx").getByRole("link", { name: "a run" }).getAttribute("href")).toBe(
-    "#/runs/alone",
-  );
+  // Nothing is said of a kind nobody knows.
+  expect(entry("table.xlsx").getByText(/^Saved .*by the thread/)).toBeTruthy();
 });
 
 test("a file of the coordinator leads to its run in the console", async () => {

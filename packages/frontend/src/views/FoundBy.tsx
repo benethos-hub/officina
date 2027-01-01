@@ -26,10 +26,10 @@ export function FoundBy(props: Props) {
       <Link href={original === null ? runAddress(run) : pointAddress(run, original)}>
         run {place}
       </Link>
-      {withThread && threadId !== null && (
+      {withThread && (
         <>
           {" "}
-          of <Link href={threadAddress(threadId)}>{showHidden(thread ?? "")}</Link>
+          of <Link href={threadAddress(threadId)}>{showHidden(thread)}</Link>
         </>
       )}
       {original === null && removed && (

@@ -11,15 +11,13 @@ import { useRunsAtWork } from "../live/runs";
 import { useAsked } from "../live/waiting";
 import { runAddress } from "./address";
 import { RunChip } from "./RunChip";
-import { shortOf } from "./short";
 import { Time } from "./Time";
 
 type State = "all" | "running" | "asks";
 
-/** A run of a thread is known by the title of the thread, another by its task. */
+/** A run is known by the title of its thread. */
 function nameOf(run: Run): string {
-  if (run.thread === null) return shortOf(run.task);
-  return run.place === null ? run.thread : `${run.thread}, run ${String(run.place)}`;
+  return `${run.thread}, run ${String(run.place)}`;
 }
 
 /**
@@ -74,7 +72,7 @@ export function Working() {
                     key={run.id}
                     href={runAddress(run.id)}
                     title={nameOf(run)}
-                    about={run.project ?? (run.thread_id === null ? "Without a project" : "A chat")}
+                    about={run.project ?? "A chat"}
                     state={
                       asking.has(run.id) ? (
                         <Chip look="wait">asks</Chip>

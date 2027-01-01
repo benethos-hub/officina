@@ -151,10 +151,11 @@ class Run(BaseModel):
     # Only for a run that the server entered to bring the result of its thread in.
     purpose: RunPurpose | None
     # The thread that it belongs to and its place there, counted from 1.
-    thread_id: UUID | None
-    place: int | None
-    # The title of the thread, and its project with the name.
-    thread: str | None
+    thread_id: UUID
+    place: int
+    # The title of the thread.
+    thread: str
+    # The project with its name. A chat belongs to none.
     project_id: UUID | None
     project: str | None
     # The branch and the commit at which it started in the repository of its project.
@@ -363,11 +364,11 @@ class WaitingForPerson(BaseModel):
     run_id: UUID
     # The task of the run.
     task: str
-    # The place in the thread, the thread and the project. They are missing for a
-    # run without a thread.
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
+    # The place in the thread, and the thread with its title.
+    place: int
+    thread_id: UUID
+    thread: str
+    # The project with its name. A chat belongs to none.
     project_id: UUID | None
     project: str | None
 

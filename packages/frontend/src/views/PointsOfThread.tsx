@@ -124,6 +124,5 @@ function originalOf({ made_from: original, original_removed: removed }: Point) {
 }
 
 function sayWho({ found_by: who }: Point): string | undefined {
-  if (who === null) return undefined;
-  return who.place === null ? who.type : `${who.type}, run ${String(who.place)}`;
+  return who === null ? undefined : `${who.type}, run ${String(who.place)}`;
 }

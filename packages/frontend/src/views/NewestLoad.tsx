@@ -31,6 +31,5 @@ export function NewestLoad({ load, projectId }: Props) {
 }
 
 function nameOf({ thread, place }: Run): string {
-  if (thread === null || place === null) return "a run without a project";
   return `run ${String(place)} of ${thread}`;
 }

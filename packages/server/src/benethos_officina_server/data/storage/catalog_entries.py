@@ -3,6 +3,9 @@
 The text of each stands in the database once, however many agents refer to it. An entry
 never changes. A file that says something else makes another one, and the agents from
 before keep theirs.
+
+An entry is read with the class of today. Where it does not fit that class any more,
+the server can read neither the entry nor the agents that refer to it.
 """
 
 from __future__ import annotations

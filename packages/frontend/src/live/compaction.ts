@@ -43,7 +43,7 @@ export function canFold(runs: RunOfThread[]): boolean {
     (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,
   );
   const folded = newest?.folds_to ?? 0;
-  return runs.some((run) => run.folds_to == null && (run.place ?? 0) > folded);
+  return runs.some((run) => run.folds_to == null && run.place > folded);
 }
 
 /** Take such a wish back. Throws `RefusedError` when the agent has begun with it. */

@@ -149,8 +149,10 @@ class RemovedFiles:
 
 
 async def _kept(data: Transaction, project_id: UUID, removal: UUID) -> RemovedFile:
-    kept = await data.removed_files.of_project(project_id, _KEPT_FOR)
-    for one in kept:
-        if one.id == removal:
-            return one
+    # A deletion takes the removal first and its versions after it. Whoever brings them
+    # back has to do the same, or each of the two can wait for the other.
+    if await data.removed_files.lock(removal):
+        for one in await data.removed_files.of_project(project_id, _KEPT_FOR):
+            if one.id == removal:
+                return one
     raise UnknownFileError(str(removal))

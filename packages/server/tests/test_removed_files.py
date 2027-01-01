@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -241,6 +242,30 @@ async def test_a_file_is_deleted_for_good(pages: Pages, database: Database) -> N
     assert await _stored(database) == 1
     assert await _stored(database, "file_parts") == 1
     assert await pages.names() == ["plan.md"]
+
+
+async def test_a_file_that_is_being_deleted_does_not_come_back(
+    pages: Pages,
+    project: Project,
+    database: Database,
+    until_waiting: Callable[[int], Awaitable[None]],
+) -> None:
+    await pages.save("fees.csv", b"one", b"two")
+    await pages.remove("fees.csv")
+    [gone] = (await pages.removed())["files"]
+    async with asyncio.timeout(20), asyncio.TaskGroup() as group:
+        async with database.transaction() as data:
+            # The first half of a deletion. The versions are its second half.
+            held = text("SELECT id FROM file_removals FOR UPDATE")
+            await data.files._connection.execute(held)
+            back = group.create_task(pages.bring_back(gone["id"]))
+            await until_waiting(1)
+            await data.removed_files.delete(UUID(gone["id"]))
+    assert back.result().status_code == 404
+    assert await _stored(database) == 0
+    async with database.transaction() as data:
+        [newest] = await data.project_steps.some(project.id, None, 1)
+    assert newest.what == "file_removed"
 
 
 async def test_a_removal_is_stored_as_long_as_its_versions(

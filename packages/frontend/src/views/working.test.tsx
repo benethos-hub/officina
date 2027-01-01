@@ -44,17 +44,18 @@ test("no run is at work", async () => {
 
 test("the runs at work are listed with their thread, their project and their state", async () => {
   const ofThread = { thread_id: "t", thread: "Count cars", place: 2 };
+  const inChat = { thread_id: "talk", thread: "Fees", place: 1, project_id: null, project: null };
   server.gives.set("/api/runs?at_work=true", [
     aRun("a", { ...ofThread, state: "running", project_id: "parking", project: "parking" }),
     aRun("b", { state: "running" }),
-    aRun("c", { state: "running", thread_id: "talk", thread: "Fees", place: 1 }),
+    aRun("c", { ...inChat, state: "running" }),
   ]);
   server.gives.set("/api/waiting", [aQuestion("b")]);
   await open();
   expect(page().getByRole("heading", { level: 1 }).textContent).toBe("Working now");
   expect(rows()).toEqual([
     ["#/runs/a", "Count cars, run 2parking", "running"],
-    ["#/runs/b", "task bWithout a project", "asks"],
+    ["#/runs/b", "thread fees, run 1parking", "asks"],
     // A thread without a project is a chat.
     ["#/runs/c", "Fees, run 1A chat", "running"],
   ]);

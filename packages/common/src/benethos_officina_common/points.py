@@ -43,10 +43,10 @@ class AgentOfPoint(BaseModel):
     id: UUID
     type: str
     run_id: UUID
-    # The place of the run in its thread. A run can belong to no thread.
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
+    # The place of the run in its thread.
+    place: int
+    thread_id: UUID
+    thread: str
 
 
 class PointStep(BaseModel):
@@ -71,7 +71,7 @@ class Point(BaseModel):
 
     id: int
     level: PointLevel
-    project_id: UUID | None
+    project_id: UUID
     thread_id: UUID | None
     # Whose it is, when it is a point of an agent.
     agent: AgentOfPoint | None

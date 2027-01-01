@@ -30,7 +30,7 @@ function aRemoved(name: string, changes: Partial<RemovedFile> = {}): RemovedFile
     size: 48_600,
     versions: 1,
     removed_at: "2026-01-02T03:04:05Z",
-    removed_by: null,
+    removed_by: "coordinator",
     removed_by_user: null,
     gone_at: "2026-02-01T03:04:05Z",
     name_taken: false,

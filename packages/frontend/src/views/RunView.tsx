@@ -101,7 +101,7 @@ export function RunView({ runId, point }: Props) {
         steps={run === null ? undefined : stepsTo(run, inConsole)}
         title={nameOf(run)}
         lead={run === null ? undefined : <Began run={run} />}
-        tabName={run?.thread == null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
+        tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
         within={projectId}
       >
         {agents.some(asksAPerson) ? (
@@ -298,19 +298,18 @@ function chatOf(run: Run | null): string | null {
 }
 
 function nameOf(run: Run | null): string {
-  return run === null || run.place === null ? "Run" : `Run ${String(run.place)}`;
+  return run === null ? "Run" : `Run ${String(run.place)}`;
 }
 
-/** The way to a run, through its project and its thread when it has them. */
+/** The way to a run, through its project and its thread, or through its chat. */
 function stepsTo(run: Run, inConsole: boolean): Step[] {
   const overview = { label: "Overview", address: OVERVIEW };
-  if (run.thread_id === null) return [overview, { label: "Run" }];
   if (run.project_id === null) {
     // A thread without a project is a chat.
     return [
       overview,
       { label: "Chats", address: CHATS },
-      { label: run.thread ?? "Chat", address: chatAddress(run.thread_id) },
+      { label: run.thread, address: chatAddress(run.thread_id) },
       { label: nameOf(run) },
     ];
   }
@@ -323,7 +322,7 @@ function stepsTo(run: Run, inConsole: boolean): Step[] {
         [{ label: "Memory", address: memoryAddress(run.project_id) }]
     : [
         { label: "Threads", address: threadsAddress(run.project_id) },
-        { label: run.thread ?? "", address: threadAddress(run.thread_id) },
+        { label: run.thread, address: threadAddress(run.thread_id) },
       ];
   return [
     overview,

@@ -311,12 +311,12 @@ test("the menu of the bar changes the project", async () => {
 test("a thread and a run belong to the threads of their project in the bar", async () => {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/runs/a", aRun("a", { project_id: "parking", thread_id: "t" }));
-  server.gives.set("/api/runs/b", aRun("b"));
+  server.gives.set("/api/runs/b", aRun("b", { project_id: null, project: null }));
   await open("#/runs/a");
   const threads = bar().getByRole("link", { name: "Threads" });
   expect(threads.getAttribute("aria-current")).toBe("page");
   await go("#/runs/b");
-  // The bar keeps the project. The run belongs to none.
+  // The bar keeps the project. The run belongs to a chat.
   expect(bar().getByRole("link", { name: "Threads" }).getAttribute("aria-current")).toBeNull();
 });
 
@@ -424,7 +424,7 @@ test("a lost connection is shown and the lists stay", async () => {
   expect(screen.getByTitle("Connected to the server").getAttribute("role")).toBe("status");
   const link = page().getByRole("link");
   expect(link.getAttribute("href")).toBe("#/runs/a");
-  expect(link.textContent).toContain("task a");
+  expect(link.textContent).toContain("thread fees, run 1");
   act(() => {
     FakeSocket.to("/api/live/changes").end(1006);
   });

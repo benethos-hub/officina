@@ -147,16 +147,15 @@ function sayWhat(file: RemovedFile, persons: Persons): string {
   const words = [
     versions > 1 ? `${String(versions)} versions` : null,
     sayKind(kind),
-    `removed${byWhom(file, persons)}`,
+    `removed by ${byWhom(file, persons)}`,
   ];
   const said = words.filter((word) => word !== null).join(", ");
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
-/** Who removed it. The server knows nobody for a file that went before it stored that. */
+/** Who removed it. */
 function byWhom({ removed_by: by, removed_by_user: user }: RemovedFile, { inside }: Persons) {
-  if (by === "coordinator") return " by the coordinator";
-  return by === "person" ? ` by ${inside(user)}` : "";
+  return by === "coordinator" ? "the coordinator" : inside(user);
 }
 
 function wordsOnVersions(versions: number): string {

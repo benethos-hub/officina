@@ -67,6 +67,11 @@ class RemovedFileTable:
         ]
         return sorted(found, key=lambda one: (one.removed_at, one.id), reverse=True)
 
+    async def lock(self, removal: UUID) -> bool:
+        """Hold back others that change a removal. Say whether it is there."""
+        query = select(file_removals.c.id).where(file_removals.c.id == removal)
+        return await self._connection.scalar(query.with_for_update()) is not None
+
     async def bring_back(self, removal: UUID, name: str) -> None:
         """Make the versions that went together files again, under a name."""
         await self._connection.execute(

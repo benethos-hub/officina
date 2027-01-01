@@ -125,32 +125,21 @@ async def test_a_removal_that_waited_for_the_storing_removes_it(
     database: Database,
     project: Project,
     credential: Credential,
-    tables: str,
+    until_waiting: Callable[[int], Awaitable[None]],
 ) -> None:
     async with asyncio.timeout(20), asyncio.TaskGroup() as group:
         async with database.transaction() as data:
             await data.projects.lock(project.id)
             # Both wait for the project, one behind the other.
             group.create_task(credentials.keep(project.id, credential))
-            await _waiting(tables, 1)
+            await until_waiting(1)
             removal = group.create_task(credentials.remove(project.id))
-            await _waiting(tables, 2)
+            await until_waiting(2)
     assert removal.result().has_credential is False
     async with database.transaction() as data:
         assert await data.credentials.of_project(project.id) is None
         steps = await data.project_steps.some(project.id, None, 2)
     assert [one.what for one in steps] == ["credential_removed", "credential_set"]
-
-
-async def _waiting(tables: str, wanted: int) -> None:
-    """Wait until so many connections of the database wait for a lock."""
-    query = (
-        "SELECT count(*) FROM pg_stat_activity"
-        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-    )
-    with psycopg.connect(tables, autocommit=True) as connection:
-        while connection.execute(query).fetchone() != (wanted,):
-            await asyncio.sleep(0.02)
 
 
 @pytest.mark.parametrize(
