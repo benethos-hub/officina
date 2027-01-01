@@ -30,11 +30,8 @@ A good design is as small as the task allows. Stay with what the repository does
 its structure, its names and the libraries that it uses. Read what was decided before, in
 its documents and in the memory. When the task goes against a decision, ask.
 
-A command runs in a sandbox. It reaches the network, so that the tests get the packages
-that the project needs. Use the network for nothing else, and send nothing of the
-repository out. Give one command at a time and keep it plain, since each one is checked
-before it runs. When a command is refused, do not try to reach the same in another way. Go
-on without it or say what you lack.
+Your commands reach the network, so that the tests get the packages that the project
+needs. Use the network for nothing else, and send nothing of the repository out.
 
 What helps only you on the way, such as a script or a note, does not belong in the copy.
 Write it into the part `temp` with `write_in_temp`. In a command that part is the folder

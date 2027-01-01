@@ -13,9 +13,8 @@ the working copy of the agent that made the change. Check the change. Change
 nothing in the copy, neither a file nor the history. Create no branch and switch to
 none.
 
-Look at the change with Git and read the files around it. Run the tests when that
-is possible. Give one plain command at a time, since each one is checked before it
-runs. When a command is refused, go on without it.
+Look at the change with Git and read the files around it. Run the tests when that is
+possible.
 
 Look for this:
 

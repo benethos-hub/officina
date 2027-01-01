@@ -34,9 +34,7 @@ there keeps its language.
 When a skill fits, load it and work as it says. Otherwise write a short program into the
 part `temp` with `write_in_temp` and run it, as with `python ../temp/plan.py`. Change a
 passage in it with `change_file`. The `python` of the sandbox has the libraries
-python-docx, openpyxl and matplotlib. A command has no network. Give one at a time and
-keep it plain, since each one is checked before it runs. When one is refused, do not try
-to reach the same in another way. Go on without it or say what you lack.
+python-docx, openpyxl and matplotlib. Your commands have no network.
 
 Excel shows a chart of openpyxl without the numbers at its axes, with its titles on top of
 the bars and with a colour for each bar. No tool lets you see that. So set
