@@ -68,7 +68,8 @@ Settled for this design on 2026-12-29, for now:
 - The connection between server and worker has no encryption, and
   the server has no sign-in. Both are accepted at this stage, on
   one machine. Both are settled before a worker on another
-  machine gets a credential.
+  machine gets a credential. Since 2026-12-31 the server requires
+  a sign-in.
 - The gate to the remote of section 6 is put back for now. It is
   not built with the first part of this slice.
 - For the start the credential lies in the container of the agent
@@ -93,17 +94,26 @@ What follows from that for the build, as a proposal:
 
 ## 2. Where the system stands
 
+This section says how the system stood before the first part of
+this slice was built on 2026-12-29. What has changed since stands
+behind each point.
+
 - A project names a repository. It is a folder at the worker. No
-  project knows a remote.
+  project knows a remote. Since 2026-12-29 a project can name one.
 - The copy of an agent is a clone of that folder. The worker removes
   the origin from it. The work of an agent comes back as a branch in
-  the folder at the worker.
+  the folder at the worker. Since 2026-12-29 the copy of an agent
+  that works with the remote has the remote as its origin.
 - The container of a command has no network, or it has a network of
   its own that reaches everything. Nothing in between exists.
-- No credential reaches a container.
+- No credential reaches a container. Since 2026-12-29 it lies in
+  the copy of an agent that works with the remote.
 - One check exists, `careful`. It lets an agent read with Git. It
   sends a commit to the judge. It refuses `push`, `pull`, `fetch`,
   `clone` and `remote` by a fixed rule. A type names one check.
+  Since 2027-01-01 the checks are `base`, `changing` and `reading`.
+  `changing` leaves `fetch` and `push` to the judge, and `reading`
+  refuses them.
 - An agent without a working copy reads a copy that holds the files
   at the start of the run, without their history.
 
@@ -137,8 +147,9 @@ What follows from that for the build, as a proposal:
 - A release.
 - Git over SSH, and large files that Git keeps outside of its
   history.
-- A type for an architect. The folder `config` has none. This design
-  says what such a type would name.
+- A type for an architect. The folder `config` had none, and this
+  design says what such a type would name. Since 2026-12-30 it has
+  the type `architect`.
 
 ## 5. The remote of a project
 
@@ -329,13 +340,15 @@ parts.
   still lies in a history. The text for the judge names this case.
 - A person enters an address that points into the network of the
   worker. The worker then fetches from there. The server has no
-  sign-in today, so whoever reaches its API can do that.
+  sign-in today, so whoever reaches its API can do that. Since
+  2026-12-31 the server requires a sign-in.
 - The credential crosses the connection between server and
   worker. That connection has no encryption in the set-up for
   development. A worker on another machine needs one before this
   is used there.
-- The server has no sign-in today. Whoever reaches its API can
-  set a credential anew, and cannot read one.
+- The server had no sign-in when this was written. Whoever
+  reached its API could set a credential anew, and could not read
+  one. Since 2026-12-31 it requires a sign-in.
 - The credential can do more than the gate lets through. A token
   that is limited to one repository keeps that small.
 

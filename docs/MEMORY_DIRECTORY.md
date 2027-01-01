@@ -3,7 +3,8 @@
 Written 2026-12-30. This file is the design of one step of Officina: an
 agent gets a short directory of the memory of its project with its
 task. Of it the parts 1 to 3 of
-[section 8](#8-the-parts-in-their-order) are built.
+[section 8](#8-the-parts-in-their-order) are built, and part 4, a
+trial, was made on 2026-12-31.
 [SEVENTH_SLICE.md](SEVENTH_SLICE.md)
 describes the memory, and [DECISIONS.md](DECISIONS.md) what is decided.
 

@@ -372,7 +372,8 @@ benethos-officina-worker work --copies path/to/copies
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
   from what the agent above has committed.
-- The files of the repository itself are never changed.
+- Storing a copy changes no file of the repository and pushes nothing. What happens to a
+  confirmed result is said below.
 - All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
 - A worker that is killed while it makes a workplace leaves a folder that is half made. A
@@ -382,8 +383,7 @@ benethos-officina-worker work --copies path/to/copies
 - When the agent that a copy was made for has finished, its work is a branch in
   the repository that the copy came from. What it did not commit is committed
   first. A lock that a killed Git left in the copy is removed before that. The name of the
-  branch begins with `officina/`. The worker pushes nothing, and
-  the branch that a person works on stays as it is. Then the copy is removed.
+  branch begins with `officina/`. Then the copy is removed.
 - A commit in a copy names the agent that the copy was made for. The name is `An agent of
   Officina`, and the address holds the first eight characters of the id of the agent. That
   stays so when a command gives another name with `user.name`. With `--author` an agent can
@@ -559,8 +559,9 @@ that begins neither as a picture nor as a document takes no container.
   text, so the agent need not open it. This holds for the first agent of the run and when
   its type names `read_project_file`. A picture that came with a message or with an answer
   the agent opens with the tool. When one cannot be shown, a sentence says why.
-- An agent gets at most 20 pictures over all its turns, since each request to its model
-  holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
+- An agent has at most 20 pictures in its history, since each request to its model holds
+  all of them. After a compaction the count begins again. `MOST_PICTURES` in
+  `reading/reader.py` is the one place for this
   number. A request with 20 pictures and 61 megabytes passed the gateway on 2026-12-30.
   The provider names 128 megabytes as its own limit.
 - A picture costs about one token for each field. A photo of 1,659 by 2,212 pixels added
@@ -967,109 +968,9 @@ The modules lie in nine folders.
 `connection` is the only folder that imports the library of NATS. The test
 `tests/test_folders.py` holds which folder may import which.
 
-| Module | What it holds |
-|---|---|
-| `command` | the command |
-| `models` | turns the logical name of a model into a model |
-| `agent` | builds an agent from its type |
-| `shared/below` | opens the files of a workplace without following a link |
-| `tools/table` | which tools an agent gets |
-| `tools/files` | the tools for the files and folders of the working directory |
-| `tools/opening` | has a file opened that is no text, and shows an agent a picture |
-| `tools/changes` | the tools that write and change files in a working copy |
-| `tools/project_files` | the tools for the files of a project |
-| `tools/attachments` | writes what an agent hears of the files, links and folders that persons gave its project |
-| `tools/skills` | the tools that load a skill and read its files |
-| `tools/commands` | the tool that runs a shell command |
-| `tools/web` | the tools that search the web and read a page |
-| `tools/parts` | gives a model a long text in parts |
-| `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
-| `tools/threads` | the tools for the threads of a project, which the coordinator has |
-| `tools/links` | the tools with which the coordinator changes the links of its project |
-| `tools/folders` | the tools with which the coordinator changes the folders of its project |
-| `tools/instructions` | the tool with which the coordinator changes the instructions of its project |
-| `tools/removing` | the tools with which the coordinator removes a file of its project |
-| `tools/notes` | the tool with which the coordinator writes a note |
-| `tools/memory` | the tools for the memory: keep a point, search, list and read |
-| `tools/texts` | refuses a text of a model that cannot be sent |
-| `tools/ending` | the tools that end a run when the server needs more than an answer |
-| `tools/requests_to_merge` | the tool that ends a run with the text of a request to merge |
-| `tools/ways_to_end` | which ways an agent has to end a turn |
-| `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `folders`, `removing`, `notes` and `memory` ask of the server |
-| `tools/striking` | strikes the credential for the remote from what the tools give back |
-| `tools/surroundings` | what the tools of an agent work on |
-| `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
-| `commands/scripts` | gives the judge the text of a script or another file of the workplace |
-| `copies/copies` | makes and opens the workplaces and runs commands in them |
-| `copies/closing` | stores the work in a copy, and removes or gives up its workplace |
-| `copies/places` | finds the folder of a workplace, and what its commands and its Git run in |
-| `copies/notes` | writes down beside a workplace how it was made, and reads that |
-| `copies/branches` | clones a repository and brings work back as a branch |
-| `copies/from_below` | finds the branches in a copy that agents below its owner left there |
-| `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
-| `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
-| `copies/states` | finds the branches and the tags that a person can choose, and the commit behind a choice |
-| `copies/packing` | packs the files of a commit into a zip |
-| `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
-| `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
-| `copies/large_files` | leaves files above a limit out when the work is stored |
-| `copies/remotes` | fetches from the remote of a project into its folder, asks it what it has, and pushes one commit |
-| `copies/origin` | lets the commands in a copy work with the remote |
-| `copies/sources` | fetches the source code behind a link of a project |
-| `copies/reading` | writes the files that agents without a working copy read, and removes them |
-| `copies/errors` | the error for what cannot be done with a copy |
-| `copies/folders` | removes a folder with everything in it, what is half made, and the locks that a killed Git left |
-| `copies/git` | runs Git, on the machine of the worker or in a container |
-| `files/disk` | keeps the files of a project in a folder of the machine |
-| `reading/reader` | hands a file to the program below and reads its answer |
-| `reading/program` | the program that opens a picture or a document. It runs in a container and imports nothing of the worker. The worker imports the forms of its answers and what tells a picture by its first bytes. |
-| `connection/opening` | opens the connection and closes it |
-| `connection/tasks` | takes tasks from the queue of the server |
-| `connection/requests` | asks the server and reports the events |
-| `connection/errors` | how NATS or the server can be away |
-| `turns/worker` | takes the tasks and reports them as in progress |
-| `turns/presence` | says to the server that the worker is there and what it can do |
-| `turns/repeating` | asks a model again when its provider was away |
-| `turns/signs` | reads an answer while it arrives and says how far it is |
-| `turns/turn` | works through one turn of an agent |
-| `turns/talk` | gives an agent the talk of its chat as messages |
-| `turns/failures` | says what an agent failed with, without the words of a provider |
-| `turns/whole` | refuses an answer that ended before its end |
-| `turns/workplace` | gives an agent the working directory or its copy |
-| `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
-| `turns/requests_to_merge` | pushes a confirmed commit and looks which request to merge came of it |
-| `turns/commands` | checks and runs the commands of an agent in one turn |
-| `turns/attachments` | asks the server what persons gave the project of an agent |
-| `turns/files` | reads and saves the files of a project, at the server or on a disk |
-| `turns/skills` | the skills of an agent, which the server has |
-| `turns/results` | reminds an agent of branches from below that it did not merge, of files that would not last and of points that it did not decide on |
-| `turns/sources` | finds the source code behind a link for an agent |
-| `turns/web` | searches the web and reads its pages for an agent in one turn |
-| `turns/packing` | packs a repository for a person and hands it to the server in parts |
-| `web/search` | makes the request for a search and reads its results |
-| `web/pages` | fetches a page, with a guard for the network around the worker |
-| `web/text` | turns a page into plain text |
-| `turns/conversation` | stores each message between an agent and its model as a step, and begins with the newest mark of a compacted history |
-| `turns/marks` | the form of such a mark |
-| `turns/known` | what code reads out of a history, which a mark holds for the steps before it |
-| `turns/size` | how large a history is and at which size it is compacted next |
-| `turns/compacting` | says when a history is compacted, and does it |
-| `turns/requests` | the requests of one compaction |
-| `turns/beginning` | asks what an agent begins with now, after a compaction |
-| `turns/wording` | what an agent is told when its history is compacted |
-| `turns/reporting` | turns the steps into events |
-| `shared/containers` | runs commands and programs of the worker in containers |
-| `shared/networks` | makes and removes the networks of the sandboxes |
-| `shared/runtime` | makes the calls of Docker. The only module that starts it. |
-| `shared/contents` | looks whether the image of the sandbox holds a program or a package |
-| `shared/folders` | the folders that a project names, each looked at before it is read |
-| `shared/parts` | the parts of a workplace, each looked at before it is used |
-| `shared/signing_in` | the credential for a remote, in the form that Git takes |
-| `shared/settings` | the settings of a worker, read from environment variables |
-| `shared/marks` | the ids that a request through the gateway carries |
-| `shared/caller` | how this system names itself to those it asks |
-| `shared/places` | says where an error came up, without its text |
-| `shared/errors` | the errors of the connection that end a turn or the worker |
+Three modules stand beside the folders. `command` holds the command, `models` turns
+the logical name of a model into a model and `agent` builds an agent from its type. The
+first line of each module says what it holds.
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its
 name also goes into the shared contract, in `benethos_officina_common.descriptions.agent_types`, so

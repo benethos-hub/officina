@@ -40,7 +40,11 @@ From [DECISIONS.md](DECISIONS.md), as far as it touches this slice:
   PostgreSQL.
 - A worker reaches the system through NATS alone.
 - No password, token or key goes into a versioned file, a log line or
-  a response.
+  a response. The one exception: the response that makes a secret for
+  a person shows it once. Decided on 2026-12-30.
+- A user can store a text for the own agents. The agents of the runs
+  that this user started get it, before the instructions of the
+  project. Decided on 2026-12-31.
 - The client package is the Python client of the HTTP API of the
   server.
 
@@ -51,7 +55,8 @@ Directions given that are not decided:
   with the time (TOTP) and with passkeys, and OAuth.
 - A person has a profile of their own.
 - Each user has a text of their own for their agents and can change
-  it. That was given on 2026-12-30.
+  it. That was given on 2026-12-30 and decided on 2026-12-31, as
+  above.
 - The API tells roles apart, and each role has rights of its own.
   Since 2026-12-30 no large set of roles and rights is expected. What
   is needed of them is looked at later.
@@ -541,23 +546,14 @@ differently.
 
 ## 17. Open points
 
-1. Whether the rule of section 1 gets an exception. A one-time password,
-   the secret of an app, the recovery codes and a token have to reach
-   their person once. The proposal is yes. Each stands in the one
-   response that makes it and in none after it, and that response says
-   that nothing may store it. In the other way the page makes the four
-   itself and only sends them. Then none stands in a response, and the
-   server takes over what a browser chose. The parts 2, 4 and 6 of
-   section 14 need the answer. Part 1 does not, since a command prints
-   its password in a terminal.
-2. When it is built. The proposal is before anything outside of its
-   own machine reaches the server.
+1. Whether the rule of section 1 gets an exception. Decided on
+   2026-12-30: the response that makes a secret for a person shows it
+   once.
+2. When it is built. The slice is built.
 3. Whether more than the two roles are needed.
-4. Which agents work for a user, and so get the text of that user. The
-   proposal is those of a run that the user entered, and those of the
-   runs that follow from it. Open as well is where the text stands in
-   the order type, all projects, project. The proposal is in front of
-   the instructions of the project, so that a project counts more.
+4. Which agents work for a user, and so get the text of that user.
+   Decided on 2026-12-31: those of the runs that this user started.
+   The text stands before the instructions of the project.
 5. Whether the chats of the eleventh slice are seen by their user
    alone. Decided on 2026-12-31: a user sees the own chats alone. An
    administrator sees no more than others.

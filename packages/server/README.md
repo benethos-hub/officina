@@ -62,9 +62,9 @@ that are there, the `system`
 with how the server stands, the `skills`, the `tasks` for the
 workers, the
 `copies` in which agents work, `bringing_in` for what follows from the result of a thread and
-what shortens `texts`, in `data`
-the reading of the `description_files` and the `skill_folders`, and the `sealing` of what is stored
-encrypted.
+what shortens `texts`, the `rights` that say what a user may do, and what does work again
+and again, `repeating`. In `data` they are the reading of the `description_files` and the
+`skill_folders`, and the `sealing` of what is stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
@@ -72,9 +72,9 @@ Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
 
 The folder `shared` holds what several layers use and what belongs to none of
-them: `settings` reads the settings from environment variables, and `records`
-describes what is stored. Every layer may import it. It imports no other part of
-the server and knows no HTTP, no SQL and no NATS.
+them, such as `settings`, which reads the settings from environment variables,
+and `records`, which describes what is stored. Every layer may import it. It
+imports no other part of the server and knows no HTTP, no SQL and no NATS.
 
 While a model answers, its worker sends signs of how far the answer is. The server
 hands each one on to the open pages and stores none. The next sign makes the one
@@ -306,7 +306,8 @@ same two commits, without touching a file, and compares.
   has tests and they could not run.
 
 Each run says in the field `purpose` what it is for: `joining` for the first one, `check`
-for the second. Every other run has no word there.
+for the second. The run for the directory of a memory says `directory`, and the one for a
+request to merge says `request_to_merge`. Every other run has no word there.
 
 The thread stays closed meanwhile, and the other results of the project wait. Neither a
 person nor the coordinator is asked. The comparison needs Git 2.38 or newer at the worker.
@@ -1047,7 +1048,7 @@ person asks for it. The server keeps both in PostgreSQL.
     30 minutes waits again.
   - Every user sees every project today, and can start an agent that reads its repository.
     So a pack opens nothing more. When there are rights for a single project, the pack and
-    the download have to ask for them in `domain/users/rights.py`.
+    the download have to ask for them in `domain/rights.py`.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
