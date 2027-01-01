@@ -2,13 +2,6 @@
 name: reading
 description: For an agent that reads its copy and changes nothing in it. Nobody is asked.
 extends: base
-allow:
-  # With uv the tests run in the environment of the project. Nothing is fetched for it.
-  # A path that leads out of the copy is not among these.
-  - '(uv run --no-sync )?(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
-  # The commit that is reviewed, and the date for the name of the list.
-  - 'git rev-parse( --short)? HEAD'
-  - 'date \+%F'
 refuse:
   - '(.*[;&|(\n`{][ \t]*)?([^\s;&|(`{]*/)?git(\s+(-[Cc]\s+\S+|-(?![Cc]\s)\S+))*\s+(push|fetch)\b.*'
   # The branches are only listed. What follows such a command is checked like any other.

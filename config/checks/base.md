@@ -13,10 +13,14 @@ allow:
   # it names a branch or a remote to make, to change or to remove.
   - 'git branch( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*'
   - 'git remote( +(-v|--verbose))?'
-  # The tests of a Python project. An option that names a program or a file of
-  # settings is not among these. A path that leads out of the copy is not either, since
-  # pytest runs any file that it is given.
-  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # The tests of a Python project. With uv they run in the environment of the project, and
+  # nothing is fetched for it. An option that names a program or a file of settings is not
+  # among these. A path that leads out of the copy is not either, since pytest runs any
+  # file that it is given.
+  - '(uv run --no-sync )?(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|(?![^ \t]*\.\.)[^-@/~\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # The commit that is checked out, and the date for the name of a file.
+  - 'git rev-parse( --short)? HEAD'
+  - 'date \+%F'
 refuse:
   # Each counts at the beginning and behind an operator of the shell. Git can have
   # options in front of its verb, and a program a path or a word such as `env`. A rule
