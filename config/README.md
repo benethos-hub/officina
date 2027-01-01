@@ -146,87 +146,15 @@ These tools are for the coordinator. The server answers each of them at once.
 | `remove_attachment` | removes a file among the attachments, with all its versions |
 | `remove_result` | removes a file that an agent saved, with all its versions |
 
-The last eight work only in a run in which a person took part: one began it, wrote to the
-coordinator or answered a question of it. The same holds when the coordinator changes an
-attachment with `change_project_file` or `save_text`.
-
-What opens something new, or cannot be taken back, takes more. A new address has to stand
-in what that person wrote, or in a question or the newest answer that the person got. The
-same holds for the name of a folder that is added, and for the name of a file that is to
-go.
-
-The instructions of the project reach every agent of every later run. So the exact words
-have to have stood before the person in this very run, those that come and those that go: in
-what the person wrote, in a question that the person answered, or in the answer that the
-task of the run replies to. The coordinator gets the earlier text back. It stands in the
-timeline of the run and nowhere else.
-
-The coordinator cannot let a link lead into the network of the workers. A link that gets a
-new address loses the mark for that. When the files of the project lie on a disk, the
-coordinator changes no attachment and removes no file.
-
-A project with a repository can name papers, which are files and folders there. The
-coordinator reads them with `read_file` and `list_folder`, when its type names these
-tools, and nothing else of the repository. It reads the state at the branch that the
-project names. What a thread changed there it sees once that work is in the branch.
-
-The coordinator is told what kind of repository the project has: none, one that the
-system made, or one that a person named. It learns the address of the remote or that
-there is none, the branch at which new threads start, and whether a confirmed result
-moves that branch.
-
-Every run of the console gets the summaries of the runs before it, the newest answer of
-the coordinator whole, the threads of the project with their state and the list of the
-notes. The coordinator writes the summary of a run together with its answer, with at most
-1,000 characters. `OFFICINA_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot
-count characters, so the server takes up to a quarter more. It refuses a longer one and
-cuts none. When a run left no summary, its text and its answer stand in for it.
-
-When these texts pass 6,000 characters together, the server enters a run of the console
-that folds the oldest into the summary of the conversation. It does so when nothing
-waits in the console. In that run the coordinator first writes its notes and marks
-points for the memory of the project. These points are only offered, and its next run
-decides on them. Then it writes the summary, with at most 4,000 characters and the same
-quarter. The later runs get it in front of the summaries that stayed. Until then they
-get every summary. A fold that fails holds nothing up. It is tried again after the next
-run. `OFFICINA_SERVER_SUMMARIES_OF_RUNS` and `OFFICINA_SERVER_SUMMARY_OF_CONVERSATION`
-set other limits.
-
-What a run carries has at most 100,000 characters in all. When it would be more, the
-oldest runs are named and not told.
-
-The notes are points of the memory that the coordinator keeps for its later runs. It
-writes one with `write_note`. It reads a note, words it anew and takes it back with the
-tools for points, by its number. A run gets the list of the notes with the first line of
-each, and the one that was changed last comes first. A project has up to 30 of them. One
-has at most 8,000 characters, and all together have at most 60,000. A person can read and
-change them too. No other agent gets them.
-
-A project says for two matters who decides: the confirmation of a result, and the answer
-to the question of a thread.
-
-| Mode | Who decides |
-|---|---|
-| `manual` | a person, in every case |
-| `auto` | the coordinator, which asks a person when it is unsure. This holds unless the project says otherwise. |
-| `ai` | the coordinator, in every case |
-
-The worker writes the mode into the instructions of the coordinator. The server itself
-holds one part of it: with `manual` no question reaches the coordinator, and an answer
-of it is refused. The modes do not cover a command that waits for a verdict.
-
-The texts of a person and the notices of the server share the line of the console. A
-text goes before the notices that wait there. It does not break off a run that works.
-
-The coordinator does not wait for a thread. When a thread comes to rest, the server
-enters a notice into the line of the console, and that becomes a run of the coordinator.
-A thread rests when its line is empty or held. The question of a first agent becomes a
-notice too, unless a person answers every question of the project. Notices that wait
-together become one run. After ten runs that notices began, the console is held until a
-person writes to it or lets it go on. A project can switch the notices off.
+The last eight work only in a run in which a person took part. The [README of the
+server](../packages/server/README.md#the-console-of-a-project) says what has to have
+stood before that person, and how a console works: what each run gets, how the summaries
+are folded, what the notes are, when a notice comes and who decides on a result.
 
 An agent that does not work in the console gets a refusal from the server when it uses
-one of them. A coordinator reaches the threads of its own project alone.
+one of them. A coordinator reaches the threads of its own project alone. Of the types of
+the example `coordinator` alone names these tools. A project can name any other type for
+its console. That one then lacks them.
 
 ### The agent of a chat
 
