@@ -39,7 +39,8 @@ Decided on 2026-12-30:
 
 - A project tells apart what goes in and what comes out. What goes in
   are attachments: files that a person put there, links and folders.
-  What comes out are results: files that agents saved.
+  What comes out are results: files that agents saved. Since
+  2027-01-01 a project names no folder of a worker.
 - The web interface gets a page for each of the two, with the names
   Attachments and Results. They take the place of the page Files.
 - Files, links and folders are all handled on the page Attachments.

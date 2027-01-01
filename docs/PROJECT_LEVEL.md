@@ -32,7 +32,8 @@ A project holds these parts in the end:
   may use.
 - A place for files: results and papers that belong to no
   repository.
-- Context from outside: repositories, folders and links.
+- Context from outside: repositories, folders and links. Since
+  2027-01-01 a project names no folder of a worker.
 - A console of a coordinator. Everything in the project can be
   started there. The coordinator opens threads, gives them tasks and
   gathers what they leave.

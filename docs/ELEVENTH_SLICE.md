@@ -340,7 +340,8 @@ stand folded. A project that exists keeps its own.
   search the web, run commands, reach the folders and the files on a
   disk. The server keeps the newest sign in memory and drops it after
   90 seconds. Today a missing option shows only when an agent fails
-  for it.
+  for it. Since 2027-01-01 a sign names neither folders nor files on
+  a disk.
 - What no worker can do. The server compares the signs with its
   projects and its types. It names what is missing and who needs it,
   such as a project whose files no worker reaches.
