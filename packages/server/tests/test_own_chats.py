@@ -18,7 +18,7 @@ from websockets.exceptions import ConnectionClosed
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.turns import Task
-from benethos_officina_common.states import PointLevel
+from benethos_officina_common.states import AgentState, PointLevel
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.rights import UserGoneError
@@ -506,6 +506,21 @@ async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
     # No worker gets the task that was stored for one of them.
     await tasks.publish()
     assert UUID(run["id"]) not in {one.run_id for one in published}
+
+
+@GOES
+async def test_an_agent_that_is_paused_in_such_a_chat_is_stopped(
+    act: str, body: dict[str, Any], people: People, work: Work
+) -> None:
+    chat_id = await people.bo.begin("Heat pumps")
+    (run,) = (await people.bo.read(f"/api/chats/{chat_id}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.pause()
+    assert await family.state() == AgentState.PAUSED
+    gone = await people.ada.ask(f"{act} /api/users/{people.ids['Bo']}", body)
+    assert gone.status_code in {200, 204}
+    assert await family.state() == AgentState.STOPPED
+    assert await family.new_tasks() == set()
 
 
 @pytest.mark.parametrize("removed", [True, False])
