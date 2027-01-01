@@ -58,6 +58,17 @@ def test_every_other_reader_of_files_reads_the_sources_too(catalog: Catalog) -> 
     assert of_files - _with_a_way_out(catalog) - of_sources == {"coordinator"}
 
 
+def test_whoever_has_a_network_is_told_who_reads_a_source_for_it(
+    catalog: Catalog,
+) -> None:
+    [part] = [one for one in catalog.parts if one.name == "researcher"]
+    assert "spawn a researcher and name the link" in " ".join(part.instructions.split())
+    researcher = catalog.type("researcher")
+    assert researcher is not None
+    assert READS_SOURCES <= set(researcher.tools)
+    assert catalog.types_with(part) == ["architect"]
+
+
 def test_whoever_acts_in_the_whole_project_reads_nothing_from_outside(
     catalog: Catalog,
 ) -> None:

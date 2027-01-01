@@ -78,6 +78,10 @@ def test_what_three_texts_would_say_is_a_shared_part() -> None:
         (("network", "no-network"), lambda kind: "run_command" in kind.tools),
         (("push",), lambda kind: kind.remote),
         (("from-outside",), lambda kind: "read_page" in kind.tools),
+        (
+            ("researcher",),
+            lambda kind: kind.network and "researcher" in kind.spawns,
+        ),
         (("adviser",), lambda kind: "adviser" in kind.spawns),
     ],
 )
