@@ -113,10 +113,13 @@ joins two decisions.
   shows that the person wants to approve it. A design after which it
   stops is a file in the repository, and a copy of it is saved among
   the results of the project. (2026-12-30 and 2027-01-01)
-- The researcher answers a question alone when up to five files answer
-  it, when a few commands show all that it needs, or when it asks about
-  the history of the repository. It reads the files itself, and no
-  review follows. (2027-01-01)
+- The researcher judges for itself whether it answers a question
+  alone. It does when it can read what the question needs, when a few
+  commands show all that it needs, or when the question asks about the
+  history of the repository. It then reads the files itself, and no
+  review follows. Others read for it when the question has parts that
+  can be answered apart from each other, or when it needs more read
+  than one agent can take in. (2027-01-01)
 - The researcher may look into the history of a repository with
   commands, and count or try something out with a short script. It
   works in a copy that is thrown away, without a network and without
