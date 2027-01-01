@@ -874,7 +874,6 @@ def run_worker(
         searcher: Model | None = None,
         asked_for: list[Marks] | None = None,
         disk: Disk | None = None,
-        folders: Path | None = None,
         *,
         bare: bool = False,
     ) -> AsyncIterator[asyncio.Event]:
@@ -908,7 +907,6 @@ def run_worker(
                 places,
                 search,
                 disk=disk,
-                folders=folders,
                 task_wait=0.2,
             )
             group.create_task(worker.run(stop))

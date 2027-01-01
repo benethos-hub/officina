@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection
 from contextlib import asynccontextmanager
-from pathlib import Path
 from uuid import uuid4
 
 from benethos_officina_common.messaging.signs import (
@@ -18,12 +17,11 @@ from benethos_officina_common.messaging.signs import (
 from benethos_officina_common.texts import is_given_id
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.files.disk import Disk
-from benethos_officina_worker.shared.folders import names_below
 
 # How long a sign waits for the disk, in seconds.
 _DISK_ANSWERS_WITHIN = 5.0
 
-ListFolders = Callable[[], tuple[Below | None, Below | None]]
+ListRepositories = Callable[[], Below | None]
 
 _log = logging.getLogger(__name__)
 
@@ -31,7 +29,6 @@ _log = logging.getLogger(__name__)
 def sign_of(
     models: Collection[str],
     copies: Copies,
-    folders: Path | None,
     *,
     searches: bool,
     disk: Disk | None,
@@ -47,43 +44,33 @@ def sign_of(
         runs_commands=copies.runs_commands,
         reaches_disk=disk is not None,
         repositories=not_listed if copies.has_repositories else None,
-        folders=None if folders is None else not_listed,
+        folders=None,
     )
-
-
-def folders_at(copies: Copies, folders: Path | None) -> ListFolders:
-    """Return what lists the repositories and the folders of a worker."""
-
-    def listed() -> tuple[Below | None, Below | None]:
-        below = None if folders is None else names_below(folders)
-        return copies.names_of_repositories(), below
-
-    return listed
 
 
 class Presence:
     """Sends the signs of a worker.
 
-    ``sign`` holds what stays the same. ``list_folders`` returns the names of the
-    repositories and of the folders, and is asked for each sign, since a person can add
-    one. A sign goes out without them when the disk does not answer.
+    ``sign`` holds what stays the same. ``list_repositories`` returns the names of the
+    repositories, and is asked for each sign, since a person can add one. A sign goes
+    out without them when the disk does not answer.
     """
 
     def __init__(
         self,
         sign: WorkerSign,
-        list_folders: ListFolders,
+        list_repositories: ListRepositories,
         send: Callable[[WorkerSign], Awaitable[None]],
         *,
         interval: float = WORKER_SIGN_INTERVAL,
         disk_answers_within: float = _DISK_ANSWERS_WITHIN,
     ) -> None:
         self._sign = sign
-        self._list_folders = list_folders
+        self._list_repositories = list_repositories
         self._send = send
         self._interval = interval
         self._disk_answers_within = disk_answers_within
-        self._listing: asyncio.Task[tuple[Below | None, Below | None]] | None = None
+        self._listing: asyncio.Task[Below | None] | None = None
 
     @asynccontextmanager
     async def shown(self) -> AsyncIterator[None]:
@@ -110,15 +97,16 @@ class Presence:
     async def _newest(self) -> WorkerSign:
         # While the disk is slow, nobody asks it a second time.
         if self._listing is None:
-            self._listing = asyncio.create_task(asyncio.to_thread(self._list_folders))
+            self._listing = asyncio.create_task(
+                asyncio.to_thread(self._list_repositories)
+            )
         await asyncio.wait({self._listing}, timeout=self._disk_answers_within)
         if not self._listing.done():
             return self._sign
         listing, self._listing = self._listing, None
         try:
-            repositories, folders = listing.result()
+            repositories = listing.result()
         except OSError as error:
-            _log.warning("The folders were not listed: %s", type(error).__name__)
+            _log.warning("The repositories were not listed: %s", type(error).__name__)
             return self._sign
-        names = {"repositories": repositories, "folders": folders}
-        return self._sign.model_copy(update=names)
+        return self._sign.model_copy(update={"repositories": repositories})

@@ -1,6 +1,6 @@
 """Write what an agent is told of the attachments of its project.
 
-These are the files that persons gave the project, its links and its folders. An agent
+These are the files that persons gave the project, and its links. An agent
 hears of them with its first message. Its instructions name none, since they have to
 stay the same when a person adds one.
 """
@@ -19,9 +19,8 @@ from benethos_officina_worker.tools.surroundings import FileInList, Listed
 READS_FILES: Final[frozenset[Tool]] = frozenset(
     {"read_project_file", "fetch_project_file"}
 )
-READS_FOLDERS: Final[frozenset[Tool]] = frozenset({"read_file", "list_folder"})
 READS_LINKS: Final[frozenset[Tool]] = frozenset({"read_page"})
-_BY: Final = {"files": READS_FILES, "links": READS_LINKS, "folders": READS_FOLDERS}
+_BY: Final = {"files": READS_FILES, "links": READS_LINKS}
 # So many files are named, the ones saved last.
 NAMED: Final = 30
 
@@ -46,7 +45,6 @@ def write_attachments(briefing: Briefing, listed: Listed) -> str | None:
     parts = {
         "files": _about_files(briefing, listed),
         "links": ", ".join(listed.links),
-        "folders": ", ".join(listed.folders),
     }
     has = [what for what, text in parts.items() if text]
     mine = [what for what in opens(briefing.type.tools) if what in has]
@@ -113,12 +111,6 @@ def _how(what: Collection[str], tools: Collection[Tool]) -> str:
                 f" into its source code with {by} and the name of the link as the"
                 " place. Take over ideas from there and copy no code."
             )
-    if "folders" in what:
-        by = " or ".join(one for one in ("list_folder", "read_file") if one in tools)
-        ways.append(
-            f"Look into a folder with {by} and its name as the place. No command sees"
-            " a folder."
-        )
     return " ".join(ways)
 
 

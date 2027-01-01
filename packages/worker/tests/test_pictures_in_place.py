@@ -7,6 +7,7 @@ from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from PIL import Image
@@ -21,17 +22,13 @@ from benethos_officina_worker.tools.files import read_file
 from benethos_officina_worker.tools.pictures import Pictures
 from benethos_officina_worker.tools.surroundings import Surroundings
 
-COLOURS = {"copy": (255, 0, 0), "temp": (0, 128, 0), "folder": (0, 0, 255)}
+COLOURS = {"copy": (255, 0, 0), "temp": (0, 128, 0), "source": (0, 0, 255)}
 
 
 def _picture(colour: str) -> bytes:
     written = BytesIO()
     Image.new("RGB", (60, 40), COLOURS[colour]).save(written, "PNG")
     return written.getvalue()
-
-
-async def _names() -> tuple[str, ...]:
-    return ("plans",)
 
 
 class Context:
@@ -42,19 +39,20 @@ class Context:
         parts.folder.mkdir()
         parts.make()
         (parts.folder / "working-copy" / "docs").mkdir(parents=True)
-        (folder / "folders" / "plans").mkdir(parents=True)
+        # What lies behind the link parking.
+        source = folder / "source"
+        source.mkdir()
         self.copy = parts.working_copy
         (self.copy / "docs" / "chart.png").write_bytes(_picture("copy"))
         (parts.temp / "chart.png").write_bytes(_picture("temp"))
-        plans = folder / "folders" / "plans"
-        (plans / "chart.png").write_bytes(_picture("folder"))
+        (source / "chart.png").write_bytes(_picture("source"))
         no_tree: Any = None
         self.deps = Surroundings(
             parts,
             no_tree,
             reader=Reader(opened_here),
             pictures=Pictures(sees=True),
-            folders=Folders(folder / "folders", _names),
+            folders=Folders(AsyncMock(return_value=source)),
         )
 
 
@@ -69,7 +67,7 @@ def context(tmp_path: Path, opened_here: Any) -> Any:
         ("docs/chart.png", None, "copy"),
         ("../temp/chart.png", None, "temp"),
         ("chart.png", "temp", "temp"),
-        ("chart.png", "plans", "folder"),
+        ("chart.png", "parking", "source"),
     ],
 )
 async def test_a_picture_is_shown_from_every_place(
@@ -78,7 +76,9 @@ async def test_a_picture_is_shown_from_every_place(
     shown = await read_file(context, path, place=place)
     assert isinstance(shown, list)
     about, picture = shown
-    assert about == f"[{path} is a picture of 60 x 40 pixels.]"
+    # What comes from behind a link says so in front.
+    assert str(about).endswith(f"[{path} is a picture of 60 x 40 pixels.]")
+    assert ("from the link parking" in str(about)) == (place == "parking")
     assert isinstance(picture, BinaryImage)
     with Image.open(BytesIO(picture.data)) as opened:
         assert opened.getpixel((5, 5)) == COLOURS[colour]

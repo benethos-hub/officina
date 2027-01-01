@@ -62,10 +62,10 @@ class PlaceOfAgent:
     ``keep_start`` tells the server where the run starts and returns the commit
     that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
     the project, and ``remote`` is that remote for the commands of the agent. ``papers``
-    is what a coordinator reads of the files. ``files`` and ``folders`` are those of the
-    project, and ``skills`` are those that the agent may use. ``reader`` opens the
-    documents among the files. An agent without a workplace gets no working directory
-    when the run has no repository.
+    is what a coordinator reads of the files. ``files`` are those of the project,
+    ``folders`` read the source code behind its links, and ``skills`` are those that
+    the agent may use. ``reader`` opens the documents among the files. An agent without
+    a workplace gets no working directory when the run has no repository.
     """
 
     def __init__(

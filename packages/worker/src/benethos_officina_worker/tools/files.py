@@ -102,7 +102,7 @@ async def read_file(
         path: The path of the file, relative to the working directory or to the place.
         first_line: The first line to read. The file begins with line 1.
         most_lines: The most lines to read. Without it as many as one answer holds.
-        place: The part of your workplace or the folder of the project in which the
+        place: The part of your workplace or the link to source code in which the
             path begins. Without it that is the working directory.
         page: The page of a PDF to look at as a picture. The first one is page 1.
             Without it you get the text of the PDF.
@@ -215,7 +215,7 @@ async def list_folder(
 
     Args:
         path: The path of the folder, relative to the working directory or to the place.
-        place: The part of your workplace or the folder of the project in which the
+        place: The part of your workplace or the link to source code in which the
             path begins. Without it that is the working directory.
     """
     try:

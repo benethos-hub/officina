@@ -7,6 +7,7 @@ from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 
 import docx
 import openpyxl
@@ -53,10 +54,6 @@ def _excel(*values: str) -> bytes:
     return written.getvalue()
 
 
-async def _names() -> tuple[str, ...]:
-    return ("plans",)
-
-
 class Context:
     """What a tool sees of the run of its agent."""
 
@@ -66,14 +63,15 @@ class Context:
         self.parts.make()
         (self.parts.folder / "working-copy").mkdir()
         self.copy = self.parts.working_copy
-        self.plans = folder / "folders" / "plans"
-        self.plans.mkdir(parents=True)
+        # What lies behind the link parking.
+        self.source = folder / "source"
+        self.source.mkdir()
         no_tree: Any = None
         self.deps = Surroundings(
             self.parts,
             no_tree,
             reader=Reader(opened_here),
-            folders=Folders(folder / "folders", _names),
+            folders=Folders(AsyncMock(return_value=self.source)),
         )
 
 
@@ -89,16 +87,17 @@ async def test_a_document_is_read_in_parts_from_every_place(
     # What the file holds counts, and not its name.
     (context.copy / "fees.pdf").write_bytes(content)
     (context.parts.temp / "fees.docx").write_bytes(content)
-    (context.plans / "fees.docx").write_bytes(content)
+    (context.source / "fees.docx").write_bytes(content)
     about = "[This is the text of a Word document, without its layout.]"
     first = await read_file(context, "fees.pdf", most_lines=2)
     assert first == (
         f"{about}\n1\tMüller\n2\ttwo\n[The file goes on at line 3. It has 3 lines.]"
     )
-    for place in ("temp", "plans"):
-        assert await read_file(context, "fees.docx", 3, place=place) == (
-            f"{about}\n3\tthree"
-        )
+    third = f"{about}\n3\tthree"
+    assert await read_file(context, "fees.docx", 3, place="temp") == third
+    behind = str(await read_file(context, "fees.docx", 3, place="parking"))
+    assert "from the link parking" in behind
+    assert behind.endswith(third)
     with pytest.raises(ToolFailed, match="no line 4"):
         await read_file(context, "fees.pdf", 4)
     # The same content needs no second container.

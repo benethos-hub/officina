@@ -95,7 +95,6 @@ class Listed:
     results_left_out: int = 0
     # Names alone.
     links: tuple[str, ...] = ()
-    folders: tuple[str, ...] = ()
     # Of files on a disk: the newest version of each result that a person removed.
     removed: tuple[tuple[str, int], ...] = ()
 
@@ -137,7 +136,7 @@ class ProjectFiles(Protocol):
     """The files of the project of an agent. Each call can raise ``ToolFailed``."""
 
     async def listed(self) -> Listed:
-        """Return the files, and the links and folders that the agent can open."""
+        """Return the files, and the links that the agent can open."""
         ...
 
     async def newest(self, name: str) -> FileInList | None:
@@ -220,7 +219,7 @@ class Surroundings:
     # The version of each file of the project that the agent knows as the newest one,
     # over all its turns.
     versions: dict[str, int] = field(default_factory=dict)
-    # Missing when the run has no project.
+    # The source code behind the links. Missing when the agent reads no link.
     folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
@@ -254,7 +253,7 @@ class Surroundings:
             raise PartGoneError("You have no workplace. Leave the place out.")
         if self.works_in is None:
             raise PartGoneError(
-                "You have no working directory. Name a folder of the project as the"
+                "You have no working directory. Name a link to source code as the"
                 " place."
             )
         return self.works_in
@@ -262,7 +261,7 @@ class Surroundings:
     async def folder_to_read(self, place: str | None, path: str = "") -> Folder:
         """Return the folder that a path may not leave when it is only read.
 
-        It can be a folder of the project too, or the source behind a link. Raise
+        It can be the source behind a link too. Raise
         ``PartGoneError`` or ``FolderError``.
         """
         for part in PLACES:

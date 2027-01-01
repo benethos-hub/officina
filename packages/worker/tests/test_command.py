@@ -161,10 +161,6 @@ def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
                 main(["work", *more, "--files", other])
             error = capsys.readouterr().err
             assert f"--files and {more[-2]} must not lie in one another" in error
-            with pytest.raises(SystemExit):
-                main(["work", *more, "--folders", other])
-            error = capsys.readouterr().err
-            assert f"--folders and {more[-2]} must not lie in one another" in error
 
 
 def test_an_option_that_is_gone_is_named(capsys: pytest.CaptureFixture[str]) -> None:

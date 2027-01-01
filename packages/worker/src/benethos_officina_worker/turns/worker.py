@@ -7,7 +7,6 @@ import logging
 from collections.abc import AsyncIterator, Callable, Collection
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import UUID, uuid4
 
 from pydantic_ai.models import Model
@@ -40,7 +39,7 @@ from benethos_officina_worker.shared.places import kind_and_place
 from benethos_officina_worker.turns.assembly import Means, work_on
 from benethos_officina_worker.turns.closing import bring_result_in, close_copy
 from benethos_officina_worker.turns.packing import pack_repository
-from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
+from benethos_officina_worker.turns.presence import Presence, sign_of
 from benethos_officina_worker.turns.reporting import Reporter
 
 # How often a task is reported as in progress when no briefing says how long it
@@ -74,7 +73,7 @@ class Worker:
     ``model_for`` returns the model behind a logical name, for requests with the
     given marks. ``searcher`` does so for the model that searches the web. Without
     one no agent searches. ``disk`` holds the files of the projects that keep them on
-    a disk, and ``folders`` the folders that projects name. ``models`` are the logical
+    a disk. ``models`` are the logical
     names that the server is told of. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests. While a model answers, a sign of it goes out at least every
@@ -90,7 +89,6 @@ class Worker:
         searcher: Callable[[Marks], Model] | None = None,
         *,
         disk: Disk | None = None,
-        folders: Path | None = None,
         models: Collection[str] = (),
         task_wait: float = 2.0,
         sign_interval: float = 3.0,
@@ -105,7 +103,6 @@ class Worker:
             copies,
             searcher,
             disk=disk,
-            folders=folders,
             sources=Sources(copies.folder, containers),
             contents=None if containers is None else Contents(containers),
             reader=None if containers is None else Reader(containers),
@@ -114,8 +111,8 @@ class Worker:
         )
         self._task_wait = task_wait
         self._presence = Presence(
-            sign_of(models, copies, folders, searches=searcher is not None, disk=disk),
-            folders_at(copies, folders),
+            sign_of(models, copies, searches=searcher is not None, disk=disk),
+            copies.names_of_repositories,
             connection.send_worker_sign,
         )
 
