@@ -20,6 +20,7 @@ const MESSAGES = new Set<Event["kind"]>([
   "agent_reminded",
   "compaction_failed",
   "compaction_not_done",
+  "agent_paused",
   "agent_finished",
   "agent_failed",
 ]);

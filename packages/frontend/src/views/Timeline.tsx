@@ -11,7 +11,13 @@ import {
   summariesInMarks,
 } from "../live/compaction";
 import type { AgentCompacted, Entry } from "../live/compaction";
-import { answersAtEnd, pairChecks, pairLoads, pairResults } from "../live/events";
+import {
+  answersAtEnd,
+  pairChecks,
+  pairLoads,
+  pairResults,
+  whoEndedPauses,
+} from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { hasEnded } from "./atWork";
 import { EventView } from "./EventView";
@@ -53,6 +59,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   const purposes = purposesIn(events);
   const inMarks = summariesInMarks(events, purposes);
   const behind = sizesBehindMarks(events, purposes);
+  const enders = whoEndedPauses(events, agents);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
   const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
 
@@ -132,6 +139,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
                       handed={event.kind === "agent_finished" ? handedBy(event.agent_id) : null}
                       purpose={purposes.get(event.position)}
                       inMark={inMarks.has(event.position)}
+                      endedBy={enders.get(event.position)}
                     />
                   ))}
                 </ol>

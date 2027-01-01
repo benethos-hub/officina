@@ -115,7 +115,7 @@ def beginning_after(
             f"Your question: {one.question}\nThe answer: {one.answer}"
             for one in new.answers
         ]
-    parts += [_AFTER, _marked(summary)]
+    parts += [_AFTER, quoted(summary)]
     if new.own_points is not None:
         parts.append(
             f"These are your own points in the memory, the newest first. Each stands"
@@ -153,5 +153,6 @@ def _shown(call: ToolCallPart) -> str:
     return f"{call.tool_name}: {given[:_ARGUMENTS]}{cut}"
 
 
-def _marked(text: str) -> str:
+def quoted(text: str) -> str:
+    """Mark every line of a text as one that stands in another."""
     return "\n".join(f"> {line}" for line in text.splitlines())

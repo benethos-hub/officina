@@ -1,0 +1,367 @@
+# Decisions
+
+This document says what is decided for Officina today. Each entry holds
+as it stands here. A decision can change. Then its entry is replaced,
+and the old one stays in the history of Git. What is not listed here is
+open. The designs in this folder say how a part was built, and
+[README.md](README.md) lists them.
+
+The day in brackets is the day of the decision. An entry with two days
+joins two decisions.
+
+**Contents**
+
+- [The system and its parts](#the-system-and-its-parts)
+- [Agents and workflows](#agents-and-workflows)
+- [Models and costs](#models-and-costs)
+- [Commands, sandbox and network](#commands-sandbox-and-network)
+- [Repositories and Git](#repositories-and-git)
+- [Projects, threads and chats](#projects-threads-and-chats)
+- [Files of a project](#files-of-a-project)
+- [Memory, notes and skills](#memory-notes-and-skills)
+- [Texts that agents get and the search of the web](#texts-that-agents-get-and-the-search-of-the-web)
+- [The web interface](#the-web-interface)
+- [Users, sign-in and secrets](#users-sign-in-and-secrets)
+- [The repository of Officina](#the-repository-of-officina)
+- [Open](#open)
+
+## The system and its parts
+
+- Agents run on one machine or spread over several. (2026-12-28)
+- A central server receives what the agents report. It is written in
+  Python and keeps its data in PostgreSQL. (2026-12-28)
+- A worker on another machine gets no direct access to the database.
+  (2026-12-28)
+- A worker reaches the system through NATS alone. Its events go up on a
+  subject, and JetStream keeps them until the server has read them.
+  Commands go down to it through NATS. A request that needs an answer is
+  a request and reply over NATS, and the server answers it. (2026-12-28)
+- The server alone writes to PostgreSQL. The browser talks to the server
+  alone. (2026-12-28)
+- The server gets three layers. One takes HTTP and WebSocket in and out.
+  One decides and knows no HTTP, no SQL and no messaging. One reads and
+  writes and decides nothing. Imports point down only. The first slice
+  was built without the layers. They came with the second slice.
+  (2026-12-28)
+- The server shows the domain: runs, agents and costs. Grafana shows the
+  technical side, the server included. (2026-12-28)
+- Containers run with Docker Compose first. Kubernetes comes later.
+  (2026-12-28)
+- A worker can also run without a container. (2026-12-28)
+- An extension for VS Code is a separate project and is not built here.
+  (2026-12-28)
+- For now tasks are handed to workers and taken up again on JetStream,
+  with a store for steps of this project. This part is enclosed, so that
+  another solution can take its place. (2026-12-29)
+- The client package is the Python client of the HTTP API of the server.
+  It holds nothing else. (2026-12-29)
+- The project is named Officina for now. A Python package has the name
+  `benethos_officina_<package>` in the code. On PyPI, as a command and
+  as an image the name is `benethos-officina-<package>`. A setting
+  begins with `OFFICINA_`, a branch of an agent with `officina/`.
+  (2026-12-30)
+- The project counts as pre-alpha. The files of the Python packages and
+  the main README say so. Stored data is carried over to a new version
+  from the alpha at the earliest, maybe only from the beta. Before that
+  it is not ruled out that all data is deleted. (2026-12-30)
+- The rework of the database schema ends in one new first schema. It
+  takes the place of the migrations so far. The project is not public
+  yet, so the data from before need not be carried over. (2026-12-31)
+
+## Agents and workflows
+
+- The agents are built on Pydantic AI. (2026-12-28)
+- Agents can use models, MCP servers and skills. (2026-12-28)
+- There is no fixed workflow. Workflows are stored as description files,
+  one per kind of problem. A dispatching agent picks one and spawns the
+  agents in stages. (2026-12-28)
+- An integration agent merges the results of the workers. (2026-12-28)
+- A small coding model that has a question asks a larger model first. A
+  further question goes to the agent that spawned it, which holds more
+  context. (2026-12-28)
+- A level that cannot solve a problem hands it to the level above,
+  together with the context or a part of it. (2026-12-28)
+- A person can send a message to a running agent, pause it and take it
+  over. (2026-12-28)
+- A run survives a restart. (2026-12-28)
+- What a console carries from its earlier runs is summarized and not
+  cut. What matters goes into the memory before. (2026-12-29)
+- Every agent gets a short text on the system itself, so that it can use
+  the system better. It is a static text in a file of the folder
+  `config`. The web interface does not show it. (2026-12-30)
+- Two skills for coding are taken in. One refreshes what a project
+  depends on, and one reviews a repository. Both exist for other agent
+  systems and are adapted to this one. (2026-12-30)
+- The architect and the engineer may ask the adviser, which uses Claude
+  Sonnet 5.6. No number of its own limits how often. The limits of a run
+  hold. (2026-12-30)
+- An architect has its design built without waiting for a person. It
+  stops after the design and waits when the person asks for a design
+  first, or when the context shows that the person wants to approve it.
+  (2026-12-30)
+
+## Models and costs
+
+- The first model gateway is LiteLLM. The gateway stays replaceable, and
+  the system must also work without one. (2026-12-28)
+- The gateway follows the long-term support line of LiteLLM, not its
+  newest release. (2026-12-28)
+- Embedding models are used where they help. (2026-12-28)
+- For now nothing limits which code goes to which model provider.
+  (2026-12-29)
+- The model gateway refuses requests once a spending limit is reached.
+  The limit is about 30 euros. It is there so that a test caught in an
+  endless loop does not spend the balance of the account. (2026-12-29)
+- Runs against a real provider use the cheapest Claude model. The
+  coordinator of a project is the exception. It uses one of the
+  strongest models, for tests Claude Opus 5.6 at first, and a project
+  can set its model. (2026-12-29)
+- An agent reaches a Claude model with the protocol of Anthropic,
+  through the gateway as before. The cache of the provider is switched
+  on for these requests. (2026-12-29)
+- The agent that leads the review of a repository is a second exception
+  from the cheapest Claude model. For a start it uses the one above it,
+  Claude Sonnet 5.6. The agents that it spawns use the cheapest one.
+  Trials are to stay cheap. (2026-12-30)
+- The gateway names each model `<provider>/<model>`. The Claude models
+  are `anthropic/haiku`, `anthropic/sonnet`, `anthropic/opus` and
+  `anthropic/fable`. For now these names leave the version out and lead
+  to the newest one. The provider of the models at Hetzner is `hetzner`,
+  and their names keep the number. (2026-12-30)
+
+## Commands, sandbox and network
+
+- A model checks whether an agent may make a request or use a tool, and
+  whether that is safe. (2026-12-28)
+- A shell command of an agent runs in a container. (2026-12-29)
+- A shell command has no access to the network, unless the type of its
+  agent allows it. (2026-12-29)
+- Before a command runs, it passes fixed rules, then a judge, then a
+  person when the judge is unsure. The judge is a model or an agent that
+  the configuration names. The configuration switches the stage of the
+  person on and off. (2026-12-29)
+- For now the type of the engineer allows the network for its commands,
+  so that it can add the packages of a project. This is a state for
+  trials and is not meant to stay. A command with a network can send the
+  content of the working copy out. What takes its place is open. Two
+  ways are noted in docs/IDEAS.md: a container that reaches the sources
+  of packages alone, and a fixed step that adds a package. (2026-12-29)
+- The integration agent and the agent that checks a solved conflict
+  allow the network for their commands, as the engineer does. They need
+  the packages of a project to run its tests. This is the same state for
+  trials with the same risk. (2026-12-30)
+- For now the type of the agent that leads the review of a repository
+  allows the network for its commands, as the engineer does. The risk is
+  the same. (2026-12-30)
+- For now the types of the architect, of the builder and of the agent
+  that brings the packages of a change together allow the network for
+  their commands, as the engineer does. The architect works with the
+  remote of a project as well. The risk is the same. (2026-12-30)
+- The container in which the commands of an agent run is named the
+  sandbox. The image, the folder, the setting and the label take that
+  name. (2026-12-31)
+- For now what an agent reports is not checked for the forms of a secret
+  when the server stores it. (2026-12-31)
+
+## Repositories and Git
+
+- Agents work on a copy of a repository, not on the working state of a
+  person. Not every agent gets a copy or a branch of its own. Agents can
+  share one, and some have none. (2026-12-29)
+- Text and small files of a project belong in a repository. Large files
+  that are no text belong in the files of the project. (2026-12-29)
+- For now an engineer works with Git on the command line, the remote
+  included. How an agent works with the pipeline of a remote is open.
+  (2026-12-29)
+- For the start the credential for a Git remote lies in the container of
+  the agent that works with the remote, in the settings of Git of its
+  working copy. A command there can read it. This holds until something
+  better is built. A gate between the container and the remote was tried
+  and is put back. (2026-12-29)
+- The branch of a thread is named
+  `officina/<name of the project>_<id>/<short name of the thread>_<id>`.
+  The name comes first and each id is whole. (2026-12-29)
+- Branches with the old name are not converted. After the rework of the
+  web interface the data of the trials is removed: the database of the
+  server and the old branches in the repositories for trials. The user
+  starts that, nobody else. (2026-12-29)
+- When the result of a thread is confirmed, fixed code moves the branch
+  that the threads of the project start at forward to that result, when
+  the result follows from that branch in a straight line. No agent is
+  needed for it. (2026-12-30)
+- Otherwise that branch stays as it is, and the web interface says so.
+  Fixed code merges nothing. An integration agent brings the work of the
+  thread together with that branch, solves the conflicts and checks the
+  result. After that the branch moves forward as above. The integration
+  agent is a type of agent of its own. It is built together with the
+  move, not later. (2026-12-30)
+- A person who confirmed the result of a thread is not asked again when
+  that work is brought together with the branch, also not after a solved
+  conflict. (2026-12-30)
+- Work that came together without a conflict needs no further
+  confirmation. A solved conflict is checked by a second agent that
+  reads the code, before the branch moves. Neither a person nor the
+  coordinator confirms it. (2026-12-30)
+- In a project whose Git server lies outside, an agent opens a request
+  to merge there when a result is confirmed. (2026-12-30)
+- An agent may fetch public source code from an address that a project
+  names as a link. It looks something up there and takes over an idea.
+  It copies no code from there. (2026-12-30)
+
+## Projects, threads and chats
+
+- A project can be archived. The name of an archived project is free
+  again. (2026-12-29)
+- Chats take the place of runs without a project. For now only a chat
+  can be taken into a project, not a thread with work. (2026-12-29)
+- The coordinator of a project changes certain settings of the project
+  when a person asks for it. For a start these are the links.
+  (2026-12-30)
+- The coordinator of a project also saves and changes the files of the
+  project. Before that it only read them. (2026-12-30)
+- The coordinator also changes the instructions of the project when a
+  person asks for it. No other setting is added for now. (2026-12-30)
+- A user sees the own chats alone. (2026-12-31)
+- For now a person attaches files to a text in the console and in a
+  thread as well, as in a chat. In a project such a file becomes an
+  attachment of the project. (2026-12-31)
+- A person can download a project as an archive, and single files of it.
+  The download of a whole project holds all data of the project that
+  there is. That includes its memory and the histories of its threads
+  and of its console. A credential of the project is not in it. A
+  download of one part stands on the page of that part: the results and
+  the repository. (2026-12-30 and 2026-12-31)
+
+## Files of a project
+
+- Where results that are not code are stored is a setting. The first two
+  places are a disk and the server. (2026-12-29)
+- A project tells apart what goes in and what comes out. What goes in
+  are attachments: files that a person put there, links and folders.
+  What comes out are results: files that agents saved. (2026-12-30)
+- An agent is told at its start which attachments there are. It reads
+  them and changes none, apart from the coordinator. A person removes
+  them. The coordinator adds, changes and removes the files and folders
+  among the attachments when a person asks for it, as it does with the
+  links. A file that a person attached to a text can become an
+  attachment in the same way. An agent reads and changes results. A
+  person removes a result, and the coordinator does so when a person
+  asks for it. (2026-12-30)
+- An agent sees a picture of its project when its model can. Of a PDF, a
+  Word document and an Excel table it gets the text. An agent also sees
+  the pages of a PDF as pictures, so that a scan or a page that is a
+  picture can be read. (2026-12-30)
+- For now nothing draws how a Word document looks. To draw its pages as
+  pictures is put off and stays as an idea. A PDF gets a preview for a
+  person when that is simple without a program that draws it.
+  (2026-12-30)
+- An agent changes a Word document that exists in place. The skill for
+  Word documents gets a program for that. It replaces text, adds and
+  removes paragraphs and chapters, and changes values in tables. The
+  format stays, and so does what a person changed by hand. It is built
+  directly after the thirteenth slice. (2026-12-30)
+- To keep what a document was made from is put off. It stays as an idea.
+  (2026-12-30)
+- An agent looks at a picture in its working folder as well, such as a
+  chart that it just made. (2026-12-30)
+- A removed file of a project can be brought back for 30 days. That is
+  built as a step of its own. (2026-12-30)
+- The page Results of a project gets a second tab that shows the
+  repository in a small way: a tree of its files, and a file to look at
+  or to download. The tab stands there only for a project that has a
+  repository. The row of tabs stands there in every project, with one
+  tab where there is no repository. A minimal form is built first.
+  (2026-12-31)
+
+## Memory, notes and skills
+
+- The agents of one tree share a memory. This memory must be secure.
+  (2026-12-28)
+- At the end of a run an agent hands its important points to the
+  instance above. That instance takes them in or drops them. This
+  repeats up to the level of the project. (2026-12-28)
+- Skills follow the format of Agent Skills. (2026-12-29)
+- The notes of the coordinator become entries of the memory. They stay
+  private: the coordinator and a person read them. The notes that exist
+  are moved there, and nobody has to release them. (2026-12-30)
+- The other agents keep no notes for now. (2026-12-30)
+- The coordinator corrects an entry of the memory by itself when a file
+  of the repository shows that it is wrong. The memory of a project is
+  to be current and correct. (2026-12-30)
+- An agent gets a short directory of the memory with its task. Each
+  entry gets a line that says what it is for when it is stored, and the
+  directory is made of these lines. When they do not fit the size of the
+  directory, a model writes a directory by subject. It does so when the
+  memory changes and not for each run. A design comes first.
+  (2026-12-30)
+
+## Texts that agents get and the search of the web
+
+- An agent can search the web. A provisional tool for it is built first.
+  How the search works in the end is open. (2026-12-29)
+- Writing rules for all projects are a default, and a project comes
+  before them. An agent gets its texts in the order type, all projects,
+  project. (2026-12-29)
+- A user can store a text for the own agents. The agents of the runs
+  that this user started get it. It stands before the instructions of
+  the project. (2026-12-31)
+
+## The web interface
+
+- The web interface is written in TypeScript with React, on top of the
+  API of the server. It shows results, messages and the history in real
+  time. (2026-12-28)
+- The search of the web interface is small. It covers titles and
+  descriptions. A search through the full text of tasks and of what
+  agents wrote is not planned. (2026-12-29)
+- A project has five entries in the web interface, in this order:
+  Console, Threads, Context, Results and Settings. Context holds what
+  its agents are given: the instructions, the memory, the attachments
+  and the skills. These four stand in this order in a second row of tabs
+  on that page, in the same form and right below the first row. The bar
+  at the side does not show them. Files, links and folders are all
+  handled on the page Attachments. Links and folders are not in the
+  settings of the project. The pages Attachments and Results both have a
+  search, for a start in the names alone. (2026-12-30)
+- A list that can get long comes in pages, with filters and a search.
+  One building block does the pages for every list of the web interface,
+  so that no list does it in a way of its own. (2026-12-30)
+
+## Users, sign-in and secrets
+
+- The response that makes a secret for a person shows it once: a first
+  password, the secret for an app that shows codes, recovery codes and a
+  token for a program. No later response shows it, and no log line holds
+  it. This is the one exception from the rule that no secret stands in a
+  response. (2026-12-30)
+- The sign-in is required. The server gets no way to run without it.
+  Data from the time before can be deleted. (2026-12-31)
+- Before a user is removed, the runs in the chats of that user are
+  stopped. (2026-12-31)
+
+## The repository of Officina
+
+- The repository starts with five packages: what all share, the server,
+  a Python client of the server, the worker that runs the agents, and
+  the web interface. This cut is provisional. The package that runs the
+  agents is named `worker` and the one of the web interface `frontend`.
+  Their folders under `packages/` have these names, as the other three
+  have theirs. (2026-12-28 and 2026-12-30)
+- The licence of Officina is the MIT License. It names the author as the
+  holder of the copyright. Every Python package carries the text and
+  names the licence in its description. (2026-12-31)
+- The repository lies on GitHub since 2026-12-31, and is no longer local
+  alone. A push happens on the word of the user alone. CI and a release
+  to PyPI are not set up by that. (2026-12-31)
+
+## Open
+
+Everything that is not listed above is open. Ask before building on any
+of it. Among it:
+
+- the details of how tasks are handed to workers and taken up again,
+- how a worker without a container is secured,
+- which roles the agents have,
+- what a workflow file looks like,
+- how an agent gets a credential for a Git remote in the end. A decision
+  of 2026-12-29 says where it lies for the start.

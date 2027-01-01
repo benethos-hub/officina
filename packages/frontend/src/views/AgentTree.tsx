@@ -6,7 +6,7 @@ const STATE: Record<Agent["state"], [Look, string]> = {
   ready: ["idle", "ready"],
   working: ["run", "works"],
   waiting: ["idle", "waits"],
-  paused: ["idle", "paused"],
+  paused: ["pause", "paused"],
   finished: ["ok", "finished"],
   failed: ["bad", "failed"],
   stopped: ["idle", "stopped"],

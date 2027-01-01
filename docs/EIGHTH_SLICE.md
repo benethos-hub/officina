@@ -10,7 +10,7 @@ Two runs of it against a real model were made on that day. The rest
 is a proposal. It follows the third slice in
 [THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
-ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+ideas of the project, and [DECISIONS.md](DECISIONS.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.

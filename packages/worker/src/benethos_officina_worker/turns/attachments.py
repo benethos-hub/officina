@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Awaitable, Callable, Collection
 from uuid import UUID
 
 from pydantic_ai.exceptions import ToolFailed
@@ -19,6 +19,9 @@ from benethos_officina_worker.tools.attachments import (
 )
 from benethos_officina_worker.tools.surroundings import Listed
 from benethos_officina_worker.turns.files import FileServer, files_for, in_list
+
+# Tells which links the project names at this moment.
+FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
 
 
 class AttachmentsOfAgent:

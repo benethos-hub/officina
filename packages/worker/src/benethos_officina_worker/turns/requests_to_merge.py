@@ -14,7 +14,6 @@ from base64 import b64encode
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ModelRetry
 
 from benethos_officina_common.forms_of_secrets import secret_in
@@ -26,7 +25,7 @@ from benethos_officina_common.messaging.requests_to_merge import (
     address_of_request,
 )
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_common.texts import MAX_NUMBER, BranchName
+from benethos_officina_common.texts import MAX_NUMBER, is_branch_name
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.git import GitError
 from benethos_officina_worker.tools.texts import seen_of
@@ -48,7 +47,6 @@ _PAGE = re.compile(r"https?://[!-~]+")
 _COMMAND = re.compile(r"((?:^|\\n)[ \t]*)/")
 # It says that base64 follows. A title is sent as it is.
 _MARK = re.compile(r"^(?:\{base64\}\s*)+")
-_BRANCH: Final[TypeAdapter[str]] = TypeAdapter(BranchName)
 _WHY: Final[dict[Missing, str]] = {
     "no_request": "The Git server shows no request to merge at the confirmed commit.",
     "not_pushed": "The Git server does not have the branch at the confirmed commit.",
@@ -94,9 +92,7 @@ class RequestAtRemote:
             if target is None:
                 self._hindered = "no_request"
                 return briefing
-            try:
-                _BRANCH.validate_python(target)
-            except ValidationError:
+            if not is_branch_name(target):
                 self._hindered = "target_refused"
                 return briefing
             self._request = self._request.model_copy(update={"target": target})
