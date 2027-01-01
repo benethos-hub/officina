@@ -49,6 +49,7 @@ from benethos_officina_server.data.storage.tables.metadata import metadata
 from benethos_officina_server.shared.agent_states import ENDED
 from benethos_officina_server.shared.messages import MessageOutcome
 from benethos_officina_server.shared.records import TaskKind
+from benethos_officina_server.shared.run_states import UNFINISHED
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")
@@ -180,6 +181,13 @@ runs = Table(
     ),
     CheckConstraint("(branch IS NULL) = (commit IS NULL)", name="work"),
     CheckConstraint("keep IS NULL OR folds_to IS NOT NULL", name="keep"),
+    # What is at work or waits in a line. Most runs have ended.
+    Index(
+        "runs_unfinished_idx",
+        "thread_id",
+        "place",
+        postgresql_where=is_among("state", UNFINISHED),
+    ),
 )
 
 
@@ -320,10 +328,19 @@ tasks = Table(
     set_by_clock("created_at"),
     Column("published_at", DateTime(timezone=True)),
     Index(None, "agent_id"),
+    # Nearly every task has ended.
+    Index(
+        "tasks_open_idx",
+        "kind",
+        "published_at",
+        postgresql_where=not_(Column("ended", Boolean)),
+    ),
     Index(
         "tasks_to_publish_idx",
         "created_at",
-        postgresql_where=Column("published_at").is_(None),
+        postgresql_where=and_(
+            Column("published_at").is_(None), not_(Column("ended", Boolean))
+        ),
     ),
 )
 

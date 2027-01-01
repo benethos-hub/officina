@@ -102,6 +102,10 @@ STATEMENTS: Final = (
         CONSTRAINT runs_keep_check CHECK (keep IS NULL OR folds_to IS NOT NULL)
     )
     """,
+    """
+    CREATE INDEX runs_unfinished_idx ON runs (thread_id, place)
+    WHERE state IN ('waiting', 'opened', 'running')
+    """,
     "ALTER TABLE threads ADD FOREIGN KEY (held_by_run_id) REFERENCES runs (id)",
     """
     CREATE TABLE catalog_entries (
@@ -192,9 +196,10 @@ STATEMENTS: Final = (
     )
     """,
     "CREATE INDEX ON tasks (agent_id)",
+    "CREATE INDEX tasks_open_idx ON tasks (kind, published_at) WHERE NOT ended",
     """
     CREATE INDEX tasks_to_publish_idx ON tasks (created_at)
-    WHERE published_at IS NULL
+    WHERE published_at IS NULL AND NOT ended
     """,
     """
     CREATE TABLE calls (
