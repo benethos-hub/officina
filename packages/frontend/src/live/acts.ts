@@ -14,7 +14,6 @@ const TOOLS = [
   "release_thread",
   "close_thread",
   "write_note",
-  "remove_note",
   "add_link",
   "remove_link",
   "remove_result",

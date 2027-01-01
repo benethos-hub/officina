@@ -268,9 +268,8 @@ test("what a coordinator does with a note is said from the answer of the server"
       "Note Rates: in euros (changed last by a person, note 58)" +
       "Fact Paid in cents.",
   ]);
-  // A note had a name once, and tools of its own.
+  // A note had a name once.
   expect(sayNote("write_note", { name: "goals", text: "Count." }, "The note goals is written.")).toBeNull();
-  expect(sayNote("remove_note", { name: "goals" }, "The note goals is removed.")).toBeNull();
 });
 
 test("the outcome of a finding is said in words", () => {
