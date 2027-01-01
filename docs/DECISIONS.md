@@ -252,8 +252,10 @@ joins two decisions.
 - Chats take the place of runs without a project. For now only a chat
   can be taken into a project, not a thread with work. (2026-12-29)
 - The coordinator of a project changes certain settings of the project
-  when a person asks for it. For a start these are the links.
-  (2026-12-30)
+  when a person asks for it. For a start these are the links. It adds
+  a link without asking when the person wrote the address of a source
+  in a text of their own. It suggests every other source.
+  (2027-01-01)
 - The coordinator of a project also saves and changes the files of the
   project. Before that it only read them. (2026-12-30)
 - The coordinator also changes the instructions of the project when a
@@ -301,14 +303,23 @@ joins two decisions.
 - A project tells apart what goes in and what comes out. What goes in
   are attachments: files that a person put there, links and folders.
   What comes out are results: files that agents saved. (2026-12-30)
+- An agent that reads a source from outside has no network and no
+  remote, and does not work in the folder of an agent that has one.
+  The question of a search is the one way out that it may have. An
+  agent with a network lets a researcher read and may start one for
+  that. The coordinator reads no source itself. (2027-01-01)
+- An agent follows what a source names only below the address that a
+  person named. It names every other address in its answer, and the
+  person decides. (2027-01-01)
 - An agent is told at its start which attachments there are. It reads
-  them and changes none, apart from the coordinator. A person removes
-  them. The coordinator adds, changes and removes the files and folders
-  among the attachments when a person asks for it, as it does with the
-  links. A file that a person attached to a text can become an
-  attachment in the same way. An agent reads and changes results. A
-  person removes a result, and the coordinator does so when a person
-  asks for it. (2026-12-30)
+  the files among them, and what lies behind a link by the rule on
+  sources from outside. It changes none, apart from the coordinator. A
+  person removes them. The coordinator adds, changes and removes the
+  files and folders among the attachments when a person asks for it,
+  as it does with the links. A file that a person attached to a text
+  can become an attachment in the same way. An agent reads and changes
+  results. A person removes a result, and the coordinator does so when
+  a person asks for it. (2027-01-01)
 - An agent sees a picture of its project when its model can. Of a PDF, a
   Word document and an Excel table it gets the text. An agent also sees
   the pages of a PDF as pictures, so that a scan or a page that is a
