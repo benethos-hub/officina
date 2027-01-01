@@ -394,7 +394,6 @@ test("an address that names no thread says so and leads to the whole memory", as
   await join();
   const line = page().getByText(/^This address names no thread/);
   expect(line.querySelector("a")?.getAttribute("href")).toBe("#/projects/parking/memory");
-  expect(page().queryByText(/The server is older than this page/)).toBeNull();
 });
 
 test("the address with a thread shows what came from that thread alone", async () => {
@@ -484,12 +483,4 @@ test("what waits for a person takes no room from the other offered points", asyn
   await press("Show more");
   expect(rows()).toHaveLength(30);
   expect(rest()).toBeUndefined();
-});
-
-test("a server that is older than the page is named", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking"));
-  window.location.hash = "#/projects/parking/memory";
-  render(<App />);
-  await join();
-  expect(page().getByText(/^The server is older than this page/)).toBeTruthy();
 });

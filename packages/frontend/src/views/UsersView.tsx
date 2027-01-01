@@ -32,7 +32,7 @@ export function UsersView() {
 function Users() {
   const [stand, setStand] = useState(0);
   const [making, setMaking] = useState(false);
-  const { data, unknown } = useAccounts(stand);
+  const { data } = useAccounts(stand);
   const users = data?.users ?? [];
   const soFar = useSoFar({ all: data === null ? null : users.length });
   const own = useUser().id;
@@ -66,7 +66,7 @@ function Users() {
             />
           )}
           {users.length === 0 ? (
-            <None>{unknown ? OLDER : "The users are loading."}</None>
+            <None>The users are loading.</None>
           ) : (
             <LongList
               soFar={soFar}
@@ -98,9 +98,6 @@ function Users() {
     </Page>
   );
 }
-
-export const OLDER =
-  "The server is older than this page. The users stand here once it is as new.";
 
 const STATES: Record<Account["state"], [Look, string]> = {
   active: ["ok", "active"],

@@ -49,7 +49,7 @@ function useFilters(): { filter: ChatFilter; fields: (page: ChatPage) => ReactNo
 export function ChatList() {
   const { filter, fields } = useFilters();
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page, unknown } = useChatPage(filter, soFar.most);
+  const { data: page } = useChatPage(filter, soFar.most);
   return (
     <Page>
       <PageHead
@@ -65,11 +65,6 @@ export function ChatList() {
       </PageHead>
       {page !== null && <Tools>{fields(page)}</Tools>}
       <Sheet>
-        {unknown && (
-          <p className="alone" role="alert">
-            The server knows no chats. It can be older than this page.
-          </p>
-        )}
         {page !== null && (
           <Section title="Chats" bare>
             {page.chats.length === 0 && <None>{wordsWithout(page, filter)}</None>}

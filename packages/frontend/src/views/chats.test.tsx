@@ -92,14 +92,6 @@ test("a server that knows no chats shows nothing of them", async () => {
   expect(page().getByRole("button", { name: "New project" })).toBeTruthy();
 });
 
-test("the list of the chats says so when the server knows none", async () => {
-  await open(CHATS);
-  expect(page().getByRole("alert").textContent).toBe(
-    "The server knows no chats. It can be older than this page.",
-  );
-  expect(page().queryByRole("link", { name: "New chat" })).toBeNull();
-});
-
 test("the overview shows the newest chats and the way to a new one", async () => {
   server.gives.set(PATH, aChatPage(many(8), { by_age: { every: 8, today: 2, week: 5, older: 3 } }));
   await open(OVERVIEW);

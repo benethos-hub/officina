@@ -20,10 +20,7 @@ interface Props {
   project: Project;
   /** The points of the thread, the oldest first. */
   points: Point[];
-  /**
-   * What the project made from them, the newest first. Null at a server that is older than
-   * the memory of a project.
-   */
+  /** What the project made from them, the newest first. Null before the load. */
   entries: Point[] | null;
   /** The thread takes more tasks. */
   open: boolean;

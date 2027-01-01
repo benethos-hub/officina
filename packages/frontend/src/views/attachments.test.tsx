@@ -567,18 +567,6 @@ test("a server that knows less than the page shows what it knows", async () => {
   expect(tabs()).toEqual(["Files 1*", "Links"]);
 });
 
-test("a server that does not know the list yet is named", async () => {
-  await open([]);
-  cleanup();
-  server.gives.delete(`${PROJECT}/attachments`);
-  render(<App />);
-  await join();
-  expect(none()?.textContent).toBe(
-    "The server is older than this page. The files stand here once it is as new.",
-  );
-  expect(search()).toBeNull();
-});
-
 test("an attachment that the coordinator saved says so and leads to its run", async () => {
   const fromPerson = aFile("fees.csv");
   const fromCoordinator = aFile("rules.md", {
