@@ -214,6 +214,9 @@ class FilesAtDisk:
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:
             version, content = await asyncio.to_thread(files.read, name, version)
+        # A disk keeps what a person removed. It is no file of the project.
+        if version <= dict((await self._listed.about(name)).removed).get(name, 0):
+            raise ToolFailed(f"The project has no file {name}.")
         return FileContent(name, version, content)
 
     async def save(self, new: NewVersion) -> int:

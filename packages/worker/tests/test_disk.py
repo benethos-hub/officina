@@ -383,6 +383,21 @@ async def test_a_removed_result_is_saved_again_under_its_name(tmp_path: Path) ->
     assert (tmp_path / "parking" / "fees (2).csv").read_bytes() == b"new"
 
 
+async def test_what_is_left_of_a_removed_result_is_not_read(tmp_path: Path) -> None:
+    server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
+    files, _ = _on_a_disk(tmp_path, server)
+    (tmp_path / "parking").mkdir(exist_ok=True)
+    (tmp_path / "parking" / "fees.csv").write_bytes(b"old")
+    for version in (None, 1):
+        with pytest.raises(ToolFailed, match=r"has no file fees\.csv"):
+            await files.read("fees.csv", version)
+    # A person puts a newer file there. The removed version stays removed.
+    (tmp_path / "parking" / "fees (2).csv").write_bytes(b"of a person")
+    assert (await files.read("fees.csv", None)).content == b"of a person"
+    with pytest.raises(ToolFailed, match=r"has no file fees\.csv"):
+        await files.read("fees.csv", 1)
+
+
 async def test_the_file_of_a_person_keeps_its_name(tmp_path: Path) -> None:
     # A person put a newer file there than the result that was removed.
     server = _AfterRemoval(RemovedResult(name="fees.csv", version=1))
