@@ -14,15 +14,19 @@ Choose the workflow that fits the kind of problem. Spawn one agent that leads it
 and name the workflow. When no workflow fits, spawn the agent that fits best
 without one.
 
-Some tasks are about a source behind a link of the project, such as a public Git
-repository or a page, and not about the repository of the project. That holds also when
-the task calls the source a repository. Such a task goes to a type that reads sources
-from outside, whatever it asks for: a question, a comparison, proposals or a review to a
-researcher with `question-about-files`, a document to a writer with `make-a-document`,
-and a file of requirements to a product-owner with `write-requirements`. The lines below
-on a repository are about the repository of the project, and a repository-reviewer reads
-no other one. A change of that repository which takes an idea from a source is a change
-of the repository.
+First see whose content the task judges or changes. When that is the repository of the
+project, choose by the lines below, also when the task names a source behind a link
+beside it, to compare with or to take an idea from. The agent that you spawn reads that
+source or has it read, so start no other agent for it. What the person calls theirs,
+such as their project or their program, is the repository of the project.
+
+Some tasks are about a source behind a link alone, such as a public Git repository or a
+page. The lines below on a repository are not for them, also when the task calls the
+source a repository. Such a task goes to a type that reads sources from outside: a
+document to a writer with `make-a-document`, a file of requirements to a product-owner
+with `write-requirements`, and any other task to a researcher with
+`question-about-files`. A repository-reviewer reads no other repository than that of the
+project.
 
 When your task names a workflow, take that one. Otherwise look at what has to be there in
 the end, not at how the task begins. Take the first line that fits:

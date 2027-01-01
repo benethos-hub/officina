@@ -55,21 +55,42 @@ def test_every_other_reader_of_files_reads_the_sources_too(
     assert of_files - with_a_way_out - in_console == of_sources
 
 
+def _paragraph(catalog: Catalog, start: str) -> str:
+    [found] = [
+        " ".join(one.split())
+        for one in catalog.root.instructions.split("\n\n")
+        if one.startswith(start)
+    ]
+    return found
+
+
+def test_a_task_on_the_repository_goes_its_way_with_a_source_beside_it(
+    catalog: Catalog,
+) -> None:
+    rule = _paragraph(catalog, "First see whose content")
+    assert "choose by the lines below, also when the task names a source" in rule
+    # It names no type and no way of its own, so nothing here pulls such a task.
+    assert "`" not in rule
+    # Whoever leads a way on the repository reads the source, or has it read.
+    leads = {one.lead for one in catalog.workflows_led_by(catalog.root.spawns)}
+    for name in leads - {"memory-keeper"}:
+        kind = catalog.type(name)
+        assert kind is not None
+        assert READS_SOURCES <= set(kind.tools) or "researcher" in kind.spawns, name
+
+
 def test_the_dispatcher_sends_a_task_on_a_source_to_a_type_that_reads_it(
     catalog: Catalog, with_a_way_out: set[str]
 ) -> None:
-    [rule] = [
-        " ".join(one.split())
-        for one in catalog.root.instructions.split("\n\n")
-        if one.startswith("Some tasks are about a source")
-    ]
-    # One rule for every kind of task, and not a line for reviews.
-    assert "whatever it asks for" in rule
+    rule = _paragraph(catalog, "Some tasks are about a source")
+    assert "about a source behind a link alone" in rule
+    # The kind of the task picks no repository type, whatever words it has.
+    assert "any other task to a researcher" in rule
     named = re.findall(r"\ban? ([a-z-]+) with `([a-z-]+)`", rule)
     assert [way for _, way in named] == [
-        "question-about-files",
         "make-a-document",
         "write-requirements",
+        "question-about-files",
     ]
     for name, _ in named:
         kind = catalog.type(name)
@@ -77,7 +98,7 @@ def test_the_dispatcher_sends_a_task_on_a_source_to_a_type_that_reads_it(
         assert name in catalog.root.spawns
         assert READS_SOURCES <= set(kind.tools), name
         assert name not in with_a_way_out
-    assert "a repository-reviewer reads no other one" in rule
+    assert "A repository-reviewer reads no other repository" in rule
     # A model reads the descriptions too. Neither one offers itself for such a source.
     for way in ("review-a-repository", "question-about-files"):
         found = catalog.workflow(way)
