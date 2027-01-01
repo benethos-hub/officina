@@ -74,6 +74,13 @@ stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
+`data/storage/readable.py` says which projects a user reads. Every list over several
+projects asks it: the projects, the overview with its counts, the search, the runs,
+what waits, the state, the skills and the live news. The request that ends every pause
+asks it too, as do the move of a chat and `after` in the runs. Every user reads every
+project so far. `tests/test_readable_projects.py` leaves one project out and wants it in
+none of them. A new list without the id of a project is entered there.
+
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
 
