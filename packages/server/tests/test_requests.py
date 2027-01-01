@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID, uuid4
@@ -61,6 +62,9 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.intake.requests import answer_requests
 from given_messages import given
 
+# A busy machine answers late. Nothing here is about how long an answer takes.
+ANSWERS_WITHIN = 30
+
 
 @pytest.fixture
 async def bare(
@@ -110,7 +114,9 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     task = await start()
 
     request = to_bytes(BeginTurn(id=uuid4(), task=task))
-    message = await bare.request(subjects.begin_turn(subject_prefix), request)
+    message = await bare.request(
+        subjects.begin_turn(subject_prefix), request, timeout=ANSWERS_WITHIN
+    )
     briefing = answer_from_bytes(BEGIN_TURN_ANSWER, message.data)
     assert isinstance(briefing, Briefing)
 
@@ -118,20 +124,26 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     request = to_bytes(
         given(AddStep, agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
     )
-    message = await bare.request(subjects.add_step(subject_prefix), request)
+    message = await bare.request(
+        subjects.add_step(subject_prefix), request, timeout=ANSWERS_WITHIN
+    )
     assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == given(
         StepStored, messages=()
     )
 
     request = to_bytes(ReadSteps(agent_id=task.agent_id, after=0))
-    message = await bare.request(subjects.read_steps(subject_prefix), request)
+    message = await bare.request(
+        subjects.read_steps(subject_prefix), request, timeout=ANSWERS_WITHIN
+    )
     assert answer_from_bytes(READ_STEPS_ANSWER, message.data) == StepsPage(
         steps=(step,)
     )
 
     # Nothing here allows a skill.
     ask = to_bytes(LoadSkill(agent_id=task.agent_id, turn=briefing.turn, name="letter"))
-    message = await bare.request(subjects.load_skill(subject_prefix), ask)
+    message = await bare.request(
+        subjects.load_skill(subject_prefix), ask, timeout=ANSWERS_WITHIN
+    )
     answer = answer_from_bytes(LOAD_SKILL_ANSWER, message.data)
     assert isinstance(answer, NotAllowed)
 
@@ -148,7 +160,9 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         (subjects.list_files, ListFiles(**asks), LIST_ANSWER),
         (subjects.read_file, ReadPart(**named, version=None), READ_ANSWER),
     ):
-        message = await bare.request(subject(subject_prefix), to_bytes(asked))
+        message = await bare.request(
+            subject(subject_prefix), to_bytes(asked), timeout=ANSWERS_WITHIN
+        )
         answer = answer_from_bytes(form, message.data)
         if subject is subjects.list_files:
             # Any agent of a project is told what there is.
@@ -212,7 +226,9 @@ async def test_a_broken_request_is_refused_without_its_content(
         skills,
         packs,
     )
-    message = await bare.request(subject(subject_prefix), b'{"private": 1}')
+    message = await bare.request(
+        subject(subject_prefix), b'{"private": 1}', timeout=ANSWERS_WITHIN
+    )
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
     assert isinstance(answer, Refused)
     assert "private" not in answer.reason
@@ -271,6 +287,9 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
         await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
+    async with asyncio.timeout(ANSWERS_WITHIN):
+        while "RuntimeError" not in caplog.text:
+            await asyncio.sleep(0.01)
     # The error came from a class of the test. The last place of the project is this.
     assert (
         "RuntimeError in benethos_officina_server.intake.requests, line " in caplog.text
@@ -326,7 +345,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     # The requests are answered in their order. Two turns begin meanwhile. That takes
     # longer when other tests run at the same time.
     begin = to_bytes(BeginTurn(id=uuid4(), task=second))
-    await bare.request(subject, begin, timeout=10)
+    await bare.request(subject, begin, timeout=ANSWERS_WITHIN)
 
     async def turn_of(run_id: UUID) -> int:
         (agent,) = await stored_runs.agents(run_id)
