@@ -304,7 +304,8 @@ joins two decisions.
   are attachments: files that a person put there, links and folders.
   What comes out are results: files that agents saved. (2026-12-30)
 - An agent that reads a source from outside has no network and no
-  remote, and does not work in the folder of an agent that has one.
+  remote. It may not start an agent that has one, and it does not
+  work in the folder of such an agent.
   The question of a search is the one way out that it may have. An
   agent with a network lets a researcher read and may start one for
   that. The coordinator reads no source itself. (2027-01-01)
@@ -447,6 +448,10 @@ joins two decisions.
   the tests that need the sandbox or the Git server. A run should take
   about five minutes at most. One finding of the audit of the
   Python packages is waived. A job on Windows is not set up.
+  (2027-01-01)
+- The tests with the sandbox and the Git server run after each push
+  to `main`. Every test runs once a night, on the lowest and the
+  newest version of Python. No pull request waits for either.
   (2027-01-01)
 - The Python packages support Python 3.11 to 3.15. (2027-01-01)
 - The repository gets no version tag before the alpha state.
