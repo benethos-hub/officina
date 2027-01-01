@@ -4,6 +4,8 @@
 name: After a merge
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   schedule:
@@ -92,7 +94,7 @@ jobs:
   # Every test, with the floor for the coverage. The image is built anew, so that it
   # gets the newest packages of Debian. The cache holds them for the runs of the day.
   every-test:
-    if: github.event_name == 'schedule'
+    if: github.event_name != 'push'
     name: Every test / Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
