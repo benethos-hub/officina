@@ -35,7 +35,7 @@ def write_note(workplace: Path, note: Note) -> None:
     file = _file(workplace)
     # A worker that is lost in the middle leaves the old note.
     new = file.with_suffix(f".{uuid4().hex}")
-    new.write_text(note.model_dump_json())
+    new.write_text(note.model_dump_json(), encoding="utf-8")
     new.replace(file)
 
 
