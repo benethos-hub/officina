@@ -12,14 +12,14 @@ STATEMENTS: Final = (
         name_key text NOT NULL UNIQUE,
         administrator boolean NOT NULL,
         active boolean NOT NULL,
-        password text NOT NULL,
-        one_time_until timestamptz,
+        password_hash text NOT NULL,
+        one_time_ends_at timestamptz,
         password_set_at timestamptz,
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         last_sign_in_at timestamptz,
-        text text NOT NULL DEFAULT '',
+        text_for_agents text NOT NULL DEFAULT '',
         CONSTRAINT users_password_check
-            CHECK ((one_time_until IS NULL) <> (password_set_at IS NULL))
+            CHECK ((one_time_ends_at IS NULL) <> (password_set_at IS NULL))
     )
     """,
     """
@@ -46,19 +46,19 @@ STATEMENTS: Final = (
     """,
     "CREATE INDEX ON tokens (user_id)",
     """
-    CREATE TABLE apps (
+    CREATE TABLE code_apps (
         id uuid PRIMARY KEY,
         user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         name text NOT NULL,
-        secret bytea NOT NULL,
+        sealed_secret bytea NOT NULL,
         last_step bigint NOT NULL,
         added_at timestamptz NOT NULL,
         used_at timestamptz
     )
     """,
-    "CREATE INDEX ON apps (user_id)",
+    "CREATE INDEX ON code_apps (user_id)",
     """
-    CREATE TABLE devices (
+    CREATE TABLE passkey_devices (
         id uuid PRIMARY KEY,
         user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
         name text NOT NULL,
@@ -70,7 +70,7 @@ STATEMENTS: Final = (
         used_at timestamptz
     )
     """,
-    "CREATE INDEX ON devices (user_id)",
+    "CREATE INDEX ON passkey_devices (user_id)",
     """
     CREATE TABLE recovery_codes (
         user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -80,10 +80,10 @@ STATEMENTS: Final = (
     """,
     """
     CREATE TABLE sign_ins (
-        number bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        time timestamptz NOT NULL,
-        kind text NOT NULL
-            CHECK (kind IN ('signed_in', 'refused', 'password_changed',
+        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        happened_at timestamptz NOT NULL,
+        what text NOT NULL
+            CHECK (what IN ('signed_in', 'refused', 'password_changed',
                 'one_time_password_given', 'factor_added', 'factor_removed',
                 'factors_taken_away', 'recovery_code_used', 'recovery_codes_made',
                 'token_made', 'token_removed', 'user_made', 'renamed',
@@ -91,10 +91,10 @@ STATEMENTS: Final = (
                 'sessions_ended', 'tokens_ended', 'user_removed')),
         address text NOT NULL,
         user_id uuid,
-        by_id uuid,
+        by_user_id uuid,
         about text
     )
     """,
-    "CREATE INDEX ON sign_ins (time)",
-    "CREATE INDEX ON sign_ins (user_id, number)",
+    "CREATE INDEX ON sign_ins (happened_at)",
+    "CREATE INDEX ON sign_ins (user_id, position)",
 )

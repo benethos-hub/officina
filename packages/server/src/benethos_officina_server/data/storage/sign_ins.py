@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, and_, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.users import Happened
+from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.users import sign_ins, users
 from benethos_officina_server.shared.users import Named, SignInEntry
 
@@ -50,7 +51,7 @@ class SignInTable:
             wanted = and_(wanted, sign_ins.c.number < after)
         rows = await self._connection.execute(
             select(
-                sign_ins,
+                *by_key(*sign_ins.c),
                 users.c.name.label("user_name"),
                 _others.c.name.label("by_name"),
             )

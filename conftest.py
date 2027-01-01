@@ -316,7 +316,7 @@ def let_in() -> Callable[..., SignedIn]:
         with psycopg.connect(url) as connection:
             connection.execute(
                 "INSERT INTO users (id, name, name_key, administrator, active,"
-                " password, password_set_at)"
+                " password_hash, password_set_at)"
                 " VALUES (%s, %s, %s, true, true, '', now())",
                 (user, name, name.casefold()),
             )

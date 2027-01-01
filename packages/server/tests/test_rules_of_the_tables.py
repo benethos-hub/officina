@@ -220,7 +220,7 @@ def test_every_rule_is_tested() -> None:
 def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) -> None:
     users = metadata.tables["users"]
     connection.execute(insert(users).values(_row(users)))
-    names = ("sessions", "tokens", "apps", "devices", "recovery_codes")
+    names = ("sessions", "tokens", "code_apps", "passkey_devices", "recovery_codes")
     of_user = [metadata.tables[name] for name in names]
     for table in of_user:
         connection.execute(insert(table).values(_row(table)))

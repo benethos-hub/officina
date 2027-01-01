@@ -453,7 +453,9 @@ async def test_a_passkey_is_stored_once(
     other = await _send(bo, key.make(await _begin(bo)))
     assert other.status_code == 409
     with psycopg.connect(tables) as connection:
-        rows = connection.execute("SELECT credential_id, place FROM devices").fetchall()
+        rows = connection.execute(
+            "SELECT credential_id, place FROM passkey_devices"
+        ).fetchall()
     assert rows == [(key.id, "localhost")]
     # Nobody else removes it.
     device_id = (await ada.get(PATH)).json()["devices"][0]["id"]

@@ -77,7 +77,7 @@ class App:
 
     def code(self) -> str:
         with psycopg.connect(self._tables) as connection:
-            connection.execute("UPDATE apps SET last_step = 0")
+            connection.execute("UPDATE code_apps SET last_step = 0")
         return self.code_of_now()
 
 
@@ -122,7 +122,7 @@ async def test_an_app_is_added_with_its_first_code(
     # What was begun is used up.
     assert (await ada.post(f"{PATH}/apps", json=body)).status_code == 409
     with psycopg.connect(tables) as connection:
-        ((sealed,),) = connection.execute("SELECT secret FROM apps")
+        ((sealed,),) = connection.execute("SELECT sealed_secret FROM code_apps")
         hashes = connection.execute("SELECT code_hash FROM recovery_codes").fetchall()
     assert secret.encode() not in sealed
     assert len(hashes) == 10

@@ -38,7 +38,8 @@ def users(database: Database, passwords: Passwords) -> Users:
 def _stored(tables: str) -> list[tuple[str, str, bool, bool, datetime | None]]:
     with psycopg.connect(tables) as connection:
         return connection.execute(
-            "SELECT name, password, administrator, active, one_time_until FROM users"
+            "SELECT name, password_hash, administrator, active, one_time_ends_at"
+            " FROM users"
         ).fetchall()
 
 

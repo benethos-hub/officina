@@ -201,7 +201,9 @@ async def test_an_attack_does_not_fill_the_record(
     assert names == [None, None, "Ada", "Ada"]
     # An hour later it goes on.
     with psycopg.connect(tables) as connection:
-        connection.execute("UPDATE sign_ins SET time = time - interval '61 minutes'")
+        connection.execute(
+            "UPDATE sign_ins SET happened_at = happened_at - interval '61 minutes'"
+        )
     await _refused(ada, entrance, "Ada")
     assert _kinds(await _record(ada, most=1)) == ["refused"]
     assert (await _record(ada))["total"] == page["total"] + 1
@@ -220,14 +222,14 @@ async def test_the_record_comes_in_parts(ada: AsyncClient) -> None:
 async def test_an_entry_goes_after_90_days(ada: AsyncClient, tables: str) -> None:
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "UPDATE sign_ins SET time = time - interval '91 days'"
-            " WHERE kind = 'user_made'"
+            "UPDATE sign_ins SET happened_at = happened_at - interval '91 days'"
+            " WHERE what = 'user_made'"
         )
     page = await _record(ada)
     assert (_kinds(page), page["total"]) == (["password_changed", "signed_in"], 2)
     # The next entry removes it from the database.
     await _enter(ada, "Ada", PASSWORD)
     with psycopg.connect(tables) as connection:
-        kinds = connection.execute("SELECT kind FROM sign_ins").fetchall()
+        kinds = connection.execute("SELECT what FROM sign_ins").fetchall()
     assert ("user_made",) not in kinds
     assert len(kinds) == 3
