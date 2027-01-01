@@ -379,7 +379,9 @@ test("an agent that is never compacted has its context in words", async () => {
   await open(started());
   follow(anAgent("a", null, { context_tokens: 500, context_window: 2_000, compacts_at: null }));
   expect(card().queryByRole("meter")).toBeNull();
-  expect(card().getByText(/^500 of .* tokens, 25\s?%$/)).toBeTruthy();
+  const quarter = (0.25).toLocaleString(undefined, { style: "percent" });
+  const words = new RegExp(`^500 of .* tokens, ${quarter}$`);
+  expect(card().getByText(words, AS_WRITTEN)).toBeTruthy();
 });
 
 test("the progress of a run has the bar in its line", () => {
