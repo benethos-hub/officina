@@ -501,6 +501,7 @@ These are the parts of the example, in their order:
 
 | Part | Who gets it |
 |---|---|
+| `work` | all but `adviser`, `chat-partner`, `directory-writer` |
 | `copy-to-change` | `architect`, `builder`, `engineer`, `integrator`, `package-integrator`, when the project has a repository |
 | `copy-to-read` | `change-reviewer`, `integration-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `repository-reviewer`, `writer`, when the project has a repository |
 | `commands` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `reader`, `researcher`, `reviewer`, `web-researcher` |
