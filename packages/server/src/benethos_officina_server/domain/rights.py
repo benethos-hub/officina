@@ -98,3 +98,12 @@ def may_see(by: UUID | None, private_to: UUID | None) -> bool:
     ``private_to`` is that user. What belongs to a project has none and is open to all.
     """
     return private_to is None or by == private_to
+
+
+def may_hand_over(by: UUID, owner: UUID) -> bool:
+    """Say whether a user may give a project to another one.
+
+    Only its owner may, and an administrator is no exception. ``Right.OWN`` says less,
+    since every user has it in every project.
+    """
+    return by == owner
