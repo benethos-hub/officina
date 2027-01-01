@@ -52,7 +52,7 @@ export function Working() {
             choices={[
               { value: "all", label: "All", count: runs.length },
               { value: "running", label: "Running", count: runs.length - asks.length },
-              { value: "asks", label: "Waits for you", count: asks.length },
+              { value: "asks", label: "Waiting for you", count: asks.length },
             ]}
             picked={state}
             pick={setState}

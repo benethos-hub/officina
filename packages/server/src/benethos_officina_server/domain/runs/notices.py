@@ -130,7 +130,7 @@ async def tell_what_became(
         )
     if thread.closed_by_user is None or not is_of_coordinator(thread, line):
         return ()
-    text = decided_in_words(thread.result, project)
+    text = decided_in_words(thread.result, project, thread.taken_before)
     return await _enter(data, catalog, thread, line[-1], NoticeReason.CLOSED, text)
 
 

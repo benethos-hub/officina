@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { RunOfThread, Thread } from "../api/types";
+import type { Project, RunOfThread, Thread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { Fact, Facts } from "../blocks/Card";
@@ -19,6 +19,7 @@ import type { Waiting } from "../live/waiting";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
 import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
+import { ClosedThread } from "./ClosedThread";
 import { CloseThread } from "./CloseThread";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
@@ -31,6 +32,7 @@ import type { Persons } from "./persons";
 import { PointsOfThread } from "./PointsOfThread";
 import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
+import { runsSince } from "./takenBefore";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip, ThreadResult } from "./ThreadResult";
 import { Time } from "./Time";
@@ -108,8 +110,12 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
         {/* What is not known is said beside the runs, where it has room. */}
-        {project !== null && runs !== null && thread.result != null && (
-          <ResultChip thread={thread} project={project} left={leftWork(runs)} />
+        {project !== null && runs !== null && (thread.result ?? thread.taken_before) != null && (
+          <ResultChip
+            thread={thread}
+            project={project}
+            left={leftWork(runsSince(thread, runs))}
+          />
         )}
         {thread.state === "open" && (
           <Button
@@ -173,7 +179,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
               />
             </Pinned>
           )}
-          <Field thread={thread} archived={archived}>
+          <Field thread={thread} project={project}>
             <NextTask thread={thread} task={task} setTask={setTask} />
           </Field>
         </Talk>
@@ -238,29 +244,17 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
 
 interface FieldProps {
   thread: Thread;
-  /** The project of the thread is in the archive. */
-  archived: boolean;
+  /** The project of the thread, or null while it loads. */
+  project: Project | null;
   children: ReactNode;
 }
 
 /** The field for the next task, or the reason why the thread takes none. */
-function Field({ thread, archived, children }: FieldProps) {
-  const { first } = usePersons();
-  if (thread.state !== "open") {
-    const closer = thread.closed_by_user;
-    return (
-      <NoField>
-        {/* The coordinator closes a thread too, and nobody is known for an old one. */}
-        {closer == null ? "The thread is closed." : `${first(closer)} closed the thread.`} It
-        takes no more tasks.
-        {thread.result?.state === "joining" &&
-          " An agent still brings its result together with the start of the project."}
-        {thread.result?.state === "requesting" &&
-          " Its result is on its way to the Git server."}
-      </NoField>
-    );
+function Field({ thread, project, children }: FieldProps) {
+  if (thread.state !== "open") return <ClosedThread thread={thread} project={project} />;
+  if (project?.archived_at != null) {
+    return <NoField>The project is archived. It takes no task.</NoField>;
   }
-  if (archived) return <NoField>The project is archived. It takes no task.</NoField>;
   return children;
 }
 

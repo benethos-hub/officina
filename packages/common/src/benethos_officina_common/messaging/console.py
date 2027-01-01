@@ -125,7 +125,7 @@ class _OfThread(Message):
 
 
 class AddTask(_OfThread):
-    """Enters a task at the end of the line of a thread."""
+    """Enters a task at the end of the line of a thread. It opens a closed one again."""
 
     kind: Literal["add_task"] = "add_task"
     task: _GivenText

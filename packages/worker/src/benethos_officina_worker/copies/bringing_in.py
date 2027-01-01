@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from benethos_officina_worker.copies.branches import stored_commit
+from benethos_officina_worker.copies.branches import holds, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.git import GitError, OnMachine
 
@@ -53,7 +53,7 @@ def bring_in(
         known = stored_commit(repository, branch)
         if known is None:
             raise CopyError(f"The repository has no branch {branch}.")
-        if _has(repository, known, commit):
+        if holds(repository, known, commit):
             return Brought(branch, "brought_in")
         stays = _why_it_stays(repository, known, commit, joins, in_doubt=in_doubt)
         if stays is not None:
@@ -82,11 +82,11 @@ def _why_it_stays(
     repository: OnMachine, known: str, commit: str, joins: str | None, *, in_doubt: bool
 ) -> _Stays | None:
     """Say why the branch may not move from ``known`` to a commit, if it may not."""
-    if not _has(repository, commit, known):
+    if not holds(repository, commit, known):
         return "beside", None, ()
     if joins is None:
         return None
-    if not _has(repository, commit, joins):
+    if not holds(repository, commit, joins):
         return "lost", None, ()
     own = _own_files(repository, known, joins, commit)
     return ("to_check", known, own) if own or in_doubt else None
@@ -97,11 +97,6 @@ def _checked_out(repository: OnMachine) -> str:
     if branch == "HEAD":
         raise CopyError("No branch is checked out in the repository.")
     return branch
-
-
-def _has(repository: OnMachine, commit: str, other: str) -> bool:
-    """Say whether a commit has another one and everything before that."""
-    return repository.git("rev-list", "--count", other, f"^{commit}") == "0"
 
 
 def _own_files(

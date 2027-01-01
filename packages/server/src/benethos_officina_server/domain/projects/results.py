@@ -16,7 +16,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.bringing_in import (
-    moves_start,
+    goes_somewhere,
     server_for_requests,
 )
 from benethos_officina_server.domain.catalog import Catalog
@@ -59,11 +59,6 @@ class ResultNotWaitingError(Exception):
     """There is no result to leave on its branch. The text says so to a person."""
 
 
-def _does_something(project: Project) -> bool:
-    """Say whether something follows from a confirmed result in a project."""
-    return moves_start(project) or server_for_requests(project) is not None
-
-
 async def end_thread(
     data: Transaction,
     catalog: Catalog,
@@ -75,6 +70,7 @@ async def end_thread(
 ) -> Effect:
     """Close a thread and say what becomes of its result. The project is locked.
 
+    When it was opened again and no run came since, what was taken before counts again.
     ``by`` is the user, when a person closes it. Raise ``ThreadAtWorkError`` when the
     result is to be taken and is not final.
     """
@@ -83,7 +79,12 @@ async def end_thread(
     if take_result:
         await _refuse_at_work(data, thread)
     await data.threads.close(thread.id, by)
-    if not take_result or not _does_something(project):
+    before, last = thread.taken_before, await data.runs.last_place(thread.id)
+    if before is not None and before.counts_to == last:
+        await data.results.count_again(thread.id, last)
+        if not take_result or before.state in _DONE:
+            return Effect(others=await tell_what_became(data, catalog, thread.id))
+    if not take_result or not goes_somewhere(project):
         state = ResultState.NOT_ASKED
         confirmed_by = by if take_result else None
         await data.results.ask(thread.id, state, taken=take_result, by=confirmed_by)
@@ -154,7 +155,7 @@ class Results:
             refuse_upkeep(thread)
             if project.archived_at is not None:
                 raise ProjectArchivedError(str(project.id))
-            if not _does_something(project):
+            if not goes_somewhere(project):
                 raise StartStaysError(project.name)
             effect = Effect()
             if thread.result is None or thread.result.state not in _DONE:

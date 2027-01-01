@@ -7,7 +7,7 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, and_, insert, or_, select, update
+from sqlalchemy import Row, and_, insert, or_, select, true, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.memory import (
@@ -258,6 +258,17 @@ class PointTable:
 
     async def origins(self, agent_ids: Collection[UUID]) -> dict[UUID, Origin]:
         """Return where the points come from that these agents found."""
+        counts_to = thread_results.c.counts_to
+        # A thread that was opened again can have several. The first of them that counts
+        # for a run says what became of its work.
+        result = (
+            select(thread_results)
+            .where(thread_results.c.thread_id == runs.c.thread_id)
+            .where(or_(counts_to.is_(None), counts_to >= runs.c.place))
+            .order_by(counts_to.nulls_last())
+            .limit(1)
+            .lateral()
+        )
         rows = await self._connection.execute(
             select(
                 agents.c.id,
@@ -267,8 +278,8 @@ class PointTable:
                 threads.c.id.label("thread_id"),
                 threads.c.title.label("thread"),
                 threads.c.kind.label("thread_kind"),
-                thread_results.c.state.label("result"),
-                thread_results.c.taken.label("result_taken"),
+                result.c.state.label("result"),
+                result.c.taken.label("result_taken"),
                 moves_start().label("moves_start"),
             )
             .select_from(agents)
@@ -276,7 +287,7 @@ class PointTable:
             .join(runs, runs.c.id == agents.c.run_id)
             .join(threads, threads.c.id == runs.c.thread_id)
             .outerjoin(projects, projects.c.id == threads.c.project_id)
-            .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
+            .outerjoin(result, true())
             .where(agents.c.id.in_(agent_ids))
         )
         return {

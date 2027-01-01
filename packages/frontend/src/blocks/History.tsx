@@ -53,7 +53,19 @@ export function Pinned({ label, children }: Children & { label: string }) {
   );
 }
 
+interface NoFieldProps {
+  children: ReactNode;
+  /** What a person can do about it, such as a button. */
+  way?: ReactNode;
+}
+
 /** A line in place of the field, where nothing can be written. */
-export function NoField({ children }: Children) {
-  return <p className="nofield">{children}</p>;
+export function NoField({ children, way = false }: NoFieldProps) {
+  if (way === false) return <p className="nofield">{children}</p>;
+  return (
+    <div className="nofield">
+      <p>{children}</p>
+      {way}
+    </div>
+  );
 }

@@ -34,6 +34,7 @@ from benethos_officina_server.data.storage.projects import (
     moves_start,
     server_for_requests,
 )
+from benethos_officina_server.data.storage.results import OF_NOW
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.results import thread_results
 from benethos_officina_server.data.storage.tables.threads import threads
@@ -91,7 +92,7 @@ def is_to_confirm() -> ColumnElement[bool]:
 def did_not_arrive() -> ColumnElement[bool]:
     """Say whether somebody took the result and it is not where it was to go.
 
-    The thread is closed. One that is open again has a next task. A project in the
+    The thread is closed. One that is open again gets a new result. A project in the
     archive takes no result, and one that wants results nowhere misses none. Where the
     Git server had a request already, nothing is left to do.
     """
@@ -133,7 +134,7 @@ def every_waiting_result() -> Subquery:
                 (missing, thread_results.c.asked_at), else_=threads.c.checked_at
             ).label("since"),
         )
-        .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
+        .outerjoin(thread_results, OF_NOW)
         .join(projects, projects.c.id == threads.c.project_id)
         .where(waits_for_person())
         .subquery()

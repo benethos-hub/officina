@@ -297,6 +297,36 @@ test("a thread can be closed and then takes no task", async () => {
   expect(page().getByText(/takes no more tasks/)).toBeTruthy();
 });
 
+test("a closed thread can be opened again and then takes a task", async () => {
+  await open([FIRST], { state: "closed" });
+  expect(hintOf("Open it again")).toMatch(/^It takes further tasks then\./);
+  await press("Open it again");
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/threads/cars/reopen", body: undefined },
+  ]);
+  give([FIRST]);
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(nextTask()).toBeTruthy();
+  expect(page().queryByRole("button", { name: "Open it again" })).toBeNull();
+  expect(page().getByRole("button", { name: "Close the thread" })).toBeTruthy();
+});
+
+test("a thread is not opened again in the archive, and the server says why it cannot be", async () => {
+  const detail = "The result of the thread is on its way.";
+  server.answers.set("/api/threads/cars/reopen", { status: 409, body: { detail } });
+  // Somebody took the result on another page, and this one does not know it yet.
+  await open([FIRST], { state: "closed" });
+  await press("Open it again");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+
+  cleanup();
+  const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
+  server.gives.set("/api/projects/parking", archived);
+  await open([FIRST], { state: "closed" });
+  expect(page().getByText(/takes no more tasks\.$/)).toBeTruthy();
+  expect(page().queryByRole("button", { name: "Open it again" })).toBeNull();
+});
+
 test("a run that asks a person says so", async () => {
   server.gives.set("/api/waiting", [aQuestion("cars-1", { thread_id: "cars" })]);
   await open([aRunOf("cars", 1, { state: "running" })]);
@@ -791,9 +821,10 @@ test("a closed thread leads to the agent that brings its result together", async
   expect(theResult().queryByRole("button")).toBeNull();
   expect(
     page().getByText(
-      "The thread is closed. It takes no more tasks. An agent still brings its result together with the start of the project.",
+      "The thread is closed. It takes no more tasks. An agent still brings its result together with the start of the project. After that the thread can be opened again.",
     ),
   ).toBeTruthy();
+  expect(page().queryByRole("button", { name: "Open it again" })).toBeNull();
 
   // A second agent reads what the first one did.
   server.gives.set("/api/threads/cars/runs", [
@@ -967,7 +998,140 @@ test("a closed thread without a word on its result says nothing about it", async
   expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
 });
 
+const KIM = { id: "u2", name: "Kim" };
+/** What a person took after the first run, before somebody opened the thread again. */
+const TAKEN = {
+  state: "brought_in",
+  taken: true,
+  commit: "2222222bbbb",
+  start_branch: "main",
+  counts_to: 1,
+} as const;
+const SECOND = { ...FIRST, ...aRunOf("cars", 2), state: "finished" as const };
+
+test("a thread that is open again says what was taken before", async () => {
+  giveMoving();
+  await open([FIRST, SECOND], { taken_before: { ...TAKEN, confirmed_by_user: KIM } });
+  const head = within(page().getByRole("banner"));
+  expect(head.getByText("taken up to run 1")).toBeTruthy();
+  expect(theResult().getByText(/What comes after run 1 has to be taken anew\.$/)).toBeTruthy();
+  const link = theResult().getByRole("link", { name: "run 1" });
+  expect(link.getAttribute("href")).toBe("#/runs/cars-1");
+  expect(link.parentElement?.textContent).toBe(
+    "Kim took the result up to run 1. The start of the project holds that work.",
+  );
+  expect(theResult().queryByRole("button")).toBeNull();
+  // The coordinator has no name there.
+  give([FIRST, SECOND], { taken_before: TAKEN });
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(theResult().getByText(/^The result up to/).textContent).toBe(
+    "The result up to run 1 was taken before. The start of the project holds that work.",
+  );
+});
+
+test("later work that nobody took is said beside what was taken", async () => {
+  giveMoving();
+  await open([FIRST, { ...SECOND, commit: "3333333cccc" }], {
+    state: "closed",
+    result: { state: "not_asked", taken: false, commit: null, start_branch: null },
+    taken_before: TAKEN,
+  });
+  expect(theResult().getByText("not taken after run 1")).toBeTruthy();
+  expect(theResult().getByText(/^The result up to/)).toBeTruthy();
+  await press("Take the result", theResult());
+  expect(server.sent.at(-1)?.path).toBe("/api/threads/cars/bring-in");
+  // A run without work leaves nothing to take.
+  cleanup();
+  await open([FIRST, { ...SECOND, ...NO_COMMIT }], {
+    state: "closed",
+    result: { state: "not_asked", taken: false, commit: null, start_branch: null },
+    taken_before: TAKEN,
+  });
+  expect(theResult().getByText("no work after run 1")).toBeTruthy();
+  expect(theResult().queryByRole("button")).toBeNull();
+});
+
+const STAYS = " What was taken before stays taken.";
+
+test.each([
+  [
+    "no run",
+    null,
+    "It was taken before, and no run came since. Nothing more follows.",
+    `No run came after run 1.${STAYS}`,
+  ],
+  [
+    "work",
+    { commit: "3333333cccc" },
+    "The work comes into the start of the project. New threads then start with it.",
+    `What came after run 1 stays on the branch of the thread. New threads do not start with it.${STAYS}`,
+  ],
+  [
+    "nothing but a file",
+    { ...NO_COMMIT, files: [aFile("offer.docx")] },
+    "The result is confirmed. After run 1 the thread changed nothing in the repository, so nothing is moved.",
+    `After run 1 the thread changed nothing in the repository. The files that the thread saved stay in the project.${STAYS}`,
+  ],
+  [
+    "work of a run that did not finish",
+    { commit: "3333333cccc", state: "failed" as const },
+    "The result is confirmed. After run 1 no run that finished left work, so nothing is moved.",
+    `What came after run 1 stays on the branch of the thread. New threads do not start with it.${STAYS}`,
+  ],
+])("after %s the question on closing knows what was taken before", async (_, later, taken, given) => {
+  giveMoving();
+  const runs = later === null ? [FIRST] : [FIRST, { ...SECOND, ...later }];
+  await open(runs, { taken_before: TAKEN });
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toBe(taken);
+  expect(hintOf("Close without the result")).toBe(given);
+});
+
+test("what was taken where nothing followed is brought in once the project does that", async () => {
+  giveMoving();
+  await open([FIRST], { taken_before: { ...TAKEN, state: "not_asked" } });
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toBe(
+    "The work comes into the start of the project. New threads then start with it.",
+  );
+  // Without a repository the answers are all that somebody took.
+  cleanup();
+  giveMoving({ repository: null });
+  await open([FIRST, { ...SECOND, ...NO_COMMIT }], {
+    taken_before: { ...TAKEN, state: "not_asked" },
+  });
+  await press("Close the thread");
+  expect(hintOf("Close without the result")).toBe(
+    `What came after run 1 is not confirmed.${STAYS}`,
+  );
+});
+
 const AT_REMOTE = { remote: "https://git.example.org/one/parking.git" };
+
+test.each([
+  ["forgejo", "requested", "When the earlier request is still open, it shows this work then."],
+  ["github", "pushed", "When a request for this branch is open there, it shows this work then."],
+] as const)("further work goes to the request of before at %s", async (git_server, state, words) => {
+  giveMoving({ ...AT_REMOTE, git_server });
+  const made = { number: 7, address: "https://git.example.org/one/parking/pulls/7" };
+  const before = { ...TAKEN, state, request_to_merge: state === "requested" ? made : null };
+  await open([FIRST, { ...SECOND, commit: "3333333cccc" }], { taken_before: before });
+  expect(theResult().queryAllByRole("link", { name: "Request to merge 7" })).toHaveLength(
+    state === "requested" ? 1 : 0,
+  );
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toContain(words);
+  // The same request with the result of now stands there once.
+  give([FIRST, { ...SECOND, commit: "3333333cccc" }], {
+    state: "closed",
+    result: { ...before, counts_to: null },
+    taken_before: before,
+  });
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(theResult().queryAllByRole("link", { name: "Request to merge 7" })).toHaveLength(
+    state === "requested" ? 1 : 0,
+  );
+});
 
 /** The run in which an agent takes the result to the Git server. */
 const REQUESTING = aRunOf("cars", 2, {
@@ -1007,7 +1171,7 @@ test("a result becomes a request to merge, and the page leads to it", async () =
   await tell({ what: "run", run_id: "cars-2", thread_id: "cars" });
   await tell({ what: "thread", thread_id: "cars", project_id: "parking" });
   expect(theResult().getByRole("link", { name: "run 2" })).toBeTruthy();
-  expect(page().getByText(/Its result is on its way to the Git server\.$/)).toBeTruthy();
+  expect(page().getByText(/Its result is on its way to the Git server\. After that/)).toBeTruthy();
 
   const address = "https://git.example.org/one/parking/pulls/12";
   give(

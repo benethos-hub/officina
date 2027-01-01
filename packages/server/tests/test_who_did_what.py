@@ -331,6 +331,10 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     left = await person.do(f"{path}leave-result", thread_id=thread)
     assert left["result"]["confirmed_by_user"] is None
     assert await person.newest_change(yard.project) == ("result_left", ["Count cars"])
+    opened = await person.do(f"{path}reopen", thread_id=thread)
+    assert opened["closed_by_user"] is None
+    opened_again = ("thread_opened_again", ["Count cars"])
+    assert await person.newest_change(yard.project) == opened_again
 
 
 async def _ask_for_a_request(yard: Yard, database: Database) -> None:

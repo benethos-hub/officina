@@ -83,6 +83,9 @@ class Thread(BaseModel):
     branch: str | None
     # Missing while the thread is open, unless its result stayed out.
     result: ResultOfThread | None
+    # The newest result that was taken before the thread was opened again. What came
+    # after it is not taken yet.
+    taken_before: ResultOfThread | None = None
     # When the coordinator found its result right, and the run of the console in which
     # it did. Both are there only where a person confirms each result. An open thread
     # waits for that person then. A further task takes both away.

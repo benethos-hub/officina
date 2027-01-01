@@ -76,3 +76,12 @@ def test_a_task_of_a_thread_names_no_place_for_a_file(coordinator: AgentType) ->
         "Leave out how the work is done, unless the person said so. The same holds for"
         " the place and the name of a file."
     ) in rule
+
+
+def test_what_a_person_did_stays_unless_the_person_asks(coordinator: AgentType) -> None:
+    rule = _rule(coordinator, "Do not undo what a person did by their own act")
+    assert "unless the person asks for it" in rule
+    assert "a thread that a person closed without its result" in rule
+    # It may open every other closed thread again.
+    goes_on = _rule(coordinator, "Look at the threads that there are")
+    assert "A closed one is opened again for it" in goes_on

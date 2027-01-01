@@ -198,23 +198,35 @@ def _source(address: str, branch: str | None, named: str | None = None) -> Sourc
 
 
 def test_a_run_goes_on_where_its_thread_ended(
-    source: Path, git_remote: Any, ahead: str, sign_in: SignIn
+    source: Path, git_remote: Any, ahead: str, sign_in: SignIn, commit_file: CommitFile
 ) -> None:
     repositories = Repositories(source.parent)
-    local = run_git(source, "rev-parse", "main")
-    run_git(source, "branch", "officina/one", "main")
+    run_git(source, "switch", "--quiet", "--create", "officina/one")
+    left = commit_file(source, "one.txt", "of the thread")
     state = RemoteState(branch="main", commit=ahead)
     begun = repositories.start_of(_source(git_remote.address, None), sign_in)
     assert begun == Start("main", ahead, state)
     # What the thread left is in the folder. The state of the remote is told all the
     # same.
     goes_on = _source(git_remote.address, "officina/one")
-    assert repositories.start_of(goes_on, sign_in) == Start(
-        "officina/one", local, state
-    )
+    assert repositories.start_of(goes_on, sign_in) == Start("officina/one", left, state)
     gone = _source(git_remote.address, None, "team")
     with pytest.raises(CopyError, match="The remote of the project has no branch team"):
         repositories.start_of(gone, sign_in)
+    # A thread that left work does not need that branch.
+    goes_on = _source(git_remote.address, "officina/one", "team")
+    assert repositories.start_of(goes_on, sign_in) == Start("officina/one", left)
+
+
+def test_a_run_begins_at_the_remote_once_that_holds_the_work_of_its_thread(
+    source: Path, git_remote: Any, ahead: str, sign_in: SignIn
+) -> None:
+    # Somebody merged it there, and more came since.
+    run_git(source, "branch", "officina/one", "main")
+    state = RemoteState(branch="main", commit=ahead)
+    goes_on = _source(git_remote.address, "officina/one")
+    begun = Repositories(source.parent).start_of(goes_on, sign_in)
+    assert begun == Start("main", ahead, state)
 
 
 def test_an_empty_remote_has_nothing_to_start_from(

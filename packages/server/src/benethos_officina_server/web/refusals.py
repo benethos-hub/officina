@@ -25,6 +25,7 @@ from benethos_officina_server.domain.projects.results import (
 from benethos_officina_server.domain.projects.threads import (
     ConsoleError,
     ProjectArchivedError,
+    ResultOnItsWayError,
     ShortTakenError,
     ThreadAtWorkError,
     ThreadClosedError,
@@ -87,7 +88,9 @@ def refuse_threads() -> Iterator[None]:
     except ProjectArchivedError:
         raise HTTPException(409, "The project is archived. It takes no task.") from None
     except ThreadClosedError:
-        raise HTTPException(409, "The thread is closed.") from None
+        raise HTTPException(
+            409, "The thread is closed. It takes a task once somebody opens it again."
+        ) from None
     except ThreadAtWorkError:
         raise HTTPException(
             409, "A run of the thread works or waits, so its result is not final."
@@ -102,7 +105,12 @@ def refuse_threads() -> Iterator[None]:
             "The project does not move the branch that its threads start from, and it"
             " names no Git server for a request to merge.",
         ) from None
-    except (ConsoleError, ResultNotTakenError, ResultNotWaitingError) as error:
+    except (
+        ConsoleError,
+        ResultNotTakenError,
+        ResultNotWaitingError,
+        ResultOnItsWayError,
+    ) as error:
         raise HTTPException(409, str(error)) from None
 
 

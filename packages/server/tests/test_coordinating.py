@@ -306,14 +306,22 @@ async def test_a_person_alone_answers_when_the_project_says_so(
     assert await family.state() == AgentState.WAITING
 
 
-async def test_a_closed_thread_takes_no_task(coordinator: Coordinator) -> None:
+async def test_a_task_opens_a_closed_thread_again(
+    coordinator: Coordinator, threads: Threads
+) -> None:
     await coordinator.told(OPEN)
     close = CloseThread(thread="count-cars", take_result=False)
     assert "still has its turn" in await coordinator.told(close)
     assert (await coordinator.thread()).state == ThreadState.CLOSED
     assert "closed already" in await coordinator.told(close)
-    refused = await coordinator.refused(AddTask(thread="count-cars", task="Again."))
-    assert "Open a new one." in refused
+    text = await coordinator.told(AddTask(thread="count-cars", task="Again."))
+    assert text.startswith("The thread is open again. The task is entered. It waits in")
+    # Nothing of it was confirmed.
+    assert "confirmed" not in text
+    thread = await coordinator.thread()
+    assert (thread.state, thread.result) == (ThreadState.OPEN, None)
+    runs = await threads.runs(thread.id)
+    assert [one.task for one in runs] == ["Count them.", "Again."]
 
 
 @pytest.mark.parametrize(

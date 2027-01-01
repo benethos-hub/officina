@@ -35,6 +35,7 @@ from benethos_officina_server.domain.runs.notices import (
 from benethos_officina_server.domain.runs.requesting import (
     after_request,
     hand_out_requests,
+    settled,
 )
 from benethos_officina_server.domain.runs.results_in_words import WHY_OUT
 from benethos_officina_server.shared.records import Run, Thread
@@ -79,14 +80,8 @@ async def _settle_with_remote(
     effect = Effect()
     for thread in waiting:
         await data.results.set_state(thread.id, ResultState.NOT_ASKED)
-        effect = effect.with_other(await _settled(data, catalog, thread))
+        effect = effect.with_other(await settled(data, catalog, thread))
     return effect
-
-
-async def _settled(data: Transaction, catalog: Catalog, thread: Thread) -> Effect:
-    """Tell the lists and the coordinator what became of a result."""
-    told = await tell_what_became(data, catalog, thread.id)
-    return Effect(others=told).with_other(thread_changed(thread))
 
 
 async def _closing(data: Transaction, project_id: UUID) -> set[UUID]:
@@ -116,7 +111,7 @@ async def _hand_out_next(
         found = await next_of(data, line)
         if found is None:
             await data.results.set_state(thread.id, ResultState.NOTHING)
-            effect = effect.with_other(await _settled(data, catalog, thread))
+            effect = effect.with_other(await settled(data, catalog, thread))
         elif joins and found.run.purpose is None:
             # The agent said that it was done and left no commit.
             missing = ResultReason.WORK_MISSING

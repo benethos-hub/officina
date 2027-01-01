@@ -155,3 +155,11 @@ test("what a person wrote stands on its own side", () => {
   expect(screen.getByRole("region", { name: "Waiting for you" }).className).toBe("pinned");
   expect(screen.getByText("The thread is closed.").className).toBe("nofield");
 });
+
+test("what a person can do about it stands below that line", () => {
+  render(<NoField way={<button type="button">Open it again</button>}>It is closed.</NoField>);
+  const line = screen.getByText("It is closed.");
+  expect(line.tagName).toBe("P");
+  expect(line.parentElement?.className).toBe("nofield");
+  expect(line.nextElementSibling).toBe(screen.getByRole("button", { name: "Open it again" }));
+});

@@ -2,7 +2,16 @@ import { expect, test } from "vitest";
 
 import type { Project, ResultOfThread, Thread } from "../api/types";
 import { aProject, aRunOf } from "../live/fakeServer";
-import { leftWork, movesStart, ownRuns, wayIn, whyNothingMoves, wordsOf } from "./result";
+import {
+  leftWork,
+  movesStart,
+  onOpening,
+  ownRuns,
+  wayIn,
+  whyNothingMoves,
+  wordsOf,
+} from "./result";
+import { runsSince, takenUpTo } from "./takenBefore";
 
 const STATES = [
   "not_asked",
@@ -131,6 +140,83 @@ test("a thread of before the results were kept says that nothing is known", () =
   // A server of an earlier version leaves the result out.
   expect(wordsOf(ended(undefined), moving)).toBeNull();
   expect(wordsOf(ended("not_asked"), text)).toBeNull();
+});
+
+/** What was taken of the thread before somebody opened it again. */
+const BEFORE = { taken_before: result("brought_in", { counts_to: 3 }) };
+const requests = { ...remote, git_server: "forgejo" as const };
+
+test("the runs after an earlier result are those that it does not count for", () => {
+  const runs = [2, 3, 4].map((place) => aRunOf("cars", place));
+  expect(takenUpTo(BEFORE)).toBe(3);
+  expect(runsSince(BEFORE, runs).map((run) => run.place)).toEqual([4]);
+  // A thread that was never opened again has none.
+  for (const never of [{}, { taken_before: null }]) {
+    expect(takenUpTo(never)).toBe(0);
+    expect(runsSince(never, runs)).toEqual(runs);
+  }
+});
+
+test("an open thread says up to which run its result was taken", () => {
+  const open = ended(null, { state: "open", ...BEFORE });
+  expect(wordsOf(open, moving)).toEqual({
+    look: "idle",
+    short: "taken up to run 3",
+    long: "The thread is open again. What comes after run 3 has to be taken anew.",
+  });
+  expect(wordsOf(open, text)).toBeNull();
+  expect(wayIn(open, moving)).toBeNull();
+  expect(wayIn(open, requests)).toBeNull();
+});
+
+test.each([
+  [moving, "New threads do not start with it. The work is kept"],
+  [requests, "It does not go to the Git server. A person can push the branch by hand."],
+  [still, "This project moves nothing. The work stays"],
+])("a thread that was closed without the work of later runs says so", (project, follows) => {
+  const words = wordsOf(ended("not_asked", BEFORE), project);
+  expect(words?.short).toBe("not taken after run 3");
+  expect(words?.long).toContain(`Nobody took what came after run 3. ${follows}`);
+});
+
+test("later runs without work have nothing that somebody could take", () => {
+  const nothing = ended("not_asked", { left: false, ...BEFORE });
+  expect(wordsOf(nothing, moving)?.long).toBe(
+    "After run 3 the thread changed nothing in the repository.",
+  );
+  expect(wayIn(nothing, moving)).toBeNull();
+  // Later work that was brought in reads as any other.
+  expect(wordsOf(ended("brought_in", BEFORE), moving)?.short).toBe("brought in");
+  expect(wordsOf(ended(result("not_asked", { taken: true }), BEFORE), still)?.short).toBe(
+    "on its branch",
+  );
+});
+
+test("the button that opens a thread again says what happens with its result", () => {
+  const stays = (what: State | ResultOfThread | null, project: Project) => {
+    const follows = onOpening(ended(what), project);
+    expect(follows).toMatch(/^It takes further tasks then\. No run begins by itself\./);
+    if (follows.includes("What was taken stays taken.")) return true;
+    return follows.includes("The work so far becomes part of its next result.") ? false : null;
+  };
+  const taken = result("not_asked", { taken: true });
+  for (const there of ["brought_in", "nothing"] as const) {
+    expect(stays(there, moving)).toBe(true);
+  }
+  for (const there of ["requested", "pushed"] as const) {
+    expect(stays(there, requests)).toBe(true);
+  }
+  expect(stays(result("not_requested", { reason: "made_before" }), requests)).toBe(true);
+  expect(stays(taken, still)).toBe(true);
+  // A person left it on its branch, where it could have gone somewhere.
+  expect(stays(taken, moving)).toBe(false);
+  expect(stays(taken, requests)).toBe(false);
+  for (const out of ["not_asked", "beside", "in_use", "failed"] as const) {
+    expect(stays(out, moving)).toBe(false);
+  }
+  expect(stays(result("not_requested", { reason: "no_request" }), requests)).toBe(false);
+  // Of an old thread nobody knows it.
+  expect(stays(null, moving)).toBeNull();
 });
 
 test("a person can bring in whatever the start lacks", () => {

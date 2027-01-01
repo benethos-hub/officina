@@ -35,7 +35,8 @@ async def open_thread(context: Context, title: str, task: str) -> str:
 async def add_task(context: Context, thread: str, task: str) -> str:
     """Enter a task at the end of the line of a thread.
 
-    It begins when the runs before it have ended. You do not wait for the result.
+    It begins when the runs before it have ended. You do not wait for the result. A
+    closed thread is opened again for it. What was confirmed of it before stays so.
 
     Args:
         thread: The short name of the thread.
@@ -90,7 +91,7 @@ async def release_thread(context: Context, thread: str) -> str:
 
 
 async def close_thread(context: Context, thread: str, take_result: bool) -> str:
-    """Close a thread. It takes no further task.
+    """Close a thread. A further task opens it again.
 
     Args:
         thread: The short name of the thread.

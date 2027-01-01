@@ -19,6 +19,7 @@ from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.domain.runs.pausing import WHY_PAUSED
 from benethos_officina_server.domain.runs.results_in_words import (
     WHAT_BECAME,
+    taken_before_in_words,
     why_in_words,
 )
 from benethos_officina_server.domain.texts import shortened
@@ -101,13 +102,7 @@ def in_words(standing: Standing) -> str:
     parts = [f"Opened by {_BY[thread.opened_by]}."]
     if thread.state == ThreadState.CLOSED:
         parts.append("Closed.")
-    if thread.result is not None:
-        if standing.has_repository:
-            parts.append(WHAT_BECAME[thread.result.state])
-        if (why := why_in_words(thread.result)) is not None:
-            parts.append(why)
-        if (made := thread.result.request_to_merge) is not None:
-            parts.append(f"Its address is {made.address}.")
+    parts += _of_result(thread, standing.has_repository)
     if thread.to_confirm:
         parts.append("You checked its result, and it waits for a person to confirm it.")
     parts += _line_of(standing)
@@ -118,6 +113,30 @@ def in_words(standing: Standing) -> str:
             question = " ".join(one.question.split())
             parts.append(f"It asks: {shortened(question, _QUESTION)}")
     return " ".join(parts)
+
+
+def _of_result(thread: Thread, there: bool) -> list[str]:
+    """Say what became of the result of a thread. ``there`` is for a repository.
+
+    One that was taken before is told as long as no later one holds its work.
+    """
+    parts, result, before = [], thread.result, thread.taken_before
+    given_up = thread.state == ThreadState.CLOSED and not (result and result.taken)
+    if before is not None and (given_up or thread.state == ThreadState.OPEN):
+        parts.append(
+            taken_before_in_words(before, has_repository=there, given_up=given_up)
+        )
+        if given_up:
+            return parts
+    if result is None:
+        return parts
+    if there:
+        parts.append(WHAT_BECAME[result.state])
+    if (why := why_in_words(result)) is not None:
+        parts.append(why)
+    if result.request_to_merge is not None:
+        parts.append(f"Its address is {result.request_to_merge.address}.")
+    return parts
 
 
 def _line_of(standing: Standing) -> list[str]:

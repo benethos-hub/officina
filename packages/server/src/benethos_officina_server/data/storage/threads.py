@@ -16,13 +16,14 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.results import RESULT_OF_THREAD, result_of
+from benethos_officina_server.data.storage.results import (
+    RESULTS_OF_THREAD,
+    result_of,
+    with_results,
+)
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.results import thread_results
-from benethos_officina_server.data.storage.tables.threads import (
-    threads,
-)
+from benethos_officina_server.data.storage.tables.threads import threads
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 
 # The users who opened and closed a thread, for a query that reads its columns too.
@@ -30,8 +31,8 @@ USERS_OF_THREAD = (
     named(threads.c.opened_by_id, "opened_by_user"),
     named(threads.c.closed_by_user_id, "closed_by_user"),
 )
-_THREADS = select(*by_key(*threads.c), *USERS_OF_THREAD, *RESULT_OF_THREAD).outerjoin(
-    thread_results, thread_results.c.thread_id == threads.c.id
+_THREADS = with_results(
+    select(*by_key(*threads.c), *USERS_OF_THREAD, *RESULTS_OF_THREAD)
 )
 _NOT_CHECKED = {"checked_at": None, "checked_in": None}
 
@@ -174,7 +175,7 @@ class ThreadTable:
 
 
 def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
-    """Make a thread of a row that holds its columns, its users and its result."""
+    """Make a thread of a row that holds its columns, its users and its results."""
     fields: dict[str, Any] = {
         **{
             name: row._mapping[name]
@@ -186,7 +187,8 @@ def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
         "from_chat": None
         if row.moved_at is None
         else FromChat(after_run=row.moved_after_place, moved_at=row.moved_at),
-        "result": result_of(row),
+        "result": result_of(row, "result"),
+        "taken_before": result_of(row, "before"),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),
         "state": ThreadState(row.state),

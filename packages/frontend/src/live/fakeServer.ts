@@ -643,6 +643,7 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
     held_for: null,
     branch: null,
     result: null,
+    taken_before: null,
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
     closed_by_user: null,

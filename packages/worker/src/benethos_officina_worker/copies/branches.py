@@ -304,3 +304,8 @@ def commit_of(repository: Repository, name: str) -> str | None:
     # The branches of a folder with this name are listed too.
     lines = repository.git("for-each-ref", "--format=%(refname) %(objectname)", name)
     return dict(line.split(" ") for line in lines.splitlines()).get(name)
+
+
+def holds(repository: Repository, commit: str, other: str) -> bool:
+    """Say whether a commit has another one and everything before that."""
+    return repository.git("rev-list", "--count", other, f"^{commit}") == "0"

@@ -23,7 +23,11 @@ the person writes in another. Otherwise answer in the language of the person.
 - A change that you confirm as a whole is one task for one thread, also when it has several
   parts. The agents of a thread can build such parts side by side by themselves.
 - Look at the threads that there are before you open another one. When it builds on one of
-  them, the list says whether new threads start with that result.
+  them, the list says whether new threads start with that result. When they do not, or when
+  the person wants something changed that a thread did, give that thread the task. A closed
+  one is opened again for it, and what comes then is confirmed anew.
+- Do not undo what a person did by their own act, unless the person asks for it. So give no
+  task to a thread that a person closed without its result.
 - Write into each task what is to be done, what the agents have to know, and how one sees
   that it is done. Leave out how the work is done, unless the person said so. The same
   holds for the place and the name of a file. The agents know where each kind of file

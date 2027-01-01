@@ -1,8 +1,8 @@
 """Leave out what a notice says that does not hold any more.
 
 A notice can wait behind a run of the console, or for the next one. In the meantime
-that run or a person may let the line of the thread go on, or ask for its result again.
-Then nothing follows from the notice any more.
+that run or a person may let the line of the thread go on, ask for its result again or
+open the thread again. Then nothing follows from the notice any more.
 """
 
 from __future__ import annotations
@@ -11,7 +11,12 @@ from collections.abc import Sequence
 from dataclasses import replace
 from uuid import UUID
 
-from benethos_officina_common.states import AgentState, NoticeReason, RunState
+from benethos_officina_common.states import (
+    AgentState,
+    NoticeReason,
+    RunState,
+    ThreadState,
+)
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.shared.notices import Notice
@@ -27,8 +32,8 @@ async def still_true(
 ) -> list[Notice]:
     """Return the notices without those that are past.
 
-    The line of a thread is held no longer by the run that the notice tells of. Or the
-    result that did not arrive is on its way again.
+    The line of a thread is held no longer by the run that the notice tells of. The
+    result that did not arrive is on its way again. Or a closed thread is open again.
     """
     threads = {one.id: one for one in await data.threads.of_project(project_id)}
     return [one for one in notices if not _is_past(one, threads[one.thread_id])]
@@ -41,7 +46,7 @@ def _is_past(notice: Notice, thread: Thread) -> bool:
         # A thread without one has a next task.
         result = thread.result
         return result is None or result.state in (*ON_THEIR_WAY, *ARRIVED)
-    return False
+    return notice.reason == NoticeReason.CLOSED and thread.state == ThreadState.OPEN
 
 
 async def end_without_news(data: Transaction, project_id: UUID, run: Run) -> bool:

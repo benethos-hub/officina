@@ -9,7 +9,7 @@ from uuid import uuid4
 from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
 from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import RemoteState, Source
-from benethos_officina_worker.copies.branches import commit_of, stored_commit
+from benethos_officina_worker.copies.branches import commit_of, holds, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder, sweep_repositories
 from benethos_officina_worker.copies.git import GitError, OnMachine
@@ -105,7 +105,8 @@ class Repositories:
         """Look up where a run starts, or raise ``CopyError``.
 
         A repository that the system makes is made here when it is missing. For a
-        project with a remote it fetches first.
+        project with a remote it fetches first. A run goes on where its thread ended.
+        Once the start of new threads holds that work, the run begins there.
         """
         if source.make and self._folder is not None:
             _make(self._folder / source.repository)
@@ -113,6 +114,7 @@ class Repositories:
         repository, remote = OnMachine(folder), None
         if source.remote is not None:
             remote = fetch(folder, source.remote, sign_in)
+        of_new_threads = _start_of_new_threads(repository, source, remote)
         if source.branch is not None:
             commit = stored_commit(repository, source.branch)
             if commit is None:
@@ -120,20 +122,17 @@ class Repositories:
                     f"The run starts at the branch {source.branch}. The repository"
                     f" {source.repository} has no such branch."
                 )
-            return Start(source.branch, commit, remote)
-        if source.remote is not None:
-            if remote is None:
-                named = source.remote.branch
-                what = "branch to start from" if named is None else f"branch {named}"
-                raise CopyError(f"The remote of the project has no {what}.")
-            return Start(remote.branch, remote.commit, remote)
-        try:
-            branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
-            commit = repository.git("rev-parse", "HEAD")
-        except GitError:
-            raise CopyError("The start of the run could not be looked up.") from None
-        # Without a branch the commit itself is checked out.
-        return Start(None if branch == "HEAD" else branch, commit)
+            if of_new_threads is None:
+                return Start(source.branch, commit, remote)
+            is_in = holds(repository, of_new_threads.commit, commit)
+            return of_new_threads if is_in else Start(source.branch, commit, remote)
+        if of_new_threads is not None:
+            return of_new_threads
+        if source.remote is None:
+            raise CopyError("The start of the run could not be looked up.")
+        named = source.remote.branch
+        what = "branch to start from" if named is None else f"branch {named}"
+        raise CopyError(f"The remote of the project has no {what}.")
 
     def known_start(self, source: Source) -> tuple[Path, Start]:
         """Return the folder of a project and where a run would start there now.
@@ -170,6 +169,24 @@ class Repositories:
         if commit is None:
             raise NoSuchStateError("The repository lacks the state that was chosen.")
         return folder, Start(wanted.name if wanted.kind == "branch" else None, commit)
+
+
+def _start_of_new_threads(
+    repository: OnMachine, source: Source, remote: RemoteState | None
+) -> Start | None:
+    """Return where a new thread of the project starts, or ``None`` when it cannot."""
+    if source.remote is not None:
+        return None if remote is None else Start(remote.branch, remote.commit, remote)
+    if (branch := source.start_branch) is not None:
+        commit = stored_commit(repository, branch)
+        return None if commit is None else Start(branch, commit)
+    try:
+        branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
+        commit = repository.git("rev-parse", "HEAD")
+    except GitError:
+        return None
+    # Without a branch the commit itself is checked out.
+    return Start(None if branch == "HEAD" else branch, commit)
 
 
 def _places_of(source: Source) -> PlacesOfStates:

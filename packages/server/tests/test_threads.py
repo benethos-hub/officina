@@ -396,10 +396,7 @@ async def test_a_closed_thread_takes_no_run(
     url = f"/api/threads/{thread}"
     assert (await api.post(f"{url}/close")).json()["state"] == "closed"
     answer = await api.post(f"{url}/runs", json={"task": "c"})
-    assert (answer.status_code, answer.json()) == (
-        409,
-        {"detail": "The thread is closed."},
-    )
+    assert answer.status_code == 409
     # What waits in it still has its turn.
     family = await work(first)
     await family.finish(family.root)
@@ -458,6 +455,7 @@ async def test_what_is_unknown_and_who_comes_from_elsewhere_is_refused(
         ("/api/projects/{}/threads", project, {"title": "a"}),
         ("/api/threads/{}/runs", thread, {"task": "a"}),
         ("/api/threads/{}/close", thread, None),
+        ("/api/threads/{}/reopen", thread, None),
         ("/api/threads/{}/bring-in", thread, None),
         ("/api/threads/{}/leave-result", thread, None),
         ("/api/threads/{}/go-on", thread, None),

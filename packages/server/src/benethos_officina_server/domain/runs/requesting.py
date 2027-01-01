@@ -53,7 +53,7 @@ from benethos_officina_server.domain.runs.notices import (
 from benethos_officina_server.domain.runs.results_in_words import WHY_NO_REQUEST
 from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.records import NewRun, Project, Run, Thread
-from benethos_officina_server.shared.results import MadeRequest
+from benethos_officina_server.shared.results import MadeRequest, StoredResult
 
 # It stays as it is when the project loses its product. The instructions of the worker
 # say then that there is nothing to do.
@@ -96,11 +96,21 @@ async def hand_out_requests(
         work = work_of(line)
         if work is None or work.commit is None:
             await data.results.set_state(thread.id, ResultState.NOTHING)
-            told = await tell_what_became(data, catalog, thread.id)
-            effect = effect.with_other(Effect(others=told))
-            effect = effect.with_other(thread_changed(thread))
+            effect = effect.with_other(await settled(data, catalog, thread))
             continue
         await data.results.set_commit(thread.id, work.commit)
+        before = thread.taken_before
+        if before is not None and await _is_there(data, project, before, work.commit):
+            await data.results.set_state(
+                thread.id,
+                before.state,
+                None,
+                before.reason,
+                before.said,
+                before.request_to_merge,
+            )
+            effect = effect.with_other(await settled(data, catalog, thread))
+            continue
         why = await _why_not_begun(data, project, git_server, thread, line)
         if why is not None or crew is None:
             why = why or ResultReason.NO_AGENT
@@ -113,6 +123,25 @@ async def hand_out_requests(
     return effect
 
 
+async def settled(data: Transaction, catalog: Catalog, thread: Thread) -> Effect:
+    """Tell the lists and the coordinator what became of a result."""
+    told = await tell_what_became(data, catalog, thread.id)
+    return Effect(others=told).with_other(thread_changed(thread))
+
+
+async def _is_there(
+    data: Transaction, project: Project, before: StoredResult, commit: str
+) -> bool:
+    """Say whether a commit went to the Git server of today with an earlier result.
+
+    The thread was opened again since, and no run left more than that.
+    """
+    went = before.state == ResultState.PUSHED or before.request_to_merge is not None
+    if not went or before.commit != commit:
+        return False
+    return not await _is_for_another(data, project, before)
+
+
 async def _why_not_begun(
     data: Transaction,
     project: Project,
@@ -121,21 +150,23 @@ async def _why_not_begun(
     line: list[Run],
 ) -> ResultReason | None:
     """Say why no run begins for a result, or ``None`` when one can."""
-    if await _is_for_another(data, project, thread):
+    if await _is_for_another(data, project, thread.result):
         return ResultReason.CONFIRMED_BEFORE
     if _is_refused(git_server, _target(project, line)):
         return ResultReason.TARGET_REFUSED
     return None
 
 
-async def _is_for_another(data: Transaction, project: Project, thread: Thread) -> bool:
+async def _is_for_another(
+    data: Transaction, project: Project, result: StoredResult | None
+) -> bool:
     """Say whether a result was confirmed before the project named its Git server.
 
     A push leaves the system. So a result goes only to the server that the project named
     when somebody confirmed it.
     """
-    return thread.result is not None and await data.project_steps.changed_since(
-        project.id, thread.result.asked_at, "remote", "git_server"
+    return result is not None and await data.project_steps.changed_since(
+        project.id, result.asked_at, "remote", "git_server"
     )
 
 
@@ -153,7 +184,7 @@ async def request_for_run(
     git_server = None if project is None else server_for_requests(project)
     if project is None or git_server is None or thread is None:
         return None
-    if await _is_for_another(data, project, thread):
+    if await _is_for_another(data, project, thread.result):
         return None
     line = await data.runs.of_thread(thread.id)
     return _request_for(project, git_server, thread, line, run.start_commit)
@@ -178,7 +209,7 @@ async def after_request(
         and _named_in(outcome) is None
         and project is not None
         and server_for_requests(project) is not None
-        and await _is_for_another(data, project, thread)
+        and await _is_for_another(data, project, thread.result)
     ):
         # The worker was told of no request, so it pushed nothing.
         why = ResultReason.CONFIRMED_BEFORE
@@ -186,8 +217,7 @@ async def after_request(
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
         await data.results.set_state(thread.id, state, request_to_merge=made)
-        told = await tell_what_became(data, catalog, thread.id)
-        return Effect(others=told).with_other(thread_changed(thread))
+        return await settled(data, catalog, thread)
     said = shortened(await last_words(data, run.id), MAX_SAID)
     before = made if why == ResultReason.MADE_BEFORE else None
     effect = await _fail(data, catalog, thread, run, why, said, before)

@@ -278,6 +278,15 @@ class Client(
         answer = await self._ask("POST", f"/api/threads/{thread_id}/close", body)
         return read(Thread, answer)
 
+    async def reopen_thread(self, thread_id: UUID) -> Thread:
+        """Open a closed thread again, so that it takes further tasks.
+
+        What was taken stays taken, and what comes now has to be taken anew. The thread
+        stays closed while its result is on its way.
+        """
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/reopen")
+        return read(Thread, answer)
+
     async def bring_in(self, thread_id: UUID) -> Thread:
         """Bring the result of a closed thread in, also when that failed before."""
         answer = await self._ask("POST", f"/api/threads/{thread_id}/bring-in")

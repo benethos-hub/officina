@@ -590,6 +590,41 @@ async def test_work_is_missing_only_where_the_project_brings_it_in(
     assert entry["work_missing"] == missing
 
 
+@pytest.mark.parametrize(
+    ("now", "missing"),
+    [(None, "not_in"), ("brought_in", None), ("not_asked", "given_up")],
+)
+async def test_an_entry_goes_by_the_result_that_holds_its_run(
+    now: str | None, missing: str | None, project: Any, api: AsyncClient, tables: str
+) -> None:
+    """The result of the first run was taken. Then the thread was opened again."""
+    thread_id = await project.thread()
+    (first,) = await project.leave(thread_id, "The gate opens with a card.")
+    (second,) = await project.leave(thread_id, "The gate closes by itself.")
+    coordinator, _ = await project.coordinate()
+    for offer in (first, second):
+        await coordinator.told(_take(offer))
+    results: list[tuple[Any, ...]] = [("brought_in", True, 1)]
+    if now is not None:
+        results.append((now, now == "brought_in", None))
+    with psycopg.connect(tables) as connection:
+        connection.execute(
+            "UPDATE projects SET repository = 'gates', moves_start = true"
+        )
+        for state, taken, counts_to in results:
+            connection.execute(
+                "INSERT INTO thread_results (thread_id, state, taken, counts_to_place)"
+                " VALUES (%s, %s, %s, %s)",
+                (thread_id, state, taken, counts_to),
+            )
+    page = await api.get(f"/api/projects/{project.project_id}/points")
+    found = {one["text"]: one["work_missing"] for one in page.json()["points"]}
+    assert found == {
+        "The gate opens with a card.": None,
+        "The gate closes by itself.": missing,
+    }
+
+
 async def test_a_thread_that_left_many_entries_can_be_given_up(
     project: Any, console_requests: Console, threads: Threads
 ) -> None:

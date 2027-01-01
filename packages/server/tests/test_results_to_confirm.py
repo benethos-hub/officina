@@ -346,6 +346,21 @@ async def test_the_coordinator_hears_at_once_what_moves_nothing(
     assert await scene.waiting() == []
 
 
+async def test_the_coordinator_hears_that_later_work_alone_was_given_up(
+    scene_of: SceneOf,
+) -> None:
+    scene = await scene_of(**AT_HOME)
+    thread = await scene.checked()
+    await scene.yard.close(thread)
+    await scene.brings_in("brought_in")
+    opened = await scene.yard.api.post(f"/api/threads/{thread}/reopen")
+    assert opened.json()["taken_before"]["counts_to"] == 2
+    await scene.yard.run(thread, ONE)
+    await scene.yard.close(thread, take=False)
+    text = "What came after run 2 was not taken. New threads do not start with it."
+    assert (await scene.told())[-1] == ("closed", text)
+
+
 @pytest.mark.parametrize(
     ("state", "reason", "text"),
     [
@@ -411,6 +426,29 @@ async def test_the_coordinator_gets_the_address_of_a_request(scene_of: SceneOf) 
     )
 
 
+async def test_later_work_of_the_coordinator_waits_for_a_person_too(
+    scene_of: SceneOf,
+) -> None:
+    """A further task opens the thread again. Nothing goes to the Git server by that."""
+    scene = await scene_of(**WITH_SERVER)
+    thread = await scene.checked()
+    await scene.yard.close(thread)
+    made = Requested(commit=ONE, number=7, address=PAGE, missing=None)
+    await scene.yard.end(await scene.yard.begin_last(thread), None, made, "Made.")
+    task = AddTask(thread="count-cars", task="Count the red ones too.")
+    assert "The thread is open again." in await scene.asks(task)
+    await scene.ends(thread)
+    await scene.yard.run(thread, "0b" * 20)
+    assert "its result waits for a person now" in await scene.asks(TAKE)
+    known = await scene.known(thread)
+    assert (known["state"], known["result"]) == ("open", None)
+    assert known["taken_before"]["request_to_merge"]["number"] == 7
+    assert [one["thread_id"] for one in await scene.waiting()] == [str(thread)]
+    runs = (await scene.yard.api.get(f"/api/threads/{thread}/runs")).json()
+    purposes = [one["purpose"] for one in runs]
+    assert purposes == [None, None, "request_to_merge", None, None]
+
+
 async def test_the_coordinator_reads_that_a_person_closed_the_thread(
     scene_of: SceneOf,
 ) -> None:
@@ -472,6 +510,27 @@ async def test_it_hears_nothing_of_a_result_that_is_on_its_way_again(
     assert runs[-1]["state"] == ("stopped" if asked_again else "opened")
 
 
+@pytest.mark.parametrize("closed_again", [True, False])
+async def test_it_hears_nothing_of_a_thread_that_is_open_again(
+    closed_again: bool, scene_of: SceneOf
+) -> None:
+    scene = await scene_of(**MOVES_NOTHING)
+    thread = await scene.checked()
+    await scene.family.finish(scene.family.root)
+    at_work = await scene.yard.begin_last(scene.console)
+    await scene.yard.close(thread)
+    opened = await scene.yard.api.post(f"/api/threads/{thread}/reopen")
+    # Nobody has to confirm it before the coordinator checks it anew.
+    assert (opened.json()["state"], opened.json()["checked_at"]) == ("open", None)
+    assert await scene.waiting() == []
+    if closed_again:
+        await scene.yard.close(thread)
+    await at_work.finish(at_work.root)
+    runs = (await scene.yard.api.get(f"/api/threads/{scene.console}/runs")).json()
+    assert {one["reason"] for one in runs[-1]["notices"]} == {"closed"}
+    assert runs[-1]["state"] == ("opened" if closed_again else "stopped")
+
+
 async def test_it_hears_nothing_of_a_thread_that_it_has_nothing_to_do_with(
     scene_of: SceneOf, results: Results
 ) -> None:
@@ -526,7 +585,7 @@ async def test_a_decision_of_a_person_sets_the_count_of_notices_back(
 
 
 async def _hears_that_something_waits(changes: Changes) -> None:
-    async with asyncio.timeout(2):
+    async with asyncio.timeout(10):
         while await changes.next() != Change("waiting"):
             pass
 

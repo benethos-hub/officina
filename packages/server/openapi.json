@@ -3919,6 +3919,53 @@
         }
       }
     },
+    "/api/threads/{thread_id}/reopen": {
+      "post": {
+        "summary": "Reopen Thread",
+        "description": "Open a closed thread again, so that it takes further tasks.\n\nNo run begins with it. What was taken stays taken, and what a later run leaves\nhas to be taken anew. The thread stays closed while its result is on its way,\nand in an archived project.",
+        "operationId": "reopen_thread_api_threads__thread_id__reopen_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown thread"
+          },
+          "409": {
+            "description": "The thread stays closed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/threads/{thread_id}/bring-in": {
       "post": {
         "summary": "Bring In",
@@ -13392,7 +13439,8 @@
           "chat_taken_in",
           "repository_packed",
           "result_asked_for",
-          "result_left"
+          "result_left",
+          "thread_opened_again"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -14920,6 +14968,17 @@
                 "type": "null"
               }
             ]
+          },
+          "counts_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts To"
           }
         },
         "type": "object",
@@ -16379,6 +16438,16 @@
               }
             ]
           },
+          "taken_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOfThread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "checked_at": {
             "anyOf": [
               {
@@ -16635,6 +16704,16 @@
             "title": "Branch"
           },
           "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOfThread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taken_before": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ResultOfThread"

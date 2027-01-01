@@ -60,6 +60,11 @@ export async function closeThread(id: string, takeResult: boolean) {
   await post(`${pathOf(id)}/close`, { take_result: takeResult });
 }
 
+/** Open a closed thread again, so that it takes further tasks. */
+export async function openAgain(id: string) {
+  await post(`${pathOf(id)}/reopen`);
+}
+
 /**
  * Bring the result of a thread into the start of the project, for the first time or
  * once more. A thread that is open again since its result stayed out is closed with it.

@@ -269,15 +269,11 @@ async def test_no_result_waits_where_none_is_wanted(with_server: Any) -> None:
     assert await _waiting(with_server) == []
 
 
-async def _hears_that_something_waits(changes: Changes) -> bool:
-    """Take the changes that are there. Say whether one tells of what waits."""
-    heard = False
-    try:
-        while True:
-            async with asyncio.timeout(0.2):
-                heard = await changes.next() == Change("waiting") or heard
-    except TimeoutError:
-        return heard
+async def _hears_that_something_waits(changes: Changes, seconds: float = 10) -> None:
+    """Take changes until one tells of what waits. The lists are read for that."""
+    async with asyncio.timeout(seconds):
+        while await changes.next() != Change("waiting"):
+            pass
 
 
 async def test_an_open_page_hears_of_each_result_that_comes_and_goes(
@@ -286,18 +282,19 @@ async def test_an_open_page_hears_of_each_result_that_comes_and_goes(
     with live.changes() as changes:
         await changes.begin()
         thread = await _taken(with_server)
-        assert not await _hears_that_something_waits(changes)
+        with pytest.raises(TimeoutError):
+            await _hears_that_something_waits(changes, seconds=0.2)
         await _no_request(with_server, thread)
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)
         await _ask_again(with_server, thread)
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)
         await _no_request(with_server, thread)
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)
         assert (await _leave(with_server, thread)).status_code == 200
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)
         await _ask_again(with_server, thread)
         await _no_request(with_server, thread)
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)
         # No run ends here. The project alone is another one.
         await _change(with_server, git_server=None)
-        assert await _hears_that_something_waits(changes)
+        await _hears_that_something_waits(changes)

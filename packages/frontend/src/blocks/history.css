@@ -88,3 +88,12 @@
   color: var(--faint);
   text-align: center;
 }
+
+.nofield > p {
+  margin: 0;
+}
+
+.nofield > .hinted {
+  justify-items: center;
+  margin-top: 8px;
+}

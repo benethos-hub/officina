@@ -46,6 +46,11 @@ def server_for_requests(project: Project) -> GitServer | None:
     return project.git_server
 
 
+def goes_somewhere(project: Project) -> bool:
+    """Say whether something follows from a confirmed result in a project."""
+    return moves_start(project) or server_for_requests(project) is not None
+
+
 def work_of(line: list[Run]) -> Run | None:
     """Return the last run of a thread that finished and left work of the thread."""
     left = [

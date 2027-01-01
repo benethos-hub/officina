@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,8 @@ from pydantic import ValidationError
 
 from benethos_officina_common.messaging.turns import Source
 from benethos_officina_worker.copies.errors import CopyError
-from benethos_officina_worker.copies.repositories import Repositories
+from benethos_officina_worker.copies.repositories import Repositories, Start
+from given_copies import make_repository
 from given_messages import given
 from running_git import run_git
 
@@ -128,6 +130,27 @@ def test_two_workers_that_begin_at_once_make_one_repository(
     monkeypatch.setattr(Path, "rename", after_another)
     assert [repositories.start_of(source)] == first
     assert list(tmp_path.iterdir()) == [tmp_path / "fees"]
+
+
+@pytest.mark.parametrize("named", [None, "main", "gone"])
+def test_a_run_begins_at_the_start_once_that_holds_the_work_of_its_thread(
+    named: str | None, tmp_path: Path, commit_file: Callable[[Path, str, str], str]
+) -> None:
+    repository = tmp_path / "parking"
+    repository.mkdir()
+    make_repository(repository)
+    run_git(repository, "switch", "--quiet", "--create", "thread")
+    left = commit_file(repository, "one.txt", "of the thread")
+    run_git(repository, "switch", "--quiet", "main")
+    source = _source("parking").model_copy(
+        update={"branch": "thread", "start_branch": named}
+    )
+    repositories = Repositories(tmp_path)
+    assert repositories.start_of(source) == Start("thread", left)
+    run_git(repository, "merge", "--quiet", "--ff-only", "thread")
+    newest = commit_file(repository, "two.txt", "of another thread")
+    begun = Start("thread", left) if named == "gone" else Start("main", newest)
+    assert repositories.start_of(source) == begun
 
 
 def test_what_is_there_is_not_made_again(folder: Path, tmp_path: Path) -> None:

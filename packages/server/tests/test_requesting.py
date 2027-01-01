@@ -151,6 +151,7 @@ async def test_an_agent_makes_the_request_for_a_confirmed_result(
         "said": None,
         "confirmed_by_user": yard.user,
         "request_to_merge": {"number": 7, "address": PAGE},
+        "counts_to": None,
     }
     assert await yard.state(thread) == "closed"
     assert f"Its address is {PAGE}." in await _told(yard, database)
@@ -371,6 +372,100 @@ async def test_a_request_that_was_made_before_is_named_and_not_claimed(
     assert f"{WHY_NO_REQUEST[ResultReason.MADE_BEFORE]} Its address is {PAGE}." in told
     # Asked once more, the answer takes the old one away.
     assert (await _again(yard, thread))["request_to_merge"] is None
+
+
+async def _reopened(yard: Any, thread: UUID) -> Any:
+    answer = await yard.api.post(f"/api/threads/{thread}/reopen")
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+async def test_work_after_a_request_gets_none_before_somebody_takes_it(
+    yard: Any, database: Database
+) -> None:
+    thread = await _confirmed(yard)
+    family = await yard.begin_last(thread)
+    branch = (await family.briefing()).request_to_merge.branch
+    await yard.end(family, None, MADE, "It is made.")
+    opened = await _reopened(yard, thread)
+    assert opened["result"] is None
+    before = opened["taken_before"]
+    assert (before["state"], before["commit"], before["counts_to"]) == (
+        "requested",
+        ONE,
+        2,
+    )
+    assert before["request_to_merge"] == {"number": 7, "address": PAGE}
+    told = await _told(yard, database)
+    assert "Its result was taken after run 2." in told
+    assert f"Its address is {PAGE}." in told
+    # Neither opening it nor the next work makes an agent push.
+    await yard.run(thread, TWO)
+    runs = await _runs(yard, thread)
+    assert [one["purpose"] for one in runs] == [None, "request_to_merge", None]
+    assert (await yard.api.post(f"/api/threads/{thread}/bring-in")).status_code == 409
+
+    assert (await yard.close(thread))["state"] == "requesting"
+    family = await yard.begin_last(thread)
+    asked = (await family.briefing()).request_to_merge
+    # The same branch moves on. So a request that is open gets the new commit.
+    assert (asked.commit, asked.branch) == (TWO, branch)
+    page = PAGE.replace("7", "8")
+    other = Requested(commit=TWO, number=8, address=page, missing=None)
+    await yard.end(family, None, other, "It is made.")
+    shown = (await yard.api.get(f"/api/threads/{thread}")).json()
+    assert shown["result"]["request_to_merge"] == {"number": 8, "address": page}
+    assert shown["taken_before"] == before
+
+
+@pytest.mark.parametrize(
+    ("product", "outcome", "state", "told"),
+    [
+        ("forgejo", MADE, "requested", "A request to merge its result was made"),
+        ("forgejo", BEFORE, "not_requested", "The Git server had one at the commit"),
+        ("github", PUSHED, "pushed", "Its result was pushed to the Git server."),
+    ],
+)
+async def test_a_commit_that_is_there_is_not_sent_again(
+    product: str,
+    outcome: Requested,
+    state: str,
+    told: str,
+    yard: Any,
+    database: Database,
+) -> None:
+    await _change(yard, git_server=product)
+    thread = await _confirmed(yard)
+    await yard.end(await yard.begin_last(thread), None, outcome, "It is there.")
+    first = await yard.result(thread)
+    assert first["state"] == state
+    await _reopened(yard, thread)
+    of_before = await _told(yard, database)
+    assert told in of_before
+    assert "There is no request" not in of_before
+    # This run answers a question and leaves no commit.
+    await yard.run(thread)
+    assert await yard.close(thread) == first
+    assert len(await _runs(yard, thread)) == 3
+
+    await _reopened(yard, thread)
+    await yard.run(thread)
+    await _change(yard, remote=OTHER, git_server="forgejo")
+    # The server of today does not have it.
+    assert (await yard.close(thread))["state"] == "requesting"
+
+
+async def test_a_result_without_a_request_is_taken_anew(yard: Any) -> None:
+    thread = await _confirmed(yard)
+    nothing = _none("no_request")
+    await yard.end(await yard.begin_last(thread), None, nothing, "It did not work.")
+    assert len((await yard.api.get("/api/waiting/results")).json()) == 1
+    opened = await _reopened(yard, thread)
+    assert (opened["result"], opened["taken_before"]) == (None, None)
+    # Nobody has to look after it any more.
+    assert (await yard.api.get("/api/waiting/results")).json() == []
+    # It was closed without a run since, and the person took it anew.
+    assert (await yard.close(thread))["state"] == "requesting"
 
 
 async def test_a_run_that_is_stopped_makes_no_request(yard: Any, runs: Runs) -> None:
