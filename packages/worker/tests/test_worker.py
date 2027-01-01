@@ -18,7 +18,6 @@ import pytest
 from pydantic_ai.exceptions import (
     ModelHTTPError,
     ModelRateLimitError,
-    ModelServerError,
 )
 from pydantic_ai.messages import (
     ModelMessage,
@@ -39,7 +38,6 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
-from benethos_officina_server.data.messaging.queue import TaskQueue
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -218,57 +216,28 @@ async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelRespons
     raise AssertionError
 
 
-@pytest.fixture
-def patient_queue(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Let NATS wait longer for a worker than the server says.
-
-    A test can then look at the signs of a worker and loses no task on a busy machine.
-    """
-    begin = TaskQueue.open
-
-    async def patiently(self: TaskQueue, confirm_within: float) -> bool:
-        return await begin(self, 30)
-
-    monkeypatch.setattr(TaskQueue, "open", patiently)
-
-
-@pytest.mark.confirm_within(4)
+@pytest.mark.confirm_within(6)
 async def test_a_worker_keeps_its_task_while_it_waits_for_a_provider(
-    patient_queue: None,
-    api: httpx.AsyncClient,
-    run_worker: RunWorker,
-    folder: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    begin_on: BeginOn,
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path, begin_on: BeginOn
 ) -> None:
-    signs = 0
-    say = TakenTask.in_progress
-    # When the model was asked, and how many signs the workers had sent until then.
-    asked: list[tuple[float, int]] = []
-
-    async def counted(self: TakenTask) -> None:
-        nonlocal signs
-        signs += 1
-        await say(self)
+    asked: list[float] = []
 
     async def away_once(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        asked.append((time.monotonic(), signs))
+        asked.append(time.monotonic())
         if len(asked) == 1:
+            # One wait that is longer than a task may stay without a sign of its
+            # worker. The signs come every two seconds, so a busy machine can hold
+            # the process up for four.
             raise ModelHTTPError.for_category(
-                ModelServerError, status_code=503, model_name="small"
+                ModelRateLimitError, status_code=429, model_name="small", retry_after=7
             )
         return _reads_and_answers(messages, info)
 
-    monkeypatch.setattr(TakenTask, "in_progress", counted)
     run_id = await begin_on(folder, "Read notes.txt.")
     # The second worker would get the task as soon as the first one let it go.
     async with run_worker(away_once, folder), run_worker(away_once, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
-    # The worker asked again after two seconds. A sign has to come meanwhile, since a
-    # task may stay without one for four.
-    (first, before), (again, after) = asked[:2]
-    assert again - first > 1.9
-    assert after > before
+    assert asked[1] - asked[0] > 6.5
     events = await _events(api, run_id)
     assert {event["turn"] for event in events} == {1}
 
