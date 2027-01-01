@@ -16,7 +16,7 @@ from pydantic_ai.exceptions import ToolFailed
 
 from benethos_officina_worker.reading.program import texts
 from benethos_officina_worker.reading.reader import Reader
-from benethos_officina_worker.shared.folders import Folders
+from benethos_officina_worker.shared.folders import Folders, Source
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools import files
 from benethos_officina_worker.tools.files import read_file
@@ -71,7 +71,7 @@ class Context:
             self.parts,
             no_tree,
             reader=Reader(opened_here),
-            folders=Folders(AsyncMock(return_value=self.source)),
+            folders=Folders(AsyncMock(return_value=Source(self.source, None))),
         )
 
 

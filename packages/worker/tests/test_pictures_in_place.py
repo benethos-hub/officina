@@ -15,7 +15,7 @@ from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import BinaryImage
 
 from benethos_officina_worker.reading.reader import Reader
-from benethos_officina_worker.shared.folders import Folders
+from benethos_officina_worker.shared.folders import Folders, Source
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools import files
 from benethos_officina_worker.tools.files import read_file
@@ -52,7 +52,7 @@ class Context:
             no_tree,
             reader=Reader(opened_here),
             pictures=Pictures(sees=True),
-            folders=Folders(AsyncMock(return_value=source)),
+            folders=Folders(AsyncMock(return_value=Source(source, None))),
         )
 
 

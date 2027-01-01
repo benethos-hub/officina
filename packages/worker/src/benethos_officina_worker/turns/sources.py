@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 from uuid import UUID
 
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_worker.copies.sources import SourceError, Sources
-from benethos_officina_worker.shared.folders import FolderError
+from benethos_officina_worker.shared.folders import FolderError, Source
 from benethos_officina_worker.turns.attachments import FindLinks
 from benethos_officina_worker.web.pages import PageError, checked
 
@@ -28,8 +27,8 @@ class SourcesOfAgent:
         # An agent can read several files at once. One of the calls fetches them.
         self._fetching = asyncio.Lock()
 
-    async def of(self, name: str) -> Path | None:
-        """Return the folder with the files, or ``None`` when no link has the name.
+    async def of(self, name: str) -> Source | None:
+        """Return the source with its files, or ``None`` when no link has the name.
 
         They are fetched when there is no copy of the last day. Raise ``FolderError``.
         """
@@ -40,7 +39,7 @@ class SourcesOfAgent:
         async with self._fetching:
             return await self._behind(link)
 
-    async def _behind(self, link: ProjectLink) -> Path:
+    async def _behind(self, link: ProjectLink) -> Source:
         address = link.address.rstrip("/")
         copy = self._sources.fresh(self._project_id, address)
         if copy is not None:

@@ -127,7 +127,8 @@ def _marked(folder: Folder, what: str, text: str) -> str:
     """Say in front of a text that it comes from outside, when a link leads to it."""
     if folder.link is None:
         return text
-    return f"{from_outside(what, behind_link(folder.link))}\n{text}"
+    source = behind_link(folder.link, folder.commit)
+    return f"{from_outside(what, source)}\n{text}"
 
 
 async def _page(
