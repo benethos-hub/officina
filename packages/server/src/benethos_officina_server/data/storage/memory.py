@@ -43,8 +43,12 @@ from benethos_officina_server.shared.memory import (
     Point,
 )
 
-_POINTS = select(*by_key(*points.c))
-_CHANGES = select(*by_key(*point_changes.c), named(point_changes.c.by_id, "by_user"))
+# The size is for the archives alone.
+_POINTS = select(*by_key(*(one for one in points.c if one is not points.c.size)))
+_CHANGES = select(
+    *by_key(*(one for one in point_changes.c if one is not point_changes.c.size)),
+    named(point_changes.c.by_id, "by_user"),
+)
 
 
 class PointTable:

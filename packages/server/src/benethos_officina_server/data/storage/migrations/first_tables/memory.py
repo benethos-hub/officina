@@ -37,6 +37,12 @@ STATEMENTS: Final = (
         against_instructions boolean NOT NULL,
         told_in_run_id uuid REFERENCES runs (id),
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        size bigint
+            GENERATED ALWAYS AS (coalesce(octet_length(text), 0) +
+                coalesce(octet_length(line), 0) + coalesce(octet_length(reason), 0) +
+                coalesce(octet_length(evidence::text), 0) +
+                coalesce(octet_length(outcome_reason), 0) +
+                coalesce(octet_length(question), 0)) STORED NOT NULL,
         CONSTRAINT points_place_check
             CHECK (CASE level
                 WHEN 'agent' THEN agent_id IS NOT NULL AND thread_id IS NOT NULL
@@ -74,11 +80,17 @@ STATEMENTS: Final = (
         reason text NOT NULL,
         before jsonb NOT NULL,
         happened_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        size bigint
+            GENERATED ALWAYS AS (coalesce(octet_length(reason), 0) +
+                coalesce(octet_length(before::text), 0)) STORED NOT NULL,
         CONSTRAINT point_changes_user_check
             CHECK ((by = 'person') = (by_user_id IS NOT NULL))
     )
     """,
-    "CREATE INDEX ON point_changes (point_id, position)",
+    """
+    CREATE INDEX point_changes_point_id_position_idx
+    ON point_changes (point_id, position) INCLUDE (size)
+    """,
     "CREATE INDEX ON point_changes (decision_id)",
     """
     CREATE TABLE memory_directories (

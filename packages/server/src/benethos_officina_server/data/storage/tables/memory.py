@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Computed,
     DateTime,
     ForeignKey,
     Identity,
@@ -32,6 +33,14 @@ def _to_point(name: str, *, key: str) -> Column[int]:
     """Refer to another point, which can be removed."""
     other = ForeignKey("points.id", ondelete="SET NULL")
     return Column(name, BigInteger, other, key=key)
+
+
+def _size_of(*texts: str) -> Column[int]:
+    """Hold how many bytes some texts of a row have. The database counts them."""
+    parts = (f"coalesce(octet_length({one}), 0)" for one in texts)
+    return Column(
+        "size", BigInteger, Computed(" + ".join(parts), persisted=True), nullable=False
+    )
 
 
 points = Table(
@@ -69,6 +78,7 @@ points = Table(
     # The run of the console that was told of it last.
     Column("told_in_run_id", Uuid, ForeignKey("runs.id"), key="told_in"),
     set_by_clock("created_at"),
+    _size_of("text", "line", "reason", "evidence::text", "outcome_reason", "question"),
     CheckConstraint(
         "CASE level"
         " WHEN 'agent' THEN agent_id IS NOT NULL AND thread_id IS NOT NULL"
@@ -115,8 +125,10 @@ point_changes = Table(
     # The fields that it changed, as they were before.
     Column("before", JSONB, nullable=False),
     set_by_clock("happened_at", key="time"),
+    _size_of("reason", "before::text"),
     CheckConstraint("(by = 'person') = (by_user_id IS NOT NULL)", name="user"),
-    Index(None, "point_id", "position"),
+    # With the size in it the archives are added up from the index alone.
+    Index(None, "point_id", "position", postgresql_include=["size"]),
     Index(None, "decision"),
 )
 
