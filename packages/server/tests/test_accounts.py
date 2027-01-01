@@ -16,10 +16,9 @@ from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.proofs import Given
 from benethos_officina_server.shared.users import User
-from given_browsers import another_browser
+from given_browsers import PASSWORD, another_browser, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
-PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
 
 
@@ -27,19 +26,12 @@ async def _enter(browser: AsyncClient, name: str, password: str) -> Response:
     return await browser.post("/api/session", json={"name": name, "password": password})
 
 
-async def _settle(browser: AsyncClient, name: str, password: str) -> None:
-    """Sign in with a one-time password and choose another one."""
-    assert (await _enter(browser, name, password)).json()["state"] == "password_due"
-    chosen = await browser.put("/api/me/password", json={"new_password": PASSWORD})
-    assert chosen.json()["state"] == "signed_in"
-
-
 @pytest.fixture
 async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
     """The browser of an administrator."""
     made = await entrance.users.create_administrator("Ada")
     browser = another_browser(api)
-    await _settle(browser, "Ada", made.password)
+    await first_sign_in(browser, "Ada", made.password)
     return browser
 
 
@@ -52,7 +44,7 @@ async def bo(ada: AsyncClient, api: AsyncClient) -> AsyncClient:
     """The browser of a user who is no administrator."""
     made = (await _make(ada)).json()
     browser = another_browser(api)
-    await _settle(browser, "Bo", made["password"])
+    await first_sign_in(browser, "Bo", made["password"])
     return browser
 
 
@@ -83,7 +75,7 @@ async def test_an_administrator_makes_a_user(
     listed = await ada.get("/api/users")
     assert made["password"] not in listed.text + caplog.text
     assert [one["name"] for one in listed.json()["users"]] == ["Ada", "Bo"]
-    await _settle(another_browser(api), "Bo", made["password"])
+    await first_sign_in(another_browser(api), "Bo", made["password"])
 
 
 async def test_the_list_says_what_belongs_to_a_user(

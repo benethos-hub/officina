@@ -38,10 +38,9 @@ from benethos_officina_server.domain.users.passkeys import (
 from benethos_officina_server.domain.users.questions import Questions
 from benethos_officina_server.shared.users import Device
 from benethos_officina_server.web.asking import answer_of
-from given_browsers import another_browser
+from given_browsers import PASSWORD, another_browser, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
-PASSWORD = "a password of my own"
 PATH = "/api/me/second-factor"
 PAGE = "http://localhost"
 FLAG = AuthenticatorData.FLAG
@@ -55,9 +54,7 @@ async def _enter(browser: AsyncClient, name: str = "Ada") -> dict[str, Any]:
 async def _new_user(api: AsyncClient, entrance: Entrance, name: str) -> AsyncClient:
     made = await entrance.users.create_administrator(name)
     browser = another_browser(api, PAGE)
-    body = {"name": name, "password": made.password}
-    await browser.post("/api/session", json=body)
-    await browser.put("/api/me/password", json={"new_password": PASSWORD})
+    await first_sign_in(browser, name, made.password)
     return browser
 
 

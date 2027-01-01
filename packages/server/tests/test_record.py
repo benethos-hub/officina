@@ -12,9 +12,9 @@ from httpx import AsyncClient
 from benethos_officina_server.domain.users import record as module
 from benethos_officina_server.domain.users import sessions
 from benethos_officina_server.domain.users.entrance import Entrance
+from given_browsers import PASSWORD, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
-PASSWORD = "a password of my own"
 PROOF = {"password": PASSWORD}
 
 
@@ -23,8 +23,7 @@ async def ada(api: AsyncClient, entrance: Entrance) -> AsyncClient:
     """The browser of an administrator."""
     made = await entrance.users.create_administrator("Ada")
     api.headers["Origin"] = "http://127.0.0.1"
-    await _enter(api, "Ada", made.password)
-    await api.put("/api/me/password", json={"new_password": PASSWORD})
+    await first_sign_in(api, "Ada", made.password)
     return api
 
 

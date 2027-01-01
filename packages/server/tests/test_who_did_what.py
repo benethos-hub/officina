@@ -37,11 +37,11 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
+from given_browsers import first_sign_in
 from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
-PASSWORD = "a password of my own"
 # This name occurs nowhere else.
 NAME = "Zerafine"
 Work = Callable[[UUID], Awaitable[Any]]
@@ -72,11 +72,7 @@ class Person:
         self.done: set[str] = set()
 
     async def enter(self, password: str) -> None:
-        body = {"name": NAME, "password": password}
-        await self._api.post("/api/session", json=body, headers=OWN)
-        await self._api.put(
-            "/api/me/password", json={"new_password": PASSWORD}, headers=OWN
-        )
+        await first_sign_in(self._api, NAME, password, OWN)
         found = (await self.read("/api/session"))["user"]
         self.user = {"id": found["id"], "name": NAME}
 
