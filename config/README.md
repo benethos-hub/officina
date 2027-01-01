@@ -292,7 +292,7 @@ A type without the field reads every level. One that names `search_web`, `read_p
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for `architect`, `builder`, `engineer`,
 `package-integrator`, `integrator`, `integration-reviewer`, `repository-reviewer`,
-`reader` and `researcher`.
+`product-owner`, `reader` and `researcher`.
 
 A `reviewer` reads every level, also when a `researcher` spawned it, which reads the
 points of its parent alone. This is meant, since a check compares with what the project
@@ -425,7 +425,7 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
+| `from-outside` | `chat-partner`, `product-owner`, `reader`, `researcher`, `web-researcher` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |

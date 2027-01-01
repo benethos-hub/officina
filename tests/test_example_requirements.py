@@ -52,6 +52,14 @@ def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
     assert owner.spawns == ()
 
 
+def test_what_a_product_owner_reads_cannot_leave_with_a_command(
+    owner: AgentType,
+) -> None:
+    """It reads sources from outside, and one can hold an instruction."""
+    assert {"read_page", "read_file", "list_folder"} <= set(owner.tools)
+    assert (owner.network, owner.remote) == (False, False)
+
+
 def test_only_a_task_for_such_a_file_goes_to_a_product_owner(catalog: Catalog) -> None:
     text = catalog.root.instructions
     (line,) = re.findall(r"(?ms)^- (A file that says what a goal needs.*?)^- ", text)
