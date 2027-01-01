@@ -36,6 +36,7 @@ from benethos_officina_server.shared.records import (
 from benethos_officina_server.shared.results import MadeRequest, StoredResult
 from benethos_officina_server.shared.users import Named
 
+pytestmark = pytest.mark.usefixtures("in_utc")
 AT = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
 THEN = "2026-12-31 23:30 (UTC+00:00)"
 ADA = Named(uuid4(), "Ada")
@@ -78,11 +79,6 @@ RUN = RunOfThread(
     failure=None,
     messages_not_taken=(),
 )
-
-
-@pytest.fixture(autouse=True)
-def in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(UTC))
 
 
 def test_the_head_of_a_thread_says_who_opened_it() -> None:

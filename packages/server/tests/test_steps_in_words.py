@@ -20,6 +20,7 @@ from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.answers import event_sent
 from given_messages import given
 
+pytestmark = pytest.mark.usefixtures("in_utc")
 AT = datetime(2026, 12, 31, 23, 59, 58, tzinfo=UTC)
 ADA = Named(uuid4(), "Ada")
 COMMIT = "a" * 40
@@ -125,11 +126,6 @@ class _Told:
 
     def whole(self) -> str:
         return self._steps.ended()
-
-
-@pytest.fixture(autouse=True)
-def in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(UTC))
 
 
 def _called(tool: str, arguments: str, call_id: str = "a") -> kinds.ToolCalledData:

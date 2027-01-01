@@ -99,6 +99,7 @@ from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
+from benethos_officina_server.shared import times
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -152,6 +153,19 @@ def until_waiting(tables: str) -> UntilWaiting:
                 await asyncio.sleep(0.02)
 
     return wait
+
+
+@pytest.fixture
+def in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write every time as the one in UTC, wherever a test runs."""
+    monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(UTC))
+
+
+@pytest.fixture
+def one_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let every time of this machine be the same one."""
+    at = datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)
+    monkeypatch.setattr(times, "of_this_machine", lambda _: at)
 
 
 @pytest.fixture

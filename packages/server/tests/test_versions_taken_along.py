@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
 from uuid import UUID, uuid4
@@ -18,17 +17,11 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.copies import files_folder_of
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.shared import times
 from benethos_officina_server.shared.files import NewFile
 
+pytestmark = pytest.mark.usefixtures("one_time")
+# What the fixture ``one_time`` says.
 THEN = "2001-02-03 04:05 (UTC+00:00)"
-
-
-@pytest.fixture(autouse=True)
-def one_time(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Let every time of this machine be the same one."""
-    at = datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)
-    monkeypatch.setattr(times, "of_this_machine", lambda _: at)
 
 
 @pytest.fixture
