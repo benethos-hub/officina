@@ -493,6 +493,8 @@ turn and puts them behind the text of its type.
 - A field or a tool that does not exist stops the start of the server. So does a type
   that does not exist, and a part without a text. All parts together have at most 16,000
   characters.
+- The web interface shows the parts with the types that get them, in the settings below
+  "What the server read".
 
 These are the parts of the example, in their order:
 

@@ -143,7 +143,7 @@ class Client(
         return read(SkillList, await self._ask("GET", "/api/skills"))
 
     async def configuration(self) -> Configuration:
-        """Return the types, the workflows and the checks of the server."""
+        """Return the types, what they share, the workflows and the checks."""
         return read(Configuration, await self._ask("GET", "/api/config"))
 
     async def state(self) -> ServerState:

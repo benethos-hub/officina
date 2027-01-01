@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from httpx import AsyncClient
 
 from benethos_officina_common.descriptions.agent_types import AgentType, MemoryReach
 from benethos_officina_server.domain.catalog import Catalog
@@ -103,3 +104,14 @@ async def test_an_agent_gets_its_parts_with_each_turn(
         family = await work(await threads.enter(thread.id, "Count.", "engineer"))
         briefing = await family.begin(family.root)
         assert briefing.parts == parts
+
+
+async def test_the_server_shows_the_parts_with_the_types_that_get_them(
+    api: AsyncClient,
+) -> None:
+    told = (await api.get("/api/config")).json()["parts"]
+    both = {"description": "x", "types": ["chat-partner", "engineer"]}
+    assert told == [
+        both | {"name": "commands", "instructions": "On commands.", "repository": None},
+        both | {"name": "copy", "instructions": "On copy.", "repository": True},
+    ]

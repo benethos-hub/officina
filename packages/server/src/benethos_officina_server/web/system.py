@@ -14,8 +14,10 @@ from benethos_officina_common.system import (
     SeenWorker,
     ServerState,
     SettingsForAll,
+    SharedPart,
 )
 from benethos_officina_server.domain import system
+from benethos_officina_server.domain.parts import Part
 from benethos_officina_server.web.answers import user_sent
 from benethos_officina_server.web.asking import (
     NOT_AN_ADMINISTRATOR,
@@ -29,7 +31,7 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
 
     @app.get("/api/config")
     async def read_configuration() -> Configuration:
-        """Show the agent types, the workflows and the checks.
+        """Show the agent types, what they share, the workflows and the checks.
 
         The server read them from files when it started. The skills have a request of
         their own.
@@ -37,6 +39,9 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
         catalog = known.catalog
         return Configuration(
             agent_types=catalog.types,
+            parts=[
+                _part_sent(part, catalog.types_with(part)) for part in catalog.parts
+            ],
             workflows=catalog.workflows,
             checks=catalog.checks,
         )
@@ -91,6 +96,16 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
             new_project=settings.new_project.model_dump(mode="json"),
         )
         return _settings_sent(await known.keep_settings(kept, by=by))
+
+
+def _part_sent(part: Part, types: list[str]) -> SharedPart:
+    return SharedPart(
+        name=part.name,
+        description=part.description,
+        instructions=part.instructions,
+        types=types,
+        repository=part.when.repository,
+    )
 
 
 def _settings_sent(one: system.SettingsForAll) -> KeptSettings:

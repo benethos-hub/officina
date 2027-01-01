@@ -83,9 +83,9 @@ arrives.
 
 ## How the server stands
 
-- `GET /api/config` shows the agent types, the workflows and the checks that the server
-  read when it started, with their texts. The skills have `GET /api/skills`. The text on
-  the system and the shared parts are not shown.
+- `GET /api/config` shows the agent types, the shared parts, the workflows and the checks
+  that the server read when it started, with their texts. A part names the types that get
+  it. The skills have `GET /api/skills`. The text on the system is not shown.
 - `GET /api/state` says when the server started, which revision the tables have and which
   one the server was built for, whether NATS answers, and how many tasks wait for a worker
   or are at work.

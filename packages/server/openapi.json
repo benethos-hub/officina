@@ -5886,7 +5886,7 @@
     "/api/config": {
       "get": {
         "summary": "Read Configuration",
-        "description": "Show the agent types, the workflows and the checks.\n\nThe server read them from files when it started. The skills have a request of\ntheir own.",
+        "description": "Show the agent types, what they share, the workflows and the checks.\n\nThe server read them from files when it started. The skills have a request of\ntheir own.",
         "operationId": "read_configuration_api_config_get",
         "responses": {
           "200": {
@@ -8917,6 +8917,13 @@
             "type": "array",
             "title": "Agent Types"
           },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/SharedPart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
           "workflows": {
             "items": {
               "$ref": "#/components/schemas/Workflow"
@@ -8935,6 +8942,7 @@
         "type": "object",
         "required": [
           "agent_types",
+          "parts",
           "workflows",
           "checks"
         ],
@@ -15496,6 +15504,50 @@
         "type": "object",
         "title": "SettingsForAll",
         "description": "What a person sets for all projects. Empty texts reach no agent."
+      },
+      "SharedPart": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Types"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "instructions",
+          "types",
+          "repository"
+        ],
+        "title": "SharedPart",
+        "description": "A text that agents of several types get behind the one of their type."
       },
       "SignInEntry": {
         "properties": {
