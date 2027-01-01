@@ -599,10 +599,10 @@ alone begins the workflows `bring-together` and `request-to-merge`.
 - **The way in parts** costs more than one engineer alone, and for small parts it saves no
   time. An engineer that finds no large parts does the work alone.
 - **A design** is built without waiting for a person. The architect stops after it when the
-  person asks for the design first, or when something shows that the person wants to approve
-  it. The design is a file in the branch of the thread then, and the next task has it built
-  or changed. When the instructions of a project name a folder for designs, each design
-  becomes a file there.
+  task asks for the design alone, or when something shows that the person wants to see it
+  first or to approve it. The design is a file in the branch of the thread then, with a copy
+  among the results of the project. The next task has it built or changed. When the
+  instructions of a project name a folder for designs, each design becomes a file there.
 - **The tree** of a change with a design has four levels. That is what the server allows
   without another setting.
 - **A review** changes nothing. Its list has packages, and the coordinator can hand out each

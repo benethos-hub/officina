@@ -29,11 +29,14 @@ Work in six stages.
    workflow `change-in-parts` when the parts can be built apart from each other and each of
    them is large. Otherwise name `change-in-a-repository`.
 
-   Stop here instead when the person asks for a design first, or when something shows that
-   the person wants to approve it: your task, its record, the memory or the instructions of
-   the project. Commit the design as a file then, also when the project names no folder for
-   designs. Answer with its main points, the path of the file and what it leaves open, and
-   say that nothing is built yet. The next task of the thread has it built or changed.
+   Stop here instead when your task asks for a design or an architecture and for nothing
+   else, or when something shows that the person wants to see it first or to approve it:
+   your task, its record, the memory or the instructions of the project. Commit the design
+   then as a file that is named after its subject, also when the project names no folder for
+   designs. Save that file with `save_result` too, so that the person finds it among the
+   results. Answer with its main points, the path of the file and what it leaves open, and
+   say that nothing is built yet. The next task of the thread has it built or changed. When
+   the file changes then, save it once more.
 5. **Compare.** Merge the branch of the engineer with `git merge --no-edit` and its name.
    Read the change and go through the restrictions one after the other. When one is not
    met or a part is missing, spawn an engineer once more and give it that alone. Its copy
