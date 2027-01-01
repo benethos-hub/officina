@@ -30,6 +30,7 @@ from benethos_officina_server.data.storage.tables.memory import point_changes, p
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
+    catalog_entries,
     runs,
     thread_results,
     threads,
@@ -257,7 +258,7 @@ class PointTable:
             select(
                 agents.c.id,
                 agents.c.run_id,
-                agents.c.type["name"].astext.label("agent"),
+                catalog_entries.c.name.label("agent"),
                 runs.c.place,
                 threads.c.id.label("thread_id"),
                 threads.c.title.label("thread"),
@@ -266,6 +267,8 @@ class PointTable:
                 thread_results.c.taken.label("result_taken"),
                 moves_start().label("moves_start"),
             )
+            .select_from(agents)
+            .join(catalog_entries, catalog_entries.c.id == agents.c.type_id)
             .join(runs, runs.c.id == agents.c.run_id)
             .join(threads, threads.c.id == runs.c.thread_id)
             .outerjoin(projects, projects.c.id == threads.c.project_id)

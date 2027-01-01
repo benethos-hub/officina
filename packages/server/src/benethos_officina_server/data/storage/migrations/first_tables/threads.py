@@ -103,13 +103,21 @@ STATEMENTS: Final = (
     """,
     "ALTER TABLE threads ADD FOREIGN KEY (held_by_run_id) REFERENCES runs (id)",
     """
+    CREATE TABLE catalog_entries (
+        id uuid PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('agent_type', 'workflow', 'check')),
+        name text NOT NULL,
+        content jsonb NOT NULL
+    )
+    """,
+    """
     CREATE TABLE agents (
         id uuid PRIMARY KEY,
         run_id uuid NOT NULL REFERENCES runs (id),
         parent_id uuid REFERENCES agents (id),
-        type jsonb NOT NULL,
-        workflow jsonb,
-        "check" jsonb,
+        type_id uuid NOT NULL REFERENCES catalog_entries (id),
+        workflow_id uuid REFERENCES catalog_entries (id),
+        check_id uuid REFERENCES catalog_entries (id),
         workplace_owner_id uuid REFERENCES agents (id),
         workplace_origin_id uuid REFERENCES agents (id),
         workplace_has_copy boolean,

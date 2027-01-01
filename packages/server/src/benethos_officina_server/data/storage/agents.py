@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, case, func, insert, or_, select, update
+from sqlalchemy import Row, Select, case, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_common.descriptions.agent_types import AgentType
-from benethos_officina_common.descriptions.checks import Check
-from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
+from benethos_officina_server.data.storage.catalog_entries import (
+    CatalogEntryTable,
+    id_of,
+)
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (
@@ -54,18 +54,21 @@ _AGENTS = select(
 class AgentTable:
     """The agents, inside one transaction."""
 
-    def __init__(self, connection: AsyncConnection) -> None:
+    def __init__(self, connection: AsyncConnection, entries: CatalogEntryTable) -> None:
         self._connection = connection
+        self._entries = entries
 
     async def add(self, agent: NewAgent, state: AgentState) -> None:
+        began_with = (agent.type, agent.workflow, agent.check)
+        await self._entries.add(one for one in began_with if one is not None)
         await self._connection.execute(
             insert(agents).values(
                 id=agent.id,
                 run_id=agent.run_id,
                 parent_id=agent.parent_id,
-                type=agent.type.model_dump(mode="json"),
-                workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
-                check=agent.check and agent.check.model_dump(mode="json"),
+                type_id=id_of(agent.type),
+                workflow_id=agent.workflow and id_of(agent.workflow),
+                check_id=agent.check and id_of(agent.check),
                 workplace_owner_id=agent.workplace and agent.workplace.owner,
                 workplace_has_copy=agent.workplace and agent.workplace.has_copy,
                 workplace_origin_id=agent.workplace and agent.workplace.origin,
@@ -89,26 +92,34 @@ class AgentTable:
 
     async def lock(self, agent_id: UUID) -> Agent | None:
         """Return an agent and hold back other writers of it until the end."""
-        rows = await self._connection.execute(
+        found = await self._read(
             _AGENTS.where(agents.c.id == agent_id).with_for_update(of=agents)
         )
-        row = rows.one_or_none()
-        return None if row is None else _agent(row)
+        return found[0] if found else None
 
     async def one(self, agent_id: UUID) -> Agent | None:
         """Return an agent."""
-        rows = await self._connection.execute(_AGENTS.where(agents.c.id == agent_id))
-        row = rows.one_or_none()
-        return None if row is None else _agent(row)
+        found = await self._read(_AGENTS.where(agents.c.id == agent_id))
+        return found[0] if found else None
 
     async def of_run(self, run_id: UUID) -> list[Agent]:
         """Return the agents of a run, the oldest first."""
-        rows = await self._connection.execute(
+        return await self._read(
             _AGENTS.where(agents.c.run_id == run_id).order_by(
                 agents.c.created_at, agents.c.id
             )
         )
-        return [_agent(row) for row in rows]
+
+    async def _read(self, query: Select[Any]) -> list[Agent]:
+        """Return the agents that a query selects, each with what it began with."""
+        rows = (await self._connection.execute(query)).all()
+        entries = await self._entries.read(
+            one
+            for row in rows
+            for one in (row.type_id, row.workflow_id, row.check_id)
+            if one is not None
+        )
+        return [_agent(row, entries) for row in rows]
 
     async def due(self, now: datetime) -> list[tuple[UUID, UUID]]:
         """Return the paused agents that go on by now, each behind its run."""
@@ -338,22 +349,14 @@ _TASKS = select(
 ).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
 
-def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
+def _agent(row: Row[*tuple[Any, ...]], entries: Mapping[UUID, Any]) -> Agent:
     return Agent(
         id=row.id,
         run_id=row.run_id,
         parent_id=row.parent_id,
-        type=AgentType.model_validate_json(json.dumps(row.type)),
-        workflow=(
-            None
-            if row.workflow is None
-            else Workflow.model_validate_json(json.dumps(row.workflow))
-        ),
-        check=(
-            None
-            if row.check is None
-            else Check.model_validate_json(json.dumps(row.check))
-        ),
+        type=entries[row.type_id],
+        workflow=row.workflow_id and entries[row.workflow_id],
+        check=row.check_id and entries[row.check_id],
         workplace=_workplace(row),
         task=row.task,
         created_at=row.created_at,

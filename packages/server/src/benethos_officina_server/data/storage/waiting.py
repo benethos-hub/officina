@@ -22,6 +22,7 @@ from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
     calls,
+    catalog_entries,
     events,
     runs,
     threads,
@@ -77,7 +78,7 @@ def every_waiting(which: ColumnElement[bool] | None = None) -> Subquery:
     return (
         select(
             agents.c.id.label("agent_id"),
-            agents.c.type["name"].astext.label("agent"),
+            catalog_entries.c.name.label("agent"),
             agents.c.run_id,
             runs.c.task,
             runs.c.place,
@@ -94,6 +95,7 @@ def every_waiting(which: ColumnElement[bool] | None = None) -> Subquery:
         )
         .select_from(calls)
         .join(agents, agents.c.id == calls.c.agent_id)
+        .join(catalog_entries, catalog_entries.c.id == agents.c.type_id)
         .join(runs, runs.c.id == agents.c.run_id)
         .join(threads, threads.c.id == runs.c.thread_id)
         .outerjoin(projects, projects.c.id == threads.c.project_id)

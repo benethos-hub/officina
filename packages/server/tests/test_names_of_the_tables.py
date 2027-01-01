@@ -16,6 +16,9 @@ ROLES: Final = {
     "child_id": "agents",
     "workplace_owner_id": "agents",
     "workplace_origin_id": "agents",
+    "type_id": "catalog_entries",
+    "workflow_id": "catalog_entries",
+    "check_id": "catalog_entries",
     "chat_id": "threads",
     "pack_id": "repository_packs",
 }
@@ -71,7 +74,7 @@ def test_a_word_from_a_fixed_list_is_checked() -> None:
     assert free == {"events.kind"}
 
 
-def test_one_name_alone_needs_quotes() -> None:
+def test_no_name_needs_quotes() -> None:
     quoted = postgresql.dialect().identifier_preparer.quote
-    names = {str(one) for one in [*TABLES, *COLUMNS] if quoted(one.name) != one.name}
-    assert names == {"agents.check"}
+    names = [str(one) for one in [*TABLES, *COLUMNS] if quoted(one.name) != one.name]
+    assert names == []

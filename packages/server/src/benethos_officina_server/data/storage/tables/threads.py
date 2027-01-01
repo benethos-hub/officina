@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final, get_args
+from typing import Final, Literal, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -46,6 +46,7 @@ from benethos_officina_server.shared.records import TaskKind
 
 # The kinds of the event with which an agent finished or failed.
 ENDS: Final = ("agent_finished", "agent_failed")
+CatalogEntryKind = Literal["agent_type", "workflow", "check"]
 
 threads = Table(
     "threads",
@@ -174,18 +175,30 @@ runs = Table(
 )
 
 
+# What agents began with of the catalog, as the files said it at the time. The same
+# content stands here once, and nobody changes it.
+catalog_entries = Table(
+    "catalog_entries",
+    metadata,
+    # It is made from the kind and the content.
+    Column("id", Uuid, primary_key=True),
+    one_of("kind", get_args(CatalogEntryKind), nullable=False),
+    # The name stands in the content too. The lists read it alone.
+    Column("name", Text, nullable=False),
+    Column("content", JSONB, nullable=False),
+)
+
+
 agents = Table(
     "agents",
     metadata,
     Column("id", Uuid, primary_key=True),
     Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
     Column("parent_id", Uuid, ForeignKey("agents.id")),
-    # Everything that makes the type, as its file said it at the time.
-    Column("type", JSONB, nullable=False),
-    # The workflow that it leads, in the same way.
-    Column("workflow", JSONB(none_as_null=True)),
-    # What its commands have to pass, in the same way.
-    Column("check", JSONB(none_as_null=True)),
+    # Its type, the workflow that it leads, and what its commands have to pass.
+    Column("type_id", Uuid, ForeignKey("catalog_entries.id"), nullable=False),
+    Column("workflow_id", Uuid, ForeignKey("catalog_entries.id")),
+    Column("check_id", Uuid, ForeignKey("catalog_entries.id")),
     # The agent that its workplace was made for, which can be itself, and the one whose
     # copy the copy there was made from.
     Column("workplace_owner_id", Uuid, ForeignKey("agents.id")),
