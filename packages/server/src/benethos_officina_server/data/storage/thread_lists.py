@@ -20,8 +20,13 @@ from sqlalchemy.sql.selectable import LateralFromClause
 
 from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
 from benethos_officina_server.data.storage.outside import threads_outside
+from benethos_officina_server.data.storage.results import RESULT_OF_THREAD
 from benethos_officina_server.data.storage.tables.columns import by_key
-from benethos_officina_server.data.storage.tables.threads import runs, threads
+from benethos_officina_server.data.storage.tables.threads import (
+    runs,
+    thread_results,
+    threads,
+)
 from benethos_officina_server.data.storage.threads import USERS_OF_THREAD, thread_of
 from benethos_officina_server.data.storage.waiting import every_waiting
 from benethos_officina_server.shared.records import (
@@ -135,6 +140,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         select(
             *by_key(*threads.c),
             *USERS_OF_THREAD,
+            *RESULT_OF_THREAD,
             outside.c.id.is_not(None).label("outside"),
             *(
                 func.coalesce(one, 0).label(one.name)
@@ -147,6 +153,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
                 )
             ),
         )
+        .outerjoin(thread_results, thread_results.c.thread_id == threads.c.id)
         .outerjoin(of_runs, of_runs.c.thread_id == threads.c.id)
         .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
         .outerjoin(outside, outside.c.id == threads.c.id)

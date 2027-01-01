@@ -6,32 +6,33 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy import Row, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import (
     Author,
     HeldFor,
-    ResultReason,
-    ResultState,
     ThreadKind,
     ThreadState,
 )
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.results import RESULT_OF_THREAD, result_of
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.threads import threads
+from benethos_officina_server.data.storage.tables.threads import (
+    thread_results,
+    threads,
+)
 from benethos_officina_server.shared.records import FromChat, NewThread, Thread
-from benethos_officina_server.shared.results import MadeRequest, StoredResult
 
-# The users who opened and closed a thread and who confirmed its result, for a query
-# that reads its columns too.
+# The users who opened and closed a thread, for a query that reads its columns too.
 USERS_OF_THREAD = (
     named(threads.c.opened_by_id, "opened_by_user"),
     named(threads.c.closed_by_user_id, "closed_by_user"),
-    named(threads.c.result_asked_by_user_id, "confirmed_by_user"),
 )
-_THREADS = select(*by_key(*threads.c), *USERS_OF_THREAD)
+_THREADS = select(*by_key(*threads.c), *USERS_OF_THREAD, *RESULT_OF_THREAD).outerjoin(
+    thread_results, thread_results.c.thread_id == threads.c.id
+)
 
 
 class ThreadTable:
@@ -119,59 +120,6 @@ class ThreadTable:
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)
 
-    async def ask_result(
-        self,
-        thread_id: UUID,
-        state: ResultState,
-        *,
-        taken: bool = True,
-        by: UUID | None = None,
-    ) -> None:
-        """Begin anew with the result of a thread. ``taken`` says if it is confirmed.
-
-        ``by`` is the user who confirmed it.
-        """
-        await self._change(
-            thread_id,
-            result_state=state,
-            result_taken=taken,
-            result_commit=None,
-            result_branch=None,
-            result_reason=None,
-            result_said=None,
-            result_request_to_merge=None,
-            result_asked_at=func.clock_timestamp(),
-            result_asked_by_user_id=by,
-        )
-
-    async def forget_result(self, thread_id: UUID) -> None:
-        """Take a result back, since the thread goes on."""
-        names = [name for name in threads.c.keys() if name.startswith("result_")]
-        await self._change(thread_id, **dict.fromkeys(names))
-
-    async def set_result_commit(self, thread_id: UUID, commit: str) -> None:
-        await self._change(thread_id, result_commit=commit)
-
-    async def end_result(
-        self,
-        thread_id: UUID,
-        state: ResultState,
-        branch: str | None = None,
-        reason: ResultReason | None = None,
-        said: str | None = None,
-        request_to_merge: MadeRequest | None = None,
-    ) -> None:
-        """Store what became of a result, and why it stays out or has no request."""
-        made = None if request_to_merge is None else asdict(request_to_merge)
-        await self._change(
-            thread_id,
-            result_state=state,
-            result_branch=branch,
-            result_reason=reason,
-            result_said=said,
-            result_request_to_merge=made,
-        )
-
     async def _change(self, thread_id: UUID, **fields: object) -> None:
         await self._connection.execute(
             update(threads).where(threads.c.id == thread_id).values(fields)
@@ -179,40 +127,22 @@ class ThreadTable:
 
 
 def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
-    """Make a thread of a row that holds its columns, and maybe others."""
+    """Make a thread of a row that holds its columns, its users and its result."""
     fields: dict[str, Any] = {
         **{
             name: row._mapping[name]
             for name in threads.c.keys()
-            if not name.startswith(("result_", "moved_", "closed_by_"))
+            if not name.startswith(("moved_", "closed_by_"))
         },
         "opened_by_user": user_in(row.opened_by_user),
         "closed_by_user": user_in(row.closed_by_user),
         "from_chat": None
         if row.moved_at is None
         else FromChat(after_run=row.moved_after_place, moved_at=row.moved_at),
-        "result": _result_of(row),
+        "result": result_of(row),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),
         "state": ThreadState(row.state),
         "held_for": None if row.held_for is None else HeldFor(row.held_for),
     }
     return Thread(**fields)
-
-
-def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
-    if row.result_state is None:
-        return None
-    return StoredResult(
-        state=ResultState(row.result_state),
-        taken=row.result_taken,
-        commit=row.result_commit,
-        start_branch=row.result_branch,
-        asked_at=row.result_asked_at,
-        confirmed_by_user=user_in(row.confirmed_by_user),
-        reason=None if row.result_reason is None else ResultReason(row.result_reason),
-        said=row.result_said,
-        request_to_merge=None
-        if row.result_request_to_merge is None
-        else MadeRequest(**row.result_request_to_merge),
-    )

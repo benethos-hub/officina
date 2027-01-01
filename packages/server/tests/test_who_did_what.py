@@ -321,7 +321,7 @@ async def _close_threads(yard: Yard, database: Database, thread: str) -> None:
     assert closed["result"]["confirmed_by_user"] == person.user
     # The coordinator took the result, and it stayed out. So the thread is open again.
     async with database.transaction() as data:
-        await data.threads.ask_result(UUID(thread), ResultState.BESIDE)
+        await data.results.ask(UUID(thread), ResultState.BESIDE)
         await data.threads.reopen(UUID(thread))
     assert (await person.read(f"/api/threads/{thread}"))["closed_by_user"] is None
     asked = await person.do(f"{path}bring-in", thread_id=thread)

@@ -10,7 +10,6 @@ import psycopg
 import pytest
 
 from benethos_officina_common.messaging.turns import BringIn, BroughtIn
-from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
@@ -306,13 +305,12 @@ async def _outside(yard: Any) -> tuple[list[str], int, int]:
 
 
 async def test_work_that_new_threads_lack_can_be_found(
-    yard: Any, results: Results, database: Database
+    yard: Any, results: Results
 ) -> None:
-    async def closed(title: str, commit: str | None, *, take: bool) -> UUID:
-        thread: UUID = await yard.thread(title)
+    async def closed(title: str, commit: str | None, *, take: bool) -> None:
+        thread = await yard.thread(title)
         await yard.run(thread, commit)
         await yard.close(thread, take)
-        return thread
 
     assert await _outside(yard) == ([], 0, 0)
     await closed("given up", ONE, take=False)
@@ -323,13 +321,9 @@ async def test_work_that_new_threads_lack_can_be_found(
         await closed(state, ONE, take=True)
         (task,) = await yard.handed_out()
         await results.brought_in(_brought(task, state))
-    before = await closed("before", ONE, take=False)
-    # The server did not keep results then.
-    async with database.transaction() as data:
-        await data.threads.forget_result(before)
     await closed("on its way", ONE, take=True)
-    titles = ["before", "beside", "given up", "in_use"]
-    assert await _outside(yard) == (titles, 4, 4)
+    titles = ["beside", "given up", "in_use"]
+    assert await _outside(yard) == (titles, 3, 3)
 
 
 async def test_a_project_that_moves_nothing_misses_no_work(yard_of: YardOf) -> None:

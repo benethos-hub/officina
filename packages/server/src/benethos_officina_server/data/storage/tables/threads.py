@@ -76,22 +76,6 @@ threads = Table(
     Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.
     Column("branch", Text),
-    # What became of its result, the commit that was to be brought in, the branch
-    # that it was to go into, and when somebody asked for it.
-    one_of("result_state", ResultState),
-    # Whether it was confirmed. A thread that was given up has none to take.
-    Column("result_taken", Boolean),
-    Column("result_commit", Text),
-    Column("result_branch", Text),
-    Column("result_asked_at", DateTime(timezone=True)),
-    # The user who asked to bring it in.
-    Column("result_asked_by_user_id", Uuid),
-    # Why it stayed beside that branch or has no request to merge, and what the agent
-    # said about it.
-    one_of("result_reason", ResultReason),
-    Column("result_said", Text),
-    # The number and the address of its request to merge.
-    Column("result_request_to_merge", JSONB(none_as_null=True)),
     set_by_clock("opened_at"),
     UniqueConstraint("project_id", "short"),
     CheckConstraint("(project_id IS NULL) = (kind = 'chat')", name="project_or_chat"),
@@ -112,6 +96,40 @@ threads = Table(
         "project_id",
         unique=True,
         postgresql_where=Column("kind") == "upkeep",
+    ),
+)
+
+
+# What became of the result of a thread. A thread gets one when it is closed. It loses
+# it when it goes on with more work.
+thread_results = Table(
+    "thread_results",
+    metadata,
+    Column(
+        "thread_id",
+        Uuid,
+        ForeignKey("threads.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    one_of("state", ResultState, nullable=False),
+    # Whether it was confirmed. A thread that was given up has none to take.
+    Column("taken", Boolean, nullable=False),
+    # The user who confirmed it. Missing when the coordinator did.
+    Column("confirmed_by_user_id", Uuid),
+    # The commit that is to be brought in, and the branch that it is to go into.
+    Column("commit", Text),
+    Column("start_branch", Text),
+    # Why it stayed beside that branch or has no request to merge, and what the agent
+    # said about it.
+    one_of("reason", ResultReason),
+    Column("said", Text),
+    # Its request to merge.
+    Column("request_number", BigInteger),
+    Column("request_address", Text),
+    # When somebody asked for it the last time.
+    set_by_clock("asked_at"),
+    CheckConstraint(
+        "(request_number IS NULL) = (request_address IS NULL)", name="request"
     ),
 )
 

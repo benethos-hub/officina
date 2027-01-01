@@ -578,9 +578,12 @@ async def test_work_is_missing_only_where_the_project_brings_it_in(
             fields | {"id": project.project_id},
         )
         connection.execute(
-            "UPDATE threads SET state = 'closed', result_state = 'requested',"
-            " result_taken = %s WHERE id = %s",
-            (taken, thread_id),
+            "UPDATE threads SET state = 'closed' WHERE id = %s", (thread_id,)
+        )
+        connection.execute(
+            "INSERT INTO thread_results (thread_id, state, taken)"
+            " VALUES (%s, 'requested', %s)",
+            (thread_id, taken),
         )
     page = await api.get(f"/api/projects/{project.project_id}/points")
     (entry,) = page.json()["points"]

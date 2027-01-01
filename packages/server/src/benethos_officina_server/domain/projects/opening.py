@@ -126,7 +126,7 @@ async def enter_run(
     root = first_agent(catalog, run_id, told, kind, project)
     if thread.result is not None:
         # It stayed out, and the thread goes on from there.
-        await data.threads.forget_result(thread.id)
+        await data.results.forget(thread.id)
     if task.go_on:
         await data.threads.release(thread.id)
     if thread.kind == ThreadKind.CONSOLE:

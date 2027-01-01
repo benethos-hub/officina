@@ -23,6 +23,7 @@ from benethos_officina_server.domain.memory.listing import (
 from benethos_officina_server.domain.memory.notes import console_in, notes_in
 from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
+from benethos_officina_server.domain.points.missing_work import work_missing
 from benethos_officina_server.domain.points.pins import characters, pinned_in
 from benethos_officina_server.domain.points.places import entries_that_go
 from benethos_officina_server.domain.rights import may_see
@@ -230,7 +231,7 @@ async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
                 above=_above(point, mine, owner),
                 taken_in_as=made.get(point.id),
                 took_place_of=tuple(took.get(point.id, ())),
-                work_missing=_work_missing(point, origins),
+                work_missing=work_missing(point, origin_in(origins, point)),
                 characters=_characters(point, origins),
             )
         )
@@ -242,12 +243,6 @@ def _characters(point: Point, origins: Mapping[UUID, Origin]) -> int | None:
         return None
     # The end of its line counts as well.
     return len(of_entry(point, origin_in(origins, point))) + 1
-
-
-def _work_missing(point: Point, origins: Mapping[UUID, Origin]) -> WorkMissing | None:
-    if point.level != PointLevel.PROJECT or point.found_by is None:
-        return None
-    return origins[point.found_by].work_missing
 
 
 def _above(

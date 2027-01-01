@@ -107,16 +107,16 @@ async def hand_out_requests(
         line = await data.runs.of_thread(thread.id)
         work = work_of(line)
         if work is None or work.commit is None:
-            await data.threads.end_result(thread.id, ResultState.NOTHING)
+            await data.results.set_state(thread.id, ResultState.NOTHING)
             effect = effect.with_other(thread_changed(thread))
             continue
-        await data.threads.set_result_commit(thread.id, work.commit)
+        await data.results.set_commit(thread.id, work.commit)
         why = await _why_not_begun(data, project, git_server, thread, line)
         if why is not None or crew is None:
             why = why or ResultReason.NO_AGENT
             effect = effect.with_other(await _fail(data, catalog, thread, work, why))
         else:
-            await data.threads.end_result(thread.id, ResultState.REQUESTING)
+            await data.results.set_state(thread.id, ResultState.REQUESTING)
             request = _request_for(project, git_server, thread, line, work.commit)
             effect = effect.with_other(await _enter(data, crew, thread, line, request))
         effect = effect.with_other(thread_changed(thread))
@@ -195,7 +195,7 @@ async def after_request(
     made = _named_in(outcome)
     if why is None:
         state = ResultState.PUSHED if made is None else ResultState.REQUESTED
-        await data.threads.end_result(thread.id, state, request_to_merge=made)
+        await data.results.set_state(thread.id, state, request_to_merge=made)
         return thread_changed(thread)
     said = shortened(await last_words(data, run.id), MAX_SAID)
     before = made if why == ResultReason.MADE_BEFORE else None
@@ -256,7 +256,7 @@ async def _fail(
     There is nothing to do in the thread. ``made_before`` is the request that was there
     already.
     """
-    await data.threads.end_result(
+    await data.results.set_state(
         thread.id,
         ResultState.NOT_REQUESTED,
         None,

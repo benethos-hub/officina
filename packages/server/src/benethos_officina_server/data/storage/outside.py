@@ -12,7 +12,11 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.data.storage.tables.threads import runs, threads
+from benethos_officina_server.data.storage.tables.threads import (
+    runs,
+    thread_results,
+    threads,
+)
 
 # What became of a result that is on its way, that is there or that never was.
 _SETTLED = (
@@ -26,9 +30,10 @@ _SETTLED = (
 def threads_outside() -> Subquery:
     """Select those threads with their projects.
 
-    A closed thread counts when a run of it finished and left a commit. It can have been
-    closed before anything was kept about results. An open one counts when its result
-    stayed out. Only projects that move the branch have such threads.
+    A closed thread counts when a run of it finished and left a commit. An open one
+    counts when its result stayed out. Only projects that move the branch have such
+    threads. The work of a thread is what ``work_of`` in ``domain/bringing_in.py``
+    finds.
     """
     left_work = exists().where(
         runs.c.thread_id == threads.c.id,
@@ -36,15 +41,13 @@ def threads_outside() -> Subquery:
         runs.c.commit.is_not(None),
         runs.c.purpose.is_(None),
     )
-    state = threads.c.result_state
-    closed = and_(
-        threads.c.state == ThreadState.CLOSED,
-        or_(state.is_(None), state.not_in(_SETTLED)),
-    )
+    state = thread_results.c.state
+    closed = and_(threads.c.state == ThreadState.CLOSED, state.not_in(_SETTLED))
     open_again = and_(threads.c.state == ThreadState.OPEN, state == ResultState.BESIDE)
     return (
         select(threads.c.id, threads.c.project_id)
         .join(projects, projects.c.id == threads.c.project_id)
+        .join(thread_results, thread_results.c.thread_id == threads.c.id)
         .where(threads.c.kind == ThreadKind.WORK, moves_start())
         .where(or_(closed, open_again), left_work)
         .subquery()

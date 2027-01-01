@@ -275,23 +275,18 @@ async def test_nobody_tells_the_agent_anything(yard: Any, database: Database) ->
 
 @pytest.mark.parametrize("take", [False, None])
 async def test_a_result_that_nobody_took_makes_no_request(
-    take: bool | None, yard: Any, database: Database
+    take: bool | None, yard: Any
 ) -> None:
     thread = await yard.thread("Count")
     await yard.run(thread, ONE)
     result = await yard.close(thread, take)
     assert (result["state"], result["taken"]) == ("not_asked", False)
-    path = f"/api/threads/{thread}/bring-in"
-    refused = await yard.api.post(path)
+    refused = await yard.api.post(f"/api/threads/{thread}/bring-in")
     assert (refused.status_code, refused.json()["detail"]) == (
         409,
         "The thread was closed without taking its result, so no request to merge is"
         " made for it. Its branch can be pushed by hand.",
     )
-    # The same holds where the server did not keep results yet.
-    async with database.transaction() as data:
-        await data.threads.forget_result(thread)
-    assert (await yard.api.post(path)).status_code == 409
 
 
 async def test_requests_do_not_wait_for_each_other(yard: Any) -> None:

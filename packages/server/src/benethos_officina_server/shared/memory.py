@@ -12,12 +12,13 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
-from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
     PointLevel,
     PointState,
+    ResultState,
+    ThreadKind,
 )
 from benethos_officina_server.shared.users import Named
 
@@ -126,8 +127,13 @@ class Origin:
     place: int
     thread_id: UUID
     thread: str
-    # Whether the work of its thread is missing in what new threads start from.
-    work_missing: WorkMissing | None = None
+    thread_kind: ThreadKind
+    # What became of the result of the thread, and whether it was confirmed. Both are
+    # missing while the thread has none.
+    result: ResultState | None
+    result_taken: bool | None
+    # Whether a confirmed result moves what new threads of the project start from.
+    moves_start: bool
 
 
 @dataclass(frozen=True, kw_only=True)
