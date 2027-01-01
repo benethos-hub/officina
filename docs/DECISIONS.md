@@ -104,9 +104,11 @@ joins two decisions.
   Sonnet 5.6. No number of its own limits how often. The limits of a run
   hold. (2026-12-30)
 - An architect has its design built without waiting for a person. It
-  stops after the design and waits when the person asks for a design
-  first, or when the context shows that the person wants to approve it.
-  (2026-12-30)
+  stops after the design and waits when the task asks for the design
+  alone, when the person asks for a design first, or when the context
+  shows that the person wants to approve it. A design after which it
+  stops is a file in the repository, and a copy of it is saved among
+  the results of the project. (2026-12-30 and 2027-01-01)
 - A question that up to five files answer is answered by the researcher
   alone. It reads the files itself, and no review follows. (2027-01-01)
 - The researcher may look into the history of a repository with
@@ -252,7 +254,17 @@ joins two decisions.
   person asks for it. No other setting is added for now. (2026-12-30)
 - The coordinator of a project may act in every thread of that project,
   also in one that a person opened. (2026-12-31)
-- A user sees the own chats alone. (2026-12-31)
+- The coordinator of a project writes only a file of a few lines
+  itself. Requirements, a design, an architecture, a plan and a concept
+  are made in a thread, also when they are short. (2027-01-01)
+- In a project where a person confirms each result, the server refuses
+  a coordinator that takes a result over itself. The person takes it
+  over on the page of the thread. (2027-01-01)
+- The end of a thread does not start a run of the coordinator when
+  there is nothing for it to do. It learns of the end with its next
+  run. (2027-01-01)
+- A user sees the own chats alone. An administrator sees no chats of
+  other users either. (2026-12-31 and 2027-01-01)
 - For now a person attaches files to a text in the console and in a
   thread as well, as in a chat. In a project such a file becomes an
   attachment of the project. (2026-12-31)
@@ -376,6 +388,9 @@ joins two decisions.
   response. (2026-12-30)
 - The sign-in is required. The server gets no way to run without it.
   Data from the time before can be deleted. (2026-12-31)
+- A token for a program reaches what its user reaches. That includes
+  the answers that the system asks of a person, such as the verdict on
+  a command. This stays so for now. (2027-01-01)
 - Before a user is removed, the runs in the chats of that user are
   stopped. (2026-12-31)
 - Each user has one role. Today there are two, administrator and user.
@@ -401,6 +416,8 @@ joins two decisions.
   the organisation and runs the tests that need no server. A run should
   take about five minutes at most. One finding of the audit of the
   Python packages is waived. A job on Windows is not set up.
+  (2027-01-01)
+- The repository gets no version tag before the alpha state.
   (2027-01-01)
 
 ## Open
