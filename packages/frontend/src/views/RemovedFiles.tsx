@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Loading } from "../blocks/Loading";
 import { DAYS_TO_COME_BACK, bringBack, removeForGood } from "../api/removedFiles";
 import type { RemovedFile } from "../api/removedFiles";
 import type { FileSide } from "../api/types";
@@ -30,7 +31,8 @@ export function RemovedFiles({ projectId, side }: Props) {
   const [words, setWords] = useState("");
   const text = words.trim();
   const soFar = useSoFar({ filter: `${side} ${text}` });
-  const { data: page } = useRemovedFiles(projectId, side, text, soFar.most);
+  const { data: page, unknown } = useRemovedFiles(projectId, side, text, soFar.most);
+  if (unknown) return <Loading unknown />;
   if (page === null || (page.total === 0 && words === "")) return null;
   const { files, total } = page;
   return (

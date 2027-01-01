@@ -1,6 +1,7 @@
 import type { SignInEntry } from "../api/users";
 import { Chip } from "../blocks/Chip";
 import { Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None } from "../blocks/Page";
 import { Entry, Rows } from "../blocks/Rows";
@@ -18,13 +19,14 @@ interface Props {
 /** The record of what happened to the accounts, the newest first. */
 export function SignIns({ of, stand = 0 }: Props) {
   const soFar = useSoFar();
-  const { data } = useSignIns(of, soFar.most, stand);
+  const { data, unknown } = useSignIns(of, soFar.most, stand);
   const entries = data?.entries ?? [];
-  if (entries.length === 0) {
-    return <None>{sayNone(data !== null)}</None>;
+  if (data === null || unknown) {
+    return <Loading unknown={unknown}>The record is loading.</Loading>;
   }
+  if (entries.length === 0) return <None>Nothing happened yet.</None>;
   return (
-    <LongList soFar={soFar} shown={entries.length} of={data?.total ?? entries.length}>
+    <LongList soFar={soFar} shown={entries.length} of={data.total}>
       <Rows label="Record of the sign-ins">
         {entries.map((entry) => (
           <Entry
@@ -42,10 +44,6 @@ export function SignIns({ of, stand = 0 }: Props) {
       </Rows>
     </LongList>
   );
-}
-
-function sayNone(loaded: boolean): string {
-  return loaded ? "Nothing happened yet." : "The record is loading.";
 }
 
 /** What happened, behind the name of the user when the list holds several. */

@@ -31,24 +31,24 @@ export function isOfMemory(tool: string): boolean {
  *
  * The server tells no change of a point. The events of the run say that there was one.
  */
-export function usePointsOfRun(runId: string, events: Event[]): Point[] | null {
+export function usePointsOfRun(runId: string, events: Event[]): Loaded<Point[]> {
   return useLoaded<Point[]>(
     `/api/runs/${encodeURIComponent(runId)}/points`,
     (change) => change.run_id === runId,
     { stand: newestChange(events), read: readPoints },
-  ).data;
+  );
 }
 
 /**
  * The points of a thread, the oldest first, or null as above. A run leaves its points
  * there when it ends.
  */
-export function usePointsOfThread(threadId: string): Point[] | null {
+export function usePointsOfThread(threadId: string): Loaded<Point[]> {
   return useLoaded<Point[]>(
     `/api/threads/${encodeURIComponent(threadId)}/points`,
     (change) => change.what === "run" && change.thread_id === threadId,
     { read: readPoints },
-  ).data;
+  );
 }
 
 /**

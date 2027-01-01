@@ -22,8 +22,12 @@ function pathOf(id: string): string {
 
 /** Every project in the order of their names, or null before the first load. */
 export function useProjects(): Project[] | null {
-  return useLoaded<Project[]>("/api/projects", (change) => change.what === "project")
-    .data;
+  return useLoadedProjects().data;
+}
+
+/** The same with whether the server has the request. */
+export function useLoadedProjects(): Loaded<Project[]> {
+  return useLoaded<Project[]>("/api/projects", (change) => change.what === "project");
 }
 
 /**
@@ -55,12 +59,12 @@ export function useProject(id: string): Loaded<Project> {
 }
 
 /** The threads of a project, the newest first. */
-export function useThreads(projectId: string): Thread[] | null {
+export function useThreads(projectId: string): Loaded<Thread[]> {
   // The end of a run can hold the line of a thread or give it a branch.
   return useLoaded<Thread[]>(
     `${pathOf(projectId)}/threads`,
     (change) => change.what !== "project" && change.project_id === projectId,
-  ).data;
+  );
 }
 
 /** Which threads of a project a page asks for. */
@@ -81,7 +85,7 @@ function useSomeThreads(
   filter: Partial<ThreadFilter>,
   most: number,
   options?: Options<ThreadPage>,
-): ThreadPage | null {
+): Loaded<ThreadPage> {
   const asked = new URLSearchParams();
   if (filter.state != null) asked.set("state", filter.state);
   if (filter.openedBy != null) asked.set("opened_by", filter.openedBy);
@@ -92,7 +96,7 @@ function useSomeThreads(
     `${pathOf(projectId)}/threads/page?${asked.toString()}`,
     (change) => change.what !== "project" && change.project_id === projectId,
     options,
-  ).data;
+  );
 }
 
 /**
@@ -104,7 +108,7 @@ export function useThreadPage(
   projectId: string,
   filter: ThreadFilter,
   most: number,
-): ThreadPage | null {
+): Loaded<ThreadPage> {
   return useSomeThreads(projectId, filter, most, { read: readSomeThreads });
 }
 
@@ -113,12 +117,12 @@ export function useThreadPage(
  * null before the first load. The counts say how many there are.
  */
 export function useThreadsOutside(projectId: string, most: number): ThreadPage | null {
-  return useSomeThreads(projectId, { state: "outside" }, most);
+  return useSomeThreads(projectId, { state: "outside" }, most).data;
 }
 
 /** How many threads of a project are open, work and wait, or null before the load. */
 export function useThreadCounts(projectId: string): ThreadPage["by_state"] | null {
-  return useSomeThreads(projectId, {}, 1, { keep: true })?.by_state ?? null;
+  return useSomeThreads(projectId, {}, 1, { keep: true }).data?.by_state ?? null;
 }
 
 /** The threads of a project that stand beside its console. */
@@ -134,17 +138,21 @@ export interface ThreadsAtWork {
  * each and the newest first, or null before the first load. A thread can fit more than
  * one of the three. The counts say how many threads of the project fit each state.
  */
-export function useThreadsAtWork(projectId: string, most: number): ThreadsAtWork | null {
+export function useThreadsAtWork(projectId: string, most: number): Loaded<ThreadsAtWork> {
   const waiting = useSomeThreads(projectId, { state: "waiting" }, most);
   const working = useSomeThreads(projectId, { state: "working" }, most);
   const open = useSomeThreads(projectId, { state: "open" }, most);
-  if (waiting === null || working === null || open === null) return null;
-  return {
-    waiting: waiting.threads,
-    working: working.threads,
-    open: open.threads,
-    counts: open.by_state,
+  const unknown = waiting.unknown || working.unknown || open.unknown;
+  if (waiting.data === null || working.data === null || open.data === null) {
+    return { data: null, unknown };
+  }
+  const data = {
+    waiting: waiting.data.threads,
+    working: working.data.threads,
+    open: open.data.threads,
+    counts: open.data.by_state,
   };
+  return { data, unknown };
 }
 
 export async function enterProject(project: NewProject): Promise<Project> {

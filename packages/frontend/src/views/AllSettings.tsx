@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { KeptSettings, SettingsForAll } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useStateOfServer } from "../live/server";
@@ -20,8 +21,8 @@ import { WritingRules } from "./WritingRules";
 /** The page with what holds for every project and every chat. */
 export function AllSettings() {
   const [stand, setStand] = useState(0);
-  const { data: settings } = useSettings(stand);
-  const { data: state } = useStateOfServer();
+  const { data: settings, unknown } = useSettings(stand);
+  const { data: state, unknown: noState } = useStateOfServer();
   const mayChange = isAdministrator(useUser());
 
   async function keep(change: Partial<SettingsForAll>) {
@@ -38,6 +39,7 @@ export function AllSettings() {
         lead="They hold for every project and every chat, and for everyone who uses this server."
       />
       <Sheet slim>
+        <Loading unknown={unknown || noState} />
         {settings !== null && <AboutChanges settings={settings} mayChange={mayChange} />}
         {settings !== null && (
           <Section title="What the agents are told">

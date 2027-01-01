@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card } from "../blocks/Card";
 import { SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList } from "../blocks/LongList";
 import type { SoFar } from "../blocks/LongList";
 import { None, Section, Sheet, Tools } from "../blocks/Page";
@@ -34,6 +35,8 @@ interface Props {
   hint: ReactNode;
   /** How many there are, whatever a person looks for. Undefined while they load. */
   count: number | undefined;
+  /** The server does not have the request for this list. */
+  unknown?: boolean;
   /** What narrows the list beside the search, at the end of the bar. */
   filters?: ReactNode;
   /** Of a list that comes in parts, how much of it a person asked for and how many fit. */
@@ -48,7 +51,7 @@ interface Props {
 
 /** One page of the attachments below its head: its search, its form and its rows. */
 export function AttachedPart(props: Props) {
-  const { part, shared, hint, count, filters, long, form, below, children } = props;
+  const { part, shared, hint, count, unknown = false, filters, long, form, below, children } = props;
   const { page, one } = WORDS[part];
   const { words, search, adding } = shared;
   const rows = <Rows label={page}>{children}</Rows>;
@@ -72,12 +75,14 @@ export function AttachedPart(props: Props) {
                 {rows}
               </LongList>
             ))}
+          <Loading unknown={unknown}>
+            {count === undefined && !adding && `The ${one}s are loading.`}
+          </Loading>
           {/* The form stands in the place of these words. */}
-          {children.length === 0 && !adding && (
+          {children.length === 0 && !adding && count !== undefined && (
             <None>
-              {count === undefined && `The ${one}s are loading.`}
               {count === 0 && `No ${one} yet.`}
-              {count !== undefined && count > 0 && (
+              {count > 0 && (
                 <>
                   No {one} fits.
                   {words.trim() !== "" && <Elsewhere part={part} shared={shared} />}

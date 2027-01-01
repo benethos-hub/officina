@@ -1,4 +1,5 @@
 import { endOtherSessions, endSession } from "../api/me";
+import { Loading } from "../blocks/Loading";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Entry, Rows } from "../blocks/Rows";
@@ -16,7 +17,7 @@ interface Props {
 
 /** Where a person is signed in, with a way to end each session but that of this page. */
 export function OwnSessions({ stand, changed }: Props) {
-  const { data } = useOwnSessions(stand);
+  const { data, unknown } = useOwnSessions(stand);
   const { sending, failed, send } = useSending();
   const sessions = data?.sessions ?? [];
 
@@ -48,6 +49,7 @@ export function OwnSessions({ stand, changed }: Props) {
         End a session that you do not know, and change your password then.
       </p>
       {failed !== null && <p role="alert">{failed}</p>}
+      <Loading unknown={unknown} />
       {sessions.length > 0 && (
         <Rows label="Your sessions">
           {sessions.map((session) => (

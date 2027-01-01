@@ -78,12 +78,15 @@ test("nothing waits", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
-test("a server that knows the questions alone keeps nobody waiting", async () => {
-  for (const kind of ["lines", "pauses", "results", "points"]) {
-    server.gives.delete(`/api/waiting/${kind}`);
-  }
-  await open();
-  expect(page().getByText("Nothing waits for you.")).toBeTruthy();
+test("a list of what waits that cannot be loaded is said beside the others", async () => {
+  server.gives.delete("/api/waiting/lines");
+  await open(COMMAND);
+  expect(page().getByRole("alert").textContent).toBe(
+    "This could not be loaded. Load the page again.",
+  );
+  expect(page().getByRole("article")).toBeTruthy();
+  expect(page().queryByText("The list is loading.")).toBeNull();
+  expect(page().queryByText("Nothing waits for you.")).toBeNull();
 });
 
 test("the filters narrow what waits by its kind and its project", async () => {

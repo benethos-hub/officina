@@ -3,11 +3,12 @@ import { useState } from "react";
 import type { Run } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { Picks } from "../blocks/Filters";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
-import { useRunsAtWork } from "../live/runs";
+import { useLoadedRunsAtWork } from "../live/runs";
 import { useAsked, usePauses } from "../live/waiting";
 import { runAddress } from "./address";
 import { RunChip } from "./RunChip";
@@ -27,7 +28,7 @@ function nameOf(run: Run): string {
  * them in parts.
  */
 export function Working() {
-  const loaded = useRunsAtWork();
+  const { data: loaded, unknown } = useLoadedRunsAtWork();
   const runs = loaded ?? [];
   const asking = new Set(useAsked().map((one) => one.run_id));
   const paused = new Set(usePauses().map((one) => one.run_id));
@@ -61,7 +62,7 @@ export function Working() {
       )}
       <Sheet>
         <Section title="Runs at work" bare>
-          {loaded === null && <None>The runs are loading.</None>}
+          <Loading unknown={unknown}>{loaded === null && "The runs are loading."}</Loading>
           {loaded?.length === 0 && <None>No run is at work.</None>}
           {runs.length > 0 && shown.length === 0 && (
             <None>No run of this kind is at work.</None>

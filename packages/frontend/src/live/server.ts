@@ -35,6 +35,6 @@ function nothing(): boolean {
  * The types, the workflows and the checks that the server read when it started, or null
  * before the load and at a server that does not hand them out.
  */
-export function useConfigRead(): Configuration | null {
-  return useLoaded<Configuration>("/api/config", nothing).data;
+export function useConfigRead(): Loaded<Configuration> {
+  return useLoaded<Configuration>("/api/config", nothing);
 }

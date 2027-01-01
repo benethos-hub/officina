@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Picks } from "../blocks/Filters";
+import { Loading } from "../blocks/Loading";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { isLine, isOnPoints, isPause, isResult, useWaiting } from "../live/waiting";
@@ -38,7 +39,7 @@ function projectsOf(waiting: Waiting[]) {
  * The filters work on what the page has loaded, which is all that waits.
  */
 export function WaitingList() {
-  const { waiting, complete } = useWaiting();
+  const { waiting, complete, unknown } = useWaiting();
   const [kind, setKind] = useState<Kind | "all">("all");
   const [chosen, setChosen] = useState("");
   const projects = projectsOf(waiting);
@@ -86,9 +87,10 @@ export function WaitingList() {
       <Sheet slim>
         <Section title="What waits for you" bare>
           <LastAct />
-          {waiting.length === 0 && (
-            <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
-          )}
+          <Loading unknown={unknown}>
+            {!complete && waiting.length === 0 && "The list is loading."}
+          </Loading>
+          {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
           {waiting.length > 0 && shown.length === 0 && (
             <None>Nothing of this kind waits for you.</None>
           )}

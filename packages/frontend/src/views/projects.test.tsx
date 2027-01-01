@@ -6,6 +6,7 @@ import type { Run } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
+  aChatPage,
   aProject,
   aRun,
   aThread,
@@ -20,6 +21,7 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  server.gives.set("/api/chats", aChatPage([]));
 });
 
 afterEach(() => {

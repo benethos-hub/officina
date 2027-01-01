@@ -9,6 +9,7 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  server.gives.set("/api/projects/parking/repository-pack", null);
 });
 
 afterEach(() => {
