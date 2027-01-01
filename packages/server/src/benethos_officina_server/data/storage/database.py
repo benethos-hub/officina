@@ -30,6 +30,7 @@ from benethos_officina_server.data.storage.calls import CallTable
 from benethos_officina_server.data.storage.catalog_entries import (
     CatalogEntry,
     CatalogEntryTable,
+    refuse_other_entries,
 )
 from benethos_officina_server.data.storage.chats import ChatTable
 from benethos_officina_server.data.storage.console import (
@@ -171,16 +172,20 @@ class Database:
         return found
 
     async def look_at_tables(self) -> None:
-        """Raise ``StorageError`` when the tables are not those of this server."""
+        """Raise ``StorageError`` when the tables are not those of this server.
+
+        What they hold of the catalog has to fit this server too.
+        """
         try:
             async with self._engine.connect() as connection:
                 there = await connection.run_sync(
                     lambda one: inspect(one).has_table("alembic_version")
                 )
-            found = await self.revision() if there else None
+            refuse_other_tables(await self.revision() if there else None)
+            async with self._engine.connect() as connection:
+                await refuse_other_entries(connection)
         except OperationalError:
             raise StorageError("The database cannot be reached.") from None
-        refuse_other_tables(found)
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[Transaction]:

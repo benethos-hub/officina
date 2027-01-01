@@ -156,7 +156,8 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 # The server stores it for the agents that begin with it, and reads it with this
 # class. It cannot read one that names a field or a tool that is gone from here, or
-# one that lacks a field without a default.
+# one that lacks a field without a default. Such a change raises the revision of the
+# tables.
 class AgentType(Message):
     name: GivenId
     # One sentence for the agent that chooses a type.

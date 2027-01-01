@@ -14,7 +14,9 @@ first user, and lets one back in who lost the password or the second factor.
 
 `serve` and `users` look at the tables first. They end with one sentence when the database
 cannot be reached, has no tables, or has tables that are older than the server or belong to
-another version of it. A database that goes away later does not end the server.
+another version of it. They do so too when the database holds an agent type, a workflow or
+a check that this server cannot read. A database that goes away later does not end the
+server.
 
 The server has three layers. The top one has two folders, one for each side
 it faces.
