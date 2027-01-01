@@ -14,6 +14,7 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 
 @pytest.fixture
@@ -255,7 +256,7 @@ async def test_the_text_comes_with_the_first_step_alone(
     run = await project.begin(await project.thread())
     briefing = await run.family.begin(run.root)
     assert briefing.from_memory is not None
-    step = Step(number=1, message=b"[]")
-    add = AddStep(agent_id=run.root, turn=briefing.turn, step=step, takes=())
+    step = given(Step, number=1, message=b"[]")
+    add = given(AddStep, agent_id=run.root, turn=briefing.turn, step=step, takes=())
     await turns.add_step(add)
     assert await _told(run) == []

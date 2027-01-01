@@ -42,6 +42,7 @@ from benethos_officina_worker.turns.requests_to_merge import (
     RequestAtRemote,
     request_for,
 )
+from given_messages import given, usual
 
 CONFIG = Path(__file__).resolve().parents[3] / "config"
 COMMIT, OTHER = "c" * 40, "d" * 40
@@ -269,7 +270,7 @@ async def test_a_remote_that_does_not_answer_gets_no_push(
 
 async def test_the_remote_can_name_the_branch_to_merge_into() -> None:
     def briefing(request: RequestToMerge | None) -> Briefing:
-        return Briefing.model_construct(request_to_merge=request)
+        return Briefing.model_construct(**usual(Briefing, request_to_merge=request))
 
     for names, missing in (
         ("trunk", None),
@@ -357,7 +358,9 @@ def test_commands_of_such_a_run_reach_nothing(
 
     monkeypatch.setattr(commands, "CommandsOfAgent", keep)
     briefing = Briefing.model_construct(
-        ends=ends, check=catalog.check_of(kind), type=kind, task="Do it."
+        **usual(
+            Briefing, ends=ends, check=catalog.check_of(kind), type=kind, task="Do it."
+        )
     )
     anything: Any = SimpleNamespace(runs_commands=True)
     commands.commands_for(briefing, anything, anything, anything, anything, anything)
@@ -413,7 +416,8 @@ def _remote_of_agent(
     repository: Path, address: str, credential: Credential
 ) -> RemoteOfAgent:
     server: Any = Server(credential)
-    source = Source(
+    source = given(
+        Source,
         repository=repository.name,
         branch=None,
         commit=None,
@@ -422,7 +426,7 @@ def _remote_of_agent(
     )
     return RemoteOfAgent(
         Copies(Repositories(repository.parent), repository.parent, None, source),
-        Workplace(owner=uuid4(), origin=None),
+        given(Workplace, owner=uuid4(), origin=None),
         address,
         SignIns(server, uuid4(), 1),
         server,

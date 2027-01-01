@@ -63,7 +63,14 @@ function started(position = 1): Event {
   return {
     ...at(position),
     kind: "agent_started",
-    data: { agent: "reader", model: "default", task: text("Read it."), record: null },
+    data: {
+      agent: "reader",
+      model: "default",
+      task: text("Read it."),
+      record: null,
+      from_memory: null,
+      attachments: null,
+    },
   };
 }
 

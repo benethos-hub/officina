@@ -85,8 +85,8 @@ class Point(BaseModel):
     # Only a finding has one.
     outcome: FindingOutcome | None
     outcome_reason: str
-    # The agent that found it. It is missing when a person wrote it, and for a note from
-    # before the notes were points. The first step says who wrote it.
+    # The agent that found it. It is missing when a person wrote it. The first step says
+    # who wrote it.
     found_by: AgentOfPoint | None
     # The point one level below that it was made from.
     made_from: int | None

@@ -203,9 +203,9 @@ class SavePart(_FileOfAgent):
     content: bytes
     # The version that this one was made from. It has to be the newest one still. With 0
     # the project has no file of this name yet.
-    made_from: Count | None = None
+    made_from: Count | None
     # Whether the coordinator saves it among the attachments.
-    as_attachment: bool = False
+    as_attachment: bool
 
     @model_validator(mode="after")
     def _has_its_length(self) -> Self:

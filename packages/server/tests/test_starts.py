@@ -39,6 +39,7 @@ from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 ONE, TWO = "0a" * 20, "0b" * 20
 Work = Callable[[UUID], Awaitable[Any]]
@@ -56,7 +57,8 @@ def _source(
     remote: Remote | None = None,
     start_branch: str | None = "team/next",
 ) -> Source:
-    return Source(
+    return given(
+        Source,
         repository="Parking",
         branch=branch,
         commit=commit,
@@ -433,7 +435,7 @@ async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
         moved = ThreadBranchData(branch=name, outcome="moved")
         data = BranchStoredData(branch="one", commit=ONE, origin=None, thread=moved)
         await closing.closed(
-            CopyClosed(task=task.id, owner=family.root, branch=data, kept=None)
+            given(CopyClosed, task=task.id, owner=family.root, branch=data, kept=None)
         )
         assert (await threads.one(lasting)).branch == name
 
@@ -468,13 +470,19 @@ async def test_no_run_starts_at_the_work_of_an_agent_that_did_not_finish(
     assert (await stored_runs.run(second)).state == RunState.WAITING
     data = BranchStoredData(branch="leftover", commit=TWO, origin=None, thread=None)
     await closing.closed(
-        CopyClosed(task=task.id, owner=family.root, branch=data, kept=None)
+        given(CopyClosed, task=task.id, owner=family.root, branch=data, kept=None)
     )
     next_one = await work(second)
     await next_one.finish(next_one.root)
     await tasks.publish()
     await closing.closed(
-        CopyClosed(task=to_close[-1].id, owner=next_one.root, branch=None, kept=None)
+        given(
+            CopyClosed,
+            task=to_close[-1].id,
+            owner=next_one.root,
+            branch=None,
+            kept=None,
+        )
     )
     assert (await stored_runs.run(first)).branch is None
     assert (await threads.one(lasting)).branch is None

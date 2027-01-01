@@ -48,6 +48,7 @@ from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_copies import copies_of, reading_of
+from given_messages import given
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -55,7 +56,8 @@ OpenLine = Callable[..., Awaitable[Any]]
 RUN = uuid4()
 # What a model gets for a call that ended its run.
 ENDED = "Final result processed."
-CONSOLE = ConsoleBriefing(
+CONSOLE = given(
+    ConsoleBriefing,
     place=1,
     conversation=None,
     folds=False,
@@ -66,7 +68,8 @@ CONSOLE = ConsoleBriefing(
     results=Mode.AUTO,
     questions=Mode.AUTO,
 )
-READER = AgentType(
+READER = given(
+    AgentType,
     name="reader",
     description="Reads files.",
     model="small",
@@ -131,7 +134,7 @@ class Server:
         self.waiting = tuple(one for one in self.waiting if one not in takes) + new
         if step.number == self.lost_after:
             raise ServerConnectionError("gone")
-        return StepStored(messages=self.waiting)
+        return given(StepStored, messages=self.waiting)
 
     async def _report(self, event: Event) -> None:
         if event.kind == self.lost_before:
@@ -152,7 +155,8 @@ class Server:
 
     async def turn(self, folder: Path, number: int = 1) -> list[Event]:
         """Work through a turn and return its events."""
-        briefing = Briefing(
+        briefing = given(
+            Briefing,
             turn=number,
             went_on="worker_lost" if number > 1 else None,
             type=READER,
@@ -288,7 +292,7 @@ def _in_a_copy(repository: Path, folder: Path) -> Server:
     """Return the server of an agent that has a copy of its own with a new file."""
     (folder / "copies").mkdir()
     copies = copies_of(repository, folder / "copies")
-    workplace = Workplace(owner=uuid4(), origin=None)
+    workplace = given(Workplace, owner=uuid4(), origin=None)
     made = copies.open(RUN, workplace, new=True).working_copy
     (made / "a.txt").write_text("words")
     server = Server()

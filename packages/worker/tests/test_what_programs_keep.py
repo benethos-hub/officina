@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.shared.containers import Box, Containers
 from benethos_officina_worker.shared.parts import Parts
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 PACKAGE = "trial-1.0-py3-none-any.whl"
@@ -32,7 +33,7 @@ def parts(sandbox_image: str, trial_repository: Path, tmp_path: Path) -> Parts:
     folder = tmp_path / "copies"
     folder.mkdir()
     copies = copies_of(trial_repository, folder)
-    return copies.open(RUN, Workplace(owner=RUN, origin=None), new=True)
+    return copies.open(RUN, given(Workplace, owner=RUN, origin=None), new=True)
 
 
 @pytest.fixture
@@ -42,7 +43,7 @@ async def works(
     """Run a command, which has to work, and return what it said."""
     containers = Containers(sandbox_image)
     copies = copies_of(trial_repository, parts.folder.parent, containers)
-    workplace = Workplace(owner=RUN, origin=None)
+    workplace = given(Workplace, owner=RUN, origin=None)
 
     async def run(command: str, network: bool = False) -> str:
         ended = await copies.command(workplace, command, network=network, within=60)
@@ -142,7 +143,7 @@ async def test_work_from_an_agent_below_needs_no_room_in_tmp(
 ) -> None:
     containers = Containers(sandbox_image)
     copies = copies_of(trial_repository, parts.folder.parent, containers)
-    below = Workplace(owner=uuid4(), origin=RUN)
+    below = given(Workplace, owner=uuid4(), origin=RUN)
     copy = copies.open(RUN, below, new=True).working_copy
     (copy / "below.txt").write_text("words")
     # The agent above tidied up, and ``/tmp`` of its container is full.

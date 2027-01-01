@@ -24,8 +24,7 @@ class ResultOfThread(BaseModel):
     """What became of the result of a thread."""
 
     state: ResultState
-    # Whether the result was taken, which means that it was confirmed. Missing for some
-    # threads that were closed before the server kept it.
+    # Whether the result was taken, which means that it was confirmed.
     taken: bool | None = None
     # The commit that was brought in or pushed, or was to be.
     commit: str | None

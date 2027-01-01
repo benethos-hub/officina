@@ -20,6 +20,7 @@ from benethos_officina_server.domain.projects.results import Results
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.joining import check_task
 from benethos_officina_server.domain.runs.runs import Runs
+from given_messages import usual
 
 ONE, TWO, START = "0a" * 20, "0b" * 20, "0c" * 20
 JOINED, AGAIN = "0d" * 20, "0e" * 20
@@ -52,7 +53,9 @@ class Bringing:
 
     async def answer(self, task: BringIn, state: str, **more: Any) -> None:
         fields = {"task": task.id, "state": state, "branch": "main"} | more
-        await self._results.brought_in(BroughtIn.model_validate(fields))
+        await self._results.brought_in(
+            BroughtIn.model_validate(usual(BroughtIn) | fields)
+        )
 
 
 @pytest.fixture

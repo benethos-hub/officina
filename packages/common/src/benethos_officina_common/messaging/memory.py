@@ -113,8 +113,8 @@ class MarkPoint(Message):
     # A point of a level above that is wrong. It loses its place when this one gets to
     # its level.
     corrects: PointNumber | None
-    # What a later agent needs the point for. A worker from before sends none.
-    line: PointLine = ""
+    # What a later agent needs the point for.
+    line: PointLine
 
 
 class WriteNote(Message):

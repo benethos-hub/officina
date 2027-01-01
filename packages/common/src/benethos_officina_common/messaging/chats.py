@@ -29,7 +29,7 @@ class Talk(Message):
     """What was said in a chat before the text that an agent answers now."""
 
     # The oldest text comes first.
-    said: Annotated[tuple[Said, ...], Field(max_length=MAX_SAID)] = ()
+    said: Annotated[tuple[Said, ...], Field(max_length=MAX_SAID)]
     # What stands for the texts before these. The agent of an earlier run wrote it.
     summary: Annotated[BoundedText, Field(min_length=1)] | None = None
     # Whether older texts are missing here, and no summary stands for them.

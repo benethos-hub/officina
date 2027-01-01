@@ -29,6 +29,12 @@ def _in_parts(text: object) -> object:
     return text
 
 
+def _more_than_notes(kinds: tuple[PointKind, ...]) -> tuple[PointKind, ...]:
+    if not set(kinds) - {PointKind.NOTE}:
+        raise ValueError("name a kind that an agent can mark, and not note alone")
+    return kinds
+
+
 def _none_when_empty(text: object) -> object:
     return None if text == "" else text
 
@@ -116,7 +122,7 @@ class Settings(BaseSettings):
         tuple[PointKind, ...],
         NoDecode,
         BeforeValidator(_in_parts),
-        Field(min_length=1),
+        AfterValidator(_more_than_notes),
     ] = KINDS_IN_USE
     # The file with the key that encrypts the credentials for remotes. Without it the
     # server stores none.

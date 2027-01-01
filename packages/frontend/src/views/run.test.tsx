@@ -61,6 +61,8 @@ function started(task: string): Event {
       model: "default",
       task: { text: task, cut: false },
       record: null,
+      from_memory: null,
+      attachments: null,
     },
   };
 }
@@ -79,6 +81,7 @@ function answered(position: number, text: string, tools: string[] = []): Event {
       cache_write_tokens: 0,
       thinking_tokens: 0,
       context_window: 200_000,
+      compacts_at: null,
     },
   };
 }

@@ -262,7 +262,7 @@ project start from forward to it. That code merges nothing.
 - The results of a project are brought in one after the other.
 
 The field `result` of a thread says what became of it. It is missing for an open thread,
-unless its result stayed out, and for a thread that was closed before the server kept this.
+unless its result stayed out.
 
 | State | Meaning |
 |---|---|
@@ -282,8 +282,7 @@ unless its result stayed out, and for a thread that was closed before the server
 The field `confirmed_by_user` keeps who confirmed the result when somebody else asks for it
 once more. It is null when the coordinator confirmed it.
 
-The field `taken` of the result says whether somebody confirmed it. It is null for some
-threads that were closed before the server kept this.
+The field `taken` of the result says whether somebody confirmed it.
 
 `POST /api/threads/{id}/bring-in` asks again for a closed thread. It takes an open one too
 whose result stayed out, and closes it. In a project that brings results in, asking confirms
@@ -604,10 +603,6 @@ the one that was opened last first.
   or on its way. An open one is there when its result stayed out. Only a project that moves
   its start has such threads. The list of the projects says how many, in
   `threads_outside`.
-- A thread that was closed before the server kept results is in `outside` too, also when a
-  person has brought its work in by hand. So the list can be long once after an update.
-  `POST /api/threads/{id}/bring-in` settles such a thread. It changes nothing when the
-  branch holds the work already.
 - `opened_by` is `person` or `coordinator`, and `title` is a part of the title.
 - `most` says how many threads the answer holds at most, 20 without it. `after` is the id
   of the last thread that the reader has. The older ones follow.
@@ -1255,7 +1250,7 @@ session or the token of the request. No request names one.
 | the settings for all projects were changed | `by_user` and `changed_at` |
 
 - A user has an `id` and a `name`. The name is null once the user is removed.
-- The field is null when no person did it, and for everything from before this was stored.
+- The field is null when no person did it.
   `opened_by` and `entered_by` say whether it was a person, the coordinator or the server.
 - The table `project_changes` holds what a person changed in the project itself: that it
   was entered, changed, archived or taken back, its folders, links and credential, a file
@@ -1276,8 +1271,8 @@ session or the token of the request. No request names one.
 - No agent and no worker learns the name or the id of a user. They read "a person".
 - Every user does everything in every project. The settings for all projects are for an
   administrator alone. A chat and a file that waits for its text belong to one user.
-- A chat that began before the server knew users is seen by nobody. The same holds for the
-  chats of a user who was removed. They stay in the store. This is a known limit.
+- The chats of a user who was removed are seen by nobody. They stay in the store. This is
+  a known limit.
 
 ## The credential for a Git remote
 

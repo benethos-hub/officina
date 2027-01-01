@@ -70,6 +70,7 @@ from benethos_officina_worker.turns.size import (
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given
 
 LIMIT = 1_000
 TOO_LARGE = ModelHTTPError.for_category(
@@ -116,7 +117,8 @@ class Server:
         self.events: list[Event] = []
         self.asked: list[tuple[list[ModelMessage], AgentInfo]] = []
         self.memory: list[AskMemory] = []
-        self.new = NewBeginning(
+        self.new = given(
+            NewBeginning,
             today="Monday, 2026-12-28 (UTC)",
             from_memory=None,
             console=None,
@@ -162,7 +164,7 @@ class Server:
         """Work through a turn and return its events."""
         marks = [one.number for one in self.steps if one.sort == "mark"]
         newest = marks[-1] if marks else 0
-        given = {
+        known = {
             "turn": 1,
             "went_on": None,
             "type": READER,
@@ -186,7 +188,7 @@ class Server:
             "messages": (),
             "wish": self.wish,
         }
-        briefing = Briefing(**given | fields)
+        briefing = given(Briefing, **known | fields)
         before, agent_id = len(self.events), uuid4()
         server: Any = self
         attachments = AttachmentsOfAgent(briefing, server, agent_id, None)

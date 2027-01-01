@@ -75,8 +75,8 @@ class SavePackPart(_OfPack):
     # Missing when the commit itself is checked out.
     branch: AnyBranch | None
     # What of the commit is not in the pack, and how many more there are.
-    left_out: Annotated[tuple[LeftOut, ...], Field(max_length=MAX_LEFT_OUT)] = ()
-    more_left_out: Count = 0
+    left_out: Annotated[tuple[LeftOut, ...], Field(max_length=MAX_LEFT_OUT)]
+    more_left_out: Count
     # Of the whole pack, in bytes.
     size: Number
     number: Number

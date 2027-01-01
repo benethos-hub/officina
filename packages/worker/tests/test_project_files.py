@@ -65,6 +65,7 @@ from benethos_officina_worker.tools.surroundings import (
 from benethos_officina_worker.tools.versions import Noted, versions_in
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.files import FilesAtDisk, FilesAtServer
+from given_messages import given
 
 WHEN = datetime(2026, 12, 29, tzinfo=UTC)
 LARGE = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
@@ -801,7 +802,7 @@ async def test_the_stored_steps_hold_what_an_agent_knows(kept: Kept) -> None:
         step: Step, takes: Messages, meets: UUID | None = None
     ) -> StepStored:
         steps.append(step)
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
     conversation = Conversation([], store)
     for message in seen:
@@ -811,13 +812,13 @@ async def test_the_stored_steps_hold_what_an_agent_knows(kept: Kept) -> None:
     assert versions_in(stored[:3]) == {"plan.md": 1, "fees.md": 2}
     assert versions_in(stored[3:5]) == {}
     # The model gets the text alone, without the credential.
-    given = [
+    told = [
         part.content
         for message in stored
         for part in message.parts
         if isinstance(part, ToolReturnPart)
     ]
-    assert given[:2] == ["1\tone", "1\tthe ***"]
+    assert told[:2] == ["1\tone", "1\tthe ***"]
 
 
 async def test_an_agent_without_a_workplace_or_without_files_is_told_so(

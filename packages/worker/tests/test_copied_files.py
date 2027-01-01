@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.turns import Source, Workplace
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
+from given_messages import given
 
 RUN = uuid4()
 LIMIT = 2_000
@@ -42,7 +43,8 @@ def _git(folder: Path, *arguments: str) -> str:
 def copies(trial_repository: Path, tmp_path: Path) -> Copies:
     folder = tmp_path / "copies"
     folder.mkdir()
-    source = Source(
+    source = given(
+        Source,
         repository=trial_repository.name,
         branch=None,
         commit=None,
@@ -71,7 +73,7 @@ def _write(folder: Path) -> None:
 def test_git_names_the_files_that_come_into_the_branch(
     copies: Copies, trial_repository: Path
 ) -> None:
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     folder = copies.open(RUN, copy, new=True).working_copy
     _write(folder)
     found = {name: copies.in_repository(copy, name, 5) for name in WRITTEN}
@@ -84,13 +86,13 @@ def test_git_names_the_files_that_come_into_the_branch(
     assert there == WRITTEN | {INNER: True}
     # Nobody can ask a workplace that is closed.
     assert not copies.in_repository(copy, "README.md", 5)
-    no_work = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    no_work = given(Workplace, owner=uuid4(), origin=None, keeps_work=False)
     (copies.open(RUN, no_work, new=True).working_copy / "review.md").write_text("x")
     assert not copies.in_repository(no_work, "review.md", 1)
 
 
 def test_a_file_above_the_limit_does_not_get_there(copies: Copies) -> None:
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     copies.open(RUN, copy, new=True)
     asked = [copies.in_repository(copy, "README.md", LIMIT + more) for more in (0, 1)]
     assert asked == [True, False]
@@ -99,7 +101,7 @@ def test_a_file_above_the_limit_does_not_get_there(copies: Copies) -> None:
 async def test_an_agent_asks_only_when_it_has_a_copy(copies: Copies) -> None:
     no_tree: Any = None
     for has_copy in (True, False):
-        workplace = Workplace(owner=uuid4(), has_copy=has_copy, origin=None)
+        workplace = given(Workplace, owner=uuid4(), has_copy=has_copy, origin=None)
         one = WorkplaceOfAgent(workplace, own=True, new=True)
         around = await PlaceOfAgent(copies, RUN, no_tree, one).open()
         if around.in_repository is None:

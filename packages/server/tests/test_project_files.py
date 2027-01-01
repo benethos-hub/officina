@@ -40,6 +40,7 @@ from benethos_officina_server.domain.projects.projects import (
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Change, Live
+from given_messages import given
 
 Work = Callable[[UUID], Awaitable[Any]]
 # Two whole parts and a little more. Each part looks different.
@@ -77,7 +78,8 @@ async def agent_id(project: Project, threads: Threads, work: Work) -> UUID:
 def _parts(agent_id: UUID, name: str, content: bytes) -> list[SavePart]:
     file_id = uuid4()
     return [
-        SavePart(
+        given(
+            SavePart,
             agent_id=agent_id,
             turn=1,
             file_id=file_id,
@@ -425,7 +427,7 @@ def test_a_part_that_does_not_fit_its_file_is_no_message(
 ) -> None:
     part = _parts(uuid4(), "a.txt", b"abc")[0]
     with pytest.raises(ValidationError):
-        SavePart(**part.model_dump() | changed)
+        given(SavePart, **part.model_dump() | changed)
 
 
 def test_the_largest_part_fits_into_a_message() -> None:

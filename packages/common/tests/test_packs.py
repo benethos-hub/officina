@@ -12,10 +12,11 @@ from pydantic import ValidationError
 from benethos_officina_common.messages import from_bytes, to_bytes
 from benethos_officina_common.messaging.files import FILE_PART
 from benethos_officina_common.messaging.packs import LeftOut, SavePackPart
+from given_messages import given
 
 
 def _part(**fields: Any) -> SavePackPart:
-    given: dict[str, Any] = {
+    known: dict[str, Any] = {
         "pack": uuid4(),
         "attempt": 1,
         "commit": "a" * 40,
@@ -26,7 +27,7 @@ def _part(**fields: Any) -> SavePackPart:
         "number": 2,
         "content": b"end",
     }
-    return SavePackPart(**given | fields)
+    return given(SavePackPart, **known | fields)
 
 
 def test_a_part_arrives_as_it_was_sent() -> None:

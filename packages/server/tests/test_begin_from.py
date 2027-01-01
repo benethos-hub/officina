@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.tree import Accepted, NotAllowed
 from benethos_officina_common.messaging.turns import Task, Workplace
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.turns.events import Events
+from given_messages import given
 
 ONE, TWO, THREE = "0a" * 20, "0b" * 20, "0c" * 20
 BeginRun = Callable[..., Awaitable[UUID]]
@@ -63,7 +64,7 @@ async def test_the_second_engineer_begins_with_the_work_of_the_first(
     reader = await _spawned(family, "reader")
     await family.finish(reader)
     second = await _spawned(family, begins_from=first)
-    copy = Workplace(owner=second, origin=None, start=ONE)
+    copy = given(Workplace, owner=second, origin=None, start=ONE)
     assert (await family.agents())[-1].workplace == copy
     assert published[-1].workplace == copy
     assert (await stored_runs.run(family.run_id)).branch == "one"
@@ -82,7 +83,7 @@ async def test_two_agents_begin_with_the_same_work(
     left, right = [await _spawned(family, begins_from=first) for _ in range(2)]
     starts = [one.workplace for one in (await family.agents())[-2:]]
     assert starts == [
-        Workplace(owner=one, origin=None, start=ONE) for one in (left, right)
+        given(Workplace, owner=one, origin=None, start=ONE) for one in (left, right)
     ]
     # The run goes on with the one that ends first. The other one lies beside it.
     await leave(family, right, "right", TWO)
@@ -97,7 +98,7 @@ async def test_an_agent_that_names_nobody_begins_at_the_start(
     await leave(family, await _spawned(family), "one", ONE)
     second = await _spawned(family)
     copy = (await family.agents())[-1].workplace
-    assert copy == Workplace(owner=second, origin=None, start=None)
+    assert copy == given(Workplace, owner=second, origin=None, start=None)
     await leave(family, second, "two", TWO)
     assert (await stored_runs.run(family.run_id)).branch == "one"
 

@@ -26,6 +26,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
+from given_messages import given
 
 OPENED, WAITING = RunState.OPENED, RunState.WAITING
 FINISHED, FAILED = RunState.FINISHED, RunState.FAILED
@@ -53,7 +54,7 @@ def close(tasks: Tasks, to_close: list[CloseCopy], closing: Closing) -> Close:
                 branch=branch, commit=ONE, origin=origin, thread=None
             )
         fields = {"branch": stored, "kept": None} | other
-        await closing.closed(CopyClosed(task=task.id, owner=owner, **fields))
+        await closing.closed(given(CopyClosed, task=task.id, owner=owner, **fields))
 
     return close
 

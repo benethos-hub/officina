@@ -11,8 +11,7 @@ from pydantic import BaseModel
 class Note(BaseModel):
     """What is written down of one workplace."""
 
-    # Whether the workplace holds a working copy. The note of an older worker lacks
-    # this, and such a copy lies elsewhere. It is not opened.
+    # Whether the workplace holds a working copy.
     has_copy: bool
     # The owner of the copy that it was made from.
     origin: UUID | None

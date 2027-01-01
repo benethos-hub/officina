@@ -334,8 +334,6 @@ benethos-officina-worker work --copies path/to/copies
 - Nothing limits the size of a workplace. A command does not start when the disk has less
   than 2 gigabytes left, and the agent reads why. A full limit needs a file system with
   quotas. A disk of its own for the folder of `--copies` is the simple way.
-- A worker does not open a copy that an older worker made without a workplace. Update
-  the workers while no run is at work. Such a copy stays on the disk.
 
 - An agent below another one gets a copy of the copy above, and Git looks at every object
   that crosses. Small faults that old programs left in a history count for nothing there.

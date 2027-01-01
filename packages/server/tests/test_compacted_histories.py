@@ -42,6 +42,7 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.turns import beginning as module
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.records import Agent, StoredCall
+from given_messages import given
 
 Start = Callable[..., Awaitable[Task]]
 
@@ -57,7 +58,9 @@ async def _add(
 ) -> StepStored:
     fields = {"turn": 1, "takes": ()} | more
     step = Step(number=number, sort=sort, message=b"text")
-    answer = await turns.add_step(AddStep(agent_id=agent_id, step=step, **fields))
+    answer = await turns.add_step(
+        given(AddStep, agent_id=agent_id, step=step, **fields)
+    )
     assert isinstance(answer, StepStored)
     return answer
 
@@ -172,7 +175,8 @@ async def test_an_agent_begins_anew_with_what_stays_word_for_word(
     # Nothing is known of the words of an old one, and the last has no answer yet.
     await _question(database, task.agent_id, 3, "two", None, "Yes.")
     await _question(database, task.agent_id, 4, "three", "Which price?", None)
-    assert await turns.begin_anew(asked) == NewBeginning(
+    assert await turns.begin_anew(asked) == given(
+        NewBeginning,
         today="Monday, 2026-12-28 (UTC)",
         from_memory=None,
         console=None,

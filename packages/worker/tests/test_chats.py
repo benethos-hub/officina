@@ -38,13 +38,15 @@ from benethos_officina_worker.turns.talk import (
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given
 
 NO_TREE: Any = None
 TALK = Talk(said=(Said(by="person", text="One"), Said(by="agent", text="Answer")))
 
 
 def _briefing(**fields: Any) -> Briefing:
-    kind = AgentType(
+    kind = given(
+        AgentType,
         name="chat-partner",
         description="Answers.",
         model="small",
@@ -76,7 +78,7 @@ def _briefing(**fields: Any) -> Briefing:
         "console": None,
         "talk": TALK,
     }
-    return Briefing(**(known | fields))
+    return given(Briefing, **(known | fields))
 
 
 def _texts(messages: list[ModelMessage]) -> list[tuple[str, str]]:
@@ -136,7 +138,7 @@ class _Partner:
     async def _store(self, step: Step, takes: Messages, meets: object) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)

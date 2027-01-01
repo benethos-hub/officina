@@ -17,7 +17,7 @@ function requested(position: number, agentId: string): Event {
     seq: position,
     time: "2026-01-02T03:04:05Z",
     kind: "model_requested",
-    data: { request: position },
+    data: { request: position, purpose: null },
   };
 }
 

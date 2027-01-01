@@ -35,6 +35,7 @@ from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.ending import end_directory
 from benethos_officina_worker.tools.surroundings import Surroundings
+from given_messages import usual
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -77,24 +78,27 @@ async def _sort(server: Any, *answers: dict[str, Any]) -> tuple[str, set[str]]:
         return ModelResponse([ToolCallPart("end_directory", answers[done], f"c{done}")])
 
     briefing = Briefing.model_construct(
-        type=AgentType(
-            name="directory-writer",
-            description="Sorts.",
-            model="small",
-            memory="none",
-            tools=(),
+        **usual(
+            Briefing,
+            type=AgentType(
+                name="directory-writer",
+                description="Sorts.",
+                model="small",
+                memory="none",
+                tools=(),
+                spawns=(),
+                instructions="Sort the entries.",
+            ),
+            instructions=None,
+            thread_branch=None,
+            lacks_repository=True,
+            project_id=None,
             spawns=(),
-            instructions="Sort the entries.",
-        ),
-        instructions=None,
-        thread_branch=None,
-        lacks_repository=True,
-        project_id=None,
-        spawns=(),
-        workflows=(),
-        workflow=None,
-        console=None,
-        ends="directory",
+            workflows=(),
+            workflow=None,
+            console=None,
+            ends="directory",
+        )
     )
     agent = build_agent(briefing, FunctionModel(answer))
     tree = Tree(server, uuid4(), 1)

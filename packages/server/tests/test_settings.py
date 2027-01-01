@@ -125,6 +125,17 @@ def test_a_question_is_a_kind_of_point_only_when_it_is_named(
     assert Settings().point_kinds == ("fact", "question")
 
 
+@pytest.mark.parametrize("kinds", ["note", "note, note", ""])
+def test_a_note_alone_is_no_kind_to_mark(
+    kinds: str, secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}POINT_KINDS", kinds)
+    with pytest.raises(ValidationError, match="point_kinds"):
+        Settings()
+    monkeypatch.setenv(f"{PREFIX}POINT_KINDS", "note, fact")
+    assert Settings().point_kinds == ("note", "fact")
+
+
 def test_the_text_of_the_settings_holds_no_secret(secret: str) -> None:
     settings = Settings()
     for text in (str(settings), repr(settings), settings.model_dump_json()):

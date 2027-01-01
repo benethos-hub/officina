@@ -41,6 +41,7 @@ from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.projects.unpacking import UnsafePackError
 from benethos_officina_server.domain.runs.live import Live
+from given_messages import given
 
 COMMIT = "c" * 40
 MADE = datetime(2026, 12, 30, 9, 30, tzinfo=UTC)
@@ -94,7 +95,7 @@ class Worker:
         return await self._packs.begin(BeginPack(pack=pack_id, attempt=attempt))
 
     async def save(self, pack_id: UUID, number: int, **fields: Any) -> Any:
-        given = {
+        known = {
             "attempt": 1,
             "commit": COMMIT,
             "committed_at": MADE,
@@ -102,7 +103,7 @@ class Worker:
             "size": len(ZIP),
             "content": ZIP[(number - 1) * FILE_PART :][:FILE_PART],
         }
-        part = SavePackPart(pack=pack_id, number=number, **given | fields)
+        part = given(SavePackPart, pack=pack_id, number=number, **known | fields)
         return await self._packs.save_part(part)
 
     async def fail(self, pack_id: UUID, reason: Any, **fields: Any) -> Any:
@@ -132,7 +133,8 @@ class Worker:
         await self.begin(task.id)
         async with self._database.transaction() as data:
             for number in range(1, parts_of(len(content)) + 1):
-                part = SavePackPart(
+                part = given(
+                    SavePackPart,
                     pack=task.id,
                     attempt=1,
                     commit=COMMIT,
@@ -225,12 +227,14 @@ async def test_a_person_asks_and_a_worker_packs(
         None,
     )
     task = await worker.task()
-    assert task.source.model_dump(exclude_defaults=True) == {
+    assert task.source.model_dump() == {
         "repository": "parking-lot",
         "branch": "dev",
         "commit": None,
         "thread_branch": None,
         "remote": None,
+        "make": False,
+        "largest_file": None,
         "start_branch": "dev",
     }
     assert task.most_bytes == MOST_BYTES

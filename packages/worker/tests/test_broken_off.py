@@ -14,6 +14,7 @@ from benethos_officina_worker.copies.places import container_of
 from benethos_officina_worker.shared.containers import ContainerError, Containers
 from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 
@@ -38,7 +39,7 @@ async def _begin(
     """Let a later turn of an agent begin in a workplace that is there."""
     folder.mkdir()
     copies = copies_of(repository, folder, containers)
-    workplace = Workplace(owner=uuid4(), origin=None)
+    workplace = given(Workplace, owner=uuid4(), origin=None)
     copies.open(RUN, workplace, new=True)
     no_tree: Any = None
     one = WorkplaceOfAgent(workplace, new=False, **how)
@@ -81,7 +82,7 @@ async def test_a_command_of_a_lost_worker_does_not_come_to_its_end(
     folder.mkdir()
     containers = Containers(sandbox_image)
     copies = copies_of(trial_repository, folder, containers)
-    workplace = Workplace(owner=uuid4(), origin=None)
+    workplace = given(Workplace, owner=uuid4(), origin=None)
     copy = copies.open(RUN, workplace, new=True).working_copy
     try:
         # Nobody is left to end it, as after the loss of a worker.

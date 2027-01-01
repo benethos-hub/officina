@@ -49,10 +49,12 @@ from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None
-READER = AgentType(
+READER = given(
+    AgentType,
     name="reader",
     description="Reads files.",
     model="small",
@@ -97,7 +99,7 @@ class Server:
         self.before_step(step)
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return StepStored(messages=())
+        return given(StepStored, messages=())
 
     async def _report(self, event: Event) -> None:
         self.before_event(event)
@@ -107,7 +109,8 @@ class Server:
         self, directory: Path, number: int = 1, max_requests: int = 50
     ) -> list[str]:
         """Work through a turn and return the kinds of its events."""
-        briefing = Briefing(
+        briefing = given(
+            Briefing,
             turn=number,
             went_on="worker_lost" if number > 1 else None,
             type=READER,

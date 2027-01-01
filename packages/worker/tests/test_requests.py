@@ -28,6 +28,7 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_worker.connection.opening import WorkerConnection, connect
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+from given_messages import given
 
 BEGIN = BeginTurn(
     id=uuid4(),
@@ -35,7 +36,13 @@ BEGIN = BeginTurn(
         id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, workplace=None
     ),
 )
-ADD = AddStep(agent_id=uuid4(), turn=1, step=Step(number=1, message=b"\x00"), takes=())
+ADD = given(
+    AddStep,
+    agent_id=uuid4(),
+    turn=1,
+    step=given(Step, number=1, message=b"\x00"),
+    takes=(),
+)
 
 
 async def _answer(
@@ -65,7 +72,10 @@ async def test_the_answers_of_the_server_come_back(
     page = StepsPage(steps=(ADD.step,))
     asked = await _answer(server, subjects.begin_turn(subject_prefix), NothingToDo())
     await _answer(
-        server, subjects.add_step(subject_prefix), StepStored(messages=()), TurnOver()
+        server,
+        subjects.add_step(subject_prefix),
+        given(StepStored, messages=()),
+        TurnOver(),
     )
     await _answer(server, subjects.read_steps(subject_prefix), page)
     assert await worker.begin_turn(BEGIN) == NothingToDo()

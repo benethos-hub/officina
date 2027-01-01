@@ -59,6 +59,7 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.intake.requests import answer_requests
+from given_messages import given
 
 
 @pytest.fixture
@@ -113,12 +114,14 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     briefing = answer_from_bytes(BEGIN_TURN_ANSWER, message.data)
     assert isinstance(briefing, Briefing)
 
-    step = Step(number=1, message=b"\x00bytes")
+    step = given(Step, number=1, message=b"\x00bytes")
     request = to_bytes(
-        AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
+        given(AddStep, agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
     )
     message = await bare.request(subjects.add_step(subject_prefix), request)
-    assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == StepStored(messages=())
+    assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == given(
+        StepStored, messages=()
+    )
 
     request = to_bytes(ReadSteps(agent_id=task.agent_id, after=0))
     message = await bare.request(subjects.read_steps(subject_prefix), request)
@@ -135,7 +138,9 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     # The largest part of a file fits into a message. The type names no such tool.
     asks = {"agent_id": task.agent_id, "turn": briefing.turn}
     named = {**asks, "name": "a.bin", "number": 1}
-    part = SavePart(**named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART))
+    part = given(
+        SavePart, **named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART)
+    )
     report = ReportFile(**asks, name="a.bin", version=1, size=1)
     for subject, asked, form in (
         (subjects.save_file, part, SAVE_ANSWER),

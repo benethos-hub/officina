@@ -300,7 +300,8 @@ async def _go_on(
                 if not would_end and await compacting.when_due():
                     return None
                 number = conversation.requests + 1
-                await reporter.add(ModelRequested, ModelRequestedData(request=number))
+                data = ModelRequestedData(request=number, purpose=None)
+                await reporter.add(ModelRequested, data)
                 try:
                     node = await run.next(node)
                 except ModelContextWindowExceededError:

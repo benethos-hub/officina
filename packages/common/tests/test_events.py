@@ -76,6 +76,7 @@ from benethos_officina_common.texts import (
     MAX_TEXT,
     cut_text,
 )
+from given_messages import given
 
 # As long as an address may be, of the character that takes the most room.
 ADDRESS = "https://".ljust(MAX_ADDRESS, '"')
@@ -100,7 +101,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
     return [
         AgentStarted(
             **_frame(),
-            data=AgentStartedData(agent=name, model=name, task=cut, record=cut),
+            data=given(AgentStartedData, agent=name, model=name, task=cut, record=cut),
         ),
         AgentWentOn(**_frame(), data=AgentWentOnData(reason="worker_lost")),
         ModelRequested(
@@ -108,7 +109,8 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         ),
         ModelResponded(
             **_frame(),
-            data=ModelRespondedData(
+            data=given(
+                ModelRespondedData,
                 text=cut,
                 tools=(name,) * names,
                 tools_cut=False,
@@ -116,7 +118,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 output_tokens=3,
                 cache_read_tokens=1,
                 cache_write_tokens=0,
-                thinking_tokens=None,
+                thinking_tokens=0,
             ),
         ),
         ToolCalled(
@@ -249,7 +251,8 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
     [
         {"kind": "agent_slept"},
         {"mood": "good"},
-        {"data": {"request": 1, "mood": "good"}},
+        {"data": {"request": 1, "purpose": None, "mood": "good"}},
+        {"data": {"request": 1}},
         {"contract": 3},
         {"turn": 0},
         {"turn": None},
@@ -274,6 +277,20 @@ def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
         with pytest.raises(ContractError):
             event_from_bytes(json.dumps(message).encode())
     del message["data"]["call_id"]
+    with pytest.raises(ContractError):
+        event_from_bytes(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize(
+    "field", ["cache_read_tokens", "cache_write_tokens", "thinking_tokens"]
+)
+def test_an_answer_says_the_number_of_each_kind_of_token(field: str) -> None:
+    message = json.loads(event_to_bytes(_event("model_responded")))
+    assert event_from_bytes(json.dumps(message).encode()).kind == "model_responded"
+    message["data"][field] = None
+    with pytest.raises(ContractError):
+        event_from_bytes(json.dumps(message).encode())
+    del message["data"][field]
     with pytest.raises(ContractError):
         event_from_bytes(json.dumps(message).encode())
 
@@ -328,7 +345,7 @@ def test_a_time_is_turned_into_utc() -> None:
     zone = timezone(timedelta(hours=2))
     frame = _frame()
     frame["time"] = datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)
-    event = ModelRequested(**frame, data=ModelRequestedData(request=1))
+    event = ModelRequested(**frame, data=given(ModelRequestedData, request=1))
     assert event.time.isoformat() == "2026-01-02T01:04:05+00:00"
 
 

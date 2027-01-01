@@ -14,6 +14,7 @@ from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.shared.containers import ContainerError, Ended
 from benethos_officina_worker.turns.commands import CommandsOfAgent
 from benethos_officina_worker.turns.remote import RemoteOfAgent
+from given_messages import given
 
 ADDRESS = "https://git.example.org/one/parking.git"
 SIGN_IN = SimpleNamespace(strike=str)
@@ -75,17 +76,17 @@ def copies() -> Copies:
 
 @pytest.fixture
 async def remote(copies: Copies) -> RemoteOfAgent:
-    place = Workplace(owner=uuid4(), origin=None)
-    given: Any = (copies, place, ADDRESS, SignIns(), Reporter())
-    remote = RemoteOfAgent(*given)
+    place = given(Workplace, owner=uuid4(), origin=None)
+    parts: Any = (copies, place, ADDRESS, SignIns(), Reporter())
+    remote = RemoteOfAgent(*parts)
     await remote.begin()
     return remote
 
 
 def _commands(copies: Copies, remote: RemoteOfAgent | None) -> CommandsOfAgent:
-    place = Workplace(owner=uuid4(), origin=None)
-    given: Any = (copies, place, True, Check(), Reporter())
-    return CommandsOfAgent(*given, asks_person=True, remote=remote)
+    place = given(Workplace, owner=uuid4(), origin=None)
+    parts: Any = (copies, place, True, Check(), Reporter())
+    return CommandsOfAgent(*parts, asks_person=True, remote=remote)
 
 
 async def _run(commands: CommandsOfAgent, *each: str) -> None:

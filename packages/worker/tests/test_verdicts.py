@@ -44,8 +44,10 @@ from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 from given_copies import reading_of
+from given_messages import given, usual
 
-ENGINEER = AgentType(
+ENGINEER = given(
+    AgentType,
     name="engineer",
     description="Changes files.",
     model="default",
@@ -128,7 +130,7 @@ class Turns:
             step: Step, takes: Messages, meets: UUID | None = None
         ) -> StepStored:
             self.steps.append(step)
-            return StepStored(messages=())
+            return given(StepStored, messages=())
 
         async def report(event: Event) -> None:
             events.append(event)
@@ -138,22 +140,27 @@ class Turns:
             for one, outcome in outcomes.items()
         ]
         briefing = Briefing.model_construct(
-            turn=number,
-            went_on="results" if results else None,
-            type=ENGINEER,
-            task="Work.",
-            project_id=None,
-            instructions=None,
-            record=None,
-            thread_branch=None,
-            lacks_repository=False,
-            messages=(),
-            max_requests=50,
-            spawns=(),
-            workflows=(),
-            workflow=None,
-            results=CallResults(step=2, results=tuple(results)) if results else None,
-            console=None,
+            **usual(
+                Briefing,
+                turn=number,
+                went_on="results" if results else None,
+                type=ENGINEER,
+                task="Work.",
+                project_id=None,
+                instructions=None,
+                record=None,
+                thread_branch=None,
+                lacks_repository=False,
+                messages=(),
+                max_requests=50,
+                spawns=(),
+                workflows=(),
+                workflow=None,
+                results=CallResults(step=2, results=tuple(results))
+                if results
+                else None,
+                console=None,
+            )
         )
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),

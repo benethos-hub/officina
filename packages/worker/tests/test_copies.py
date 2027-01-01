@@ -25,6 +25,7 @@ from benethos_officina_worker.shared.parts import PartGoneError
 from benethos_officina_worker.tools.changes import write_text
 from benethos_officina_worker.tools.files import FileRefusedError
 from given_copies import copies_of
+from given_messages import given
 
 RUN = uuid4()
 
@@ -49,7 +50,7 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
 
 
 def _copy(origin: UUID | None = None) -> Workplace:
-    return Workplace(owner=uuid4(), origin=origin)
+    return given(Workplace, owner=uuid4(), origin=origin)
 
 
 def test_a_copy_holds_what_is_committed_in_the_source(

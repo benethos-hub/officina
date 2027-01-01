@@ -12,6 +12,7 @@ import pytest
 from benethos_officina_common.messaging.turns import Source, Workplace
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
+from given_messages import given
 
 RUN = uuid4()
 LIMIT = 2_000
@@ -47,7 +48,8 @@ def open_copy(trial_repository: Path, tmp_path: Path) -> Open:
         folder = tmp_path / "copies"
         folder.mkdir()
         repositories = Repositories(trial_repository.parent)
-        source = Source(
+        source = given(
+            Source,
             repository=trial_repository.name,
             branch=None,
             commit=None,
@@ -56,7 +58,7 @@ def open_copy(trial_repository: Path, tmp_path: Path) -> Open:
             largest_file=largest,
         )
         copies, copy = Copies(repositories, folder, source=source), uuid4()
-        workplace = Workplace(owner=copy, origin=None)
+        workplace = given(Workplace, owner=copy, origin=None)
         return copies, workplace, copies.open(RUN, workplace, new=True).working_copy
 
     return open_copy

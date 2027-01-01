@@ -37,6 +37,7 @@ from benethos_officina_server.domain.projects.waiting_files import WaitingFiles
 from benethos_officina_server.domain.runs import given_files
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.files import GivenFile
+from given_messages import given
 
 
 @pytest.fixture
@@ -321,7 +322,8 @@ async def test_the_agent_of_a_chat_reads_its_files_alone(
         assert isinstance(listed, FilesListed)
         assert [one.name for one in listed.files] == there
     # It saves nothing there.
-    part = SavePart(
+    part = given(
+        SavePart,
         agent_id=family.root,
         turn=turn,
         name="b.csv",
@@ -341,9 +343,10 @@ async def test_an_agent_is_told_the_files_of_its_task_once(
     family = await work(UUID((await sender.runs(thread))[0]["id"]))
     told = [(one.name, one.version) for one in (await _briefing(family)).files]
     assert told == [("a.png", 1), ("b.csv", 1)]
-    step = Step(number=1, message=b"x")
+    step = given(Step, number=1, message=b"x")
     await turns.add_step(
-        AddStep(
+        given(
+            AddStep,
             agent_id=family.root,
             turn=family.turn_of(family.root),
             step=step,

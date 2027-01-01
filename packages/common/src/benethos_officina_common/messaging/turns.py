@@ -101,12 +101,12 @@ class Source(Message):
     thread_branch: BranchName | None
     remote: Remote | None
     # Whether a worker makes the repository when it is not there yet.
-    make: bool = False
+    make: bool
     # A file with more bytes is not committed. Without a number there is no limit.
-    largest_file: Annotated[int, Field(gt=0)] | None = None
+    largest_file: Annotated[int, Field(gt=0)] | None
     # The branch that the threads of the project start from. Without one it is what is
     # checked out. It counts only without a remote.
-    start_branch: BranchName | None = None
+    start_branch: BranchName | None
 
 
 class Workplace(Message):
@@ -118,15 +118,15 @@ class Workplace(Message):
     owner: UUID
     # Whether it holds a working copy, which is a clone of a repository. A project
     # without a repository gives none.
-    has_copy: bool = True
+    has_copy: bool
     # The owner of the workplace whose copy its own was made from. Without one it was
     # made from the repository of the run.
     origin: UUID | None
     # The commit in the repository of the run with which the copy begins. Without one
     # that is the start of the run, or the last commit of the copy above.
-    start: Commit | None = None
+    start: Commit | None
     # Whether what changes in it is stored as a branch. Otherwise it goes with it.
-    keeps_work: bool = True
+    keeps_work: bool
 
 
 class Task(Message):
@@ -171,9 +171,9 @@ class BringIn(Message):
     # What the thread left, or what an agent made of it and the start.
     commit: Commit
     # What the thread left, when nobody has looked yet at what the agent made of it.
-    joins: Commit | None = None
+    joins: Commit | None
     # Whether a second agent looks at it in any case. It counts only with ``joins``.
-    in_doubt: bool = False
+    in_doubt: bool
     # Whether the files that are checked out go along. Otherwise a branch that is
     # checked out stays.
     with_files: bool
@@ -237,7 +237,7 @@ class Step(Message):
     """One message of the conversation, or a mark. The first one has the number 1."""
 
     number: Number
-    sort: StepSort = "message"
+    sort: StepSort
     message: Annotated[bytes, Field(min_length=1, max_length=MAX_STEP)]
 
 
@@ -255,9 +255,9 @@ class TypeChoice(Message):
     name: GivenId
     description: BoundedText
     # What such an agent can use. The one that chooses is told what follows from it.
-    tools: tuple[Tool, ...] = ()
+    tools: tuple[Tool, ...]
     # How far it reads in the memory.
-    memory: MemoryReach = "none"
+    memory: MemoryReach
 
 
 class WorkflowChoice(Message):
@@ -278,32 +278,32 @@ class Briefing(Message):
     went_on: WentOn | None
     type: AgentType
     # What every agent is told about the system, in front of the text of its type.
-    system: Annotated[BoundedText, Field(min_length=1)] | None = None
+    system: Annotated[BoundedText, Field(min_length=1)] | None
     # What an agent of this type is told about the memory.
-    memory: Annotated[BoundedText, Field(min_length=1)] | None = None
+    memory: Annotated[BoundedText, Field(min_length=1)] | None
     # The kinds of points that are in use. Empty when the agent marks none.
-    point_kinds: tuple[MarkedKind, ...] = ()
+    point_kinds: tuple[MarkedKind, ...]
     task: TextWithFiles
     # What a person sent with it. Missing once the first step is stored.
-    files: tuple[FileOfTask, ...] = ()
+    files: tuple[FileOfTask, ...]
     # The day on which the agent begins, with its zone. Missing once the first step is
     # stored. In a chat it comes with every turn.
-    today: Annotated[BoundedText, Field(min_length=1)] | None = None
+    today: Annotated[BoundedText, Field(min_length=1)] | None
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.
-    from_memory: Annotated[LongText, Field(min_length=1)] | None = None
+    from_memory: Annotated[LongText, Field(min_length=1)] | None
     # The project of the run, when it has one.
     project_id: UUID | None
     # What holds for every agent of the project.
     instructions: Instructions | None
     # What holds for every agent of every project. The project counts where they differ.
-    writing_rules: Instructions | None = None
+    writing_rules: Instructions | None
     # What the user who started the run wrote for the own agents. No name comes with it.
     # The project counts where they differ.
-    own_text: OwnText | None = None
+    own_text: OwnText | None
     # The language in which the agent answers a person. Missing when its type talks to
     # none.
-    answer_language: LanguageName | None = None
+    answer_language: LanguageName | None
     # What the earlier runs of the thread were asked and answered. The first agent
     # of a run gets it.
     record: (
@@ -315,15 +315,15 @@ class Briefing(Message):
     # Whether its project has no repository.
     lacks_repository: bool
     # The most bytes of a file that is committed. Without a number there is no limit.
-    largest_file: Annotated[int, Field(gt=0)] | None = None
+    largest_file: Annotated[int, Field(gt=0)] | None
     # The folder of the files of its project below the one that the worker was started
     # with. Missing when the server keeps them.
-    files_folder: RepositoryName | None = None
+    files_folder: RepositoryName | None
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count
     # The number of the newest mark. The history begins with it. It is 0 without one.
-    newest_mark: Count = 0
+    newest_mark: Count
     # A task that is not reported as in progress for this many seconds goes
     # to another worker.
     confirm_within: Annotated[float, Field(gt=0)]
@@ -331,11 +331,11 @@ class Briefing(Message):
     max_requests: Annotated[int, Field(ge=1)]
     # A request without an answer is repeated for at most so many seconds. Without a
     # number the worker decides alone.
-    repeat_within: Annotated[float, Field(gt=0)] | None = None
+    repeat_within: Annotated[float, Field(gt=0)] | None
     # The types that the agent may spawn.
     spawns: tuple[TypeChoice, ...]
     # The skills that it may use. It gets the tools to load one when there are any.
-    skills: tuple[SkillInList, ...] = ()
+    skills: tuple[SkillInList, ...]
     # The workflows that the agent may name when it spawns.
     workflows: tuple[WorkflowChoice, ...]
     # The one that it leads itself.
@@ -348,15 +348,15 @@ class Briefing(Message):
     console: ConsoleBriefing | None
     # What an agent gets that answers in a chat. It comes with every turn, and no step
     # holds it.
-    talk: Talk | None = None
+    talk: Talk | None
     # What the agent has to say at its end, when the server acts on it.
-    ends: Ends | None = None
+    ends: Ends | None
     # What it is to ask for at the remote, when that is what its run is for.
-    request_to_merge: RequestToMerge | None = None
+    request_to_merge: RequestToMerge | None
     # What waits to be put before the next request to the model.
     messages: PersonMessages
     # Asked for by a person and not met yet.
-    wish: CompactionWish | None = None
+    wish: CompactionWish | None
 
 
 class NothingToDo(Message):
@@ -395,7 +395,7 @@ class CopyClosed(Message):
     # What stays of a copy that could not be closed.
     kept: CopyKeptData | None
     # The branches of agents below that the work in the copy does not hold.
-    left: Annotated[tuple[BranchLeftData, ...], Field(max_length=MAX_NAMES)] = ()
+    left: Annotated[tuple[BranchLeftData, ...], Field(max_length=MAX_NAMES)]
 
 
 class BroughtIn(Message):
@@ -410,9 +410,9 @@ class BroughtIn(Message):
     branch: AnyBranch | None
     # Only with "to_check": where that branch is, and the files that differ from what
     # Git does by itself. A long list is cut, and ``more`` says so.
-    start: Commit | None = None
-    files: Names = ()
-    more: bool = False
+    start: Commit | None
+    files: Names
+    more: bool
 
 
 class Noted(Message):
@@ -430,7 +430,7 @@ class AddStep(Message):
     takes: Annotated[tuple[UUID, ...], Field(max_length=MAX_NAMES)]
     # The wish of a person that the compaction meets which begins with this step. From
     # then on nobody takes it back.
-    meets: UUID | None = None
+    meets: UUID | None
 
 
 class StepStored(Message):
@@ -438,7 +438,7 @@ class StepStored(Message):
     # What waits to be put before the next request to the model.
     messages: PersonMessages
     # Asked for by a person and not met yet.
-    wish: CompactionWish | None = None
+    wish: CompactionWish | None
 
 
 class ReadSteps(Message):

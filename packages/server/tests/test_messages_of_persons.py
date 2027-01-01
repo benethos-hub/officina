@@ -30,6 +30,7 @@ from benethos_officina_server.domain.tree.messages import (
     UnknownReceiverError,
 )
 from benethos_officina_server.domain.turns.turns import Turns
+from given_messages import given
 
 Start = Callable[..., Awaitable[Task]]
 
@@ -46,10 +47,11 @@ def add(turns: Turns) -> Callable[..., Awaitable[tuple[PersonMessage, ...]]]:
         agent_id: UUID, number: int, *takes: PersonMessage, turn: int = 1
     ) -> tuple[PersonMessage, ...]:
         answer = await turns.add_step(
-            AddStep(
+            given(
+                AddStep,
                 agent_id=agent_id,
                 turn=turn,
-                step=Step(number=number, message=b"text"),
+                step=given(Step, number=number, message=b"text"),
                 takes=tuple(one.id for one in takes),
             )
         )
@@ -116,10 +118,11 @@ async def test_the_step_of_an_old_turn_takes_no_message(
     for _ in range(2):
         briefing = await turns.begin(BeginTurn(id=uuid4(), task=task))
     assert isinstance(briefing, Briefing)
-    late = AddStep(
+    late = given(
+        AddStep,
         agent_id=task.agent_id,
         turn=1,
-        step=Step(number=1, message=b"text"),
+        step=given(Step, number=1, message=b"text"),
         takes=(briefing.messages[0].id,),
     )
     assert await turns.add_step(late) == TurnOver()

@@ -12,10 +12,12 @@ from pydantic import ValidationError
 from benethos_officina_common.messaging.turns import Source
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories
+from given_messages import given
 
 
 def _source(name: str, *, make: bool = False) -> Source:
-    return Source(
+    return given(
+        Source,
         repository=name,
         branch=None,
         commit=None,

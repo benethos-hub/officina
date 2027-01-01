@@ -37,6 +37,7 @@ from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 from given_copies import copies_of
+from given_messages import given
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -113,7 +114,7 @@ async def turn(
     containers = Containers(sandbox_image)
     (tmp_path / "copies").mkdir()
     copies = copies_of(source, tmp_path / "copies", containers)
-    copy = Workplace(owner=uuid4(), origin=None)
+    copy = given(Workplace, owner=uuid4(), origin=None)
     copies.open(RUN, copy, new=True)
     turn = Turn(copies, copy, git_remote)
     await turn.remote.begin()
