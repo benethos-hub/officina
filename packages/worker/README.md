@@ -500,13 +500,13 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   that lie in the workplace as a person chose them. For a type that works with a remote it
   sees the instructions of the project too, since they can ask for a push.
 - The judge can read text files of the workplace, such as a script that the command runs.
-  A long file comes in parts of at most 16,000 characters, and the end of each says how
-  many there are. The judge can read five parts for one command. That is enough for a
-  script of about 1,000 lines and a second one that it loads. It gets nothing from a
+  A long file comes in parts of at most 16,000 characters, and a note at the end of each
+  says how many there are. The judge can read five parts for one command. That is enough
+  for a script of about 1,000 lines and a second one that it loads. It gets nothing from a
   folder `.git`, and the credential for the remote is struck out.
 - A file shows the judge what a command does. It gives no right, whatever it is called. What
   the agent was asked to do stands in the task and in the instructions of the project alone.
-  The judge is told both.
+  The judge is told both, and the note at the end of a file says it again.
 - The judge does not see everything. A script can load another one. What an earlier command
   left running can change a file after the judge has read it. A text can mislead the judge.
   The sandbox stays the border.
