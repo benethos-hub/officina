@@ -22,8 +22,10 @@
   border-color: var(--accent);
 }
 
+/* The field asks for 120 pixels. Where less is left beside the buttons, they go below it.
+   The sign for files and its gap take 40, so that sign stays beside the field everywhere. */
 .writebox textarea {
-  flex: 1;
+  flex: 1 1 min(120px, 100% - 40px);
   min-width: 0;
   min-height: 32px;
   max-height: 200px;
@@ -77,9 +79,11 @@
   border-color: var(--accent);
 }
 
-/* The files stand above the line in which a person writes. */
+/* The files stand above the line in which a person writes. A button without room in that
+   line goes below it, at the right. */
 .writebox.withfiles {
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* Many files scroll for themselves, so that the history above stays in sight. */

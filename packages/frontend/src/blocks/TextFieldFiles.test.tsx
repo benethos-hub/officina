@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -187,4 +190,20 @@ test("a field without files leaves a drop to the page", () => {
   );
   const given = { types: ["Files"], files: [file("sign.png")] };
   expect(fireEvent.drop(window, { dataTransfer: given })).toBe(true);
+});
+
+test("a field asks for a width, so that a long button goes below it in a narrow window", () => {
+  // The import of a style sheet is empty in a test, so the file is read. Nothing has a width
+  // here. What the rules ask for is known all the same.
+  const rules = readFileSync(join(import.meta.dirname, "textfield.css"), "utf-8");
+  render(
+    <>
+      <style>{rules}</style>
+      <Field />
+    </>,
+  );
+  const field = screen.getByLabelText("To the agent");
+  expect(getComputedStyle(field).flexBasis).toMatch(/[1-9]\d+px/);
+  const line = field.parentElement;
+  expect(line !== null && getComputedStyle(line).flexWrap).toBe("wrap");
 });
