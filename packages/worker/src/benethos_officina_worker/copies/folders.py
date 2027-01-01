@@ -9,7 +9,7 @@ import shutil
 import stat
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from pathlib import Path
 
@@ -19,6 +19,9 @@ _ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 # A workplace, or what a run reads, before it gets its name. Whoever makes one gives it
 # this name first.
 _HALF_MADE = re.compile(rf"{_ID}(?:\.reading)?\.[0-9a-f]{{32}}")
+# The repository of a project before it gets its name. No name of a project begins
+# with a dot.
+_HALF_MADE_REPOSITORY = re.compile(r"\..+\.[0-9a-f]{32}")
 # In seconds.
 _OLD = 24 * 60 * 60
 
@@ -50,6 +53,17 @@ def sweep(folder: Path) -> None:
     """
     half_made = [one for one in folder.iterdir() if _HALF_MADE.fullmatch(one.name)]
     half_made += folder.glob("sources/*/.*")
+    _remove_old(half_made)
+
+
+def sweep_repositories(folder: Path) -> None:
+    """Remove the repositories of projects that lost workers left half made."""
+    _remove_old(
+        one for one in folder.iterdir() if _HALF_MADE_REPOSITORY.fullmatch(one.name)
+    )
+
+
+def _remove_old(half_made: Iterable[Path]) -> None:
     for one in half_made:
         try:
             state = one.lstat()

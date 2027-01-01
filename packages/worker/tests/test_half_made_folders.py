@@ -11,6 +11,7 @@ import pytest
 
 from benethos_officina_worker.copies import folders
 from benethos_officina_worker.copies.folders import sweep
+from benethos_officina_worker.copies.repositories import Repositories
 
 HOUR = 60 * 60
 
@@ -44,6 +45,22 @@ def test_every_other_folder_stays(name: str, tmp_path: Path) -> None:
     place = _make(tmp_path, name.format(id=uuid4()), 100)
     sweep(tmp_path)
     assert place.exists()
+
+
+def test_a_repository_that_is_half_made_goes_after_a_day(tmp_path: Path) -> None:
+    old, young = [
+        _make(tmp_path, f".parking.site.{uuid4().hex}", hours) for hours in (25, 23)
+    ]
+    # A repository of a project, and folders that a person can have put there.
+    others = [
+        _make(tmp_path, name, 100)
+        for name in ("parking", f"parking.{uuid4().hex}", ".cache", ".git")
+    ]
+    Repositories(tmp_path).sweep()
+    assert (old.exists(), young.exists()) == (False, True)
+    assert all(one.exists() for one in others)
+    # A worker without a folder of repositories has nothing to look at.
+    Repositories().sweep()
 
 
 def test_a_folder_that_cannot_be_removed_does_not_keep_the_others(
