@@ -433,7 +433,7 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `researcher` | `architect` |
+| `researcher` | `architect`, `engineer` |
 | `from-outside` | `chat-partner`, `memory-keeper`, `product-owner`, `reader`, `researcher`, `reviewer`, `web-researcher`, `writer` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
@@ -628,7 +628,8 @@ an `engineer`. The server alone begins the workflows `bring-together` and
   instructions of a project name a folder for designs, each design becomes a file there. In
   a project without a repository a writer makes it as a file of the project.
 - **The tree** of a change with a design has four levels. That is what the server allows
-  without another setting.
+  without another setting. A researcher that reads a source for the engineer there stands
+  at the last one. It can spawn nobody and reads by itself.
 - **A review** changes nothing. Its list has packages, and the coordinator can hand out each
   one as a task for a thread.
 - **A document of the repository** is changed by an engineer, as everything else there.

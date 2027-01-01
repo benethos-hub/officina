@@ -94,8 +94,9 @@ def test_the_text_of_a_request_says_nothing_of_who_wrote_it(catalog: Catalog) ->
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:
     engineer = _type(catalog, "engineer")
     stages = ("change-reviewer", "builder", "package-integrator")
-    # An adviser is no stage of a way. The type says when it is asked.
-    assert engineer.spawns == (*stages, "adviser")
+    # Neither a researcher nor an adviser is a stage of a way. The type says when one
+    # is needed.
+    assert engineer.spawns == (*stages, "researcher", "adviser")
     text = _text(catalog, "change-in-parts")
     for name in stages:
         assert f"`{name}`" in text
@@ -220,6 +221,10 @@ def test_the_longest_way_fits_into_the_levels_of_a_tree(catalog: Catalog) -> Non
         ]
         return found or [way]
 
-    longest = max(ways(catalog.root.name), key=len)
-    assert len(longest) <= Settings.model_fields["tree_depth"].default, longest
-    assert ("dispatcher", "architect", "engineer", "builder") in ways("dispatcher")
+    depth = Settings.model_fields["tree_depth"].default
+    all_ways = ways(catalog.root.name)
+    assert ("dispatcher", "architect", "engineer", "builder") in all_ways
+    # A researcher that reads a source for the engineer there stands at the last
+    # level. The server tells it to do the work itself, and it can.
+    cut = {way[:depth] for way in all_ways if len(way) > depth}
+    assert cut == {("dispatcher", "architect", "engineer", "researcher")}
