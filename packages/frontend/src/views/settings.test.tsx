@@ -519,15 +519,6 @@ test("a repository that the system makes takes no remote", async () => {
   expect(page().queryByLabelText("Address of the remote")).toBeNull();
   await press("Keep the settings");
   expect(server.sent[0]?.body).not.toHaveProperty("remote");
-  cleanup();
-
-  // One from before the server refused it can be removed.
-  giveProject({ ...made, remote: "https://git.example.org/one/parking.git" });
-  await open();
-  await press("Change", card("Repository"));
-  fill("Address of the remote", "");
-  await press("Keep the settings");
-  expect(server.sent[1]?.body).toHaveProperty("remote", null);
 });
 
 test("a repository that the system makes always moves its start", async () => {

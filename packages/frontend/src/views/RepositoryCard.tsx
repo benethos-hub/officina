@@ -130,9 +130,8 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [lasting, setLasting] = useState(project.lasting_branches);
   const [moves, setMoves] = useState(project.moves_start === true);
   const [server, setServer] = useState<string>(project.git_server ?? "");
-  // The server takes no remote for a repository that the system makes. One that was named
-  // before it refused that can be removed.
-  const takesRemote = !project.makes_repository || before !== "";
+  // The server takes no remote for a repository that the system makes.
+  const takesRemote = !project.makes_repository;
   // A server of an earlier version makes no request to merge.
   const canName = project.git_server !== undefined && remote.trim() !== "";
   const isNamedAnew =
