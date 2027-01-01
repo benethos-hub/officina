@@ -20,6 +20,8 @@ from PIL import ExifTags, Image
 
 from benethos_officina_worker.files.disk import Disk
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Call = tuple[str, dict[str, Any]]
 Play = Generator[list[Call] | str, str]
@@ -119,12 +121,6 @@ class Yard:
 
     async def _get(self, path: str) -> Any:
         return (await self._api.get(path)).json()
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 class Team:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-import subprocess
 import tempfile
 from collections.abc import Callable
 from io import BytesIO
@@ -36,16 +35,10 @@ from benethos_officina_worker.shared.signing_in import SignIn
 from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.worker import Worker
 from given_messages import given
+from running_git import run_git
 
 CommitFile = Callable[[Path, str, str], str]
 ADDRESS = "https://git.example/team/parking.git"
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 def _source(**fields: Any) -> Source:
@@ -93,18 +86,21 @@ def _task(most: int = 200_000_000, **fields: Any) -> PackRepository:
 def test_a_pack_holds_what_a_new_thread_would_start_from(
     copies: Copies, folder: Path, commit_file: CommitFile
 ) -> None:
-    first, branch = _git(folder, "rev-parse", "HEAD"), _git(folder, "branch", "--show")
+    first, branch = (
+        run_git(folder, "rev-parse", "HEAD"),
+        run_git(folder, "branch", "--show"),
+    )
     assert copies.known_start(_source())[1] == Start(branch, first)
-    _git(folder, "switch", "--quiet", "--create", "team/next")
+    run_git(folder, "switch", "--quiet", "--create", "team/next")
     second = commit_file(folder, "new.txt", "new")
-    _git(folder, "switch", "--quiet", branch)
+    run_git(folder, "switch", "--quiet", branch)
     for name in ("branch", "start_branch"):
         found = copies.known_start(_source(**{name: "team/next"}))
         assert found == (folder, Start("team/next", second))
     # A branch that the project names comes before the one that the threads moved.
     both = _source(branch=branch, start_branch="team/next")
     assert copies.known_start(both)[1] == Start(branch, first)
-    _git(folder, "switch", "--quiet", "--detach", second)
+    run_git(folder, "switch", "--quiet", "--detach", second)
     assert copies.known_start(_source())[1] == Start(None, second)
     with pytest.raises(NoStartError):
         copies.known_start(_source(branch="gone"))
@@ -122,13 +118,13 @@ def test_of_a_remote_it_is_what_was_fetched_last(
     for remote in (named, unnamed, gone):
         with pytest.raises(NeverFetchedError):
             copies.known_start(_source(remote=remote))
-    first = _git(folder, "rev-parse", "HEAD")
+    first = run_git(folder, "rev-parse", "HEAD")
     fetch(folder, named, sign_in)
     # The remote was not asked yet which branch it names.
     with pytest.raises(NeverFetchedError):
         copies.known_start(_source(remote=unnamed))
     # A second branch does not make it unclear, and a second fetch keeps the name.
-    _git(folder, "branch", "aside")
+    run_git(folder, "branch", "aside")
     git_remote.take(folder, "aside")
     for _ in range(2):
         fetch(folder, unnamed, sign_in)
@@ -158,19 +154,19 @@ async def test_a_pack_travels_in_parts(
     }
     with ZipFile(BytesIO(server.content)) as archive:
         assert archive.read("noise.txt").decode() == noise
-        listed = _git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+        listed = run_git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
         assert archive.namelist() == listed
 
 
 async def test_of_many_that_are_left_out_the_first_are_named(
     copies: Copies, folder: Path
 ) -> None:
-    head = _git(folder, "rev-parse", "HEAD")
+    head = run_git(folder, "rev-parse", "HEAD")
     for number in range(MAX_LEFT_OUT + 2):
         one = f"160000,{head},{number:03}{'x' * 300 if number == 0 else ''}"
-        _git(folder, "update-index", "--add", "--cacheinfo", one)
+        run_git(folder, "update-index", "--add", "--cacheinfo", one)
     who = ("-c", "user.name=Ada", "-c", "user.email=ada@example.org")
-    _git(folder, *who, "commit", "--quiet", "-m", "Add repositories")
+    run_git(folder, *who, "commit", "--quiet", "-m", "Add repositories")
     server = Server()
     assert await pack_repository(copies, _task(), 1, server.tell)
     (part,) = server.parts
@@ -187,7 +183,7 @@ async def test_no_credential_and_no_place_goes_along(
     fetch(folder, remote, SignIn(git_remote.address, git_remote.credential))
     # A made-up credential, as a person can have it in the settings of Git.
     held = "https://ada:secret-word@git.example/a.git"  # pragma: allowlist secret
-    _git(folder, "remote", "add", "origin", held)
+    run_git(folder, "remote", "add", "origin", held)
     hook = folder / ".git" / "hooks" / "post-checkout"
     hook.parent.mkdir(exist_ok=True)
     hook.write_text("#!/bin/sh\n")
@@ -235,7 +231,7 @@ async def test_the_third_attempt_says_why_there_is_no_pack(
     fields: dict[str, Any], reason: str, copies: Copies, folder: Path, places: Path
 ) -> None:
     if reason == "broken":
-        stored = _git(folder, "ls-tree", "-r", "--object-only", "HEAD").split()[0]
+        stored = run_git(folder, "ls-tree", "-r", "--object-only", "HEAD").split()[0]
         file = folder / ".git" / "objects" / stored[:2] / stored[2:]
         file.chmod(0o600)
         file.unlink()

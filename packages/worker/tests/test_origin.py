@@ -254,16 +254,13 @@ async def test_a_turn_that_is_cancelled_leaves_no_credential(
     assert not (folder / SETTING).exists()
 
 
+@pytest.mark.example_config
 class TestOfARun:
     """An engineer of the example pushes, through the whole system."""
 
     @pytest.fixture
     def without_tls(self, git_remote: Any) -> list[str]:
         return [git_remote.host]
-
-    @pytest.fixture
-    def config_folder(self) -> Path:
-        return Path(__file__).resolve().parents[3] / "config"
 
     async def test_an_engineer_pushes_a_branch_and_never_sees_the_credential(
         self,

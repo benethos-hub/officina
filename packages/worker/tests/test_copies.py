@@ -26,15 +26,9 @@ from benethos_officina_worker.tools.changes import write_text
 from benethos_officina_worker.tools.files import FileRefusedError
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -61,20 +55,20 @@ def test_a_copy_holds_what_is_committed_in_the_source(
     copy = _copy()
     folder = copies.open(RUN, copy, new=True).working_copy
     assert not (folder / "new.txt").exists()
-    assert _git(folder, "status", "--short") == ""
-    assert _git(folder, "rev-parse", "HEAD") == _git(
+    assert run_git(folder, "status", "--short") == ""
+    assert run_git(folder, "rev-parse", "HEAD") == run_git(
         trial_repository, "rev-parse", "HEAD"
     )
-    assert _git(folder, "branch", "--show-current") == branch_of(RUN, copy.owner)
+    assert run_git(folder, "branch", "--show-current") == branch_of(RUN, copy.owner)
     # A commit of the agent names neither the person nor the machine.
-    assert _git(folder, "config", "user.email").endswith("@example.org")
+    assert run_git(folder, "config", "user.email").endswith("@example.org")
 
 
 def test_nothing_in_a_copy_leads_back_to_its_origin(
     copies: Copies, trial_repository: Path
 ) -> None:
     folder = copies.open(RUN, _copy(), new=True).working_copy
-    assert _git(folder, "remote") == ""
+    assert run_git(folder, "remote") == ""
     name = trial_repository.parent.name
     files = [file for file in (folder / ".git").rglob("*") if file.is_file()]
     assert files
@@ -92,12 +86,12 @@ def test_a_copy_is_made_from_the_copy_above(
     above = _copy()
     folder = copies.open(RUN, above, new=True).working_copy
     (folder / "above.txt").write_text("words")
-    _git(folder, "add", "above.txt")
-    _git(folder, "commit", "--quiet", "--message", "Add a file")
+    run_git(folder, "add", "above.txt")
+    run_git(folder, "commit", "--quiet", "--message", "Add a file")
     below = _copy(origin=above.owner)
     second = copies.open(RUN, below, new=True).working_copy
     assert (second / "above.txt").read_text() == "words"
-    assert _git(second, "branch", "--show-current") == branch_of(RUN, below.owner)
+    assert run_git(second, "branch", "--show-current") == branch_of(RUN, below.owner)
     (second / "above.txt").write_text("other words")
     assert (folder / "above.txt").read_text() == "words"
     assert not (trial_repository / "above.txt").exists()
@@ -129,7 +123,7 @@ def test_a_small_fault_in_an_old_history_keeps_no_copy_from_the_agents_below(
     copies.open(RUN, above, new=True)
     below = _copy(origin=above.owner)
     folder = copies.open(RUN, below, new=True).working_copy
-    assert _git(folder, "rev-parse", "HEAD") == new
+    assert run_git(folder, "rev-parse", "HEAD") == new
     (folder / "new.txt").write_text("words")
     assert copies.store(RUN, below) is not None
 
@@ -235,7 +229,7 @@ class Noted(Containers):
 def _leaves_a_program(folder: Path, mark: Path) -> None:
     """Do what a command can do: Git runs a program when it looks at a file."""
     program = f"touch '{mark.as_posix()}'; cat"
-    _git(folder, "config", "filter.f.clean", program)
+    run_git(folder, "config", "filter.f.clean", program)
     (folder / ".gitattributes").write_text("*.txt filter=f\n")
     (folder / "new.txt").write_text("words")
 
@@ -316,7 +310,7 @@ def test_git_finds_no_repository_in_a_workplace_that_is_given_up(
     copies = copies_of(trial_repository, folder, Noted())
     opened = copies.open(RUN, copy, new=True)
     _leaves_a_program(opened.working_copy, mark)
-    _git(opened.folder, "init", "--quiet")
+    run_git(opened.folder, "init", "--quiet")
     if taken:
         (opened.working_copy / PUT_AWAY).mkdir()
         (opened.working_copy / PUT_AWAY / "words.txt").write_text("words")
@@ -326,7 +320,7 @@ def test_git_finds_no_repository_in_a_workplace_that_is_given_up(
     assert kept is not None
     for place in (kept, kept / "working-copy"):
         with pytest.raises(subprocess.CalledProcessError):
-            _git(place, "add", "--all")
+            run_git(place, "add", "--all")
         assert not (place / ".git").exists()
     assert not mark.exists()
     # Nothing is lost.
@@ -361,7 +355,7 @@ def test_a_folder_that_no_copy_can_be_made_from_is_refused(
     plain, empty = tmp_path / "plain", tmp_path / "empty"
     plain.mkdir()
     empty.mkdir()
-    _git(empty, "init", "--quiet")
+    run_git(empty, "init", "--quiet")
     # A part of a repository is none itself.
     part = trial_repository / "part"
     part.mkdir()
@@ -390,18 +384,18 @@ def test_no_setting_and_no_secret_of_the_worker_reaches_git(
     folder = copies.open(RUN, _copy(), new=True).working_copy
     monkeypatch.delenv("GIT_DIR")
     assert b"\r\n" not in (folder / "parking.py").read_bytes()
-    assert _git(folder, "config", "--local", "user.name") == "An agent of Officina"
+    assert run_git(folder, "config", "--local", "user.name") == "An agent of Officina"
 
 
 def test_the_work_comes_back_as_a_branch(
     copies: Copies, trial_repository: Path, folder: Path
 ) -> None:
-    before = _git(trial_repository, "rev-parse", "HEAD")
+    before = run_git(trial_repository, "rev-parse", "HEAD")
     copy = _copy()
     opened = copies.open(RUN, copy, new=True).working_copy
     (opened / "first.txt").write_text("one")
-    _git(opened, "add", "first.txt")
-    _git(opened, "commit", "--quiet", "--message", "Add the first file")
+    run_git(opened, "add", "first.txt")
+    run_git(opened, "commit", "--quiet", "--message", "Add the first file")
     # The rest was never committed.
     (opened / "second.txt").write_text("two")
     (opened / "README.md").unlink()
@@ -409,16 +403,16 @@ def test_the_work_comes_back_as_a_branch(
     stored = copies.store(RUN, copy)
     assert stored is not None
     assert (stored.branch, stored.origin) == (branch_of(RUN, copy.owner), None)
-    log = _git(trial_repository, "log", "--format=%s", f"{before}..{stored.branch}")
+    log = run_git(trial_repository, "log", "--format=%s", f"{before}..{stored.branch}")
     assert log.splitlines() == [
         "Keep what the agent did not commit",
         "Add the first file",
     ]
-    names = _git(trial_repository, "diff", "--name-status", before, stored.commit)
+    names = run_git(trial_repository, "diff", "--name-status", before, stored.commit)
     assert names.split() == ["D", "README.md", "A", "first.txt", "A", "second.txt"]
     # The person works on as before.
-    assert _git(trial_repository, "rev-parse", "HEAD") == before
-    assert _git(trial_repository, "status", "--short") == ""
+    assert run_git(trial_repository, "rev-parse", "HEAD") == before
+    assert run_git(trial_repository, "status", "--short") == ""
 
     copies.remove(copy)
     assert list(folder.iterdir()) == []
@@ -435,7 +429,7 @@ def test_the_work_is_stored_when_a_killed_git_left_a_lock(
     (folder / ".git" / lock).touch()
     work = copies.store(RUN, copy)
     assert work is not None
-    names = _git(trial_repository, "ls-tree", "--name-only", work.branch)
+    names = run_git(trial_repository, "ls-tree", "--name-only", work.branch)
     assert {"new.txt", "uv.lock"} <= set(names.splitlines())
 
 
@@ -443,8 +437,8 @@ def test_the_work_is_stored_when_the_copy_asks_for_a_signature(copies: Copies) -
     copy = _copy()
     folder = copies.open(RUN, copy, new=True).working_copy
     (folder / "new.txt").write_text("words")
-    _git(folder, "config", "commit.gpgsign", "true")
-    _git(folder, "config", "gpg.program", "false")
+    run_git(folder, "config", "commit.gpgsign", "true")
+    run_git(folder, "config", "gpg.program", "false")
     assert copies.store(RUN, copy) is not None
 
 
@@ -468,7 +462,7 @@ def test_an_agent_that_changed_nothing_leaves_no_branch(
     assert copies.store(RUN, copy) is None
     copies.remove(copy)
     assert copies.store(RUN, copy) is None
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
     assert list(folder.iterdir()) == []
 
 
@@ -478,14 +472,14 @@ def test_a_name_that_is_taken_is_left_alone(
     copy = _copy()
     (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     name = branch_of(RUN, copy.owner)
-    _git(trial_repository, "branch", name)
-    _git(trial_repository, "branch", f"{name}-2")
-    taken = _git(trial_repository, "rev-parse", name)
+    run_git(trial_repository, "branch", name)
+    run_git(trial_repository, "branch", f"{name}-2")
+    taken = run_git(trial_repository, "rev-parse", name)
     stored = copies.store(RUN, copy)
     assert stored is not None
     assert stored.branch == f"{name}-3"
     assert copies.store(RUN, copy) == stored
-    assert _git(trial_repository, "rev-parse", name) == taken
+    assert run_git(trial_repository, "rev-parse", name) == taken
 
 
 def test_the_work_below_goes_into_the_copy_above(
@@ -501,8 +495,8 @@ def test_the_work_below_goes_into_the_copy_above(
     stored = copies.store(RUN, below)
     assert stored is not None
     assert stored.origin == above.owner
-    assert _git(opened, "show", f"{stored.branch}:new.txt") == "words"
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(opened, "show", f"{stored.branch}:new.txt") == "words"
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
     copies.remove(below)
     assert copies.store(RUN, above) is None
 

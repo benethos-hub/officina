@@ -35,6 +35,7 @@ from benethos_officina_worker.tools.project_files import list_project_files
 from benethos_officina_worker.tools.surroundings import FileInList, Listed, Surroundings
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
 from benethos_officina_worker.web.pages import Page
+from given_briefings import briefing_of
 from given_messages import given
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -60,29 +61,8 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         spawns=(),
         instructions="Read.",
     )
-    known: dict[str, Any] = {
-        "turn": 1,
-        "went_on": None,
-        "type": kind,
-        "task": "Look.",
-        "project_id": uuid4(),
-        "instructions": None,
-        "record": None,
-        "thread_branch": None,
-        "lacks_repository": True,
-        "last_step": 0,
-        "last_seq": 0,
-        "confirm_within": 30.0,
-        "max_requests": 50,
-        "spawns": (),
-        "workflows": (),
-        "workflow": None,
-        "check": None,
-        "results": None,
-        "console": None,
-        "messages": (),
-    }
-    return given(Briefing, **(known | fields))
+    in_project = {"project_id": uuid4(), "lacks_repository": True}
+    return briefing_of(type=kind, **(in_project | fields))
 
 
 def _file(name: str, size: int, day: int = 0, side: str = "attachments") -> FileInList:
@@ -241,13 +221,9 @@ async def test_nobody_is_asked_when_nothing_would_be_said() -> None:
     assert "- Links: board." in told
 
 
+@pytest.mark.example_config
 class TestInARun:
     """A whole run, in which a person changes the project while agents work."""
-
-    @pytest.fixture
-    def config_folder(self) -> Path:
-        """The example of the repository, in place of the types for tests."""
-        return Path(__file__).resolve().parents[3] / "config"
 
     async def test_the_instructions_stay_the_same(
         self,

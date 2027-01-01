@@ -28,6 +28,7 @@ from benethos_officina_worker.shared.parts import PartGoneError, Parts
 from benethos_officina_worker.tools.commands import in_words
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
 
@@ -35,13 +36,6 @@ RUN = uuid4()
 def _docker(*arguments: str) -> str:
     done = subprocess.run(
         ["docker", *arguments], check=False, capture_output=True, text=True
-    )
-    return done.stdout.strip()
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
     )
     return done.stdout.strip()
 
@@ -146,7 +140,7 @@ async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
     assert await place.works(copy, "ls -A ../temp; ls new.txt") == "new.txt"
     stored = place.copies.store(RUN, copy)
     assert stored is not None
-    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    changed = run_git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed == "new.txt"
 
 
@@ -204,7 +198,7 @@ async def test_git_in_the_container_names_what_is_in_the_repository(
     }
     stored = place.copies.store(RUN, copy)
     assert stored is not None
-    changed = _git(place.source, "ls-tree", "-r", "-z", "--name-only", stored.branch)
+    changed = run_git(place.source, "ls-tree", "-r", "-z", "--name-only", stored.branch)
     assert "docs/Über uns [1].md" in changed.split("\0")
     assert not {"out/table.csv", "run.log"} & set(changed.split("\0"))
 
@@ -231,7 +225,7 @@ async def test_the_files_of_a_repository_inside_of_a_copy_are_stored(
     # The worker does the same for the other two.
     stored = place.copies.store(RUN, copy)
     assert stored is not None
-    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    changed = run_git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed.split() == ["one/file.txt", "three/file.txt", "two/file.txt"]
     temp = folder.parent.with_suffix(".closing") / "temp"
     assert (temp / ".git" / "HEAD").is_file()
@@ -250,7 +244,7 @@ async def test_a_second_working_tree_of_a_copy_is_left_out(place: Place) -> None
     assert "/workplace/working-copy/.git/" in await place.works(copy, "cat tree/.git")
     stored = place.copies.store(RUN, copy)
     assert stored is not None
-    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    changed = run_git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed.split() == ["new.txt"]
     place.copies.remove(copy)
     assert list(place.folder.iterdir()) == []
@@ -512,8 +506,8 @@ async def test_what_a_command_leaves_behind_for_git_never_runs_here(
     stored = place.copies.store(RUN, copy)
     assert stored is not None
     assert stored.branch == branch_of(RUN, copy.owner)
-    assert _git(place.source, "show", f"{stored.branch}:new.txt") == "words"
-    assert _git(place.source, "status", "--short") == ""
+    assert run_git(place.source, "show", f"{stored.branch}:new.txt") == "words"
+    assert run_git(place.source, "status", "--short") == ""
     place.copies.remove(copy)
     assert not mark.exists()
     assert list(place.folder.iterdir()) == []
@@ -530,10 +524,10 @@ async def test_a_copy_below_one_with_commands_comes_and_goes(place: Place) -> No
     below, folder = place.copy(above)
     assert (folder / "above.txt").read_text() == "above\n"
     assert not (folder / "open.txt").exists()
-    assert _git(folder, "branch", "--format=%(refname:short)") == (
+    assert run_git(folder, "branch", "--format=%(refname:short)") == (
         branch_of(RUN, below.owner)
     )
-    assert _git(folder, "tag") == "one"
+    assert run_git(folder, "tag") == "one"
     await place.works(below, "echo below > below.txt")
     with pytest.raises(CopyError):
         place.copies.store(RUN, above)
@@ -568,7 +562,7 @@ async def test_what_a_command_left_running_ends_before_the_work_is_stored(
     with pytest.raises(CopyError):
         await place.run(copy, "true")
     folder = place.folder / f"{copy.owner}.closing" / "working-copy"
-    assert _git(folder, "status", "--short") == ""
+    assert run_git(folder, "status", "--short") == ""
 
 
 async def test_a_folder_that_a_command_closed_is_removed(

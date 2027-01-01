@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-import subprocess
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
@@ -23,6 +22,7 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.copies import reading
 from benethos_officina_worker.copies.folders import remove_folder
+from running_git import run_git
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -42,13 +42,6 @@ def copies(tmp_path: Path) -> Path:
     copies = tmp_path / "copies"
     copies.mkdir()
     return copies
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 def _task(messages: list[ModelMessage]) -> str:
@@ -105,12 +98,14 @@ async def test_a_run_sees_what_the_run_before_it_committed(
     assert (read["start_branch"], read["start_commit"]) == ("main", begin)
     assert (read["branch"], read["commit"]) == (None, None)
     assert wrote["start_commit"] == begin
-    assert _git(source, "rev-parse", wrote["branch"]) == wrote["commit"]
+    assert run_git(source, "rev-parse", wrote["branch"]) == wrote["commit"]
     # A run that left no branch changes nothing for the next one.
     for one in (read_again, wrote_again):
         assert one["start_branch"] == wrote["branch"]
         assert one["start_commit"] == wrote["commit"]
-    files = _git(source, "ls-tree", "--name-only", wrote_again["branch"]).splitlines()
+    files = run_git(
+        source, "ls-tree", "--name-only", wrote_again["branch"]
+    ).splitlines()
     assert {"old.txt", "new.txt", "more.txt"} <= set(files)
     assert (source / "old.txt").read_text() == "not committed"
 
@@ -157,9 +152,9 @@ async def test_a_thread_starts_at_the_branch_that_the_project_names(
     source: Path,
     copies: Path,
 ) -> None:
-    _git(source, "switch", "--quiet", "--create", "team/next")
+    run_git(source, "switch", "--quiet", "--create", "team/next")
     commit = commit_file(source, "next.txt", "of the team")
-    _git(source, "switch", "--quiet", "main")
+    run_git(source, "switch", "--quiet", "main")
     named = await open_line(name="one", repository="parking", start_branch="team/next")
     # A folder of branches has this name, and no branch.
     gone = await open_line(name="two", repository="parking", start_branch="team")
@@ -223,12 +218,13 @@ async def test_the_branch_of_a_thread_moves_with_every_run(
             await line.enter(f"write {name} words", "engineer")
             assert set(await line.ended()) == {"finished"}
             assert (
-                _git(source, "rev-parse", lasting) == (await line.runs())[-1]["commit"]
+                run_git(source, "rev-parse", lasting)
+                == (await line.runs())[-1]["commit"]
             )
         # A person goes on with the branch between two runs.
-        _git(source, "switch", "--quiet", lasting)
+        run_git(source, "switch", "--quiet", lasting)
         commit = commit_file(source, "person.txt", "of a person")
-        _git(source, "switch", "--quiet", "main")
+        run_git(source, "switch", "--quiet", "main")
         await line.enter("read person.txt", "reader")
         assert set(await line.ended()) == {"finished"}
     assert await _thread_branches(line, 0) == [(lasting, "moved")]
@@ -268,10 +264,10 @@ async def test_the_second_agent_of_a_run_leaves_its_work_beside_the_branch(
     stored = [one for one in await line.events() if one["kind"] == "branch_stored"]
     commits = [one["data"]["commit"] for one in stored]
     # The work of both is in the repository.
-    assert [_git(source, "rev-parse", one["data"]["branch"]) for one in stored] == (
+    assert [run_git(source, "rev-parse", one["data"]["branch"]) for one in stored] == (
         commits
     )
-    assert _git(source, "rev-parse", lasting) == commits[0]
+    assert run_git(source, "rev-parse", lasting) == commits[0]
 
 
 async def test_a_second_engineer_goes_on_with_the_work_of_the_first(
@@ -300,8 +296,8 @@ async def test_a_second_engineer_goes_on_with_the_work_of_the_first(
         assert await line.ended() == ["finished"]
     assert await _thread_branches(line, 0) == [(lasting, "moved"), (lasting, "moved")]
     (run,) = await line.runs()
-    assert _git(source, "rev-parse", lasting) == run["commit"]
-    files = _git(source, "ls-tree", "--name-only", run["commit"]).splitlines()
+    assert run_git(source, "rev-parse", lasting) == run["commit"]
+    files = run_git(source, "ls-tree", "--name-only", run["commit"]).splitlines()
     assert {"a.txt", "b.txt"} <= set(files)
 
 
@@ -322,11 +318,11 @@ async def test_a_branch_of_a_thread_that_a_person_works_on_stays(
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         await line.enter("write one.txt words", "engineer")
         assert await line.ended() == ["finished"]
-        _git(source, "switch", "--quiet", lasting)
+        run_git(source, "switch", "--quiet", lasting)
         await line.enter("write two.txt words", "engineer")
         assert set(await line.ended()) == {"finished"}
     assert await _thread_branches(line, 1) == [(lasting, "in_use")]
     first, second = await line.runs()
-    assert _git(source, "rev-parse", lasting) == first["commit"]
-    assert _git(source, "rev-parse", second["branch"]) == second["commit"]
-    assert _git(source, "status", "--porcelain") == ""
+    assert run_git(source, "rev-parse", lasting) == first["commit"]
+    assert run_git(source, "rev-parse", second["branch"]) == second["commit"]
+    assert run_git(source, "status", "--porcelain") == ""

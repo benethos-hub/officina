@@ -34,6 +34,7 @@ from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.turns.closing import bring_result_in
 from given_copies import copies_of
 from given_messages import given, usual
+from running_git import run_git
 
 Git = Callable[..., str]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -47,14 +48,7 @@ def git(trial_repository: Path) -> Git:
     author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
 
     def git(*arguments: str) -> str:
-        done = subprocess.run(
-            ["git", *author, *arguments],
-            cwd=trial_repository,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return done.stdout.strip()
+        return run_git(trial_repository, *author, *arguments)
 
     return git
 

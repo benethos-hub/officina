@@ -16,18 +16,14 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.descriptions.agent_types import Tool
 from benethos_officina_server.domain.catalog import read_catalog
+from example_config import CONFIG
+
+pytestmark = pytest.mark.example_config
 
 BeginOn = Callable[..., Awaitable[str]]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
-CONFIG = Path(__file__).resolve().parents[3] / "config"
 # Those that no file of a type names.
 FROM_THE_SYSTEM = {"ask_above", "spawn_agent"}
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return CONFIG
 
 
 def _text() -> str:

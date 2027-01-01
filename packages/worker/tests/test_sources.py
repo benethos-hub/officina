@@ -235,12 +235,9 @@ def _fill(remote: Any, folder: Path) -> None:
     remote.take(folder, "main")
 
 
+@pytest.mark.example_config
 class TestInARun:
     """A whole run with an agent of the example of the repository."""
-
-    @pytest.fixture
-    def config_folder(self) -> Path:
-        return Path(__file__).resolve().parents[3] / "config"
 
     async def test_a_reader_opens_the_source_code_behind_a_link(
         self,

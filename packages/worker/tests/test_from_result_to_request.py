@@ -27,6 +27,8 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_worker.shared.containers import Containers
 
+pytestmark = pytest.mark.example_config
+
 # It gives the pushed commit a request with the number 4 and keeps the options.
 HOOK = """\
 #!/bin/sh
@@ -101,11 +103,6 @@ def git_remote(remote_for_containers: Any) -> Any:
 @pytest.fixture
 def without_tls(git_remote: Any) -> list[str]:
     return [git_remote.host]
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 async def test_a_confirmed_result_becomes_a_request_to_merge(

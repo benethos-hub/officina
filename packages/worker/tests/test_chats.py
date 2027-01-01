@@ -37,6 +37,7 @@ from benethos_officina_worker.turns.talk import (
 )
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from given_briefings import briefing_of
 from given_copies import reading_of
 from given_messages import given
 
@@ -54,31 +55,8 @@ def _briefing(**fields: Any) -> Briefing:
         spawns=(),
         instructions="Talk with the person.",
     )
-    known: dict[str, Any] = {
-        "turn": 1,
-        "went_on": None,
-        "type": kind,
-        "task": "Two",
-        "today": "Monday, 2026-12-28 (UTC)",
-        "project_id": None,
-        "instructions": None,
-        "record": None,
-        "thread_branch": None,
-        "lacks_repository": False,
-        "messages": (),
-        "last_step": 0,
-        "last_seq": 0,
-        "confirm_within": 30,
-        "max_requests": 50,
-        "spawns": (),
-        "workflows": (),
-        "workflow": None,
-        "check": None,
-        "results": None,
-        "console": None,
-        "talk": TALK,
-    }
-    return given(Briefing, **(known | fields))
+    in_chat = {"task": "Two", "today": "Monday, 2026-12-28 (UTC)", "talk": TALK}
+    return briefing_of(type=kind, **(in_chat | fields))
 
 
 def _texts(messages: list[ModelMessage]) -> list[tuple[str, str]]:

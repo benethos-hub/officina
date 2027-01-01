@@ -38,7 +38,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model, override_allow_model_requests
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
 from benethos_officina_common.messaging.credentials import Credential
@@ -65,8 +65,11 @@ from benethos_officina_worker.shared.containers import Containers
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.settings import Settings
 from benethos_officina_worker.turns.worker import Worker
+from example_config import CONFIG
 from given_copies import make_repository
 from given_messages import given
+from one_part import InOnePart
+from running_git import run_git
 
 PREFIX = "OFFICINA_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
@@ -99,11 +102,6 @@ class OpenedHere(Containers):
 @pytest.fixture
 def opened_here() -> OpenedHere:
     return OpenedHere()
-
-
-class InOnePart(FunctionModel):
-    def request_stream(self, *_: Any, **__: Any) -> Any:
-        raise NotImplementedError
 
 
 @dataclass
@@ -260,14 +258,7 @@ class GitRemote:
 
     def git(self, *arguments: str) -> str:
         """Run Git in the bare repository."""
-        done = subprocess.run(
-            ["git", *arguments],
-            cwd=self.repository,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return done.stdout.strip()
+        return run_git(self.repository, *arguments)
 
     def take(self, folder: Path, *branches: str) -> None:
         """Take branches from a repository of the test, as if somebody pushed them."""
@@ -515,9 +506,21 @@ WORKING_TOOLS = (
 )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    about = "example_config: the server of the test reads the config of the repository"
+    config.addinivalue_line("markers", about)
+
+
 @pytest.fixture
-def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Types that may spawn others, and one workflow."""
+def config_folder(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """Types that may spawn others, and one workflow.
+
+    A test with the mark ``example_config`` gets those of the repository.
+    """
+    if request.node.get_closest_marker("example_config"):
+        return CONFIG
     folder = tmp_path_factory.mktemp("config")
     (folder / "agent-types").mkdir()
     (folder / "workflows").mkdir()
@@ -766,21 +769,12 @@ def commit_file() -> Callable[[Path, str, str], str]:
     """Commit a file as a person would, and return the commit."""
 
     def commit(repository: Path, name: str, text: str) -> str:
-        def git(*arguments: str) -> str:
-            done = subprocess.run(
-                ["git", *arguments],
-                cwd=repository,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            return done.stdout.strip()
-
         (repository / name).write_text(text)
-        git("add", name)
+        run_git(repository, "add", name)
         author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
-        git(*author, "commit", "--quiet", "--message", f"Write {name}")
-        return git("rev-parse", "HEAD")
+        message = f"Write {name}"
+        run_git(repository, *author, "commit", "--quiet", "--message", message)
+        return run_git(repository, "rev-parse", "HEAD")
 
     return commit
 

@@ -16,6 +16,8 @@ from typing import Any
 import httpx
 import pytest
 
+pytestmark = pytest.mark.example_config
+
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 Call = tuple[str, dict[str, Any]]
@@ -101,11 +103,10 @@ class Memory:
 
 
 @pytest.fixture
-def config_folder(monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The example of the repository, in place of the types for tests."""
+def config_folder(config_folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # A console folds its summaries early.
     monkeypatch.setenv("OFFICINA_SERVER_SUMMARIES_OF_RUNS", "200")
-    return Path(__file__).resolve().parents[3] / "config"
+    return config_folder
 
 
 def _reader(_: str) -> Play:

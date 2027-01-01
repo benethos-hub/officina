@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 import sys
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -15,16 +14,10 @@ from benethos_officina_worker.copies.origin import SETTINGS
 from benethos_officina_worker.shared.parts import CACHE, PartGoneError, Parts, is_of_git
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
 NAMES = {"working-copy", "temp", "skills"}
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -67,7 +60,7 @@ def test_nothing_beside_the_copy_reaches_a_branch(
     (parts.skills / "skill.txt").write_text("words")
     assert copies.store(RUN, copy) is None
     copies.remove(copy)
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
     # Beside a change in the copy they stay out as well.
     copy = _copy()
     parts = copies.open(RUN, copy, new=True)
@@ -75,7 +68,7 @@ def test_nothing_beside_the_copy_reaches_a_branch(
         (part / f"{part.name}.txt").write_text("words")
     stored = copies.store(RUN, copy)
     assert stored is not None
-    changed = _git(trial_repository, "diff", "--name-only", f"HEAD..{stored.branch}")
+    changed = run_git(trial_repository, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed == "working-copy.txt"
     copies.remove(copy)
     assert list(folder.iterdir()) == []
@@ -101,7 +94,7 @@ def test_a_workplace_without_a_copy_leaves_nothing(
             assert copies.store(RUN, workplace) is None
             copies.remove(workplace)
         assert list(folder.iterdir()) == []
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
 
 
 def test_an_agent_below_with_a_copy_of_its_own_gets_empty_parts(copies: Copies) -> None:

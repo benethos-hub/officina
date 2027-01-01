@@ -42,9 +42,9 @@ from benethos_officina_worker.turns.requests_to_merge import (
     RequestAtRemote,
     request_for,
 )
+from example_config import CONFIG
 from given_messages import given, usual
 
-CONFIG = Path(__file__).resolve().parents[3] / "config"
 COMMIT, OTHER = "c" * 40, "d" * 40
 BRANCH = "officina/parking_1/count-cars_2"
 TEXT = "It counts cars."

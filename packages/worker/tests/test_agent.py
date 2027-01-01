@@ -38,7 +38,8 @@ from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.changes import write_in_temp
 from benethos_officina_worker.tools.surroundings import Surroundings
-from given_messages import given, usual
+from given_briefings import briefing_of
+from given_messages import given
 
 HELPER = (given(TypeChoice, name="helper", description="Helps."),)
 
@@ -53,29 +54,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         spawns=(),
         instructions="Read what the task needs.",
     )
-    known: dict[str, Any] = {
-        "turn": 1,
-        "went_on": None,
-        "type": kind,
-        "task": "Look.",
-        "project_id": None,
-        "instructions": None,
-        "record": None,
-        "thread_branch": None,
-        "lacks_repository": False,
-        "messages": (),
-        "last_step": 0,
-        "last_seq": 0,
-        "confirm_within": 30,
-        "max_requests": 50,
-        "spawns": (),
-        "workflows": (),
-        "workflow": None,
-        "check": None,
-        "results": None,
-        "console": None,
-    }
-    return Briefing.model_validate(usual(Briefing) | known | fields)
+    return briefing_of(type=kind, **fields)
 
 
 def _around(directory: Path, *, may_change: bool = False) -> Surroundings:

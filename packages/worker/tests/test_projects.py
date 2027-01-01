@@ -30,6 +30,9 @@ from pydantic_ai.models.function import AgentInfo
 
 from benethos_officina_common.descriptions.agent_types import FILE_TOOLS
 from benethos_officina_worker.shared.containers import Containers
+from running_git import run_git
+
+pytestmark = pytest.mark.example_config
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -45,12 +48,6 @@ def receipt(stay: int) -> str:
 LAST_LINE = "    return days * MOST_CENTS_PER_DAY + last_day\n"
 TASKS = ("Add the function receipt.", "Write notes on it.", "List what is there.")
 MESSAGE = "Name the currency too."
-
-
-@pytest.fixture
-def config_folder() -> Path:
-    """The example of the repository, in place of the types for tests."""
-    return Path(__file__).resolve().parents[3] / "config"
 
 
 def _prompts(messages: list[ModelMessage]) -> list[str]:
@@ -135,13 +132,6 @@ def _work(task: str, written: list[str]) -> list[ToolCallPart]:
     ]
 
 
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
-
-
 async def _engineer(api: httpx.AsyncClient, run_id: str) -> str:
     agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
     (engineer,) = [one["id"] for one in agents if one["type"] == "engineer"]
@@ -159,7 +149,7 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
     source, copies = tmp_path / "repositories" / "parking", tmp_path / "copies"
     shutil.copytree(trial_repository, source)
     copies.mkdir()
-    before = _git(source, "rev-parse", "HEAD")
+    before = run_git(source, "rev-parse", "HEAD")
     line = await open_line(name="parking", repository="parking", lasting_branches=True)
     _, second, _ = [await line.enter(task) for task in TASKS]
     team = Team()
@@ -179,16 +169,16 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
 
     # The branch of the thread holds the work of all three, in their order.
     branch = line.branch
-    log = _git(source, "log", "--reverse", "--format=%s", f"{before}..{branch}")
+    log = run_git(source, "log", "--reverse", "--format=%s", f"{before}..{branch}")
     assert log.splitlines() == list(TASKS)
-    assert _git(source, "show", f"{branch}:notes.md").endswith(MESSAGE)
-    everything = _git(source, "show", f"{branch}:all.txt")
+    assert run_git(source, "show", f"{branch}:notes.md").endswith(MESSAGE)
+    everything = run_git(source, "show", f"{branch}:all.txt")
     assert MESSAGE in everything
     assert "def receipt(stay: int) -> str:" in everything
     # The working state of the person is as it was.
-    assert _git(source, "rev-parse", "HEAD") == before
-    assert _git(source, "status", "--short") == ""
-    _git(source, "worktree", "add", str(tmp_path / "solved"), branch)
+    assert run_git(source, "rev-parse", "HEAD") == before
+    assert run_git(source, "status", "--short") == ""
+    run_git(source, "worktree", "add", str(tmp_path / "solved"), branch)
     solved = subprocess.run(
         [sys.executable, "-B", "-m", "unittest"], cwd=tmp_path / "solved", check=False
     )

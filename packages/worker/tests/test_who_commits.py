@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -12,29 +11,23 @@ from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
 from given_copies import copies_of
 from given_messages import given
+from running_git import run_git
 
 RUN = uuid4()
 SOMEBODY = ("-c", "user.name=Somebody", "-c", "user.email=somebody@example.org")
 AUTHOR_AND_COMMITTER = "--format=%an <%ae>%n%cn <%ce>"
 
 
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True
-    )
-    return done.stdout.decode().strip()
-
-
 def _commit(folder: Path, name: str, *settings: str) -> None:
     """Commit a new file as an agent does."""
     (folder / f"{name}.txt").write_text(name)
-    _git(folder, "add", "--all")
-    _git(folder, *settings, "commit", "--quiet", "--message", f"Add {name}")
+    run_git(folder, "add", "--all")
+    run_git(folder, *settings, "commit", "--quiet", "--message", f"Add {name}")
 
 
 def _names(folder: Path, commit: str = "HEAD") -> list[str]:
     """Return whom a commit is from and who made it."""
-    return _git(folder, "log", "-1", AUTHOR_AND_COMMITTER, commit).splitlines()
+    return run_git(folder, "log", "-1", AUTHOR_AND_COMMITTER, commit).splitlines()
 
 
 def _agent(owner: UUID) -> str:
@@ -65,11 +58,13 @@ def test_a_name_that_a_command_gives_does_not_count(copies: Copies) -> None:
         _commit(folder, name, *SOMEBODY)
         assert _names(folder) == agent
         # A merge is a commit too.
-        _git(folder, "switch", "--quiet", "--create", "other", "HEAD~1")
+        run_git(folder, "switch", "--quiet", "--create", "other", "HEAD~1")
         _commit(folder, f"beside-{name}", *SOMEBODY)
-        _git(folder, "switch", "--quiet", "-")
-        _git(folder, *SOMEBODY, "merge", "--quiet", "--no-edit", "other")
-        assert _git(folder, "rev-parse", "HEAD^2") == _git(folder, "rev-parse", "other")
+        run_git(folder, "switch", "--quiet", "-")
+        run_git(folder, *SOMEBODY, "merge", "--quiet", "--no-edit", "other")
+        assert run_git(folder, "rev-parse", "HEAD^2") == run_git(
+            folder, "rev-parse", "other"
+        )
         assert _names(folder) == agent
 
 
@@ -78,15 +73,15 @@ def test_a_name_in_the_settings_of_the_copy_does_not_count(
 ) -> None:
     workplace = given(Workplace, owner=uuid4(), origin=None)
     folder = copies.open(RUN, workplace, new=True).working_copy
-    _git(folder, "config", "user.name", "Somebody")
-    _git(folder, "config", "user.email", "somebody@example.org")
+    run_git(folder, "config", "user.name", "Somebody")
+    run_git(folder, "config", "user.email", "somebody@example.org")
     _commit(folder, "one")
     assert _names(folder) == [_agent(workplace.owner)] * 2
     # The worker commits what the agent left.
     (folder / "two.txt").write_text("two")
     stored = copies.store(RUN, workplace)
     assert stored is not None
-    assert _git(
+    assert run_git(
         trial_repository, "show", "--format=", "--name-only", stored.branch
     ) == ("two.txt")
     assert _names(trial_repository, stored.branch) == [_agent(workplace.owner)] * 2
@@ -96,9 +91,9 @@ def test_an_agent_can_say_whom_a_change_is_from(copies: Copies) -> None:
     workplace = given(Workplace, owner=uuid4(), origin=None)
     folder = copies.open(RUN, workplace, new=True).working_copy
     (folder / "one.txt").write_text("one")
-    _git(folder, "add", "--all")
+    run_git(folder, "add", "--all")
     author = "--author=Somebody <somebody@example.org>"
-    _git(folder, "commit", "--quiet", author, "--message", "Add one")
+    run_git(folder, "commit", "--quiet", author, "--message", "Add one")
     assert _names(folder) == [
         "Somebody <somebody@example.org>",
         _agent(workplace.owner),
@@ -110,6 +105,6 @@ def test_another_repository_in_a_workplace_takes_any_name(copies: Copies) -> Non
     parts = copies.open(RUN, given(Workplace, owner=uuid4(), origin=None), new=True)
     folder = parts.working_copy.parent / "temp" / "made-by-a-test"
     folder.mkdir()
-    _git(folder, "init", "--quiet")
+    run_git(folder, "init", "--quiet")
     _commit(folder, "one", *SOMEBODY)
     assert _names(folder) == ["Somebody <somebody@example.org>"] * 2

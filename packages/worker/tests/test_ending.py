@@ -36,7 +36,8 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.tools.surroundings import Surroundings
-from given_messages import given, usual
+from given_briefings import briefing_of
+from given_messages import given
 
 ANSWER = "I counted nine. Shall I count the bicycles?"
 CONSOLE = given(
@@ -72,27 +73,17 @@ class Server:
         return Done(text="Point 1 is kept.")
 
 
-def _briefing(**fields: Any) -> Briefing:
-    known: dict[str, Any] = {
-        "type": given(
-            AgentType,
-            name="coordinator",
-            description="Leads.",
-            model="strong",
-            tools=("write_note",),
-            spawns=(),
-            instructions="Lead the project.",
-        ),
-        "instructions": None,
-        "thread_branch": None,
-        "lacks_repository": False,
-        "project_id": None,
-        "spawns": (),
-        "workflows": (),
-        "workflow": None,
-        "console": CONSOLE,
-    }
-    return Briefing.model_construct(**usual(Briefing, **known | fields))
+def _briefing(console: ConsoleBriefing = CONSOLE) -> Briefing:
+    kind = given(
+        AgentType,
+        name="coordinator",
+        description="Leads.",
+        model="strong",
+        tools=("write_note",),
+        spawns=(),
+        instructions="Lead the project.",
+    )
+    return briefing_of(type=kind, console=console)
 
 
 def _end(summary: str, call_id: str = "end") -> ToolCallPart:

@@ -11,15 +11,9 @@ import pytest
 from benethos_officina_worker.copies.branches import give_branch, unpack
 from benethos_officina_worker.copies.git import GitError, OnMachine
 from given_copies import make_repository
+from running_git import run_git
 
 BRANCH = "officina/aaaaaaaa/bbbbbbbb"
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    done = subprocess.run(
-        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -66,18 +60,18 @@ def test_a_file_that_is_no_bundle_is_not_taken(
     packed.write_bytes(_not_packed(other)[which])
     with pytest.raises(GitError):
         OnMachine(trial_repository).take(packed, "HEAD:refs/heads/taken")
-    assert _git(trial_repository, "branch", "--list", "taken") == ""
+    assert run_git(trial_repository, "branch", "--list", "taken") == ""
 
 
 def test_no_other_repository_comes_in_with_the_work(
     trial_repository: Path, other: Path, tmp_path: Path
 ) -> None:
-    start = _git(trial_repository, "rev-parse", "HEAD")
+    start = run_git(trial_repository, "rev-parse", "HEAD")
     copy = Steered(trial_repository, _not_packed(other)[0])
     packed = tmp_path / "work.bundle"
     with pytest.raises(GitError):
         give_branch(copy, OnMachine(trial_repository), BRANCH, "0" * 40, start, packed)
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
     assert not packed.exists()
 
 
@@ -89,7 +83,7 @@ def test_no_other_repository_comes_into_a_copy_below(
         unpack(
             Steered(trial_repository, _not_packed(other)[0]), folder, BRANCH, uuid4()
         )
-    assert _git(folder, "for-each-ref") == ""
+    assert run_git(folder, "for-each-ref") == ""
 
 
 @pytest.mark.parametrize("version", [2, 3])
@@ -97,7 +91,7 @@ def test_packed_commits_are_taken(
     version: int, trial_repository: Path, other: Path, tmp_path: Path
 ) -> None:
     packed = tmp_path / "work.bundle"
-    _git(
+    run_git(
         other,
         "bundle",
         "create",
@@ -107,14 +101,16 @@ def test_packed_commits_are_taken(
         "HEAD",
     )
     OnMachine(trial_repository).take(packed, "HEAD:refs/heads/taken")
-    assert _git(trial_repository, "show", "taken:own.txt") == "words of another project"
+    assert (
+        run_git(trial_repository, "show", "taken:own.txt") == "words of another project"
+    )
 
 
 def test_a_commit_with_a_folder_of_git_is_not_taken(
     trial_repository: Path, other: Path, tmp_path: Path
 ) -> None:
     """Git itself makes no such commit. A program in a sandbox can."""
-    blob = _git(other, "rev-parse", "HEAD:own.txt")
+    blob = run_git(other, "rev-parse", "HEAD:own.txt")
     entry = b"100644 .git\0" + bytes.fromhex(blob)
     tree = subprocess.run(
         ["git", "hash-object", "-t", "tree", "--literally", "-w", "--stdin"],
@@ -124,13 +120,13 @@ def test_a_commit_with_a_folder_of_git_is_not_taken(
         capture_output=True,
     ).stdout.decode()
     author = ("-c", "user.name=Any", "-c", "user.email=any@example.org")
-    commit = _git(other, *author, "commit-tree", tree.strip(), "-m", "Any")
-    _git(other, "branch", "planted", commit)
+    commit = run_git(other, *author, "commit-tree", tree.strip(), "-m", "Any")
+    run_git(other, "branch", "planted", commit)
     packed = tmp_path / "work.bundle"
-    _git(other, "bundle", "create", "--quiet", str(packed), "planted")
+    run_git(other, "bundle", "create", "--quiet", str(packed), "planted")
     with pytest.raises(GitError):
         OnMachine(trial_repository).take(packed, "planted:refs/heads/taken")
-    assert _git(trial_repository, "branch", "--list", "taken") == ""
+    assert run_git(trial_repository, "branch", "--list", "taken") == ""
 
 
 def test_packed_commits_that_are_not_the_work_leave_no_branch(
@@ -138,8 +134,8 @@ def test_packed_commits_that_are_not_the_work_leave_no_branch(
 ) -> None:
     """The work was looked at, and another commit came out."""
     made = tmp_path / "made.bundle"
-    _git(other, "bundle", "create", "--quiet", str(made), "HEAD")
-    start = _git(trial_repository, "rev-parse", "HEAD")
+    run_git(other, "bundle", "create", "--quiet", str(made), "HEAD")
+    start = run_git(trial_repository, "rev-parse", "HEAD")
     copy = Steered(trial_repository, made.read_bytes())
     with pytest.raises(GitError):
         give_branch(
@@ -150,4 +146,4 @@ def test_packed_commits_that_are_not_the_work_leave_no_branch(
             start,
             tmp_path / "work.bundle",
         )
-    assert _git(trial_repository, "branch", "--list", "officina/*") == ""
+    assert run_git(trial_repository, "branch", "--list", "officina/*") == ""
