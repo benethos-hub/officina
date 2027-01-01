@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,38 @@ def test_every_other_reader_of_files_reads_the_sources_too(
     in_console = {one.name for one in catalog.types if CONSOLE_TOOLS <= set(one.tools)}
     assert in_console
     assert of_files - with_a_way_out - in_console == of_sources
+
+
+def test_the_dispatcher_sends_a_task_on_a_source_to_a_type_that_reads_it(
+    catalog: Catalog, with_a_way_out: set[str]
+) -> None:
+    [rule] = [
+        " ".join(one.split())
+        for one in catalog.root.instructions.split("\n\n")
+        if one.startswith("Some tasks are about a source")
+    ]
+    # One rule for every kind of task, and not a line for reviews.
+    assert "whatever it asks for" in rule
+    named = re.findall(r"\ban? ([a-z-]+) with `([a-z-]+)`", rule)
+    assert [way for _, way in named] == [
+        "question-about-files",
+        "make-a-document",
+        "write-requirements",
+    ]
+    for name, _ in named:
+        kind = catalog.type(name)
+        assert kind is not None
+        assert name in catalog.root.spawns
+        assert READS_SOURCES <= set(kind.tools), name
+        assert name not in with_a_way_out
+    assert "a repository-reviewer reads no other one" in rule
+    # A model reads the descriptions too. Neither one offers itself for such a source.
+    for way in ("review-a-repository", "question-about-files"):
+        found = catalog.workflow(way)
+        assert found is not None
+        about = found.description
+        assert ("a source behind a link" in about) == (way == "question-about-files")
+        assert ("repository of the project" in about) == (way == "review-a-repository")
 
 
 def test_another_address_that_a_source_names_goes_to_a_person(

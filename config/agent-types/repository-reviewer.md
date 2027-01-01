@@ -1,6 +1,6 @@
 ---
 name: repository-reviewer
-description: Leads the review of a whole repository, or of what changed in it since a commit, and saves a list of what to change.
+description: Leads the review of the repository of the project, or of what changed in it since a commit, and saves a list of what to change.
 model: sonnet
 tools: [read_file, list_folder, write_in_temp, run_command, list_project_files, read_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 spawns: [part-reviewer]
