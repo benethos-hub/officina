@@ -268,4 +268,4 @@ def test_a_program_that_writes_without_an_end_is_removed(
 
 
 def test_every_reason_has_its_sentence() -> None:
-    assert set(SENTENCES) == set(get_args(Reason.__value__))
+    assert set(SENTENCES) == set(get_args(Reason))

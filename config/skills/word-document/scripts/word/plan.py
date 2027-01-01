@@ -101,7 +101,7 @@ class Plan:
     def forms(self) -> str:
         """Name the changes that exist, each by its names."""
         forms = (
-            f"{' + '.join(needed)}{f' ({", ".join(may)})' if may else ''}"
+            " + ".join(needed) + (f" ({', '.join(may)})" if may else "")
             for needed, may, _ in self._forms
         )
         return f"These changes exist: {'; '.join(forms)}."

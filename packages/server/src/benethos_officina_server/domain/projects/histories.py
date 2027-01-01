@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Sequence
-from typing import Final
+from typing import Final, TypeAlias
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -57,7 +57,7 @@ _ABOUT: Final = (
 )
 
 # Makes of a stored event what the API sends.
-type Sent = Callable[[StoredEvent], BaseModel]
+Sent: TypeAlias = Callable[[StoredEvent], BaseModel]
 
 
 class Histories:

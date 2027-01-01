@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from benethos_officina_common.texts import BoundedText
+
+Kind = TypeVar("Kind", bound=BaseModel)
+Answer = TypeVar("Answer")
 
 
 class ContractError(ValueError):
@@ -47,7 +50,7 @@ def to_bytes(message: BaseModel) -> bytes:
     return message.model_dump_json().encode()
 
 
-def from_bytes[Kind: BaseModel](kind: type[Kind], message: bytes) -> Kind:
+def from_bytes(kind: type[Kind], message: bytes) -> Kind:
     """Return the task or request a message holds, or raise ``ContractError``."""
     try:
         return kind.model_validate_json(message)
@@ -55,7 +58,7 @@ def from_bytes[Kind: BaseModel](kind: type[Kind], message: bytes) -> Kind:
         raise ContractError(f"the message is no {kind.__name__}") from None
 
 
-def answer_from_bytes[Answer](form: TypeAdapter[Answer], message: bytes) -> Answer:
+def answer_from_bytes(form: TypeAdapter[Answer], message: bytes) -> Answer:
     """Return the answer a message holds, or raise ``ContractError``."""
     try:
         return form.validate_json(message)

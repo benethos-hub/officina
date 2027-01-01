@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TypeAlias
 
 import pytest
 from pydantic_ai import (
@@ -38,7 +39,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_graph import End
 
-type Output = str | DeferredToolRequests
+Output: TypeAlias = str | DeferredToolRequests
 
 
 @dataclass

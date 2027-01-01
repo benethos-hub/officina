@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from typing import Final
+from typing import Final, TypeVar
 
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
@@ -105,6 +105,9 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_worker.connection.errors import ServerAwayError, broken
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
+
+Answer = TypeVar("Answer")
+Result = TypeVar("Result")
 
 # The waits between two attempts, in seconds.
 _FIRST_WAIT = 0.1
@@ -261,7 +264,7 @@ class Requests:
     async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
         return await self._in_turn(subject, request, TREE_ANSWER)
 
-    async def _in_turn[Answer](
+    async def _in_turn(
         self,
         subject: str,
         request: BaseModel,
@@ -317,7 +320,7 @@ class Requests:
             subject = subjects.show_worker(self._prefix)
             await self._client.publish(subject, to_bytes(sign))
 
-    async def _ask[Answer](
+    async def _ask(
         self, subject: str, request: BaseModel, form: TypeAdapter[Answer]
     ) -> Answer:
         async def attempt() -> Answer:
@@ -339,9 +342,7 @@ class Requests:
 
         return await self._patiently(attempt)
 
-    async def _patiently[Result](
-        self, attempt: Callable[[], Awaitable[Result]]
-    ) -> Result:
+    async def _patiently(self, attempt: Callable[[], Awaitable[Result]]) -> Result:
         """Try again while the server is away, until the patience ends."""
         loop = asyncio.get_running_loop()
         end = loop.time() + self._patience
@@ -356,7 +357,7 @@ class Requests:
             wait = min(wait * 2, _LONGEST_WAIT)
 
 
-def _accepted[Answer](answer: Answer | Refused) -> Answer:
+def _accepted(answer: Answer | Refused) -> Answer:
     if isinstance(answer, Refused):
         raise ServerConnectionError(f"The server refused: {answer.reason}")
     return answer

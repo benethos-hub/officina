@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
@@ -57,6 +58,8 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.intake.places import place_of
+
+Request = TypeVar("Request", bound=BaseModel)
 
 # Servers with the same group share the requests. One of them answers each.
 _GROUP = "server"
@@ -130,7 +133,7 @@ async def answer_requests(
     await client.flush()
 
 
-async def _answer_each[Request: BaseModel](
+async def _answer_each(
     client: Client,
     subject: str,
     kind: type[Request],

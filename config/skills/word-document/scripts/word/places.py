@@ -139,9 +139,9 @@ class Places:
         block = self.block(place)
         if block.table is None:
             tables = [str(one.number) for one in self._blocks if one.table is not None]
+            there = f"these: {', '.join(tables)}" if tables else "none"
             raise CannotChangeError(
-                f"Block {block.number} is no table. The document has"
-                f" {f'these: {", ".join(tables)}' if tables else 'none'}."
+                f"Block {block.number} is no table. The document has {there}."
             )
         return block, block.table
 

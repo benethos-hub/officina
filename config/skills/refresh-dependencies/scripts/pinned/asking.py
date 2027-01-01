@@ -17,9 +17,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.client import HTTPException, HTTPMessage
 from threading import Lock
-from typing import IO, Any, Final
+from typing import IO, Any, Final, TypeVar
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
+
+T = TypeVar("T", bound=Hashable)
+R = TypeVar("R")
 
 HOSTS: Final = frozenset(
     {
@@ -156,7 +159,7 @@ class Asking:
             time.sleep(_PAUSE)
             return self._answer(request, host)
 
-    def many[T: Hashable, R](
+    def many(
         self, ask: Callable[[T], R], those: Iterable[T]
     ) -> tuple[dict[T, R], dict[T, NoAnswerError]]:
         """Ask for several things. Return the answers, and why some have none."""

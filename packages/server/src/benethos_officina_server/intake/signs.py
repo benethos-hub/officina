@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
@@ -11,6 +12,8 @@ from nats.aio.msg import Msg
 from benethos_officina_common.messages import ContractError, Message, from_bytes
 from benethos_officina_common.messaging.signs import RequestSign, WorkerSign
 from benethos_officina_common.messaging.subjects import show_sign, show_worker
+
+Sign = TypeVar("Sign", bound=Message)
 
 _log = logging.getLogger(__name__)
 
@@ -29,7 +32,7 @@ async def take_worker_signs(
     await _take(client, show_worker(prefix), WorkerSign, take)
 
 
-async def _take[Sign: Message](
+async def _take(
     client: Client,
     subject: str,
     form: type[Sign],

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterable, Mapping
 from types import TracebackType
-from typing import Self
+from typing import Self, TypeVar
 
 import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
+
+T = TypeVar("T")
 
 
 class ServerError(Exception):
@@ -122,7 +124,7 @@ def body_of(form: type[BaseModel], **fields: object) -> bytes:
         raise RefusedError(422, _not_valid(first["loc"][:1], first["msg"])) from None
 
 
-def read[T](form: type[T] | TypeAdapter[T], answer: bytes) -> T:
+def read(form: type[T] | TypeAdapter[T], answer: bytes) -> T:
     """Read an answer of the server, or raise ``AnswerError``."""
     adapter = form if isinstance(form, TypeAdapter) else TypeAdapter(form)
     try:

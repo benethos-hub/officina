@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from itertools import groupby
-from typing import Final
+from typing import Final, TypeAlias
 
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import Author, FilePlace
@@ -26,7 +26,7 @@ from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.records import Project
 
 # Files, each with its path in the archive.
-type Placed = Mapping[str, StoredFile]
+Placed: TypeAlias = Mapping[str, StoredFile]
 
 _ABOUT: Final = (
     "The folders `attachments` and `results` hold the newest version of each file, and"

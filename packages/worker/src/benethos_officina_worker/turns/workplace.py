@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
+from typing import TypeVar
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
@@ -30,6 +31,8 @@ from benethos_officina_worker.tools.surroundings import (
     Web,
 )
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
+
+T = TypeVar("T")
 
 # Says where a run starts and returns the commit that is kept.
 KeepStart = Callable[[Start], Awaitable[str]]
@@ -179,7 +182,7 @@ class PlaceOfAgent:
         """Store what agents below left in that copy and this one did not merge."""
         return await self._stored(self._copies.store_from_below, ())
 
-    async def _stored[T](self, store: Callable[[UUID, Workplace], T], nothing: T) -> T:
+    async def _stored(self, store: Callable[[UUID, Workplace], T], nothing: T) -> T:
         """Store something out of a workplace of the agent's own.
 
         When it fails the copy stays, and the agent finishes all the same.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from datetime import datetime
-from typing import Any, Final
+from typing import Any, Final, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 from pydantic_ai.messages import (
@@ -22,6 +22,8 @@ from pydantic_ai.messages import (
 )
 
 from benethos_officina_worker.tools.versions import versions_in
+
+One = TypeVar("One")
 
 # What the system tells an agent before it ends begins with it.
 NOTE: Final = "[A note of the system]"
@@ -95,7 +97,7 @@ def was_reminded(messages: Iterable[ModelMessage]) -> bool:
     return any(reminder_in(one) is not None for one in messages)
 
 
-def _joined[One](before: Iterable[One], new: Iterable[One]) -> tuple[One, ...]:
+def _joined(before: Iterable[One], new: Iterable[One]) -> tuple[One, ...]:
     """Return each one once, in its order."""
     return tuple(dict.fromkeys([*before, *new]))
 

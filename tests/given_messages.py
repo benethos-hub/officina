@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Final
+from typing import Any, Final, TypeVar
 
 from pydantic import BaseModel
 
@@ -30,6 +30,8 @@ from benethos_officina_common.messaging.turns import (
     TypeChoice,
     Workplace,
 )
+
+Kind = TypeVar("Kind", bound=BaseModel)
 
 # What most tests are not about. A message has no default for these, so that whoever
 # builds one for real has to name them.
@@ -81,6 +83,6 @@ def usual(kind: type[BaseModel], **fields: Any) -> dict[str, Any]:
     return _USUAL[kind] | fields
 
 
-def given[Kind: BaseModel](kind: type[Kind], **fields: Any) -> Kind:
+def given(kind: type[Kind], **fields: Any) -> Kind:
     """Build a message. A field that is not named has its usual value."""
     return kind(**usual(kind, **fields))

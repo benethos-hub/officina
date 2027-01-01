@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Sequence
 from io import BytesIO
-from typing import Any, Final
+from typing import Any, Final, TypeAlias
 
 from docx.opc.package import OpcPackage
 from docx.oxml.ns import nsmap, qn
@@ -16,7 +16,7 @@ from benethos_officina_worker.reading.program.numbering import BULLET, Numbers
 from benethos_officina_worker.reading.program.texts import Room, in_one_line
 
 # An element of the file. The library behind it says nothing of its types.
-type Element = Any
+Element: TypeAlias = Any
 
 _COMPATIBLE: Final = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 # What Word puts around other parts, such as a field to fill in or a change that nobody

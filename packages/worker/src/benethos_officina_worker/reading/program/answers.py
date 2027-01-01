@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypeAlias
 
-type Reason = Literal[
+Reason: TypeAlias = Literal[
     # It is neither a picture nor a document of a kind that is read here.
     "unknown",
     "broken",
@@ -70,4 +70,4 @@ class Refused:
     outcome: Literal["refused"] = "refused"
 
 
-type Answer = Picture | Document | Refused
+Answer: TypeAlias = Picture | Document | Refused

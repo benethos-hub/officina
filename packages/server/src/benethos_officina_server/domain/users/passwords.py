@@ -13,11 +13,14 @@ import threading
 import unicodedata
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from typing import TypeVar
 
 from cryptography.exceptions import InvalidKey
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 from benethos_officina_server.domain.users.brakes import BusyError
+
+Result = TypeVar("Result")
 
 _AT_ONCE = 2
 # With those that wait. The last of them has its turn after about three seconds.
@@ -65,7 +68,7 @@ class Passwords:
         """
         return await self._work(lambda: _matches(password, stored))
 
-    async def _work[Result](self, work: Callable[[], Result]) -> Result:
+    async def _work(self, work: Callable[[], Result]) -> Result:
         if not self._places.acquire(blocking=False):
             raise BusyError(_COME_BACK_AFTER)
         done = self._threads.submit(work)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import TypeVar
 
 from benethos_officina_common.messaging.beginnings import AnsweredQuestion, NewBeginning
 from benethos_officina_common.messaging.turns import PersonMessage
@@ -17,6 +18,8 @@ from benethos_officina_server.domain.memory.with_task import first_lines
 from benethos_officina_server.domain.memory.wording import write_undecided
 from benethos_officina_server.domain.turns.day import day_in_words
 from benethos_officina_server.shared.records import Agent, Run
+
+One = TypeVar("One", PersonMessage, AnsweredQuestion)
 
 # The most characters that all messages of persons have together, and all answers. One
 # character takes up to 6 bytes in a message, and NATS carries 1 MiB.
@@ -56,9 +59,7 @@ async def new_beginning(
     )
 
 
-def _newest[One: (PersonMessage, AnsweredQuestion)](
-    given: Sequence[One], sizes: Sequence[int]
-) -> tuple[One, ...]:
+def _newest(given: Sequence[One], sizes: Sequence[int]) -> tuple[One, ...]:
     """Return as many of the newest ones as fit, in their order."""
     count = size = 0
     for one in reversed(sizes[-MAX_NAMES:]):
