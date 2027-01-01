@@ -22,7 +22,7 @@ Work in five stages.
    every sum is right, and no task begins before the ones that it waits for have ended.
    Mend what is wrong. Then save the file.
 5. **Review.** Spawn one reviewer. Give it the whole task, the name of the saved file and
-   the names of the files that it was made from. What it cannot open, such as a fact from
-   the web, stands in its task with where it comes from. When it finds a mistake, mend it
-   and save the file once more. Do not have it reviewed a second time. Leave this stage
-   out when you only brought a given text into another form.
+   the names of the files and links that it was made from. A fact from the web stands in
+   its task too, with the address of its page. When it finds a mistake, mend it and save
+   the file once more. Do not have it reviewed a second time. Leave this stage out when
+   you only brought a given text into another form.

@@ -10,6 +10,7 @@ from pydantic_ai.models import Model
 from benethos_officina_common.messaging.events import WebSearched
 from benethos_officina_common.messaging.links import ProjectLink
 from benethos_officina_common.texts import is_page_address
+from benethos_officina_worker.tools.outside import behind_link
 from benethos_officina_worker.turns.attachments import FindLinks
 from benethos_officina_worker.turns.reporting import Reporter, searched
 from benethos_officina_worker.web.pages import Page, PageError, fetch, without_mark
@@ -122,4 +123,4 @@ class WebOfAgent:
 async def _page_behind(link: ProjectLink) -> Page:
     """Fetch the page of a link. The agent knows it by the name."""
     page = await fetch(link.address, inside=link.inside)
-    return Page(f"the link {link.name} of the project", page.lines)
+    return Page(behind_link(link.name), page.lines)

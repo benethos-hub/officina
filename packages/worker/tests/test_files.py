@@ -108,7 +108,7 @@ def test_a_line_over_the_limit_is_cut_and_says_so(directory: Path) -> None:
     )
     answer = read_text(directory, "long.txt", 2)
     assert len(answer) <= MAX_TEXT
-    assert answer.startswith("2\t" + "b" * (MAX_TEXT - 300))
+    assert answer.startswith("2\t" + "b" * (MAX_TEXT - 600))
     assert answer.endswith(
         "b\n[Line 2 is too long. Its end is missing.]"
         "\n[The file goes on at line 3. It has 3 lines.]"

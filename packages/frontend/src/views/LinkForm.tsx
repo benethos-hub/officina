@@ -47,7 +47,7 @@ export function LinkForm({ projectId, link, taken, close }: Props) {
         short
         maxLength={MAX_NAME}
         placeholder="docs"
-        hint="One word. The agents read the page by this name."
+        hint="One word. The agents read the source by this name."
       />
       <Input
         label="Address"

@@ -1,4 +1,4 @@
-"""What the coordinator of the example writes itself, and what it leaves to a thread."""
+"""What the coordinator of the example does by itself, and what it does not."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def coordinator() -> AgentType:
 
 def _rule(coordinator: AgentType, begin: str) -> str:
     """Return the item of a list that begins with these words, in one line."""
-    items = re.split(r"\n\s*\n|\n- ", coordinator.instructions)
+    items = re.split(r"\n\s*\n(?:- )?|\n- ", coordinator.instructions)
     (rule,) = (" ".join(one.split()) for one in items if one.startswith(begin))
     return rule
 
@@ -49,6 +49,25 @@ def test_a_coordinator_writes_a_few_lines_alone(coordinator: AgentType) -> None:
         assert word not in rule
     # Nothing else that it has saves such a file as a result.
     assert "save_text" in coordinator.tools
+
+
+def test_a_source_that_a_person_named_is_entered_without_asking(
+    coordinator: AgentType,
+) -> None:
+    about = _rule(coordinator, "A link leads to a source")
+    assert "such as a page or a public Git repository" in about
+    assert "also the files of a repository" in about
+    named = _rule(coordinator, "When the person wrote the address")
+    assert "in their own text and the work needs it" in named
+    assert "add a link to it without asking first" in named
+    other = _rule(coordinator, "Every other source")
+    assert "needs a yes of the person first" in other
+    assert "and for one that you know yourself" in other
+    # The rule for the settings does not take it back.
+    settings = _rule(coordinator, "Change a link, a folder or the instructions")
+    assert (
+        "A new link to a source that the person named is the one exception." in settings
+    )
 
 
 def test_a_task_of_a_thread_names_no_place_for_a_file(coordinator: AgentType) -> None:

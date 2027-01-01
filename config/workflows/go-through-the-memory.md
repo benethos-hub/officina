@@ -21,8 +21,8 @@ Work in four stages.
    - Two entries say the same, and neither says all of it. Mark a point that does. It
      corrects one of them, and its reason names the other. That one goes on your list.
    - A fact or a warning does not hold any more. Mark a point with what holds now, and
-     name the file or the commit that shows it. When nobody has to know anything in its
-     place, the entry goes on your list.
+     name the file, the commit or the link that shows it. When nobody has to know anything
+     in its place, the entry goes on your list.
    - Two entries speak against each other. Look into the files and the history before
      you ask. When they show which one holds, the other one does not hold any more, and
      you do the same as above. Only what they leave open is a question.

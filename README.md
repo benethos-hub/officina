@@ -286,10 +286,11 @@ The worker of the section above has that folder already, with the repository
 
 - **Attachments.** Persons give the project files, links and folders for its agents. They
   stand on the page "Context". Agents read them. Only the coordinator changes them, when
-  a person asks for it.
+  a person asks for it. It also adds a link to a source whose address a person wrote.
   - A file lies at the server, or on a disk of the workers when the project says so. The
     workers then need the option `--files`.
-  - A link is a page that the agents read under a name.
+  - A link leads to a source from outside, such as a page or a public Git repository. The
+    agents read it under the name of the link.
   - A folder lies at the workers, which need the option `--folders` for it.
 - **Results.** Agents save files to the project with tools, when their type names them.
   The page "Results" lists these files. A person downloads one there or looks at it.

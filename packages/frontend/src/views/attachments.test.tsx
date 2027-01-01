@@ -143,7 +143,7 @@ test("files, links and folders are three pages in a row of tabs of their own", a
   // Each page says what belongs there, and has the one button that adds to it.
   const said = {
     Files: /read these files and change none of them/,
-    Links: /reads a page by its name and is not told the address/,
+    Links: /such as the text of a page or the files of a public Git repository\./,
     Folders: /They write nothing there\./,
   };
   const adds = () => page().getAllByRole("button", { name: /^Add a / });

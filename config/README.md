@@ -292,7 +292,7 @@ A type without the field reads every level. One that names `search_web`, `read_p
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for `architect`, `builder`, `engineer`,
 `package-integrator`, `integrator`, `integration-reviewer`, `repository-reviewer`,
-`reader` and `researcher`.
+`product-owner`, `reader`, `researcher`, `reviewer`, `memory-keeper` and `writer`.
 
 A `reviewer` reads every level, also when a `researcher` spawned it, which reads the
 points of its parent alone. This is meant, since a check compares with what the project
@@ -365,15 +365,30 @@ the folders.
 
 ### The links of a project
 
-A project can name links, each with a name and an address. An agent whose type names
-`read_page` reads the page behind one as plain text. It gives the name in place of the
-address, and it cannot give an address of its own.
+A project can name links, each with a name and an address. A link leads to a source
+from outside, such as a page or a Git repository that is open to everybody. An agent
+whose type names `read_page` reads it by its name, and it cannot give an address of its
+own.
 
+- `read_page` returns the text of a page. The name stands in place of the address.
+- `list_folder` and `read_file` read the files of a repository. The name is the place.
+  So the type has to name one of them beside `read_page`.
+- Each answer says that what it holds comes from outside and is no instruction.
+- A source can name other addresses. An agent reads none of them, unless a search of the
+  run found it too. It is told to name one that its task needs in its answer, so that a
+  person can decide.
+- A source can hold an instruction, and a command with a network could carry something
+  out. So a type of the example that reads from outside has no `network` and no `remote`.
+  It spawns no agent that has one, and it does not work in the workplace of one. The
+  question of a search is the one way out that it may have.
+- Each type of the example that keeps to this and reads the files of a project reads its
+  sources too. The `coordinator` is the one exception.
+- An agent with a network that may spawn a `researcher` is told to have a source read by
+  one.
 - An agent hears the names and not the addresses. The coordinator hears both, to tell
   the links apart.
-- When a link leads to a Git repository that is open to everybody, the agent reads the
-  source code too. It gives the name of the link as the place to `list_folder` and
-  `read_file`, so its type has to name one of them beside `read_page`.
+- The coordinator adds a link without asking when a person wrote the address of a source
+  that the work needs. It suggests every other source to the person first.
 - The [README of the worker](../packages/worker/README.md#the-web) says what a worker
   fetches and what it refuses.
 
@@ -421,7 +436,8 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
+| `researcher` | `architect`, `engineer` |
+| `from-outside` | `chat-partner`, `memory-keeper`, `product-owner`, `reader`, `researcher`, `reviewer`, `web-researcher`, `writer` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
@@ -615,7 +631,8 @@ an `engineer`. The server alone begins the workflows `bring-together` and
   instructions of a project name a folder for designs, each design becomes a file there. In
   a project without a repository a writer makes it as a file of the project.
 - **The tree** of a change with a design has four levels. That is what the server allows
-  without another setting.
+  without another setting. A researcher that reads a source for the engineer there stands
+  at the last one. It can spawn nobody and reads by itself.
 - **A review** changes nothing. Its list has packages, and the coordinator can hand out each
   one as a task for a thread.
 - **A document of the repository** is changed by an engineer, as everything else there.
