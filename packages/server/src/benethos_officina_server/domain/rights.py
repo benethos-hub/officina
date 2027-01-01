@@ -6,11 +6,12 @@ differ in their role and in the chats that are theirs. In a project they do not.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import Enum, auto
 from typing import Final
 from uuid import UUID
 
-from benethos_officina_common.users import Role
+from benethos_officina_common.users import Access, Role
 from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.users import User
 
@@ -34,6 +35,26 @@ class Right(Enum):
     SIGN_IN = auto()
     # Not even that.
     NOTHING = auto()
+
+
+class Ruling(Enum):
+    """What ``has_right`` says. It counts as true for ``ALLOWED`` alone."""
+
+    ALLOWED = auto()
+    # The user may not do it. That there is something to do it with is no secret.
+    REFUSED = auto()
+    # The user does not see the place. The answer is that of an id which nothing has.
+    UNKNOWN = auto()
+
+    def __bool__(self) -> bool:
+        return self is Ruling.ALLOWED
+
+
+# What an access lets its user do. The owner does everything.
+_LETS_DO: Final[Mapping[Access, frozenset[Right]]] = {
+    Access.READ: frozenset({Right.READ}),
+    Access.WRITE: frozenset({Right.READ, Right.OPERATE}),
+}
 
 
 class Act(Enum):
@@ -61,21 +82,36 @@ class UserGoneError(Exception):
     """The user who acts was removed or switched off a moment ago."""
 
 
-def has_right(user: User, right: Right, place: Place | None = None) -> bool:
+def has_right(user: User, right: Right, place: Place | None = None) -> Ruling:
     """Say whether a user has a right.
 
-    ``place`` is the one that the right is about. Without it nobody has such a right.
+    ``place`` is the one that the right is about. It is missing when nothing has the id
+    that was asked for.
     """
     match right:
         case Right.SIGN_IN | Right.NOTHING:
-            return True
+            return Ruling.ALLOWED
         case Right.ADMINISTER:
-            return user.role == Role.ADMINISTRATOR
+            return _allowed_if(user.role == Role.ADMINISTRATOR)
         case Right.READ | Right.OPERATE | Right.OWN:
-            if place is None:
-                return False
-            # Every user has all three in every project.
-            return place.project_id is not None or place.private_to == user.id
+            return _at(user, right, place)
+
+
+def _at(user: User, right: Right, place: Place | None) -> Ruling:
+    if place is None:
+        return Ruling.UNKNOWN
+    if place.owner_id is None:
+        # No project names its owner today, and every user does everything there.
+        return Ruling.UNKNOWN if place.project_id is None else Ruling.ALLOWED
+    if place.owner_id == user.id:
+        return Ruling.ALLOWED
+    if place.access is None:
+        return Ruling.UNKNOWN
+    return _allowed_if(right in _LETS_DO[place.access])
+
+
+def _allowed_if(allowed: bool) -> Ruling:
+    return Ruling.ALLOWED if allowed else Ruling.REFUSED
 
 
 def may(user: User, act: Act) -> bool:

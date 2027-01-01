@@ -178,6 +178,14 @@ class Role(StrEnum):
     USER = "user"
 
 
+class Access(StrEnum):
+    """What the owner of a project or a chat gives to another user."""
+
+    READ = "read"
+    # It holds the first one.
+    WRITE = "write"
+
+
 class SignedInUser(BaseModel):
     id: UUID
     name: str
