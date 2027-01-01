@@ -514,14 +514,6 @@ test("a run shows the files that its agents saved as cards with a download", asy
   );
 });
 
-test("the files of a run are no download when they lie on a disk", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  await open([aRunOf("cars", 1, { state: "finished", files: [aFile("fees.csv")] })]);
-  const files = page().getByRole("group", { name: "Files of run 1" });
-  expect(files.textContent).toBe("CSVfees.csvCSV table, 2.3 kB, on the disk of the project");
-  expect(files.querySelector("a")).toBeNull();
-});
-
 test("a run of a server that knows no files shows none", async () => {
   const run = aRunOf("cars", 1, { state: "finished", answer: "Done." });
   delete run.files;

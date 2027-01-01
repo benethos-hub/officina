@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Project } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aFile, aProject, join, settle, tell } from "../live/fakeServer";
+import { FakeServer, aProject, join, settle, tell } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -65,7 +65,6 @@ test("the settings are a tab of the project, with a card for each matter", async
     "Project",
     "Coordinator and threads",
     "Repository",
-    "Files",
     "Download",
     "Archive",
   ]);
@@ -371,69 +370,6 @@ test("a project comes back from the archive, under a new name when its own is ta
     { method: "POST", path, body: undefined },
     { method: "POST", path, body: { name: "parking-2" } },
   ]);
-});
-
-test("the place of the files is changed while the project has none", async () => {
-  giveProject();
-  server.giveFiles("parking", []);
-  await open();
-  expect(card("Files").getByText("at the server")).toBeTruthy();
-  expect(card("Files").getByText("none")).toBeTruthy();
-  expect(card("Files").getByText(/can change while the project has no files/)).toBeTruthy();
-  await press("Change", card("Files"));
-  fill("The files of the project lie", "disk");
-  await press("Keep the place");
-  expect(server.sent).toEqual([
-    { method: "PATCH", path: PATH, body: { files_at: "disk" } },
-  ]);
-  giveProject({ files_at: "disk" });
-  await tell({ what: "project", project_id: "parking" });
-  expect(card("Files").getByText("on a disk of the workers")).toBeTruthy();
-});
-
-test("the place of the files stays once the project has files", async () => {
-  giveProject();
-  server.giveFiles("parking", [
-    aFile("fees.csv"),
-    aFile("notes.md"),
-    aFile("report.docx", { run_id: "r" }),
-  ]);
-  await open();
-  expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
-  expect(card("Files").getByText(/stays as it is, since the project has files/)).toBeTruthy();
-  // Each of the two pages is named with how many it lists.
-  expect(card("Files").getByText(/in Attachments/).closest("dd")?.textContent).toBe(
-    "2 in Attachments, 1 in Results",
-  );
-  const [attached, results] = card("Files").getAllByRole("link");
-  expect(attached?.getAttribute("href")).toBe("#/projects/parking/attachments");
-  expect(results?.getAttribute("href")).toBe("#/projects/parking/results");
-});
-
-test("the card says why the server refused another place", async () => {
-  giveProject();
-  server.giveFiles("parking", []);
-  server.answers.set(PATH, {
-    status: 409,
-    body: { detail: "The project has files. Their place stays." },
-  });
-  await open();
-  await press("Change", card("Files"));
-  fill("The files of the project lie", "disk");
-  await press("Keep the place");
-  expect(card("Files").getByRole("alert").textContent).toBe(
-    "The project has files. Their place stays.",
-  );
-  await press("Cancel", card("Files"));
-  expect(card("Files").getByText("at the server")).toBeTruthy();
-});
-
-test("the place of the files is not offered before the files are known", async () => {
-  giveProject();
-  await open();
-  // The path of the files gives nothing here, as on a server of an earlier version.
-  expect(card("Files").getByText("loading")).toBeTruthy();
-  expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
 });
 
 test("a repository that the system makes says where the work lies", async () => {

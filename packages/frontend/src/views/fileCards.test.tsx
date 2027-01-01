@@ -25,18 +25,16 @@ const SAVED = "saved=2026-01-02T03%3A04%3A05Z";
 const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 interface Options {
-  onDisk?: boolean;
   withThread?: boolean;
 }
 
 async function show(files: ProjectFile[], options: Options = {}) {
-  const { onDisk = false, withThread = false } = options;
+  const { withThread = false } = options;
   render(
     <FileCards
       label="Files of run 1"
       projectId="parking"
       files={files}
-      onDisk={onDisk}
       withThread={withThread}
     />,
   );
@@ -197,24 +195,6 @@ test("four files have a card, and the older ones stand in a list that unfolds", 
   expect(screen.getByText("1 more file")).toBeTruthy();
 });
 
-test("files on a disk have their sign, and nothing is loaded or handed out", async () => {
-  await show(
-    [
-      aFile("plan.png", { kind: "image/png", size: 999 }),
-      aFile("report.md", { kind: "text/markdown", version: 2 }),
-    ],
-    { onDisk: true },
-  );
-  expect(lookOf("plan.png")).toBe("the sign PNG");
-  expect(lookOf("report.md")).toBe("the sign MD");
-  expect(card("plan.png").textContent).toBe(
-    "PNGplan.pngPNG picture, 999 bytes, on the disk of the project",
-  );
-  expect(screen.queryByRole("link")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
-  expect(server.asked).toEqual([]);
-});
-
 test("the button for the preview and a click on the look open the same window", async () => {
   await show([aFile("plan.png", { kind: "image/png" })]);
   const button = within(card("plan.png")).getByRole("button", { name: "Preview plan.png" });
@@ -246,7 +226,7 @@ test("a window stays open while the run saves more files", async () => {
   givePdfViewer(true);
   const pdf = aFile("fees.pdf", { kind: "application/pdf", ...at(1) });
   const cards = (files: ProjectFile[]) => (
-    <FileCards label="Files" projectId="parking" files={files} onDisk={false} />
+    <FileCards label="Files" projectId="parking" files={files} />
   );
   const { rerender } = render(cards([pdf]));
   fireEvent.click(screen.getByRole("button", { name: "Preview fees.pdf" }));

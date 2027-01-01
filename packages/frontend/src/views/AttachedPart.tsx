@@ -21,8 +21,6 @@ export interface Shared {
   search: (words: string) => void;
   /** How many links fit these words. They come with the project. */
   fitting: Record<Exclude<Attached, "files">, number>;
-  /** Nobody knows which files a person put on a disk. */
-  onDisk: boolean;
   /** The form for a new one is open. */
   adding: boolean;
   /** Close the form. */
@@ -101,9 +99,9 @@ export function AttachedPart(props: Props) {
 
 /** Says at the end of an empty line what fits on the other page, and leads there. */
 function Elsewhere({ part, shared }: Pick<Props, "part" | "shared">) {
-  const { projectId, words, fitting, onDisk } = shared;
+  const { projectId, words, fitting } = shared;
   // The files come in parts. So the server says how many of all of them fit.
-  const asks = part !== "files" && !onDisk;
+  const asks = part !== "files";
   const files = useCountOfFitting(projectId, asks ? words.trim() : null);
   const other: Attached = part === "files" ? "links" : "files";
   const count = other === "files" ? (files ?? 0) : fitting.links;

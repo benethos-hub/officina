@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { RefusedError } from "../api/post";
 import type { HeldFile } from "../blocks/FileAtField";
 import type { FilesOfField } from "../blocks/TextField";
-import { useFilePlace } from "../live/filePlaces";
 import { MAX_FILE } from "../live/files";
 import { MOST_FILES, dropFile, sendFile } from "../live/textFiles";
 import { endingOf, fittingName, whyNot } from "./fileName";
@@ -33,17 +32,12 @@ export interface FilesInProject extends FilesOfText {
   about: string | undefined;
 }
 
-const ON_DISK =
-  "The files of this project lie on a disk, and the server cannot write there. No file can go along.";
-
 /**
  * Keep the files that go with a text in a project, or outside of one with null. In a
- * project they become attachments, and the field says so once a file is there. A
- * project with its files on a disk takes none.
+ * project they become attachments, and the field says so once a file is there.
  */
 export function useFilesIn(projectId: string | null): FilesInProject {
-  const place = useFilePlace(projectId);
-  const files = useFilesOfText(place === "disk" ? ON_DISK : undefined);
+  const files = useFilesOfText();
   const some = projectId !== null && files.field.held.length > 0;
   return { ...files, about: some ? "The files become attachments of the project." : undefined };
 }
@@ -52,9 +46,9 @@ let count = 0;
 
 /**
  * Keep the files that go with a text. Each one goes to the server as soon as it comes,
- * and the text names the ids. `none` says why no file can go along here.
+ * and the text names the ids.
  */
-export function useFilesOfText(none?: string): FilesOfText {
+export function useFilesOfText(): FilesOfText {
   const [held, setHeld] = useState<Held[]>([]);
   // A file that was taken away while it was on its way is removed when it is there.
   const away = useRef(new Set<string>());
@@ -126,7 +120,7 @@ export function useFilesOfText(none?: string): FilesOfText {
   }
 
   return {
-    field: none === undefined ? { held, add, remove } : { held, add, remove, none },
+    field: { held, add, remove },
     ids: held.flatMap((one) => (one.taken === null ? [] : [one.taken])),
     sent: () => {
       for (const one of held) forget(one.id);

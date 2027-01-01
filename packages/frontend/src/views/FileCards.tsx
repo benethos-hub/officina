@@ -29,23 +29,20 @@ const OF_TEXT = 4_000;
 interface Props {
   /** What the cards show, for a screen reader. */
   label: string;
-  /** The project of the files. A run without one has no files. */
-  projectId: string | null;
+  /** The project of the files. */
+  projectId: string;
   /** Every version that was saved. */
   files: ProjectFile[];
-  /** The files lie on a disk of the workers, so the server hands none out. */
-  onDisk: boolean;
   /** Name the thread that saved a file. On its own page that is known. */
   withThread?: boolean;
 }
 
 /** The files that agents saved, each as a card with the newest of its versions. */
-export function FileCards({ label, projectId, files, onDisk, withThread = false }: Props) {
+export function FileCards({ label, projectId, files, withThread = false }: Props) {
   const each = newestOfEach(files);
   const shown = each.slice(-MOST);
   const older = each.slice(0, -MOST);
-  const handedOut = projectId !== null && !onDisk ? projectId : null;
-  const hasLook = ({ kind }: ProjectFile) => handedOut !== null && lookOf(kind) !== null;
+  const hasLook = ({ kind }: ProjectFile) => lookOf(kind) !== null;
   const groups = [shown.filter(hasLook), shown.filter((file) => !hasLook(file))];
   return (
     <div className="filecards" role="group" aria-label={label}>
@@ -57,9 +54,8 @@ export function FileCards({ label, projectId, files, onDisk, withThread = false 
                 <FileCard
                   key={file.name}
                   file={file}
-                  at={handedOut === null ? null : addressesOf(handedOut, file)}
+                  at={addressesOf(projectId, file)}
                   from={withThread ? fromThread(file) : undefined}
-                  behind="on the disk of the project"
                 />
               ))}
             </Exhibits>
@@ -71,7 +67,6 @@ export function FileCards({ label, projectId, files, onDisk, withThread = false 
             label={`More ${label.toLowerCase()}`}
             projectId={projectId}
             files={older}
-            onDisk={onDisk}
           />
         </Fold>
       )}
@@ -92,22 +87,17 @@ function fromThread(file: ProjectFile): ReactNode {
 
 interface CardProps {
   file: ShownFile;
-  /** Where the server hands the file out, or null when it does not. */
-  at: FileAddresses | null;
+  /** Where the server hands the file out. */
+  at: FileAddresses;
   /** Who saved it, where the page does not say that already. */
   from?: ReactNode;
-  /** Words behind the line about a file that is not handed out. */
-  behind?: string;
 }
 
 /** One file as a card, with its look, the preview and the download. */
-export function FileCard({ file, at, from, behind }: CardProps) {
+export function FileCard({ file, at, from }: CardProps) {
   const [isOpen, setOpen] = useState(false);
   const { name, kind } = file;
   const card = { name, from, sign: <SignOfFile file={file} /> };
-  if (at === null) {
-    return <Exhibit {...card} about={sayAbout(file, { behind })} />;
-  }
   const open = () => {
     setOpen(true);
   };

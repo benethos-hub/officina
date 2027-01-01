@@ -23,8 +23,6 @@ interface Props {
   projectId: string;
   /** The newest version of the file. */
   file: ProjectFile;
-  /** The files lie on a disk of the workers, so the server hands none out. */
-  onDisk: boolean;
 }
 
 interface EntryProps extends Props {
@@ -35,7 +33,7 @@ interface EntryProps extends Props {
 type Open = "adding" | "versions" | "removing" | null;
 
 /** One file in a list of a project, with its preview, its versions and the way to remove it. */
-export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
+export function FileEntry({ projectId, file, comesBack }: EntryProps) {
   const [open, setOpen] = useState<Open>(null);
   // The version that a person looks at in a window.
   const [shown, setShown] = useState<ProjectFile | null>(null);
@@ -47,7 +45,7 @@ export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
   };
   const entry = (
     <Entry
-      title={<FileName projectId={projectId} file={file} onDisk={onDisk} />}
+      title={<FileName projectId={projectId} file={file} />}
       about={
         <>
           {beginOf(file)} <Time value={file.saved_at} />
@@ -58,7 +56,7 @@ export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
       when={saySize(file.size)}
       tools={
         <>
-          {!onDisk && <ToLook projectId={projectId} file={file} what={file.name} show={setShown} />}
+          <ToLook projectId={projectId} file={file} what={file.name} show={setShown} />
           {file.version > 1 && (
             <Button
               small
@@ -71,18 +69,16 @@ export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
               All versions
             </Button>
           )}
-          {!onDisk && (
-            <Button
-              small
-              aria-label={`New version of ${file.name}`}
-              aria-expanded={open === "adding"}
-              onClick={() => {
-                flip("adding");
-              }}
-            >
-              New version
-            </Button>
-          )}
+          <Button
+            small
+            aria-label={`New version of ${file.name}`}
+            aria-expanded={open === "adding"}
+            onClick={() => {
+              flip("adding");
+            }}
+          >
+            New version
+          </Button>
           <Button
             small
             aria-label={`Remove ${file.name}`}
@@ -99,11 +95,11 @@ export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
       {open === "adding" ? (
         <NewVersion projectId={projectId} file={file} close={close} />
       ) : open === "versions" ? (
-        <Versions projectId={projectId} name={file.name} onDisk={onDisk} show={setShown} />
+        <Versions projectId={projectId} name={file.name} show={setShown} />
       ) : open === "removing" ? (
         <Removing
-          question={questionOn(file, onDisk, comesBack)}
-          button={onDisk ? "Take it out" : "Remove the file"}
+          question={questionOn(file, comesBack)}
+          button="Remove the file"
           remove={() => removeFile(projectId, file.name)}
           keep={close}
         />
@@ -174,9 +170,8 @@ function ToLook({ projectId, file, what, show }: ToLookProps) {
   );
 }
 
-/** The name of a file. It is the download where the server has the file. */
-function FileName({ projectId, file, onDisk }: Props) {
-  if (onDisk) return <span className="filename">{file.name}</span>;
+/** The name of a file, which is its download. */
+function FileName({ projectId, file }: Props) {
   return (
     <Link href={contentAddress(projectId, file)} download>
       {file.name}
@@ -221,39 +216,32 @@ function SavedBy({ file }: { file: ProjectFile }) {
 interface VersionsProps {
   projectId: string;
   name: string;
-  onDisk: boolean;
   /** Open the preview of a version. */
   show: (version: ProjectFile) => void;
 }
 
 /** Every version of a file, the newest first. They are loaded when a person asks. */
-function Versions({ projectId, name, onDisk, show }: VersionsProps) {
+function Versions({ projectId, name, show }: VersionsProps) {
   const versions = useVersions(projectId, name);
   if (versions === null) return <p className="none">The versions are loading.</p>;
   return (
     <ul className="versions" aria-label={`Versions of ${name}`}>
       {versions.map((one) => (
         <li key={one.version}>
-          {onDisk ? (
-            <span>Version {one.version}</span>
-          ) : (
-            <Link href={contentAddress(projectId, one)} download>
-              Version {one.version}
-            </Link>
-          )}
+          <Link href={contentAddress(projectId, one)} download>
+            Version {one.version}
+          </Link>
           <small>
             {saySize(one.size)}, saved <Time value={one.saved_at} />
             <Who file={one} />
             <Copied file={one} />
           </small>
-          {!onDisk && (
-            <ToLook
-              projectId={projectId}
-              file={one}
-              what={`version ${String(one.version)} of ${name}`}
-              show={show}
-            />
-          )}
+          <ToLook
+            projectId={projectId}
+            file={one}
+            what={`version ${String(one.version)} of ${name}`}
+            show={show}
+          />
         </li>
       ))}
     </ul>
@@ -266,12 +254,9 @@ function wordsOnVersions(newest: number): string {
 }
 
 /** The question before a file goes, with what a person can do about it later. */
-function questionOn(file: ProjectFile, onDisk: boolean, comesBack: boolean): string {
-  const days = `for ${String(DAYS_TO_COME_BACK)} days.`;
-  if (onDisk) {
-    const back = comesBack ? ` It can come back to the list ${days}` : "";
-    return `Take ${file.name} out of the list? The file stays on the disk.${back}`;
-  }
-  const back = comesBack ? `You can bring it back ${days}` : "Nobody can take that back.";
+function questionOn(file: ProjectFile, comesBack: boolean): string {
+  const back = comesBack
+    ? `You can bring it back for ${String(DAYS_TO_COME_BACK)} days.`
+    : "Nobody can take that back.";
   return `Remove ${file.name}${wordsOnVersions(file.version)}? ${back}${sayWhatStays(file)}`;
 }

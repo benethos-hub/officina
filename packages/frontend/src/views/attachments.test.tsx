@@ -498,29 +498,6 @@ test("the form says why the server refused a file and stays open", async () => {
   expect(page().queryByRole("form", { name: "A new file" })).toBeNull();
 });
 
-test("a project with its files on a disk takes none, and the page says where they lie", async () => {
-  await open([aFile("fees.csv", { run_id: "r", thread_id: "t", thread: "Rates" })], {
-    files_at: "disk",
-    links: [DOCS],
-  });
-  const where = page().getByText(/lie on a disk of the workers/);
-  const results = within(where).getByRole("link", { name: "results" });
-  expect(results.getAttribute("href")).toBe("#/projects/parking/results");
-  expect(page().queryByRole("button", { name: "Add a file" })).toBeNull();
-  expect(page().queryByRole("list", { name: "Files" })).toBeNull();
-  expect(page().queryByText("No file yet.")).toBeNull();
-  // Nobody knows how many files a person put there, and which of them fit.
-  expect(tabs()).toEqual(["Files*", "Links 1"]);
-  expect(search()).toBeNull();
-  // Links are there as in every project.
-  await show("Links");
-  expect(page().getByRole("button", { name: "Add a link" })).toBeTruthy();
-  await find("fees");
-  expect(none()?.textContent).toBe("No link fits.");
-  // The server is not asked for them.
-  expect(server.asked.filter((path) => path.includes("text="))).toEqual([]);
-});
-
 test("a new version of a file goes to the files of a person", async () => {
   await open([aFile("fees.csv")]);
   await press("New version of fees.csv");

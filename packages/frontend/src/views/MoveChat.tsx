@@ -61,7 +61,7 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
   const target =
     to === "there" ? (projects.find((one) => one.id === picked) ?? projects[0]) : undefined;
   const files = chat.runs.reduce((count, run) => count + (run.attachments?.length ?? 0), 0);
-  const why = whyNot(chat, target, files);
+  const why = whyNot(chat);
 
   function go() {
     if (why !== null) return;
@@ -137,14 +137,11 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
 }
 
 /** Why the chat cannot go there now, or null. */
-function whyNot(chat: Chat, target: Project | undefined, files: number): string | null {
+function whyNot(chat: Chat): string | null {
   const busy = chat.runs.some(
     ({ state }) => state === "opened" || state === "running" || state === "waiting",
   );
   if (busy) return "The agent still answers. The chat can go on in a project once it is done.";
-  if (target?.files_at === "disk" && files > 0) {
-    return `The files of ${target.name} lie on a disk, and the server cannot write there. A chat with files cannot go into this project.`;
-  }
   return null;
 }
 

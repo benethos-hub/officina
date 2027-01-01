@@ -26,9 +26,9 @@ const LARGE: HeldFile = {
   stands: { refused: "It is larger than 20 MB" },
 };
 
-function Field({ held = [], none, label = "To the agent" }: Partial<Props>) {
+function Field({ held = [], label = "To the agent" }: Partial<Props>) {
   const [text, setText] = useState("Look at this.");
-  const files = { held, add, remove, ...(none === undefined ? {} : { none }) };
+  const files = { held, add, remove };
   return (
     <TextField
       label={label}
@@ -44,7 +44,6 @@ function Field({ held = [], none, label = "To the agent" }: Partial<Props>) {
 
 interface Props {
   held: HeldFile[];
-  none: string;
   label: string;
 }
 
@@ -169,19 +168,6 @@ test("a file that is not taken holds the text until it is gone", () => {
   expect(screen.getByRole("status").textContent).toBe(
     "2 files are on their way to the server. The text can go when they are there.",
   );
-});
-
-test("where no file can go along the field says why and stops a drop", () => {
-  render(<Field none="This project keeps its files on a disk. No file can go along." />);
-  const plus = screen.getByRole<HTMLButtonElement>("button", { name: /No file can go along/ });
-  expect(plus.disabled).toBe(true);
-  const given = { types: ["Files"], files: [file("sign.png")] };
-  fireEvent.dragOver(window, { dataTransfer: given });
-  expect(screen.getByText(/keeps its files on a disk/)).toBeTruthy();
-  // Not prevented, the browser would open the file in place of the page.
-  expect(fireEvent.drop(window, { dataTransfer: given })).toBe(false);
-  fireEvent.paste(field(), { clipboardData: given });
-  expect(add).not.toHaveBeenCalled();
 });
 
 test("a field without files leaves a drop to the page", () => {

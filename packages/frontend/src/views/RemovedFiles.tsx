@@ -23,12 +23,10 @@ import "./files.css";
 interface Props {
   projectId: string;
   side: FileSide;
-  /** The files lie on a disk of the workers. The list alone changes there. */
-  onDisk: boolean;
 }
 
 /** What was removed on a page of files and can still come back. Nothing while there is none. */
-export function RemovedFiles({ projectId, side, onDisk }: Props) {
+export function RemovedFiles({ projectId, side }: Props) {
   const [words, setWords] = useState("");
   const text = words.trim();
   const soFar = useSoFar({ filter: `${side} ${text}` });
@@ -39,9 +37,8 @@ export function RemovedFiles({ projectId, side, onDisk }: Props) {
     <div className="removed">
       <Fold summary="Removed files">
         <p className="hint onpage">
-          {onDisk
-            ? `What was taken out of the list can come back for ${String(DAYS_TO_COME_BACK)} days. The files themselves stay on the disk.`
-            : `A removed file can come back with all its versions for ${String(DAYS_TO_COME_BACK)} days. Until then it takes room among the files of the project.`}
+          A removed file can come back with all its versions for {DAYS_TO_COME_BACK} days. Until
+          then it takes room among the files of the project.
         </p>
         <SearchField label="Find a removed file" words={words} change={setWords} />
         {files.length === 0 ? (
@@ -50,7 +47,7 @@ export function RemovedFiles({ projectId, side, onDisk }: Props) {
           <LongList soFar={soFar} shown={files.length} of={total}>
             <Rows label="Removed files">
               {files.map((file) => (
-                <RemovedEntry key={file.id} projectId={projectId} file={file} onDisk={onDisk} />
+                <RemovedEntry key={file.id} projectId={projectId} file={file} />
               ))}
             </Rows>
           </LongList>
@@ -63,17 +60,15 @@ export function RemovedFiles({ projectId, side, onDisk }: Props) {
 interface EntryProps {
   projectId: string;
   file: RemovedFile;
-  onDisk: boolean;
 }
 
 /** One removed file, with the way back and the way to remove it for good. */
-function RemovedEntry({ projectId, file, onDisk }: EntryProps) {
+function RemovedEntry({ projectId, file }: EntryProps) {
   const [open, setOpen] = useState<"naming" | "removing" | null>(null);
   const { sending, failed, send } = useSending();
   const persons = usePersons();
   const { id, name } = file;
-  // The name of a file on a disk is the one it has there, so it comes back under that alone.
-  const needsName = file.name_taken && !onDisk;
+  const needsName = file.name_taken;
   const close = () => {
     setOpen(null);
   };
@@ -129,8 +124,8 @@ function RemovedEntry({ projectId, file, onDisk }: EntryProps) {
         />
       ) : open === "removing" ? (
         <Removing
-          question={`${onDisk ? `Take ${name} out for good? The file stays on the disk.` : `Remove ${name} for good${wordsOnVersions(file.versions)}?`} Nobody can take that back.`}
-          button={onDisk ? "Take it out for good" : "Remove it for good"}
+          question={`Remove ${name} for good${wordsOnVersions(file.versions)}? Nobody can take that back.`}
+          button="Remove it for good"
           remove={() => removeForGood(projectId, id)}
           keep={close}
         />

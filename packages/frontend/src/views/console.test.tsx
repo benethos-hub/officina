@@ -716,15 +716,6 @@ test("a turn says what the coordinator was told along with the text of a person"
   expect(about(2, "Told with it: Fees and 1 more thread")).toEqual(["Bicycles", "Fees"]);
 });
 
-test("the files of the coordinator are no download when they lie on a disk", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  const files = [aFile("plan.md", { run_id: "talk-1" })];
-  give([aRunOf("talk", 1, { state: "finished", answer: "Done.", files })]);
-  await open();
-  expect(turn(1).getByText(/on the disk of the project$/)).toBeTruthy();
-  expect(turn(1).queryByRole("link", { name: /plan\.md/ })).toBeNull();
-});
-
 test("a coordinator at work shows its acts as they come and takes a message", async () => {
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();

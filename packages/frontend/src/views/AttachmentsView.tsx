@@ -9,7 +9,7 @@ import { useProject } from "../live/projects";
 import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
 import { WORDS } from "./attached";
-import { AttachedFiles, FilesOnDisk } from "./AttachedFiles";
+import { AttachedFiles } from "./AttachedFiles";
 import { AttachedLinks } from "./AttachedLinks";
 import { MAX_LINKS } from "./linkRule";
 import { ProjectHead } from "./ProjectHead";
@@ -36,17 +36,8 @@ export function AttachmentsView({ projectId, part }: Props) {
   if (project === null) return null;
   // A server of an earlier version knows no links.
   const { id, name, links = [] } = project;
-  const onDisk = project.files_at === "disk";
-  const counts = {
-    // Nobody knows how many files a person put on a disk.
-    files: onDisk ? undefined : (files ?? undefined),
-    links: links.length,
-  };
-  const hasRoom = {
-    // The server puts nothing on a disk of the workers.
-    files: !onDisk,
-    links: links.length < MAX_LINKS,
-  };
+  const counts = { files: files ?? undefined, links: links.length };
+  const hasRoom = { files: true, links: links.length < MAX_LINKS };
   const fitting = {
     links: links.filter((link) => holds(`${link.name} ${link.address}`, words)),
   };
@@ -56,7 +47,6 @@ export function AttachmentsView({ projectId, part }: Props) {
     words,
     search: setWords,
     fitting: { links: fitting.links.length },
-    onDisk,
     adding,
     close: () => {
       // The answer to a form can come when another one is open. That one stays.
@@ -96,8 +86,7 @@ export function AttachmentsView({ projectId, part }: Props) {
           </Button>
         )}
       </ProjectHead>
-      {part === "files" &&
-        (onDisk ? <FilesOnDisk projectId={id} /> : <AttachedFiles shared={shared} />)}
+      {part === "files" && <AttachedFiles shared={shared} />}
       {part === "links" && (
         <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
       )}

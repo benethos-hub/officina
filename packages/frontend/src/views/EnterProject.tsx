@@ -5,11 +5,10 @@ import type { NewProject } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Fold } from "../blocks/Fold";
-import { Area, Check, Form, Input, Select } from "../blocks/Form";
+import { Area, Check, Form, Input } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { useSettings } from "../live/settings";
 import { projectAddress } from "./address";
-import { ON_PLACES, PLACES } from "./filePlace";
 import { whyNot } from "./repositoryRule";
 import { MOVES_WHEN, startsAt } from "./startsAt";
 import { useSending } from "./sending";
@@ -26,7 +25,6 @@ const EMPTY = {
   remote: "",
   lasting_branches: false,
   moves_start: false,
-  files_at: "server",
 };
 
 type Fields = typeof EMPTY;
@@ -51,8 +49,6 @@ function projectOf(fields: Fields): NewProject {
     if (fields.remote !== "") project.remote = fields.remote.trim();
     if (fields.moves_start) project.moves_start = true;
   }
-  // The server keeps the files itself unless it is told otherwise.
-  if (fields.files_at === "disk") project.files_at = "disk";
   return project;
 }
 
@@ -199,12 +195,6 @@ export function EnterProject() {
             }}
           />
         )}
-        <Select
-          label="The files of the project lie"
-          {...text("files_at")}
-          choices={PLACES}
-          hint={`${ON_PLACES} The place can change while the project has no files.`}
-        />
         {begin !== null && (
           <Fold summary="What it begins with, from the settings for all projects">
             {/* The fold is no part of the grid of the form. Its fields get one of their own. */}
