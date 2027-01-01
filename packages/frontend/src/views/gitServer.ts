@@ -9,14 +9,15 @@ export const GIT_SERVERS: Record<GitServer, string> = {
   github: "GitHub",
 };
 
-/** What a person can name. Nobody tried the way to GitLab at a real server yet. */
-const OFFERED: GitServer[] = ["forgejo", "gitea", "github"];
-
-/** The choices for a project. What it named before stays among them. */
-export function choicesFor(named: GitServer | null): [string, string][] {
-  const all = named === null || OFFERED.includes(named) ? OFFERED : [...OFFERED, named];
-  return [["", "not named"], ...all.map((one): [string, string] => [one, GIT_SERVERS[one]])];
-}
+/** What a person can name, each with its line in the choice. */
+export const GIT_SERVER_CHOICES: [string, string][] = [
+  ["", "not named"],
+  ["forgejo", GIT_SERVERS.forgejo],
+  ["gitea", GIT_SERVERS.gitea],
+  ["github", GIT_SERVERS.github],
+  // Nobody tried the way to GitLab at a real server yet.
+  ["gitlab", `${GIT_SERVERS.gitlab} (not tried yet)`],
+];
 
 /** What naming the product does. */
 export const ON_NAMING =
