@@ -75,7 +75,6 @@ class NewProject:
     directory_size: int = 2_000
     # The bytes at which its archives count as full.
     archive_size: int = 10_000_000
-    # Where its files lie.
     # The links to sources from outside that its agents read by name.
     links: tuple[LinkFields, ...] = ()
     # The skills that its agents may use, as far as their types allow them.

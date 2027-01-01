@@ -17,10 +17,15 @@ from benethos_officina_common.runs import (
     FilesOfText,
     GivenText,
     RunOfThread,
-    _not_blank,
 )
 from benethos_officina_common.states import Author, HeldFor, ThreadKind, ThreadState
-from benethos_officina_common.texts import GivenId, Name, PlainName, RemoteAddress
+from benethos_officina_common.texts import (
+    GivenId,
+    Name,
+    PlainName,
+    RemoteAddress,
+    not_blank,
+)
 from benethos_officina_common.users import NamedUser
 
 # In characters.
@@ -85,7 +90,7 @@ class NewThread(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    title: Annotated[Name, Field(min_length=1), AfterValidator(_not_blank)]
+    title: Annotated[Name, Field(min_length=1), AfterValidator(not_blank)]
     # Without one the server makes it from the title.
     short: PlainName | None = None
 
@@ -131,7 +136,7 @@ class ChatChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Annotated[
-        Name, Field(min_length=1, max_length=MAX_CHAT_TITLE), AfterValidator(_not_blank)
+        Name, Field(min_length=1, max_length=MAX_CHAT_TITLE), AfterValidator(not_blank)
     ]
 
 

@@ -25,17 +25,10 @@ from benethos_officina_common.states import (
     RunPurpose,
     RunState,
 )
-from benethos_officina_common.texts import MAX_MESSAGE, BoundedText, GivenId
+from benethos_officina_common.texts import MAX_MESSAGE, BoundedText, GivenId, not_blank
 from benethos_officina_common.users import NamedUser
 
-
-def _not_blank(text: str) -> str:
-    if not text.strip():
-        raise ValueError("the text is empty")
-    return text
-
-
-GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
+GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(not_blank)]
 
 
 def _no_file_twice(ids: tuple[UUID, ...]) -> tuple[UUID, ...]:

@@ -47,13 +47,13 @@ Count = Annotated[int, Field(ge=0, le=MAX_NUMBER)]
 Number = Annotated[int, Field(ge=1, le=MAX_NUMBER)]
 
 
-class _Part(BaseModel):
+class EventPart(BaseModel):
     """What the frame and the data of every event have in common."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 
-class AgentStartedData(_Part):
+class AgentStartedData(EventPart):
     agent: Name
     model: Name
     task: Text
@@ -71,13 +71,13 @@ class AgentStartedData(_Part):
 WentOn = Literal["worker_lost", "worker_stopped", "results", "pause_over"]
 
 
-class AgentWentOnData(_Part):
+class AgentWentOnData(EventPart):
     """Why a later turn began."""
 
     reason: WentOn
 
 
-class WaitingCall(_Part):
+class WaitingCall(EventPart):
     """A call of a tool whose result comes from outside the turn."""
 
     call_id: GivenId
@@ -87,7 +87,7 @@ class WaitingCall(_Part):
     waits_for: Literal["result", "verdict"]
 
 
-class AgentWaitsData(_Part):
+class AgentWaitsData(EventPart):
     calls: Annotated[tuple[WaitingCall, ...], Field(min_length=1, max_length=MAX_NAMES)]
 
 
@@ -115,13 +115,13 @@ CompactionPurpose = Literal["points", "summary", "shorter_summary"]
 CompactionCause = Literal["limit", "person", "too_large"]
 
 
-class ModelRequestedData(_Part):
+class ModelRequestedData(EventPart):
     request: Number
     # Missing when the request does not belong to a compaction.
     purpose: CompactionPurpose | None
 
 
-class ModelRespondedData(_Part):
+class ModelRespondedData(EventPart):
     text: Text
     tools: Names
     tools_cut: bool
@@ -140,20 +140,20 @@ class ModelRespondedData(_Part):
     compacts_at: Count | None
 
 
-class ToolCalledData(_Part):
+class ToolCalledData(EventPart):
     call_id: GivenId
     tool: Name
     arguments: Text
 
 
-class ToolReturnedData(_Part):
+class ToolReturnedData(EventPart):
     call_id: GivenId
     tool: Name
     succeeded: bool
     result: Text
 
 
-class CommandCheckedData(_Part):
+class CommandCheckedData(EventPart):
     """What a stage of the check said about a command."""
 
     call_id: GivenId
@@ -165,14 +165,14 @@ class CommandCheckedData(_Part):
     output_tokens: Count
 
 
-class FoundPage(_Part):
+class FoundPage(EventPart):
     """A page that a search of the web returned."""
 
     title: Name
     address: PageAddress
 
 
-class WebSearchedData(_Part):
+class WebSearchedData(EventPart):
     """What left the system for a search of the web, and the pages it returned."""
 
     call_id: GivenId
@@ -187,7 +187,7 @@ class WebSearchedData(_Part):
     output_tokens: Count
 
 
-class ThreadBranchData(_Part):
+class ThreadBranchData(EventPart):
     """What became of the branch of a thread when an agent left its work."""
 
     branch: BranchName
@@ -196,7 +196,7 @@ class ThreadBranchData(_Part):
     outcome: Literal["moved", "beside", "in_use"]
 
 
-class BranchStoredData(_Part):
+class BranchStoredData(EventPart):
     """Where the work of an agent in its working copy went."""
 
     branch: BranchName
@@ -208,7 +208,7 @@ class BranchStoredData(_Part):
     thread: ThreadBranchData | None
 
 
-class BranchLeftData(_Part):
+class BranchLeftData(EventPart):
     """Where work of an agent below went that is not in the work of this one."""
 
     branch: BranchName
@@ -217,7 +217,7 @@ class BranchLeftData(_Part):
     origin: UUID | None
 
 
-class BranchPushedData(_Part):
+class BranchPushedData(EventPart):
     """A branch that a command of an agent pushed to the remote of the project."""
 
     call_id: GivenId
@@ -225,7 +225,7 @@ class BranchPushedData(_Part):
     commit: Commit
 
 
-class CopyKeptData(_Part):
+class CopyKeptData(EventPart):
     """Where the workplace of an agent stays that could not be closed."""
 
     # Its name below the folder for workplaces. Where that is stands in the
@@ -233,14 +233,14 @@ class CopyKeptData(_Part):
     folder: Name
 
 
-class PersonMessageData(_Part):
+class PersonMessageData(EventPart):
     """What a person wrote to an agent while its run went on."""
 
     id: UUID
     text: Text
 
 
-class AgentFinishedData(_Part):
+class AgentFinishedData(EventPart):
     result: Text
     requests: Count
     input_tokens: Count
@@ -249,14 +249,14 @@ class AgentFinishedData(_Part):
     outcome: Outcome | None = None
 
 
-class MissingNeeds(_Part):
+class MissingNeeds(EventPart):
     """What a skill needs and the image of the sandbox does not hold."""
 
     programs: Programs
     python_packages: Packages
 
 
-class SkillLoadEndedData(_Part):
+class SkillLoadEndedData(EventPart):
     """How it went when an agent loaded a skill."""
 
     call_id: GivenId
@@ -267,7 +267,7 @@ class SkillLoadEndedData(_Part):
     missing: MissingNeeds | None
 
 
-class AgentCompactedData(_Part):
+class AgentCompactedData(EventPart):
     """What stands in the place of the history of an agent from now on."""
 
     # The size of the context before it. The next answer says the new one.
@@ -292,7 +292,7 @@ class AgentCompactedData(_Part):
     output_tokens: Count
 
 
-class CompactionFailedData(_Part):
+class CompactionFailedData(EventPart):
     """Why a history stays as it is."""
 
     reason: Text
@@ -301,16 +301,16 @@ class CompactionFailedData(_Part):
     next_at: Count | None
 
 
-class CompactionNotDoneData(_Part):
+class CompactionNotDoneData(EventPart):
     # What the person asked to keep.
     keep: Keep | None
 
 
-class AgentRemindedData(_Part):
+class AgentRemindedData(EventPart):
     # What the agent was told, with the names of the files.
     text: Text
 
 
-class AgentFailedData(_Part):
+class AgentFailedData(EventPart):
     error: Name
     message: Text

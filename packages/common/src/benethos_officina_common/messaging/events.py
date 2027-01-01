@@ -27,6 +27,7 @@ from benethos_officina_common.messaging.event_data import (
     CompactionFailedData,
     CompactionNotDoneData,
     CopyKeptData,
+    EventPart,
     ModelRequestedData,
     ModelRespondedData,
     Number,
@@ -36,7 +37,6 @@ from benethos_officina_common.messaging.event_data import (
     ToolReturnedData,
     UtcTime,
     WebSearchedData,
-    _Part,
 )
 from benethos_officina_common.messaging.pauses import AgentPausedData
 
@@ -48,7 +48,7 @@ CONTRACT: Final = 6
 ID_HEADER = "Nats-Msg-Id"
 
 
-class EventFrame(_Part):
+class EventFrame(EventPart):
     """The fields that every event has."""
 
     contract: Literal[6] = CONTRACT
