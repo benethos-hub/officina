@@ -34,8 +34,6 @@ interface Props {
   hint: ReactNode;
   /** How many there are, whatever a person looks for. Undefined while they load. */
   count: number | undefined;
-  /** The server does not know this list. */
-  unknown?: boolean;
   /** What narrows the list beside the search, at the end of the bar. */
   filters?: ReactNode;
   /** Of a list that comes in parts, how much of it a person asked for and how many fit. */
@@ -50,7 +48,7 @@ interface Props {
 
 /** One page of the attachments below its head: its search, its form and its rows. */
 export function AttachedPart(props: Props) {
-  const { part, shared, hint, count, unknown = false, filters, long, form, below, children } = props;
+  const { part, shared, hint, count, filters, long, form, below, children } = props;
   const { page, one } = WORDS[part];
   const { words, search, adding } = shared;
   const rows = <Rows label={page}>{children}</Rows>;
@@ -77,10 +75,7 @@ export function AttachedPart(props: Props) {
           {/* The form stands in the place of these words. */}
           {children.length === 0 && !adding && (
             <None>
-              {count === undefined &&
-                (unknown
-                  ? `The server is older than this page. The ${one}s stand here once it is as new.`
-                  : `The ${one}s are loading.`)}
+              {count === undefined && `The ${one}s are loading.`}
               {count === 0 && `No ${one} yet.`}
               {count !== undefined && count > 0 && (
                 <>

@@ -23,15 +23,9 @@ export function DirectoryOfMemory({ project }: { project: Project }) {
 }
 
 function Lines({ projectId }: { projectId: string }) {
-  const { data: directory, unknown } = useDirectory(projectId);
+  const { data: directory } = useDirectory(projectId);
   if (directory === null) {
-    return (
-      <p className="hint">
-        {unknown
-          ? "The server is older than this page and does not show it."
-          : "The directory is loading."}
-      </p>
-    );
+    return <p className="hint">The directory is loading.</p>;
   }
   const { lines, by_subject: written, out_of_use: outOfUse } = directory;
   const what = written === null ? sayWhat(directory) : saySince(directory);

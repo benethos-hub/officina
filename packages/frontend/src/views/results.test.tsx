@@ -407,17 +407,3 @@ test("a project without a result says who makes one", async () => {
   // There is nothing to find.
   expect(page().queryByRole("searchbox")).toBeNull();
 });
-
-test("a server that does not know the list yet is named", async () => {
-  await open([]);
-  cleanup();
-  server.gives.delete(`${PROJECT}/results`);
-  render(<App />);
-  await join();
-  expect(
-    page().getByText(
-      "The server is older than this page. The results stand here once it is as new.",
-    ),
-  ).toBeTruthy();
-  expect(page().queryByRole("searchbox")).toBeNull();
-});

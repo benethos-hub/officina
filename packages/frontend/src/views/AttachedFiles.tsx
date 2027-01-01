@@ -16,7 +16,7 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
   const [picked, setPicked] = useState(ALL_FILES);
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const { data: page, unknown } = useFilePage(projectId, "attachments", filter, soFar.most);
+  const { data: page } = useFilePage(projectId, "attachments", filter, soFar.most);
   const comesBack = useComesBack(projectId);
   return (
     <AttachedPart
@@ -24,7 +24,6 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
       shared={shared}
       hint="The agents of the project read these files and change none of them."
       count={page?.total}
-      unknown={unknown}
       filters={page !== null && <FileFilters picked={picked} pick={setPicked} page={page} />}
       long={page === null ? undefined : { soFar, of: countOf(page, picked.group) }}
       form={<AddFile projectId={projectId} close={close} />}

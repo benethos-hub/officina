@@ -18,10 +18,10 @@ interface Props {
 /** The record of what happened to the accounts, the newest first. */
 export function SignIns({ of, stand = 0 }: Props) {
   const soFar = useSoFar();
-  const { data, unknown } = useSignIns(of, soFar.most, stand);
+  const { data } = useSignIns(of, soFar.most, stand);
   const entries = data?.entries ?? [];
   if (entries.length === 0) {
-    return <None>{sayNone(data !== null, unknown)}</None>;
+    return <None>{sayNone(data !== null)}</None>;
   }
   return (
     <LongList soFar={soFar} shown={entries.length} of={data?.total ?? entries.length}>
@@ -44,8 +44,7 @@ export function SignIns({ of, stand = 0 }: Props) {
   );
 }
 
-function sayNone(loaded: boolean, unknown: boolean): string {
-  if (unknown) return "The server is older than this page. It keeps no record yet.";
+function sayNone(loaded: boolean): string {
   return loaded ? "Nothing happened yet." : "The record is loading.";
 }
 

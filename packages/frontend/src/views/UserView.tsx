@@ -12,7 +12,7 @@ import { EndOfUser } from "./EndOfUser";
 import { NameOfUser } from "./NameOfUser";
 import { RoleOfUser } from "./RoleOfUser";
 import { ForAdministrators } from "./UsersHead";
-import { OLDER, StateOfUser } from "./UsersView";
+import { StateOfUser } from "./UsersView";
 
 /** What each card of the page is given. */
 export interface OfUser {
@@ -34,7 +34,7 @@ export function UserView({ id }: { id: string }) {
 
 function OneUser({ id }: { id: string }) {
   const [stand, setStand] = useState(0);
-  const { data, unknown } = useAccounts(stand);
+  const { data } = useAccounts(stand);
   const own = useUser().id === id;
   const user = data?.users.find((one) => one.id === id);
   const steps = [
@@ -42,13 +42,13 @@ function OneUser({ id }: { id: string }) {
     { label: "Users", address: USERS },
   ];
   if (user === undefined) {
-    if (data === null && !unknown) return null;
+    if (data === null) return null;
     return (
       <Page>
         <PageHead steps={steps} title="No such user" />
         <Sheet slim>
           <Section title="No such user" bare>
-            <None>{unknown ? OLDER : "There is no user at this address. They can be removed."}</None>
+            <None>There is no user at this address. They can be removed.</None>
           </Section>
         </Sheet>
       </Page>

@@ -162,16 +162,12 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
       <Sheet slim>
         <Section title="Entries" bare>
           <None>
-            {unknown ? (
-              from === undefined ? (
-                "The server is older than this page. It does not know the memory of a project yet."
-              ) : (
-                // The server refuses a thread that is none.
-                <>
-                  This address names no thread, so nothing can be shown from one.{" "}
-                  <Link href={memoryAddress(project.id)}>Show the whole memory</Link>
-                </>
-              )
+            {unknown && from !== undefined ? (
+              // The server refuses a thread that is none.
+              <>
+                This address names no thread, so nothing can be shown from one.{" "}
+                <Link href={memoryAddress(project.id)}>Show the whole memory</Link>
+              </>
             ) : (
               "The entries are loading."
             )}
