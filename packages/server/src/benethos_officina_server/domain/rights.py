@@ -1,14 +1,16 @@
 """Say in one place whether a user may do something.
 
-The mark of an administrator is the only difference between two users today. Roles, or
+The role is the only difference between two users today. What a further role allows, or
 rights for a single project, would be added here.
 """
 
 from __future__ import annotations
 
 from enum import Enum, auto
+from typing import Final
 from uuid import UUID
 
+from benethos_officina_common.users import Role
 from benethos_officina_server.shared.users import User
 
 
@@ -20,9 +22,13 @@ class Act(Enum):
     CHANGE_SETTINGS_FOR_ALL = auto()
 
 
-_FOR_ADMINISTRATORS = frozenset(
-    {Act.MANAGE_USERS, Act.READ_EVERY_SIGN_IN, Act.CHANGE_SETTINGS_FOR_ALL}
-)
+# What each role allows beyond what every user may do.
+_ALLOWED: Final[dict[Role, frozenset[Act]]] = {
+    Role.ADMINISTRATOR: frozenset(
+        {Act.MANAGE_USERS, Act.READ_EVERY_SIGN_IN, Act.CHANGE_SETTINGS_FOR_ALL}
+    ),
+    Role.USER: frozenset(),
+}
 
 
 class NotAllowedError(Exception):
@@ -35,7 +41,7 @@ class UserGoneError(Exception):
 
 def may(user: User, act: Act) -> bool:
     """Say whether a user may do something."""
-    return user.administrator or act not in _FOR_ADMINISTRATORS
+    return act in _ALLOWED[user.role]
 
 
 def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:

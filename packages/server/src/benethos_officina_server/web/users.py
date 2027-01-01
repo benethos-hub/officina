@@ -64,7 +64,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
                 asks.user,
                 given_with(request, new.proof),
                 new.name,
-                administrator=new.administrator,
+                _role(new.administrator),
             )
         return sent.MadeUser(
             user=_sent(account), password=made.password, until=made.holds_until
@@ -161,10 +161,14 @@ async def _change(
     if change.name is not None:
         return await accounts.rename(asks.user, given, user_id, change.name)
     if change.administrator is not None:
-        mark = change.administrator
-        return await accounts.mark(asks.user, given, user_id, administrator=mark)
+        role = _role(change.administrator)
+        return await accounts.give_role(asks.user, given, user_id, role)
     off = bool(change.switched_off)
     return await accounts.switch(asks.user, given, user_id, off=off)
+
+
+def _role(administrator: bool) -> sent.Role:
+    return sent.Role.ADMINISTRATOR if administrator else sent.Role.USER
 
 
 @contextmanager
@@ -184,7 +188,7 @@ def _sent(account: Account) -> sent.Account:
     return sent.Account(
         id=user.id,
         name=user.name,
-        administrator=user.administrator,
+        administrator=user.role == sent.Role.ADMINISTRATOR,
         state=state if user.active else "switched_off",
         one_time_until=user.one_time_until,
         password_set_at=user.password_set_at,

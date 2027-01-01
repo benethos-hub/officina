@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from benethos_officina_common.users import Happened
+from benethos_officina_common.users import Happened, Role
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import (
@@ -45,14 +45,14 @@ class Users:
         self._passwords = passwords
 
     async def create_administrator(self, name: str) -> OneTimePassword:
-        """Make a user with the mark of an administrator.
+        """Make a user with the role of an administrator.
 
         Raise ``UserRefusedError`` when the name is taken, or ``NameRefusedError``.
         """
         made = one_time(checked_name(name, "a user"))
         hashed = await self._passwords.hash(made.password)
         async with self._database.transaction() as data:
-            await add_user(data, made, hashed, AT_THE_SERVER, administrator=True)
+            await add_user(data, made, hashed, AT_THE_SERVER, role=Role.ADMINISTRATOR)
         return made
 
     async def text_of(self, user_id: UUID) -> str:
@@ -106,7 +106,7 @@ async def add_user(
     hashed: str,
     address: str,
     *,
-    administrator: bool,
+    role: Role,
     by: UUID | None = None,
 ) -> User:
     """Add a user with a one-time password.
@@ -119,7 +119,7 @@ async def add_user(
         name_key(made.name),
         hashed,
         made.holds_until,
-        administrator=administrator,
+        role=role,
     )
     if user is None:
         raise UserRefusedError(TAKEN)

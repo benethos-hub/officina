@@ -1,7 +1,7 @@
 """What an administrator does with the users.
 
 Nobody does it to the own user, except for the name. Whoever does it is looked up once
-more, and every administrator is held until it is done. So of two who take the mark from
+more, and every administrator is held until it is done. So of two who take the role from
 each other at the same time only the first one does, and one administrator is left.
 """
 
@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
-from benethos_officina_common.users import Happened
+from benethos_officina_common.users import Happened, Role
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind, Stopped
 from benethos_officina_server.domain.rights import NotAllowedError
@@ -56,7 +56,7 @@ class Account:
 class Accounts:
     """The users, for an administrator.
 
-    ``by`` is the one who asks. Each method can raise ``NotAllowedError`` when the mark
+    ``by`` is the one who asks. Each method can raise ``NotAllowedError`` when the role
     is gone by now, and ``UserRefusedError``. Those about one user can raise
     ``UnknownUserError``, and those that check a proof ``ProofRefusedError`` and
     ``TooManyTriesError``.
@@ -98,7 +98,7 @@ class Accounts:
         ]
 
     async def make(
-        self, by: User, given: Given, name: str, *, administrator: bool
+        self, by: User, given: Given, name: str, role: Role
     ) -> tuple[Account, OneTimePassword]:
         """Make a user with a one-time password. A bad name raises too."""
         made = one_time(checked_name(name, "a user"))
@@ -111,7 +111,7 @@ class Accounts:
                 made,
                 hashed,
                 given.address,
-                administrator=administrator,
+                role=role,
                 by=by.id,
             )
         return Account(user), made
@@ -131,20 +131,20 @@ class Accounts:
             await note(data, Happened.RENAMED, given.address, user_id, by=by.id)
             return await self._changed(data, user_id)
 
-    async def mark(
-        self, by: User, given: Given, user_id: UUID, *, administrator: bool
+    async def give_role(
+        self, by: User, given: Given, user_id: UUID, role: Role
     ) -> Account:
-        """Give another user the mark of an administrator, or take it."""
+        """Put a role in place of the one that another user has."""
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             user = await _locked(data, user_id)
-            if user.administrator != administrator:
-                await data.users.mark(user_id, administrator=administrator)
+            if user.role != role:
+                await data.users.give_role(user_id, role)
                 kind = (
                     Happened.MADE_ADMINISTRATOR
-                    if administrator
+                    if role == Role.ADMINISTRATOR
                     else Happened.MARK_TAKEN
                 )
                 await note(data, kind, given.address, user_id, by=by.id)

@@ -86,7 +86,7 @@ def _sent(user: User, text: str) -> sent.OwnUser:
     return sent.OwnUser(
         id=user.id,
         name=user.name,
-        administrator=user.administrator,
+        administrator=user.role == sent.Role.ADMINISTRATOR,
         text=text,
         password_set_at=user.password_set_at,
     )
