@@ -64,7 +64,7 @@ class Closing:
                 if agent.state == AgentState.FINISHED:
                     run_changed = await keep_branch(data, run, agent, request.branch)
             # The last turn can have brought them and still have left the copy.
-            known = await data.events.branches_left(run_id, agent.id)
+            known = await data.events.branches_left(agent.id)
             for one in request.left:
                 if one.branch not in known:
                     await add_event(data, agent, BranchLeft, one)

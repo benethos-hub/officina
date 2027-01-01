@@ -9,7 +9,12 @@ from sqlalchemy import Row, and_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import Author, RunState
-from benethos_officina_server.data.storage.tables.threads import agents, events, runs
+from benethos_officina_server.data.storage.tables.threads import (
+    ENDS,
+    agents,
+    events,
+    runs,
+)
 from benethos_officina_server.shared.chats import UsedTool
 from benethos_officina_server.shared.records import Failure, Fold, RunOfConsole
 
@@ -25,15 +30,7 @@ _RUNS = (
         events.c.data,
     )
     .join(agents, and_(agents.c.run_id == runs.c.id, agents.c.parent_id.is_(None)))
-    .outerjoin(
-        events,
-        and_(
-            # The run is named for the index.
-            events.c.run_id == runs.c.id,
-            events.c.agent_id == agents.c.id,
-            events.c.kind.in_(("agent_finished", "agent_failed")),
-        ),
-    )
+    .outerjoin(events, and_(events.c.agent_id == agents.c.id, events.c.kind.in_(ENDS)))
     .where(agents.c.turn > 0, runs.c.folds_to.is_(None))
 )
 

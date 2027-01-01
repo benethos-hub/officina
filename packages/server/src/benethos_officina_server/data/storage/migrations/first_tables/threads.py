@@ -106,10 +106,10 @@ STATEMENTS: Final = (
         question text,
         branch text,
         commit text,
-        created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+        created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        UNIQUE (run_id, id)
     )
     """,
-    "CREATE INDEX ON agents (run_id, created_at)",
     """
     CREATE TABLE steps (
         agent_id uuid NOT NULL REFERENCES agents (id),
@@ -193,20 +193,24 @@ STATEMENTS: Final = (
     """,
     """
     CREATE TABLE events (
-        position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        id uuid NOT NULL UNIQUE,
-        run_id uuid NOT NULL REFERENCES runs (id),
-        agent_id uuid NOT NULL REFERENCES agents (id),
-        turn bigint NOT NULL,
+        run_id uuid NOT NULL,
+        position bigint GENERATED ALWAYS AS IDENTITY,
+        agent_id uuid NOT NULL,
         seq bigint NOT NULL,
+        id uuid NOT NULL,
+        turn bigint NOT NULL,
         time timestamptz NOT NULL,
         kind text NOT NULL,
         data jsonb NOT NULL,
-        received_at timestamptz NOT NULL DEFAULT now(),
-        UNIQUE (run_id, agent_id, seq)
+        PRIMARY KEY (run_id, position),
+        UNIQUE (agent_id, seq),
+        FOREIGN KEY (run_id, agent_id) REFERENCES agents (run_id, id)
     )
     """,
-    "CREATE INDEX ON events (run_id, position)",
+    """
+    CREATE UNIQUE INDEX events_end_key ON events (agent_id)
+    WHERE kind IN ('agent_finished', 'agent_failed')
+    """,
     """
     CREATE INDEX events_skill_idx ON events ((data ->> 'skill'), position)
     WHERE kind = 'skill_load_ended'

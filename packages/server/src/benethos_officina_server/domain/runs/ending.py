@@ -35,7 +35,7 @@ async def add_event(
         "agent_id": agent.id,
         # An agent can be stopped before its first turn.
         "turn": max(agent.turn, 1),
-        "seq": await data.events.last_number(agent.run_id, agent.id) + 1,
+        "seq": await data.events.last_number(agent.id) + 1,
         "time": datetime.now(UTC),
         "data": content,
     }

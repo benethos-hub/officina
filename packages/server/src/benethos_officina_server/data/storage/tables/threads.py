@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Final
+
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -9,6 +11,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     LargeBinary,
@@ -23,6 +26,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 
 from benethos_officina_server.data.storage.tables.metadata import metadata
+
+# The kinds of the event with which an agent finished or failed.
+ENDS: Final = ("agent_finished", "agent_failed")
 
 threads = Table(
     "threads",
@@ -188,7 +194,8 @@ agents = Table(
         # Not the time of the transaction. Agents of one get different ones.
         server_default=func.clock_timestamp(),
     ),
-    Index(None, "run_id", "created_at"),
+    # An event names both. It also finds the agents of a run.
+    UniqueConstraint("run_id", "id"),
 )
 
 
@@ -319,28 +326,32 @@ answered_requests = Table(
 )
 
 
+# This table grows most, so it has few keys: one for the events of a run in their order,
+# and one for those of an agent.
 events = Table(
     "events",
     metadata,
+    Column("run_id", Uuid, primary_key=True),
     # Grows with every event. The browser asks for what comes after one.
     Column("position", BigInteger, Identity(always=True), primary_key=True),
-    Column("id", Uuid, nullable=False),
-    Column("run_id", Uuid, ForeignKey("runs.id"), nullable=False),
-    Column("agent_id", Uuid, ForeignKey("agents.id"), nullable=False),
-    Column("turn", BigInteger, nullable=False),
+    Column("agent_id", Uuid, nullable=False),
     Column("seq", BigInteger, nullable=False),
+    # It tells an event that is known from another one with the same number.
+    Column("id", Uuid, nullable=False),
+    Column("turn", BigInteger, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),
     Column("kind", Text, nullable=False),
     Column("data", JSONB, nullable=False),
-    Column(
-        "received_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
+    UniqueConstraint("agent_id", "seq"),
+    # The run is the one of the agent.
+    ForeignKeyConstraint(["run_id", "agent_id"], ["agents.run_id", "agents.id"]),
+    # An agent finishes or fails once.
+    Index(
+        "events_end_key",
+        "agent_id",
+        unique=True,
+        postgresql_where=Column("kind").in_(ENDS),
     ),
-    UniqueConstraint("id"),
-    UniqueConstraint("run_id", "agent_id", "seq"),
-    Index(None, "run_id", "position"),
     Index(
         "events_skill_idx",
         text("(data ->> 'skill')"),

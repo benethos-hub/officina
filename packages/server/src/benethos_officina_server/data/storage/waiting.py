@@ -98,8 +98,10 @@ def every_held_line() -> Subquery:
         .subquery()
     )
     last_event = (
-        select(func.max(events.c.time))
+        select(events.c.time)
         .where(events.c.run_id == runs.c.id)
+        .order_by(events.c.position.desc())
+        .limit(1)
         .scalar_subquery()
     )
     return (
@@ -127,11 +129,12 @@ def every_held_line() -> Subquery:
 
 def _with_run(*columns: Any) -> Select[Any]:
     """Select the agents that wait, with the run, the thread and the project."""
+    # An agent that waits did so with one of its last events.
     since = (
-        select(func.max(events.c.time))
-        # The run is named for the index.
-        .where(events.c.run_id == agents.c.run_id, events.c.agent_id == agents.c.id)
-        .where(events.c.kind == "agent_waits")
+        select(events.c.time)
+        .where(events.c.agent_id == agents.c.id, events.c.kind == "agent_waits")
+        .order_by(events.c.seq.desc())
+        .limit(1)
         .scalar_subquery()
     )
     return (
