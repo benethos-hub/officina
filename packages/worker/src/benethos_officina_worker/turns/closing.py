@@ -43,8 +43,12 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
             raise
         kept = await asyncio.to_thread(copies.give_up, workplace)
         why = _told_of(error)
-        _log.error("The copy of agent %s stays in %s. %s", workplace.owner, kept, why)
-        if kept is not None:
+        if kept is None:
+            _log.error("The copy of agent %s was not closed. %s", workplace.owner, why)
+        else:
+            _log.error(
+                "The copy of agent %s stays in %s. %s", workplace.owner, kept, why
+            )
             _log.error("Do not run Git in there. The README of the worker says why.")
     return CopyClosed(
         task=task.id,

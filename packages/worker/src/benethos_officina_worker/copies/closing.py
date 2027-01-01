@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
@@ -34,6 +35,8 @@ from benethos_officina_worker.shared.parts import WORKING_COPY, PartGoneError, P
 
 # The name that the folder ``.git`` gets in a workplace that is given up.
 PUT_AWAY = "git-of-the-agent"
+
+_log = logging.getLogger(__name__)
 
 
 class Closing:
@@ -166,8 +169,7 @@ class Closing:
         folder = self._places.withdrawn(workplace.owner)
         containers = self._places.started_for(workplace.owner)
         name = container_of(workplace.owner)
-        # What is left of a copy must not look like one whose work is not stored.
-        removed = self._places.of(workplace.owner).with_suffix(".removed")
+        removed = self._removed(workplace.owner)
         if folder is not None:
             if containers is not None:
                 with suppress(ContainerError):
@@ -188,7 +190,7 @@ class Closing:
     def give_up(self, workplace: Workplace) -> Path | None:
         """Leave the workplace of a copy that cannot be closed and let it go.
 
-        Return the folder in which it stays, if there is one. Where commands can have
+        Return the folder in which work stays, if there is one. Where commands can have
         run, Git finds no repository in it any more. A worker that has no folder for
         workplaces cannot say so and raises ``CopyError``.
         """
@@ -199,18 +201,27 @@ class Closing:
         with suppress(OSError):
             self.let_go(workplace)
         folder = self._places.of(workplace.owner)
-        names = (folder.name, f"{folder.name}.closing", f"{folder.name}.removed")
-        places = [folder.with_name(name) for name in names]
-        kept = next((one for one in places if one.is_dir()), None)
-        if kept is not None:
+        removed = self._removed(workplace.owner)
+        places = (folder, folder.with_suffix(".closing"), removed)
+        left = next((one for one in places if one.is_dir()), None)
+        if left is not None:
             # No container could be started, or the credential would be out.
             with suppress(OSError, PartGoneError):
-                copy = Parts(kept).working_copy
+                copy = Parts(left).working_copy
                 # A command can have put a link in the place of the folder .git.
                 remove(copy, copy / ".git" / SETTINGS)
             if not untouched:
-                _put_git_away(kept)
-        return kept
+                _put_git_away(left)
+        if left == removed:
+            # It holds nothing that a removal that goes well would have kept. The work
+            # is stored by then, or does not count.
+            _log.warning("The folder %s is left over.", removed)
+            return None
+        return left
+
+    def _removed(self, owner: UUID) -> Path:
+        # What is left of a copy must not look like one whose work is not stored.
+        return self._places.of(owner).with_suffix(".removed")
 
     def let_go(self, workplace: Workplace) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""

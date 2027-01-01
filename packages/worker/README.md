@@ -392,8 +392,9 @@ benethos-officina-worker work --copies path/to/copies
 - All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
 - A worker that is killed while it makes a workplace or the repository of a project
-  leaves a folder that is half made. A worker that starts removes those that nobody changed
-  for a day.
+  leaves a folder that is half made. A removal that fails leaves one whose name ends with
+  `.removed`. A worker that starts removes both when nobody changed them for a day. The new
+  name is no change, so a workplace that was old before can go at the next start.
 - Git runs without the settings of the person who started the worker. A
   repository that keeps files with Git LFS gives a copy with their placeholders.
 - When the agent that a copy was made for has finished, its work is a branch in
@@ -454,6 +455,8 @@ benethos-officina-worker work --copies path/to/copies
   stays in its folder. An event of the agent names the folder, and
   the log of the worker gives its whole path. A worker without `--copies` leaves the copy
   to another one.
+- When the work was stored and only the removal of the folder failed, no event names it.
+  The log does. It holds nothing that a removal that goes well would have kept.
 - A worker tries three times as well to bring a confirmed result in, whatever goes wrong.
   After that the server hears that it failed, and the next result has its turn.
 - Do not run Git on the machine in such a folder. The settings of Git in there come from an

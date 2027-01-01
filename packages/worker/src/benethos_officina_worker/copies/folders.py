@@ -18,7 +18,10 @@ from benethos_officina_worker.shared.below import files_below, remove
 _ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 # A workplace, or what a run reads, before it gets its name. Whoever makes one gives it
 # this name first.
-_HALF_MADE = re.compile(rf"{_ID}(?:\.reading)?\.[0-9a-f]{{32}}")
+_HALF_MADE = rf"{_ID}(?:\.reading)?\.[0-9a-f]{{32}}"
+# The same two while they are removed. Their work is stored by then, or does not count.
+_REMOVED = rf"{_ID}(?:\.reading)?\.removed"
+_LEFT = re.compile(rf"{_HALF_MADE}|{_REMOVED}")
 # The repository of a project before it gets its name. No name of a project begins
 # with a dot.
 _HALF_MADE_REPOSITORY = re.compile(r"\..+\.[0-9a-f]{32}")
@@ -46,14 +49,15 @@ def remove_folder(folder: Path) -> None:
 
 
 def sweep(folder: Path) -> None:
-    """Remove what lost workers left half made in the folder for workplaces.
+    """Remove what workers left half made or half removed in the folder for workplaces.
 
     The workers of one machine share it, and another one can be at work in such a
-    folder. So only one that nobody changed for a day goes.
+    folder. So only one that nobody changed for a day goes. To get another name is no
+    change of a folder.
     """
-    half_made = [one for one in folder.iterdir() if _HALF_MADE.fullmatch(one.name)]
-    half_made += folder.glob("sources/*/.*")
-    _remove_old(half_made)
+    left = [one for one in folder.iterdir() if _LEFT.fullmatch(one.name)]
+    left += folder.glob("sources/*/.*")
+    _remove_old(left)
 
 
 def sweep_repositories(folder: Path) -> None:
@@ -63,8 +67,8 @@ def sweep_repositories(folder: Path) -> None:
     )
 
 
-def _remove_old(half_made: Iterable[Path]) -> None:
-    for one in half_made:
+def _remove_old(left: Iterable[Path]) -> None:
+    for one in left:
         try:
             state = one.lstat()
             if stat.S_ISDIR(state.st_mode) and time.time() - state.st_mtime > _OLD:
