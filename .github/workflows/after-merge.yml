@@ -22,10 +22,12 @@ env:
   OFFICINA_NO_SKIPS: "1"
 
 jobs:
-  # The layers of the image come from the cache as long as its files stay the same.
-  sandbox:
+  # All that the workflow CI leaves out, in one job that offers every server and the
+  # image. So a test can need any of them together. The layers of the image come from the
+  # cache as long as its files stay the same.
+  sandbox-and-git-server:
     if: github.event_name != 'schedule'
-    name: Sandbox
+    name: Sandbox and Git server
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,6 +48,9 @@ jobs:
           sh containers/test-nats-server/setup.sh
           wait "$database"
 
+      - name: Start the Git server
+        run: sh containers/test-git-server/setup.sh
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build the image of the sandbox
@@ -57,37 +62,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha
 
-      - name: Run the tests with a sandbox
+      - name: Run the tests with a sandbox or the Git server
         env:
           OFFICINA_POSTGRES_TESTS: containers/test-database/secrets/tests.env
           OFFICINA_NATS_TESTS: containers/test-nats-server/secrets/tests.env
-          OFFICINA_SANDBOX_TESTS: benethos-officina-sandbox
-        run: uv run --frozen pytest -q -m sandbox
-
-  git-server:
-    if: github.event_name != 'schedule'
-    name: Git server
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          python-version: "3.15"
-
-      - name: Install dependencies (locked)
-        run: uv sync --frozen
-
-      - name: Start the Git server
-        run: sh containers/test-git-server/setup.sh
-
-      - name: Run the tests with the Git server
-        env:
           OFFICINA_GIT_SERVER_TESTS: containers/test-git-server/secrets/tests.env
-        run: uv run --frozen pytest -q -m git_server
+          OFFICINA_SANDBOX_TESTS: benethos-officina-sandbox
+        run: uv run --frozen pytest -q -m "sandbox or git_server"
 
   # Every test, with the floor for the coverage. The image is built anew, so that it
   # gets the newest packages of Debian. The cache holds them for the runs of the day.
