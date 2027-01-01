@@ -9,6 +9,7 @@ import pytest
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.parts import Part
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 PARTS = [
@@ -34,6 +35,12 @@ def adviser(catalog: Catalog) -> AgentType:
     return adviser
 
 
+@pytest.fixture(scope="module")
+def how_to_ask(catalog: Catalog) -> Part:
+    [part] = [one for one in catalog.parts if one.name == "adviser"]
+    return part
+
+
 def test_an_adviser_sees_the_question_alone(adviser: AgentType) -> None:
     assert (adviser.tools, adviser.spawns, adviser.skills) == ((), (), ())
     assert (adviser.workplace, adviser.memory) == ("none", "none")
@@ -51,27 +58,33 @@ def test_an_opinion_has_five_parts_in_a_fixed_order(adviser: AgentType) -> None:
     assert "only when you cannot tell what the question is" in text
 
 
-def test_the_architect_and_the_engineer_alone_ask_an_adviser(catalog: Catalog) -> None:
-    names = [file.stem for file in (CONFIG / "agent-types").glob("*.md")]
-    types = [one for one in map(catalog.type, names) if one is not None]
-    assert len(types) == len(names)
-    asking = {one.name: one for one in types if "adviser" in one.spawns}
-    assert set(asking) == {"architect", "engineer"}
-    for one in asking.values():
-        text = " ".join(one.instructions.split())
-        # The adviser sees the question alone, so the question carries all of it.
-        assert "It sees nothing but your question." in text
-        assert "Quote the passage or the message that it is about." in text
-        assert "Put no secret and no name of a person into it." in text
-        assert "You decide, and its opinion is information." in text
-        assert "what you asked and what you did with the opinion" in text
-        # What a person wants is no question for a model.
-        assert "What a person wants no model knows. Ask that above." in text
+def test_the_architect_and_the_engineer_alone_ask_an_adviser(
+    catalog: Catalog, how_to_ask: Part
+) -> None:
+    asking = [one for one in catalog.types if "adviser" in one.spawns]
+    assert {one.name for one in asking} == {"architect", "engineer"}
+    assert set(catalog.types_with(how_to_ask)) == {one.name for one in asking}
+    # How it asks is the same for both. When it does so is not.
+    for one in asking:
+        assert "Ask an adviser " in one.instructions
 
 
-def test_no_number_of_its_own_limits_the_opinions(catalog: Catalog) -> None:
-    for name in ("architect", "engineer", "adviser"):
-        one = catalog.type(name)
-        assert one is not None
-        text = " ".join(one.instructions.split())
-        assert not re.search(LIMIT, text)
+def test_a_question_to_an_adviser_carries_all_of_it(how_to_ask: Part) -> None:
+    text = " ".join(how_to_ask.instructions.split())
+    assert "It sees nothing but your question." in text
+    assert "Quote the passage or the message that it is about." in text
+    assert "Put no secret and no name of a person into it." in text
+    assert "You decide, and its opinion is information." in text
+    assert "what you asked and what you did with the opinion" in text
+    # What a person wants is no question for a model.
+    assert "What a person wants no model knows. Ask that above." in text
+
+
+def test_no_number_of_its_own_limits_the_opinions(
+    catalog: Catalog, how_to_ask: Part
+) -> None:
+    names = ("architect", "engineer", "adviser")
+    texts = [one.instructions for one in catalog.types if one.name in names]
+    assert len(texts) == len(names)
+    for text in (*texts, how_to_ask.instructions):
+        assert not re.search(LIMIT, " ".join(text.split()))
