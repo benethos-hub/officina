@@ -1,6 +1,6 @@
 ---
 name: review-a-repository
-description: Reviews a whole repository, or what changed in it since a commit, and saves a list of what to change.
+description: Reviews the repository of the project, or what changed in it since a commit, and saves a list of what to change.
 lead: repository-reviewer
 ---
 

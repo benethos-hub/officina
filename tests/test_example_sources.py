@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,38 @@ def test_every_other_reader_of_files_reads_the_sources_too(
     assert of_files - with_a_way_out - in_console == of_sources
 
 
+def test_the_dispatcher_sends_a_task_on_a_source_to_a_type_that_reads_it(
+    catalog: Catalog, with_a_way_out: set[str]
+) -> None:
+    [rule] = [
+        " ".join(one.split())
+        for one in catalog.root.instructions.split("\n\n")
+        if one.startswith("Some tasks are about a source")
+    ]
+    # One rule for every kind of task, and not a line for reviews.
+    assert "whatever it asks for" in rule
+    named = re.findall(r"\ban? ([a-z-]+) with `([a-z-]+)`", rule)
+    assert [way for _, way in named] == [
+        "question-about-files",
+        "make-a-document",
+        "write-requirements",
+    ]
+    for name, _ in named:
+        kind = catalog.type(name)
+        assert kind is not None
+        assert name in catalog.root.spawns
+        assert READS_SOURCES <= set(kind.tools), name
+        assert name not in with_a_way_out
+    assert "a repository-reviewer reads no other one" in rule
+    # A model reads the descriptions too. Neither one offers itself for such a source.
+    for way in ("review-a-repository", "question-about-files"):
+        found = catalog.workflow(way)
+        assert found is not None
+        about = found.description
+        assert ("a source behind a link" in about) == (way == "question-about-files")
+        assert ("repository of the project" in about) == (way == "review-a-repository")
+
+
 def test_another_address_that_a_source_names_goes_to_a_person(
     catalog: Catalog,
 ) -> None:
@@ -71,16 +104,20 @@ def test_whoever_has_a_network_is_told_who_reads_a_source_for_it(
     researcher = catalog.type("researcher")
     assert researcher is not None
     assert READS_SOURCES <= set(researcher.tools)
-    assert catalog.types_with(part) == ["architect", "engineer"]
+    assert catalog.types_with(part) == ["architect", "engineer", "repository-reviewer"]
 
 
-def test_an_engineer_hands_a_researcher_nothing_else(catalog: Catalog) -> None:
-    engineer = catalog.type("engineer")
-    assert engineer is not None
-    text = " ".join(engineer.instructions.split())
+@pytest.mark.parametrize("name", ["engineer", "repository-reviewer"])
+def test_an_agent_with_files_of_its_own_hands_a_researcher_nothing_else(
+    name: str, catalog: Catalog
+) -> None:
+    kind = catalog.type(name)
+    assert kind is not None
+    assert "researcher" in kind.spawns
+    text = " ".join(kind.instructions.split())
     assert "Spawn a researcher only to have a source from outside read." in text
     # The way that a researcher leads is for questions on the files that it has itself.
-    assert catalog.workflows_for(engineer) == ()
+    assert catalog.workflows_for(kind) == ()
 
 
 def test_whoever_acts_in_the_whole_project_reads_nothing_from_outside(

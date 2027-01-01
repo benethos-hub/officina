@@ -1,6 +1,6 @@
 ---
 name: question-about-files
-description: Answers a question about files or about the history of a repository. One with separate parts, or with too much to read for one agent, is split up and reviewed.
+description: Answers a question about files, about a source behind a link or about the history of a repository. One with separate parts, or with too much to read for one agent, is split up and reviewed.
 lead: researcher
 ---
 

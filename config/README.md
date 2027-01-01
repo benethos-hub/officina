@@ -431,14 +431,14 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `request-writer`, `researcher`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `request-writer`, `web-researcher` |
-| `researcher` | `architect`, `engineer` |
+| `researcher` | `architect`, `engineer`, `repository-reviewer` |
 | `from-outside` | `chat-partner`, `memory-keeper`, `product-owner`, `reader`, `researcher`, `reviewer`, `web-researcher`, `writer` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer`, `request-writer` |
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `request-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer`, `request-writer` |
-| `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
+| `memory-spawns` | `architect`, `dispatcher`, `engineer`, `repository-reviewer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
 A test compares this table with the files. Another one fails when a sentence of 60
@@ -599,14 +599,14 @@ end.
 
 | What is wanted | Workflow | Who works |
 |---|---|---|
-| an answer from the files or from the history of the repository | `question-about-files` | A `researcher` judges for itself whether it answers alone. It does when it can read what the question needs, when a few commands give the answer, or when the question is about the history. When the question has parts that can be answered apart from each other, or needs more read than one agent can take in, it has a `reader` work on each part and a `reviewer` check the joined answer. |
+| an answer from the files, from a source behind a link or from the history of the repository | `question-about-files` | A `researcher` judges for itself whether it answers alone. It does when it can read what the question needs, when a few commands give the answer, or when the question is about the history. When the question has parts that can be answered apart from each other, or needs more read than one agent can take in, it has a `reader` work on each part and a `reviewer` check the joined answer. |
 | something in a repository that does what it should again | `mend-a-fault` | An `engineer` shows the fault with a test that fails, looks for the cause and mends that. A `change-reviewer` looks at the change. When the fault cannot be shown, nothing is changed. |
 | one change in a repository | `change-in-a-repository` | An `engineer` makes it in a copy of its own, runs the tests and commits. A `change-reviewer` looks at it in the same copy. |
 | a change with several large parts that can be built apart from each other | `change-in-parts` | An `engineer` commits what the parts have in common and spawns up to three agents of the type `builder` at once. A `package-integrator` merges their work, and a `change-reviewer` looks at the whole. |
 | a design or an architecture, or a large change whose new areas have to fit together | `change-with-a-design` | An `architect` writes the design. Unless that alone is asked for, an `engineer` builds it in one of the two ways above, and the architect compares the result with the design. |
 | newer versions of what a project depends on | `refresh-dependencies` | An `engineer` works as the skill of this name says. Nobody reviews it. |
 | a new version to publish | `prepare-a-release` | An `engineer` writes the list of changes and the number, and runs the tests. A `change-reviewer` compares the list with the history. A person sets the tag and publishes. |
-| a list of what to change in a repository | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. |
+| a list of what to change in the repository of the project | `review-a-repository` | A `repository-reviewer` works as the skill `review` says. It has a `part-reviewer` look from each angle, such as security, and saves the list as a file of the project. A `researcher` reads a source from outside for it. |
 | a file for a person, such as a Word document, a table, a chart or a plan | `make-a-document` | A `writer` makes it and saves it to the files of the project. A `reviewer` compares it with what it was made from. |
 | what a goal needs, before somebody builds it | `write-requirements` | A `product-owner` saves a file with numbered needs. Each says how one sees that it is met. |
 | whether a result holds what was needed | `compare-with-requirements` | A `product-owner` goes through the numbers. A need that is not met becomes a finding, and the next run of the thread gets it. |
@@ -617,6 +617,9 @@ Two kinds of questions have no workflow. One that only the web can answer goes t
 an `engineer`. The server alone begins the workflows `bring-together` and
 `request-to-merge`.
 
+- **A source behind a link** is no repository of the project. A task about it goes to a
+  type that reads sources from outside, also when it asks for a review. A
+  `repository-reviewer` reads the repository of the project alone.
 - **The way in parts** costs more than one engineer alone, and for small parts it saves no
   time. An engineer that finds no large parts does the work alone.
 - **A design** is built without waiting for a person. The architect stops after it when the
