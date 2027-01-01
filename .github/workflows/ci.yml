@@ -1,0 +1,57 @@
+# The checks of a pull request and of each push to main. Each job is a workflow
+# that the projects of the organisation share, in benethos-hub/.github at main.
+# What a job does stands in its file there.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request ends the run before it. A run on main goes on to
+# its end, and of several that wait only the newest stays.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # uv.lock in step with every pyproject.toml, Ruff, the format and mypy.
+  lint:
+    uses: benethos-hub/.github/.github/workflows/python-lint.yml@main
+
+  # The tests that need no server. The others are skipped, as the README says. The
+  # coverage is measured without them, so it has a floor of its own here.
+  test:
+    uses: benethos-hub/.github/.github/workflows/python-tests.yml@main
+    with:
+      python-versions: '["3.13", "3.14", "3.15"]'
+      coverage-python: "3.15"
+      cov-fail-under: 61
+
+  # Every version in uv.lock against the lists of known vulnerabilities. The one
+  # that is waived is of pillow 13.0.0, which has no fixed version yet. It is about
+  # ImageMath, which the repository does not use. The line goes with the first
+  # version of pillow that mends it.
+  audit:
+    uses: benethos-hub/.github/.github/workflows/python-dependency-audit.yml@main
+    with:
+      ignore-vulns: GHSA-rr9w-vmjp-9cg9
+
+  # The web interface. types:check compares its types with the description of the
+  # API, so this job has a use also when only the server changed.
+  web:
+    uses: benethos-hub/.github/.github/workflows/node-checks.yml@main
+    with:
+      directory: packages/frontend
+      node-versions: '["26"]'
+      scripts: lint typecheck types:check test build
+
+  # Every version in package-lock.json against the list of known vulnerabilities.
+  web-audit:
+    uses: benethos-hub/.github/.github/workflows/node-dependency-audit.yml@main
+    with:
+      directory: packages/frontend
