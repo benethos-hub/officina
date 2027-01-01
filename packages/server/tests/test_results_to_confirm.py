@@ -426,6 +426,29 @@ async def test_the_coordinator_gets_the_address_of_a_request(scene_of: SceneOf) 
     )
 
 
+async def test_later_work_of_the_coordinator_waits_for_a_person_too(
+    scene_of: SceneOf,
+) -> None:
+    """A further task opens the thread again. Nothing goes to the Git server by that."""
+    scene = await scene_of(**WITH_SERVER)
+    thread = await scene.checked()
+    await scene.yard.close(thread)
+    made = Requested(commit=ONE, number=7, address=PAGE, missing=None)
+    await scene.yard.end(await scene.yard.begin_last(thread), None, made, "Made.")
+    task = AddTask(thread="count-cars", task="Count the red ones too.")
+    assert "The thread is open again." in await scene.asks(task)
+    await scene.ends(thread)
+    await scene.yard.run(thread, "0b" * 20)
+    assert "its result waits for a person now" in await scene.asks(TAKE)
+    known = await scene.known(thread)
+    assert (known["state"], known["result"]) == ("open", None)
+    assert known["taken_before"]["request_to_merge"]["number"] == 7
+    assert [one["thread_id"] for one in await scene.waiting()] == [str(thread)]
+    runs = (await scene.yard.api.get(f"/api/threads/{thread}/runs")).json()
+    purposes = [one["purpose"] for one in runs]
+    assert purposes == [None, None, "request_to_merge", None, None]
+
+
 async def test_the_coordinator_reads_that_a_person_closed_the_thread(
     scene_of: SceneOf,
 ) -> None:

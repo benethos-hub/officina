@@ -44,6 +44,10 @@ from benethos_officina_server.domain.projects.opening import (
     open_thread,
     release_line,
 )
+from benethos_officina_server.domain.projects.opening_again import (
+    ResultOnItsWayError,
+    open_again,
+)
 from benethos_officina_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
@@ -145,8 +149,13 @@ async def _with_one(
 async def _add(
     data: Transaction, catalog: Catalog, project: Project, thread: Thread, task: str
 ) -> Outcome:
-    if thread.state == ThreadState.CLOSED:
-        raise NotDoneError(f"The thread {thread.short} is closed. Open a new one.")
+    """Enter a task. A closed thread is opened again for it."""
+    is_closed = thread.state == ThreadState.CLOSED
+    if is_closed:
+        try:
+            thread = await open_again(data, project, thread)
+        except ResultOnItsWayError as error:
+            raise NotDoneError(str(error)) from None
     new = NewTask(task, Author.COORDINATOR)
     run_id, begun = await enter_run(data, catalog, thread, new)
     text = f"The task is entered. {place_of(run_id, begun, project)}"
@@ -155,7 +164,11 @@ async def _add(
             "The task is entered. The line of the thread is held, so nothing of it"
             " begins before you use release_thread."
         )
-    return Outcome(text, runs=_with(run_id, begun))
+    if not is_closed:
+        return Outcome(text, runs=_with(run_id, begun))
+    before = "" if thread.taken_before is None else f" {_TAKEN_BEFORE}"
+    text = f"The thread is open again. {text}{before}"
+    return Outcome(text, runs=_with(run_id, begun), thread=thread)
 
 
 async def _write(data: Transaction, standing: Standing, text: str) -> Outcome:
@@ -255,6 +268,9 @@ def _of_a_result(project: Project) -> str:
 
 
 _CLOSED_ALREADY = "The thread is closed already."
+_TAKEN_BEFORE = (
+    "What was confirmed of it before stays so. What comes now is confirmed anew."
+)
 _NOT_FINAL = "A run of the thread works or waits, so its result is not final."
 # The web interface knows both of these by the words "result waits for a person".
 _A_PERSON_CONFIRMS = (

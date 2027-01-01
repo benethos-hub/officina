@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
@@ -9,11 +10,20 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 
+from benethos_officina_common.messaging.console import (
+    AddTask,
+    AskConsole,
+    Done,
+    ListThreads,
+)
+from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import BringIn, BroughtIn
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.console.overview import in_words, standings
+from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.projects.threads import Threads
 from given_messages import usual
 
 ONE, TWO = "0a" * 20, "0b" * 20
@@ -266,6 +276,55 @@ async def test_the_coordinator_and_the_agents_learn_what_was_taken(
     await yard.api.post(path, json={"task": "Go on."})
     family = await yard.begin_last(thread)
     assert said in (await family.briefing()).record
+
+
+@pytest.fixture
+async def coordinator(
+    yard: Any,
+    threads: Threads,
+    work: Callable[[UUID], Awaitable[Any]],
+    console_requests: Console,
+) -> Callable[[Any], Awaitable[str]]:
+    """The coordinator of the project. It asks for something and returns the answer."""
+    (console,) = await threads.of_project(yard.project_id)
+    family = await work(await threads.enter(console.id, "How many cars are there?"))
+    step = itertools.count(4, 2)
+
+    async def asks(request: Any) -> str:
+        call = AskConsole(
+            agent_id=family.root,
+            turn=family.turn_of(family.root),
+            step=next(step),
+            call_id="a",
+            request=request,
+        )
+        answer = await console_requests.ask(call)
+        assert isinstance(answer, Done | NotAllowed), answer
+        return answer.text if isinstance(answer, Done) else answer.reason
+
+    return asks
+
+
+async def test_a_task_of_the_coordinator_opens_a_closed_thread_again(
+    yard: Any, results: Results, coordinator: Callable[[Any], Awaitable[str]]
+) -> None:
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    await yard.close(thread)
+    task = AddTask(thread="count", task="Count the red ones too.")
+    refused = await coordinator(task)
+    assert refused.startswith("The result of the thread is on its way.")
+    assert await _count_runs(yard, thread) == 1
+    await _brought(yard, results)
+    assert await coordinator(task) == (
+        "The thread is open again. The task is entered. It has begun. What was"
+        " confirmed of it before stays so. What comes now is confirmed anew."
+    )
+    told = (await yard.api.get(f"/api/threads/{thread}")).json()
+    assert (told["state"], told["result"]) == ("open", None)
+    assert _short(told["taken_before"]) == ("brought_in", True, ONE, 1)
+    assert await yard.handed_out() == []
+    assert "Its result was taken after run 1." in await coordinator(ListThreads())
 
 
 async def test_the_table_holds_one_result_of_now(

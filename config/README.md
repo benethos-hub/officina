@@ -173,7 +173,7 @@ These tools are for the coordinator. The server answers each of them at once.
 |---|---|
 | `list_threads` | lists the threads of the project with their state |
 | `open_thread` | opens a thread and gives it its first task |
-| `add_task` | enters a task at the end of the line of a thread |
+| `add_task` | enters a task at the end of the line of a thread. A closed thread is opened again for it. |
 | `read_thread` | returns the state of a thread, the record of its runs and its last answer |
 | `message_thread` | writes to the agent that is at work in a thread |
 | `answer_thread` | answers the question with which a thread waits |

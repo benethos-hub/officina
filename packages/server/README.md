@@ -347,6 +347,8 @@ No run begins with it, nothing is sent and no branch moves.
   that. When no run left a commit since, nothing is sent and no agent runs.
 - A line that is held stays held. The coordinator gets no notice. Its list of the threads
   says what was taken before, and so does the record that the next run gets.
+- The coordinator opens a closed thread again when it enters a task in it. The same holds
+  then.
 
 The next run begins with the work of the thread. Once the branch that threads start from
 holds that work, it begins there.
