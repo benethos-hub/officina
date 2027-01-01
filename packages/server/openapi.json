@@ -9661,7 +9661,7 @@
           "user_made",
           "renamed",
           "made_administrator",
-          "mark_taken",
+          "removed_as_administrator",
           "switched_off",
           "switched_on",
           "sessions_ended",

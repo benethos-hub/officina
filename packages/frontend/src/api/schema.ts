@@ -3687,7 +3687,7 @@ export interface components {
          * @description What can happen to a user.
          * @enum {string}
          */
-        Happened: "signed_in" | "refused" | "password_changed" | "one_time_password_given" | "factor_added" | "factor_removed" | "factors_taken_away" | "recovery_code_used" | "recovery_codes_made" | "token_made" | "token_removed" | "user_made" | "renamed" | "made_administrator" | "mark_taken" | "switched_off" | "switched_on" | "sessions_ended" | "tokens_ended" | "user_removed";
+        Happened: "signed_in" | "refused" | "password_changed" | "one_time_password_given" | "factor_added" | "factor_removed" | "factors_taken_away" | "recovery_code_used" | "recovery_codes_made" | "token_made" | "token_removed" | "user_made" | "renamed" | "made_administrator" | "removed_as_administrator" | "switched_off" | "switched_on" | "sessions_ended" | "tokens_ended" | "user_removed";
         /**
          * HeldFor
          * @description Why the runs of a line wait until somebody lets it go on.

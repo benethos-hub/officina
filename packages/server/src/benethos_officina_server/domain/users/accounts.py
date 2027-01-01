@@ -145,7 +145,7 @@ class Accounts:
                 kind = (
                     Happened.MADE_ADMINISTRATOR
                     if role == Role.ADMINISTRATOR
-                    else Happened.MARK_TAKEN
+                    else Happened.REMOVED_AS_ADMINISTRATOR
                 )
                 await note(data, kind, given.address, user_id, by=by.id)
             return await self._changed(data, user_id)

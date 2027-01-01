@@ -82,7 +82,7 @@ const WORDS: Record<SignInEntry["kind"], string> = {
   user_made: "was made",
   renamed: "was renamed",
   made_administrator: "was made an administrator",
-  mark_taken: "was removed as an administrator",
+  removed_as_administrator: "was removed as an administrator",
   switched_off: "was switched off",
   switched_on: "was switched on again",
   sessions_ended: "was signed out everywhere",

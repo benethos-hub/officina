@@ -103,7 +103,7 @@ async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
         "sessions_ended",
         "switched_on",
         "switched_off",
-        "mark_taken",
+        "removed_as_administrator",
         "made_administrator",
         "renamed",
         "one_time_password_given",

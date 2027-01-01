@@ -382,7 +382,7 @@ class Happened(StrEnum):
     USER_MADE = "user_made"
     RENAMED = "renamed"
     MADE_ADMINISTRATOR = "made_administrator"
-    MARK_TAKEN = "mark_taken"
+    REMOVED_AS_ADMINISTRATOR = "removed_as_administrator"
     SWITCHED_OFF = "switched_off"
     SWITCHED_ON = "switched_on"
     SESSIONS_ENDED = "sessions_ended"
