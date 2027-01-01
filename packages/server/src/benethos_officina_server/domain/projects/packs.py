@@ -14,10 +14,13 @@ from benethos_officina_common.messages import Refused
 from benethos_officina_common.messaging.files import parts_of
 from benethos_officina_common.messaging.packs import (
     BeginPack,
+    NamedState,
     PackFailed,
     PackNoted,
     PackNotWanted,
     SavePackPart,
+    TellStates,
+    WantedState,
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote, Source
 from benethos_officina_common.states import PackState, ProjectAct
@@ -59,6 +62,10 @@ _NOTHING_YET: Final = (
     "The repository of the project is made with its first run. There is nothing to pack"
     " yet."
 )
+_ANOTHER_STATE: Final = (
+    "The repository is being packed in another state. This one can be asked for when"
+    " that came to its end."
+)
 _NOBODY_CAME: Final = (
     "No worker packed the repository within three hours. It can be asked for again."
 )
@@ -96,10 +103,13 @@ class RepositoryPacks:
         self._queue = queue
         self._new = asyncio.Event()
 
-    async def ask(self, project_id: UUID, *, by: UUID) -> StoredPack:
+    async def ask(
+        self, project_id: UUID, wanted: WantedState | None = None, *, by: UUID
+    ) -> StoredPack:
         """Ask for a pack, and return the one that waits or is made already.
 
-        It takes the place of one that ended. Raise ``UnknownProjectError``, or
+        ``wanted`` is the state to pack. Without it that is where a new thread would
+        start. It takes the place of one that ended. Raise ``UnknownProjectError``, or
         ``PackRefusedError`` with the reason. ``by`` is the user who asks.
         It is kept with a pack that begins.
         """
@@ -110,8 +120,12 @@ class RepositoryPacks:
             await _refuse(data, project)
             pack = await data.packs.of_project(project_id, _KEPT_FOR)
             if pack is not None and _at_work(pack):
+                if pack.wanted != wanted:
+                    raise PackRefusedError(_ANOTHER_STATE)
                 return pack
-            await data.packs.begin(uuid4(), project_id)
+            if wanted is not None:
+                _refuse_unknown(pack, wanted)
+            await data.packs.begin(uuid4(), project_id, wanted)
             await data.project_steps.add(project_id, ProjectAct.REPOSITORY_PACKED, by)
             pack = await data.packs.of_project(project_id, _KEPT_FOR)
         if pack is None:
@@ -167,6 +181,18 @@ class RepositoryPacks:
         self._tell(pack.project_id)
         return PackNoted() if wanted else PackNotWanted()
 
+    async def name_states(self, told: TellStates) -> PackNoted | PackNotWanted:
+        """Keep which branches and tags there are."""
+        async with self._database.transaction() as data:
+            pack = await data.packs.lock(told.pack)
+            if pack is None or told.attempt != pack.attempt:
+                return PackNotWanted()
+            if pack.state != PackState.PACKING:
+                return PackNotWanted()
+            await data.packs.name_states(pack.id, told.states)
+        self._tell(pack.project_id)
+        return PackNoted()
+
     async def save_part(
         self, part: SavePackPart
     ) -> PackNoted | PackNotWanted | Refused:
@@ -204,7 +230,7 @@ class RepositoryPacks:
             if pack.state != PackState.PACKING:
                 return PackNotWanted()
             project = await data.projects.one(pack.project_id)
-            await data.packs.fail(pack.id, _in_words(told, project))
+            await data.packs.fail(pack.id, _in_words(told, project, pack.wanted))
         self._tell(pack.project_id)
         return PackNoted()
 
@@ -221,7 +247,12 @@ class RepositoryPacks:
             if source is None:
                 continue
             await self._queue.publish(
-                PackRepository(id=pack.id, source=source, most_bytes=MOST_BYTES)
+                PackRepository(
+                    id=pack.id,
+                    source=source,
+                    wanted=pack.wanted,
+                    most_bytes=MOST_BYTES,
+                )
             )
             async with self._database.transaction() as data:
                 await data.packs.mark_published(pack.id)
@@ -271,6 +302,24 @@ async def _refuse(data: Transaction, project: Project) -> None:
         raise PackRefusedError(_NO_REPOSITORY)
     if project.makes_repository and not await data.runs.any_started(project.id):
         raise PackRefusedError(_NOTHING_YET)
+
+
+def _refuse_unknown(pack: StoredPack | None, wanted: WantedState) -> None:
+    """Raise ``PackRefusedError`` for a name that no worker has told.
+
+    Only a worker knows whether there is a commit.
+    """
+    if wanted.kind == "commit":
+        return
+    states = None if pack is None else pack.states
+    known: tuple[NamedState, ...] = ()
+    if states is not None:
+        known = states.branches if wanted.kind == "branch" else states.tags
+    if wanted.name not in {one.name for one in known}:
+        raise PackRefusedError(
+            f"The list of the repository has no {wanted.kind} {wanted.name}. The list"
+            " is as old as the last pack. A new pack brings a new one."
+        )
 
 
 async def _source_of(data: Transaction, project_id: UUID) -> Source | None:
@@ -337,7 +386,9 @@ async def _part(data: Transaction, pack_id: UUID, number: int) -> bytes:
     return part
 
 
-def _in_words(told: PackFailed, project: Project | None) -> str:
+def _in_words(
+    told: PackFailed, project: Project | None, wanted: WantedState | None
+) -> str:
     if project is None:
         return "The project is not there any more."
     name, branch = project.repository, project.start_branch
@@ -350,6 +401,8 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
                 f"The workers that were asked have no repository {name}. A person puts"
                 " it into the folder of repositories of a worker, under this name."
             )
+        case "no_such_state":
+            return _not_there(name, wanted)
         case "no_commit" if branch is not None:
             return f"The repository {name} has no branch {branch}."
         case "no_commit":
@@ -363,6 +416,17 @@ def _in_words(told: PackFailed, project: Project | None) -> str:
             return _too_large(None)
         case "broken":
             return "The repository could not be packed. The log of the worker says why."
+
+
+def _not_there(name: str | None, wanted: WantedState | None) -> str:
+    if wanted is None:
+        return f"The repository {name} has no such state."
+    if wanted.kind != "commit":
+        return f"The repository {name} has no {wanted.kind} {wanted.name} any more."
+    return (
+        f"The repository {name} has no commit with the hash {wanted.name}, or more than"
+        " one begins with it."
+    )
 
 
 def _too_large(size: int | None) -> str:

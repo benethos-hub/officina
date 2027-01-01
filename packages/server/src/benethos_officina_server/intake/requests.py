@@ -31,6 +31,7 @@ from benethos_officina_common.messaging.packs import (
     BeginPack,
     PackFailed,
     SavePackPart,
+    TellStates,
 )
 from benethos_officina_common.messaging.skills import LoadSkill, ReadSkillPart
 from benethos_officina_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
@@ -116,6 +117,9 @@ async def answer_requests(
         client, subjects.read_skill(prefix), ReadSkillPart, skills.read_part
     )
     await _answer_each(client, subjects.begin_pack(prefix), BeginPack, packs.begin)
+    await _answer_each(
+        client, subjects.tell_states(prefix), TellStates, packs.name_states
+    )
     await _answer_each(
         client, subjects.save_pack(prefix), SavePackPart, packs.save_part
     )

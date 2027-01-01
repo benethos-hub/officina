@@ -294,6 +294,8 @@ export function aPack(changes: Partial<RepositoryPack> = {}): RepositoryPack {
     state: "ready",
     asked_at: "2026-01-02T03:04:05Z",
     changed_at: "2026-01-02T03:05:05Z",
+    wanted: null,
+    states: null,
     branch: "main",
     commit: "0123456789abcdef0123456789abcdef01234567",
     committed_at: "2026-01-01T09:00:00Z",

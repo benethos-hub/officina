@@ -37,6 +37,7 @@ from benethos_officina_common.messaging.events import (
 from benethos_officina_common.messaging.files import FileOfTask
 from benethos_officina_common.messaging.memory import MarkedKind
 from benethos_officina_common.messaging.outcomes import Ends
+from benethos_officina_common.messaging.packs import WantedState
 from benethos_officina_common.messaging.requests_to_merge import RequestToMerge
 from benethos_officina_common.messaging.skills import SkillInList
 from benethos_officina_common.messaging.tree import CallResults
@@ -193,15 +194,18 @@ class RemoveReadingCopy(Message):
 class PackRepository(Message):
     """The server asks a worker to pack the files of a repository for a person.
 
-    It is about the commit at which a new thread would start now. For a project with a
-    remote that is what was fetched last, since the worker gets no credential here. The
-    task is no turn and asks no model. It belongs to no run.
+    It is about the state that the person chose, or else about the commit at which a new
+    thread would start now. For a project with a remote that is what was fetched last,
+    since the worker gets no credential here. The task is no turn and asks no model. It
+    belongs to no run.
     """
 
     kind: Literal["pack_repository"] = "pack_repository"
     id: UUID
     # It names no commit. The worker looks up where it is, as for a new run.
     source: Source
+    # Without one it is where a new thread would start.
+    wanted: WantedState | None
     # A larger pack is not sent.
     most_bytes: Number
 

@@ -60,22 +60,25 @@ function sayState(pack: Pack | null): ReactNode {
     case "waiting":
       return (
         <>
-          The repository was asked for at <Time value={pack.asked_at} />. No worker has begun to
-          pack it yet. Until it is ready the archive comes without it.
+          <Named pack={pack} /> was asked for at <Time value={pack.asked_at} />. No worker has
+          begun to pack it yet. Until it is ready the archive comes without the repository.
         </>
       );
     case "packing":
       return (
         <>
-          A worker began to pack the repository at <Time value={pack.changed_at} />. Until it
-          is ready the archive comes without it.
+          A worker began to pack <Named pack={pack} inside /> at{" "}
+          <Time value={pack.changed_at} />. Until it is ready the archive comes without the
+          repository.
         </>
       );
     case "ready":
       return (
         <>
           The repository is in it, as the folder repository. It holds <Held pack={pack} />.
-          What changed after that is not in it.
+          {pack.wanted?.kind !== "commit" && " What changed after that is not in it."}
+          {pack.wanted !== null &&
+            " A person chose this state. Packed again, it is the one where a new thread starts."}
         </>
       );
     case "failed":
@@ -88,33 +91,78 @@ function sayState(pack: Pack | null): ReactNode {
   }
 }
 
-/**
- * Which state a pack holds, as a part of a sentence. A pack does not follow its branch, so
- * the words name the time at which it was packed.
- */
-export function Held({ pack }: { pack: Pack }) {
+interface NamedProps {
+  pack: Pack;
+  /** It stands in the middle of a sentence. */
+  inside?: boolean;
+}
+
+/** What a person asked for: the repository, or a state of it. */
+export function Named({ pack: { wanted }, inside = false }: NamedProps) {
+  const the = inside ? "the" : "The";
+  if (wanted === null) return `${the} repository`;
   return (
     <>
-      {pack.branch === null ? (
-        "the repository"
-      ) : (
-        <>
-          the branch <code className="branch">{pack.branch}</code>
-        </>
-      )}{" "}
-      as it was when a worker packed it, at <Time value={pack.changed_at} />
+      {the} {wanted.kind} <code className="branch">{showHidden(wanted.name)}</code> of the
+      repository
     </>
   );
 }
 
+/**
+ * Which state a pack holds, as a part of a sentence. A pack does not follow its branch, so
+ * the words name the time at which it was packed. A commit never changes.
+ */
+export function Held({ pack }: { pack: Pack }) {
+  const at = <Time value={pack.changed_at} />;
+  if (pack.wanted?.kind === "commit" && pack.commit !== null) {
+    return (
+      <>
+        the commit <Commit name={pack.commit} />, which a worker packed at {at}
+      </>
+    );
+  }
+  const tag = tagOf(pack);
+  const name = tag ?? pack.branch;
+  return (
+    <>
+      {name === null ? (
+        "the repository"
+      ) : (
+        <>
+          the {tag === null ? "branch" : "tag"}{" "}
+          <code className="branch">{showHidden(name)}</code>
+        </>
+      )}{" "}
+      as it was when a worker packed it, at {at}
+    </>
+  );
+}
+
+function tagOf({ wanted }: Pack): string | null {
+  return wanted?.kind === "tag" ? wanted.name : null;
+}
+
 /** Which state of the repository a pack holds, and what it lacks. */
 export function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
+  const tag = tagOf(pack);
   return (
     <>
       <Facts>
-        <Fact name="Branch">
-          {pack.branch === null ? "none" : <code className="branch">{pack.branch}</code>}
-        </Fact>
+        {tag !== null && (
+          <Fact name="Tag">
+            <code className="branch">{showHidden(tag)}</code>
+          </Fact>
+        )}
+        {(pack.wanted === null || pack.wanted.kind === "branch") && (
+          <Fact name="Branch">
+            {pack.branch === null ? (
+              "none"
+            ) : (
+              <code className="branch">{showHidden(pack.branch)}</code>
+            )}
+          </Fact>
+        )}
         {pack.commit !== null && (
           <Fact name="Commit">
             <Commit name={pack.commit} />
@@ -133,7 +181,7 @@ export function Contents({ pack, remote }: { pack: Pack; remote: boolean }) {
           </Fact>
         )}
       </Facts>
-      {remote && (
+      {remote && pack.wanted?.kind !== "commit" && (
         <p className="hint">
           This is the state that was fetched from the remote last. The remote can be newer.
         </p>

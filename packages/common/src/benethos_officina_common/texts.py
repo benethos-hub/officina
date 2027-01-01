@@ -137,6 +137,8 @@ LanguageName = Annotated[
 ]
 # The name that Git gives a commit.
 Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
+# The same, or so many characters from its beginning that it names one commit.
+CommitHash = Annotated[str, Field(pattern=r"^[0-9a-f]{7,64}$")]
 # A branch as Git names it.
 AnyBranch = Annotated[str, Field(max_length=MAX_BRANCH), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
@@ -185,6 +187,7 @@ BranchName = Annotated[
     AfterValidator(_as_branch),
 ]
 _BRANCH_NAME: TypeAdapter[str] = TypeAdapter(BranchName)
+_COMMIT_HASH: TypeAdapter[str] = TypeAdapter(CommitHash)
 # The address of a repository at a Git server. It holds no user and no password, so
 # that a text which shows it shows no credential.
 RemoteAddress = Annotated[
@@ -250,6 +253,11 @@ def is_repository_name(text: object) -> TypeIs[str]:
 def is_branch_name(text: object) -> TypeIs[str]:
     """Say whether a text can be the branch that a person names."""
     return _fits(_BRANCH_NAME, text)
+
+
+def is_commit_hash(text: object) -> TypeIs[str]:
+    """Say whether a text can name a commit by its hash or by the beginning of it."""
+    return _fits(_COMMIT_HASH, text)
 
 
 def is_given_id(text: object) -> TypeIs[str]:

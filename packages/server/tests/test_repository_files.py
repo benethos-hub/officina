@@ -258,7 +258,7 @@ async def test_a_person_loads_the_pack_as_it_is(
     assert answer.content == _zipped(TREE, {"latest": b"src/web"})
     told = answer.headers
     assert told["content-disposition"] == (
-        'attachment; filename="parking-lot-ccccccc.zip"'
+        'attachment; filename="parking-main-ccccccc.zip"'
     )
     assert told["content-type"] == "application/zip"
     assert told["content-length"] == str(len(answer.content))
@@ -273,7 +273,7 @@ async def test_a_person_loads_the_pack_as_it_is(
     assert (await api.get(f"{url}/content")).status_code == 422
 
 
-async def test_a_repository_of_the_system_is_named_after_its_project(
+async def test_the_archive_of_a_repository_of_the_system_has_the_same_form(
     api: AsyncClient, projects: Projects, packs: RepositoryPacks, threads: Threads
 ) -> None:
     project = await projects.enter("cars", makes_repository=True)
@@ -285,7 +285,7 @@ async def test_a_repository_of_the_system_is_named_after_its_project(
     path = f"/api/projects/{project.id}/repository-pack/content"
     answer = await api.get(path, params={"commit": COMMIT})
     named = answer.headers["content-disposition"]
-    assert named == 'attachment; filename="cars-ccccccc.zip"'
+    assert named == 'attachment; filename="cars-main-ccccccc.zip"'
 
 
 async def test_a_file_breaks_off_when_its_pack_is_replaced(

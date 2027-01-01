@@ -5,6 +5,10 @@ import type { components } from "./schema";
 
 /** An entry of the repository that is not in the pack, and what it is. */
 export type LeftOut = components["schemas"]["LeftOut"];
+/** A state of the repository that a person chooses: a branch, a tag or a commit. */
+export type WantedState = components["schemas"]["WantedState"];
+/** The branches and the tags that a worker found, and when it did. */
+export type StatesToChoose = components["schemas"]["StatesToChoose"];
 /** What the server knows of the newest pack of a project. */
 export type RepositoryPack = components["schemas"]["RepositoryPack"];
 
@@ -20,9 +24,12 @@ export function packPath(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/repository-pack`;
 }
 
-/** Have a worker pack the repository. One that waits or is being packed stays the same. */
-export async function askForPack(projectId: string) {
-  await post(packPath(projectId));
+/**
+ * Have a worker pack the repository. One that waits or is being packed stays the same.
+ * Without a state it is the one at which a new thread would start.
+ */
+export async function askForPack(projectId: string, wanted: WantedState | null = null) {
+  await post(packPath(projectId), wanted ?? undefined);
 }
 
 /**

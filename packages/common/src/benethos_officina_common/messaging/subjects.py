@@ -96,6 +96,11 @@ def begin_pack(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.packs.begin"
 
 
+def tell_states(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject on which a worker names the branches and the tags."""
+    return f"{_token(prefix)}.server.packs.states"
+
+
 def save_pack(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject on which a worker hands over a part of a pack."""
     return f"{_token(prefix)}.server.packs.save"

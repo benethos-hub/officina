@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
-from sqlalchemy import Select, delete, func, insert, select, update
+from sqlalchemy import RowMapping, Select, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_common.messaging.packs import LeftOut, SavePackPart
+from benethos_officina_common.messaging.packs import (
+    LeftOut,
+    SavePackPart,
+    StatesToChoose,
+    WantedState,
+)
 from benethos_officina_common.states import PackState
 from benethos_officina_server.data.storage.tables.projects import (
     repository_pack_parts,
@@ -21,6 +27,8 @@ from benethos_officina_server.shared.packs import StoredPack
 _PACKS = select(
     *(one for one in repository_packs.c if one.name != "published_at"),
 )
+# The columns of these are read together.
+_WANTED: Final = ("wanted_kind", "wanted_name")
 _AT_WORK = repository_packs.c.state.in_((PackState.WAITING, PackState.PACKING))
 
 
@@ -30,17 +38,29 @@ class PackTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def begin(self, pack_id: UUID, project_id: UUID) -> None:
-        """Store a pack that waits, in place of the one before with its parts."""
-        await self._connection.execute(
-            delete(repository_packs).where(repository_packs.c.project_id == project_id)
+    async def begin(
+        self, pack_id: UUID, project_id: UUID, wanted: WantedState | None
+    ) -> None:
+        """Store a pack that waits, in place of the one before with its parts.
+
+        What the one before knew of the branches and the tags stays.
+        """
+        before = await self._connection.execute(
+            delete(repository_packs)
+            .where(repository_packs.c.project_id == project_id)
+            .returning(repository_packs.c.states, repository_packs.c.states_at)
         )
+        known = before.first()
         await self._connection.execute(
             insert(repository_packs).values(
                 id=pack_id,
                 project_id=project_id,
                 state=PackState.WAITING,
                 attempt=0,
+                wanted_kind=None if wanted is None else wanted.kind,
+                wanted_name=None if wanted is None else wanted.name,
+                states=None if known is None else known.states,
+                states_at=None if known is None else known.states_at,
                 left_out=[],
                 more_left_out=0,
             )
@@ -86,6 +106,15 @@ class PackTable:
             attempt=attempt,
             changed_at=func.clock_timestamp(),
             commit=None,
+        )
+
+    async def name_states(self, pack_id: UUID, states: StatesToChoose) -> None:
+        """Store what can be chosen in the repository."""
+        await self._change(
+            pack_id,
+            states=states.model_dump(mode="json"),
+            states_at=func.clock_timestamp(),
+            changed_at=func.clock_timestamp(),
         )
 
     async def describe(self, part: SavePackPart) -> None:
@@ -198,13 +227,23 @@ class PackTable:
 
     async def _all(self, query: Select[Any]) -> list[StoredPack]:
         rows = await self._connection.execute(query)
-        return [
-            StoredPack(
-                **{
-                    **row._mapping,
-                    "state": PackState(row.state),
-                    "left_out": tuple(LeftOut(**one) for one in row.left_out),
-                }
-            )
-            for row in rows
-        ]
+        return [_stored(row._mapping) for row in rows]
+
+
+def _stored(row: RowMapping) -> StoredPack:
+    fields: dict[str, Any] = {
+        name: value for name, value in row.items() if name not in _WANTED
+    }
+    wanted = None
+    if row["wanted_kind"] is not None:
+        wanted = WantedState(kind=row["wanted_kind"], name=row["wanted_name"])
+    states = None
+    if row["states"] is not None:
+        states = StatesToChoose.model_validate_json(json.dumps(row["states"]))
+    fields |= {
+        "state": PackState(row["state"]),
+        "wanted": wanted,
+        "states": states,
+        "left_out": tuple(LeftOut(**one) for one in row["left_out"]),
+    }
+    return StoredPack(**fields)

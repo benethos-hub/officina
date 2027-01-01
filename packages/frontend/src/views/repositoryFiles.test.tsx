@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { RepositoryFile, RepositoryFolder, RepositoryPack } from "../api/repositoryPack";
+import type {
+  RepositoryFile,
+  RepositoryFolder,
+  RepositoryPack,
+  StatesToChoose,
+} from "../api/repositoryPack";
 import { App } from "../App";
 import {
   Content,
@@ -70,6 +75,10 @@ function tabs() {
   return within(row)
     .getAllByRole("link")
     .map((tab) => [tab.textContent, tab.getAttribute("aria-current")]);
+}
+
+function card() {
+  return within(page().getByRole("region", { name: "What is shown" }));
 }
 
 function tree() {
@@ -160,7 +169,7 @@ test("the tab names the branch and the commit and shows the top of the pack", as
 test("the packed state is taken along as one archive, while a pack is ready", async () => {
   give(aPack(), aFolder());
   await open();
-  const all = page().getByRole("link", { name: "Download the repository" });
+  const all = card().getByRole("link", { name: "Download the repository" });
   expect(all.getAttribute("href")).toBe(`${PACK}/content?commit=${COMMIT}`);
   expect(all.hasAttribute("download")).toBe(true);
 
@@ -326,4 +335,183 @@ test("a new pack begins the tree anew", async () => {
   await tell({ what: "project", project_id: "parking" });
   expect(rows()).toEqual(["lib"]);
   expect(tree().queryByText("app.py")).toBeNull();
+});
+
+const OTHER = "89abcdef0123456789abcdef0123456789abcdef";
+
+function theStates(changes: Partial<StatesToChoose> = {}): StatesToChoose {
+  return {
+    branches: [
+      { name: "main", commit: COMMIT },
+      { name: "team/next", commit: OTHER },
+    ],
+    more_branches: 0,
+    tags: [{ name: "v1", commit: OTHER }],
+    more_tags: 0,
+    told_at: "2026-01-02T03:05:01Z",
+    ...changes,
+  };
+}
+
+function choice() {
+  return card().getByLabelText<HTMLSelectElement>("State to pack");
+}
+
+/** What is picked, in the words that a person reads. */
+function picked() {
+  return choice().selectedOptions[0]?.textContent;
+}
+
+function pick(words: string) {
+  const option = within(choice()).getByRole<HTMLOptionElement>("option", { name: words });
+  fireEvent.change(choice(), { target: { value: option.value } });
+}
+
+test("a person chooses among the branches and the tags that a worker named", async () => {
+  give(aPack({ states: theStates() }), aFolder());
+  await open();
+  expect(picked()).toBe("where a new thread starts");
+  const named = (group: string) =>
+    within(within(choice()).getByRole("group", { name: group }))
+      .getAllByRole("option")
+      .map((one) => one.textContent);
+  expect(named("Branches")).toEqual(["main", "team/next"]);
+  expect(named("Tags")).toEqual(["v1"]);
+  const hint = card().getByText(/^The branches and the tags are those of/);
+  expect(hint.querySelector("time")?.dateTime).toBe("2026-01-02T03:05:01Z");
+  expect(hint.textContent).toMatch(/Each pack brings a new list\.$/);
+  expect(choice().getAttribute("aria-describedby")).toBe(hint.id);
+});
+
+test("the list says how many names it lacks", async () => {
+  const states = theStates({ tags: [], more_branches: 1200, more_tags: 1 });
+  give(aPack({ states }), aFolder());
+  await open();
+  const many = (1200).toLocaleString();
+  expect(
+    card().getByText((text) =>
+      text.includes(`It does not name ${many} more branches and 1 more tag.`),
+    ),
+  ).toBeTruthy();
+  // A group without a name in it is not there.
+  expect(within(choice()).queryByRole("group", { name: "Tags" })).toBeNull();
+});
+
+test("the tag that a person chose is packed, shown and taken along", async () => {
+  give(aPack({ states: theStates() }), aFolder());
+  await open();
+  pick("v1");
+  // The download stays the one of the state that is shown, and the card says so.
+  expect(card().getByText(/^The download gives the state that is shown\./)).toBeTruthy();
+  expect(card().getByRole("link").getAttribute("href")).toContain(COMMIT);
+  const wanted = { kind: "tag", name: "v1" } as const;
+  const atWork = aPackAtWork({ wanted, states: theStates() });
+  server.answers.set(PACK, { status: 202, body: atWork });
+  server.gives.set(PACK, atWork);
+  await press("Pack this state");
+  expect(server.sent).toEqual([{ method: "POST", path: PACK, body: wanted }]);
+  expect(state()).toMatch(/^The tag v1 of the repository was asked for at /);
+  expect(card().queryByRole("combobox")).toBeNull();
+
+  server.gives.set(PACK, aPackAtWork({ ...atWork, state: "packing" }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(state()).toMatch(/^A worker began to pack the tag v1 of the repository at /);
+
+  server.gives.set(PACK, aPack({ wanted, states: theStates(), commit: OTHER, branch: null }));
+  server.gives.set(TOP, aFolder({ commit: OTHER, branch: null }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(state()).toMatch(/^These are the files of the tag v1 as it was when a worker packed it/);
+  // It stands in the sentence, among the facts and in the choice.
+  expect(card().getAllByText("v1")).toHaveLength(3);
+  expect(card().queryByText("Branch")).toBeNull();
+  expect(card().getByRole("link").getAttribute("href")).toContain(OTHER);
+  expect(picked()).toBe("v1");
+  expect(card().queryByText(/^The download gives/)).toBeNull();
+  expect(card().getByRole("button", { name: "Pack the repository again" })).toBeTruthy();
+
+  // The start of a new thread is one choice away.
+  pick("where a new thread starts");
+  await press("Pack this state");
+  expect(server.sent.at(-1)).toEqual({ method: "POST", path: PACK, body: undefined });
+});
+
+test("a branch and a tag of one name are two choices", async () => {
+  const states = theStates({ tags: [{ name: "team/next", commit: COMMIT }] });
+  give(aPack({ states }), aFolder());
+  server.answers.set(PACK, { status: 202, body: aPackAtWork() });
+  await open();
+  const [branch, tag] = within(choice()).getAllByRole<HTMLOptionElement>("option", {
+    name: "team/next",
+  });
+  for (const [option, kind] of [[branch, "branch"], [tag, "tag"]] as const) {
+    fireEvent.change(choice(), { target: { value: option?.value } });
+    await press("Pack this state");
+    expect(server.sent.at(-1)?.body).toEqual({ kind, name: "team/next" });
+  }
+});
+
+test("a person names a commit by its hash", async () => {
+  give(null);
+  server.answers.set(PACK, { status: 202, body: aPackAtWork() });
+  await open();
+  expect(card().getByText(/stand here once a worker has packed the repository\.$/)).toBeTruthy();
+  expect(card().queryByLabelText("Hash of the commit")).toBeNull();
+  pick("a commit by its hash");
+  const hash = card().getByLabelText<HTMLInputElement>("Hash of the commit");
+  for (const [words, fits] of [
+    ["", false],
+    ["89abcd", false],
+    ["main", false],
+    [" 89ABCDE ", true],
+    [OTHER, true],
+  ] as const) {
+    fireEvent.change(hash, { target: { value: words } });
+    expect(hash.validity.valid).toBe(fits);
+  }
+  await press("Pack this state");
+  expect(server.sent).toEqual([
+    { method: "POST", path: PACK, body: { kind: "commit", name: OTHER } },
+  ]);
+});
+
+test("a commit that was packed does not get older", async () => {
+  const wanted = { kind: "commit", name: "89abcde" } as const;
+  give(aPack({ wanted, commit: OTHER, branch: null }), aFolder());
+  server.gives.set(
+    PROJECT,
+    aProject("parking", {
+      repository: "parking",
+      remote: "https://git.example.org/parking.git",
+    }),
+  );
+  await open();
+  expect(state()).toMatch(
+    /^These are the files of the commit 89abcde, which a worker packed at [^.]+\.$/,
+  );
+  expect(card().queryByText(/The remote can be newer/)).toBeNull();
+  expect(card().getByLabelText<HTMLInputElement>("Hash of the commit").value).toBe("89abcde");
+  expect(card().getByRole("button", { name: "Pack the repository again" })).toBeTruthy();
+});
+
+test("a state that is gone is no choice any more, and the page says why", async () => {
+  const reason = "The repository parking has no tag v1 any more.";
+  const wanted = { kind: "tag", name: "v1" } as const;
+  const states = theStates({ tags: [] });
+  give(aPackAtWork({ state: "failed", reason, wanted, states }));
+  await open();
+  expect(state()).toMatch(/^Packing the tag v1 of the repository failed at /);
+  expect(state().endsWith(reason)).toBe(true);
+  expect(picked()).toBe("where a new thread starts");
+});
+
+test("the server says why it does not pack a state", async () => {
+  give(aPack({ states: theStates() }), aFolder());
+  const detail = "The repository is being packed in another state.";
+  server.answers.set(PACK, { status: 409, body: { detail } });
+  await open();
+  pick("main");
+  await press("Pack this state");
+  expect(card().getByRole("alert").textContent).toBe(detail);
+  // The choice stays for the next try.
+  expect(picked()).toBe("main");
 });

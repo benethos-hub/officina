@@ -12,11 +12,16 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import MemoryMode, Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
-from benethos_officina_common.messaging.packs import WhatIsLeftOut
+from benethos_officina_common.messaging.packs import (
+    KindOfState,
+    WhatIsLeftOut,
+    refuse_no_state,
+)
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.messaging.turns import Instructions
 from benethos_officina_common.states import FilePlace, PackState, ProjectAct
 from benethos_officina_common.texts import (
+    AnyBranch,
     BoundedText,
     BranchName,
     CredentialSecret,
@@ -263,6 +268,40 @@ class LeftOut(BaseModel):
     what: WhatIsLeftOut
 
 
+class WantedState(BaseModel):
+    """The state of a repository that a person chooses."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: KindOfState
+    # Of a commit it is the hash, or at least the first 7 characters of it.
+    name: AnyBranch
+
+    @model_validator(mode="after")
+    def _names_a_state(self) -> Self:
+        refuse_no_state(self.kind, self.name)
+        return self
+
+
+class NamedState(BaseModel):
+    """A branch or a tag of a repository, and the commit that it named."""
+
+    name: str
+    commit: str
+
+
+class StatesToChoose(BaseModel):
+    """The branches and the tags of a repository, the newest first."""
+
+    branches: list[NamedState]
+    # How many more there are.
+    more_branches: int
+    tags: list[NamedState]
+    more_tags: int
+    # When a worker named them. They do not follow the repository.
+    told_at: datetime
+
+
 class RepositoryPack(BaseModel):
     """The files of one commit of the repository of a project, packed for a person."""
 
@@ -270,11 +309,15 @@ class RepositoryPack(BaseModel):
     asked_at: datetime
     # When the state changed, or a worker was heard last.
     changed_at: datetime
+    # What a person chose. Without it that is where a new thread would start.
+    wanted: WantedState | None
+    # What can be chosen. Missing until a worker has named it.
+    states: StatesToChoose | None
     # What is in it. With a remote it is what was fetched from there last. These are
     # missing until it is ready.
     commit: str | None
     committed_at: datetime | None
-    # Missing too when no branch was checked out.
+    # Missing too when no branch was checked out, and when a tag or a commit was chosen.
     branch: str | None
     # In bytes.
     size: int | None
@@ -306,7 +349,7 @@ class RepositoryFolder(BaseModel):
     # What was packed.
     commit: str
     committed_at: datetime
-    # Missing when no branch was checked out.
+    # Missing when no branch was checked out, and when a tag or a commit was chosen.
     branch: str | None
     # From the top, with "/" between the parts. It is empty for the top itself.
     path: str

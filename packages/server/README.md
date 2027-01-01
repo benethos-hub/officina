@@ -1002,9 +1002,19 @@ person asks for it. The server keeps both in PostgreSQL.
 - `POST /api/projects/{id}/repository-pack` asks a worker to pack the repository of a
   project, and `GET` on the same path tells how it stands. It is `waiting`, `packing`,
   `ready` or `failed` with a `reason`. Without a pack the answer is `null`.
-  - A pack holds the files at which a new thread would start, without their history. For a
-    project with a remote that is what an agent fetched last, which can be older than the
-    remote. No worker gets the credential of a project for a pack.
+  - A pack holds files without their history. Without a body these are the files at which a
+    new thread would start. With `{"kind": "branch", "name": "main"}` a person chooses
+    another state. `kind` is `branch`, `tag` or `commit`. The name of a commit is its hash,
+    or at least the first 7 characters of it. `wanted` in the answer says what was chosen.
+  - For a project with a remote every state is the one that an agent fetched last, which can
+    be older than the remote. No worker gets the credential of a project for a pack.
+  - `states` names the branches and the tags that can be chosen, at most 200 of each, the
+    newest first, and how many more there are. Each worker that packs the repository tells
+    them before it packs, also when the pack fails then. `told_at` is that time. Until the
+    first pack it is `null`.
+  - A branch and a tag have to stand in that list. Otherwise the answer is 409. Whether
+    there is a commit is found by the worker, and a pack without one is `failed`.
+  - While one state is being packed, the answer to a request for another one is 409.
   - `left_out` names what of the commit is not in it. That is a repository inside of this
     one, a link that leads out of it, or a name that is not safe to unpack.
   - The server reads the names in a pack when its last part arrives. With a name that would
@@ -1028,6 +1038,8 @@ person asks for it. The server keeps both in PostgreSQL.
   the same bytes at any time. The answer is 404 when another commit is packed by now.
 - `GET /api/projects/{id}/repository-pack/content?commit=<commit>` hands out the pack as a
   ZIP archive, as the worker made it. The files lie at its top, without a folder around them.
+  The name of the archive has the project, the branch or the tag, and the beginning of the
+  commit, such as `parking-main-0123456.zip`.
   - A worker that is lost leaves its task to another one. After three attempts, or three
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.

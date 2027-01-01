@@ -11,11 +11,14 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from benethos_officina_common.messaging.files import kind_of
+from benethos_officina_common.messaging.packs import WantedState as Wanted
 from benethos_officina_common.projects import (
     LeftOut,
     RepositoryFile,
     RepositoryFolder,
     RepositoryPack,
+    StatesToChoose,
+    WantedState,
 )
 from benethos_officina_common.states import PackState
 from benethos_officina_common.texts import Commit
@@ -57,16 +60,30 @@ def add_pack_routes(app: FastAPI, projects: Projects, packs: RepositoryPacks) ->
         "/api/projects/{project_id}/repository-pack",
         status_code=202,
         responses=UNKNOWN_PROJECT
-        | {409: {"description": "There is no repository that can be packed"}},
+        | {
+            409: {
+                "description": "There is no repository that can be packed, no such"
+                " branch or tag in the list, or another state is being packed"
+            }
+        },
     )
-    async def ask_for_pack(project_id: UUID, by: By) -> RepositoryPack:
+    async def ask_for_pack(
+        project_id: UUID, by: By, wanted: WantedState | None = None
+    ) -> RepositoryPack:
         """Ask a worker to pack the repository of a project.
 
-        It holds the files at which a new thread would start, without their history. One
-        that waits or is made already stays. One that ended is replaced.
+        It holds the files of a branch, a tag or a commit, without their history. A
+        branch and a tag have to stand in `states` of the pack before. Without a body it
+        is the state at which a new thread would start.
+
+        One that waits or is made already stays. For another state the answer is 409
+        then. One that ended is replaced.
         """
+        state = None
+        if wanted is not None:
+            state = Wanted(kind=wanted.kind, name=wanted.name)
         with _said_to_a_person():
-            return _sent(await packs.ask(project_id, by=by))
+            return _sent(await packs.ask(project_id, state, by=by))
 
     @app.get("/api/projects/{project_id}/repository-pack", responses=UNKNOWN_PROJECT)
     async def read_pack(project_id: UUID) -> RepositoryPack | None:
@@ -130,11 +147,19 @@ def add_pack_routes(app: FastAPI, projects: Projects, packs: RepositoryPacks) ->
         """
         with _said_to_a_person():
             project = await projects.one(project_id)
-            pack = await whole(packs, project_id, commit)
-        # A repository that the system made has the whole id of the project in its name.
-        made = project.makes_repository or project.repository is None
-        name = f"{project.name if made else project.repository}-{commit[:7]}.zip"
-        return handed_out(name, pack.size, pack.content, ZIP)
+            pack, archive = await whole(packs, project_id, commit)
+        name = _name_of_archive(project.name, pack)
+        return handed_out(name, archive.size, archive.content, ZIP)
+
+
+def _name_of_archive(project: str, pack: StoredPack) -> str:
+    """Name an archive after the project, the branch or the tag, and the commit."""
+    state = pack.branch
+    if pack.wanted is not None and pack.wanted.kind == "tag":
+        state = pack.wanted.name
+    # A slash would lead into a folder.
+    parts = [project, (state or "").replace("/", "-"), (pack.commit or "")[:7]]
+    return f"{'-'.join(filter(None, parts))}.zip"
 
 
 @contextmanager
@@ -180,6 +205,8 @@ def _sent(pack: StoredPack) -> RepositoryPack:
         state=pack.state,
         asked_at=pack.asked_at,
         changed_at=pack.changed_at,
+        wanted=_wanted_sent(pack),
+        states=_states_sent(pack),
         commit=pack.commit if ready else None,
         committed_at=pack.committed_at if ready else None,
         branch=pack.branch if ready else None,
@@ -188,4 +215,17 @@ def _sent(pack: StoredPack) -> RepositoryPack:
         more_left_out=pack.more_left_out if ready else 0,
         reason=pack.reason,
         gone_at=gone_at(pack),
+    )
+
+
+def _wanted_sent(pack: StoredPack) -> WantedState | None:
+    wanted = pack.wanted
+    return None if wanted is None else WantedState(kind=wanted.kind, name=wanted.name)
+
+
+def _states_sent(pack: StoredPack) -> StatesToChoose | None:
+    if pack.states is None or pack.states_at is None:
+        return None
+    return StatesToChoose.model_validate(
+        pack.states.model_dump() | {"told_at": pack.states_at}
     )

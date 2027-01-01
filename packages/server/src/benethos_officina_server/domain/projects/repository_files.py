@@ -111,8 +111,10 @@ async def file_of(
     raise UnknownPathError(path)
 
 
-async def whole(packs: RepositoryPacks, project_id: UUID, commit: str) -> OpenFile:
-    """Return the pack that is ready as it is, when it holds this commit.
+async def whole(
+    packs: RepositoryPacks, project_id: UUID, commit: str
+) -> tuple[StoredPack, OpenFile]:
+    """Return the pack that is ready and what it holds, when it is of this commit.
 
     Raise ``PackGoneError``, also while it is read, or ``UnknownProjectError``.
     """
@@ -121,7 +123,7 @@ async def whole(packs: RepositoryPacks, project_id: UUID, commit: str) -> OpenFi
         raise PackGoneError(commit)
     parts = packs.parts(pack)
     # Nothing is sent before the beginning is there.
-    return OpenFile(pack.size or 0, _joined(await anext(parts), parts))
+    return pack, OpenFile(pack.size or 0, _joined(await anext(parts), parts))
 
 
 async def _ready(

@@ -2,9 +2,13 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { askForPack, contentOfPackAddress, fileOfPackAddress } from "../api/repositoryPack";
-import type { RepositoryFile, RepositoryPack as Pack } from "../api/repositoryPack";
+import type {
+  RepositoryFile,
+  RepositoryPack as Pack,
+  WantedState,
+} from "../api/repositoryPack";
 import type { Project } from "../api/types";
-import { Button, Buttons, DownloadButton } from "../blocks/Button";
+import { DownloadButton } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { None, Section, Sheet } from "../blocks/Page";
 import { Tree, TreeFile, TreeFolder, TreeNote } from "../blocks/Tree";
@@ -15,21 +19,22 @@ import { previewOf } from "./fileKind";
 import { showHidden } from "./hidden";
 import { Preview } from "./Preview";
 import { PreviewButton } from "./PreviewButton";
-import { Contents, Held } from "./RepositoryPack";
+import { Contents, Held, Named } from "./RepositoryPack";
 import { useSending } from "./sending";
 import { saySize } from "./size";
+import { StateChoice } from "./StateChoice";
 import { Time } from "./Time";
 import "./files.css";
 
 interface Props {
   project: Project;
-  /** The head of the page, with the button that downloads what this part shows. */
+  /** The head of the page. What this part downloads stands in its card. */
   head: (download: ReactNode) => ReactNode;
 }
 
 /**
- * The repository of a project in a small way: the files of the commit that a worker packed
- * last, as a tree. It shows no history and no other branch.
+ * The repository of a project in a small way: the files of the state that a worker packed
+ * last, as a tree. A person chooses the state. It shows no history.
  */
 export function RepositoryFiles({ project, head }: Props) {
   const [asked, setAsked] = useState(0);
@@ -38,25 +43,16 @@ export function RepositoryFiles({ project, head }: Props) {
   const pack = said?.pack ?? null;
   const atWork = pack?.state === "waiting" || pack?.state === "packing";
 
-  function begin() {
+  function begin(wanted: WantedState | null) {
     void send(async () => {
-      await askForPack(project.id);
+      await askForPack(project.id, wanted);
       setAsked((before) => before + 1);
     });
   }
 
   return (
     <>
-      {head(
-        // The archive is the state that the tree shows. Without a pack there is none.
-        pack?.state === "ready" && pack.commit !== null && (
-          <DownloadButton
-            named
-            href={contentOfPackAddress(project.id, pack.commit)}
-            what="the repository"
-          />
-        ),
-      )}
+      {head(null)}
       <Sheet slim>
         <Section title="Repository" bare>
           <p className="hint onpage">
@@ -73,11 +69,21 @@ export function RepositoryFiles({ project, head }: Props) {
                   <Contents pack={pack} remote={(project.remote ?? "") !== ""} />
                 )}
                 {!atWork && (
-                  <Buttons>
-                    <Button small disabled={sending} onClick={begin}>
-                      {pack === null ? "Pack the repository" : "Pack the repository again"}
-                    </Button>
-                  </Buttons>
+                  // Another state that was packed is the one that the choice begins with.
+                  <StateChoice
+                    key={JSON.stringify(pack?.wanted ?? null)}
+                    pack={pack}
+                    sending={sending}
+                    send={begin}
+                  >
+                    {/* The archive is the state that the tree shows. */}
+                    {pack?.state === "ready" && pack.commit !== null && (
+                      <DownloadButton
+                        href={contentOfPackAddress(project.id, pack.commit)}
+                        what="the repository"
+                      />
+                    )}
+                  </StateChoice>
                 )}
                 {failed !== null && <p role="alert">{failed}</p>}
               </Card>
@@ -105,28 +111,29 @@ function sayState(pack: Pack | null): ReactNode {
     case "waiting":
       return (
         <>
-          The repository was asked for at <Time value={pack.asked_at} />. No worker has begun to
-          pack it yet.
+          <Named pack={pack} /> was asked for at <Time value={pack.asked_at} />. No worker has
+          begun to pack it yet.
         </>
       );
     case "packing":
       return (
         <>
-          A worker began to pack the repository at <Time value={pack.changed_at} />. Its files
-          stand here when it is done.
+          A worker began to pack <Named pack={pack} inside /> at{" "}
+          <Time value={pack.changed_at} />. Its files stand here when it is done.
         </>
       );
     case "ready":
       return (
         <>
-          These are the files of <Held pack={pack} />. What changed after that is not among
-          them. Pack the repository again to see it.
+          These are the files of <Held pack={pack} />.
+          {pack.wanted?.kind !== "commit" &&
+            " What changed after that is not among them. Pack the repository again to see it."}
         </>
       );
     case "failed":
       return (
         <>
-          Packing the repository failed at <Time value={pack.changed_at} />. {pack.reason}
+          Packing <Named pack={pack} inside /> failed at <Time value={pack.changed_at} />. {pack.reason}
         </>
       );
   }

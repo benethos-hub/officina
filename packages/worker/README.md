@@ -65,10 +65,16 @@ A person can take a project along as an archive. The server then asks a worker f
 files of the repository, and the worker hands it a zip in parts. No agent, no model and no
 container takes part.
 
-- The zip holds the commit at which a new thread would start now, without the history.
-  For a project with a remote that is what was fetched last. The worker gets no
-  credential for this, so it fetches nothing. When the project names no branch, it is the
-  one that the remote named itself at that time.
+- The zip holds the state that the person chose, without the history. That is a branch, a
+  tag or a commit. Without a choice it is the commit at which a new thread would start now.
+- For a project with a remote it is what was fetched last. The worker gets no credential
+  for this, so it fetches nothing. When the project names no branch, a new thread starts at
+  the one that the remote named itself at that time.
+- Before it packs, the worker tells the server the branches and the tags, at most 200 of
+  each, the newest first. The branches of agents, which begin with `officina/`, come after
+  the others.
+- A hash can name every commit that the folder of the repository holds, also one that an
+  agent made. It fits no state when it begins more than one commit.
 - The files are the ones that Git stored. No hook and no filter of the repository runs,
   and `export-ignore` has no effect.
 - Three kinds of entries stay out: a repository inside of this one, a link that leads out
@@ -198,6 +204,9 @@ the worker is still needed. The remote comes on top of it.
 - The first worker of a run fetches every branch of the remote before the run starts.
   It does so itself, and not in a container. What it fetched lies in the folder below
   `refs/officina/remotes`, so no branch of a person moves.
+- After that it fetches the tags of the remote to `refs/officina/tags`. A person can
+  choose one for an archive. No agent sees them and no run needs them. So the run starts
+  without them when they do not come within 30 seconds.
 - The run starts at the branch of the remote that the project names, or at the one
   that the remote names itself. When the thread has left work, the run starts at that
   work in the folder. The server keeps what the remote pointed to at that time.
@@ -999,6 +1008,7 @@ The modules lie in nine folders.
 | `copies/from_below` | finds the branches in a copy that agents below its owner left there |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
+| `copies/states` | finds the branches and the tags that a person can choose, and the commit behind a choice |
 | `copies/packing` | packs the files of a commit into a zip |
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
 | `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |

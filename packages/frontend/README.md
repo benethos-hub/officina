@@ -114,7 +114,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
-| the repository of a project | `#/projects/<id>/results/repository` | the files of the commit that was packed last, as a tree: open a folder, look at a file and load it, and have the repository packed anew |
+| the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
@@ -144,7 +144,9 @@ files, its settings, its memory and the histories of its threads and of its cons
 files lie on a disk of the workers, the archive has a list of them alone, and the card says
 so. The repository comes along after a person had it packed. A worker does that, so the card
 says how far it is. It names the branch and the commit that the pack holds, what was left out
-and until when it is there.
+and until when it is there. It is the pack that the tab of the repository shows. So it can
+hold a tag or a commit that a person chose there, and the card says so. Its own button packs
+the state at which a new thread starts.
 A pack does not follow its branch. So the card says in words that it holds the branch as it
 was when a worker packed it, with that time. The tab of the repository says the same.
 For a project with a remote that is the state that was fetched last. The download works all
@@ -475,8 +477,11 @@ a small way. A project without a repository has the row with the first tab alone
 of the second tab shows the saved files in such a project.
 
 The second tab shows the pack that the card of the download uses: the files of one commit,
-as a worker packed them last. It names the branch and the commit and has the button that
-packs anew. It shows no history, no difference and no other branch. `blocks/Tree.tsx` draws
+as a worker packed them last. Its card names the state and has the download of it. A person
+chooses there what is packed next: where a new thread starts, a branch, a tag, or a commit by
+its hash. The branches and the tags are those that the last worker named, and the card says
+when that was. A new pack takes the place of the one before. The tab shows no history and no
+difference. `blocks/Tree.tsx` draws
 the tree. The server gives one level of a folder at a time, so a folder is asked for when a
 person opens it for the first time. A level names at most 1000 entries, and the tree says
 how many are missing. A new pack begins the tree anew.
@@ -486,10 +491,10 @@ address names the path and the commit. A file whose kind the server does not kno
 as a text, since most files of a repository are that. A picture and a PDF above 20 MB have
 the download alone. A link of the repository is named, and nothing opens it.
 
-Each of the two tabs has a download of its own in the head of the page. The first hands out
-every result as one archive, and stands there when there is a result and the files do not lie
-on a disk. The second hands out the packed state that the tree shows, and stands there while
-a pack is ready. The download of the whole project stays in the settings.
+Each of the two tabs has a download of its own. That of the first stands in the head of the
+page and hands out every result as one archive, when there is a result and the files do not
+lie on a disk. That of the second stands in the card and hands out the packed state that the
+tree shows, while a pack is ready. The download of the whole project stays in the settings.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

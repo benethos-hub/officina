@@ -17,6 +17,7 @@ from benethos_officina_common.projects import (
     ProjectFile,
     RepositoryFolder,
     RepositoryPack,
+    WantedState,
 )
 from benethos_officina_common.states import FileOrder
 
@@ -165,10 +166,17 @@ class FileRequests(Connection):
         path = f"/api/projects/{project_id}/removed-files/{removed_id}"
         await self._ask("DELETE", path)
 
-    async def ask_for_repository_pack(self, project_id: UUID) -> RepositoryPack:
-        """Ask a worker to pack the repository. ``download_project`` has it then."""
+    async def ask_for_repository_pack(
+        self, project_id: UUID, wanted: WantedState | None = None
+    ) -> RepositoryPack:
+        """Ask a worker to pack the repository. ``download_project`` has it then.
+
+        ``wanted`` is a branch, a tag or a commit. Without it that is the state at which
+        a new thread would start.
+        """
         path = f"/api/projects/{project_id}/repository-pack"
-        return read(RepositoryPack, await self._ask("POST", path))
+        body = None if wanted is None else wanted.model_dump_json().encode()
+        return read(RepositoryPack, await self._ask("POST", path, body))
 
     async def repository_pack(self, project_id: UUID) -> RepositoryPack | None:
         """Tell how it stands with the pack, or return ``None`` without one."""

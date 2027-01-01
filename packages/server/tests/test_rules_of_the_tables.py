@@ -82,6 +82,7 @@ HOLDS: dict[str, dict[str, Any]] = {
 TOGETHER: dict[tuple[str, str], dict[str, Any]] = {
     ("calls", "outcome"): {"result": ""},
     ("points", "outcome"): {"kind": "finding"},
+    ("repository_packs", "wanted_kind"): {"wanted_name": "v1"},
     ("threads", "held_for"): {"held_by": SOME_ID},
 }
 # The columns with a fixed list of words.
@@ -166,6 +167,13 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
         "failed",
         {"state": "failed", "reason": "It was lost."},
         {"reason": None},
+    ),
+    ("repository_packs", "named_states", {}, {"states": {}}),
+    (
+        "repository_packs",
+        "wanted_state",
+        {"wanted_kind": "tag", "wanted_name": "v1"},
+        {"wanted_name": None},
     ),
     ("runs", "keep", {"folds_to": 1, "keep": "The names."}, {"folds_to": None}),
     ("runs", "user", {}, {"entered_by": "person"}),

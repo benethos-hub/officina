@@ -6,13 +6,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
 from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import RemoteState, Source
 from benethos_officina_worker.copies.branches import commit_of, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
 from benethos_officina_worker.copies.git import GitError, OnMachine
-from benethos_officina_worker.copies.remotes import fetch, fetched_branch, place_of
+from benethos_officina_worker.copies.remotes import (
+    fetch,
+    fetched_branch,
+    place_of,
+    tags_of,
+)
+from benethos_officina_worker.copies.states import (
+    PlacesOfStates,
+    commit_of_state,
+    states_in,
+)
 from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.shared.signing_in import SignIn
 
@@ -21,6 +32,10 @@ _AUTHOR = ("-c", "user.name=Officina", "-c", "user.email=officina@example.org")
 
 class NoStartError(CopyError):
     """The repository does not hold the branch at which a run would start."""
+
+
+class NoSuchStateError(CopyError):
+    """The repository does not hold the state that a person chose."""
 
 
 class NeverFetchedError(CopyError):
@@ -130,6 +145,33 @@ class Repositories:
         if start is None:
             raise NoStartError("The repository lacks the branch that a run starts at.")
         return folder, start
+
+    def states(self, source: Source) -> StatesToChoose:
+        """Return what of a repository can be chosen to take along.
+
+        For a project with a remote these are its branches and tags as they were fetched
+        last. Raise ``CopyError`` or ``GitError``.
+        """
+        return states_in(OnMachine(self.of(source)), _places_of(source))
+
+    def chosen(self, source: Source, wanted: WantedState) -> tuple[Path, Start]:
+        """Return the folder of a project and the state of it that a person chose.
+
+        Nothing is fetched. Raise ``GitError``, or ``CopyError``, which is a
+        ``NoSuchStateError`` when there is no such state.
+        """
+        folder = self.of(source)
+        commit = commit_of_state(OnMachine(folder), _places_of(source), wanted)
+        if commit is None:
+            raise NoSuchStateError("The repository lacks the state that was chosen.")
+        return folder, Start(wanted.name if wanted.kind == "branch" else None, commit)
+
+
+def _places_of(source: Source) -> PlacesOfStates:
+    if source.remote is None:
+        return PlacesOfStates()
+    address = source.remote.address
+    return PlacesOfStates(place_of(address), tags_of(address))
 
 
 def _start_known(folder: Path, source: Source) -> Start | None:

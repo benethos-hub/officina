@@ -14,6 +14,7 @@ from benethos_officina_common.messaging.packs import (
     BeginPack,
     PackFailed,
     SavePackPart,
+    TellStates,
     WhyNoPack,
 )
 from benethos_officina_common.messaging.turns import PackRepository
@@ -24,6 +25,7 @@ from benethos_officina_worker.copies.packing import Packed, TooLargeError, pack
 from benethos_officina_worker.copies.repositories import (
     NeverFetchedError,
     NoStartError,
+    NoSuchStateError,
     Start,
 )
 
@@ -33,21 +35,27 @@ _ATTEMPTS: Final = 3
 _log = logging.getLogger(__name__)
 
 # Tells the server how far the pack is. The answer is whether it is still wanted.
-Tell = Callable[[BeginPack | SavePackPart | PackFailed], Awaitable[bool]]
+Tell = Callable[[BeginPack | TellStates | SavePackPart | PackFailed], Awaitable[bool]]
 
 
 async def pack_repository(
     copies: Copies, task: PackRepository, attempt: int, tell: Tell
 ) -> bool:
-    """Pack what a new thread would start from. Return whether the task is done.
+    """Pack what the task names, or else what a new thread would start from.
 
-    Otherwise it is to come again, since another worker can have the repository.
+    Return whether the task is done. Otherwise it is to come again, since another worker
+    can have the repository.
     """
     if not await tell(BeginPack(pack=task.id, attempt=attempt)):
         return True
     # The file has no name on most machines, and it is gone with the block.
     with tempfile.TemporaryFile() as file:
         try:
+            # A person can choose anew by them, also when this pack fails.
+            states = await asyncio.to_thread(copies.states, task.source)
+            told = TellStates(pack=task.id, attempt=attempt, states=states)
+            if not await tell(told):
+                return True
             start, packed = await asyncio.to_thread(_pack, copies, task, file)
         except TooLargeError:
             # No other worker makes it smaller.
@@ -69,7 +77,10 @@ async def pack_repository(
 def _pack(
     copies: Copies, task: PackRepository, file: IO[bytes]
 ) -> tuple[Start, Packed]:
-    folder, start = copies.known_start(task.source)
+    if task.wanted is None:
+        folder, start = copies.known_start(task.source)
+    else:
+        folder, start = copies.chosen(task.source, task.wanted)
     return start, pack(OnMachine(folder), start.commit, file, task.most_bytes)
 
 
@@ -103,6 +114,8 @@ async def _send(
 def _reason(error: Exception) -> WhyNoPack:
     if isinstance(error, NeverFetchedError):
         return "never_fetched"
+    if isinstance(error, NoSuchStateError):
+        return "no_such_state"
     if isinstance(error, NoStartError):
         return "no_commit"
     return "no_repository" if isinstance(error, CopyError) else "broken"

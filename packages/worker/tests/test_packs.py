@@ -20,6 +20,8 @@ from benethos_officina_common.messaging.packs import (
     BeginPack,
     PackFailed,
     SavePackPart,
+    TellStates,
+    WantedState,
 )
 from benethos_officina_common.messaging.turns import PackRepository, Remote, Source
 from benethos_officina_worker.copies.copies import Copies
@@ -59,14 +61,17 @@ def copies(folder: Path, tmp_path: Path) -> Copies:
     return Copies(Repositories(folder.parent), None)
 
 
+OfPack = BeginPack | TellStates | SavePackPart | PackFailed
+
+
 class Server:
     """Notes what a worker says about a pack. It can want no more after a while."""
 
     def __init__(self, wants: int = 1_000) -> None:
         self.wants = wants
-        self.told: list[BeginPack | SavePackPart | PackFailed] = []
+        self.told: list[OfPack] = []
 
-    async def tell(self, request: BeginPack | SavePackPart | PackFailed) -> bool:
+    async def tell(self, request: OfPack) -> bool:
         self.told.append(request)
         return len(self.told) <= self.wants
 
@@ -79,8 +84,11 @@ class Server:
         return b"".join(one.content for one in self.parts)
 
 
-def _task(most: int = 200_000_000, **fields: Any) -> PackRepository:
-    return PackRepository(id=uuid4(), source=_source(**fields), most_bytes=most)
+def _task(
+    most: int = 200_000_000, wanted: WantedState | None = None, **fields: Any
+) -> PackRepository:
+    source = _source(**fields)
+    return PackRepository(id=uuid4(), source=source, wanted=wanted, most_bytes=most)
 
 
 def test_a_pack_holds_what_a_new_thread_would_start_from(
@@ -145,8 +153,9 @@ async def test_a_pack_travels_in_parts(
     commit = commit_file(folder, "noise.txt", noise)
     server, task = Server(), _task()
     assert await pack_repository(copies, task, 2, server.tell)
-    begins, *parts = server.told
+    begins, states, *parts = server.told
     assert begins == BeginPack(pack=task.id, attempt=2)
+    assert isinstance(states, TellStates)
     assert len(parts) == len(server.parts) > 1
     assert [one.number for one in server.parts] == list(range(1, len(parts) + 1))
     assert {(one.commit, one.attempt, one.size) for one in server.parts} == {
@@ -221,6 +230,8 @@ def places(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.mark.parametrize(
     ("fields", "reason"),
     [
+        ({"wanted": WantedState(kind="tag", name="v1")}, "no_such_state"),
+        ({"wanted": WantedState(kind="commit", name="0" * 40)}, "no_such_state"),
         ({"repository": "other"}, "no_repository"),
         ({"branch": "gone"}, "no_commit"),
         ({"remote": Remote(address=ADDRESS, branch=None)}, "never_fetched"),
@@ -242,8 +253,14 @@ async def test_the_third_attempt_says_why_there_is_no_pack(
     failed = PackFailed.model_validate(
         {"pack": task.id, "attempt": 3, "reason": reason}
     )
-    assert server.told[-2:] == [BeginPack(pack=task.id, attempt=3), failed]
-    assert (len(server.told), server.parts) == (4, [])
+    told = [one for one in server.told if not isinstance(one, TellStates)]
+    assert told == [
+        *(BeginPack(pack=task.id, attempt=one) for one in (1, 2, 3)),
+        failed,
+    ]
+    # A person can choose anew, unless there is no repository to look into.
+    there = reason != "no_repository"
+    assert len(server.told) - len(told) == (3 if there else 0)
     assert list(places.iterdir()) == []
 
 
@@ -253,7 +270,7 @@ async def test_a_pack_that_is_too_large_is_not_tried_again(
     server, task = Server(), _task(most=100)
     assert await pack_repository(copies, task, 1, server.tell)
     failed = PackFailed(pack=task.id, attempt=1, reason="too_large")
-    assert server.told[1:] == [failed]
+    assert server.told[2:] == [failed]
     assert list(places.iterdir()) == []
 
 

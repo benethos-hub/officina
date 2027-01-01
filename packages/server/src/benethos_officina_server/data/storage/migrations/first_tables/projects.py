@@ -92,6 +92,10 @@ STATEMENTS: Final = (
         asked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
         published_at timestamptz,
+        wanted_kind text CHECK (wanted_kind IN ('branch', 'tag', 'commit')),
+        wanted_name text,
+        states jsonb,
+        states_at timestamptz,
         commit text,
         committed_at timestamptz,
         branch text,
@@ -100,7 +104,11 @@ STATEMENTS: Final = (
         more_left_out bigint NOT NULL,
         reason text,
         CONSTRAINT repository_packs_failed_check
-            CHECK ((state = 'failed') = (reason IS NOT NULL))
+            CHECK ((state = 'failed') = (reason IS NOT NULL)),
+        CONSTRAINT repository_packs_wanted_state_check
+            CHECK ((wanted_kind IS NULL) = (wanted_name IS NULL)),
+        CONSTRAINT repository_packs_named_states_check
+            CHECK ((states IS NULL) = (states_at IS NULL))
     )
     """,
     """

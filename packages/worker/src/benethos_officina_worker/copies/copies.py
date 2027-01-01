@@ -11,6 +11,7 @@ from benethos_officina_common.messaging.events import (
     BranchLeftData,
     BranchStoredData,
 )
+from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
 from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import BringIn, Remote, Source, Workplace
 from benethos_officina_worker.copies.branches import (
@@ -120,6 +121,14 @@ class Copies:
     def known_start(self, source: Source) -> tuple[Path, Start]:
         """Return where a run would start, as ``Repositories.known_start`` does."""
         return self._repositories.known_start(source)
+
+    def states(self, source: Source) -> StatesToChoose:
+        """Return what can be chosen, as ``Repositories.states`` does."""
+        return self._repositories.states(source)
+
+    def chosen(self, source: Source, wanted: WantedState) -> tuple[Path, Start]:
+        """Return the state that a person chose, as ``Repositories.chosen`` does."""
+        return self._repositories.chosen(source, wanted)
 
     def started_at(self, commit: str) -> Copies:
         """Return the same copies for a run that starts at a commit."""
