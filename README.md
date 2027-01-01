@@ -473,7 +473,9 @@ make a link need the right to do so, which Windows gives to few users. Both are 
 elsewhere, so a run on Windows does not test that part.
 
 With `-n 4`, four processes share the tests, and each makes a database of its own. On
-GitHub they do so without that option.
+GitHub they do so without that option. With `--part 2/3` a run holds the second of
+three parts of the tests. Each test carries a mark for what it starts, such as
+`sandbox`, so `-m "not sandbox"` leaves those out. `pytest --markers` lists the marks.
 
 The variable `OFFICINA_NO_SKIPS` with any value lets each skipped test fail. Set it for a
 run on Linux with all the variables above, which is meant to skip nothing.
@@ -507,9 +509,10 @@ The checks of the Python packages hold these limits:
 - The tests cover at least 60 % of the code.
 - A module in the source of a package has at most 500 lines.
 
-GitHub runs checks for each push to `main` and each pull request. It leaves out the
-tests that need a server or a container. It also checks the locked packages for known
-vulnerabilities.
+GitHub runs checks for each push to `main` and each pull request. It runs the tests that
+need PostgreSQL and NATS too, and three jobs share them. It leaves out those that need
+the sandbox or the Git server, and those that start a server and a worker together. It
+also checks the locked packages for known vulnerabilities.
 
 ## License
 
