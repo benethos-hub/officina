@@ -254,6 +254,7 @@ class Worker:
                 copies = self._copies.made_from(task.source)
                 closed = await close_copy(copies, task, taken.attempt)
                 await self._connection.copy_closed(closed)
+                await asyncio.to_thread(copies.let_go, task.workplace)
             await taken.confirm()
             _log.info("The copy of agent %s is closed.", owner)
         except (CopyError, ServerConnectionError) as error:

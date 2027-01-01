@@ -30,7 +30,8 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
     Raise what went wrong when the task is to come again. After the last attempt the
     workplace stays where it is and holds back no other one. The agent above and the
     next run of the thread wait for this task, so it ends whatever goes wrong. Only a
-    worker that has no folder for workplaces leaves it to another one.
+    worker that has no folder for workplaces leaves it to another one. Let the copy go
+    once the server knows the answer. Until then a further attempt gives the same one.
     """
     workplace, branch, kept = task.workplace, None, None
     left: tuple[BranchLeftData, ...] = ()
@@ -41,6 +42,8 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
     except Exception as error:
         if attempt < _ATTEMPTS:
             raise
+        # Some can have gone along before one failed.
+        left = await asyncio.to_thread(copies.taken_along, workplace)
         kept = await asyncio.to_thread(copies.give_up, workplace)
         why = _told_of(error)
         if kept is None:
@@ -67,7 +70,7 @@ def _told_of(error: Exception) -> str:
 async def _remove(copies: Copies, workplace: Workplace) -> None:
     """Remove a workplace whose work is stored. A folder that stays does no harm."""
     try:
-        await asyncio.to_thread(copies.remove, workplace)
+        await asyncio.to_thread(copies.remove, workplace, reported=False)
     except OSError as error:
         name = type(error).__name__
         _log.warning("A folder of agent %s is left over. %s", workplace.owner, name)
