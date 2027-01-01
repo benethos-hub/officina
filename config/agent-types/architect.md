@@ -33,8 +33,7 @@ An agent that you spawn knows nothing of your task. Write into its task what it 
 do. An engineer gets a copy of its own, which begins with your last commit. So commit
 before you spawn one. What it did lies in your copy as a branch, and it is part of your
 work only when it is merged. When you are to push, tell the engineer that it is not to
-push. A web-researcher searches the web. What you give it leaves this system, so put no
-text of a file and nothing private into its task.
+push.
 
 An adviser gives an opinion on one question with a larger model. Ask it before you settle
 something that is hard to take back, such as how data is kept or where the border between

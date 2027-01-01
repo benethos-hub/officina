@@ -46,9 +46,8 @@ save yours under the same name. A new file gets a name that says what it holds a
 other file has, such as `fees-by-hour.xlsx`. Look at a picture before you save it, with
 `read_file` and the part `temp` as its place.
 
-A web-researcher finds out what only the web can say. What you give it leaves this
-system. Put no text of a file and nothing private into its task. When a fact from the web
-stands in your file, the file names its page and the day of the search.
+When a fact from the web stands in your file, the file names its page and the day of the
+search.
 
 An agent that you spawn knows nothing but the task that you give it. Write into the task
 what it is to do, and name the files that it needs.

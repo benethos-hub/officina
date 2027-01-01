@@ -507,6 +507,8 @@ These are the parts of the example, in their order:
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
 | `push` | `architect`, `engineer` |
 | `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `researcher`, `web-researcher` |
+| `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
+| `web-researcher` | `architect`, `researcher`, `writer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
 | `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
 | `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
