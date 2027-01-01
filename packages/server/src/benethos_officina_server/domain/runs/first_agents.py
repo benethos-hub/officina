@@ -16,6 +16,7 @@ from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.catalog import (
     CHAT_TYPE,
     COORDINATOR_TYPE,
+    DIRECTORY_TYPE,
     Catalog,
 )
 from benethos_officina_server.domain.copies import fitted, has_repository, workplace_for
@@ -31,14 +32,25 @@ class UnknownTypeError(Exception):
     """There is no agent type with this name."""
 
 
+class NotForAThreadError(Exception):
+    """An agent type has a place of its own and does not work in a thread."""
+
+
+# One answers in a chat, and the other one writes the directory of a memory. In a thread
+# they would miss what the server gives them there.
+_NOT_FOR_A_THREAD: Final = frozenset({CHAT_TYPE, DIRECTORY_TYPE})
+
+
 def first_type(
     catalog: Catalog, name: str | None, project: Project | None = None
 ) -> AgentType:
-    """Return the type of the first agent of a run.
+    """Return the type of the first agent of a run in a thread.
 
     Without a name it is the type for that. Raise ``UnknownTypeError`` when there
-    is no such type.
+    is no such type, and ``NotForAThreadError`` when its agents work elsewhere.
     """
+    if name in _NOT_FOR_A_THREAD:
+        raise NotForAThreadError(name)
     root_type = catalog.root if name is None else catalog.type(name)
     if root_type is None:
         raise UnknownTypeError(str(name))

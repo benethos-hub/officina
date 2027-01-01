@@ -30,7 +30,10 @@ from benethos_officina_server.domain.projects.threads import (
     ThreadClosedError,
     UnknownThreadError,
 )
-from benethos_officina_server.domain.runs.first_agents import UnknownTypeError
+from benethos_officina_server.domain.runs.first_agents import (
+    NotForAThreadError,
+    UnknownTypeError,
+)
 from benethos_officina_server.domain.runs.given_files import TextFilesError
 
 UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
@@ -58,6 +61,10 @@ def refuse_unknown_type() -> Iterator[None]:
         yield
     except UnknownTypeError:
         raise HTTPException(422, "There is no such agent type.") from None
+    except NotForAThreadError:
+        raise HTTPException(
+            422, "An agent of this type does not work in a thread."
+        ) from None
     except NoWorkplaceAboveError:
         raise HTTPException(
             422, "An agent of this type works in the workplace of its parent."

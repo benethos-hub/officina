@@ -76,6 +76,16 @@ async def test_a_task_that_does_not_fit_starts_nothing(
     assert (await api.get("/api/runs")).json() == []
 
 
+@pytest.mark.parametrize("kind", ["chat-partner", "directory-writer"])
+async def test_an_agent_with_a_place_of_its_own_starts_in_no_thread(
+    kind: str, api: AsyncClient, line: str
+) -> None:
+    refused = await api.post(line, json={"task": "a", "type": kind})
+    assert refused.status_code == 422
+    assert "does not work in a thread" in refused.json()["detail"]
+    assert (await api.get("/api/runs")).json() == []
+
+
 async def test_the_page_of_another_site_starts_no_run(
     api: AsyncClient, line: str
 ) -> None:
