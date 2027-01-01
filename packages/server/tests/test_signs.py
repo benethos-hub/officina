@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import time
 from collections.abc import AsyncIterator
 from typing import Any
 from uuid import uuid4
@@ -39,25 +38,41 @@ def _known(live: Live) -> list[RequestSign]:
         return list(changes._signs.values())
 
 
+class Clock:
+    """Stands still until a test moves it."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """The clock of what is shown. A sign counts the seconds since it came."""
+    clock = Clock()
+    monkeypatch.setattr("benethos_officina_server.domain.runs.live.time", clock)
+    return clock
+
+
 async def test_a_page_that_opens_later_gets_the_newest_sign(
-    database: Database, live: Live, family: Any, monkeypatch: pytest.MonkeyPatch
+    database: Database, live: Live, family: Any, clock: Clock
 ) -> None:
     signs = Signs(database, live)
     await signs.take(_sign(family, phase="waits", tokens=0))
     await signs.take(_sign(family))
     assert _known(live) == [_sign(family)]
-    now = time.monotonic()
     # The time that went by since counts too.
-    monkeypatch.setattr(time, "monotonic", lambda: now + 5.5)
-    [later] = _known(live)
-    assert later.seconds in {9, 10}
+    clock.now += 5.5
+    assert _known(live) == [_sign(family, seconds=9)]
     # Its worker is lost.
-    monkeypatch.setattr(time, "monotonic", lambda: now + SIGN_LASTS + 1)
+    clock.now += SIGN_LASTS
     assert _known(live) == []
 
 
 async def test_a_request_that_is_over_has_no_sign(
-    database: Database, live: Live, family: Any
+    database: Database, live: Live, family: Any, clock: Clock
 ) -> None:
     signs = Signs(database, live)
     await signs.take(_sign(family))
