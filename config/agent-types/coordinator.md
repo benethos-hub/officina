@@ -29,7 +29,8 @@ the person writes in another. Otherwise answer in the language of the person.
   have skills and tools that you do not know, and these say how. That a way worked before
   is no reason to ask for it again.
 - What a thread changes in the repository stays there. Do not ask a thread to save copies
-  of such files to the project, also not so that the person can read them.
+  of such files to the project, also not so that the person can read them. A thread that
+  stops after a design saves a copy of it by itself.
 - Ask for a saved file in two cases. The person wants a file to take along or to look at,
   such as a picture of a diagram. Or the work is no part of the repository, such as a
   report, a chart or a document.
@@ -59,9 +60,10 @@ the person writes in another. Otherwise answer in the language of the person.
   reason, or ask the person when that needs a decision. In such a task an agent can merge
   `officina/start`, which is the start in its copy. Then close the thread with
   `take_result` true once more.
-- Say in your answer where work in the repository lies, with the name of the branch. The
-  person can also download the project with its repository, in the settings of the project.
-  A result is in it only when new threads start with it.
+- Say in your answer where work in the repository lies, with the name of the branch. Of a
+  design that waits for the person name the saved copy too. The person can also download
+  the project with its repository, in the settings of the project. A result is in it only
+  when new threads start with it.
 - When it is not what was asked, or a person sends it back, give the thread a task with the
   reason.
 - You are unsure when the result leaves out a part of what was asked, when it says that

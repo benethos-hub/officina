@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.descriptions.agent_types import SAVING_TOOLS, AgentType
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.shared.settings import Settings
 
@@ -132,7 +132,24 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
         assert "its restrictions belong to the task" in _text(catalog, way)
     # Nobody waits for a person who did not ask for that.
     assert "without waiting for a person" in text
-    assert "Stop here instead when the person asks for a design first" in text
+
+
+def test_a_design_that_waits_for_a_person_is_a_result_too(catalog: Catalog) -> None:
+    architect = _type(catalog, "architect")
+    _, stops = _text(catalog, "change-with-a-design").split("Stop here instead when ")
+    # A task for a design alone asks nobody to build it.
+    alone = "your task asks for a design or an architecture and for nothing else"
+    own = " ".join(architect.instructions.split())
+    assert stops.startswith(alone)
+    assert f"Stop after it only when {alone}" in own
+    # The file in the repository comes first, so that the result is a copy of it. A text
+    # that an agent saves is none.
+    assert stops.index("Commit the design") < stops.index("`save_result`")
+    assert SAVING_TOOLS & set(architect.tools) == {"save_result"}
+    assert "Save no file but such a design to the project." in own
+    # The coordinator asks no thread for copies, and it need not ask for this one.
+    leads = " ".join(_type(catalog, "coordinator").instructions.split())
+    assert "A thread that stops after a design saves a copy of it by itself." in leads
 
 
 def test_the_longest_way_fits_into_the_levels_of_a_tree(catalog: Catalog) -> None:
