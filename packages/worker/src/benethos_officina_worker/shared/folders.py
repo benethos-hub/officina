@@ -1,11 +1,11 @@
-"""The folders that a person keeps for a project, and what lies below a folder.
+"""The folders that an agent reads by a name, and what lies below a folder.
 
-Agents read the folders of a project in place.
+Such a folder holds the source code behind a link of the project.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,11 +15,9 @@ from benethos_officina_common.texts import is_repository_name
 
 
 class FolderError(Exception):
-    """A folder of the project cannot be read. The text says why."""
+    """A folder cannot be read. The text says why."""
 
 
-# Tells which folders the project names at this moment.
-FindNames = Callable[[], Awaitable[Collection[str]]]
 # Returns the source code behind the link with a name, or nothing without such a link.
 FindSource = Callable[[str], Awaitable[Path | None]]
 
@@ -35,42 +33,20 @@ class Folder:
 
 
 class Folders:
-    """The folders that one project names.
+    """The source code behind the links of one project, each under the name of its link.
 
-    They lie below ``root``. It is missing when the worker was started without one.
-    ``find_names`` is asked with every use, since a person can add and remove one.
-    ``find_source`` finds the source code behind a link, which is read in the same way.
+    ``find_source`` is asked with every use, since a person can remove a link.
     """
 
-    def __init__(
-        self,
-        root: Path | None,
-        find_names: FindNames,
-        find_source: FindSource | None = None,
-    ) -> None:
-        self._root = root
-        self._find_names = find_names
+    def __init__(self, find_source: FindSource) -> None:
         self._find_source = find_source
 
     async def of(self, name: str) -> Folder:
-        """Return the folder with a name, or raise ``FolderError``.
-
-        Ask for it with every use. A person can change what lies there.
-        """
-        names = await self._find_names()
-        if name not in names:
-            source = await self._find_source(name) if self._find_source else None
-            if source is not None:
-                return Folder(source, name)
-            known = f" The project names: {', '.join(names)}." if names else ""
-            raise FolderError(f"There is no place {name}.{known}")
-        if self._root is None:
-            raise FolderError("This worker does not reach the folders of the project.")
-        folder = self._root / name
-        # A link would lead out of the folder of all folders.
-        if is_link(folder) or not folder.is_dir():
-            raise FolderError(f"This worker has no folder {name}.")
-        return Folder(folder)
+        """Return the folder with a name, or raise ``FolderError``."""
+        source = await self._find_source(name)
+        if source is None:
+            raise FolderError(f"There is no place {name}.")
+        return Folder(source, name)
 
 
 def names_below(folder: Path, *, with_links: bool = False) -> Below:

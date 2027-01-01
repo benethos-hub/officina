@@ -41,7 +41,6 @@ FIELDS = {
     "directory_size",
     "archive_size",
     "files_at",
-    "folders",
     "links",
     "links.name",
     "links.address",

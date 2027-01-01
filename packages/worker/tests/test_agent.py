@@ -449,8 +449,6 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("read_run", {"run": 3, "part": 2}),
     ("add_link", {"name": "docs", "address": "https://docs.example/"}),
     ("remove_link", {"name": "docs"}),
-    ("add_folder", {"name": "plans"}),
-    ("remove_folder", {"name": "plans"}),
     ("change_instructions", {"new": "Answer in German.", "passage": None}),
     ("remove_attachment", {"name": "hours.md"}),
     ("remove_result", {"name": "report.md"}),
@@ -655,12 +653,12 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         " file is asked for. When your task needs the files of a repository, do not try"
         " it and spawn no agent for it. End at once with an answer that says so: the"
         " project has no repository.\n\n"
-        "The project can have files, links and folders for its agents. You cannot open"
+        "The project can have files and links for its agents. You cannot open"
         " them yourself. An agent that you spawn can, when the list of the types says"
         " so. So do not ask for the content. An agent that can is told of them by"
         " itself.\n\n"
         "You can spawn agents of these types:\n"
-        "- engineer: Changes files. It runs commands. It reads the files and folders of"
+        "- engineer: Changes files. It runs commands. It reads the files of"
         " the project. It can save a file to the project. It reads the memory of the"
         " project.\n"
         "- researcher: Reads. It runs no command. It reads the links of the project."
@@ -748,8 +746,11 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
             ("add_link", {"name": "docs", "address": "docs.example"}),
             "The address is not valid.",
         ),
+        (
+            ("add_link", {"name": "temp", "address": "https://docs.example/"}),
+            "The name is not valid.",
+        ),
         (("remove_link", {"name": "two words"}), "The name is not valid."),
-        (("add_folder", {"name": "../plans"}), "The name is not valid."),
         (("remove_attachment", {"name": "hours"}), "The name is not valid."),
         (("remove_result", {"name": "../report.md"}), "The name is not valid."),
         (

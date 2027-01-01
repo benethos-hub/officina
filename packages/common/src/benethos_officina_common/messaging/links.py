@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from pydantic import AfterValidator, Field
 
 from benethos_officina_common.messages import Message
-from benethos_officina_common.texts import PageAddress, RepositoryName
+from benethos_officina_common.texts import NewLinkName, PageAddress, RepositoryName
 
 MAX_LINKS: Final = 20
 
@@ -40,6 +40,12 @@ class ProjectLink(Message):
     inside: bool = False
 
 
+class NewLink(ProjectLink):
+    """A link as a person names it. One that is stored is read as ``ProjectLink``."""
+
+    name: NewLinkName
+
+
 def _no_name_twice(links: tuple[ProjectLink, ...]) -> tuple[ProjectLink, ...]:
     if len({one.name for one in links}) < len(links):
         raise ValueError("two links have the same name")
@@ -48,4 +54,7 @@ def _no_name_twice(links: tuple[ProjectLink, ...]) -> tuple[ProjectLink, ...]:
 
 ProjectLinks = Annotated[
     tuple[ProjectLink, ...], Field(max_length=MAX_LINKS), AfterValidator(_no_name_twice)
+]
+NewLinks = Annotated[
+    tuple[NewLink, ...], Field(max_length=MAX_LINKS), AfterValidator(_no_name_twice)
 ]

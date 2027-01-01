@@ -116,9 +116,6 @@ class Yard:
         listed = await self._get(f"{self.url}/files")
         return {one["name"]: (one["belongs_to"], one["version"]) for one in listed}
 
-    async def folders(self) -> list[str]:
-        return list((await self._get(self.url))["folders"])
-
     async def _get(self, path: str) -> Any:
         return (await self._api.get(path)).json()
 
@@ -178,7 +175,6 @@ class Team:
         self.read.append((yield [("save_attachment", hours)]))
         change = {"name": "hours.md", "passage": "nihgt", "new": "night"}
         self.read.append((yield [("change_project_file", change)]))
-        self.read.append((yield [("add_folder", {"name": "plans"})]))
         self.read.append((yield [("list_project_files", {})]))
         yield [("end_run", {"answer": "That is done.", "summary": "Cleared."})]
 
@@ -285,9 +281,7 @@ async def _done_as_asked(
     place: str, team: Team, yard: Yard, kept: dict[str, tuple[str, int]]
 ) -> None:
     """Check what the coordinator changed when the person asked for it."""
-    gone, given_away, noted, changed, folder_added, left = team.read[4:]
-    assert folder_added.startswith("The folder plans is added.")
-    assert (await yard.folders()) == ["plans"]
+    gone, given_away, noted, changed, left = team.read[4:]
     if place == "server":
         back = "A person can bring it back for 30 days."
         assert gone == f"The result report.md is removed. It had 2 versions. {back}"

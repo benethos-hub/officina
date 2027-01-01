@@ -75,8 +75,8 @@ from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
+from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -411,10 +411,8 @@ def packs(
 
 
 @pytest.fixture
-def folders_and_links(
-    database: Database, live: Live, as_user: AsUser
-) -> FoldersAndLinks:
-    return as_user(FoldersAndLinks(database, live))
+def links(database: Database, live: Live, as_user: AsUser) -> Links:
+    return as_user(Links(database, live))
 
 
 @pytest.fixture
@@ -762,7 +760,7 @@ def app(
     projects: Projects,
     credentials: Credentials,
     files: Files,
-    folders_and_links: FoldersAndLinks,
+    links: Links,
     threads: Threads,
     chats: Chats,
     results: Results,
@@ -791,7 +789,7 @@ def app(
             removed_files=RemovedFiles(database, live),
             packs=packs,
             waiting_files=WaitingFiles(database),
-            folders_and_links=folders_and_links,
+            links=links,
             threads=threads,
             chats=chats,
             results=results,

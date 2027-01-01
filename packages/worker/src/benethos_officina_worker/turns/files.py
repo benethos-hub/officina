@@ -38,7 +38,7 @@ from benethos_officina_worker.files.disk import (
     NewerOnDiskError,
 )
 from benethos_officina_worker.shared.errors import ServerConnectionError
-from benethos_officina_worker.tools.attachments import READS_FOLDERS, READS_LINKS
+from benethos_officina_worker.tools.attachments import READS_LINKS
 from benethos_officina_worker.tools.surroundings import (
     FileContent,
     FileInList,
@@ -87,7 +87,7 @@ def files_for(
 class FilesAtServer:
     """The server keeps the files. They travel in parts.
 
-    ``tools`` are those of the agent. They say which links and folders it hears of.
+    ``tools`` are those of the agent. They say whether it hears of links.
     """
 
     def __init__(
@@ -109,8 +109,6 @@ class FilesAtServer:
         listed = in_list(answer)
         if not self._tools & READS_LINKS:
             listed = replace(listed, links=())
-        if not self._tools & READS_FOLDERS:
-            listed = replace(listed, folders=())
         return listed
 
     async def newest(self, name: str) -> FileInList | None:
@@ -277,7 +275,6 @@ def in_list(answer: FilesListed) -> Listed:
         answer.attachments_left_out,
         answer.results_left_out,
         tuple(one.name for one in answer.links),
-        answer.folders,
         tuple((one.name, one.version) for one in answer.removed),
     )
 

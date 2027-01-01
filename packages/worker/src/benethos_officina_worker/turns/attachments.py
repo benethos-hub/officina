@@ -25,7 +25,7 @@ FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
 
 
 class AttachmentsOfAgent:
-    """Asks the server for the files, the links and the folders of the project.
+    """Asks the server for the files and the links of the project.
 
     Nothing is kept. A person can add and remove each of them while the agent works.
     """
@@ -49,10 +49,6 @@ class AttachmentsOfAgent:
     async def links(self) -> Collection[ProjectLink]:
         answer = await self._ask(with_files=False)
         return () if answer is None else answer.links
-
-    async def folders(self) -> Collection[str]:
-        answer = await self._ask(with_files=False)
-        return () if answer is None else answer.folders
 
     async def told(self) -> str | None:
         """Return what the agent is told with its first message, if anything.
@@ -85,7 +81,7 @@ class AttachmentsOfAgent:
         except ToolFailed:
             # The disk cannot be read now. Nothing is said of files then.
             found = ()
-        return Listed(found, links=listed.links, folders=listed.folders)
+        return Listed(found, links=listed.links)
 
     async def _ask(self, *, with_files: bool) -> FilesListed | None:
         """Return the answer of the server, or ``None`` without a project."""

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
-from pathlib import Path
 from uuid import UUID
 
 from pydantic_ai.models import Model
@@ -60,8 +59,6 @@ class Means:
     searcher: Callable[[Marks], Model] | None
     _: KW_ONLY
     disk: Disk | None
-    # The folders that projects name.
-    folders: Path | None
     sources: Sources
     # What was found out about the image and about a file counts for all agents.
     contents: Contents | None
@@ -228,12 +225,11 @@ def _web_for(
 def _folders_for(
     means: Means, briefing: Briefing, attachments: AttachmentsOfAgent
 ) -> Folders | None:
-    """Return the folders that an agent reads, with the source code behind links."""
-    if briefing.project_id is None:
+    """Return what reads the source code behind links, for an agent that reads them."""
+    if briefing.project_id is None or not attachments.has_links:
         return None
     sources = SourcesOfAgent(means.sources, briefing.project_id, attachments.links)
-    find_source = sources.of if attachments.has_links else None
-    return Folders(means.folders, attachments.folders, find_source)
+    return Folders(sources.of)
 
 
 async def _stored_steps(

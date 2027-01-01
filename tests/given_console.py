@@ -103,8 +103,8 @@ class Coordinator:
     async def links(self) -> list[LinkFields]:
         return list((await self._projects.one(self._project.project_id)).links)
 
-    async def has(self, *links: LinkFields, folders: tuple[str, ...] = ()) -> None:
-        """Store links and folders of the project, in place of those before."""
-        fields = {"links": list(links), "folders": list(folders)}
+    async def has(self, *links: LinkFields) -> None:
+        """Store links of the project, in place of those before."""
+        fields = {"links": list(links)}
         async with self._project.database.transaction() as data:
             await data.projects.change(self._project.project_id, fields)

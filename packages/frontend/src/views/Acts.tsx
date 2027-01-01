@@ -84,8 +84,6 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   remove_result: ["idle", "result removed"],
   save_attachment: ["idle", "attachment saved"],
   remove_attachment: ["idle", "attachment removed"],
-  add_folder: ["idle", "folder added"],
-  remove_folder: ["idle", "folder removed"],
   change_instructions: ["idle", "instructions changed"],
   save_text: ["idle", "file saved"],
   change_project_file: ["idle", "file changed"],
@@ -181,7 +179,6 @@ const PUT_INTO: Partial<Record<Act["did"], Attached>> = {
   add_link: "links",
   changed_link: "links",
   save_attachment: "files",
-  add_folder: "folders",
 };
 
 /** It put this among the attachments of the project, so the way there says something. */

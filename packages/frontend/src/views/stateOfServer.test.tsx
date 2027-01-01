@@ -71,7 +71,7 @@ test("a server of an earlier version says nothing of itself", async () => {
 test("the page lists the workers with what each can do and its models", async () => {
   await open({
     workers: [
-      aWorker("a1", { can: ["search", "commands", "folder"], models: ["default", "sonnet"] }),
+      aWorker("a1", { can: ["search", "commands", "repository"], models: ["default", "sonnet"] }),
       aWorker("b2", { can: [], models: [] }),
     ],
   });
@@ -79,7 +79,7 @@ test("the page lists the workers with what each can do and its models", async ()
     "listitem",
   );
   expect(rows.map((row) => row.querySelector(".what")?.textContent)).toEqual([
-    "Worker a1It searches the web, runs commands and has a folder for the folders that projects name.Models default and sonnet.",
+    "Worker a1It searches the web, runs commands and has a folder for repositories.Models default and sonnet.",
     "Worker b2It runs agents that need none of the things below.It names no model.",
   ]);
   expect(rows[0]?.querySelector("time")?.getAttribute("datetime")).toBe("2026-01-02T03:04:05Z");
@@ -101,7 +101,7 @@ test("the page names what no worker can do and who needs it", async () => {
           { id: "p2", name: "parking" },
         ],
       },
-      { ability: "folder", name: "plans", types: [], projects: [{ id: "p2", name: "parking" }] },
+      { ability: "repository", name: "lot", types: [], projects: [{ id: "p2", name: "parking" }] },
       { ability: "repository", name: "Parking", types: [], projects: [] },
     ],
   });
@@ -110,7 +110,7 @@ test("the page names what no worker can do and who needs it", async () => {
     "No worker searches the web. It is needed by the type web-researcher.",
     "No worker has the model opus. It is needed by the types coordinator and adviser.",
     "No worker reaches the files of projects on a disk. It is needed by the project invoice-export and the project parking.",
-    "No worker has the folder plans. It is needed by the project parking.",
+    "No worker has the repository lot. It is needed by the project parking.",
     "No worker has the repository Parking.",
   ]);
   expect(lacks.getAllByRole("link", { name: "parking" })[0]?.getAttribute("href")).toBe(

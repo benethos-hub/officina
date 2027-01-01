@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ProjectLink } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Check, Form, Input } from "../blocks/Form";
-import { addLink, changeLink } from "../live/foldersAndLinks";
+import { addLink, changeLink } from "../live/links";
 import { MAX_ADDRESS, MAX_NAME, whyNot } from "./linkRule";
 import { useSending } from "./sending";
 

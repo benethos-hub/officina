@@ -120,12 +120,12 @@ An agent reads and saves the files of its project with tools. The README of the 
 `config` lists them.
 
 - An agent hears with its first message what persons gave the project: the 30 files
-  saved last and how many more there are, the links and the folders. It hears of what
+  saved last and how many more there are, and the links. It hears of what
   its tools can open and of what an agent that it can spawn opens. The coordinator hears
   of the files there. The text stands in the timeline of the run.
 - The instructions of an agent name none of it. They stay the same when a person adds
   something, and with them the cache of the provider.
-- An agent that works already is not told of a new file, link or folder. It can open one
+- An agent that works already is not told of a new file or link. It can open one
   at once when somebody names it, and one that a person removed is gone at once.
 - A file goes to the server and comes from it in parts, over the same connection as
   everything else.
@@ -198,30 +198,6 @@ benethos-officina-worker work --files path/to/files
   workers that save at once never write over each other.
 - The folder does not lie in the one of `--repositories` or `--copies`, and none of them
   in it.
-
-## The folders of a project
-
-A project can name folders that its agents read. The option `--folders` names the folder
-in which they lie, each under the name that the project gives:
-
-```
-benethos-officina-worker work --folders path/to/folders
-```
-
-- The server knows the names alone and no path. The worker asks it for them each time an
-  agent reads a folder.
-- The tools `read_file` and `list_folder` read such a folder as it is at that moment. No
-  copy is made. A person who changes a file meanwhile can be read in the middle of it.
-- No tool writes there. No container sees it.
-- A link is not followed when it leads out of the folder. A link in the place of the
-  folder itself is refused too.
-- Whoever names a folder in a project gives every agent of that project all that is in it.
-  An agent can put what it read into an answer, a file, a commit or a question to the web.
-- A worker without the option, or without a folder of that name, says so to the agent.
-- The folder does not lie in the one of `--repositories`, `--copies` or `--files`, and
-  none of them in it.
-- An agent without a workplace has no working directory in a project without a
-  repository. It reads the folders of the project and nothing else.
 
 ## The remote of a project
 
@@ -560,7 +536,7 @@ in parts, as it does for a text file. It shows a picture to an agent whose model
 The package holds a program that makes both ready.
 
 The tool `read_file` does the same with a file in the workplace, in the repository or in
-a folder of the project. The container, the limits and the program are the same. A file
+the source code behind a link. The container, the limits and the program are the same. A file
 that begins neither as a picture nor as a document takes no container.
 
 - A file can be made to do harm to the program that opens it. So the worker opens none
@@ -879,8 +855,7 @@ server, and the pages show them.
   agent works. It is a plain message of NATS, as the signs above are.
 - It holds an id that is made at the start, the logical names of the models, and whether
   the worker searches the web, runs commands and has the folder for files on a disk. It
-  also names the repositories and the folders that a project can give, at most 1,000 of
-  each. No path, address, key or name of the machine is in it.
+  also names the repositories that a project can give, at most 1,000. No path, address, key or name of the machine is in it.
 - The names are looked up anew for each sign. When the disk fails or takes longer than five
   seconds, the sign goes out without them and says that the list is not whole.
 - A worker that is stopped sends a last sign that it leaves.

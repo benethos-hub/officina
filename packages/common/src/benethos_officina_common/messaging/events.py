@@ -73,7 +73,7 @@ class AgentStartedData(_Part):
     record: Text | None
     # What came with the task from the memory. Missing when nothing did.
     from_memory: Text | None
-    # What it was told of the files, links and folders that persons gave its project.
+    # What it was told of the files and links that persons gave its project.
     # Missing when it was told of none.
     attachments: Text | None
 

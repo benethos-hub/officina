@@ -16,7 +16,7 @@ from benethos_officina_common.messages import Message, Refused, TurnOver
 from benethos_officina_common.messaging.events import Count, Number
 from benethos_officina_common.messaging.links import ProjectLinks
 from benethos_officina_common.messaging.tree import NotAllowed
-from benethos_officina_common.texts import BoundedText, FileName, FolderNames, Name
+from benethos_officina_common.texts import BoundedText, FileName, Name
 
 # So many files go along with one text of a person.
 MAX_FILES_OF_TEXT: Final = 10
@@ -249,9 +249,9 @@ class ListFiles(Message):
 
     agent_id: UUID
     turn: Number
-    # Without them the answer has the links and the folders alone.
+    # Without them the answer has the links alone.
     with_files: bool = True
-    # With one the answer has this file alone, or none, and neither links nor folders.
+    # With one the answer has this file alone, or none, and no links.
     name: FileName | None = None
 
 
@@ -273,11 +273,8 @@ class FilesListed(Message):
     results_left_out: Count = 0
     # For a project with its files on a disk alone. The disk still has them.
     removed: tuple[RemovedResult, ...] = ()
-    # The pages of the project that its agents read by name.
+    # The pages of the project that its agents read by name. A coordinator reads none.
     links: ProjectLinks = ()
-    # The folders that its agents read, by name. They lie below one that the worker was
-    # started with. A coordinator reads none of the two.
-    folders: FolderNames = ()
 
 
 class ReadPart(Message):

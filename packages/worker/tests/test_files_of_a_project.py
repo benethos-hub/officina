@@ -52,7 +52,6 @@ Image.new("RGB", (4032, 3024), "red").save("../temp/sign.png")
 ENGINEER: list[Call | None] = [
     ("list_project_files", {}),
     ("fetch_project_file", {"name": "fees.csv"}),
-    ("read_file", {"path": "2027.txt", "place": "plans"}),
     ("write_file", {"path": "make.py", "text": PROGRAM, "place": "temp"}),
     ("run_command", {"command": "python ../temp/make.py"}),
     ("save_result", {"path": "fees.xlsx", "place": "temp"}),
@@ -119,9 +118,8 @@ class Team:
 
 @pytest.fixture
 def folders(tmp_path: Path) -> Path:
-    for name in ("workdir", "repositories", "copies", "files", "folders/plans"):
+    for name in ("workdir", "repositories", "copies", "files"):
         (tmp_path / name).mkdir(parents=True)
-    (tmp_path / "folders" / "plans" / "2027.txt").write_text("Four euros.")
     return tmp_path
 
 
@@ -145,7 +143,6 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         name="fees",
         makes_repository=True,
         files_at=place,
-        folders=["plans"],
         links=[LINK],
     )
     project = (await api.get("/api/projects")).json()[0]
@@ -168,7 +165,6 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         containers,
         repositories=folders / "repositories",
         disk=Disk(folders / "files"),
-        folders=folders / "folders",
     ):
         assert await line.ended() == ["finished", "finished"], team.said
 
@@ -183,7 +179,6 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     assert [one["name"] for one in second["files"]] == ["report.md"]
     assert "saved 20" in team.said[0]
     assert "by a person" in team.said[0]
-    assert "1\tFour euros." in team.said
     # The second counted in the table with a script. It looked into the history of its
     # copy, and that copy leaves no branch.
     assert [one for one in team.said if "together 9" in one]

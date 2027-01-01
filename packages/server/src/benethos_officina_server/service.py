@@ -36,8 +36,8 @@ from benethos_officina_server.domain.projects.credentials import (
 )
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
+from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -192,7 +192,7 @@ async def _serve(
                 removed_files=removed_files,
                 packs=packs,
                 waiting_files=waiting_files,
-                folders_and_links=FoldersAndLinks(database, live),
+                links=Links(database, live),
                 threads=Threads(database, live, tasks, catalog),
                 chats=Chats(database, live, tasks, catalog),
                 results=results,

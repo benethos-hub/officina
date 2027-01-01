@@ -160,8 +160,6 @@ def _needs_of_project(project: Project) -> Iterator[_Need]:
     if project.repository is not None:
         made = project.makes_repository
         yield _Need(Ability.REPOSITORY, project.repository, is_made=made)
-    for name in project.folders:
-        yield _Need(Ability.FOLDER, name)
 
 
 def _values_of(settings: SettingsForAll) -> tuple[str, str, ProjectDefaults]:
@@ -185,8 +183,6 @@ def _meets(sign: WorkerSign, need: _Need) -> bool:
             return sign.reaches_disk
         case Ability.REPOSITORY:
             return _can_be_in(sign.repositories, need)
-        case Ability.FOLDER:
-            return _can_be_in(sign.folders, need)
 
 
 def _can_be_in(below: Below | None, need: _Need) -> bool:

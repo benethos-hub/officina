@@ -125,7 +125,6 @@ def _worker_sent(one: system.KnownWorker) -> SeenWorker:
         Ability.COMMANDS: sign.runs_commands,
         Ability.DISK: sign.reaches_disk,
         Ability.REPOSITORY: sign.repositories is not None,
-        Ability.FOLDER: sign.folders is not None,
     }
     return SeenWorker(
         id=sign.worker_id,

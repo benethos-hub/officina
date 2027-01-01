@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.messaging.console import MemoryMode, Mode, Papers
 from benethos_officina_common.messaging.files import FileSide
-from benethos_officina_common.messaging.links import ProjectLink, ProjectLinks
+from benethos_officina_common.messaging.links import NewLinks, ProjectLink
 from benethos_officina_common.messaging.packs import (
     KindOfState,
     WhatIsLeftOut,
@@ -27,8 +27,6 @@ from benethos_officina_common.texts import (
     CredentialSecret,
     CredentialUser,
     FileName,
-    FolderName,
-    FolderNames,
     GivenId,
     PlainName,
     RemoteAddress,
@@ -101,8 +99,6 @@ class Project(BaseModel):
     archive_size: int
     # Where its files lie.
     files_at: FilePlace
-    # The folders at the workers that its agents read.
-    folders: list[str]
     # The pages that its agents read by name.
     links: list[ProjectLink]
     # The skills that its agents may use, as far as their types allow them.
@@ -158,8 +154,7 @@ class NewProject(BaseModel):
     directory_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
-    folders: FolderNames = ()
-    links: ProjectLinks = ()
+    links: NewLinks = ()
     skills: AllowedSkills = "all"
 
     @model_validator(mode="after")
@@ -176,8 +171,8 @@ class NewProject(BaseModel):
 class ProjectChange(BaseModel):
     """What a person changes in a project. A field that is left out stays.
 
-    A folder and a link are added and removed one by one, each with its own request. A
-    whole list would undo what somebody else changed meanwhile.
+    A link is added and removed one by one, each with its own request. A whole list
+    would undo what somebody else changed meanwhile.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -204,14 +199,6 @@ class ProjectChange(BaseModel):
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     skills: AllowedSkills = "all"
-
-
-class ProjectFolder(BaseModel):
-    """A folder at the workers that the agents of a project read."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: FolderName
 
 
 class FileReturn(BaseModel):

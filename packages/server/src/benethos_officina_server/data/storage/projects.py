@@ -169,7 +169,6 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "memory": MemoryMode(row.memory),
         "git_server": None if row.git_server is None else GitServer(row.git_server),
         "files_at": FilePlace(row.files_at),
-        "folders": tuple(row.folders),
         "links": tuple(row.links),
         "skills": "all" if row.skills is None else tuple(row.skills),
     }

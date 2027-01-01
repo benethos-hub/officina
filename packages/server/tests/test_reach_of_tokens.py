@@ -62,8 +62,6 @@ DELETE /api/projects/{project_id}/files/{name}
 GET /api/projects/{project_id}/files/{name}
 POST /api/projects/{project_id}/files/{name}
 GET /api/projects/{project_id}/files/{name}/content
-POST /api/projects/{project_id}/folders
-DELETE /api/projects/{project_id}/folders/{name}
 POST /api/projects/{project_id}/links
 DELETE /api/projects/{project_id}/links/{name}
 PUT /api/projects/{project_id}/links/{name}

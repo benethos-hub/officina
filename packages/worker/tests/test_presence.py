@@ -22,7 +22,7 @@ from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
 from benethos_officina_worker.shared.folders import names_below
-from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
+from benethos_officina_worker.turns.presence import Presence, sign_of
 
 UNKNOWN = Below(names=(), whole=False)
 LISTED = Below(names=("lot",), whole=True)
@@ -33,7 +33,6 @@ SIGN = WorkerSign(
     runs_commands=False,
     reaches_disk=False,
     repositories=UNKNOWN,
-    folders=None,
 )
 
 
@@ -49,13 +48,13 @@ class Sent(list[WorkerSign]):
                 await asyncio.sleep(0.005)
 
 
-def _presence(sent: Sent, list_folders: Any, **more: Any) -> Presence:
-    return Presence(SIGN, list_folders, sent.send, interval=0.01, **more)
+def _presence(sent: Sent, listing: Any, **more: Any) -> Presence:
+    return Presence(SIGN, listing, sent.send, interval=0.01, **more)
 
 
 async def test_signs_go_out_until_the_worker_leaves() -> None:
     sent = Sent()
-    async with _presence(sent, lambda: (LISTED, None)).shown():
+    async with _presence(sent, lambda: LISTED).shown():
         await sent.until(3)
     whole = SIGN.model_copy(update={"repositories": LISTED})
     assert set(sent[:-1]) == {whole}
@@ -82,7 +81,7 @@ async def test_a_disk_that_does_not_answer_is_asked_once() -> None:
     def hangs() -> Any:
         asked.append(1)
         answers.wait(5)
-        return LISTED, None
+        return LISTED
 
     async with _presence(sent, hangs, disk_answers_within=0.01).shown():
         await sent.until(3)
@@ -101,7 +100,7 @@ async def test_a_sign_that_fails_ends_no_worker() -> None:
         if len(tried) == 1:
             raise RuntimeError("private words")
 
-    presence = Presence(SIGN, lambda: (None, None), send, interval=0.01)
+    presence = Presence(SIGN, lambda: None, send, interval=0.01)
     async with presence.shown(), asyncio.timeout(5):
         while len(tried) < 3:
             await asyncio.sleep(0.005)
@@ -126,18 +125,18 @@ def test_a_long_list_says_that_it_is_not_whole(tmp_path: Path) -> None:
 def test_a_worker_says_what_it_was_started_with(tmp_path: Path) -> None:
     (tmp_path / "lot").mkdir()
     bare = Copies(Repositories(), None)
-    sign = sign_of(["b", "a", " no id"], bare, None, searches=True, disk=None)
+    sign = sign_of(["b", "a", " no id"], bare, searches=True, disk=None)
     assert (sign.models, sign.searches_web) == (("a", "b"), True)
     assert (sign.runs_commands, sign.reaches_disk) == (False, False)
-    assert (sign.repositories, sign.folders) == (None, None)
-    assert folders_at(bare, None)() == (None, None)
+    assert sign.repositories is None
+    assert bare.names_of_repositories() is None
 
     copies = Copies(Repositories(tmp_path), tmp_path)
-    sign = sign_of([], copies, tmp_path, searches=False, disk=None)
-    assert (sign.repositories, sign.folders) == (UNKNOWN, UNKNOWN)
+    sign = sign_of([], copies, searches=False, disk=None)
+    assert sign.repositories == UNKNOWN
     # Without containers no command runs.
     assert not sign.runs_commands
-    assert folders_at(copies, tmp_path)() == (LISTED, LISTED)
+    assert copies.names_of_repositories() == LISTED
 
 
 @pytest.fixture

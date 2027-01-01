@@ -228,7 +228,8 @@ async def test_the_changes_of_a_project_come_in_pages(ada: Person, bo: Person) -
     project = await ada.post("/api/projects", {"name": "parking"})
     path = f"/api/projects/{project['id']}"
     for person, name in ((bo, "one"), (ada, "two"), (bo, "three")):
-        await person.post(f"{path}/folders", {"name": name})
+        link = {"name": name, "address": "https://docs.example.org/"}
+        await person.post(f"{path}/links", link)
     first = await ada.get(f"{path}/changes", most=3)
     assert [(one["about"], one["by_user"]) for one in first["steps"]] == [
         (["three"], bo.user),

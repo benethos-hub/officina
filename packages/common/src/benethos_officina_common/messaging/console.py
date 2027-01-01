@@ -23,9 +23,9 @@ from benethos_officina_common.texts import (
     MAX_TEXT,
     BoundedText,
     FileName,
-    FolderName,
     LongText,
     Name,
+    NewLinkName,
     PaperPath,
     PlainName,
     RepositoryName,
@@ -176,25 +176,13 @@ class AddLink(Message):
     """Adds a link to the project. One with this name gets the new address."""
 
     kind: Literal["add_link"] = "add_link"
-    name: RepositoryName
+    name: NewLinkName
     address: LinkAddress
 
 
 class RemoveLink(Message):
     kind: Literal["remove_link"] = "remove_link"
     name: RepositoryName
-
-
-class AddFolder(Message):
-    """Adds a folder that the agents of the project read. The workers know it."""
-
-    kind: Literal["add_folder"] = "add_folder"
-    name: FolderName
-
-
-class RemoveFolder(Message):
-    kind: Literal["remove_folder"] = "remove_folder"
-    name: FolderName
 
 
 class ChangeInstructions(Message):
@@ -253,8 +241,6 @@ ConsoleRequest = Annotated[
     | ReadRun
     | AddLink
     | RemoveLink
-    | AddFolder
-    | RemoveFolder
     | ChangeInstructions
     | RemoveAttachment
     | RemoveResult

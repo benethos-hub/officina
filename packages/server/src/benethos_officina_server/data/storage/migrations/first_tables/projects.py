@@ -31,7 +31,6 @@ STATEMENTS: Final = (
         directory_size bigint NOT NULL,
         archive_size bigint NOT NULL,
         files_place text NOT NULL CHECK (files_place IN ('server', 'disk')),
-        folders text[] NOT NULL,
         links jsonb NOT NULL,
         skills text[],
         created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -75,7 +74,7 @@ STATEMENTS: Final = (
         by_user_id uuid NOT NULL,
         what text NOT NULL
             CHECK (what IN ('entered', 'changed', 'archived', 'taken_back',
-                'folder_added', 'folder_removed', 'link_added', 'link_changed',
+                'link_added', 'link_changed',
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
                 'repository_packed', 'result_asked_for', 'result_left')),

@@ -137,10 +137,6 @@ async def _change_the_project(person: Person, project: str) -> None:
     # The product goes with it.
     gone = await does(f"PATCH {path}", {"remote": None})
     assert gone == ("changed", ["remote", "git_server"])
-    folder = {"name": "plans"}
-    assert await does(f"POST {path}/folders", folder) == ("folder_added", ["plans"])
-    gone = await does(f"DELETE {path}/folders/{{name}}", name="plans")
-    assert gone == ("folder_removed", ["plans"])
     link = {"name": "docs", "address": "https://docs.example/parking"}
     assert await does(f"POST {path}/links", link) == ("link_added", ["docs"])
     link["name"] = "guide"

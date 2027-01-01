@@ -70,19 +70,15 @@ _MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
 async def list_project_files(context: Context) -> str:
     """List the attachments and the results of the project.
 
-    Persons gave the attachments: files, links and folders. Agents saved the results.
+    Persons gave the attachments: files and links. Agents saved the results.
     They are not the files of the repository. Of each file you see the newest version
     with its size, its kind and who saved it.
     """
     listed = await files_of(context.deps).listed()
     given = [_line(one) for one in _by_name(listed, FileSide.ATTACHMENTS)]
     saved = [_line(one) for one in _by_name(listed, FileSide.RESULTS)]
-    # The names of the links and folders are short, and there are few.
-    names = [
-        f"{what}: {', '.join(those)}"
-        for what, those in (("Links", listed.links), ("Folders", listed.folders))
-        if those
-    ]
+    # The names of the links are short, and there are few.
+    names = [f"Links: {', '.join(listed.links)}"] if listed.links else []
     room = _ROOM - sum(len(one) + 1 for one in names)
     # Many files of one side do not push out those of the other.
     for_saved = min(room // 2, sum(len(one) + 1 for one in saved))

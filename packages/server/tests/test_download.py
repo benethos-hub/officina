@@ -37,7 +37,6 @@ async def project(projects: Projects) -> Project:
         description="Counts cars.",
         instructions="## Tone\n\nWrite short sentences.",
         repository="parking-lot",
-        folders=("plans",),
         links=({"name": "docs", "address": "https://docs.example/", "inside": False},),
     )
 
@@ -150,7 +149,6 @@ async def test_what_is_written_about_a_project(
         "## Repository\n\nThe project has the repository `parking-lot`. It is not in"
         " this archive.\n\n"
         "## Links\n\n- docs: https://docs.example/\n\n"
-        "## Folders at the workers\n\n- plans\n\n"
         "## Instructions\n\n## Tone\n\nWrite short sentences.\n"
     )
     assert described(await projects.enter("empty")) == "# empty\n"

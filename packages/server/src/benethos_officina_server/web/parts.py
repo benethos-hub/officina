@@ -13,8 +13,8 @@ from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
 from benethos_officina_server.domain.projects.credentials import Credentials
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.projects.files_in_archive import EveryFile
-from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
 from benethos_officina_server.domain.projects.histories import Histories
+from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -45,7 +45,7 @@ class PartsOfWeb:
     removed_files: RemovedFiles
     packs: RepositoryPacks
     waiting_files: WaitingFiles
-    folders_and_links: FoldersAndLinks
+    links: Links
     threads: Threads
     chats: Chats
     results: Results

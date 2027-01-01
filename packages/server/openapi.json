@@ -3314,7 +3314,7 @@
     "/api/projects/{project_id}/download": {
       "get": {
         "summary": "Download Project",
-        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`, and the earlier ones in `older-versions`. A file that was removed is\nin `removed` as long as it can be brought back. `files.md` lists every version.\nFiles on a disk of the workers are listed there and are not in the archive.\n\n`project.md` holds the description, the links, the names of the folders and the\ninstructions. `project.json` holds every setting, and no credential.\n`changes.md` tells what persons did with the project itself. The folder\n`repository` holds the files of the repository when a pack of it is ready, and\n`project.md` says so. The folder `memory` holds each point of the memory with\neverything that was done with it.\n\nThe folders `threads`, `console` and `upkeep` hold what happened there. Each run\nhas its steps in words and a file with every event. What has the form of a\npassword, a token or a key is struck in the histories and in what is said about\nthe project.\n\nThe archive is packed while it is sent, so no header says how large it is.",
+        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`, and the earlier ones in `older-versions`. A file that was removed is\nin `removed` as long as it can be brought back. `files.md` lists every version.\nFiles on a disk of the workers are listed there and are not in the archive.\n\n`project.md` holds the description, the links and the instructions.\n`project.json` holds every setting, and no credential. `changes.md` tells\nwhat persons did with the project itself. The folder `repository` holds the\nfiles of the repository when a pack of it is ready, and `project.md` says so.\nThe folder `memory` holds each point of the memory with everything that was\ndone with it.\n\nThe folders `threads`, `console` and `upkeep` hold what happened there. Each run\nhas its steps in words and a file with every event. What has the form of a\npassword, a token or a key is struck in the histories and in what is said about\nthe project.\n\nThe archive is packed while it is sent, so no header says how large it is.",
         "operationId": "download_project_api_projects__project_id__download_get",
         "parameters": [
           {
@@ -3545,109 +3545,6 @@
         }
       }
     },
-    "/api/projects/{project_id}/folders": {
-      "post": {
-        "summary": "Add Folder",
-        "description": "Name one more folder at the workers that the agents read.",
-        "operationId": "add_folder_api_projects__project_id__folders_post",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProjectFolder"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectFolder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Unknown project"
-          },
-          "409": {
-            "description": "The name is taken, or the project has the most it can have"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/projects/{project_id}/folders/{name}": {
-      "delete": {
-        "summary": "Remove Folder",
-        "description": "Take a folder away from the agents. It stays at the workers.",
-        "operationId": "remove_folder_api_projects__project_id__folders__name__delete",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "Unknown project or folder"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/projects/{project_id}/links": {
       "post": {
         "summary": "Add Link",
@@ -3670,7 +3567,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectLink"
+                "$ref": "#/components/schemas/NewLink"
               }
             }
           }
@@ -3736,7 +3633,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectLink"
+                "$ref": "#/components/schemas/NewLink"
               }
             }
           }
@@ -6558,8 +6455,7 @@
           "search",
           "commands",
           "disk",
-          "repository",
-          "folder"
+          "repository"
         ],
         "title": "Ability",
         "description": "What an agent or a project can need of a worker."
@@ -7747,8 +7643,6 @@
                 "read_run",
                 "add_link",
                 "remove_link",
-                "add_folder",
-                "remove_folder",
                 "change_instructions",
                 "save_attachment",
                 "remove_attachment",
@@ -11184,6 +11078,35 @@
         "title": "NewEntry",
         "description": "What a person writes into the memory of a project."
       },
+      "NewLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https?://[!-~]+$",
+            "title": "Address"
+          },
+          "inside": {
+            "type": "boolean",
+            "title": "Inside",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "NewLink",
+        "description": "A link as a person names it. One that is stored is read as ``ProjectLink``."
+      },
       "NewMessage": {
         "properties": {
           "text": {
@@ -11405,20 +11328,9 @@
             "$ref": "#/components/schemas/FilePlace",
             "default": "server"
           },
-          "folders": {
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Folders",
-            "default": []
-          },
           "links": {
             "items": {
-              "$ref": "#/components/schemas/ProjectLink"
+              "$ref": "#/components/schemas/NewLink"
             },
             "type": "array",
             "maxItems": 20,
@@ -13375,13 +13287,6 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
-          "folders": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Folders"
-          },
           "links": {
             "items": {
               "$ref": "#/components/schemas/ProjectLink"
@@ -13459,7 +13364,6 @@
           "directory_size",
           "archive_size",
           "files_at",
-          "folders",
           "links",
           "skills",
           "created_at",
@@ -13476,8 +13380,6 @@
           "changed",
           "archived",
           "taken_back",
-          "folder_added",
-          "folder_removed",
           "link_added",
           "link_changed",
           "link_removed",
@@ -13671,7 +13573,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ProjectChange",
-        "description": "What a person changes in a project. A field that is left out stays.\n\nA folder and a link are added and removed one by one, each with its own request. A\nwhole list would undo what somebody else changed meanwhile."
+        "description": "What a person changes in a project. A field that is left out stays.\n\nA link is added and removed one by one, each with its own request. A whole list\nwould undo what somebody else changed meanwhile."
       },
       "ProjectDefaults": {
         "properties": {
@@ -13885,23 +13787,6 @@
         ],
         "title": "ProjectFilter",
         "description": "Which projects a list holds. One can need a person and work at once."
-      },
-      "ProjectFolder": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 100,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-            "title": "Name"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "ProjectFolder",
-        "description": "A folder at the workers that the agents of a project read."
       },
       "ProjectForChat": {
         "properties": {
@@ -14119,13 +14004,6 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
-          "folders": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Folders"
-          },
           "links": {
             "items": {
               "$ref": "#/components/schemas/ProjectLink"
@@ -14262,7 +14140,6 @@
           "directory_size",
           "archive_size",
           "files_at",
-          "folders",
           "links",
           "skills",
           "created_at",

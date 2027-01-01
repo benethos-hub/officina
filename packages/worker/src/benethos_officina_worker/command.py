@@ -48,9 +48,6 @@ _APART = (
     ("copies", "repositories"),
     ("files", "repositories"),
     ("files", "copies"),
-    ("folders", "repositories"),
-    ("folders", "copies"),
-    ("folders", "files"),
 )
 
 _log = logging.getLogger(__name__)
@@ -88,12 +85,6 @@ def main(
         help="the folder for the files of the projects whose files lie on a disk. Every"
         " worker needs the same one",
     )
-    work.add_argument(
-        "--folders",
-        type=_folder,
-        help="the folder that holds the folders which projects name. Agents read them"
-        " and change nothing there",
-    )
     chosen = parser.parse_args(arguments)
     if chosen.repositories is not None and chosen.copies is None:
         # The agents of a project read a copy too.
@@ -110,9 +101,7 @@ def main(
         settings = Settings()
         repositories = Repositories(chosen.repositories)
         worker_for = partial(
-            Worker,
-            disk=None if chosen.files is None else Disk(chosen.files),
-            folders=chosen.folders,
+            Worker, disk=None if chosen.files is None else Disk(chosen.files)
         )
         asyncio.run(
             _work(settings, repositories, chosen.copies, worker_for, build_model)

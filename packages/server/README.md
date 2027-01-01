@@ -50,10 +50,10 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
 | `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, and stop what works in the chats of a user who is removed or switched off | `projects`, `runs` |
-| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
+| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, whether the work that it speaks of is missing, and the directory of the lines | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, what an agent waits for, and the end of a pause | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -101,14 +101,14 @@ arrives.
   server keeps the newest one in memory and drops it after 90 seconds. A worker that
   stops says so and is gone at once.
 - `missing` names what no worker can do, with the types and the projects that need it: a
-  model, the search of the web, commands, the files on a disk, a repository or a folder.
+  model, the search of the web, commands, the files on a disk or a repository.
   Projects in the archive do not count.
   - It is `null` in the first 45 seconds after a start, since a worker may not have been
     heard yet.
   - Each thing is looked at by itself. A task needs all of its things at one worker, and
     the server does not check that.
-  - A repository or a folder counts as missing only when every worker with a place for it
-    listed that place whole. Upper and lower case are the same here.
+  - A repository counts as missing only when every worker with a place for it listed that
+    place whole. Upper and lower case are the same here.
   - That a worker names a model does not say that the model answers.
 - None of these answers holds a key, an address of a provider, a path or the name of a
   machine.
@@ -390,7 +390,7 @@ changes counts.
 - It reads the copy of the repository and writes the text of the request. The worker does the
   push. The README of the worker package describes that.
 - It has the tool `run_command` alone, whatever its type names, since its text leaves the
-  system. A command sees no folder and no file of the project. The agent has no network, no
+  system. A command sees no file of the project. The agent has no network, no
   memory and no skills. For the same reason it gets no record of the thread, nobody can
   write to it while it works, and it asks nobody.
 - The request goes to the branch `start_branch` of the project. Without one it goes to the
@@ -519,14 +519,13 @@ command that waits for a verdict.
 
 ### What needs a person in the run
 
-The coordinator changes links, folders, instructions and attachments, and it removes
+The coordinator changes links, instructions and attachments, and it removes
 files. It does so only in a run in which a person took part. That person began the run,
 wrote to the coordinator or answered a question of it.
 
 - **What opens something new, or cannot be taken back, takes more.** A new address has
   to stand in what that person wrote, or in a question or the newest answer that the
-  person got. The same holds for the name of a folder that is added, and for the name of
-  a file that is to go.
+  person got. The same holds for the name of a file that is to go.
 - **The instructions of the project reach every agent of every later run.** So the exact
   words have to have stood before the person in this very run, those that come and those
   that go: in what the person wrote, in a question that the person answered, or in the
@@ -1037,8 +1036,7 @@ person asks for it. The server keeps both in PostgreSQL.
   page can show it: PNG, JPEG, GIF, WebP and SVG. It is a download all the same.
 - `GET /api/projects/{id}/download` hands out the project as a ZIP archive. It holds the
   newest version of each file, in the folders `attachments` and `results`. The file
-  `project.md` in it holds the description, the links, the names of the folders at the
-  workers and the instructions.
+  `project.md` in it holds the description, the links and the instructions.
   - The earlier versions of a file are in `older-versions`, in the folder of its side and
     in one of its name, as `version-<number>` with the ending of the file. A file that was
     removed is in `removed/<number>-<name>` with all its versions, as long as it can be
@@ -1205,22 +1203,20 @@ one request each, and the text names their ids in `attachments`.
 - A file that no text took is deleted after a day. The server looks at its start, once an
   hour and whenever a file comes.
 
-## The folders and the links of a project
+## The links of a project
 
 A project names what its agents can read beside its files.
 
-- A folder is one at the workers, up to 20 for a project. The server knows the names and no
-  path. Nothing says here whether a worker has them.
 - A link leads to a source from outside, such as a page or a public Git repository. A
   project has up to 20. A link has a name, an address and the mark `inside`. The server
   fetches none of them. The address holds no user and no password.
-- A new project can bring folders and links along. After that each one is changed by
-  itself, so that nobody undoes what somebody else did meanwhile.
+- A link cannot have the name of a part of a workplace, such as `temp`. The tools for
+  files take the name of a link in the place of a part.
+- A new project can bring links along. After that each one is changed by itself, so that
+  nobody undoes what somebody else did meanwhile.
 
 | Request | What it does |
 |---|---|
-| `POST /api/projects/{id}/folders` | adds a folder |
-| `DELETE /api/projects/{id}/folders/{name}` | takes a folder away from the agents. It stays at the workers |
 | `POST /api/projects/{id}/links` | adds a link |
 | `PUT /api/projects/{id}/links/{name}` | changes a link. It keeps its place in the list, also under a new name |
 | `DELETE /api/projects/{id}/links/{name}` | removes a link |
@@ -1508,7 +1504,7 @@ session or the token of the request. No request names one.
 - The field is null when no person did it.
   `opened_by` and `entered_by` say whether it was a person, the coordinator or the server.
 - The table `project_changes` holds what a person changed in the project itself: that it
-  was entered, changed, archived or taken back, its folders, links and credential, a file
+  was entered, changed, archived or taken back, its links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
   chat that was taken in, a repository that was packed and a result that somebody asked for
   or left on its branch. It names the thing or the fields, and never a value. A change that

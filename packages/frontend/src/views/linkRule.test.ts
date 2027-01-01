@@ -28,6 +28,11 @@ test("nothing is said of a field that is still empty", () => {
 
 test("a name that the server refuses is refused with a reason", () => {
   expect(whyNoName("my docs")).toMatch(/^"my docs" is no name of a link/);
+  expect(whyNoName("Temp")).toBe(
+    '"Temp" is the name of a part of a workplace. A link needs another one.',
+  );
+  expect(whyNoName("working-copy")).toMatch(/part of a workplace/);
+  expect(whyNoName("skills")).toMatch(/part of a workplace/);
   expect(whyNoName(".docs")).toMatch(/is no name of a link/);
   expect(whyNoName("a..b")).toMatch(/is no name of a link/);
   expect(whyNoName("a".repeat(101))).toBe("A name has at most 100 characters.");

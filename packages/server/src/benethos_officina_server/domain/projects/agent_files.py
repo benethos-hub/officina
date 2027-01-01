@@ -179,7 +179,7 @@ class AgentFiles:
         """Tell a worker what the project of an agent has beside its repository.
 
         Every agent can hear of it, since one that opens nothing can spawn one that
-        does. A coordinator reads neither links nor folders. A file that is asked for by
+        does. A coordinator reads no link. A file that is asked for by
         its name is found however many there are.
         """
         async with self._database.transaction() as data:
@@ -203,7 +203,7 @@ class AgentFiles:
         if leads:
             return answer
         links = tuple(ProjectLink(**one) for one in project.links)
-        return answer.model_copy(update={"links": links, "folders": project.folders})
+        return answer.model_copy(update={"links": links})
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed | TurnOver:
         """Hand a part of a file to a worker."""

@@ -20,8 +20,6 @@ const TOOLS = [
   "remove_result",
   "save_attachment",
   "remove_attachment",
-  "add_folder",
-  "remove_folder",
   "change_instructions",
   "save_text",
   "change_project_file",
@@ -176,7 +174,6 @@ function addressIn(answer: string): string | null {
 const REMOVED: Partial<Record<Act["did"], string>> = {
   remove_result: "result",
   remove_attachment: "attachment",
-  remove_folder: "folder",
 };
 
 /** What follows the first sentence of an answer, which says what the chip says already. */

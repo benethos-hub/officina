@@ -182,8 +182,6 @@ These tools are for the coordinator. The server answers each of them at once.
 | `read_run` | returns an earlier run of the console whole, by its number. In a thread it returns the task, the answers of the agents and what a person wrote, without the calls of tools. |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |
-| `add_folder` | adds a folder to the project, by the name that it has at the workers |
-| `remove_folder` | takes a folder away from the project. It stays where it lies. |
 | `change_instructions` | changes a passage of the instructions of the project, or adds a text at their end |
 | `save_attachment` | saves a text among the attachments of the project |
 | `remove_attachment` | removes a file among the attachments, with all its versions |
@@ -248,7 +246,9 @@ without an image of the sandbox refuses every command. The README of the package
 In a project without a repository the workplace is an empty folder, with the same tools
 for files and commands. It is removed when its agent ends, so only the answer lasts and
 what the agent saved to the files of the project. An agent without a workplace gets no
-tool for files there, unless the project names folders. The tools for the web stay.
+tool for files there. Only when the project has links and its type names `read_page`,
+`read_file` and `list_folder` read the source code behind a link. The tools for the
+files of the project and for the web stay.
 
 ### A search of the web
 
@@ -333,7 +333,7 @@ with them when its type names these tools:
 
 | Tool | What it does |
 |---|---|
-| `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it, and of which file of the repository it is a copy. It names the links and folders that the agent can open. |
+| `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it, and of which file of the repository it is a copy. It names the links that the agent can open. |
 | `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see, and one page of a PDF when the agent names the page. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
@@ -343,7 +343,7 @@ with them when its type names these tools:
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
 - `read_file` opens a picture and a document as `read_project_file` does. So an agent
   looks at a chart that it just made before it saves it.
-- An agent hears with its first message which files, links and folders persons gave the
+- An agent hears with its first message which files and links persons gave the
   project, as far as its tools or those of an agent that it can spawn open them. So the
   text of a type names none.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
@@ -351,18 +351,6 @@ with them when its type names these tools:
   when a file follows the version before it, and what an agent is reminded of before it
   ends. The [README of the server](../packages/server/README.md#the-files-of-a-project)
   says what holds for a name, a version and a copy of a file in the repository.
-
-### The folders of a project
-
-A project can name folders that a person keeps, such as plans or old papers. An agent
-whose type names `read_file` or `list_folder` reads them in place. It gives the name of
-the folder as the place, beside the path. No tool writes there, and no command sees such
-a folder.
-
-The coordinator is told the names, so that it can give them in a task. It reads the
-papers of the project alone. The [README of the
-worker](../packages/worker/README.md#the-folders-of-a-project) says how a worker gets
-the folders.
 
 ### The links of a project
 

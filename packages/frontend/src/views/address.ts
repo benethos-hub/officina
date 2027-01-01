@@ -32,7 +32,7 @@ export type Page =
 export const OF_CONTEXT = ["instructions", "memory", "attachments", "skills"] as const;
 
 /** What a person attaches to a project. The page shows one kind at a time. */
-export const ATTACHED = ["files", "links", "folders"] as const;
+export const ATTACHED = ["files", "links"] as const;
 export type Attached = (typeof ATTACHED)[number];
 
 /** What came out of a project. The page shows the saved files or the repository. */
@@ -114,9 +114,9 @@ export function pageOf(hash: string): Page {
   return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
 }
 
-/** The links or the folders. The files have the address of the page itself. */
+/** The links. The files have the address of the page itself. */
 function partOfAttachments(id: string, named: string): Page {
-  return named === "links" || named === "folders"
+  return named === "links"
     ? { name: "attachments", id, part: named }
     : { name: "unknown" };
 }

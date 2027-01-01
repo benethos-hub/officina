@@ -15,7 +15,6 @@ const CAN: Record<Exclude<Ability, "model">, string> = {
   commands: "runs commands",
   disk: "reaches the files of projects on a disk",
   repository: "has a folder for repositories",
-  folder: "has a folder for the folders that projects name",
 };
 
 /** The workers that gave a sign of late, and what a project or a type needs of them in vain. */
@@ -86,7 +85,6 @@ const LACKS: Record<Ability, (name: string) => string> = {
   commands: () => "No worker runs commands.",
   disk: () => "No worker reaches the files of projects on a disk.",
   repository: (name) => `No worker has the repository ${name}.`,
-  folder: (name) => `No worker has the folder ${name}.`,
   model: (name) => `No worker has the model ${name}.`,
 };
 
