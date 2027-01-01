@@ -515,10 +515,11 @@ own text come behind. Which model judges and whether a person is asked it says b
 can refuse more than the other one and takes no refusal back, since `refuse` goes before
 `allow`. The check that is extended extends none itself.
 
-A pattern is a regular expression of Python. It has to fit the whole command.
-A pattern of `refuse` goes before one of `allow`. It knows the words of a command and not
-every way to write it. The same command inside of quotes behind `sh -c` fits no pattern and
-goes to the judge. So the text for the judge says what is refused in every form.
+A pattern is a regular expression of Python with at most 300 characters. It has to fit the
+whole command. A pattern of `refuse` goes before one of `allow`. It knows the words of a
+command and not every way to write it. The same command inside of quotes behind `sh -c` fits
+no pattern and goes to the judge. So the text for the judge says what is refused in every
+form.
 
 A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
 fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not

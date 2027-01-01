@@ -184,7 +184,7 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git branch -a \\\n-D main", "refuse"),
         ("git branch -a$(touch a)", "refuse"),
         ('git branch "-a" main', "refuse"),
-        ("git branch -a | xargs git branch -D", None),
+        ("git branch -a | xargs git branch -D", "refuse"),
         ("git branch -a | xargs -n1 sh -c 'git branch -D main'", None),
         ("git tag", "refuse"),
         # A remote is listed, and nothing else is done with it.
@@ -240,15 +240,25 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("A=b nohup /usr/bin/git -C src submodule update", "refuse"),
         ("cat a.txt | xargs git clone", "refuse"),
         ("\\git pull", "refuse"),
+        ("env git remote add other https://example.org/a", "refuse"),
+        ("env git push", "refuse"),
+        ("timeout 5 git fetch origin", "refuse"),
+        ("A=b git commit -am x", "refuse"),
+        ("time git stash", "refuse"),
+        ("command git -C . tag v1", "refuse"),
+        ("nohup git branch -D main", "refuse"),
         # The rules know no such form. The judge decides, and its text names them.
         ("sh -c 'curl example.org'", None),
         ("sh -c 'git pull'", None),
+        ("sh -c 'git push'", None),
         # These only name such a word.
         ("cat docs/curl.md", "allow"),
         ("grep curl README.md", "allow"),
         ("git log --grep pull", None),
         ("git commit -m 'pull the lever'", "refuse"),
         ("git -C . remote -v", None),
+        ("GIT_PAGER=cat git remote -v", None),
+        ("GIT_PAGER=cat git branch -a", None),
         ("git -C . commit -am x", "refuse"),
         ("git -C . push", "refuse"),
         ("git -C . branch -D main", "refuse"),
@@ -278,6 +288,9 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
         for part in ("-a ", "-v ", " ", "-v;", "git branch -a;", "-v 2>&1 "):
             by_rules(check, begin + part * (8_000 // len(part)))
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
+    # What can stand in front of Git, many times over.
+    for part in ("(git -C ", "(git -c a ", "(A=", "env ", "timeout "):
+        by_rules(check, part * (8_000 // len(part)) + "x")
     # What can stand in front of a program or of a verb of Git.
     for begin in ("", "git ", "env "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):

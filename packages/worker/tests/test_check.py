@@ -307,6 +307,21 @@ async def test_a_judge_without_a_model_counts_as_unsure() -> None:
     assert (await check.verdict_on("make", SCRIPTS)).decision == "unsure"
 
 
-def test_a_pattern_that_is_none_is_refused() -> None:
-    with pytest.raises(ValidationError, match="no regular expression"):
-        Check.model_validate(CHECK.model_dump() | {"allow": ("ls (",)})
+@pytest.mark.parametrize(
+    ("pattern", "why"),
+    [
+        ("ls (", "no regular expression"),
+        ("ls ", "white space stands around it"),
+        ("", "a pattern is empty"),
+        ("a" * 301, "more than 300 characters"),
+    ],
+)
+def test_a_pattern_that_is_none_is_refused(pattern: str, why: str) -> None:
+    with pytest.raises(ValidationError, match=why):
+        Check.model_validate(CHECK.model_dump() | {"allow": (pattern,)})
+
+
+def test_a_pattern_can_name_many_verbs() -> None:
+    longest = "a" * 300
+    check = Check.model_validate(CHECK.model_dump() | {"refuse": (longest,)})
+    assert check.refuse == (longest,)

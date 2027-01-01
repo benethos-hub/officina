@@ -194,6 +194,7 @@ def check(catalog: Catalog) -> Check:
         ("A=b nohup /usr/bin/git -C src submodule update", "refuse"),
         ("cat a.txt | xargs git clone", "refuse"),
         ("\\git pull", "refuse"),
+        ("env git remote add other https://example.org/a", "refuse"),
         # The rules know no such form. The judge decides, and its text names them.
         ("sh -c 'curl example.org'", None),
         ("sh -c 'git pull'", None),
@@ -203,6 +204,7 @@ def check(catalog: Catalog) -> Check:
         ("git log --grep pull", None),
         ("git commit -m 'pull the lever'", None),
         ("git -C . remote -v", None),
+        ("GIT_PAGER=cat git remote -v", None),
         ("git -C . push origin HEAD:receipt", None),
         ("env git status", None),
         ("timeout 5 git log --grep pull", None),
@@ -229,6 +231,7 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for begin in ("", "git ", "env ", "env git "):
         for part in ("-C ", "-c a ", "env ", "timeout ", "a=", "(A=", "/", "`", "{ "):
             by_rules(check, begin + part * (8_000 // len(part)) + "x")
+        by_rules(check, begin + "(git -C " * 1_000 + "x")
 
 
 def test_what_the_base_refuses_every_check_refuses(catalog: Catalog) -> None:

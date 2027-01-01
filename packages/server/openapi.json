@@ -8644,7 +8644,7 @@
           "allow": {
             "items": {
               "type": "string",
-              "maxLength": 200,
+              "maxLength": 300,
               "minLength": 1
             },
             "type": "array",
@@ -8654,7 +8654,7 @@
           "refuse": {
             "items": {
               "type": "string",
-              "maxLength": 200,
+              "maxLength": 300,
               "minLength": 1
             },
             "type": "array",
