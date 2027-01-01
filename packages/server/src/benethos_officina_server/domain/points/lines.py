@@ -10,7 +10,7 @@ from benethos_officina_common.messaging.memory import (
     Evidence,
     FindingOutcome,
 )
-from benethos_officina_common.states import PointLevel
+from benethos_officina_server.domain.points.missing_work import work_missing
 from benethos_officina_server.shared.memory import Origin, Point
 
 
@@ -56,10 +56,8 @@ def piece_of(evidence: Evidence) -> str:
 
 def about_its_work(point: Point, origin: Origin | None) -> list[str]:
     """Say when an entry of a project can speak of work that nobody finds there."""
-    missing = None if origin is None else origin.work_missing
-    if point.level != PointLevel.PROJECT or missing is None:
-        return []
-    return [_WORK_MISSING[missing]]
+    missing = work_missing(point, origin)
+    return [] if missing is None else [_WORK_MISSING[missing]]
 
 
 _WORK_MISSING = {

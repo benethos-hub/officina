@@ -15,7 +15,6 @@ from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     PointKind,
 )
-from benethos_officina_common.points import WorkMissing
 from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
@@ -262,8 +261,8 @@ class PointTable:
                 runs.c.place,
                 threads.c.id.label("thread_id"),
                 threads.c.title.label("thread"),
-                threads.c.kind,
-                thread_results.c.state.label("result_state"),
+                threads.c.kind.label("thread_kind"),
+                thread_results.c.state.label("result"),
                 thread_results.c.taken.label("result_taken"),
                 moves_start().label("moves_start"),
             )
@@ -281,7 +280,10 @@ class PointTable:
                 place=row.place,
                 thread_id=row.thread_id,
                 thread=row.thread,
-                work_missing=_work_missing(row),
+                thread_kind=ThreadKind(row.thread_kind),
+                result=None if row.result is None else ResultState(row.result),
+                result_taken=row.result_taken,
+                moves_start=row.moves_start,
             )
             for row in rows
         }
@@ -330,19 +332,6 @@ class PointTable:
 # The points of the threads. A note belongs to the coordinator alone. Who wants one asks
 # for the notes.
 _OF_THREADS = and_(points.c.level == PointLevel.THREAD, points.c.kind != PointKind.NOTE)
-
-
-def _work_missing(row: Row[*tuple[Any, ...]]) -> WorkMissing | None:
-    """Say whether the start of new threads lacks the work of a thread.
-
-    Where the project does not move that start, nobody knows what a person brought in.
-    """
-    if row.kind != ThreadKind.WORK:
-        return None
-    if row.result_taken is False:
-        return "given_up"
-    there = (ResultState.BROUGHT_IN, ResultState.NOTHING)
-    return "not_in" if row.moves_start and row.result_state not in there else None
 
 
 def _as_json(value: Any) -> Any:

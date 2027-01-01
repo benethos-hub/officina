@@ -154,7 +154,8 @@ def _at_rest() -> ColumnElement[bool]:
 
     Runs that wait in a closed thread still have their turn, and an agent can bring its
     result together with the branch that the threads start from or make a request to
-    merge for it.
+    merge for it. What a clearing removes of such a thread is decided in
+    ``domain/memory/clearing.py``.
     """
     unfinished = (
         select(runs.c.id)

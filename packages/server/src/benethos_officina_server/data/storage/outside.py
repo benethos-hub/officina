@@ -32,7 +32,8 @@ def threads_outside() -> Subquery:
 
     A closed thread counts when a run of it finished and left a commit. An open one
     counts when its result stayed out. Only projects that move the branch have such
-    threads.
+    threads. The work of a thread is what ``work_of`` in ``domain/bringing_in.py``
+    finds.
     """
     left_work = exists().where(
         runs.c.thread_id == threads.c.id,
