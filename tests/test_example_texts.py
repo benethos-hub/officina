@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -21,6 +22,7 @@ from benethos_officina_common.descriptions.agent_types import (
     Tool,
 )
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_worker import agent
 from benethos_officina_worker.commands.check import by_rules
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -185,6 +187,14 @@ def test_an_answer_keeps_each_of_its_parts_on_its_way_to_the_person(
     text = " ".join(catalog.root.instructions.split())
     assert "Pass on each part of it, also one that the person did not ask for" in text
     assert "you do not shorten it" in text
+
+
+def test_a_way_that_a_task_names_is_taken_for_no_skill(catalog: Catalog) -> None:
+    system = " ".join((catalog.system or "").split())
+    assert "A way is no skill, so do not look for a skill of its name." in system
+    # The text names the words under which the worker hands an agent its way.
+    assert 'below "Work in this way"' in system
+    assert "Work in this way:" in inspect.getsource(agent)
 
 
 def test_the_readmes_name_the_types_that_may_do_more(catalog: Catalog) -> None:
