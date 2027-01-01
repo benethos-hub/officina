@@ -1125,11 +1125,11 @@ The server reads the skills from the folder `skills` of its configuration, once 
 start. The README of the folder `config` says what a skill is.
 
 - `GET /api/skills` returns what the server read. Each skill comes with what its programs
-  need and with the types that allow it. `refused` names each folder that holds no skill
-  which can be used, with the reason. `newest_load` says how it went when an agent loaded
-  the skill last, and what the image of the sandbox lacked. `missing` names each skill
-  that a type or a project names and that is not there. Projects in the archive are left
-  out.
+  need and with the types whose agents can use it. `refused` names each folder that holds
+  no skill which can be used, with the reason. `newest_load` says how it went when an agent
+  loaded the skill last, and what the image of the sandbox lacked. `missing` names each
+  skill that a type or a project names and that is not there. Projects in the archive are
+  left out.
 - A refused skill is a line in the log and does not stop the server. The same holds for a
   name in a type for which there is no skill.
 - An agent gets the names and the descriptions of its skills with its task. They have at
@@ -1137,7 +1137,7 @@ start. The README of the folder `config` says what a skill is.
   alone.
 - The setting `skills` of a project says which skills its agents may use: `all`, or a
   list of names. It begins with `all`. An agent may use what its type and its project
-  both allow.
+  both allow. A skill that needs a network is left out for a type without one.
 - A worker asks for the instructions of a skill and for its files over NATS. A skill that
   the agent may not use gets the same answer as one that is not there.
 - An agent under way gets what the server read at its newest start. The setting of the

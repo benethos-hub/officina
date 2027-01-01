@@ -408,13 +408,13 @@ These are the parts of the example, in their order:
 | `network` | `architect`, `builder`, `engineer`, `integration-reviewer`, `integrator`, `package-integrator`, `repository-reviewer` |
 | `no-network` | `change-reviewer`, `memory-keeper`, `part-reviewer`, `product-owner`, `writer` |
 | `push` | `architect`, `engineer` |
-| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `researcher`, `web-researcher` |
+| `project-files` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `integration-reviewer`, `integrator`, `web-researcher` |
 | `from-outside` | `chat-partner`, `reader`, `researcher`, `web-researcher` |
 | `web-researcher` | `architect`, `researcher`, `writer` |
 | `adviser` | `architect`, `engineer` |
 | `memory` | all but `adviser`, `chat-partner`, `directory-writer` |
-| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `web-researcher` |
-| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `part-reviewer` |
+| `memory-reads` | all but `adviser`, `chat-partner`, `directory-writer`, `dispatcher`, `web-researcher` |
+| `memory-marks` | all but `adviser`, `chat-partner`, `coordinator`, `directory-writer`, `dispatcher`, `part-reviewer` |
 | `memory-spawns` | `architect`, `dispatcher`, `engineer`, `researcher`, `writer` |
 | `language` | `chat-partner`, `dispatcher` |
 
@@ -439,12 +439,13 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 | `description` | what it does and when to use it, in up to 1024 characters. An agent chooses by it. |
 | `license` | the licence under which it may be used. A person reads it. No code acts on it. May be left out. |
 | `compatibility` | where it works, in up to 500 characters. An agent reads it. No code acts on it. May be left out. |
-| `metadata` | a list of keys with a text each. Two of them count here and stand below. May be left out. |
+| `metadata` | a list of keys with a text each. Three of them count here and stand below. May be left out. |
 
 | Key in `metadata` | Meaning |
 |---|---|
 | `officina-programs` | the names of the programs that it needs, with a space between two |
 | `officina-python-packages` | the names of the Python packages that it needs, in the same way |
+| `officina-network` | `true` when it needs a network for its commands |
 
 - Every value of the head is read as the text that stands there. A field that stands there
   twice is refused. Any other field is left alone. That holds for `allowed-tools` too: a
@@ -457,11 +458,13 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 - An agent may use a skill when its type and its project both allow it. The field `skills`
   of a type names them, as in `skills: [letter]`, or says `skills: all`. A project begins
   with all. Without a project the type alone decides.
+- A skill that needs a network is only for agents whose commands have one. The others do
+  not hear of it, also when their type names it.
 - An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
   does not name them.
 - A program of a skill runs in the sandbox of the agent, after the same check as every
-  command. An agent without a network does not get a skill that needs what the image of
-  the sandbox does not hold.
+  command. When the image of the sandbox lacks a program or a package that the skill needs,
+  an agent whose commands have no network cannot load it.
 - A program can write a file that the agent alone is to read, such as a long list. It
   makes a folder with the name of the skill in the part `temp` and writes it there. A
   file that can be a result belongs beside that folder. The agent is then reminded to
@@ -473,7 +476,8 @@ the packages of a project up to date, tests them and lists what needs a decision
 program asks public sources for the newest versions and for known vulnerabilities. It
 sends them the names and versions of public packages and nothing else. The skill `review`
 reviews a repository and makes a list of what to change. It has no program. The types
-`architect`, `builder`, `engineer`, `package-integrator` and `writer` may use every skill.
+`architect`, `builder`, `engineer` and `writer` may use every skill. A writer gets all but
+`refresh-dependencies`, which needs a network.
 
 ## Checks
 
@@ -549,9 +553,10 @@ since it does not see the project. A question of that agent it passes on.
 ## The example
 
 The files here are an example. The dispatcher picks the workflow
-`question-about-files` and spawns a researcher. The researcher splits the
-question, lets a reader work on each part and has a reviewer check the joined
-answer. A question that needs the web goes to a `web-researcher`.
+`question-about-files` and spawns a researcher. When a few files are enough, the
+researcher reads them itself. Otherwise it splits the question, lets a reader work on
+each part and has a reviewer check the joined answer. A question that needs the web goes
+to a `web-researcher`.
 
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working

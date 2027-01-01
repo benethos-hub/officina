@@ -504,8 +504,15 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
     }
     # A part-reviewer leaves its findings in files for the agent above it.
     # A chat belongs to no project, and so it has no memory. The writer of the directory
-    # gives that back and nothing else.
-    silent = {"adviser", "chat-partner", "part-reviewer", "directory-writer"}
+    # gives that back and nothing else. A dispatcher does not see the project, and it
+    # passes on what others marked.
+    silent = {
+        "adviser",
+        "chat-partner",
+        "directory-writer",
+        "dispatcher",
+        "part-reviewer",
+    }
     assert marks == reach.keys() - silent
     # Whoever spawns one that marks points reads these and decides on them.
     for kind in types.values():

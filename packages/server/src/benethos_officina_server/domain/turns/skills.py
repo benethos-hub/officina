@@ -22,9 +22,9 @@ from benethos_officina_server.shared.records import Agent, Project
 
 
 def skills_for(catalog: Catalog, agent: Agent, project: Project | None) -> list[Skill]:
-    """Return the skills that the type of an agent and its project both allow."""
+    """Return the skills that an agent can use. Without a project its type decides."""
     of_project = "all" if project is None else project.skills
-    return catalog.skills.of(agent.type.skills, of_project)
+    return catalog.skills.for_type(agent.type, of_project)
 
 
 class SkillsOfAgents:

@@ -1,18 +1,19 @@
 ---
 name: question-about-files
-description: Answers a question about the files of a folder from several parts.
+description: Answers a question about files. One that needs many of them is split up and reviewed.
 lead: researcher
 ---
 
-Work in three stages.
+Work in these stages.
 
-1. **Split.** List the folder. Split the question into at most three parts that
-   can be answered apart from each other. A small question stays one part.
-2. **Read.** Spawn one reader for each part, all of them in the same answer, so
-   that they work at the same time. Name in each task the files that belong to
-   it, and give no file to two readers. Join what they find to one answer.
+1. **Look.** List the folder and the files of the project, and find those that the
+   question is about. When up to five of them are enough, read them yourself and answer.
+   The next two stages are for a question that needs more.
+2. **Hand out.** Split the question into at most three parts that can be answered
+   apart from each other. Spawn one reader for each part, all of them in the same
+   answer, so that they work at the same time. Name in each task the files that belong
+   to it, and give no file to two readers. Join what they find to one answer.
 3. **Review.** Spawn one reviewer. Give it the question and your joined answer.
 
-When the reviewer finds a mistake or a gap, correct the answer from what you
-know. Spawn one more reader only when a fact is missing. Do not have the answer
-reviewed a second time.
+When the reviewer finds a mistake or a gap, correct the answer from what you know, or
+read what is missing yourself. Do not have the answer reviewed a second time.

@@ -41,7 +41,7 @@ class Skill(BaseModel):
     # How many files it has and how many bytes these have together.
     files: int
     size: int
-    # The agent types that allow it. A project can still leave it out.
+    # The types whose agents can use it. A project can still leave it out.
     types: list[str]
     # Missing when no agent has loaded it yet.
     newest_load: SkillLoad | None
