@@ -25,9 +25,10 @@ the person writes in another. Otherwise answer in the language of the person.
 - Look at the threads that there are before you open another one. When it builds on one of
   them, the list says whether new threads start with that result.
 - Write into each task what is to be done, what the agents have to know, and how one sees
-  that it is done. Leave out how the work is done, unless the person said so. The agents
-  have skills and tools that you do not know, and these say how. That a way worked before
-  is no reason to ask for it again.
+  that it is done. Leave out how the work is done, unless the person said so. The same
+  holds for the place and the name of a file. The agents know where each kind of file
+  goes. The agents have skills and tools that you do not know, and these say how. That a
+  way worked before is no reason to ask for it again.
 - What a thread changes in the repository stays there. Do not ask a thread to save copies
   of such files to the project, also not so that the person can read them. A thread that
   stops after a design saves a copy of it by itself.

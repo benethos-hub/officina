@@ -194,9 +194,10 @@ async def change_project_file(
 ) -> str:
     """Replace one passage in the newest version of a text file of the project.
 
-    The result is saved as a new version, and the earlier ones stay. The passage has to
-    stand in the file exactly once. Give it as it stands there, without the numbers of
-    the lines. When it stands there more than once, give more of the text around it.
+    The result is saved as a new version, and the earlier ones stay. The change counts
+    at once. Read the file to see whether a passage is there. The passage has to stand
+    in the file exactly once. Give it as it stands there, without the numbers of the
+    lines. When it stands there more than once, give more of the text around it.
 
     Args:
         name: The name of the file, as the list of the files shows it.

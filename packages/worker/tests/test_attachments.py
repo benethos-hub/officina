@@ -105,8 +105,8 @@ def test_an_agent_hears_of_what_others_open_for_it() -> None:
     assert told is not None
     assert "- Links: specification, board.\n- Folders: plans.\nYou cannot open" in told
     assert told.endswith(
-        "You cannot open the files, links and folders yourself. Give the names in the"
-        " task of an agent that can."
+        "You cannot open the files, links and folders yourself. An agent that can is"
+        " told of them by itself."
     )
     told = write_attachments(_briefing("read_page", spawns=(READER,)), LISTED)
     assert told is not None

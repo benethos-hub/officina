@@ -49,3 +49,11 @@ def test_a_coordinator_writes_a_few_lines_alone(coordinator: AgentType) -> None:
         assert word not in rule
     # Nothing else that it has saves such a file as a result.
     assert "save_text" in coordinator.tools
+
+
+def test_a_task_of_a_thread_names_no_place_for_a_file(coordinator: AgentType) -> None:
+    rule = _rule(coordinator, "Write into each task")
+    assert (
+        "Leave out how the work is done, unless the person said so. The same holds for"
+        " the place and the name of a file."
+    ) in rule

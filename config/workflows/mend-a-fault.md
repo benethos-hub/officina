@@ -11,7 +11,9 @@ Work in five stages.
    cannot show it after a few tries, change nothing. Say what you tried and what you would
    need to know, and stop.
 2. **Find.** Look for the cause, and not only for the place where the fault shows. Look also
-   whether the same mistake stands somewhere else.
+   whether the same mistake stands somewhere else. It can stand there in other words, so
+   read the places that work out the same kind of thing. Say in your answer which ones you
+   read.
 3. **Mend.** Correct the cause with as small a change as it allows. Keep the test.
 4. **Test and commit.** Run all tests again. Correct your change until they pass, or until
    you can say why one does not. Commit the change with its test.

@@ -314,8 +314,7 @@ def _about_what_others_open(briefing: Briefing) -> str | None:
     return (
         f"The project can have {joined(below)} for its agents. You cannot open them"
         " yourself. An agent that you spawn can, when the list of the types says so. So"
-        " do not ask for the content. Spawn an agent that reads what the task needs,"
-        " and give the names in its task."
+        " do not ask for the content. An agent that can is told of them by itself."
     )
 
 

@@ -90,6 +90,12 @@ def test_a_product_owner_changes_no_repository_and_asks_for_no_command(
     assert verdict.decision == "refuse"
 
 
+def test_a_product_owner_can_count_in_a_file_of_the_project(owner: AgentType) -> None:
+    """Without this a command sees no attachment, and a number would be a guess."""
+    assert {"run_command", "fetch_project_file"} <= set(owner.tools)
+    assert "with `fetch_project_file`" in owner.instructions
+
+
 def test_what_is_needed_becomes_a_text_that_can_be_changed(owner: AgentType) -> None:
     """A result from its workplace could be of any kind. It writes texts alone."""
     assert SAVING_TOOLS & set(owner.tools) == {"save_text", "change_project_file"}
