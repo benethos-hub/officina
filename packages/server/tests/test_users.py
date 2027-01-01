@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import psycopg
 import pytest
 
+import benethos_officina_server
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.users import passwords as module
 from benethos_officina_server.domain.users.brakes import BusyError
@@ -23,6 +26,11 @@ from benethos_officina_server.domain.users.users import (
     UserRefusedError,
     Users,
 )
+
+
+@pytest.fixture(autouse=True)
+def cheap_hashes() -> None:
+    """These tests hash with the numbers of a running server."""
 
 
 @pytest.fixture
@@ -128,6 +136,17 @@ def test_one_time_passwords_differ_and_are_long_enough() -> None:
     made = {one_time_password() for _ in range(100)}
     assert len(made) == 100
     assert {len(one) for one in made} == {23}
+
+
+@pytest.mark.parametrize("number", ["_MEMORY", "_PASSES"])
+def test_no_setting_changes_the_work_of_a_hash(number: str) -> None:
+    """Each number is set once, to a constant. Nothing else names it but its use."""
+    source = Path(benethos_officina_server.__file__).parent
+    texts = [file.read_text(encoding="utf-8") for file in source.rglob("*.py")]
+    lines = [line for text in texts for line in text.splitlines() if number in line]
+    is_set, is_used = lines
+    assert re.fullmatch(rf"{number} = [0-9 *]+(#.*)?", is_set)
+    assert is_used.endswith(f"={number},")
 
 
 async def test_a_password_can_hold_any_character(passwords: Passwords) -> None:

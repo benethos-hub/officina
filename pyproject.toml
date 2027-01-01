@@ -44,6 +44,7 @@ dev = [
     "python-docx>=1.2.0",
     "openpyxl>=3.1.5",
     "types-openpyxl>=3.1.5.20261230",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.pytest.ini_options]
@@ -54,8 +55,9 @@ testpaths = [
     "packages/client/tests",
     "packages/worker/tests",
 ]
-# The packages have tests with the same file names.
-addopts = "--import-mode=importlib"
+# The packages have tests with the same file names. The conftest.py beside this file
+# says how many processes "auto" means.
+addopts = "--import-mode=importlib -n auto"
 # Where the tests find what several of them use. The second folder is for the worker.
 pythonpath = ["tests", "packages/worker/tests"]
 asyncio_mode = "auto"

@@ -68,6 +68,15 @@ def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]
     return {"default": new_event_loop}
 
 
+def pytest_xdist_auto_num_workers() -> int:
+    """Say how many processes share the tests, when nobody asks for a number.
+
+    The workflow on GitHub calls pytest without options, and a runner there has four
+    processors. On other machines the tests run one after another.
+    """
+    return 4 if "GITHUB_ACTIONS" in os.environ else 0
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport() -> Generator[
     None, pytest.TestReport, pytest.TestReport

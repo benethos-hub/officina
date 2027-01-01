@@ -99,6 +99,7 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users import passwords
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
@@ -125,6 +126,17 @@ class AsUser(Protocol):
     """Let a part of the server act for the user of a test."""
 
     def __call__(self, part: Part) -> Part: ...
+
+
+@pytest.fixture(autouse=True)
+def cheap_hashes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hash a password with the least work that Argon2 allows.
+
+    Most tests only need somebody who is signed in. ``test_users.py`` keeps the real
+    numbers. They stand in the code alone, so nothing but a test can change them.
+    """
+    monkeypatch.setattr(passwords, "_MEMORY", 8)
+    monkeypatch.setattr(passwords, "_PASSES", 1)
 
 
 @pytest.fixture(scope="session")

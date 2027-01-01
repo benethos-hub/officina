@@ -472,6 +472,9 @@ hold what keeps a running command from leading a tool out of its workplace. Test
 make a link need the right to do so, which Windows gives to few users. Both are skipped
 elsewhere, so a run on Windows does not test that part.
 
+With `-n 4`, four processes share the tests, and each makes a database of its own. On
+GitHub they do so without that option.
+
 The variable `OFFICINA_NO_SKIPS` with any value lets each skipped test fail. Set it for a
 run on Linux with all the variables above, which is meant to skip nothing.
 
