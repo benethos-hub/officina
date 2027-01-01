@@ -136,6 +136,18 @@ def references_at(
     return _listed(said)
 
 
+def object_format(folder: Path, address: str, sign_in: SignIn | None) -> str:
+    """Ask a remote how it names its commits, in the word that ``git init`` takes.
+
+    Raise ``CopyError``. ``folder`` is any folder. No repository is needed.
+    """
+    try:
+        heads = branches_at(folder, address, sign_in)
+    except GitError as error:
+        raise CopyError(_reason(error, sign_in)) from None
+    return "sha256" if any(len(one) == 64 for one in heads.values()) else "sha1"
+
+
 def _listed(said: str) -> dict[str, str]:
     """Return the commits by the names of their references, or raise ``GitError``."""
     listed = {}
@@ -193,10 +205,18 @@ def _reason(error: GitError, sign_in: SignIn | None) -> str:
     """Say to a person why a remote gave nothing. The log says more."""
     if error.is_about("Authentication failed", "could not read Username"):
         if sign_in is None:
-            return "The remote asks for a credential, and the project has none."
+            # A Git server says the same for a repository that is not there.
+            return (
+                "The remote asks for a credential, and the project has none. When the"
+                " repository is open to everybody, look at the address."
+            )
         return "The remote refused the credential of the project."
     if error.is_about("error: 403"):
         return "The credential of the project may not read the remote."
     if error.is_about("not found"):
         return "The remote has no such repository, or the credential does not reach it."
-    return "The remote of the project could not be reached."
+    # A Git server that sends to another address is not followed.
+    return (
+        "The remote of the project could not be reached. The address has to be the one"
+        " for cloning, which at some servers ends with .git."
+    )
