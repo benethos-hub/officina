@@ -81,9 +81,9 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
             await _branch_of_thread(data, project, run) if run.purpose is None else None
         ),
         remote=remote,
-        # Once a run has started there, a folder that is missing is a loss. An empty
-        # one in its place would hide that.
-        make=project.makes_repository and not await data.runs.any_started(project.id),
+        # A clone can be made again at any time. Once a run has started in an empty
+        # repository, a missing folder is a loss, and a new empty one would hide it.
+        make=remote is not None or not await data.runs.any_started(project.id),
         largest_file=_LARGEST_FILE if project.makes_repository else None,
         start_branch=project.start_branch,
     )

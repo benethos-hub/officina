@@ -46,7 +46,7 @@ def credential(secret: str) -> Credential:
 
 @pytest.fixture
 async def project(projects: Projects) -> Project:
-    return await projects.enter("parking", "Parking", remote=ADDRESS)
+    return await projects.enter("parking", remote=ADDRESS)
 
 
 @pytest.fixture
@@ -169,7 +169,7 @@ async def test_a_credential_opens_for_its_project_and_remote_alone(
     credential: Credential,
     tables: str,
 ) -> None:
-    other = await projects.enter("other", "Other", remote=ADDRESS)
+    other = await projects.enter("other", remote=ADDRESS)
     for one in (project, other):
         await credentials.keep(one.id, credential)
     asked = await begin()
@@ -261,8 +261,6 @@ async def test_a_credential_reaches_no_other_address(
     assert await credentials.ask(ask) == gone
     asked = ask.model_copy(update={"address": other})
     assert await credentials.ask(asked) == CredentialGiven(credential=None)
-    await projects.change(project.id, remote=None)
-    assert await credentials.ask(ask) == gone
 
 
 async def test_a_lost_key_is_said_plainly(

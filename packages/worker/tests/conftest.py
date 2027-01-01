@@ -8,16 +8,21 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Self
 from uuid import uuid4
+
+if sys.platform == "win32":
+    import _winapi
 
 import httpx
 import nats
@@ -756,16 +761,51 @@ def make_cast() -> type[Cast]:
     return Cast
 
 
+async def entered_on(api: httpx.AsyncClient, folder: Path, **fields: Any) -> str:
+    """Enter a project that works in a folder which is there already.
+
+    The server names the repository of a project, so the folder gets that name too, as
+    a link. Without a remote the project asks for an empty repository. A worker finds
+    the folder and makes none.
+    """
+    late = None
+    if "remote" not in fields:
+        # An empty repository takes no branch to start from at its entry.
+        late = fields.pop("start_branch", None)
+        fields = {"makes_repository": True} | fields
+    project_id = await entered(api, "/api/projects", **fields)
+    if late is not None:
+        changed = {"start_branch": late}
+        answer = await api.patch(f"/api/projects/{project_id}", json=changed)
+        assert answer.status_code == 200, answer.text
+    link = folder.parent / f"{fields['name']}_{project_id}"
+    if sys.platform == "win32":
+        # A junction needs no right that a symbolic link needs there.
+        _winapi.CreateJunction(str(folder), str(link))
+    else:
+        link.symlink_to(folder, target_is_directory=True)
+    return project_id
+
+
+@pytest.fixture
+def enter_on(api: httpx.AsyncClient) -> Callable[..., Awaitable[str]]:
+    return partial(entered_on, api)
+
+
 @pytest.fixture
 def open_line(api: httpx.AsyncClient) -> Callable[..., Awaitable[Line]]:
     """Enter a project with the given fields and open a thread in it.
 
-    Its console hears of nothing unless the fields say so.
+    ``repository`` is the folder that it works in. Its console hears of nothing unless
+    the fields say so.
     """
 
-    async def open_line(**project: Any) -> Line:
+    async def open_line(repository: Path | None = None, **project: Any) -> Line:
         fields = {"notices": False} | project
-        project_id = await entered(api, "/api/projects", **fields)
+        if repository is None:
+            project_id = await entered(api, "/api/projects", **fields)
+        else:
+            project_id = await entered_on(api, repository, **fields)
         path = f"/api/projects/{project_id}/threads"
         thread_id = await entered(api, path, title="Count")
         return Line(api, f"{fields['name']}_{project_id}", thread_id)
@@ -787,8 +827,7 @@ def begin_on(api: httpx.AsyncClient) -> Callable[..., Awaitable[str]]:
         listed = (await api.get("/api/projects")).json()
         project = next((one["id"] for one in listed if one["name"] == name), None)
         if project is None:
-            fields = {"name": name, "repository": folder.name, "notices": False}
-            project = await entered(api, "/api/projects", **fields)
+            project = await entered_on(api, folder, name=name, notices=False)
         path = f"/api/projects/{project}/threads"
         thread = await entered(api, path, title="Count")
         return await entered(api, f"/api/threads/{thread}/runs", task=task, type=type)

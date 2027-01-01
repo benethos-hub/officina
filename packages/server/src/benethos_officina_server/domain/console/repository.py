@@ -64,10 +64,7 @@ _ADDRESS = 80
 
 def _where(project: Project) -> list[str]:
     name = project.repository
-    if project.makes_repository:
-        whose = f"The project has the repository {name}. The system made it."
-    else:
-        whose = f"The project has the repository {name}. A person named it."
+    whose = f"The project has the repository {name}. The system made it."
     lies = "It lies in a folder of the machine on which the agents work."
     if project.remote is None:
         remote = (

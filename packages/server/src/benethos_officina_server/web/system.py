@@ -123,7 +123,7 @@ def _worker_sent(one: system.KnownWorker) -> SeenWorker:
     abilities = {
         Ability.SEARCH: sign.searches_web,
         Ability.COMMANDS: sign.runs_commands,
-        Ability.REPOSITORY: sign.repositories is not None,
+        Ability.REPOSITORY: sign.repositories,
     }
     return SeenWorker(
         id=sign.worker_id,

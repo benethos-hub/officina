@@ -81,7 +81,7 @@ async def test_a_run_sees_what_the_run_before_it_committed(
 ) -> None:
     begin = commit_file(source, "old.txt", "as committed")
     (source / "old.txt").write_text("not committed")
-    line = await open_line(name="parking", repository="parking")
+    line = await open_line(name="parking", repository=source)
     await line.enter("read old.txt", "reader")
     await line.enter("write new.txt words", "engineer")
     await line.enter("read new.txt", "reader")
@@ -134,7 +134,7 @@ async def test_all_agents_of_a_run_start_at_one_commit(
         return _plays(messages, info)
 
     types = source.parent.parent
-    line = await open_line(name="parking", repository="parking")
+    line = await open_line(name="parking", repository=source)
     await line.enter("hand on", "lead")
     async with run_worker(answer, types, copies, repositories=source.parent):
         assert await line.ended() == ["finished"]
@@ -155,9 +155,9 @@ async def test_a_thread_starts_at_the_branch_that_the_project_names(
     run_git(source, "switch", "--quiet", "--create", "team/next")
     commit = commit_file(source, "next.txt", "of the team")
     run_git(source, "switch", "--quiet", "main")
-    named = await open_line(name="one", repository="parking", start_branch="team/next")
+    named = await open_line(name="one", repository=source, start_branch="team/next")
     # A folder of branches has this name, and no branch.
-    gone = await open_line(name="two", repository="parking", start_branch="team")
+    gone = await open_line(name="two", repository=source, start_branch="team")
     for line in (named, gone):
         await line.enter("read next.txt", "reader")
     async with run_worker(_plays, copies, copies, repositories=source.parent):
@@ -166,9 +166,9 @@ async def test_a_thread_starts_at_the_branch_that_the_project_names(
     assert "of the team" in await _result(named)
     (run,) = await named.runs()
     assert (run["start_branch"], run["start_commit"]) == ("team/next", commit)
-    assert await _result(gone) == (
-        "The run starts at the branch team. The repository parking has no such branch."
-    )
+    said = await _result(gone)
+    assert said.startswith("The run starts at the branch team. The repository two_")
+    assert said.endswith(" has no such branch.")
 
 
 @pytest.mark.confirm_within(5)
@@ -188,7 +188,7 @@ async def test_files_that_could_not_be_removed_are_removed_later(
         remove_folder(folder)
 
     monkeypatch.setattr(reading, "remove_folder", fails_once)
-    line = await open_line(name="parking", repository="parking")
+    line = await open_line(name="parking", repository=source)
     await line.enter("read README.md", "reader")
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         async with asyncio.timeout(20):
@@ -212,7 +212,7 @@ async def test_the_branch_of_a_thread_moves_with_every_run(
     source: Path,
     copies: Path,
 ) -> None:
-    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    line = await open_line(name="parking", repository=source, lasting_branches=True)
     lasting = line.branch
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         for name in ("one.txt", "two.txt"):
@@ -256,7 +256,7 @@ async def test_the_second_agent_of_a_run_leaves_its_work_beside_the_branch(
             ]
         )
 
-    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    line = await open_line(name="parking", repository=source, lasting_branches=True)
     lasting = line.branch
     await line.enter("hand on", "lead")
     async with run_worker(answer, copies, copies, repositories=source.parent):
@@ -290,7 +290,7 @@ async def test_a_second_engineer_goes_on_with_the_work_of_the_first(
                 return ModelResponse([TextPart("Both are done.")])
         return ModelResponse([ToolCallPart("spawn_agent", call)])
 
-    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    line = await open_line(name="parking", repository=source, lasting_branches=True)
     lasting = line.branch
     await line.enter("hand on", "lead")
     async with run_worker(answer, copies, copies, repositories=source.parent):
@@ -314,7 +314,7 @@ def _returned(messages: list[ModelMessage]) -> list[ToolReturnPart]:
 async def test_a_branch_of_a_thread_that_a_person_works_on_stays(
     open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
 ) -> None:
-    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    line = await open_line(name="parking", repository=source, lasting_branches=True)
     lasting = line.branch
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         await line.enter("write one.txt words", "engineer")

@@ -490,7 +490,7 @@ async def _take_back(client: Client, project_id: UUID) -> None:
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
-        NewProject(name="parking", description="Lots.", repository="Parking")
+        NewProject(name="parking", description="Lots.", makes_repository=True)
     )
     assert await client.projects() == [project]
     change = ProjectChange(instructions="Write English.")

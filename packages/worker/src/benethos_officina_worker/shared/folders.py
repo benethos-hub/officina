@@ -9,10 +9,6 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from benethos_officina_common.links import is_link
-from benethos_officina_common.messaging.signs import MAX_LISTED, Below
-from benethos_officina_common.texts import is_repository_name
-
 
 class FolderError(Exception):
     """A folder cannot be read. The text says why."""
@@ -58,19 +54,3 @@ class Folders:
         if source is None:
             raise FolderError(f"There is no place {name}.")
         return Folder(source.path, name, source.commit)
-
-
-def names_below(folder: Path, *, with_links: bool = False) -> Below:
-    """Return the names of the folders below one. Raise ``OSError``.
-
-    A name that no project can give is left out. So are links, unless ``with_links``
-    says that they count.
-    """
-    names = sorted(
-        one.name
-        for one in folder.iterdir()
-        if is_repository_name(one.name)
-        and one.is_dir()
-        and (with_links or not is_link(one))
-    )
-    return Below(names=tuple(names[:MAX_LISTED]), whole=len(names) <= MAX_LISTED)

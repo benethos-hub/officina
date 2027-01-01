@@ -40,21 +40,15 @@ def _project(**fields: Any) -> Project:
     ("fields", "said"),
     [
         (
-            {"makes_repository": True, "moves_start": True},
+            {"makes_repository": True},
             ["The system made it.", NO_REMOTE, "is checked out there. When", MOVES],
         ),
         (
-            {"start_branch": "team/next"},
-            [
-                "A person named it.",
-                NO_REMOTE,
-                "starts at the branch team/next. ",
-                STAYS,
-            ],
+            {"makes_repository": True, "start_branch": "team/next"},
+            [NO_REMOTE, "starts at the branch team/next. ", MOVES],
         ),
-        ({"moves_start": True}, ["A person named it.", NO_REMOTE, MOVES]),
         (
-            {"remote": REMOTE, "start_branch": "main", "moves_start": True},
+            {"remote": REMOTE, "start_branch": "main"},
             [f"Its remote is {REMOTE}.", "the branch main of the remote", STAYS],
         ),
         ({"remote": REMOTE}, ["the branch that the remote names as its own", STAYS]),

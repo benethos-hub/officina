@@ -31,6 +31,7 @@ from benethos_officina_server.domain.chats.chats import (
 from benethos_officina_server.domain.projects.opening import ProjectArchivedError
 from benethos_officina_server.domain.projects.projects import (
     NameTakenError,
+    RemoteRefusedError,
     UnknownProjectError,
 )
 from benethos_officina_server.domain.rights import UserGoneError
@@ -137,7 +138,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
 def _goal_of(move: MoveOfChat) -> UUID | ProjectForChat:
     new = move.new_project
     if new is not None:
-        return ProjectForChat(new.name, new.makes_repository)
+        return ProjectForChat(new.name, new.makes_repository, new.remote)
     if move.project_id is None:  # pragma: no cover
         raise ValueError("The contract asks for one of the two.")
     return move.project_id
@@ -153,6 +154,8 @@ def _refuse_move() -> Iterator[None]:
         raise HTTPException(409, "The project is archived. It takes no chat.") from None
     except NameTakenError as error:
         raise HTTPException(409, f"Another project has the name {error}.") from None
+    except RemoteRefusedError as error:
+        raise HTTPException(422, str(error)) from None
     except ChatAtWorkError:
         raise HTTPException(
             409, "A run of the chat works or waits. Wait for its answer or stop it."

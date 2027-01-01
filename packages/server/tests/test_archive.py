@@ -78,7 +78,6 @@ async def test_an_archived_project_can_be_read_and_takes_no_task(
     [
         {"makes_repository": True},
         {
-            "repository": "Parking",
             "remote": "https://git.example/team/parking",
             "git_server": "forgejo",
         },

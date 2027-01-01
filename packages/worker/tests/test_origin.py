@@ -307,7 +307,7 @@ class TestOfARun:
         copies = tmp_path / "copies"
         copies.mkdir()
         containers = Containers(sandbox_image)
-        fields = {"repository": "parking", "remote": git_remote.address}
+        fields = {"repository": source, "remote": git_remote.address}
         line = await open_line(name="parking", **fields)
         (project,) = (await api.get("/api/projects")).json()
         sent = {"user": git_remote.user, "secret": git_remote.secret}

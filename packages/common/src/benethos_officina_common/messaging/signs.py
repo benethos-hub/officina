@@ -13,7 +13,7 @@ from pydantic import Field
 
 from benethos_officina_common.messages import Message
 from benethos_officina_common.messaging.events import Count, Number
-from benethos_officina_common.texts import GivenId, RepositoryName
+from benethos_officina_common.texts import GivenId
 
 # Nothing has arrived yet, or the newest part that arrived is thinking, text or the
 # call of a tool.
@@ -47,14 +47,6 @@ class RequestSign(Message):
     tokens: Count
 
 
-class Below(Message):
-    """The names of what lies below a folder of a worker."""
-
-    names: Annotated[tuple[RepositoryName, ...], Field(max_length=MAX_LISTED)]
-    # Whether these are all of them. Only then a name that is missing is not there.
-    whole: bool
-
-
 class WorkerSign(Message):
     """That a worker is there and what it can do.
 
@@ -67,7 +59,7 @@ class WorkerSign(Message):
     models: Annotated[tuple[GivenId, ...], Field(max_length=MAX_LISTED)]
     searches_web: bool
     runs_commands: bool
-    # Missing when it was started without a folder for them.
-    repositories: Below | None
+    # Whether it was started with a folder for repositories.
+    repositories: bool
     # The last sign of a worker that stops.
     leaves: bool = False

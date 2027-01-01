@@ -62,8 +62,7 @@ def main(
     work.add_argument(
         "--repositories",
         type=_folder,
-        help="the folder that holds the repositories of the projects, each under the"
-        " name that its project gives",
+        help="the folder in which the repositories of the projects are made and kept",
     )
     work.add_argument(
         "--copies",

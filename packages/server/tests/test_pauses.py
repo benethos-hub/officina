@@ -365,7 +365,7 @@ async def test_a_wish_to_compact_wakes_no_paused_agent_and_waits_for_it(
 async def test_a_project_and_its_thread_count_as_at_work_during_a_pause(
     projects: Projects, threads: Threads, work: Work
 ) -> None:
-    project = await projects.enter("parking", "parking")
+    project = await projects.enter("parking", makes_repository=True)
     thread = await threads.open(project.id, "Count", None)
     family = await work(await threads.enter(thread.id, "a"))
     await family.pause()

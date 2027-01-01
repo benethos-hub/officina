@@ -9,7 +9,6 @@ from pathlib import Path
 from uuid import uuid4
 
 from benethos_officina_common.messaging.packs import StatesToChoose, WantedState
-from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import Remote, RemoteState, Source
 from benethos_officina_worker.copies.branches import commit_of, holds, stored_commit
 from benethos_officina_worker.copies.errors import CopyError
@@ -27,7 +26,6 @@ from benethos_officina_worker.copies.states import (
     commit_of_state,
     states_in,
 )
-from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.shared.signing_in import SignIn
 
 _AUTHOR = ("-c", "user.name=Officina", "-c", "user.email=officina@example.org")
@@ -94,15 +92,6 @@ class Repositories:
         """Remove what lost workers left half made. Raise ``OSError``."""
         if self._folder is not None:
             sweep_repositories(self._folder)
-
-    def names(self) -> Below | None:
-        """Return the names that a project can give, or ``None`` without a folder.
-
-        Nobody looks whether each one is a repository. Raise ``OSError``.
-        """
-        if self._folder is None:
-            return None
-        return names_below(self._folder, with_links=True)
 
     def start_of(self, source: Source, sign_in: SignIn | None = None) -> Start:
         """Look up where a run starts, or raise ``CopyError``.

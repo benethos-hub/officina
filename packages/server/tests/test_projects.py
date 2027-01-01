@@ -25,7 +25,6 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
         "name": "parking",
         "description": "Counts cars.",
         "instructions": "Write English.",
-        "repository": "Parking_lot.2",
         "start_branch": "team/main",
         "remote": "https://git.example/team/parking.git",
         "lasting_branches": True,
@@ -39,6 +38,9 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
     }
     entered = await _enter(api, **fields)
     assert {name: entered[name] for name in fields} == fields
+    # A remote asks for a clone, which the server names.
+    assert entered["repository"] == f"parking_{entered['id']}"
+    assert entered["makes_repository"] is False
     assert (await api.get(f"{URL}/{entered['id']}")).json() == entered
 
 
@@ -60,8 +62,6 @@ async def test_a_project_asks_for_a_repository_of_its_own(api: AsyncClient) -> N
     assert entered["repository"] == f"fees_{entered['id']}"
     longest = await _enter(api, name="a" * 60, makes_repository=True)
     assert longest["repository"] == f"{'a' * 60}_{longest['id']}"
-    given = await _enter(api, name="parking", repository="parking")
-    assert given["makes_repository"] is False
 
 
 async def test_the_projects_are_listed_by_name(api: AsyncClient) -> None:
@@ -92,27 +92,15 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "papers": ["../other"]},
         {"name": "a", "papers": ["/etc"]},
         {"name": "a", "results": "never"},
-        # Only a project with a repository has a remote.
-        {"name": "a", "remote": "https://git.example/one"},
-        {"name": "a", "repository": "a", "remote": "ssh://git.example/one"},
-        # A repository that the system makes is new and named by nobody.
-        {"name": "a", "makes_repository": True, "repository": "a"},
+        {"name": "a", "remote": "ssh://git.example/one"},
+        # An empty repository is no clone, and has no branch to name at its entry.
         {"name": "a", "makes_repository": True, "start_branch": "main"},
         {"name": "a", "makes_repository": True, "remote": "https://git.example/one"},
         # Only a project with a remote names what runs there.
-        {"name": "a", "repository": "a", "git_server": "gitea"},
-        # The name of a repository leads into no other folder.
-        {"name": "a", "repository": ""},
-        {"name": "a", "repository": ".."},
-        {"name": "a", "repository": "../other"},
-        {"name": "a", "repository": "one/two"},
-        {"name": "a", "repository": "one\\two"},
-        {"name": "a", "repository": "/srv/one"},
-        {"name": "a", "repository": "c:one"},
-        {"name": "a", "repository": "one\n"},
-        {"name": "a", "repository": ".one"},
-        {"name": "a", "repository": "one..two"},
-        {"name": "a", "repository": "a" * 101},
+        {"name": "a", "git_server": "gitea"},
+        {"name": "a", "makes_repository": True, "git_server": "gitea"},
+        # The system names the repository, and nobody else does.
+        {"name": "a", "repository": "a"},
         # A memory is decided by a person, or by the coordinator that asks one.
         {"name": "a", "memory": "ai"},
     ],
@@ -160,13 +148,27 @@ async def test_a_change_to_an_unknown_coordinator_is_refused(api: AsyncClient) -
     assert (await api.get(url)).json() == before
 
 
-async def test_a_remote_is_set_changed_and_removed(api: AsyncClient) -> None:
-    before = await _enter(api, name="parking", repository="parking")
+async def test_a_remote_is_changed_and_never_taken_away(api: AsyncClient) -> None:
+    before = await _enter(api, name="parking", remote="https://git.example/one")
     url = f"{URL}/{before['id']}"
-    for address in ("https://git.example/one", "https://git.example/two", None):
+    for address in ("https://git.example/two", "https://git.example/one"):
         after = await api.patch(url, json={"remote": address})
         assert after.json() == before | {"remote": address}
         assert after.json()["has_credential"] is False
+    refused = await api.patch(url, json={"remote": None})
+    assert refused.status_code == 422
+    assert "cannot be taken away" in refused.json()["detail"]
+    assert (await api.get(url)).json() == before
+
+
+async def test_a_project_without_a_repository_gets_none_later(
+    api: AsyncClient,
+) -> None:
+    entered = await _enter(api, name="reading")
+    url = f"{URL}/{entered['id']}"
+    refused = await api.patch(url, json={"remote": "https://git.example/one"})
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == "A project gets its remote when it is entered."
 
 
 async def test_a_made_repository_gets_no_remote_later(api: AsyncClient) -> None:
@@ -183,7 +185,7 @@ async def test_a_made_repository_gets_no_remote_later(api: AsyncClient) -> None:
 async def test_plain_http_is_for_the_hosts_that_the_server_names(
     api: AsyncClient,
 ) -> None:
-    entered = await _enter(api, name="parking", repository="parking")
+    entered = await _enter(api, name="parking", remote="https://git.example/one")
     url = f"{URL}/{entered['id']}"
     # The fixture of the projects names this host with its port.
     address = "http://git.test:3000/team/parking"
@@ -201,7 +203,7 @@ async def test_the_product_at_the_remote_goes_with_its_address(
 ) -> None:
     """A wrong product takes a push and says nothing of it."""
     first, other = "https://git.example/one", "https://git.example/other"
-    given = {"name": "parking", "repository": "parking", "remote": first}
+    given = {"name": "parking", "remote": first}
     entered = await api.post("/api/projects", json=given | {"git_server": "forgejo"})
     assert entered.json()["git_server"] == "forgejo"
     url = f"/api/projects/{entered.json()['id']}"
@@ -217,8 +219,8 @@ async def test_the_product_at_the_remote_goes_with_its_address(
     assert await after(remote=other) is None
     assert await after(git_server="gitea") == "gitea"
     assert await after(remote=first, git_server="github") == "github"
-    assert await after(remote=None) is None
-    for refused in ({"git_server": "gitea"}, {"git_server": "bitbucket"}):
+    assert await after(remote=other) is None
+    for refused in ({"git_server": "bitbucket"}, {"remote": None}):
         assert (await api.patch(url, json=refused)).status_code == 422
     page = (await api.get(f"{url}/changes")).json()
     about = [sorted(one["about"]) for one in page["steps"]]
@@ -227,7 +229,7 @@ async def test_the_product_at_the_remote_goes_with_its_address(
 
 
 async def test_name_and_repository_of_a_project_stay(api: AsyncClient) -> None:
-    before = await _enter(api, name="parking", repository="parking")
+    before = await _enter(api, name="parking", makes_repository=True)
     url = f"{URL}/{before['id']}"
     for change in ({"name": "other"}, {"repository": "other"}):
         assert (await api.patch(url, json=change)).status_code == 422

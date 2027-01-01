@@ -148,21 +148,6 @@ async def test_without_a_run_since_what_was_taken_counts_again(
     assert await yard.handed_out() == []
 
 
-async def test_a_result_that_a_project_had_no_use_for_can_be_taken_once_it_has(
-    yard_of: YardOf, results: Results
-) -> None:
-    yard = await yard_of(repository="parking", notices=False)
-    thread = await yard.thread("Count")
-    await yard.run(thread, ONE)
-    assert _short(await yard.close(thread)) == ("not_asked", True, None, None)
-    opened = await _again(yard, thread)
-    assert _short(opened["taken_before"]) == ("not_asked", True, None, 1)
-    url = f"/api/projects/{yard.project_id}"
-    await yard.api.patch(url, json={"moves_start": True})
-    assert _short(await yard.close(thread)) == ("waiting", True, ONE, None)
-    assert (await _brought(yard, results)).commit == ONE
-
-
 async def _outside(yard: Any) -> list[str]:
     """Return the titles of the threads whose work new threads lack."""
     path = f"/api/projects/{yard.project_id}/threads/page"

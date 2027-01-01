@@ -40,11 +40,10 @@ PAGE = "https://git.example/team/parking/pulls/7"
 # become requests to merge, one with a repository that nothing moves, and one without.
 AT_HOME = {"makes_repository": True}
 WITH_SERVER = {
-    "repository": "parking",
     "remote": "https://git.example/team/parking.git",
     "git_server": "forgejo",
 }
-MOVES_NOTHING = {"repository": "parking"}
+MOVES_NOTHING = {"remote": "https://git.example/team/parking.git"}
 NO_REPOSITORY: dict[str, Any] = {}
 TAKE = CloseThread(thread="count-cars", take_result=True)
 GIVE_UP = CloseThread(thread="count-cars", take_result=False)

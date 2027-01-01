@@ -89,7 +89,9 @@ async def site(
     folder = tmp_path / "site"
     (folder / "repositories").mkdir(parents=True)
     trial_repository.rename(folder / "repositories" / "parking")
-    line = await open_line(name="parking", repository="parking")
+    line = await open_line(
+        name="parking", repository=folder / "repositories" / "parking"
+    )
     return Site(line, make_cast([]), folder, run_worker)
 
 

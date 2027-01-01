@@ -135,7 +135,7 @@ async def test_a_saved_file_reaches_the_next_run(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "copies").mkdir()
-    line = await open_line(name="fees", repository=trial_repository.name)
+    line = await open_line(name="fees", repository=trial_repository)
     agent = Agent()
     for number in range(len(WORK)):
         await line.enter(str(number), "engineer")
@@ -179,7 +179,7 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "copies").mkdir()
-    line = await open_line(name="fees", repository=trial_repository.name)
+    line = await open_line(name="fees", repository=trial_repository)
     agent = Agent(COPYING)
     for number in range(len(COPYING)):
         await line.enter(str(number), "engineer")
@@ -219,7 +219,7 @@ async def test_what_others_saved_is_not_lost(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "copies").mkdir()
-    line = await open_line(name="fees", repository=trial_repository.name)
+    line = await open_line(name="fees", repository=trial_repository)
     agent = Agent(WAITING)
     for number in range(len(WAITING)):
         await line.enter(str(number), "engineer")
@@ -282,7 +282,7 @@ async def test_a_new_name_goes_to_one_of_two_agents(
         return found
 
     monkeypatch.setattr(FilesAtServer, "newest", newest)
-    line = await open_line(name="fees", repository=trial_repository.name)
+    line = await open_line(name="fees", repository=trial_repository)
     (project,) = (await api.get("/api/projects")).json()
     url = f"/api/projects/{project['id']}"
     thread = (await api.post(f"{url}/threads", json={"title": "Other"})).json()["id"]
@@ -319,7 +319,7 @@ async def test_a_file_that_the_list_leaves_out_is_not_lost(
     told = "benethos_officina_server.domain.projects.told_files"
     monkeypatch.setattr(f"{told}._LISTED", 1)
     (tmp_path / "copies").mkdir()
-    line = await open_line(name="fees", repository=trial_repository.name)
+    line = await open_line(name="fees", repository=trial_repository)
     agent = Agent(MANY_FILES)
     for number in range(len(MANY_FILES)):
         await line.enter(str(number), "engineer")

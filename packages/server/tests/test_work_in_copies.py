@@ -173,7 +173,9 @@ async def test_a_run_that_was_stopped_goes_on_with_no_result(
 @pytest.fixture
 async def project(projects: Projects) -> UUID:
     """A project whose threads work one after another."""
-    return (await projects.enter("parking", "Parking", threads_at_work=1)).id
+    return (
+        await projects.enter("parking", makes_repository=True, threads_at_work=1)
+    ).id
 
 
 @pytest.fixture

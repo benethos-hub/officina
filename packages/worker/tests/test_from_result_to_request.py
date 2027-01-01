@@ -120,7 +120,7 @@ async def test_a_confirmed_result_becomes_a_request_to_merge(
     copies.mkdir()
     trial_repository.rename(source)
     git_remote.take(source, "main")
-    fields = {"repository": "parking", "remote": git_remote.address}
+    fields = {"repository": source, "remote": git_remote.address}
     line = await open_line(name="parking", git_server="forgejo", **fields)
     (project,) = (await api.get("/api/projects")).json()
     sent = {"user": git_remote.user, "secret": git_remote.secret}

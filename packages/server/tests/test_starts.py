@@ -31,7 +31,7 @@ from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.copies import source_of
-from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
@@ -46,24 +46,35 @@ Work = Callable[[UUID], Awaitable[Any]]
 
 
 @pytest.fixture
-async def thread(projects: Projects, threads: Threads) -> UUID:
-    project = await projects.enter("parking", "Parking", start_branch="team/next")
+async def project(projects: Projects) -> Project:
+    # A branch to start from is set later on, which the API asks for.
+    return await projects.enter(
+        "parking", makes_repository=True, start_branch="team/next"
+    )
+
+
+@pytest.fixture
+async def thread(project: Project, threads: Threads) -> UUID:
     return (await threads.open(project.id, "Count cars", None)).id
 
 
 def _source(
+    project: Project,
     branch: str | None,
     commit: str | None = None,
     remote: Remote | None = None,
     start_branch: str | None = "team/next",
+    make: bool = True,
 ) -> Source:
     return given(
         Source,
-        repository="Parking",
+        repository=project.repository,
         branch=branch,
         commit=commit,
         thread_branch=None,
         remote=remote,
+        make=make,
+        largest_file=None if remote else 10_000_000,
         start_branch=start_branch,
     )
 
@@ -89,6 +100,7 @@ def left(events: Events) -> Callable[..., Awaitable[None]]:
 
 
 async def test_the_first_worker_sets_the_start_of_a_run(
+    project: Project,
     thread: UUID,
     threads: Threads,
     work: Work,
@@ -98,7 +110,7 @@ async def test_the_first_worker_sets_the_start_of_a_run(
 ) -> None:
     run_id = await threads.enter(thread, "a")
     family = await work(run_id)
-    assert published[-1].source == _source("team/next")
+    assert published[-1].source == _source(project, "team/next")
     found = StartFound(
         agent_id=family.root, turn=1, branch="team/next", commit=ONE, remote=None
     )
@@ -110,7 +122,7 @@ async def test_the_first_worker_sets_the_start_of_a_run(
     # A child that begins later starts at the same commit.
     await family.spawn("one")
     await family.new_tasks()
-    assert published[-1].source == _source(None, ONE)
+    assert published[-1].source == _source(project, None, ONE, make=False)
 
     for stale in (
         found.model_copy(update={"turn": 2}),
@@ -120,7 +132,6 @@ async def test_the_first_worker_sets_the_start_of_a_run(
 
 
 async def test_a_run_starts_at_the_remote_of_its_project(
-    thread: UUID,
     threads: Threads,
     projects: Projects,
     work: Work,
@@ -130,12 +141,13 @@ async def test_a_run_starts_at_the_remote_of_its_project(
     stored_runs: StoredRuns,
 ) -> None:
     address = "https://git.example/team/parking"
-    await projects.change((await threads.one(thread)).project_id, remote=address)
+    project = await projects.enter("cloned", remote=address, start_branch="team/next")
+    thread = (await threads.open(project.id, "Count cars", None)).id
     remote = Remote(address=address, branch="team/next")
     run_id = await threads.enter(thread, "a")
     family = await work(run_id)
     # No branch of the folder of the worker is named.
-    assert published[-1].source == _source(None, remote=remote)
+    assert published[-1].source == _source(project, None, remote=remote)
     state = RemoteState(branch="team/next", commit=TWO)
     await turns.start_found(
         StartFound(
@@ -156,10 +168,11 @@ async def test_a_run_starts_at_the_remote_of_its_project(
     await left(family, "officina/one", ONE)
     await family.finish(family.root)
     await work(await threads.enter(thread, "b"))
-    assert published[-1].source == _source("officina/one", remote=remote)
+    assert published[-1].source == _source(project, "officina/one", remote=remote)
 
 
 async def test_a_run_starts_at_the_last_branch_that_a_run_left(
+    project: Project,
     thread: UUID,
     threads: Threads,
     work: Work,
@@ -179,7 +192,7 @@ async def test_a_run_starts_at_the_last_branch_that_a_run_left(
     family = await work(second)
     await family.finish(family.root)
     async with database.transaction() as data:
-        assert await source_of(data, third) == _source("one")
+        assert await source_of(data, third) == _source(project, "one")
 
 
 async def test_a_run_without_a_repository_has_no_source(
@@ -226,20 +239,34 @@ async def test_a_repository_is_made_until_a_run_has_started_there(
         )
     )
     assert [one.make for one in await sources()] == [False, False]
-    # One that a person brought is never made and has no limit.
-    project = await projects.enter("parking", "Parking")
+    # A clone can be made again at any time, and it has no limit.
+    address = "https://git.example/team/parking"
+    project = await projects.enter("parking", remote=address)
     thread = await threads.open(project.id, "Count", None)
     first = await threads.enter(thread.id, "Go.")
+    family = await work(first)
+    begun = await family.begin(family.root)
+    await turns.start_found(
+        StartFound(
+            agent_id=family.root,
+            turn=begun.turn,
+            branch="main",
+            commit=ONE,
+            remote=RemoteState(branch="main", commit=ONE),
+        )
+    )
     source = (await sources())[0]
-    assert (source.make, source.largest_file) == (False, None)
+    assert (source.make, source.largest_file) == (True, None)
 
 
 async def test_who_plans_and_who_works_hear_that_there_is_no_repository(
     projects: Projects, threads: Threads, work: Work
 ) -> None:
     for repository in (None, "Parking"):
-        project = await projects.enter(repository or "reading", repository)
         lacks = repository is None
+        project = await projects.enter(
+            repository or "reading", makes_repository=not lacks
+        )
         (console,) = await threads.of_project(project.id)
         family = await work(await threads.enter(console.id, "Build it."))
         plans = await family.begin(family.root)
@@ -339,7 +366,9 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     left: Callable[..., Awaitable[None]],
     database: Database,
 ) -> None:
-    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    project = await projects.enter(
+        "parking", makes_repository=True, lasting_branches=True
+    )
     thread = (await threads.open(project.id, "Count cars", None)).id
     lasting = f"officina/parking_{project.id}/count-cars_{thread}"
 
@@ -399,13 +428,17 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     # Without the setting the thread goes on from the branches of its runs.
     await projects.change(project.id, lasting_branches=False)
     async with database.transaction() as data:
-        assert await source_of(data, third) == _source("two", start_branch=None)
+        assert await source_of(data, third) == _source(
+            project, "two", start_branch=None
+        )
 
 
 @pytest.fixture
 async def lasting(projects: Projects, threads: Threads) -> UUID:
     """A thread whose branch has a lasting name."""
-    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    project = await projects.enter(
+        "parking", makes_repository=True, lasting_branches=True
+    )
     return (await threads.open(project.id, "Count", None)).id
 
 

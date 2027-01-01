@@ -11,16 +11,10 @@ from uuid import uuid4
 from benethos_officina_common.messaging.signs import (
     MAX_LISTED,
     WORKER_SIGN_INTERVAL,
-    Below,
     WorkerSign,
 )
 from benethos_officina_common.texts import is_given_id
 from benethos_officina_worker.copies.copies import Copies
-
-# How long a sign waits for the disk, in seconds.
-_DISK_ANSWERS_WITHIN = 5.0
-
-ListRepositories = Callable[[], Below | None]
 
 _log = logging.getLogger(__name__)
 
@@ -31,42 +25,31 @@ def sign_of(
     *,
     searches: bool,
 ) -> WorkerSign:
-    """Return what a worker says of itself before anybody asked the disk."""
+    """Return what a worker says of itself."""
     # The settings take a name that no type can give. Nobody asks for that model.
-    not_listed = Below(names=(), whole=False)
     named = sorted(name for name in models if is_given_id(name))
     return WorkerSign(
         worker_id=uuid4(),
         models=tuple(named[:MAX_LISTED]),
         searches_web=searches,
         runs_commands=copies.runs_commands,
-        repositories=not_listed if copies.has_repositories else None,
+        repositories=copies.has_repositories,
     )
 
 
 class Presence:
-    """Sends the signs of a worker.
-
-    ``sign`` holds what stays the same. ``list_repositories`` returns the names of the
-    repositories, and is asked for each sign, since a person can add one. A sign goes
-    out without them when the disk does not answer.
-    """
+    """Sends the signs of a worker. ``sign`` says what stays the same."""
 
     def __init__(
         self,
         sign: WorkerSign,
-        list_repositories: ListRepositories,
         send: Callable[[WorkerSign], Awaitable[None]],
         *,
         interval: float = WORKER_SIGN_INTERVAL,
-        disk_answers_within: float = _DISK_ANSWERS_WITHIN,
     ) -> None:
         self._sign = sign
-        self._list_repositories = list_repositories
         self._send = send
         self._interval = interval
-        self._disk_answers_within = disk_answers_within
-        self._listing: asyncio.Task[Below | None] | None = None
 
     @asynccontextmanager
     async def shown(self) -> AsyncIterator[None]:
@@ -76,8 +59,6 @@ class Presence:
             yield
         finally:
             sending.cancel()
-            if self._listing is not None:
-                self._listing.cancel()
             # What cancels this task itself meanwhile has to come through.
             await asyncio.gather(sending, return_exceptions=True)
             await self._send(self._sign.model_copy(update={"leaves": True}))
@@ -85,24 +66,7 @@ class Presence:
     async def _send_signs(self) -> None:
         while True:
             try:
-                await self._send(await self._newest())
+                await self._send(self._sign)
             except Exception as error:
                 _log.warning("A sign was not sent: %s", type(error).__name__)
             await asyncio.sleep(self._interval)
-
-    async def _newest(self) -> WorkerSign:
-        # While the disk is slow, nobody asks it a second time.
-        if self._listing is None:
-            self._listing = asyncio.create_task(
-                asyncio.to_thread(self._list_repositories)
-            )
-        await asyncio.wait({self._listing}, timeout=self._disk_answers_within)
-        if not self._listing.done():
-            return self._sign
-        listing, self._listing = self._listing, None
-        try:
-            repositories = listing.result()
-        except OSError as error:
-            _log.warning("The repositories were not listed: %s", type(error).__name__)
-            return self._sign
-        return self._sign.model_copy(update={"repositories": repositories})

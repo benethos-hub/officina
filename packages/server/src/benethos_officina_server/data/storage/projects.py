@@ -55,7 +55,6 @@ def moves_start() -> ColumnElement[bool]:
     return and_(
         projects.c.repository.is_not(None),
         projects.c.remote.is_(None),
-        projects.c.moves_start,
     )
 
 

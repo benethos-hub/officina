@@ -407,7 +407,7 @@ class TestOfARun:
 
         copies = tmp_path / "copies"
         copies.mkdir()
-        fields = {"repository": "parking", "remote": git_remote.address}
+        fields = {"repository": source, "remote": git_remote.address}
         line = await open_line(name="parking", **fields)
         await line.enter("read it", "reader")
         async with run_worker(answer, copies, copies, repositories=source.parent):

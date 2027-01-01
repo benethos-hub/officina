@@ -11202,19 +11202,6 @@
             "title": "Instructions",
             "default": ""
           },
-          "repository": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Repository"
-          },
           "makes_repository": {
             "type": "boolean",
             "title": "Makes Repository",
@@ -11259,11 +11246,6 @@
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches",
-            "default": false
-          },
-          "moves_start": {
-            "type": "boolean",
-            "title": "Moves Start",
             "default": false
           },
           "coordinator": {
@@ -13245,10 +13227,6 @@
             "type": "boolean",
             "title": "Lasting Branches"
           },
-          "moves_start": {
-            "type": "boolean",
-            "title": "Moves Start"
-          },
           "coordinator": {
             "anyOf": [
               {
@@ -13374,7 +13352,6 @@
           "git_server",
           "has_credential",
           "lasting_branches",
-          "moves_start",
           "coordinator",
           "coordinator_model",
           "notices",
@@ -13474,11 +13451,6 @@
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches",
-            "default": false
-          },
-          "moves_start": {
-            "type": "boolean",
-            "title": "Moves Start",
             "default": false
           },
           "coordinator": {
@@ -13820,6 +13792,19 @@
             "type": "boolean",
             "title": "Makes Repository",
             "default": false
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._~%+-]+)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
           }
         },
         "additionalProperties": false,
@@ -13954,10 +13939,6 @@
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches"
-          },
-          "moves_start": {
-            "type": "boolean",
-            "title": "Moves Start"
           },
           "coordinator": {
             "anyOf": [
@@ -14143,7 +14124,6 @@
           "git_server",
           "has_credential",
           "lasting_branches",
-          "moves_start",
           "coordinator",
           "coordinator_model",
           "notices",

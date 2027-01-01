@@ -212,6 +212,7 @@ async def yard(
     sandbox_image: str,
     trial_repository: Path,
     tmp_path: Path,
+    enter_on: Callable[..., Awaitable[str]],
 ) -> Yard:
     yard = Yard(api, tmp_path, sandbox_image, containers)
     trial_repository.rename(yard.repository)
@@ -219,13 +220,10 @@ async def yard(
     yard.git("branch", "next")
     fields = {
         "name": "parking",
-        "repository": "parking",
         "start_branch": "next",
-        "moves_start": True,
         "notices": False,
     }
-    answer = await api.post("/api/projects", json=fields)
-    yard.project = answer.json()["id"]
+    yard.project = await enter_on(yard.repository, **fields)
     return yard
 
 

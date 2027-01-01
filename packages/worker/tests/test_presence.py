@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
@@ -16,22 +15,19 @@ from nats.aio.client import Client
 from pydantic_ai.messages import ModelResponse, TextPart
 
 from benethos_officina_common.messages import from_bytes
-from benethos_officina_common.messaging.signs import MAX_LISTED, Below, WorkerSign
+from benethos_officina_common.messaging.signs import WorkerSign
 from benethos_officina_common.messaging.subjects import show_worker
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
-from benethos_officina_worker.shared.folders import names_below
 from benethos_officina_worker.turns.presence import Presence, sign_of
 
-UNKNOWN = Below(names=(), whole=False)
-LISTED = Below(names=("lot",), whole=True)
 SIGN = WorkerSign(
     worker_id=uuid4(),
     models=("default",),
     searches_web=False,
     runs_commands=False,
-    repositories=UNKNOWN,
+    repositories=True,
 )
 
 
@@ -47,48 +43,19 @@ class Sent(list[WorkerSign]):
                 await asyncio.sleep(0.005)
 
 
-def _presence(sent: Sent, listing: Any, **more: Any) -> Presence:
-    return Presence(SIGN, listing, sent.send, interval=0.01, **more)
+def _presence(sent: Sent) -> Presence:
+    return Presence(SIGN, sent.send, interval=0.01)
 
 
 async def test_signs_go_out_until_the_worker_leaves() -> None:
     sent = Sent()
-    async with _presence(sent, lambda: LISTED).shown():
+    async with _presence(sent).shown():
         await sent.until(3)
-    whole = SIGN.model_copy(update={"repositories": LISTED})
-    assert set(sent[:-1]) == {whole}
+    assert set(sent[:-1]) == {SIGN}
     assert sent[-1] == SIGN.model_copy(update={"leaves": True})
     count = len(sent)
     await asyncio.sleep(0.03)
     assert len(sent) == count
-
-
-async def test_a_disk_that_fails_silences_no_worker() -> None:
-    sent = Sent()
-
-    def fails() -> Any:
-        raise PermissionError("private words")
-
-    async with _presence(sent, fails).shown():
-        await sent.until(2)
-    assert set(sent[:-1]) == {SIGN}
-
-
-async def test_a_disk_that_does_not_answer_is_asked_once() -> None:
-    sent, asked, answers = Sent(), [], threading.Event()
-
-    def hangs() -> Any:
-        asked.append(1)
-        answers.wait(5)
-        return LISTED
-
-    async with _presence(sent, hangs, disk_answers_within=0.01).shown():
-        await sent.until(3)
-        assert (set(sent), len(asked)) == ({SIGN}, 1)
-        answers.set()
-        async with asyncio.timeout(5):
-            while sent[-1].repositories != LISTED:
-                await asyncio.sleep(0.005)
 
 
 async def test_a_sign_that_fails_ends_no_worker() -> None:
@@ -99,43 +66,24 @@ async def test_a_sign_that_fails_ends_no_worker() -> None:
         if len(tried) == 1:
             raise RuntimeError("private words")
 
-    presence = Presence(SIGN, lambda: None, send, interval=0.01)
+    presence = Presence(SIGN, send, interval=0.01)
     async with presence.shown(), asyncio.timeout(5):
         while len(tried) < 3:
             await asyncio.sleep(0.005)
 
 
-def test_only_what_a_project_can_name_is_listed(tmp_path: Path) -> None:
-    for name in ("lot", "Plans", ".hidden", "two words", "a..b"):
-        (tmp_path / name).mkdir()
-    (tmp_path / "notes.txt").write_text("a")
-    assert names_below(tmp_path) == Below(names=("Plans", "lot"), whole=True)
-    with pytest.raises(FileNotFoundError):
-        names_below(tmp_path / "missing")
-
-
-def test_a_long_list_says_that_it_is_not_whole(tmp_path: Path) -> None:
-    for number in range(MAX_LISTED + 1):
-        (tmp_path / f"r{number}").mkdir()
-    listed = names_below(tmp_path)
-    assert (len(listed.names), listed.whole) == (MAX_LISTED, False)
-
-
 def test_a_worker_says_what_it_was_started_with(tmp_path: Path) -> None:
-    (tmp_path / "lot").mkdir()
     bare = Copies(Repositories(), None)
     sign = sign_of(["b", "a", " no id"], bare, searches=True)
     assert (sign.models, sign.searches_web) == (("a", "b"), True)
     assert not sign.runs_commands
-    assert sign.repositories is None
-    assert bare.names_of_repositories() is None
+    assert not sign.repositories
 
     copies = Copies(Repositories(tmp_path), tmp_path)
     sign = sign_of([], copies, searches=False)
-    assert sign.repositories == UNKNOWN
+    assert sign.repositories
     # Without containers no command runs.
     assert not sign.runs_commands
-    assert copies.names_of_repositories() == LISTED
 
 
 @pytest.fixture

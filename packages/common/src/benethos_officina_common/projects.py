@@ -30,7 +30,6 @@ from benethos_officina_common.texts import (
     GivenId,
     PlainName,
     RemoteAddress,
-    RepositoryName,
 )
 from benethos_officina_common.users import NamedUser
 
@@ -52,9 +51,9 @@ class Project(BaseModel):
     description: str
     # Every agent of the project gets them, behind the instructions of its type.
     instructions: str
-    # The name of the repository that its agents work on.
+    # The name of the repository that its agents work on. The system chose it.
     repository: str | None
-    # Whether the system makes that repository and chose its name.
+    # Whether the system began that repository empty. One with a remote is a clone.
     makes_repository: bool
     # The branch that its threads start from. Without one that is what is checked
     # out.
@@ -68,9 +67,6 @@ class Project(BaseModel):
     has_credential: bool
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool
-    # Whether a confirmed result moves the branch that its threads start from. In a
-    # repository that a person named it moves only while it is checked out nowhere.
-    moves_start: bool
     # The type of the agent in its console. Without one the server takes its own
     # choice.
     coordinator: str | None
@@ -131,14 +127,13 @@ class NewProject(BaseModel):
     name: PlainName
     description: BoundedText = ""
     instructions: Instructions = ""
-    repository: RepositoryName | None = None
-    # Asks for a repository that the system makes. Nothing else names one then.
+    # Asks for an empty repository. A remote in its place asks for a clone of it.
+    # With neither the project has none.
     makes_repository: bool = False
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
     git_server: GitServer | None = None
     lasting_branches: bool = False
-    moves_start: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
     notices: bool = True
@@ -155,12 +150,11 @@ class NewProject(BaseModel):
     skills: AllowedSkills = "all"
 
     @model_validator(mode="after")
-    def _names_no_other_repository(self) -> Self:
-        named = (self.repository, self.start_branch, self.remote)
+    def _begins_one_way(self) -> Self:
+        named = (self.start_branch, self.remote)
         if self.makes_repository and any(one is not None for one in named):
             raise ValueError(
-                "a repository that the system makes takes no name, no branch to start"
-                " from and no remote"
+                "an empty repository takes no branch to start from and no remote"
             )
         return self
 
@@ -181,7 +175,6 @@ class ProjectChange(BaseModel):
     # It goes with the remote, and with its address unless it is given again.
     git_server: GitServer | None = None
     lasting_branches: bool = False
-    moves_start: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
     notices: bool = True

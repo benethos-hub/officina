@@ -36,7 +36,7 @@ async def test_nothing_from_such_an_agent_comes_into_its_thread(
     tasks: Tasks,
     to_close: list[CloseCopy],
 ) -> None:
-    yard = await yard_of(repository="Parking", lasting_branches=True, moves_start=True)
+    yard = await yard_of(makes_repository=True, lasting_branches=True)
     thread = await yard.thread("Review")
     family = await work(await threads.enter(thread, "a", "reader"))
     briefing = await family.begin(family.root)

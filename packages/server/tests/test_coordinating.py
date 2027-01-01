@@ -327,12 +327,20 @@ async def test_a_task_opens_a_closed_thread_again(
 @pytest.mark.parametrize(
     ("fields", "told", "listed"),
     [
-        ({"repository": "yard"}, "does not move the branch", True),
+        (
+            {"makes_repository": False, "remote": "https://git.example/yard"},
+            "does not move the branch",
+            True,
+        ),
         # Such a project has no start that could lack the result.
-        ({"repository": None}, "stays in the files of the project", False),
+        (
+            {"makes_repository": False, "repository": None},
+            "stays in the files of the project",
+            False,
+        ),
         (
             {
-                "repository": "yard",
+                "makes_repository": False,
                 "remote": "https://git.example/yard",
                 "git_server": GitServer.FORGEJO,
             },
@@ -462,7 +470,10 @@ async def test_a_coordinator_without_a_memory_keeps_no_notes(
     assert briefing.console is not None
     # The list is there, and it is empty for a type that reads nothing.
     project, _, rest = briefing.console.overview.partition("\n\n")
-    assert project.startswith("The project has the repository Yard. A person named it.")
+    name = f"yard_{coordinator.project_id}"
+    assert project.startswith(
+        f"The project has the repository {name}. The system made it."
+    )
     assert rest == (
         "The threads of the project:\nThe project has no thread yet.\n\n"
         "Your notes, the one changed last first:\nYou keep no note yet."

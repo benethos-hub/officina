@@ -41,7 +41,7 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     work: Work,
 ) -> None:
     assert await _list(api) == []
-    project = await projects.enter("parking", "Parking")
+    project = await projects.enter("parking", makes_repository=True)
     thread = await threads.open(project.id, "Count cars", None)
     run_id = await threads.enter(thread.id, "Count.", "engineer")
     first = await work(run_id)
@@ -80,7 +80,7 @@ async def test_questions_and_commands_of_all_runs_are_listed(
     assert (question["command"], question["task"]) == (None, "Alone.")
     assert (question["place"], question["project"]) == (1, "alone-1")
     # One project can be asked for alone.
-    other = await projects.enter("trains", None)
+    other = await projects.enter("trains")
     in_project = [make["command"], harm["command"]]
     listed = await _list(api, project=str(project.id))
     assert [one["command"] for one in listed] == in_project
@@ -142,8 +142,8 @@ async def test_a_line_that_is_held_waits_when_a_run_is_behind_it(
     work: Work,
     stored_runs: StoredRuns,
 ) -> None:
-    project = await projects.enter("parking", "Parking")
-    other = await projects.enter("trains", None)
+    project = await projects.enter("parking", makes_repository=True)
+    other = await projects.enter("trains")
     thread = await threads.open(project.id, "Count cars", None)
     first = await threads.enter(thread.id, "Count.", "engineer")
     await threads.enter(thread.id, "Write it down.", "engineer")
@@ -183,7 +183,7 @@ async def test_a_line_that_is_held_waits_when_a_run_is_behind_it(
 async def test_a_line_that_is_held_with_nothing_behind_it_waits_for_nobody(
     api: AsyncClient, projects: Projects, threads: Threads, runs: Runs, work: Work
 ) -> None:
-    project = await projects.enter("parking", None)
+    project = await projects.enter("parking")
     thread = await threads.open(project.id, "Count cars", None)
     first = await work(await threads.enter(thread.id, "Count.", "engineer"))
     await runs.stop(first.run_id)

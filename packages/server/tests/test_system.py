@@ -15,7 +15,6 @@ from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.messaging.signs import (
     WORKER_SIGN_INTERVAL,
     WORKER_SIGN_LASTS,
-    Below,
     WorkerSign,
 )
 from benethos_officina_server.data.storage.revisions import newest_revision
@@ -30,13 +29,13 @@ EVERYTHING: dict[str, Any] = {
     "models": ("default", "judge"),
     "searches_web": True,
     "runs_commands": True,
-    "repositories": Below(names=(), whole=True),
+    "repositories": True,
 }
 NOTHING: dict[str, Any] = {
     "models": (),
     "searches_web": False,
     "runs_commands": False,
-    "repositories": None,
+    "repositories": False,
 }
 
 
@@ -142,10 +141,9 @@ async def test_a_worker_is_there_until_it_leaves_or_is_silent(
 async def test_what_no_worker_can_do(
     api: AsyncClient, workers: Workers, projects: Projects, later: Any
 ) -> None:
-    link: Any = {"repository": "lot"}
-    await projects.enter("parking", **link, coordinator_model="strong")
+    await projects.enter("parking", makes_repository=True, coordinator_model="strong")
     # Nobody works in it.
-    old = await projects.enter("old", repository="old")
+    old = await projects.enter("old", makes_repository=True)
     await projects.archive(old.id)
     later(WORKER_SIGN_INTERVAL * 2)
     assert await _missing(api) == {
@@ -154,30 +152,23 @@ async def test_what_no_worker_can_do(
         ("model", "strong"): ["parking"],
         ("search", None): ["dispatcher"],
         ("commands", None): ["helper"],
-        ("repository", "lot"): ["parking"],
+        ("repository", None): ["parking"],
     }
     await workers.take(_sign())
-    # It has a place for the repository, and it is not there.
-    assert set(await _missing(api)) == {
-        ("model", "strong"),
-        ("repository", "lot"),
-    }
+    assert set(await _missing(api)) == {("model", "strong")}
     # What one worker lacks another one can have.
-    more = NOTHING | {
-        "models": ("strong",),
-        "repositories": Below(names=("Lot",), whole=True),
-    }
+    more = NOTHING | {"models": ("strong",)}
     await workers.take(_sign(**more))
     assert await _missing(api) == {}
 
 
-async def test_a_repository_that_is_made_needs_a_place_alone(
+async def test_a_repository_needs_a_worker_with_a_folder_for_them(
     api: AsyncClient, workers: Workers, projects: Projects, later: Any
 ) -> None:
-    project = await projects.enter("new", makes_repository=True)
+    await projects.enter("new", remote="https://git.example/team/new")
     later(WORKER_SIGN_INTERVAL * 2)
-    await workers.take(_sign(repositories=None))
-    assert await _missing(api) == {("repository", project.repository): ["new"]}
+    await workers.take(_sign(repositories=False))
+    assert await _missing(api) == {("repository", None): ["new"]}
     await workers.take(_sign())
     assert await _missing(api) == {}
 

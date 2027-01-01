@@ -524,7 +524,7 @@ async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one
 async def test_an_entry_says_that_its_work_is_not_there(
     project: Any, console_requests: Console, projects: Projects, threads: Threads
 ) -> None:
-    local = {"repository": "Gates", "moves_start": True}
+    local = {"repository": "Gates", "makes_repository": True}
     await projects.change(project.project_id, **local)
     thread_id = await project.thread()
     (offer,) = await project.leave(thread_id, "The gate opens with a card.")
@@ -545,18 +545,21 @@ async def test_an_entry_says_that_its_work_is_not_there(
     assert "Its thread was given up" in await reader.told(ReadPoint(point=offer))
 
 
-REMOTE = {"repository": "Gates", "remote": "https://git.example/team/gates"}
+REMOTE = {
+    "repository": "Gates",
+    "makes_repository": False,
+    "remote": "https://git.example/team/gates",
+}
 
 
 @pytest.mark.parametrize(
     ("fields", "taken", "missing"),
     [
         # Nobody knows what a person brings in at a remote.
-        (REMOTE | {"moves_start": True}, True, None),
-        ({"repository": None, "moves_start": True}, True, None),
-        ({"repository": "Gates", "moves_start": False}, True, None),
-        ({"repository": "Gates", "moves_start": True}, True, "not_in"),
-        (REMOTE | {"moves_start": True}, False, "given_up"),
+        (REMOTE, True, None),
+        ({"repository": None, "makes_repository": False}, True, None),
+        ({"repository": "Gates"}, True, "not_in"),
+        (REMOTE, False, "given_up"),
     ],
 )
 async def test_work_is_missing_only_where_the_project_brings_it_in(
@@ -608,9 +611,7 @@ async def test_an_entry_goes_by_the_result_that_holds_its_run(
     if now is not None:
         results.append((now, now == "brought_in", None))
     with psycopg.connect(tables) as connection:
-        connection.execute(
-            "UPDATE projects SET repository = 'gates', moves_start = true"
-        )
+        connection.execute("UPDATE projects SET repository = 'gates'")
         for state, taken, counts_to in results:
             connection.execute(
                 "INSERT INTO thread_results (thread_id, state, taken, counts_to_place)"
@@ -695,7 +696,7 @@ async def test_a_person_reads_the_points_of_a_project(
         "blocked": 0,
     }
     entry = whole["points"][-1]
-    assert (entry["level"], entry["work_missing"]) == ("project", None)
+    assert (entry["level"], entry["work_missing"]) == ("project", "not_in")
     assert entry["found_by"]["thread_id"] == str(fees)
     assert [step["what"] for step in entry["steps"]] == ["offered", "put_to_use"]
     first = await read(most=3)

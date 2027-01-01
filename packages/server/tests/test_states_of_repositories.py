@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any
@@ -27,7 +28,7 @@ from benethos_officina_common.messaging.turns import PackRepository
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.tables.projects import repository_packs
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
-from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.projects import Project
 from given_messages import given
 
 COMMIT, OTHER = "c" * 40, "d" * 40
@@ -45,8 +46,8 @@ NOTED, NOT_WANTED = PackNoted(), PackNotWanted()
 
 
 @pytest.fixture
-async def project(projects: Projects) -> Project:
-    return await projects.enter("parking", repository="parking-lot")
+async def project(with_repository: Callable[[str], Awaitable[Project]]) -> Project:
+    return await with_repository("parking")
 
 
 @pytest.fixture
@@ -284,7 +285,7 @@ async def test_a_person_hears_that_there_is_no_such_state(
     assert await packs.failed(told) == NOTED
     failed = await _stands(api, url)
     assert (failed["state"], failed["states"]["tags"]) == ("failed", [])
-    assert failed["reason"].startswith("The repository parking-lot has no ")
+    assert failed["reason"].startswith("The repository parking_")
     assert words in failed["reason"]
 
 

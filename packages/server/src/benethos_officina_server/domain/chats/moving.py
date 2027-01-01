@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -16,6 +17,7 @@ from benethos_officina_server.domain.projects.projects import (
     UnknownProjectError,
     add_project,
     new_project,
+    refuse_remote,
 )
 from benethos_officina_server.domain.runs.given_files import move_to_project
 from benethos_officina_server.domain.runs.line import ENDS
@@ -33,17 +35,26 @@ class ProjectForChat:
 
     name: str
     makes_repository: bool = False
+    remote: str | None = None
 
 
-async def hold_project(data: Transaction, to: UUID | ProjectForChat, by: UUID) -> UUID:
+async def hold_project(
+    data: Transaction,
+    to: UUID | ProjectForChat,
+    by: UUID,
+    without_tls: Collection[str],
+) -> UUID:
     """Return the project that a chat goes into, held until the end.
 
     That is done before the chat is held, as everywhere. ``by`` is the user. Raise
-    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` for a new
-    one.
+    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` or
+    ``RemoteRefusedError`` for a new one.
     """
     if isinstance(to, ProjectForChat):
-        new = new_project(to.name, makes_repository=to.makes_repository)
+        new = new_project(
+            to.name, makes_repository=to.makes_repository, remote=to.remote
+        )
+        refuse_remote(new, without_tls)
         await add_project(data, new, by=by)
         return new.id
     if await data.projects.lock(to) is None:
