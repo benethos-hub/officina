@@ -15,16 +15,13 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
 
-import psycopg
 import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import Select, select
 
 from benethos_officina_common.messaging.event_data import SkillLoadEndedData
 from benethos_officina_common.messaging.events import SkillLoadEnded
-from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
-from benethos_officina_common.states import PointLevel, PointState
 from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.storage import project_access
 from benethos_officina_server.data.storage.database import Database
@@ -37,8 +34,8 @@ from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.skills import Skill, Skills
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.workers import Workers
-from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.web.paths import PATHS
+from given_projects import Filled, Filling
 
 Work = Callable[[UUID], Awaitable[Any]]
 LeaveOut = Callable[..., None]
@@ -139,103 +136,20 @@ def workers_heard(workers: Workers, monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@dataclass
-class Filled:
-    """A project with something in every list, and what names it."""
-
-    id: UUID
-    name: str
-    thread_ids: list[UUID] = field(default_factory=list)
-    run_ids: list[UUID] = field(default_factory=list)
-    agent_ids: list[UUID] = field(default_factory=list)
-    paused: Any = None
-    # An agent whose turn goes on.
-    busy: Any = None
-
-    def names(self) -> list[str]:
-        ids = [self.id, *self.thread_ids, *self.run_ids, *self.agent_ids]
-        return [self.name, *map(str, ids)]
-
-
 Fill = Callable[[str], Awaitable[Filled]]
 
 
 @pytest.fixture
-def fill(
-    database: Database,
-    tables: str,
-    projects: Projects,
-    threads: Threads,
-    work: Work,
-    events: Events,
-) -> Fill:
-    async def enter(found: Filled, title: str, *tasks: str) -> UUID:
-        thread = await threads.open(found.id, f"{found.name} tide {title}", None)
-        found.thread_ids.append(thread.id)
-        for task in tasks:
-            run_id = await threads.enter(thread.id, f"{found.name} {task}", "engineer")
-            found.run_ids.append(run_id)
-        return thread.id
+def fill(filling: Filling, events: Events) -> Fill:
+    """Enter projects with something in every list. An agent there loaded a skill."""
 
-    async def begin(found: Filled) -> Any:
-        family = await work(found.run_ids[-1])
-        found.agent_ids.append(family.root)
-        return family
-
-    async def load_skill(family: Any) -> None:
-        frame = family._frame(family.root)
+    async def filled(name: str) -> Filled:
+        found = await filling(name)
+        family = found.families["works"]
         data = SkillLoadEndedData(
             call_id="a", skill="letter", loaded=True, missing=None
         )
-        await events.take(SkillLoadEnded(**frame, data=data))
-
-    async def filled(name: str) -> Filled:
-        project = await projects.enter(
-            name,
-            makes_repository=True,
-            description="tide",
-            skills=("gone",),
-            # Every thread below works at the same time.
-            threads_at_work=8,
-        )
-        found = Filled(project.id, name)
-        # A question waits.
-        await enter(found, "asks", "ask")
-        asking = await begin(found)
-        await asking.ask(asking.root, f"{name} which one?")
-        await asking.wait("ask")
-        await enter(found, "works", "work")
-        found.busy = await begin(found)
-        # An agent is paused until a person adds money. It loaded a skill before.
-        await enter(found, "pays", "pay")
-        found.paused = await begin(found)
-        await load_skill(found.paused)
-        await found.paused.pause(reason="money")
-        # A run failed, and another one is held behind it.
-        failing = await enter(found, "fails", "fail")
-        family = await begin(found)
-        run_id = await threads.enter(failing, f"{name} behind", "engineer")
-        found.run_ids.append(run_id)
-        await family.fail(family.root)
-        # A result that was checked waits, and a point for the memory.
-        checked = await enter(found, "checked")
-        with psycopg.connect(tables) as connection:
-            connection.execute(
-                "UPDATE threads SET checked_at = now(), checked_in_run_id = %s"
-                " WHERE id = %s",
-                (found.run_ids[0], checked),
-            )
-        async with database.transaction() as data:
-            number = await data.points.add(
-                NewPoint(
-                    level=PointLevel.PROJECT,
-                    project_id=found.id,
-                    kind=PointKind.FACT,
-                    text=f"{name} tide is high.",
-                    state=PointState.OFFERED,
-                )
-            )
-            await data.points.give([number], to_person=True)
+        await events.take(SkillLoadEnded(**family._frame(family.root), data=data))
         return found
 
     return filled
@@ -322,8 +236,8 @@ async def test_what_waits_is_counted_where_the_user_decides_on_it(
     assert len(numbers) == 7
     assert before["harbor"]["standing"] == "needs_person"
     assert (counted["every"], counted["needs_person"]) == (2, 2)
-    standings = ["to_confirm", "held", "asks", "asks"]
-    assert await waiting() == (standings, 4, 5)
+    standings = ["to_confirm", "held", "asks", "asks", "asks"]
+    assert await waiting() == (standings, 5, 6)
     # Somebody else decides there. So nothing waits for the user.
     leave_out(out.id, OPERATES)
     after, counted = await rows()
@@ -331,7 +245,7 @@ async def test_what_waits_is_counted_where_the_user_decides_on_it(
     assert after["harbor"]["standing"] == "working"
     assert after["parking"] == before["parking"]
     assert (counted["every"], counted["needs_person"]) == (2, 1)
-    assert await waiting() == ([], 0, 5)
+    assert await waiting() == ([], 0, 6)
     # A thread still says how it stands.
     path = f"/api/projects/{out.id}/threads/page"
     page = (await _read(api, path)).json()
@@ -371,7 +285,7 @@ async def test_a_text_takes_no_file_of_a_project_that_is_left_out(
     entered = await api.post(f"/api/threads/{theirs.id}/runs", json=body)
     assert entered.status_code == 201, entered.text
     leave_out(out.id)
-    own = f"/api/threads/{kept.thread_ids[0]}/runs"
+    own = f"/api/threads/{kept.threads['asks']}/runs"
 
     async def along(one: object) -> tuple[int, str]:
         answer = await api.post(own, json={"task": "Look.", "attachments": [str(one)]})
@@ -387,8 +301,8 @@ async def test_only_pauses_that_may_be_ended_one_by_one_end_together(
     leave_out(out.id, OPERATES)
     answer = await api.post("/api/agents/go-on", json={"reason": "money"})
     assert answer.status_code == 204, answer.text
-    assert await kept.paused.state() != "paused"
-    assert await out.paused.state() == "paused"
+    assert await kept.families["pays"].state() != "paused"
+    assert await out.families["pays"].state() == "paused"
 
 
 async def _told(changes: Changes) -> list[Change | RequestSign]:
@@ -403,7 +317,7 @@ async def _told(changes: Changes) -> list[Change | RequestSign]:
 
 
 def _sign(found: Filled) -> RequestSign:
-    family = found.busy
+    family = found.families["works"]
     return RequestSign(
         run_id=family.run_id,
         agent_id=family.root,
@@ -428,13 +342,11 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
     heard: set[str],
     database: Database,
     live: Live,
-    fill: Fill,
-    threads: Threads,
-    work: Work,
+    filling: Filling,
     leave_out: LeaveOut,
     user_id: UUID,
 ) -> None:
-    kept, out = await fill("parking"), await fill("harbor")
+    kept, out = await filling("parking"), await filling("harbor")
     for condition in conditions:
         leave_out(out.id, condition)
     signs = Signs(database, live)
@@ -442,13 +354,7 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
     async def news_of(found: Filled) -> set[str]:
         """Change what every list shows, let a request run, and say what is told."""
         await signs.take(_sign(found))
-        thread = await threads.open(found.id, f"{found.name} tide new", None)
-        found.thread_ids.append(thread.id)
-        run_id = await threads.enter(thread.id, f"{found.name} more", "engineer")
-        found.run_ids.append(run_id)
-        family = await work(run_id)
-        await family.ask(family.root, f"{found.name} what now?")
-        await family.wait("ask")
+        await filling.question(found, "new")
         live.put(Change("project", project_id=found.id))
         live.put(Change("memory", project_id=found.id))
         told = await _told(changes)
@@ -475,7 +381,7 @@ async def test_a_page_that_is_opened_later_gets_no_sign_of_what_is_left_out(
         await changes.begin()
         told = await _told(changes)
     assert [one.run_id for one in told if isinstance(one, RequestSign)] == [
-        kept.busy.run_id
+        kept.families["works"].run_id
     ]
 
 
