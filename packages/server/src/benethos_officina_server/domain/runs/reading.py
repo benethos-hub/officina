@@ -90,7 +90,7 @@ class Reader(Protocol):
     async def waiting(
         self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingForPerson]:
-        """Return the questions and commands that wait for a person, the oldest first.
+        """Return the questions and commands on which ``by`` decides, the oldest first.
 
         They come from all runs or from those of a project.
         """

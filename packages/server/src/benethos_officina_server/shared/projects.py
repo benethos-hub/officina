@@ -109,15 +109,16 @@ class ListedProject:
     """A project with what is counted of it."""
 
     project: Project
-    # How many of each wait for a person, how many lines are held while runs wait in
-    # them, on how many results a person decides, and in how many threads any of it is.
+    # How many of each wait for the one who reads the list, how many lines are held
+    # while runs wait in them, on how many results that user decides, and in how many
+    # threads any of it is.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
-    # On how many points for the memory a person decides.
+    # On how many points for the memory that user decides.
     points_waiting: int
     # How much the archives of its memory hold.
     archive_bytes: int
@@ -218,7 +219,7 @@ class ListedThread:
     # How many of them wait in its line, and how many are at work.
     in_line: int
     at_work: int
-    # How many of each wait for a person.
+    # How many of each wait there, whoever decides on them.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int

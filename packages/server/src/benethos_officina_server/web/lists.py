@@ -48,7 +48,8 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """List projects with how each one stands, in the order of their names.
 
         Without `state` the archive is left out. `text` is a part of the name or of
-        the description.
+        the description. A project needs a person when something there waits for the
+        user who asks.
         """
         wanted = WantedProjects(state=state, text=text.strip())
         return project_list_sent(await lists.projects(wanted, by=by), by)
@@ -80,8 +81,8 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """List threads of a project without its console, the newest first.
 
         `title` is a part of the title. `after` is the id of the last thread that the
-        reader has. The threads that were opened before it follow. With `waiting` there
-        are none in a project in which the reader does not let agents work.
+        reader has. The threads that were opened before it follow. With `waiting` they
+        are those in which something waits for the user who asks.
         """
         wanted = WantedThreads(state=state, opened_by=opened_by, title=title.strip())
         try:

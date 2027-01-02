@@ -29,6 +29,7 @@ from benethos_officina_common.messaging.skills import (
     SkillPartRead,
 )
 from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
@@ -406,6 +407,29 @@ async def test_a_person_sees_how_the_newest_load_went(
         assert await load(number, skill, loaded=True, missing=None) == newest
     newest = await load(4, "letter", loaded=True, missing=None)
     assert (newest["loaded"], newest["missing"]) == (True, None)
+
+
+async def test_the_newest_load_in_a_chat_is_for_who_reads_the_chat(
+    api: AsyncClient,
+    chats: Chats,
+    work: Work,
+    events: Events,
+    database: Database,
+    somebody: Any,
+) -> None:
+    """No agent of a chat has a skill today, so the test stores the load itself."""
+    chat = await chats.begin("Heat pumps")
+    (run,) = await chats.runs(chat.id)
+    family = await work(run.id)
+    told = SkillLoadEndedData(call_id="a", skill="letter", loaded=True, missing=None)
+    await events.take(SkillLoadEnded(**family._frame(family.root), data=told))
+    bo, cy = await somebody("Bo"), await somebody("Cy", Role.ADMINISTRATOR)
+    async with database.transaction() as data:
+        await data.chat_members.give(chat.id, bo.id, Access.READ)
+    for page, load in ((api, str(run.id)), (bo.api, str(run.id)), (cy.api, None)):
+        (letter, _) = (await page.get("/api/skills")).json()["skills"]
+        newest = letter["newest_load"]
+        assert (newest and newest["run_id"]) == load
 
 
 def test_the_example_holds_the_skills_that_its_engineer_may_use() -> None:

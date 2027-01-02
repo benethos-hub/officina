@@ -1,4 +1,4 @@
-"""Read the points that wait for the decision of a person."""
+"""Read the points that wait for the decision of the owner of a project."""
 
 from __future__ import annotations
 
@@ -56,7 +56,8 @@ class PointQuestions:
     ) -> list[PointQuestion]:
         """Return all questions or those of a project, the oldest first.
 
-        They come from the projects that the user ``by`` reads.
+        They come from the projects of the user ``by``, since the owner of a project
+        decides on its points.
         """
         async with self._database.transaction() as data:
             points = await data.points.for_person(project_id, by=by)

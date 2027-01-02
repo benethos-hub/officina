@@ -23,7 +23,14 @@ from benethos_officina_server.domain.rights import Right, Ruling
 from benethos_officina_server.web import who_may
 from benethos_officina_server.web.paths import PATHS
 from benethos_officina_server.web.refusals import NO_MORE
-from given_chats import OF_A_CHAT, WENT_ALONG, chat_that_waits, nowhere, told
+from given_chats import (
+    OF_A_CHAT,
+    WENT_ALONG,
+    chat_that_waits,
+    nowhere,
+    point_in,
+    told,
+)
 
 Work = Callable[[UUID], Awaitable[Any]]
 LETS_DO = {
@@ -152,6 +159,26 @@ async def test_each_act_in_a_chat_asks_once_more(
         assert await _whole(people["owner"], chat) == before
 
 
+async def test_a_point_in_a_chat_is_for_who_reads_the_chat(
+    people: dict[str, Page],
+    chat: dict[str, Any],
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    number = await point_in(chat, people["administrator"].api, database)
+    act = "GET /api/points/{number}"
+    nothing = told(await people["stranger"].ask(act, **nowhere()))
+    for _ in range(2):
+        for who in LETS_DO:
+            answer = await people[who].ask(act, number=number)
+            assert answer.json()["text"] == "A pump is loud.", who
+        # The administrator owns the project of the point. That opens nothing.
+        for who in NOBODY:
+            assert told(await people[who].ask(act, number=number)) == nothing, who
+        # The second time the check in front of the path lets everybody through.
+        monkeypatch.setattr(who_may, "has_right", lambda *_: Ruling.ALLOWED)
+
+
 async def test_a_chat_says_what_the_one_who_asks_has_there(
     people: dict[str, Page], chat: dict[str, Any]
 ) -> None:
@@ -199,16 +226,17 @@ async def test_the_owner_alone_decides_on_a_command(
 ) -> None:
     owner, body = people["owner"], OF_A_CHAT[VERDICT]
 
-    async def commands() -> list[str]:
-        waiting = await owner.read("/api/waiting")
+    async def commands(who: str) -> list[str]:
+        waiting = await people[who].read("/api/waiting")
         return [one["command"]["command"] for one in waiting if one["command"]]
 
     for who in ("reader", "writer"):
         refused = await people[who].ask(VERDICT, body, **chat)
         assert told(refused) == (403, '{"detail":"Only the owner does this."}')
-        assert await commands() == ["make"]
+        # It is in the list of the one who decides on it.
+        assert (await commands(who), await commands("owner")) == ([], ["make"])
     assert (await owner.ask(VERDICT, body, **chat)).status_code == 204
-    assert await commands() == []
+    assert await commands("owner") == []
 
 
 async def test_the_lists_hold_what_an_access_opens(
@@ -262,6 +290,27 @@ async def test_a_pause_in_a_chat_is_ended_by_who_can_write(
     ended = await people["writer"].ask(every, {"reason": "money"})
     assert ended.status_code == 204
     assert await family.state() == AgentState.READY
+
+
+async def test_a_file_that_a_writer_sends_along_is_of_the_chat(
+    people: dict[str, Page], chat: dict[str, Any]
+) -> None:
+    owner, writer = people["owner"], people["writer"]
+    sent = (await writer.api.post("/api/files/gas.csv", content=b"3;4")).json()["id"]
+    content = f"/api/files/{sent}/content"
+    assert (await owner.api.get(content)).status_code == 404
+    text = {"text": "And gas?", "attachments": [sent]}
+    entered = await writer.ask("POST /api/chats/{chat_id}/runs", text, **chat)
+    assert entered.status_code == 201, entered.text
+    for who in LETS_DO:
+        assert (await people[who].api.get(content)).content == b"3;4", who
+    for who in NOBODY:
+        assert (await people[who].api.get(content)).status_code == 404, who
+    # It goes out of sight with the chat, also for the one who sent it.
+    end = f"DELETE /api/chats/{chat['chat_id']}/members/{writer.id}"
+    assert (await owner.ask(end)).status_code == 204
+    assert (await writer.api.get(content)).status_code == 404
+    assert (await owner.api.get(content)).content == b"3;4"
 
 
 async def test_an_access_to_one_chat_opens_no_other(

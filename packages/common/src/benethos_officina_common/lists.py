@@ -111,16 +111,16 @@ class ProjectInList(Project):
 
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
-    # How many questions, commands and pauses wait for a person, how many lines are held
-    # while runs wait in them, on how many results a person decides, and in how many
-    # threads any of it is.
+    # How many questions, commands and pauses wait for the one who asks, how many lines
+    # are held while runs wait in them, on how many results that user decides, and in
+    # how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
-    # On how many points for its memory a person decides. They belong to no run.
+    # On how many points for its memory that user decides. They belong to no run.
     points_waiting: int
     # Whether the archives of its memory have reached their limit. That stops nothing.
     archive_full: bool
@@ -171,7 +171,7 @@ class ThreadInPage(Thread):
     # Whether one of them is at work.
     working: bool
     last_run: LastRun | None
-    # How many questions, commands and pauses wait for a person.
+    # How many questions, commands and pauses wait there, whoever decides on them.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int
