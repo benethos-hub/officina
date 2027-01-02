@@ -23,7 +23,14 @@ from benethos_officina_server.domain.rights import Right, Ruling
 from benethos_officina_server.web import who_may
 from benethos_officina_server.web.paths import PATHS
 from benethos_officina_server.web.refusals import NO_MORE
-from given_chats import OF_A_CHAT, WENT_ALONG, chat_that_waits, nowhere, told
+from given_chats import (
+    OF_A_CHAT,
+    WENT_ALONG,
+    chat_that_waits,
+    nowhere,
+    point_in,
+    told,
+)
 
 Work = Callable[[UUID], Awaitable[Any]]
 LETS_DO = {
@@ -150,6 +157,26 @@ async def test_each_act_in_a_chat_asks_once_more(
             assert act.endswith("/move") or answer.json() == {"detail": why}, act
     if who in (*NOBODY, "reader"):
         assert await _whole(people["owner"], chat) == before
+
+
+async def test_a_point_in_a_chat_is_for_who_reads_the_chat(
+    people: dict[str, Page],
+    chat: dict[str, Any],
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    number = await point_in(chat, people["administrator"].api, database)
+    act = "GET /api/points/{number}"
+    nothing = told(await people["stranger"].ask(act, **nowhere()))
+    for _ in range(2):
+        for who in LETS_DO:
+            answer = await people[who].ask(act, number=number)
+            assert answer.json()["text"] == "A pump is loud.", who
+        # That holds for the owner of the project too which the point names.
+        for who in NOBODY:
+            assert told(await people[who].ask(act, number=number)) == nothing, who
+        # The second time the check in front of the path lets everybody through.
+        monkeypatch.setattr(who_may, "has_right", lambda *_: Ruling.ALLOWED)
 
 
 async def test_a_chat_says_what_the_one_who_asks_has_there(
