@@ -28,14 +28,6 @@ function pathOfSide(projectId: string, side: FileSide): string {
   return `/api/projects/${encodeURIComponent(projectId)}/${side}`;
 }
 
-/**
- * On which side a file stands. The first save of a name decides that. A server of an
- * earlier version does not say it, and who saved the newest version is the best guess then.
- */
-export function sideOf(file: ProjectFile): FileSide {
-  return file.belongs_to ?? (file.run_id === null ? "attachments" : "results");
-}
-
 /** Which files a list shows and in which order. */
 export interface FileFilter {
   /** Words that all stand in the name, or in the title of the thread that saved it. */

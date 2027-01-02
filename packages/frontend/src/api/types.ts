@@ -11,17 +11,12 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
 export type Project = Schemas["Project"];
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
-/**
- * One version of a file of a project. A server of an earlier version does not say that the
- * coordinator saved it, whether it is an attachment or a result, nor of what it is a copy.
- */
-export type ProjectFile = Omit<Schemas["ProjectFile"], LaterInFile> &
-  Partial<Pick<Schemas["ProjectFile"], LaterInFile>>;
-type LaterInFile = "by_coordinator" | "belongs_to" | "copy_of";
+/** One version of a file of a project. */
+export type ProjectFile = Schemas["ProjectFile"];
 /** Where a file belongs: to what a person gave the project or to what agents made. */
 export type FileSide = Schemas["FileSide"];
 /** Some files of one side, how many there are, and how many each group would show. */
-export type FilePage = Omit<Schemas["FilePage"], "files"> & { files: ProjectFile[] };
+export type FilePage = Schemas["FilePage"];
 /** What a file is for a person who looks for it. */
 export type FileGroup = Schemas["FileGroup"];
 export type FileOrder = Schemas["FileOrder"];

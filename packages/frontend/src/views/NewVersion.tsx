@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { FilePick, Form } from "../blocks/Form";
-import { MAX_FILE, saveFile, sideOf } from "../live/files";
+import { MAX_FILE, saveFile } from "../live/files";
 import { sayWhatStays } from "./copies";
 import { endingOf } from "./fileName";
 import { useSending } from "./sending";
@@ -28,7 +28,7 @@ export function NewVersion({ projectId, file, close }: Props) {
     // The Enter key sends a form whose button is switched off.
     if (picked === null || wrong !== null) return;
     void send(async () => {
-      await saveFile(projectId, file.name, picked, sideOf(file));
+      await saveFile(projectId, file.name, picked, file.belongs_to);
       close();
     });
   }

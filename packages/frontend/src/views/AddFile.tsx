@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { FilePick, Form, Input } from "../blocks/Form";
-import { MAX_ALL, MAX_FILE, saveFile, sideOf, useFileNamed } from "../live/files";
+import { MAX_ALL, MAX_FILE, saveFile, useFileNamed } from "../live/files";
 import { MAX_NAME, fittingName, whyNot } from "./fileName";
 import { useSending } from "./sending";
 import { saySize, whyTooLarge } from "./size";
@@ -80,7 +80,7 @@ export function AddFile({ projectId, close }: Props) {
 
 /** A result keeps its name for itself. The server refuses an attachment under it. */
 function whyNotOverResult(before: ProjectFile | undefined): string | null {
-  if (before === undefined || sideOf(before) === "attachments") return null;
+  if (before === undefined || before.belongs_to === "attachments") return null;
   return "A result has this name. Give this file another name, or give the result a new version on the page Results.";
 }
 
@@ -91,7 +91,7 @@ function hintOf(given: string, name: string, before: ProjectFile | undefined): s
     said.push(`The file is named "${given}" on your machine.`);
   }
   said.push("A name is one word with an ending. You can change it.");
-  if (before !== undefined && sideOf(before) === "attachments") {
+  if (before?.belongs_to === "attachments") {
     said.push(
       `A file of this name exists. This one becomes its version ${String(before.version + 1)}.`,
     );
