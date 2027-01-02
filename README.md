@@ -401,7 +401,7 @@ as said here.
   settings switch off the check of passwords against known leaks. Its
   admin pages are left: while one is open, the gateway asks GitHub for
   the newest release of LiteLLM, and one page shows a picture from
-  GitHub. This was read in the source of version 1.108.35. The traffic
+  GitHub. This was read in the source of version 1.108.36. The traffic
   of the container was not measured. The [README of the
   gateway](containers/development/gateway/README.md) names the variables.
 
