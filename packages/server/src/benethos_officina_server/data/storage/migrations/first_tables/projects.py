@@ -43,7 +43,7 @@ STATEMENTS: Final = (
     )
     """,
     """
-    CREATE UNIQUE INDEX projects_name_key ON projects (name)
+    CREATE UNIQUE INDEX projects_name_key ON projects (owner_user_id, name)
     WHERE archived_at IS NULL
     """,
     "CREATE INDEX ON projects (owner_user_id)",
@@ -77,11 +77,13 @@ STATEMENTS: Final = (
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
                 'repository_packed', 'result_asked_for', 'result_left',
-                'thread_opened_again', 'handed_over')),
+                'thread_opened_again', 'handed_over', 'shared', 'access_changed',
+                'share_ended')),
         about text[] NOT NULL,
         about_user_id uuid,
         CONSTRAINT project_changes_about_user_check
-            CHECK ((about_user_id IS NOT NULL) = (what = 'handed_over'))
+            CHECK ((about_user_id IS NOT NULL) = (what IN ('handed_over', 'shared',
+                'access_changed', 'share_ended')))
     )
     """,
     "CREATE INDEX ON project_changes (project_id, position)",

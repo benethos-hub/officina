@@ -59,9 +59,9 @@ class LeftBehind:
             return []
         if to is None or not is_there:
             raise ProjectsLeftError(len(given), is_named=to is not None)
-        for project_id in given:
-            await give(data, project_id, to, by=by)
-        return given
+        for project in given:
+            await give(data, project, to, by=by)
+        return [one.id for one in given]
 
     async def stop_chats(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
         """Stop every run in the chats of a user that works or waits.

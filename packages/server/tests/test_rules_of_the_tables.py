@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+import psycopg
 import pytest
 from psycopg.errors import ForeignKeyViolation, NotNullViolation
 from sqlalchemy import (
@@ -58,6 +59,7 @@ HOLDS: dict[str, dict[str, Any]] = {
     "point_changes": {"what": "marked", "by": "agent"},
     "points": {"level": "project", "kind": "fact", "state": "in_use"},
     "project_changes": {"what": "changed"},
+    "project_members": {"access": "read"},
     "projects": {
         "results": "auto",
         "questions": "auto",
@@ -98,6 +100,7 @@ REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
 BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
 CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
 HANDED_OVER = {"what": "handed_over", "about_user_id": SOME_ID}
+SHARED = {"what": "shared", "about_user_id": SOME_ID}
 REMOVED = {"removal": SOME_ID}
 REMOVED_BY_PERSON = {"removed_by": "person", "removed_by_user_id": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
@@ -177,6 +180,7 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("points", "place", {}, {"thread_id": SOME_ID}),
     ("project_changes", "about_user", HANDED_OVER, {"about_user_id": None}),
     ("project_changes", "about_user", HANDED_OVER, {"what": "changed"}),
+    ("project_changes", "about_user", SHARED, {"about_user_id": None}),
     ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
     ("projects", "made_repository", MADE, {"repository": None}),
     ("projects", "made_repository", MADE, REMOTE),
@@ -220,10 +224,18 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
 ]
 
 
+@pytest.fixture(scope="module")
+def empty_tables(tables: str) -> str:
+    """The address of the shared database, without what other tests left in it."""
+    with psycopg.connect(tables) as connection:
+        connection.execute(f"TRUNCATE {', '.join(metadata.tables)}")
+    return tables
+
+
 @pytest.fixture
-def connection(tables: str) -> Iterator[Connection]:
+def connection(empty_tables: str) -> Iterator[Connection]:
     """A connection whose rows are gone after the test."""
-    engine = create_engine(with_driver(tables), poolclass=NullPool)
+    engine = create_engine(with_driver(empty_tables), poolclass=NullPool)
     with engine.connect() as connection:
         yield connection
 

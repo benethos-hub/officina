@@ -30,7 +30,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.outside import left_work
-from benethos_officina_server.data.storage.project_access import in_readable
+from benethos_officina_server.data.storage.project_access import in_operable
 from benethos_officina_server.data.storage.projects import (
     moves_start,
     server_for_requests,
@@ -59,9 +59,12 @@ class WaitingResultTable:
     async def every(
         self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingResult]:
-        """Return all of them or those of a project. The oldest one comes first."""
+        """Return those on which a user decides, or those of a project.
+
+        The oldest one comes first.
+        """
         every = every_waiting_result()
-        query = select(every).where(in_readable(by, every.c.project_id))
+        query = select(every).where(in_operable(by, every.c.project_id))
         query = query.order_by(every.c.since, every.c.thread_id)
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)

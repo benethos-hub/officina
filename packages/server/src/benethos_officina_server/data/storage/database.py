@@ -62,7 +62,10 @@ from benethos_officina_server.data.storage.settings_for_all import (
 )
 from benethos_officina_server.data.storage.sign_ins import SignInTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
-from benethos_officina_server.data.storage.tables.members import chat_members
+from benethos_officina_server.data.storage.tables.members import (
+    chat_members,
+    project_members,
+)
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
 from benethos_officina_server.data.storage.tokens import TokenTable
@@ -119,6 +122,7 @@ class Transaction:
         self.results = ResultTable(connection)
         self.chats = ChatTable(connection)
         self.chat_members = MemberTable(connection, chat_members)
+        self.project_members = MemberTable(connection, project_members)
         self.thread_lists = ThreadListTable(connection)
         self.search = SearchTable(connection)
         self.runs = RunTable(connection)

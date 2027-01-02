@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, Table, and_, delete, select
+from sqlalchemy import ColumnElement, Label, Select, Table, and_, delete, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -88,3 +90,17 @@ def shared_with(
     """
     found = select(table.c.place_id).where(table.c.user_id == user_id)
     return found.where(table.c.access == Access.WRITE) if to_write else found
+
+
+def accesses_to(table: Table, place_id: ColumnElement[Any], label: str) -> Label[Any]:
+    """Select to whom access to a place was given, for a query that reads the place.
+
+    It is an object with an access for each id of a user, or nothing without any.
+    """
+    return (
+        select(func.jsonb_object_agg(table.c.user_id, table.c.access, type_=JSONB))
+        .where(table.c.place_id == place_id)
+        .correlate_except(table)
+        .scalar_subquery()
+        .label(label)
+    )

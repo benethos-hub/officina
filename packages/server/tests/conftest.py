@@ -6,7 +6,8 @@ import asyncio
 import inspect
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import count
@@ -56,6 +57,7 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_common.states import RunState
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
 from benethos_officina_server.data.storage.database import Database
@@ -83,6 +85,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Project, Projects
@@ -109,6 +112,7 @@ from benethos_officina_server.domain.users import passwords
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
+from benethos_officina_server.shared import places
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
@@ -127,6 +131,7 @@ BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
 UntilWaiting = Callable[[int], Awaitable[None]]
+GiveAccess = Callable[[UUID, UUID, Access], Awaitable[None]]
 
 
 class AsUser(Protocol):
@@ -144,6 +149,17 @@ def cheap_hashes(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setattr(passwords, "_MEMORY", 8)
     monkeypatch.setattr(passwords, "_PASSES", 1)
+
+
+@pytest.fixture(autouse=True)
+def side_of_the_switch(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Let projects be private, or open to everybody, for a test that names a side."""
+    mark = request.node.get_closest_marker("projects")
+    if mark is not None:
+        (side,) = mark.args
+        monkeypatch.setattr(places, "_PRIVATE", side == "private")
 
 
 @pytest.fixture(scope="session")
@@ -206,6 +222,13 @@ def stored_user_id(signed_in: Any, tables: str, let_in: Any) -> UUID:
 
 
 @pytest.fixture
+def another_user_id(tables: str, let_in: Any) -> UUID:
+    """A user beside the one of the test, who is no administrator."""
+    found: UUID = let_in(tables, name="Bo", role=Role.USER).user_id
+    return found
+
+
+@pytest.fixture
 def as_user(user_id: UUID) -> AsUser:
     """Name the user of the test in each call that says who acts and names no one."""
 
@@ -217,6 +240,17 @@ def as_user(user_id: UUID) -> AsUser:
         return part
 
     return act
+
+
+@pytest.fixture
+def give_access(database: Database) -> GiveAccess:
+    """Let a user into a project of another one, straight at the storage."""
+
+    async def give(project_id: UUID, user_id: UUID, access: Access) -> None:
+        async with database.transaction() as data:
+            await data.project_members.give(project_id, user_id, access)
+
+    return give
 
 
 @pytest.fixture
@@ -840,6 +874,7 @@ def app(
             reader=stored_runs,
             projects=projects,
             owners=Owners(database, live),
+            project_members=ProjectMembers(database, live),
             credentials=credentials,
             files=files,
             removed_files=RemovedFiles(database, live),
@@ -881,6 +916,39 @@ async def api(app: FastAPI, signed_in: Any) -> AsyncIterator[AsyncClient]:
         headers=signed_in.headers,
     ) as client:
         yield client
+
+
+@dataclass(frozen=True)
+class Somebody:
+    """A user beside the one of the test, and the page that asks for them."""
+
+    id: UUID
+    api: AsyncClient
+    # What the browser sends with a live connection.
+    headers: dict[str, str]
+
+
+LetSomebodyIn = Callable[..., Awaitable[Somebody]]
+
+
+@pytest.fixture
+async def somebody(
+    app: FastAPI, tables: str, let_in: Any
+) -> AsyncIterator[LetSomebodyIn]:
+    """Let further users in. Each has a page of the same server."""
+    async with AsyncExitStack() as pages:
+
+        async def enter(name: str, role: Role = Role.USER) -> Somebody:
+            signed = let_in(tables, name=name, role=role)
+            page = AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://127.0.0.1",
+                headers=signed.headers,
+            )
+            await pages.enter_async_context(page)
+            return Somebody(signed.user_id, page, signed.headers)
+
+        yield enter
 
 
 @pytest.fixture

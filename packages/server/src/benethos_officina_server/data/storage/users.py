@@ -139,12 +139,22 @@ class UserTable:
         Say whether there is one who is switched on. Others can hold the user at the
         same time, and change what is no key.
         """
-        found = await self._connection.scalar(
+        return user_id in await self.hold_all(user_id)
+
+    async def hold_all(self, *user_ids: UUID) -> set[UUID]:
+        """Hold several users at once. Return those who are there and switched on.
+
+        Whoever manages the users locks the administrators and then the one whom it is
+        about. They are held in the same order here. So neither waits for the other for
+        good.
+        """
+        found = await self._connection.scalars(
             select(users.c.id)
-            .where(users.c.id == user_id, users.c.active)
+            .where(users.c.id.in_(user_ids), users.c.active)
+            .order_by(users.c.role != Role.ADMINISTRATOR, users.c.id)
             .with_for_update(read=True, key_share=True)
         )
-        return found is not None
+        return set(found)
 
     async def rename(self, user_id: UUID, name: str, name_key: str) -> bool:
         """Give a user another name. Return ``False`` when it is taken."""

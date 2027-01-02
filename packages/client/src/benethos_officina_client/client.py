@@ -14,6 +14,7 @@ from benethos_officina_client.chats import ChatRequests
 from benethos_officina_client.connection import body_of, read, sent
 from benethos_officina_client.factors import FactorRequests
 from benethos_officina_client.files import FileRequests
+from benethos_officina_client.members import MemberRequests
 from benethos_officina_client.memory import MemoryRequests
 from benethos_officina_client.sign_in import SignInRequests
 from benethos_officina_common.lists import (
@@ -78,6 +79,7 @@ _WAITING_RESULTS = TypeAdapter(list[WaitingResult])
 
 class Client(
     ChatRequests,
+    MemberRequests,
     FileRequests,
     MemoryRequests,
     SignInRequests,

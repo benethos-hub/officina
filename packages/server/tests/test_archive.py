@@ -148,7 +148,7 @@ async def test_the_name_of_an_archived_project_is_free(
     for body in (None, {"name": "parking"}):
         taken = await api.post(f"{first}/take-back", json=body)
         assert taken.status_code == 409
-        assert taken.json()["detail"] == "Another project has this name."
+        assert taken.json()["detail"] == "Its owner has another project with this name."
     assert (await api.get(first)).json()["archived_at"] is not None
     back = await api.post(f"{first}/take-back", json={"name": "lots"})
     assert (back.json()["name"], back.json()["archived_at"]) == ("lots", None)

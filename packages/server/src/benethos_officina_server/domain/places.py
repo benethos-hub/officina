@@ -14,7 +14,10 @@ class Places:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def of(self, thing: Thing, id_: UUID | int) -> Place | None:
-        """Return where something belongs, or nothing when nothing has the id."""
+    async def of(self, thing: Thing, id_: UUID | int, *, by: UUID) -> Place | None:
+        """Return where something belongs, or nothing when nothing has the id.
+
+        ``by`` is the user who asks.
+        """
         async with self._database.transaction() as data:
-            return await data.places.of(thing, id_)
+            return await data.places.of(thing, id_, by=by)

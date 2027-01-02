@@ -9,6 +9,7 @@ import psycopg
 import pytest
 from httpx import AsyncClient
 
+from benethos_officina_common.users import Access
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -64,13 +65,15 @@ async def test_the_own_text_reaches_the_agents_of_the_own_runs(
     projects: Projects,
     threads: Threads,
     work: Any,
-    stored_user_id: UUID,
+    give_access: Any,
 ) -> None:
     bo = await _new_user(api, entrance, "Bo")
     await ada.patch("/api/me", json={"text": "Answer in short sentences.\n"})
-    project = await projects.enter(
-        "parking", by=stored_user_id, instructions="Write English."
-    )
+    by, other = [
+        UUID((await one.get("/api/session")).json()["user"]["id"]) for one in (ada, bo)
+    ]
+    project = await projects.enter("parking", by=by, instructions="Write English.")
+    await give_access(project.id, other, Access.WRITE)
 
     async def begun(run_id: Any) -> tuple[Any, str | None]:
         family = await work(UUID(str(run_id)))

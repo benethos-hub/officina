@@ -33,6 +33,7 @@ from benethos_officina_server.domain.projects.projects import (
     RemoteRefusedError,
     UnknownProjectError,
 )
+from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.runs.reading import Reader
 from benethos_officina_server.web.answers import (
     chat_page_sent,
@@ -115,6 +116,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     @app.post(
         "/api/chats/{chat_id}/move",
         responses={
+            403: {"description": "The project belongs to another user"},
             404: {"description": "Unknown chat or project"},
             409: {"description": "The chat cannot go into this project now"},
         },
@@ -122,8 +124,8 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     async def move_chat(chat_id: UUID, move: MoveOfChat, by: By) -> Thread:
         """Take a chat into a project. It is a thread there, with the same id.
 
-        There is no way back. The server refuses it while a run of the chat works or
-        waits.
+        The user has to own the project. There is no way back. The server refuses it
+        while a run of the chat works or waits.
         """
         with (
             refuse_gone(),
@@ -158,10 +160,14 @@ def _refuse_move() -> Iterator[None]:
         yield
     except UnknownProjectError:
         raise unknown_project() from None
+    except NotAllowedError:
+        raise HTTPException(
+            403, "Only the owner of a project takes a chat into it."
+        ) from None
     except ProjectArchivedError:
         raise HTTPException(409, "The project is archived. It takes no chat.") from None
     except NameTakenError as error:
-        raise HTTPException(409, f"Another project has the name {error}.") from None
+        raise HTTPException(409, f"You have a project with the name {error}.") from None
     except RemoteRefusedError as error:
         raise HTTPException(422, str(error)) from None
     except ChatAtWorkError:

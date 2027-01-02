@@ -78,6 +78,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -164,6 +165,7 @@ class Server:
                     reader=reader,
                     projects=Projects(database, live, self._tasks, catalog),
                     owners=Owners(database, live),
+                    project_members=ProjectMembers(database, live),
                     credentials=Credentials(
                         database, live, Seal(secrets.token_bytes(32))
                     ),
@@ -667,6 +669,7 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     active = (await client.active_users()).users
     assert [one.name for one in active] == names
     await _share_a_chat(client, user.id, ids)
+    await _share_a_project(client, user.id, ids)
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     changed = await client.give_role(user.id, Role.ADMINISTRATOR, own)
     assert changed.role == Role.ADMINISTRATOR
@@ -698,6 +701,19 @@ async def _share_a_chat(client: Client, other: UUID, ids: dict[str, str]) -> Non
     assert (await client.members_of_chat(chat.id)).members == [changed]
     await client.end_access_to_chat(chat.id, other)
     assert (await client.members_of_chat(chat.id)).members == []
+
+
+async def _share_a_project(client: Client, other: UUID, ids: dict[str, str]) -> None:
+    """Give another user access to a project and end it."""
+    project = await client.enter_project(NewProject(name="herds"))
+    ids[str(project.id)] = "{project_id}"
+    given = await client.give_access_to_project(project.id, other, Access.READ)
+    assert (given.user.id, given.access) == (other, Access.READ)
+    assert (await client.members_of_project(project.id)).members == [given]
+    with pytest.raises(RefusedError, match="for reading alone"):
+        await client.give_access_to_project(project.id, other, Access.WRITE)
+    await client.end_access_to_project(project.id, other)
+    assert (await client.members_of_project(project.id)).members == []
 
 
 async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) -> None:

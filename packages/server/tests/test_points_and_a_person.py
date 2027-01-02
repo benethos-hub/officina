@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -149,7 +149,9 @@ async def test_the_coordinator_hears_that_its_question_went_away(
     assert (await project.coordinate())[1] == ""
 
 
-async def test_a_reader_waits_for_no_writer(project: Any, database: Database) -> None:
+async def test_a_reader_waits_for_no_writer(
+    project: Any, database: Database, user_id: UUID
+) -> None:
     (old,) = await project.leave(await project.thread(), "Two gates.")
     (new,) = await project.leave(await project.thread("Gates"), "Three gates.")
     coordinator, _ = await project.coordinate()
@@ -160,8 +162,8 @@ async def test_a_reader_waits_for_no_writer(project: Any, database: Database) ->
         await writer.points.lock(below)
         # Without the limit a lock of the reader would never end.
         async with asyncio.timeout(10):
-            story = await PointStories(database).one(new, by=uuid4())
-            questions = await PointQuestions(database).every(by=uuid4())
+            story = await PointStories(database).one(new, by=user_id)
+            questions = await PointQuestions(database).every(by=user_id)
     assert (story.story.point.id, len(questions)) == (new, 1)
 
 

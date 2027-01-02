@@ -194,6 +194,16 @@ class Access(StrEnum):
     WRITE = "write"
 
 
+class OwnAccess(StrEnum):
+    """What the one who asks has at a project or a chat."""
+
+    # It is theirs.
+    OWNER = "owner"
+    # Its owner gave it to them.
+    WRITE = "write"
+    READ = "read"
+
+
 class SignedInUser(BaseModel):
     id: UUID
     name: str
