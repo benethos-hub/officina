@@ -150,6 +150,17 @@ async def test_each_list_holds_what_its_reader_decides_on(
         assert of_project == sorted(DECIDES_ON[who]), who
 
 
+async def test_a_command_waits_for_the_owner_whoever_opened_the_thread(
+    filling: Filling, let_in_to: LetIn
+) -> None:
+    found = await filling.enter("parking")
+    people = await let_in_to(found.id)
+    filling.by = people["writer"].id
+    await filling.command(found)
+    assert await _listed(people["owner"]) == ["command"]
+    assert await _listed(people["writer"]) == []
+
+
 async def test_a_project_counts_what_its_reader_decides_on(
     filling: Filling, let_in_to: LetIn
 ) -> None:

@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, exists, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_server.data.storage.members import shared_with
@@ -79,12 +79,14 @@ def in_operable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]
 def in_owned(
     by: UUID,
     project_id: ColumnElement[Any],
-    owner_of_chat: ColumnElement[Any] | None = None,
+    opened_by: ColumnElement[Any] | None = None,
 ) -> ColumnElement[bool]:
     """Leave out what belongs to a project or a chat of somebody else.
 
-    ``owner_of_chat`` is the column with the user who began the chat. It is missing for
-    rows that are never about one. A row of a project has nothing there.
+    A row without a project is about a chat. Its owner is the user who began it, and
+    ``opened_by`` is the column with that user. Without it a row of a chat is left out.
     """
     owned = project_id.in_(owned_projects(by))
-    return owned if owner_of_chat is None else or_(owned, owner_of_chat == by)
+    if opened_by is None:
+        return owned
+    return or_(owned, and_(project_id.is_(None), opened_by == by))

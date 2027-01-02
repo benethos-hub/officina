@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
-from benethos_officina_server.data.storage.chats import private_to, seen_by
+from benethos_officina_server.data.storage.chats import seen_by
 from benethos_officina_server.data.storage.project_access import (
     in_operable,
     in_owned,
@@ -84,7 +84,7 @@ def waits_for(by: UUID) -> ColumnElement[bool]:
     return and_(
         seen_by(by),
         in_operable(by, project_id),
-        or_(is_question, in_owned(by, project_id, private_to())),
+        or_(is_question, in_owned(by, project_id, threads.c.opened_by_id)),
     )
 
 

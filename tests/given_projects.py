@@ -56,8 +56,8 @@ class Filling:
         self._threads = threads
         self._work = work
         self._verdicts = verdicts
-        # Who enters the projects and everything in them.
-        self._by = user_id
+        # Who enters the projects and everything in them from now on.
+        self.by = user_id
 
     async def __call__(self, name: str) -> Filled:
         found = await self.enter(name)
@@ -80,14 +80,14 @@ class Filling:
             skills=("gone",),
             # Every thread works at the same time.
             threads_at_work=9,
-            by=self._by,
+            by=self.by,
         )
         return Filled(project.id, name)
 
     async def begin(self, found: Filled, title: str) -> Family:
         """Open a thread, and begin a run in it."""
         named = f"{found.name} tide {title}"
-        thread = await self._threads.open(found.id, named, None, by=self._by)
+        thread = await self._threads.open(found.id, named, None, by=self.by)
         found.threads[title] = thread.id
         found.families[title] = await self._work(await self._enter(found, title))
         return found.families[title]
@@ -95,7 +95,7 @@ class Filling:
     async def _enter(self, found: Filled, title: str) -> UUID:
         """Enter a run at the end of the line of a thread."""
         thread_id, task = found.threads[title], f"{found.name} {title}"
-        run_id = await self._threads.enter(thread_id, task, "engineer", by=self._by)
+        run_id = await self._threads.enter(thread_id, task, "engineer", by=self.by)
         found.run_ids.append(run_id)
         return run_id
 
