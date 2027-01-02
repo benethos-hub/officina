@@ -84,10 +84,13 @@ test("the owner shares a project for writing and is told what that gives", async
   fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
   const says = sharing().getByText(/^Besides reading all of it, they set the agents to work\./);
   expect(says.textContent).toContain("Files that they send with a text become attachments");
-  expect(says.textContent).toContain("unsure about waits for you.");
   expect(says.textContent).toContain(
-    "The coordinator acts on their texts as on yours. Where your settings let it confirm" +
-      " a result or take a point into the memory, it does so for their texts too.",
+    "A command that runs only when a person allows it waits for you.",
+  );
+  expect(says.textContent).toContain(
+    "It changes links, instructions and attachments, and removes files, only when you" +
+      " ask. Where your settings let it confirm a result or take a point into the memory," +
+      " it does so for their texts too.",
   );
   // The project has no remote, so there is nothing to push to.
   expect(says.textContent).not.toContain("Git server");
@@ -105,8 +108,8 @@ test("with a remote the owner is told that the agents of a writer can push", asy
   await open();
   fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
   expect(sharing().getByText(/^Besides reading all of it/).textContent).toContain(
-    "The agents that they set to work can push to the Git server of the project with its" +
-      " credential.",
+    "Agents that they set to work can push to the Git server of the project, with its" +
+      " credential where it has one.",
   );
 });
 

@@ -31,19 +31,19 @@ function levelsOf({ remote }: Project): [Level, Level] {
   const push =
     remote === null
       ? ""
-      : " The agents that they set to work can push to the Git server of the project with" +
-        " its credential.";
+      : " Agents that they set to work can push to the Git server of the project, with" +
+        " its credential where it has one.";
   const says =
     "Besides reading all of it, they set the agents to work. They open threads, give" +
     " tasks, answer questions, stop runs, let paused work and held lines go on, and close a" +
     " thread with or without its result. Files that they send with a text become" +
     " attachments of the project. They change no setting, no link and no instructions," +
-    " remove no file and decide nothing about the memory. A command that the check is" +
-    " unsure about waits for you." +
+    " remove no file and decide nothing about the memory. A command that runs only when a" +
+    " person allows it waits for you." +
     push +
-    " The coordinator acts on their texts as on yours. Where your settings let it confirm" +
-    " a result or take a point into the memory, it does so for their texts too. Links," +
-    " attachments and instructions it changes only when you ask.";
+    " The coordinator works on their texts as on yours. It changes links, instructions and" +
+    " attachments, and removes files, only when you ask. Where your settings let it confirm" +
+    " a result or take a point into the memory, it does so for their texts too.";
   return [READING, { access: "write", label: "Writing", says }];
 }
 
