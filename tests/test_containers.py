@@ -18,6 +18,7 @@ from nats.aio.client import Client
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINERS = ROOT / "containers"
 COMPOSE_FILES = sorted(CONTAINERS.rglob("compose*.y*ml"))
+DOCKERFILES = sorted(CONTAINERS.rglob("Dockerfile*"))
 
 # A tag that begins with at least two numbers, such as 19.0-trixie or v1.2.3.
 VERSIONED = re.compile(r"[^:]+(:\d+)?[^:]*:v?\d+\.\d+[\w.-]*(@sha256:[0-9a-f]{64})?")
@@ -70,7 +71,7 @@ def test_git_ignores_the_secrets(file: Path) -> None:
 
 @pytest.mark.parametrize(
     "file",
-    sorted(CONTAINERS.rglob("Dockerfile*")),
+    DOCKERFILES,
     ids=lambda path: path.relative_to(ROOT).as_posix(),
 )
 def test_a_base_image_is_pinned_and_root_runs_nothing(file: Path) -> None:
@@ -85,6 +86,45 @@ def test_a_base_image_is_pinned_and_root_runs_nothing(file: Path) -> None:
     users = [line.split()[1] for line in lines if line.startswith("USER ")]
     assert users
     assert users[-1] not in {"root", "0"}
+
+
+def test_an_image_has_one_pin_in_all_dockerfiles() -> None:
+    pins: dict[str, set[str]] = {}
+    for file in DOCKERFILES:
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("FROM "):
+                image = line.split()[1]
+                pins.setdefault(image.partition(":")[0], set()).add(image)
+    assert all(len(found) == 1 for found in pins.values()), pins
+
+
+def test_a_build_gets_what_it_copies_and_no_secret() -> None:
+    lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    rules = [line for line in lines if line and not line.startswith("#")]
+    # Everything stays out, unless a line lets it in.
+    assert rules[0] == "**"
+    let_in = [rule.removeprefix("!") for rule in rules if rule.startswith("!")]
+    for file in DOCKERFILES:
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("COPY ") or "--from=" in line:
+                continue
+            for source in line.split()[1:-1]:
+                assert any(
+                    f"{source}/".startswith(f"{one}/") or one.startswith(f"{source}/")
+                    for one in let_in
+                ), f"{file.parent.name}: {source}"
+    # The last line that fits counts, so these stand below those that let in.
+    last = max(index for index, rule in enumerate(rules) if rule.startswith("!"))
+    assert {"**/secrets", "**/.env", "**/*.env", "**/*.key"} <= set(rules[last:])
+
+
+@pytest.mark.parametrize("file", DOCKERFILES, ids=lambda path: path.parent.name)
+def test_an_image_is_named_for_its_folder(file: Path) -> None:
+    name = file.parent.name
+    script = (file.parent / "build.sh").read_text(encoding="utf-8")
+    assert f"--file containers/images/{name}/Dockerfile" in script
+    assert f"--tag benethos-officina-{name} ." in script
+    assert (file.parent / "README.md").is_file()
 
 
 @pytest.mark.parametrize(
