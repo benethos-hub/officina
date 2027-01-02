@@ -50,6 +50,7 @@ import { StopRun } from "./StopRun";
 import { Time } from "./Time";
 import { Timeline } from "./Timeline";
 import { Unknown } from "./Unknown";
+import { useWhoseChat } from "./whoseChat";
 
 const WHO: Record<Exclude<Run["entered_by"], "person">, string> = {
   coordinator: "the coordinator",
@@ -72,6 +73,7 @@ export function RunView({ runId, point }: Props) {
   // The acts of a run are those of its project or of its chat.
   const { data: project } = useProject(projectId);
   const { data: chat } = useChat(chatOf(run), 0);
+  const whose = useWhoseChat(chat);
   // A chat is no thread for the server, so only a run of a project asks what its thread is.
   const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
   const isWhole = points !== null && run !== null && !isAtWork([run]);
@@ -108,7 +110,7 @@ export function RunView({ runId, point }: Props) {
         <PageHead
           steps={run === null ? undefined : stepsTo(run, inConsole)}
           title={nameOf(run)}
-          lead={run === null ? undefined : <Began run={run} />}
+          lead={run === null ? undefined : <Began run={run} whose={whose} />}
           tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
           within={projectId}
         >
@@ -187,12 +189,13 @@ function asksAPerson(agent: Agent): boolean {
 }
 
 /** Who entered the run and when, and what the remote had when it began. */
-function Began({ run }: { run: Run }) {
+function Began({ run, whose }: { run: Run; whose: string | undefined }) {
   const { first, inside } = usePersons();
   // A run of a project without a remote has none of the two.
   const { remote_branch: branch, remote_commit: commit } = run;
   return (
     <>
+      {whose !== undefined && `${whose} `}
       {run.state === "waiting" ? "It waits in line. " : ""}
       Entered by{" "}
       {run.entered_by === "person" ? inside(run.entered_by_user) : WHO[run.entered_by]},{" "}

@@ -39,7 +39,7 @@ interface Props {
  * The form that takes a chat into a project.
  *
  * It says what follows before a person presses the button, since there is no way back. Until
- * then the chat is seen by its user alone.
+ * then the chat is seen by its owner and by those it is shared with.
  */
 export function MoveChat({ chat, cancel }: Props) {
   const { data: all, unknown } = useLoadedProjects();

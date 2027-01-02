@@ -35,9 +35,10 @@ export type ChatAge = Schemas["ChatAge"];
 export type ChatPage = Schemas["ChatPage"];
 /**
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,
- * and the run names the files that went with the text.
+ * and the run names the files that went with the text. `access` says what the one who
+ * asks is at it. It is written by hand until the description of the API has it.
  */
-export type Chat = Schemas["Chat"];
+export type Chat = Schemas["Chat"] & { access: "owner" | "write" | "read" };
 /** A file that the server took and that waits for its text. */
 export type FileTaken = Schemas["FileTaken"];
 /** A file that went with a text. The server hands its content out under its id. */

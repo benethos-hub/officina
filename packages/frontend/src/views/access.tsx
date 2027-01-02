@@ -22,7 +22,7 @@ export const AccessNotSentYet = createContext<Access>("owner");
 /** Reads the access at a project or a chat. Nothing else does. */
 function useAccessOf(): (at: Project | Chat) => Access {
   const notSent = use(AccessNotSentYet);
-  return () => notSent; // S4a: (at) => at.access
+  return (at) => ("access" in at ? at.access : notSent); // S4a: at.access
 }
 
 function lets(access: Access, act: Act): boolean {

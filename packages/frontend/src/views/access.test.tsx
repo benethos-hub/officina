@@ -17,6 +17,7 @@ const CHAT: Chat = {
   title: "Tide tables",
   opened_at: "2026-09-18T10:00:00Z",
   opened_by_user: { id: "u2", name: "Kim" },
+  access: "read",
   runs: [],
 };
 
@@ -60,6 +61,10 @@ test("who only reads is told so, with the owner, in the place of a text field", 
 test("a chat says it in the same words", () => {
   shownTo("read", CHAT);
   expect(screen.getByText("You can read this chat. Kim owns it.")).toBeTruthy();
+});
+
+test("the access at a chat is the one that the chat names", () => {
+  expect(shownTo("owner", { ...CHAT, access: "write" })).toEqual(["Send"]);
 });
 
 test("while the project loads, nothing is shown and nothing is said", () => {

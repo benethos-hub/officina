@@ -161,7 +161,8 @@ function giveFiles() {
   }
 }
 
-function giveChats() {
+/** The chat itself names what the one who asks is at it. */
+function giveChats(access: Access = "owner") {
   set("/api/chats", aChatPage([aChat("c1")]));
   const run = aRunOf("c1", 1, { ...OF_CHAT, state: "finished", answer: "Hi." });
   set("/api/chats/c1", {
@@ -169,6 +170,7 @@ function giveChats() {
     title: "Fees",
     opened_at: AT,
     opened_by_user: ADA,
+    access,
     runs: [run],
   });
   set("/api/runs/c1-1", aRun("c1-1", OF_CHAT));
@@ -236,6 +238,7 @@ interface Seen {
 
 /** Open a page as one of the three, press what is to press, and say what stands there. */
 async function see(address: string, access: Access, press: string[]): Promise<Seen> {
+  giveChats(access);
   window.location.hash = address;
   const user = { ...(access === "owner" ? ADA : BO), role: "user" } as const;
   render(
@@ -400,7 +403,7 @@ const PAGES: Page[] = [
     address: "#/chats/c1",
     stays: [],
     writer: ["Add files", "Files to add", "Send", "Your message"],
-    owner: ["Continue in a project", "Rename"],
+    owner: ["Continue in a project", "Rename", "Share"],
     insteadOfField: "chat",
   },
   { address: "#/projects/parking/instructions", stays: [], owner: ["Edit"] },

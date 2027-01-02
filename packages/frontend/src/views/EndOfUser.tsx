@@ -88,8 +88,8 @@ export function EndOfUser({ user, changed }: OfUser) {
         >
           <p>
             Remove {user.name} for good? The name, the password, the devices and the tokens are
-            deleted. What they did stays, as that of a person who is gone. Nobody can take this
-            back.
+            deleted. What they did stays, as that of a person who is gone. Their chats go out
+            of sight, the shared ones too. Nobody can take this back.
           </p>
           {owns && (
             <>

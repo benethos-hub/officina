@@ -17,14 +17,17 @@ import { MoveChat } from "./MoveChat";
 import { useNextText } from "./nextText";
 import { RenameChat } from "./RenameChat";
 import { useSending } from "./sending";
+import { ShareChat } from "./ShareChat";
 import { Unknown } from "./Unknown";
+import { useWhoseChat } from "./whoseChat";
 
 /** A chat: a talk with one agent, without a project. Without an id it has no text yet. */
 export function ChatView({ chatId }: { chatId: string | null }) {
   const [stand, setStand] = useState(0);
   const { data: chat, unknown } = useChat(chatId, stand);
-  const [asked, setAsked] = useState<"rename" | "move" | null>(null);
+  const [asked, setAsked] = useState<"rename" | "move" | "share" | null>(null);
   const [text, setText, addToText] = useNextText();
+  const whose = useWhoseChat(chat);
   if (chatId !== null && unknown) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
   const title = chat?.title ?? "New chat";
@@ -37,6 +40,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
           { label: title },
         ]}
         title={title}
+        lead={whose}
       >
         {chat !== null && (
           <May act="own">
@@ -47,6 +51,14 @@ export function ChatView({ chatId }: { chatId: string | null }) {
               }}
             >
               Rename
+            </Button>
+            <Button
+              aria-expanded={asked === "share"}
+              onClick={() => {
+                setAsked(asked === "share" ? null : "share");
+              }}
+            >
+              Share
             </Button>
             <Button
               aria-expanded={asked === "move"}
@@ -77,6 +89,18 @@ export function ChatView({ chatId }: { chatId: string | null }) {
               }}
             />
           </Pinned>
+        )}
+        {chat !== null && asked === "share" && (
+          <May act="own">
+            <Pinned label="Share the chat">
+              <ShareChat
+                chatId={chat.id}
+                close={() => {
+                  setAsked(null);
+                }}
+              />
+            </Pinned>
+          </May>
         )}
         {chat !== null && asked === "move" && (
           <Pinned label="Continue in a project">

@@ -259,7 +259,9 @@ test("a user is switched off after a question, and on again with the own passwor
 test("a user is removed with the own password, and the page leads back to the list", async () => {
   await open("#/users/u2");
   await press("Remove");
-  expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
+  expect(screen.getByText(/^Remove Kim for good\?/).textContent).toContain(
+    "Their chats go out of sight, the shared ones too.",
+  );
   server.answers.set("/api/users/u2", {
     status: 403,
     body: { detail: "The password is wrong." },
