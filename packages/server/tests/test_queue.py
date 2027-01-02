@@ -19,7 +19,10 @@ from benethos_officina_common.messaging.subjects import (
     tasks_stream,
 )
 from benethos_officina_common.messaging.turns import Task
-from benethos_officina_server.data.messaging.connection import connect
+from benethos_officina_server.data.messaging.connection import (
+    connect,
+    wait_until_known,
+)
 from benethos_officina_server.data.messaging.queue import TaskQueue
 
 Pull = JetStreamContext.PullSubscription
@@ -81,7 +84,7 @@ async def test_the_worker_of_an_agent_hears_that_it_was_stopped(
 ) -> None:
     stopped, other = uuid4(), uuid4()
     listening = await worker_client.subscribe(agent_stopped(stopped, subject_prefix))
-    await worker_client.flush()
+    await wait_until_known(worker_client)
     for agent_id in (other, stopped):
         await queue.tell_stopped(agent_id)
     message = await listening.next_msg(timeout=30)

@@ -12,6 +12,7 @@ from nats.aio.msg import Msg
 from benethos_officina_common.messages import ContractError, Message, from_bytes
 from benethos_officina_common.messaging.signs import RequestSign, WorkerSign
 from benethos_officina_common.messaging.subjects import show_sign, show_worker
+from benethos_officina_server.data.messaging.connection import wait_until_known
 
 Sign = TypeVar("Sign", bound=Message)
 
@@ -50,4 +51,4 @@ async def _take(
 
     # Without a group, so every server gets each sign. It keeps them in memory.
     await client.subscribe(subject, cb=hand_on)
-    await client.flush()
+    await wait_until_known(client)
