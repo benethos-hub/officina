@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from benethos_officina_server.data.sealing import Seal
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.users.accounts import Accounts
 from benethos_officina_server.domain.users.brakes import Brakes
 from benethos_officina_server.domain.users.factors import Factors
@@ -25,7 +25,7 @@ class Entrance:
         database: Database,
         limits: SessionLimits,
         seal: Seal | None,
-        chats: ChatsLeftBehind,
+        left: LeftBehind,
     ) -> None:
         passwords, brakes = Passwords(), Brakes()
         factors = Factors(database, seal)
@@ -34,7 +34,7 @@ class Entrance:
         self.sessions = Sessions(database, passwords, brakes, proofs, factors, limits)
         self.tokens = Tokens(database, brakes, proofs)
         self.accounts = Accounts(
-            database, passwords, proofs, self.sessions, factors, chats
+            database, passwords, proofs, self.sessions, factors, left
         )
         self.record = Record(database)
         self.factors = FactorsOfUsers(database, seal, proofs, factors)

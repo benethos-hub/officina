@@ -1,7 +1,8 @@
 """Say in one place whether a user may do something.
 
 Each path of the server names the right that it needs, in ``web/paths.py``. Two users
-differ in their role and in the chats that are theirs. In a project they do not.
+differ in their role and in the chats that are theirs. In a project they differ in
+one thing: its owner alone hands it over.
 """
 
 from __future__ import annotations
@@ -84,7 +85,7 @@ def _at(user: User, right: Right, place: Place | None) -> Ruling:
     if place is None:
         return Ruling.UNKNOWN
     if place.owner_id is None:
-        # A project comes without its owner. Every user does everything there today.
+        # A project comes without its owner. Every user has every right there today.
         return Ruling.UNKNOWN if place.project_id is None else Ruling.ALLOWED
     if place.owner_id == user.id:
         return Ruling.ALLOWED
@@ -112,3 +113,12 @@ def may_see(by: UUID | None, private_to: UUID | None) -> bool:
     ``private_to`` is that user. What belongs to a project has none and is open to all.
     """
     return private_to is None or by == private_to
+
+
+def may_hand_over(by: UUID, owner: UUID) -> bool:
+    """Say whether a user may give a project to another one.
+
+    Only its owner may, and an administrator is no exception. ``Right.OWN`` says less,
+    since every user has it in every project.
+    """
+    return by == owner

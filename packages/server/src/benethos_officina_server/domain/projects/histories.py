@@ -124,7 +124,8 @@ def _about_changes(project: Project, steps: Sequence[ProjectStep]) -> str:
     lines = []
     for one in steps:
         about = f": {in_one_line(', '.join(one.about))}" if one.about else ""
-        did = f"{name_of(one.by_user)}: {in_words(one.what)}{about}"
+        to = "" if one.about_user is None else f" to {name_of(one.about_user)}"
+        did = f"{name_of(one.by_user)}: {in_words(one.what)}{to}{about}"
         lines.append(f"{when(one.time)}, {did}")
     return f"# What persons did with {project.name}\n\n{listed(lines)}\n"
 

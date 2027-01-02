@@ -22,12 +22,24 @@ class ProjectStepTable:
         self._connection = connection
 
     async def add(
-        self, project_id: UUID, what: ProjectAct, by: UUID, *about: str
+        self,
+        project_id: UUID,
+        what: ProjectAct,
+        by: UUID,
+        *about: str,
+        about_user: UUID | None = None,
     ) -> None:
-        """Keep that a person did something, and the names of what it was done with."""
+        """Keep that a person did something, and the names of what it was done with.
+
+        ``about_user`` is the one who got the project, when it was handed over.
+        """
         await self._connection.execute(
             insert(project_changes).values(
-                project_id=project_id, what=what, by_user_id=by, about=list(about)
+                project_id=project_id,
+                what=what,
+                by_user_id=by,
+                about=list(about),
+                about_user_id=about_user,
             )
         )
 
@@ -43,6 +55,7 @@ class ProjectStepTable:
             select(
                 *by_key(table.number, table.time, table.what, table.about),
                 named(table.by_user_id, "by_user"),
+                named(table.about_user_id, "about_user"),
             )
             .where(table.project_id == project_id)
             .order_by(table.number.desc())
@@ -58,6 +71,7 @@ class ProjectStepTable:
                 what=ProjectAct(row.what),
                 about=tuple(row.about),
                 by_user=user_in(row.by_user),
+                about_user=user_in(row.about_user),
             )
             for row in rows
         ]

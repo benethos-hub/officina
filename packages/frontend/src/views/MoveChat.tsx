@@ -5,9 +5,10 @@ import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Picks } from "../blocks/Filters";
 import { Form, Input, Select } from "../blocks/Form";
+import { Loading } from "../blocks/Loading";
 import { Link } from "../blocks/Link";
 import { moveChat } from "../live/chats";
-import { useProjects } from "../live/projects";
+import { useLoadedProjects } from "../live/projects";
 import { ALL_SETTINGS, threadAddress } from "./address";
 import {
   NO_REPOSITORY,
@@ -40,14 +41,13 @@ interface Props {
  * then the chat is seen by its user alone.
  */
 export function MoveChat({ chat, cancel }: Props) {
-  const all = useProjects();
+  const { data: all, unknown } = useLoadedProjects();
   return (
     <Ask label="Continue in a project" putAway={cancel}>
       <h3>In which project does this chat go on?</h3>
-      {all === null ? (
-        <p className="none">The projects are loading.</p>
-      ) : (
-        // A project in the archive takes no chat.
+      <Loading unknown={unknown}>{all === null && "The projects are loading."}</Loading>
+      {/* A project in the archive takes no chat. */}
+      {all !== null && (
         <Where
           chat={chat}
           projects={all.filter((one) => one.archived_at == null)}

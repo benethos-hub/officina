@@ -17,7 +17,7 @@ import { Spoken } from "../blocks/Unseen";
 import { ICON, NAME } from "../brand";
 import { useChanges } from "../live/changes";
 import { useNewestChats } from "../live/chats";
-import { useProjects, useThreadCounts } from "../live/projects";
+import { useLoadedProjects, useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { countInMemory, useWaiting } from "../live/waiting";
 import { AccountMenu } from "./AccountMenu";
@@ -48,7 +48,8 @@ import { sayStanding } from "./standing";
  */
 export function SideBar({ page }: { page: Page }) {
   const { connected } = useChanges();
-  const projects = useProjects() ?? [];
+  const { data: loaded, unknown } = useLoadedProjects();
+  const projects = loaded ?? [];
   const atWork = useRunsAtWork() ?? [];
   const { waiting } = useWaiting();
   const [narrow, flip] = useBarWidth();
@@ -121,7 +122,12 @@ export function SideBar({ page }: { page: Page }) {
           />
         </BarSection>
         <BarSection title="Project">
-          <ProjectMenu projects={projects} chosen={chosen} all={{ waiting, atWork }} />
+          <ProjectMenu
+            projects={loaded}
+            unknown={unknown}
+            chosen={chosen}
+            all={{ waiting, atWork }}
+          />
           {chosen !== undefined && (
             <>
               <BarEntry

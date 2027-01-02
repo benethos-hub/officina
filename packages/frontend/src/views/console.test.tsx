@@ -20,6 +20,7 @@ import type {
 } from "../api/types";
 import {
   FakeServer,
+  Refusal,
   aFile,
   aHeldLine,
   aMissingResult,
@@ -562,6 +563,22 @@ test("behind a fold of the server the page names the runs that are left", async 
   give([...runs, aRunOf("talk", 8, fold)] as RunOfThread[]);
   await open();
   const line = "The coordinator is at rest. Runs 5 to 7 are not summed up yet.";
+  expect(page().getByText(line)).toBeTruthy();
+});
+
+test("a run that was stopped before its agent began is nothing to sum up", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null, began: true } as const;
+  const fold = { ...done, entered_by: "server", folds_to: 1, conversation: "Cars." } as const;
+  const stopped = { state: "stopped", keep: null, began: false } as const;
+  const runs = [aRunOf("talk", 1, done), aRunOf("talk", 2, fold), aRunOf("talk", 3, stopped)];
+  give(runs);
+  await open();
+  const ask = { name: "Compact the talk with the coordinator now" };
+  expect(page().queryByRole("button", ask)).toBeNull();
+  // Beside one that began, it is not named either.
+  give([...runs, aRunOf("talk", 4, done)]);
+  await tell({ what: "thread", thread_id: "talk" });
+  const line = "The coordinator is at rest. Run 4 is not summed up yet.";
   expect(page().getByText(line)).toBeTruthy();
 });
 
@@ -1132,7 +1149,8 @@ test("the threads beside the talk come in pages, and the runs of the project do 
 });
 
 test("the list beside the talk says when it loads and never counts below zero", async () => {
-  server.gives.delete("/api/projects/parking/threads/page?state=open");
+  // An error of the server is asked again, so the list goes on loading.
+  server.gives.set("/api/projects/parking/threads/page?state=open", new Refusal(500, null));
   await open();
   const threads = page().getByRole("region", { name: "Threads at work" });
   expect(threads.textContent).toBe("Threads at workThe threads are loading.");
@@ -1202,11 +1220,11 @@ const OUTSIDE = "/api/projects/parking/threads/page?state=outside&most=5";
 
 test("the threads whose work the start lacks stand beside the talk", async () => {
   giveMoving();
-  const thread = (id: string, state: ResultOfThread["state"] | null, changes = {}) => {
+  const thread = (id: string, state: ResultOfThread["state"], changes = {}) => {
     const rest = { taken: state !== "not_asked", commit: null, start_branch: "main" };
     return aThreadInPage(id, {
       state: "closed",
-      result: state === null ? null : { state, ...rest },
+      result: { state, ...rest },
       ...changes,
     });
   };
@@ -1215,22 +1233,20 @@ test("the threads whose work the start lacks stand beside the talk", async () =>
     thread("used", "in_use"),
     thread("lost", "failed"),
     thread("no", "not_asked"),
-    thread("old", null),
   ];
-  const by_state = { ...aThreadPage(outside).by_state, outside: 5 };
+  const by_state = { ...aThreadPage(outside).by_state, outside: 4 };
   server.gives.set(OUTSIDE, aThreadPage(outside, { by_state }));
   await open();
   const left = within(page().getByRole("region", { name: "Results not brought in" }));
   const rows = () =>
     left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]);
-  const five = [
+  const four = [
     ["#/threads/again", "thread againnot brought in"],
     ["#/threads/used", "thread usedstart in use"],
     ["#/threads/lost", "thread lostnot brought in"],
     ["#/threads/no", "thread nonot taken"],
-    ["#/threads/old", "thread oldnot known"],
   ];
-  expect(rows()).toEqual(five);
+  expect(rows()).toEqual(four);
   // One of them may have been brought in by hand. The words hold for it as well.
   expect(left.getByText(/^The server did not bring their work into the start/)).toBeTruthy();
   expect(left.queryByText(/New threads/)).toBeNull();
@@ -1241,7 +1257,7 @@ test("the threads whose work the start lacks stand beside the talk", async () =>
     aThreadPage(outside, { older: true, by_state: { ...by_state, outside: 12 } }),
   );
   await tell({ what: "thread", thread_id: "x", project_id: "parking" });
-  expect(rows()).toEqual([...five, ["#/projects/parking/outside", "Show all 12"]]);
+  expect(rows()).toEqual([...four, ["#/projects/parking/outside", "Show all 12"]]);
 });
 
 test("without such a thread, or where nothing moves, nothing is said of them", async () => {

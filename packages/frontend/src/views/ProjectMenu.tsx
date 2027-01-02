@@ -3,13 +3,17 @@ import { useState } from "react";
 import type { Project } from "../api/types";
 import { SearchField, holds } from "../blocks/Filters";
 import { Icon } from "../blocks/Icon";
+import { Loading } from "../blocks/Loading";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { NEW_PROJECT, OVERVIEW, projectAddress } from "./address";
 import { sayStanding, standingOf } from "./standing";
 import type { Everywhere } from "./standing";
 
 interface Props {
-  projects: Project[];
+  /** Null before the load. */
+  projects: Project[] | null;
+  /** The server does not have the request for the list. */
+  unknown: boolean;
   /** The project of the bar, or none before a person opened one. */
   chosen: Project | undefined;
   /** What waits for a person and what works, in all projects. */
@@ -17,7 +21,7 @@ interface Props {
 }
 
 /** The choice of the project that the bar belongs to. */
-export function ProjectMenu({ projects, chosen, all }: Props) {
+export function ProjectMenu({ projects, unknown, chosen, all }: Props) {
   const button =
     chosen === undefined ? (
       <>
@@ -37,7 +41,7 @@ export function ProjectMenu({ projects, chosen, all }: Props) {
     );
   return (
     <Menu label="Change the project" button={button}>
-      <Choices projects={projects} chosen={chosen} all={all} />
+      <Choices projects={projects} unknown={unknown} chosen={chosen} all={all} />
       <MenuLine />
       <MenuItem icon="folder" href={OVERVIEW}>
         All projects
@@ -50,13 +54,14 @@ export function ProjectMenu({ projects, chosen, all }: Props) {
 }
 
 /** The projects of the menu. The words of the field are new each time it opens. */
-function Choices({ projects, chosen, all }: Props) {
+function Choices({ projects, unknown, chosen, all }: Props) {
   const [words, setWords] = useState("");
-  const fitting = projects.filter((one) => holds(one.name, words));
+  const fitting = (projects ?? []).filter((one) => holds(one.name, words));
   return (
     <>
       <SearchField label="Find a project" words={words} change={setWords} />
-      {fitting.length === 0 && (
+      <Loading unknown={unknown} />
+      {projects !== null && fitting.length === 0 && (
         <p>{projects.length === 0 ? "There is no project yet." : "No project fits."}</p>
       )}
       {fitting.map((one) => (

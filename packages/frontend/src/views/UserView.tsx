@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Account } from "../api/users";
+import { Loading } from "../blocks/Loading";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useUser } from "../live/session";
@@ -12,7 +13,7 @@ import { EndOfUser } from "./EndOfUser";
 import { NameOfUser } from "./NameOfUser";
 import { RoleOfUser } from "./RoleOfUser";
 import { ForAdministrators } from "./UsersHead";
-import { OLDER, StateOfUser } from "./UsersView";
+import { StateOfUser } from "./UsersView";
 
 /** What each card of the page is given. */
 export interface OfUser {
@@ -42,13 +43,13 @@ function OneUser({ id }: { id: string }) {
     { label: "Users", address: USERS },
   ];
   if (user === undefined) {
-    if (data === null && !unknown) return null;
+    if (data === null) return <Loading unknown={unknown} />;
     return (
       <Page>
         <PageHead steps={steps} title="No such user" />
         <Sheet slim>
           <Section title="No such user" bare>
-            <None>{unknown ? OLDER : "There is no user at this address. They can be removed."}</None>
+            <None>There is no user at this address. They can be removed.</None>
           </Section>
         </Sheet>
       </Page>

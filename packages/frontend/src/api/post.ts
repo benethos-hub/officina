@@ -58,7 +58,7 @@ async function reasonOf(answer: Response): Promise<string> {
   const said = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
   if (typeof said?.detail === "string") {
     return NO_SUCH_REQUEST.includes(said.detail)
-      ? "The server does not know this request. It can be older than this page."
+      ? "The server does not know this request."
       : said.detail;
   }
   if (answer.status === 422) return wrongField(said?.detail);

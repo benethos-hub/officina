@@ -82,6 +82,13 @@ class UserTable:
         rows = await self._connection.execute(select(*_USER).order_by(users.c.name_key))
         return [_user(row) for row in rows]
 
+    async def active(self) -> list[User]:
+        """Return the users who are not switched off, in the order of the names."""
+        rows = await self._connection.execute(
+            select(*_USER).where(users.c.active).order_by(users.c.name_key)
+        )
+        return [_user(row) for row in rows]
+
     async def id_of(self, name_key: str) -> UUID | None:
         """Return the id of the user with a name."""
         found: UUID | None = await self._connection.scalar(

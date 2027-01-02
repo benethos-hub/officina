@@ -64,7 +64,7 @@ from benethos_officina_server.data.storage.tables.all_tables import metadata
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -82,6 +82,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
@@ -194,6 +195,13 @@ def one_time(monkeypatch: pytest.MonkeyPatch) -> None:
 def user_id(signed_in: Any) -> UUID:
     """The user who acts in a test, also in one where nobody is signed in."""
     return signed_in.user_id or uuid4()
+
+
+@pytest.fixture
+def stored_user_id(signed_in: Any, tables: str, let_in: Any) -> UUID:
+    """A user that the database knows, also in a test where nobody is signed in."""
+    found: UUID = signed_in.user_id or let_in(tables).user_id
+    return found
 
 
 @pytest.fixture
@@ -604,9 +612,9 @@ def states(threads: Threads) -> Callable[[UUID], Awaitable[list[RunState]]]:
 
 
 @pytest.fixture
-async def line(projects: Projects, threads: Threads) -> str:
+async def line(projects: Projects, threads: Threads, stored_user_id: UUID) -> str:
     """The address at which runs are entered in the line of one thread."""
-    project = await projects.enter("line", makes_repository=True)
+    project = await projects.enter("line", by=stored_user_id, makes_repository=True)
     return f"/api/threads/{(await threads.open(project.id, 'Line', None)).id}/runs"
 
 
@@ -786,8 +794,8 @@ async def entrance(
 ) -> AsyncIterator[Entrance]:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    chats = ChatsLeftBehind(live, tasks, catalog)
-    made = Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+    left = LeftBehind(live, tasks, catalog)
+    made = Entrance(database, limits, Seal(secrets.token_bytes(32)), left)
     yield made
     # What is still added to the record needs the database.
     await asyncio.gather(*made.sessions._noting)
@@ -830,6 +838,7 @@ def app(
             places=Places(database),
             reader=stored_runs,
             projects=projects,
+            owners=Owners(database, live),
             credentials=credentials,
             files=files,
             removed_files=RemovedFiles(database, live),

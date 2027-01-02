@@ -18,7 +18,7 @@ from benethos_officina_server.data.messaging.stream import create_stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -40,6 +40,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
@@ -234,6 +235,7 @@ def _parts_of_web(
         places=Places(database),
         reader=reader,
         projects=Projects(database, live, tasks, catalog, settings.remotes_without_tls),
+        owners=Owners(database, live),
         credentials=Credentials(database, live, seal),
         files=Files(database, live),
         removed_files=RemovedFiles(database, live),
@@ -259,9 +261,7 @@ def _parts_of_web(
         skills=SkillLists(database, catalog),
         system=System(database, catalog, workers, queue),
         live=live,
-        sign_in=_sign_in(
-            settings, database, seal, ChatsLeftBehind(live, tasks, catalog)
-        ),
+        sign_in=_sign_in(settings, database, seal, LeftBehind(live, tasks, catalog)),
     )
 
 
@@ -324,13 +324,13 @@ async def _finishing_record(sessions: Sessions) -> AsyncIterator[None]:
 
 
 def _sign_in(
-    settings: Settings, database: Database, seal: Seal | None, chats: ChatsLeftBehind
+    settings: Settings, database: Database, seal: Seal | None, left: LeftBehind
 ) -> SignIn:
     limits = SessionLimits(
         unused=timedelta(hours=settings.session_unused_hours),
         whole=timedelta(hours=settings.session_hours),
     )
     return SignIn(
-        Entrance(database, limits, seal, chats),
+        Entrance(database, limits, seal, left),
         cookie=f"officina_session_{settings.port}",
     )

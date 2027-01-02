@@ -31,6 +31,7 @@ from benethos_officina_server.domain.projects.threads import (
     ThreadClosedError,
     UnknownThreadError,
 )
+from benethos_officina_server.domain.rights import UserGoneError
 from benethos_officina_server.domain.runs.first_agents import (
     NotForAThreadError,
     UnknownTypeError,
@@ -56,6 +57,15 @@ async def close_live(websocket: WebSocket, status: int, reason: str) -> None:
     A browser is told the reason only when the connection was accepted before.
     """
     await websocket.close(_OF_LIVE + status, reason)
+
+
+@contextmanager
+def refuse_gone() -> Iterator[None]:
+    """Refuse a user who was removed or switched off while the request came in."""
+    try:
+        yield
+    except UserGoneError:
+        raise HTTPException(401, "Nobody is signed in.") from None
 
 
 @contextmanager

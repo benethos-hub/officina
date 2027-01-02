@@ -540,7 +540,7 @@ async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
     (run,) = (await people.bo.read(f"/api/chats/{second}"))["runs"]
     others = await people.cy.begin("Boilers")
     # What works in a project is of more than one user. It goes on.
-    made = await bo.ask("POST /api/projects", {"name": "parking"})
+    made = await people.cy.ask("POST /api/projects", {"name": "parking"})
     path = f"POST /api/projects/{made.json()['id']}/threads"
     fees = (await bo.ask(path, {"title": "Fees"})).json()["id"]
     path = f"POST /api/threads/{fees}/runs"

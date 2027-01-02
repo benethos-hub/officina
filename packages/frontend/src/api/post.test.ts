@@ -62,8 +62,8 @@ test("a refusal says the sentence of the server", async () => {
   );
 });
 
-test("a request that the server does not have is said to be too new for it", async () => {
-  const older = "The server does not know this request. It can be older than this page.";
+test("a request that the server does not have is said to be unknown to it", async () => {
+  const older = "The server does not know this request.";
   answerWith(404, { detail: "Not Found" });
   expect(await reason(post("/api/projects/p/links", {}))).toBe(older);
   answerWith(405, { detail: "Method Not Allowed" });

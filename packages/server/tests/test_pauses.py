@@ -28,7 +28,7 @@ from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.projects.projects import (
     ProjectAtWorkError,
     Projects,
@@ -389,9 +389,9 @@ async def test_an_agent_in_the_chat_of_a_user_who_goes_does_not_go_on(
     family = await work((await chats.runs(chat.id))[0].id)
     await family.pause()
     await _let_pass(database, family.root, HOUR)
-    left_behind = ChatsLeftBehind(live, tasks, family._tree._catalog)
+    left_behind = LeftBehind(live, tasks, family._tree._catalog)
     async with database.transaction() as data:
-        await left_behind.stop(data, signed_in.user_id, signed_in.user_id)
+        await left_behind.stop_chats(data, signed_in.user_id, signed_in.user_id)
     assert await family.state() == AgentState.STOPPED
     await pauses.end_due()
     assert await family.new_tasks() == set()

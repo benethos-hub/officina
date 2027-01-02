@@ -211,7 +211,7 @@ The first line builds the image. The next two make the folder for the
 repositories and the folder for the copies.
 
 ```
-sh containers/sandbox/build.sh
+sh containers/images/sandbox/build.sh
 mkdir ~/repositories
 mkdir ~/copies
 ```
@@ -464,7 +464,7 @@ turns each group on:
 | `OFFICINA_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
 | `OFFICINA_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
 | `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
-| `OFFICINA_SANDBOX_TESTS` | Docker on Linux and the image of the sandbox | [containers/sandbox](containers/sandbox/README.md) |
+| `OFFICINA_SANDBOX_TESTS` | Docker on Linux and the image of the sandbox | [containers/images/sandbox](containers/images/sandbox/README.md) |
 
 Some tests of the worker need Linux, since commands of an agent run there alone. They
 hold what keeps a running command from leading a tool out of its workplace. Tests that

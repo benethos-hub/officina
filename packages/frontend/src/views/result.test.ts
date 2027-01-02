@@ -123,12 +123,8 @@ test("a result that nobody asked for reads by what the project does", () => {
   expect(wordsOf(ended("not_asked", { left: false }), moving)?.short).toBe("no work");
 });
 
-test("a thread of before the results were kept says that nothing is known", () => {
-  expect(wordsOf(ended(null), moving)?.short).toBe("not known");
-  // There is nothing to say about an open thread, without work, or where nothing moves.
+test("there is nothing to say without a result, or without a repository", () => {
   expect(wordsOf(ended(null, { state: "open" }), moving)).toBeNull();
-  expect(wordsOf(ended(null, { left: false }), moving)).toBeNull();
-  expect(wordsOf(ended(null), remote)).toBeNull();
   // A server of an earlier version leaves the result out.
   expect(wordsOf(ended(undefined), moving)).toBeNull();
   expect(wordsOf(ended("not_asked"), text)).toBeNull();
@@ -220,7 +216,7 @@ test("a person can bring in whatever the start lacks", () => {
     "failed",
   ]);
   expect(button("not_asked")).toBe("Take the result");
-  expect(button(null)).toBe("Take the result");
+  expect(button(null)).toBeUndefined();
   expect(button("beside")).toBe("Ask again");
 
   // The thread is open again when agents could not bring both together.

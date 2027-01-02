@@ -454,7 +454,7 @@ benethos-officina-worker work --copies path/to/copies
 An agent whose type names the tool `run_command` runs shell commands. Each of them
 runs in the sandbox, a container of [Docker](https://docs.docker.com/engine/). The
 variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
-[containers/sandbox](../../containers/sandbox/README.md) holds a first one.
+[containers/images/sandbox](../../containers/images/sandbox/README.md) holds a first one.
 
 - A worker runs commands only on Linux, and not as root. The command `docker` has
   to work for its user, and the image has to be there. The worker never fetches an

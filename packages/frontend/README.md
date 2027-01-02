@@ -39,6 +39,10 @@ It notices when the server asks for a sign-in.
 `main.tsx` starts the interface, `views/Entrance.tsx` lets a person in, and `App.tsx` picks
 the page.
 
+A list that cannot be loaded says so and asks to load the page again. A page meets that
+when it stayed open over an update of the server and asks for a list whose request is gone.
+`blocks/Loading.tsx` holds this sentence, and it stands where each list says that it loads.
+
 ## The sign-in
 
 Nobody sees a page before they signed in. The address stays, so the page opens that the
@@ -119,7 +123,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
-| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files, its download and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
 | a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
@@ -127,7 +131,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
-| one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, and what happened to the account |
+| one user | `#/users/<id>` | for an administrator: the name, the role, the ways in and the end of a user, who gets the projects of one who is removed, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds
@@ -666,18 +670,26 @@ as the JSON that they are, and so is what was cut off. What the check said about
 stands with its call. A result that says no more than that is left out.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
-library `react-markdown` and its extension `remark-gfm` for tables. A line of an answer
-stays a line, while the lines of a paragraph in a file flow on. HTML in an answer
+library `unified`, its parts for Markdown and the extension `remark-gfm` for tables. A line of
+an answer stays a line, while the lines of a paragraph in a file flow on. HTML in an answer
 is shown as text. A picture is not loaded, since the browser would then ask an address
 that a model chose. Its address is shown in its place. Only an address that begins with
 `http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
 result of an agent like that, and what a model says between its calls. There a character
 that nobody sees is written out. All other texts of agents are shown as they are.
 
-The library calls itself for each list and each quotation inside of another one. A text
-with a line that opens more than 50 of them is not formatted. The same holds for more than
-50 pictures or links inside of one another, for more than 500 stars or underscores in a row,
-and for a text at which the library fails. All of them are shown as they are.
+Some texts keep the library busy for minutes. So a text of more than 2,000 characters is
+formatted in a worker of the browser, and the page stays free. `views/formatBeside.ts` gives
+it there and ends the work on it after five seconds. Four texts are formatted at the same time,
+and the others wait for their turn. A shorter text is formatted by the page itself and stands
+there at once.
+
+A text is shown as it is when its time is over, when the library fails at it and when the page
+could not show what it becomes: more than 100 elements inside of one another or more than
+200,000 parts. `views/markdownTree.ts` holds these two limits. A browser can end a whole page
+that goes deeper. While a text is formatted, it stands there as it is too. In the first second
+the page hides it, so that nothing flashes up.
+
 `blocks/Guard.tsx` keeps the rest of a page when a part of it cannot be shown. Around each
 page it keeps the bar, and the page says that it could not be shown.
 

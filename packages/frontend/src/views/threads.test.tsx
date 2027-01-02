@@ -14,6 +14,8 @@ import {
   aQuestion,
   aRunOf,
   aThread,
+  aThreadInPage,
+  aThreadPage,
   anAgent,
   join,
   settle,
@@ -953,15 +955,6 @@ test("a result that nobody took is taken later", async () => {
   expect(theResult().queryByRole("button")).toBeNull();
 });
 
-test("a thread of before the results were kept says so and can be taken in", async () => {
-  giveMoving();
-  await open([FIRST], { state: "closed", result: null });
-  expect(theResult().getByText("not known")).toBeTruthy();
-  // Two words alone say too little at the head.
-  expect(within(page().getByRole("banner")).queryByText("not known")).toBeNull();
-  expect(theResult().getByRole("button", { name: "Take the result" })).toBeTruthy();
-});
-
 test("a closed thread without a word on its result says nothing about it", async () => {
   giveMoving({ remote: "https://git.example.org/one/parking.git" });
   await open([FIRST], { state: "closed", result: null });
@@ -1247,4 +1240,28 @@ test("a request that was there before is linked and not called one of this run",
   expect(theResult().getByText(/already, so no new one was made/)).toBeTruthy();
   expect(theResult().getByRole("link", { name: "Request to merge 7" })).toBeTruthy();
   expect(theResult().queryByRole("button")).toBeNull();
+});
+
+const CANNOT = "This could not be loaded. Load the page again.";
+
+test("a list of threads that cannot be loaded says so and does not load for good", async () => {
+  // The fake server does not have the request, as a server after an update can.
+  window.location.hash = "#/projects/parking/threads";
+  render(<App />);
+  await join();
+  expect(page().getByRole("alert").textContent).toBe(CANNOT);
+  expect(page().queryByText("The threads are loading.")).toBeNull();
+});
+
+test("a list of threads says so when its request goes while the page is open", async () => {
+  const path = "/api/projects/parking/threads/page?state=open";
+  server.gives.set(path, aThreadPage([aThreadInPage("cars")]));
+  window.location.hash = "#/projects/parking/threads";
+  render(<App />);
+  await join();
+  expect(page().queryByRole("alert")).toBeNull();
+  server.gives.delete(path);
+  await tell({ what: "thread", project_id: "parking" });
+  expect(page().getByRole("alert").textContent).toBe(CANNOT);
+  expect(page().getByRole("link", { name: /thread cars/ })).toBeTruthy();
 });

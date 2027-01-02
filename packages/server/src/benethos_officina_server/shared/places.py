@@ -19,7 +19,7 @@ class Place:
     # Missing for a chat, and for a file that waits for its text.
     project_id: UUID | None = None
     # Who began the chat, or who sent the file that waits. It is missing for a project,
-    # since every user does everything there today.
+    # since every user has every right there today.
     owner_id: UUID | None = None
     # What the owner gave to the one who asks. Nobody can give any today.
     access: Access | None = None

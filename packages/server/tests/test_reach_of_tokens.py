@@ -119,6 +119,7 @@ GET /api/waiting/results
 """
 
 CLOSED = """
+PUT /api/projects/{project_id}/owner
 PUT /api/settings
 PATCH /api/me
 PUT /api/me/password
@@ -140,6 +141,7 @@ POST /api/me/tokens
 DELETE /api/me/tokens/{token_id}
 GET /api/sign-ins
 GET /api/users
+GET /api/users/active
 POST /api/users
 DELETE /api/users/{user_id}
 PATCH /api/users/{user_id}

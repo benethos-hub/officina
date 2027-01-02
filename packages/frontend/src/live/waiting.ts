@@ -48,6 +48,8 @@ export interface AllWaiting {
   waiting: Waiting[];
   /** All lists are there, so nothing is missing. */
   complete: boolean;
+  /** The server does not have the request for one of them. */
+  unknown: boolean;
 }
 
 /** Count what waits in the memory of one project. A question can be on several points. */
@@ -105,6 +107,7 @@ function useEvery(query: string): AllWaiting {
     // A server of an earlier version does not know all of them.
     complete:
       asked.data !== null && later.every(({ data, unknown }) => data !== null || unknown),
+    unknown: [asked, ...later].some(({ unknown }) => unknown),
   };
 }
 

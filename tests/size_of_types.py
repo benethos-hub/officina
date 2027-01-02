@@ -48,6 +48,7 @@ from benethos_officina_server.domain.runs.first_agents import (
 from benethos_officina_server.domain.skills import in_a_list
 from benethos_officina_server.shared.memory import KINDS_IN_USE
 from benethos_officina_server.shared.projects import Project
+from benethos_officina_server.shared.users import Named
 from benethos_officina_worker.turns.agent import build_agent
 from given_messages import given
 
@@ -55,6 +56,8 @@ CONFIG = Path(__file__).resolve().parent.parent / "config"
 # With a repository, without a remote and with nothing else that an agent is told of.
 _PROJECT: Final = Project(
     id=uuid4(),
+    owner_id=(_OWNER := uuid4()),
+    owner=Named(_OWNER, "Pat"),
     name="parking",
     repository="parking",
     has_credential=False,

@@ -47,15 +47,15 @@ async def hold_project(
     """Return the project that a chat goes into, held until the end.
 
     That is done before the chat is held, as everywhere. ``by`` is the user. Raise
-    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` or
-    ``RemoteRefusedError`` for a new one.
+    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError``,
+    ``RemoteRefusedError`` or ``UserGoneError`` for a new one.
     """
     if isinstance(to, ProjectForChat):
         new = new_project(
-            to.name, makes_repository=to.makes_repository, remote=to.remote
+            to.name, by=by, makes_repository=to.makes_repository, remote=to.remote
         )
         refuse_remote(new, without_tls)
-        await add_project(data, new, by=by)
+        await add_project(data, new)
         return new.id
     if await data.projects.lock(to) is None:
         raise UnknownProjectError(str(to))

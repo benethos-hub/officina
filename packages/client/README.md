@@ -16,6 +16,7 @@ The class `Client` has one method for each request of the API:
 | `list_of_projects` | reads projects with how each one stands, chosen by state and words |
 | `archive_project`, `take_project_back` | put a project into the archive in which nothing works or waits, and take it out again |
 | `changes_of_project` | reads what persons did with a project itself, the newest first |
+| `hand_project_over` | gives the own project to another user. It needs a session. |
 | `set_credential`, `remove_credential` | give the server the credential for the remote of a project, and take it away. No method returns it |
 | `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
 | `files` | reads the newest version of each file of a project |
@@ -86,16 +87,17 @@ The class `Client` has one method for each request of the API:
 | `own_user`, `write_own_text` | read the own user, and change the text for the own agents |
 | `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
 | `own_sign_ins` | reads what happened to the own user |
+| `active_users` | reads the names of the active users, for every user |
 | `users`, `make_user` | read every user, and make one with a one-time password |
 | `rename_user`, `give_role`, `switch_user_off`, `switch_user_on` | change the name of a user, the role, or whether they can sign in |
 | `give_one_time_password` | gives another user a one-time password |
 | `take_second_factor_of` | takes every second factor of another user away |
-| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |
+| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them. Somebody has to get the projects of a user who is removed |
 | `sign_ins` | reads the record of what happened to the users |
 
-Those about other users need the session of an administrator. What outlasts a session takes
-a `Proof` with the password, and with a `code`, a `recovery_code` or a `passkey` for a
-user who has a second factor.
+Those about other users need the session of an administrator, but for `active_users`.
+What outlasts a session takes a `Proof` with the password, and with a `code`, a
+`recovery_code` or a `passkey` for a user who has a second factor.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
 session then. A user makes the token on their own page, or with `make_token`. It reaches

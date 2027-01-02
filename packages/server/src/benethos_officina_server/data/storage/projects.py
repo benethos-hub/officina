@@ -35,6 +35,7 @@ from benethos_officina_server.shared.projects import NewProject, Project
 # never read with it.
 PROJECTS = select(
     *by_key(*projects.c),
+    named(projects.c.owner_id, "owner"),
     exists()
     .where(project_credentials.c.project_id == projects.c.id)
     .label("has_credential"),
@@ -128,6 +129,26 @@ class ProjectTable:
         row = rows.one_or_none()
         return None if row is None else project_of(row)
 
+    async def lock_of_owner(self, user_id: UUID) -> list[UUID]:
+        """Return the projects of a user and hold back other writers of them.
+
+        Those in the archive are among them. They are locked in one order.
+        """
+        rows = await self._connection.scalars(
+            select(projects.c.id)
+            .where(projects.c.owner_id == user_id)
+            .order_by(projects.c.id)
+            .with_for_update()
+        )
+        return list(rows)
+
+    async def count_by_owner(self) -> dict[UUID, int]:
+        """Say how many projects each user owns, those in the archive included."""
+        rows = await self._connection.execute(
+            select(projects.c.owner_id, func.count()).group_by(projects.c.owner_id)
+        )
+        return {owner_id: count for owner_id, count in rows}
+
     async def change(self, project_id: UUID, fields: dict[str, Any]) -> None:
         await self._connection.execute(
             update(projects)
@@ -160,6 +181,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     names = [*projects.c.keys(), "has_credential"]
     fields: dict[str, Any] = {
         **{name: row._mapping[name] for name in names},
+        "owner": user_in(row.owner),
         "credential_by_user": user_in(row.credential_by_user),
         "papers": tuple(row.papers),
         "results": Mode(row.results),

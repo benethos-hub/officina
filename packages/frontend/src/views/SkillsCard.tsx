@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Project, Skill, SkillList } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
@@ -23,7 +24,7 @@ const NOT_THERE = "There is no skill with this name.";
 /** The skills of the server, and which of them the agents of the project may load. */
 export function SkillsCard({ project, chosen }: { project: Project; chosen: Chosen }) {
   const [changing, setChanging] = useState(false);
-  const list = useSkills();
+  const { data: list, unknown } = useSkills();
   const canChoose = list !== null && list.skills.length + lostIn(chosen, list).length > 0;
   return (
     <Card
@@ -46,6 +47,7 @@ export function SkillsCard({ project, chosen }: { project: Project; chosen: Chos
         A skill says how one kind of work is done well. An agent loads one when its task needs
         such work.
       </p>
+      <Loading unknown={unknown} />
       {list !== null &&
         (changing ? (
           <Fields

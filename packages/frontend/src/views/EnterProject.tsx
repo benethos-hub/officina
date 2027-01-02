@@ -74,7 +74,7 @@ export function EnterProject() {
   const [repository, setRepository] = useState(NO_REPOSITORY);
   // The project that is there, though its credential was not stored.
   const [notStored, setNotStored] = useState<{ id: string; why: string } | null>(null);
-  // A server of an earlier version has no values to begin with. The form is as it was then.
+  // Until the server has said them, the form has no values to begin with.
   const begin = useSettings(0).data?.new_project ?? null;
   const [typed, setTyped] = useState<ValuesTyped | null>(null);
   const [lastingPicked, setLastingPicked] = useState(false);

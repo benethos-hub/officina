@@ -11,9 +11,9 @@ export type User = Schemas["SignedInUser"];
 
 /**
  * What the server says of the session of a browser. With `second_factor_due` the password was
- * right, and the second step is missing. A server of an earlier version names no ways for it.
+ * right, and the second step is missing.
  */
-type Session = Omit<Schemas["Session"], "ways"> & Partial<Pick<Schemas["Session"], "ways">>;
+type Session = Schemas["Session"];
 
 /** How a browser stands with the server. */
 export type Standing =
@@ -76,7 +76,7 @@ export async function signOut(): Promise<void> {
 }
 
 async function standingIn(answer: Response): Promise<Standing> {
-  const { state, user, users_exist, ways = [] } = (await answer.json()) as Session;
+  const { state, user, users_exist, ways } = (await answer.json()) as Session;
   if (state === "signed_in" && user !== null) return { at: "in", user };
   if (state === "second_factor_due") return { at: "second_step", ways };
   if (state === "password_due" && user !== null) return { at: "first_password", user };

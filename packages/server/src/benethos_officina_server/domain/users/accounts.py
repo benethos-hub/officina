@@ -15,7 +15,7 @@ from uuid import UUID
 
 from benethos_officina_common.users import Happened, Role
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind, Stopped
+from benethos_officina_server.domain.chats.leaving import LeftBehind, Stopped
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.factors import Factors
 from benethos_officina_server.domain.users.names import checked_name, name_key
@@ -51,6 +51,8 @@ class Account:
     tokens: tuple[str, ...] = ()
     # The names of the second factors.
     factors: tuple[str, ...] = ()
+    # How many projects the user owns, those in the archive included.
+    projects: int = 0
 
 
 class Accounts:
@@ -69,14 +71,14 @@ class Accounts:
         proofs: Proofs,
         sessions: Sessions,
         factors: Factors,
-        chats: ChatsLeftBehind,
+        left: LeftBehind,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._proofs = proofs
         self._sessions = sessions
         self._factors = factors
-        self._chats = chats
+        self._left = left
 
     async def all(self) -> list[Account]:
         """Return every user, in the order of the names."""
@@ -87,12 +89,14 @@ class Accounts:
         sessions = await self._sessions.count_by_user(data)
         tokens = await data.tokens.names_by_user(datetime.now(UTC))
         factors = await data.factors.names_by_user()
+        projects = await data.projects.count_by_owner()
         return [
             Account(
                 one,
                 sessions.get(one.id, 0),
                 tuple(tokens.get(one.id, ())),
                 tuple(factors.get(one.id, ())),
+                projects.get(one.id, 0),
             )
             for one in users
         ]
@@ -168,13 +172,13 @@ class Accounts:
             user = await _locked(data, user_id)
             if user.active == off:
                 if off:
-                    stopped = await self._chats.stop(data, user_id, by.id)
+                    stopped = await self._left.stop_chats(data, user_id, by.id)
                 await data.users.switch(user_id, active=not off)
                 await end_all(data, user_id)
                 kind = Happened.SWITCHED_OFF if off else Happened.SWITCHED_ON
                 await note(data, kind, given.address, user_id, by=by.id)
             account = await self._changed(data, user_id)
-        await self._chats.tell(stopped)
+        await self._left.tell(stopped)
         return account
 
     async def give_one_time_password(
@@ -225,22 +229,28 @@ class Accounts:
             await take_factors(data, user_id, given.address, by=by.id)
         self._factors.forget_wrong_codes(user_id)
 
-    async def remove(self, by: User, given: Given, user_id: UUID) -> None:
+    async def remove(
+        self, by: User, given: Given, user_id: UUID, next_owner: UUID | None = None
+    ) -> None:
         """Remove another user. What they did stays, and names nobody any more.
 
-        Nothing brings the user back. So it needs a proof. What works or waits in the
-        chats of the user is stopped in the same step.
+        Nothing brings the user back. So it needs a proof. The projects of the user go
+        to ``next_owner``, and what works or waits in the chats is stopped in the same
+        step. Raise ``ProjectsLeftError`` when the user owns projects and no active user
+        is named for them.
         """
         _refuse_the_own(by, user_id)
         stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
-            stopped = await self._chats.stop(data, user_id, by.id)
+            projects = await self._left.give_projects(data, user_id, next_owner, by.id)
+            stopped = await self._left.stop_chats(data, user_id, by.id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
         self._factors.forget_wrong_codes(user_id)
-        await self._chats.tell(stopped)
+        self._left.tell_of_projects(projects)
+        await self._left.tell(stopped)
 
     @asynccontextmanager
     async def _managing(self, by: User) -> AsyncIterator[Transaction]:

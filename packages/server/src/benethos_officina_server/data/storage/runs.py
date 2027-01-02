@@ -237,6 +237,7 @@ class RunTable:
                 events.c.data["result"]["text"].astext.label("answer"),
                 failed.label("failed"),
                 not_taken.label("not_taken"),
+                func.coalesce(agents.c.turn > 0, False).label("began"),
             )
             .outerjoin(agents, first)
             .outerjoin(events, _ends(agents.c.id))

@@ -359,6 +359,9 @@ export interface paths {
         /**
          * Remove User
          * @description Remove another user. What they did stays. Nothing brings the user back.
+         *
+         *     `next_owner` gets every project that the user owns. The request is refused when
+         *     there are any and it names no active user.
          */
         delete: operations["remove_user_api_users__user_id__delete"];
         options?: never;
@@ -473,6 +476,26 @@ export interface paths {
          *     `user` is the id of a user. An entry is kept for 90 days.
          */
         get: operations["read_sign_ins_api_sign_ins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Users
+         * @description List the names of the active users, for whoever chooses one of them.
+         */
+        get: operations["list_active_users_api_users_active_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -780,7 +803,10 @@ export interface paths {
          */
         get: operations["list_projects_api_projects_get"];
         put?: never;
-        /** Enter Project */
+        /**
+         * Enter Project
+         * @description Enter a project. It belongs to the user who does it.
+         */
         post: operations["enter_project_api_projects_post"];
         delete?: never;
         options?: never;
@@ -847,6 +873,28 @@ export interface paths {
          *     It needs another name when a project has its own by now.
          */
         post: operations["take_project_back_api_projects__project_id__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hand Project Over
+         * @description Give the own project to another user. The credential for its remote goes.
+         *
+         *     A program with a token does not do this.
+         */
+        put: operations["hand_project_over_api_projects__project_id__owner_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2346,6 +2394,8 @@ export interface components {
             tokens: string[];
             /** Second Factors */
             second_factors: string[];
+            /** Projects */
+            projects: number;
         };
         /**
          * AccountList
@@ -2354,6 +2404,27 @@ export interface components {
         AccountList: {
             /** Users */
             users: components["schemas"]["Account"][];
+        };
+        /**
+         * ActiveUser
+         * @description A user who is not switched off, as every other user sees them.
+         */
+        ActiveUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ActiveUserList
+         * @description The active users, in the order of their names.
+         */
+        ActiveUserList: {
+            /** Users */
+            users: components["schemas"]["ActiveUser"][];
         };
         /** Agent */
         Agent: {
@@ -4551,6 +4622,17 @@ export interface components {
             proof: components["schemas"]["Proof"];
         };
         /**
+         * NextOwner
+         * @description What the owner gives to hand a project over.
+         */
+        NextOwner: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
          * Notice
          * @description What the server tells the console about a thread of the project.
          */
@@ -5149,6 +5231,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            owner: components["schemas"]["NamedUser"];
             /** Name */
             name: string;
             /** Description */
@@ -5207,7 +5290,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again" | "handed_over";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -5430,6 +5513,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            owner: components["schemas"]["NamedUser"];
             /** Name */
             name: string;
             /** Description */
@@ -5556,6 +5640,7 @@ export interface components {
             /** About */
             about: string[];
             by_user: components["schemas"]["NamedUser"] | null;
+            about_user: components["schemas"]["NamedUser"] | null;
         };
         /**
          * ProjectStepPage
@@ -5906,6 +5991,8 @@ export interface components {
             /** Answer */
             answer: string | null;
             failure: components["schemas"]["Failure"] | null;
+            /** Began */
+            began: boolean;
             /** Summary */
             summary: string | null;
             /** Folds To */
@@ -6658,6 +6745,15 @@ export interface components {
             /** Switched Off */
             switched_off?: boolean | null;
             proof?: components["schemas"]["Proof"] | null;
+        };
+        /**
+         * UserRemoval
+         * @description What removes a user for good.
+         */
+        UserRemoval: {
+            proof: components["schemas"]["Proof"];
+            /** Next Owner */
+            next_owner?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -7663,7 +7759,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProofOfAsker"];
+                "application/json": components["schemas"]["UserRemoval"];
             };
         };
         responses: {
@@ -8086,6 +8182,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_active_users_api_users_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveUserList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -9003,6 +9126,62 @@ export interface operations {
                 content?: never;
             };
             /** @description The name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_project_over_api_projects__project_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NextOwner"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Only the owner does this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The next owner is not active */
             409: {
                 headers: {
                     [name: string]: unknown;

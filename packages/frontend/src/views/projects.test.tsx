@@ -6,6 +6,7 @@ import type { Run } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
+  aChatPage,
   aProject,
   aRun,
   aThread,
@@ -20,6 +21,7 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  server.gives.set("/api/chats", aChatPage([]));
 });
 
 afterEach(() => {
@@ -396,7 +398,6 @@ test("a closed thread says in its row what became of its result", async () => {
       aThreadInPage("in", { ...closed, runs: 2, result: result("brought_in") }),
       aThreadInPage("by", { ...closed, result: result("beside") }),
       aThreadInPage("no", { ...closed, result: result("not_asked") }),
-      aThreadInPage("old", { ...closed, result: null }),
       aThreadInPage("none", { ...closed, work_branch: null, result: null }),
       aThreadInPage("again", { ...again, standing: "finished" }),
       aThreadInPage("works", { ...again, standing: "working" }),
@@ -410,8 +411,6 @@ test("a closed thread says in its row what became of its result", async () => {
     ["2 runs. Opened by a person. Result: brought in.", "closed"],
     ["1 run. Opened by a person. Result: not brought in.", "closed"],
     ["1 run. Opened by a person. Result: not taken.", "closed"],
-    // It was closed before the server kept results.
-    ["1 run. Opened by a person. Result: not known.", "closed"],
     ["1 run. Opened by a person.", "closed"],
     // Its result stayed out. A run that works comes first.
     ["1 run. Opened by a person. Result: not brought in.", "open again"],

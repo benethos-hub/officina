@@ -96,6 +96,7 @@ MADE = {"makes_repository": True, "repository": "Gates"}
 REMOTE = {"remote": "https://git.example/gates", "repository": "Gates"}
 BY_PERSON = {"opened_by": "person", "opened_by_id": SOME_ID}
 CHAT = {"kind": "chat", "project_id": None} | BY_PERSON
+HANDED_OVER = {"what": "handed_over", "about_user_id": SOME_ID}
 REMOVED = {"removal": SOME_ID}
 REMOVED_BY_PERSON = {"removed_by": "person", "removed_by_user_id": SOME_ID}
 IN_CHAT = {"project_id": None, "chat_id": SOME_ID, "version": 1}
@@ -173,6 +174,8 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("points", "place", OF_AGENT, {"thread_id": None}),
     ("points", "place", OF_AGENT, {"level": "thread"}),
     ("points", "place", {}, {"thread_id": SOME_ID}),
+    ("project_changes", "about_user", HANDED_OVER, {"about_user_id": None}),
+    ("project_changes", "about_user", HANDED_OVER, {"what": "changed"}),
     ("projects", "git_server_of_remote", {}, {"git_server": "gitlab"}),
     ("projects", "made_repository", MADE, {"repository": None}),
     ("projects", "made_repository", MADE, REMOTE),
@@ -307,5 +310,7 @@ def test_what_a_user_signs_in_with_goes_with_the_user(connection: Connection) ->
     of_user = [metadata.tables[name] for name in names]
     for table in of_user:
         connection.execute(insert(table).values(_row(table)))
-    connection.execute(delete(users))
-    assert [connection.execute(select(one)).all() for one in of_user] == [[]] * 5
+    # Rows of other tests can be there too.
+    connection.execute(delete(users).where(users.c.id == SOME_ID))
+    left = [select(one).where(one.c.user_id == SOME_ID) for one in of_user]
+    assert [connection.execute(one).all() for one in left] == [[]] * 5
