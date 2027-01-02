@@ -27,13 +27,18 @@ const READING: Level = {
 };
 
 /** What the owner of a project can give to another user. The first is picked at the start. */
-function levelsOf({ remote }: Project): [Level, Level] {
+function levelsOf({ remote, has_credential }: Project): [Level, Level] {
   const push =
     remote === null
       ? ""
       : " Agents that they set to work can push to the Git server of the project, with" +
         " its credential where it has one. A plain push that their task asks for can run" +
         " without a question to you.";
+  const held =
+    remote !== null && has_credential
+      ? " Somebody who writes here can get hold of that credential, so use one that" +
+        " reaches this repository alone."
+      : "";
   const says =
     "They read all of it and set the agents to work. They open and close threads, with or" +
     " without the result, give tasks, answer questions, stop runs and let paused work and" +
@@ -41,6 +46,7 @@ function levelsOf({ remote }: Project): [Level, Level] {
     " setting, link or instructions, remove no file and decide on no point of the memory" +
     " themselves. A command that a person has to allow waits for you." +
     push +
+    held +
     " For their texts too, the coordinator confirms results and takes points into the" +
     " memory where your settings let it. It changes links, instructions and attachments," +
     " and removes files, only when you ask.";

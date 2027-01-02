@@ -112,6 +112,22 @@ test("with a remote the owner is told that the agents of a writer can push", asy
       " credential where it has one. A plain push that their task asks for can run" +
       " without a question to you.",
   );
+  // It has no credential, so there is none to get hold of.
+  expect(sharing().getByText(/^They read all of it/).textContent).not.toContain(
+    "get hold of",
+  );
+});
+
+test("with a credential the owner is told that a writer can get hold of it", async () => {
+  const remote = "https://git.example.org/cars.git";
+  giveProject({ owner: ROBIN, remote, has_credential: true });
+  giveMembers();
+  await open();
+  fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
+  expect(sharing().getByText(/^They read all of it/).textContent).toContain(
+    "Somebody who writes here can get hold of that credential, so use one that reaches" +
+      " this repository alone.",
+  );
 });
 
 test("who writes in a project of somebody else changes nothing on its settings", async () => {

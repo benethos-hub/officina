@@ -339,6 +339,8 @@ access.
 
 - An access is to read the project, or to write in it. Who writes can read, and lets the
   agents there work. The owner alone changes the project itself.
+- A command of an agent can read the credential for the remote, so who writes can get hold
+  of it. Give a credential that reaches this one repository alone.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
 - A project says in `access` what the one who asks has there: `owner`, `write` or `read`.
