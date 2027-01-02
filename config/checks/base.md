@@ -3,7 +3,13 @@ name: base
 description: What holds for the commands of every agent. The other checks extend it.
 allow:
   - 'pwd'
-  - '(ls|cat|head|tail|wc|grep)( .+)?'
+  - '(ls|cat|head|tail|wc|grep|echo)( .+)?'
+  # Of `find` the options that only look. Another one can write a file, remove one or start
+  # a program, so these are named and not those. A word in quotes that begins with a dash is
+  # an option for `find` too.
+  - 'find( +(-(i?name|i?path|i?regex|x?type|(min|max)depth|size|[acm](time|min)|newer|empty|print0?|printf|ls|prune|quit|perm|links|user|group|xdev|not|and|or|[aoHLP])|!|[^-!\s"''\\*?\[][^\s"''\\*?\[]*|"(?!-)[^"\\]*"|''(?!-)[^'']*''))*'
+  # Lines by their numbers. A script of `sed` can write a file and start a program.
+  - 'sed -n (["'']?)\d+(,\d+)?p\1( +([^-\s"''\\*?\[][^\s"''\\*?\[]*|"(?!-)[^"\\]*"|''(?!-)[^'']*''))*'
   # The options of Git that write a file or start a program are not among these.
   # A word with a quote or a backslash is not either. The shell could turn it
   # into such an option. The same holds for a pattern of file names, since a
