@@ -15,7 +15,7 @@ import { Tile, Tiles } from "../blocks/Rows";
 import { useProjectList } from "../live/projects";
 import { isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
-import { MayDoAll } from "./access";
+import { MayDoAll, useMayAt } from "./access";
 import {
   NEW_CHAT,
   NEW_PROJECT,
@@ -149,7 +149,7 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
               about={project.description === "" ? undefined : project.description}
               foot={
                 <>
-                  <OwnerLine owner={project.owner} />
+                  <OwnerLine project={project} />
                   {footOf(project, waiting)}
                 </>
               }
@@ -175,12 +175,14 @@ function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
   return <Chip look={look}>{words}</Chip>;
 }
 
-/** Whose project it is. */
-function OwnerLine({ owner }: { owner: ProjectInList["owner"] }) {
+/** Whose project it is, or whether the own one is shared. */
+function OwnerLine({ project }: { project: ProjectInList }) {
   const { inside } = usePersons();
+  const own = useMayAt()(project, "own");
+  const mine = project.shared ? "Shared" : "Private";
   return (
     <>
-      Belongs to {inside(owner)}
+      {own ? mine : `Belongs to ${inside(project.owner)}`}
       <br />
     </>
   );

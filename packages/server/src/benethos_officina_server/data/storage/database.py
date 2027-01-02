@@ -66,6 +66,7 @@ from benethos_officina_server.data.storage.tables.members import (
     chat_members,
     project_members,
 )
+from benethos_officina_server.data.storage.taking_part import TakingPartTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
 from benethos_officina_server.data.storage.tokens import TokenTable
@@ -141,6 +142,7 @@ class Transaction:
         self.archives = ArchiveTable(connection)
         self.directories = DirectoryTable(connection)
         self.conversations = ConversationTable(connection)
+        self.taking_part = TakingPartTable(connection)
         self.skill_loads = SkillLoadTable(connection)
         self.users = UserTable(connection)
         self.sessions = SessionTable(connection)

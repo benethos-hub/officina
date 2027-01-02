@@ -43,10 +43,13 @@ class Coordinator:
         # The agents of the run that began last.
         self.family: Family
 
-    async def begin(self, task: str = "Look around.") -> None:
-        """Begin a run that a person entered with a text."""
+    async def begin(self, task: str = "Look around.", by: UUID | None = None) -> None:
+        """Begin a run that a person entered with a text.
+
+        That is the user of the test, here and below, when ``by`` names no other.
+        """
         run_id = await self._threads.enter(
-            self._project.console, task, by=self._user_id
+            self._project.console, task, by=by or self._user_id
         )
         self.family = await self._project.work(run_id)
 
@@ -84,19 +87,19 @@ class Coordinator:
         """Remove a link."""
         return await self.send(self.call(RemoveLink(name=name)))
 
-    async def gets(self, text: str) -> None:
+    async def gets(self, text: str, by: UUID | None = None) -> None:
         """Let a person write to the coordinator, which takes the text."""
-        await self._messages.write(self.id, text, by=self._user_id)
+        await self._messages.write(self.id, text, by=by or self._user_id)
         async with self._project.database.transaction() as data:
             waits = await data.person_messages.waiting(self.id)
             await data.person_messages.end(self.id, [one.id for one in waits], "taken")
 
-    async def asks(self, question: str, answer: str) -> None:
+    async def asks(self, question: str, answer: str, by: UUID | None = None) -> None:
         """Let the coordinator ask a person, who answers. Its next turn begins."""
         await self.family.ask(self.id, question)
         await self.family.wait("ask")
         await self._messages.send_as_person(
-            Answer(to=self.id, text=answer), by=self._user_id
+            Answer(to=self.id, text=answer), by=by or self._user_id
         )
         await self.family.begin(self.id)
 

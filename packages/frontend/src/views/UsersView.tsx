@@ -53,8 +53,8 @@ function Users() {
       <Sheet slim>
         <Section title="Users" bare>
           <p className="hint onpage">
-            Every user sees all projects and works in them. An administrator also manages the
-            users.
+            Every user sees the own projects and those shared with that user. That holds for
+            an administrator too, who also manages the users.
           </p>
           {making && (
             <NewUser
