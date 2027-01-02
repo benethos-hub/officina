@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable, Collection
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from pydantic_ai.models import Model
@@ -36,10 +36,11 @@ from benethos_officina_worker.shared.errors import (
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.shared.places import kind_and_place
 from benethos_officina_worker.turns.assembly import Means, work_on
-from benethos_officina_worker.turns.closing import bring_result_in, close_copy
+from benethos_officina_worker.turns.closing import bring_result_in, close_copy, let_go
 from benethos_officina_worker.turns.packing import pack_repository
 from benethos_officina_worker.turns.presence import Presence, sign_of
 from benethos_officina_worker.turns.reporting import Reporter
+from benethos_officina_worker.turns.workplace import Making
 
 # How often a task is reported as in progress when no briefing says how long it
 # may be silent. The server allows one second at the least. A task that is given to
@@ -60,10 +61,11 @@ _log = logging.getLogger(__name__)
 
 @dataclass
 class _Turn:
-    """How far a turn is, for a worker that is told to stop."""
+    """How far a turn is, for a worker that ends it before its time."""
 
     ended: bool = False
     reporter: Reporter | None = None
+    making: Making = field(default_factory=Making)
 
 
 class Worker:
@@ -167,16 +169,29 @@ class Worker:
             if not working.cancelled():
                 return  # It ended at the last moment.
             if stopped.is_set():
-                # The server has ended the turn, and the agent gets no other one.
-                with suppress(ServerConnectionError):
-                    await taken.confirm()
                 _log.info("Agent %s was stopped.", task.agent_id)
+                await self._let_go(taken, turn.making)
                 return
             await self._give_back(taken, begin, turn)
         finally:
             for one in stopping:
                 one.cancel()
             working.cancel()
+
+    async def _let_go(self, taken: TakenTask, making: Making) -> None:
+        """Be done with the task of an agent that was stopped.
+
+        The server has ended the turn, and the agent gets no other one. A place that is
+        still being made would stay, since its closing can have come before it. So the
+        task is given back once the place is there. The server then lets it be closed.
+        """
+        with suppress(ServerConnectionError):
+            if not making.goes_on:
+                await taken.confirm()
+                return
+            async with _in_progress(taken, _SHORT_INTERVAL):
+                await making.ended()
+            await taken.give_back()
 
     async def _give_back(self, taken: TakenTask, begin: BeginTurn, turn: _Turn) -> None:
         """Give the turn back and then the task.
@@ -232,7 +247,9 @@ class Worker:
                         briefing.last_seq,
                         self._connection.report,
                     )
-                    await work_on(self._means, begin.task, briefing, turn.reporter)
+                    await work_on(
+                        self._means, begin.task, briefing, turn.reporter, turn.making
+                    )
                     turn.ended = True
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
@@ -253,7 +270,7 @@ class Worker:
                 copies = self._copies.made_from(task.source)
                 closed = await close_copy(copies, task, taken.attempt)
                 await self._connection.copy_closed(closed)
-                await asyncio.to_thread(copies.let_go, task.workplace)
+                await let_go(copies, task.workplace)
             await taken.confirm()
             _log.info("The copy of agent %s is closed.", owner)
         except (CopyError, ServerConnectionError) as error:

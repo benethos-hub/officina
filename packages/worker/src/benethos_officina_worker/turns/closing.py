@@ -62,6 +62,17 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
     )
 
 
+async def let_go(copies: Copies, workplace: Workplace) -> None:
+    """Forget a copy once the server knows what became of it.
+
+    Do nothing when its workplace is there again. A worker that missed the end of the
+    owner has then made it meanwhile. A task of its own closes that one and needs what
+    is written down of it.
+    """
+    if not copies.parts_of(workplace).folder.is_dir():
+        await asyncio.to_thread(copies.let_go, workplace)
+
+
 def _told_of(error: Exception) -> str:
     """Return what the log says of an error. Only an own one is sure to hold no data."""
     return str(error) if isinstance(error, CopyError) else kind_and_place(error)

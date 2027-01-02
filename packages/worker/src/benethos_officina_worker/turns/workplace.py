@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import TypeVar
+from typing import ParamSpec, TypeVar
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
@@ -37,6 +37,7 @@ from benethos_officina_worker.turns.from_repository import in_words
 from benethos_officina_worker.turns.remote import RemoteOfAgent, SignIns
 
 T = TypeVar("T")
+P = ParamSpec("P")
 
 # Says where a run starts and returns the commit that is kept.
 KeepStart = Callable[[Start], Awaitable[str]]
@@ -62,6 +63,33 @@ class WorkplaceOfAgent:
     temp_folder: str | None = None
 
 
+class Making:
+    """Makes the place of an agent in a thread, which goes on when its turn is over.
+
+    A worker that is done with the turn can see here whether the thread is too.
+    """
+
+    def __init__(self) -> None:
+        self._thread: asyncio.Task[object] | None = None
+
+    async def place(self, make: Callable[P, T], *given: P.args, **named: P.kwargs) -> T:
+        """Return what ``make`` returns. It runs in a thread."""
+        thread = asyncio.create_task(asyncio.to_thread(make, *given, **named))
+        # Nobody may be left to hear what went wrong in it.
+        thread.add_done_callback(lambda done: done.cancelled() or done.exception())
+        self._thread = thread
+        return await asyncio.shield(thread)
+
+    @property
+    def goes_on(self) -> bool:
+        return self._thread is not None and not self._thread.done()
+
+    async def ended(self) -> None:
+        """Wait until the thread is done, whatever became of the place."""
+        if self._thread is not None:
+            await asyncio.gather(self._thread, return_exceptions=True)
+
+
 class PlaceOfAgent:
     """What an agent only reads, or its workplace.
 
@@ -70,8 +98,9 @@ class PlaceOfAgent:
     the project, and ``remote`` is that remote for the commands of the agent. ``papers``
     is what a coordinator reads of the files. ``files`` are those of the project,
     ``folders`` read the source code behind its links, and ``skills`` are those that
-    the agent may use. ``reader`` opens the documents among the files. An agent without
-    a workplace gets no working directory when the run has no repository.
+    the agent may use. ``reader`` opens the documents among the files. ``making`` shows
+    the worker whether the place is still being made. An agent without a workplace gets
+    no working directory when the run has no repository.
     """
 
     def __init__(
@@ -92,6 +121,7 @@ class PlaceOfAgent:
         skills: Skills | None = None,
         reader: Reader | None = None,
         ask_to_merge: AskToMerge | None = None,
+        making: Making | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -108,6 +138,7 @@ class PlaceOfAgent:
         self._skills = skills
         self._reader = reader
         self._ask_to_merge = ask_to_merge
+        self._making = making or Making()
 
     async def open(self, *, closed: bool = False) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``.
@@ -126,9 +157,9 @@ class PlaceOfAgent:
             return replace(self._around(None), ask_to_merge=self._ask_to_merge)
         # A clone of a large repository takes a while.
         if one is None:
-            folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
+            folder = await self._making.place(self._copies.for_reading, self._run_id)
             return self._around(folder)
-        parts = await asyncio.to_thread(
+        parts = await self._making.place(
             self._copies.open, self._run_id, one.workplace, new=one.own and one.new
         )
         if one.own and one.broken_off:
