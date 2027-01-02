@@ -312,9 +312,39 @@ def test_a_path_of_a_machine_is_refused(yard: Yard) -> None:
     assert _listed(said) >= begins | {f"{shared}."}
 
 
-def test_a_character_nobody_sees_is_refused(yard: Yard) -> None:
-    yard.stage("notes.txt", "one\u200btwo\n")
+@pytest.mark.parametrize(
+    "unseen",
+    [
+        *("\x01", "\x08", "\x0b", "\x0c", "\x0e", "\x1b", "\x7f", "\x80", "\x9f"),
+        *("\u00ad", "\u034f", "\u061c", "\u115f", "\u1160", "\u180b", "\u180e"),
+        *("\u200b", "\u202e", "\u2060", "\u206a", "\u206f", "\u3164", "\ufe00"),
+        *("\ufe0e", "\ufeff", "\uffa0", "\ufff9", "\ufffb"),
+        *("\U000e0001", "\U000e0041", "\U000e007f", "\U000e0100", "\U000e01ef"),
+    ],
+    ids=ascii,
+)
+def test_a_character_nobody_sees_is_refused(yard: Yard, unseen: str) -> None:
+    yard.stage("notes.txt", f"one{unseen}two\n")
     assert "a character nobody sees" in yard.refusal()
+
+
+def test_what_a_person_sees_passes(yard: Yard) -> None:
+    lines = [
+        "one\ttwo",
+        "the end of a line on Windows\r",
+        "Grüße, à bientôt, 5\u00a0€ – „so“ …",
+        "\u2764\ufe0f \u2705 \U0001f600",
+        "漢字とかな, 中文, 한국어, ㄱㅏ, ᠮᠣᠩᠭᠣᠯ",
+        "Русский, Ελληνικά, עברית, العربية, हिन्दी",
+    ]
+    yard.stage("notes.txt", "\n".join(lines) + "\n")
+    assert yard.refusal() == ""
+
+
+def test_the_bytes_of_a_photo_are_no_text(yard: Yard) -> None:
+    yard.stage("one.heic", "\x01\x1b\n")
+    yard.stage("two.HEIC", "\x01\x1b\n")
+    assert yard.refusal() == ""
 
 
 def test_a_commit_is_stopped(yard: Yard) -> None:

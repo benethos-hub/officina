@@ -209,7 +209,18 @@ drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
 # and paragraphs, the word joiner and its kin, the byte order mark. A
 # source writes its escape. A line that must hold one ends with
 # "pragma: allowlist unseen".
-unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\251]|\357\273\277')
+unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\257]|\357\273\277')
+# The controls but the tab and the two ends of a line, in both of their
+# blocks, and what joins the letters around it.
+unseen="$unseen|$(printf '[\001-\010\013\014\016-\037\177]|\302[\200-\237]|\315\217')"
+# The fillers of Korean, and the marks of Mongolian that choose a form.
+unseen="$unseen|$(printf '\341\205[\237\240]|\343\205\244|\357\276\240|\341\240[\213-\217]')"
+# The marks that choose the form of any character. The last one of them,
+# U+FE0F, passes, since an emoji is written with it. Then the anchors of a
+# note between the lines.
+unseen="$unseen|$(printf '\357\270[\200-\216]|\357\277[\271-\273]')"
+# The tags, which repeat ASCII, and the rest of the marks for a form.
+unseen="$unseen|$(printf '\363\240([\200\201\204-\206][\200-\277]|\207[\200-\257])')"
 
 # A line that is made up for each expression, which goes through the checks
 # together with every text. A line that does not come out again shows that
@@ -392,6 +403,7 @@ added_by() {
             git "$@" --text --no-color --no-ext-diff --no-textconv -U0 -- . \
                 ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.jpeg' \
                 ':(exclude,icase)*.gif' ':(exclude,icase)*.webp' ':(exclude,icase)*.ico' \
+                ':(exclude,icase)*.heic' \
                 ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' \
                 && printf '@@\n+%s\n' "$end"
         } \
