@@ -1,10 +1,11 @@
 // Who has access to a chat or a project, and what its owner does there.
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { ChangesProvider } from "../live/changes";
 import { FakeServer, Refusal, join, settle } from "../live/fakeServer";
+import { FakeSocket } from "../live/fakeSocket";
 import type { Access, Member } from "../live/members";
 import { UserContext } from "../live/session";
 import { SharingCard } from "./SharingCard";
@@ -241,4 +242,28 @@ test("as a part of a page the card has no button to close it", async () => {
   await open();
   expect(screen.getByRole("region", { name: "Who has access" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+});
+
+test.each([
+  [CHAT, { what: "thread", thread_id: "c1" }, { what: "thread", thread_id: "c2" }],
+  [
+    PROJECT,
+    { what: "project", project_id: "parking" },
+    { what: "project", project_id: "harbour" },
+  ],
+])("the list of %s loads again on news of it alone", async (at, news, other) => {
+  give([], at);
+  await open({ at });
+  give([member(KIM)], at);
+  const tell = async (change: object) => {
+    act(() => {
+      FakeSocket.to("/api/live/changes").send(change);
+    });
+    await settle();
+  };
+
+  await tell(other);
+  expect(rows()).toHaveLength(0);
+  await tell(news);
+  expect(rows()).toHaveLength(1);
 });

@@ -250,6 +250,9 @@ test("what a user has open is ended, and the second factor needs the password", 
 test("a user is switched off after a question, and on again with the own password", async () => {
   await open("#/users/u2");
   await press("Switch off");
+  expect(screen.getByText(/^Switch Kim off\?/).textContent).toContain(
+    "The chats that they shared go out of sight until they are switched on again.",
+  );
   expect(server.sent).toEqual([]);
   give([anAccount("u2", "Kim", { state: "switched_off" })]);
   await press("Switch Kim off");
@@ -269,7 +272,9 @@ test("a user is switched off after a question, and on again with the own passwor
 test("a user is removed with the own password, and the page leads back to the list", async () => {
   await open("#/users/u2");
   await press("Remove");
-  expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
+  expect(screen.getByText(/^Remove Kim for good\?/).textContent).toContain(
+    "Their chats go out of sight, the shared ones too.",
+  );
   server.answers.set("/api/users/u2", {
     status: 403,
     body: { detail: "The password is wrong." },

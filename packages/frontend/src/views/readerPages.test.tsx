@@ -161,7 +161,8 @@ function giveFiles() {
   }
 }
 
-function giveChats() {
+/** The chat itself names what the one who asks is at it. */
+function giveChats(access: Access = "owner") {
   set("/api/chats", aChatPage([aChat("c1")]));
   const run = aRunOf("c1", 1, { ...OF_CHAT, state: "finished", answer: "Hi." });
   set("/api/chats/c1", {
@@ -169,6 +170,7 @@ function giveChats() {
     title: "Fees",
     opened_at: AT,
     opened_by_user: ADA,
+    access,
     runs: [run],
   });
   set("/api/runs/c1-1", aRun("c1-1", OF_CHAT));
@@ -244,6 +246,7 @@ interface Seen {
 
 /** Open a page as one of the three, press what is to press, and say what stands there. */
 async function see(address: string, access: Access, press: string[]): Promise<Seen> {
+  giveChats(access);
   window.location.hash = address;
   giveProject(access);
   const user = { ...(access === "owner" ? ADA : BO), role: "user" } as const;
@@ -285,7 +288,7 @@ interface Page {
   writer?: string[];
   owner?: string[];
   /** A reader sees in place of a text field who owns this. */
-  insteadOfField?: "project";
+  insteadOfField?: "project" | "chat";
 }
 
 const FILTERS_OF_THREADS = [
@@ -396,18 +399,19 @@ const PAGES: Page[] = [
     owner: VERDICT,
     insteadOfField: "project",
   },
-  // A chat counts as the own one, whatever the project says.
-  { address: "#/runs/c1-1", stays: [...AGENTS, ...ON_ANSWERS, ...OF_RUN, ...VERDICT] },
+  {
+    address: "#/runs/c1-1",
+    stays: AGENTS,
+    writer: [...ON_ANSWERS, ...OF_RUN],
+    owner: VERDICT,
+    insteadOfField: "chat",
+  },
   {
     address: "#/chats/c1",
-    stays: [
-      "Add files",
-      "Continue in a project",
-      "Files to add",
-      "Rename",
-      "Send",
-      "Your message",
-    ],
+    stays: [],
+    writer: ["Add files", "Files to add", "Send", "Your message"],
+    owner: ["Continue in a project", "Rename", "Share"],
+    insteadOfField: "chat",
   },
   { address: "#/projects/parking/instructions", stays: [], owner: ["Edit"] },
   {

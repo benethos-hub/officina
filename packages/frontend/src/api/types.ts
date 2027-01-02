@@ -29,15 +29,21 @@ export type GitServer = Schemas["GitServer"];
 export type ProjectInList = Schemas["ProjectInList"];
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
-/** A chat in a list, with the time of its newest text. */
+/** A chat in a list, with the time of its newest text and with its owner. */
 export type ChatInList = Schemas["ChatInList"];
 /** The filters of the chats by the time of the newest text. */
 export type ChatAge = Schemas["ChatAge"];
-/** One page of chats, and how many each filter would show. */
+/**
+ * One page of chats, how many each filter would show, and how many chats are the user's own
+ * and how many are shared with them.
+ */
 export type ChatPage = Schemas["ChatPage"];
+/** The chats of the user, or those that others have shared with them. */
+export type Whose = Schemas["Whose"];
 /**
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,
- * and the run names the files that went with the text.
+ * and the run names the files that went with the text. `access` says what the one who
+ * asks is at it.
  */
 export type Chat = Schemas["Chat"];
 /** A file that the server took and that waits for its text. */

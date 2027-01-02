@@ -46,7 +46,7 @@ export function EndOfUser({ user, changed }: OfUser) {
       )}
       {asking === "off" && (
         <Removing
-          question={`Switch ${user.name} off? Their sessions and tokens end. Switching on again does not bring those back.`}
+          question={`Switch ${user.name} off? Their sessions and tokens end. The chats that they shared go out of sight until they are switched on again. Sessions and tokens do not come back then.`}
           button={`Switch ${user.name} off`}
           stay="Cancel"
           remove={async () => {
@@ -88,8 +88,8 @@ export function EndOfUser({ user, changed }: OfUser) {
         >
           <p>
             Remove {user.name} for good? The name, the password, the devices and the tokens are
-            deleted. What they did stays, as that of a person who is gone. Nobody can take this
-            back.
+            deleted. What they did stays, as that of a person who is gone. Their chats go out
+            of sight, the shared ones too. Nobody can take this back.
           </p>
           {owns && (
             <>
