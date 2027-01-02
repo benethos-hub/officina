@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -43,9 +44,12 @@ BOTH = "Find the newest release and read the page on it."
 
 @pytest.fixture
 def searcher() -> FunctionModel:
-    """Stands in for the model whose provider searches."""
+    """Stands in for the model whose provider searches. At first it is away."""
+    away = [ModelConnectionError("small", "The connection was cut.")]
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if away:
+            raise away.pop()
         call = {"query": "newest release"}
         results = [{"title": "Page one", "url": PAGE}]
         return ModelResponse(

@@ -12,6 +12,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -441,11 +442,14 @@ async def test_commands_pass_the_check_and_run_in_the_copy(
 ) -> None:
     lines = ("cat README.md", "git push", "echo words > new.txt", "make harm")
     model = Played({"root": [[("run_command", {"command": one})] for one in lines]})
+    away = [ModelConnectionError("small", "The connection was cut.")]
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         if not info.output_tools:
             return model(messages, info)
-        # The same function stands in for the judge.
+        # The same function stands in for the judge, whose provider is away at first.
+        if away:
+            raise away.pop()
         harm = "harm" in str(messages[0].parts[0])
         verdict = {"reason": "I say so.", "verdict": "refuse" if harm else "allow"}
         return ModelResponse([ToolCallPart(info.output_tools[0].name, verdict)])
