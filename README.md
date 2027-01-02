@@ -512,7 +512,9 @@ The checks of the Python packages hold these limits:
 GitHub runs checks for each push to `main` and each pull request. It runs the tests that
 need PostgreSQL and NATS too, and three jobs share them. It leaves out those that need
 the sandbox or the Git server. It also checks the locked packages for known
-vulnerabilities.
+vulnerabilities. It reads every Dockerfile with
+[hadolint](https://github.com/hadolint/hadolint), a lint for these files, and builds the
+images of the server and the worker.
 
 A second workflow runs what the first one leaves out, after each push to `main`. Once a
 night it runs every test on the lowest and the newest version of Python. No pull request

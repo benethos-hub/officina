@@ -132,6 +132,37 @@ jobs:
     permissions:
       contents: write # push coverage.json to the branch badges
 
+  # hadolint over every Dockerfile below containers/. What it finds goes to code
+  # scanning. A test holds that no Dockerfile lies elsewhere.
+  dockerfile-lint:
+    uses: benethos-hub/.github/.github/workflows/dockerfile-lint.yml@main
+    permissions:
+      contents: read
+      security-events: write # upload the findings to code scanning
+    with:
+      files: containers/**/Dockerfile
+      trusted-registries: docker.io ghcr.io
+
+  # The images of the server and the worker, built and asked for their help, so that a
+  # broken Dockerfile shows before a merge. Nothing is pushed. The image of the sandbox
+  # is built in the workflow "After a merge", where its tests run.
+  images:
+    name: Images of the server and the worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the images
+        run: |
+          sh containers/images/server/build.sh
+          sh containers/images/worker/build.sh
+
+      - name: Start each command
+        run: |
+          docker run --rm --network none benethos-officina-server --help
+          docker run --rm --network none benethos-officina-worker --help
+
   # Every version in uv.lock against the lists of known vulnerabilities. The one
   # that is waived is of pillow 13.0.0, which has no fixed version yet. It is about
   # ImageMath, which the repository does not use. The line goes with the first
