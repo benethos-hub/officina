@@ -27,7 +27,7 @@ from pydantic import SecretStr
 from benethos_officina_client import Client, RefusedError, ServerAwayError
 from benethos_officina_common.messaging.subjects import tasks_stream
 from benethos_officina_common.projects import NewProject
-from benethos_officina_common.users import Proof, Role
+from benethos_officina_common.users import Access, OwnAccess, Proof, Role
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import stream_name
 
@@ -238,7 +238,11 @@ async def test_the_whole_way_of_two_users(address: str, log: Path) -> None:
         # A program with a token, until its user is switched off.
         made = await bo.make_token("a trial", 1, Proof(password=SecretStr(BO)))
         async with Client(address, token=made.value) as program:
-            assert await program.projects() == [project]
+            # A project is for its owner, until the owner gives an access.
+            assert await program.projects() == []
+            await client.give_access_to_project(project.id, user_id, Access.READ)
+            [shared] = await program.projects()
+            assert (shared.id, shared.access) == (project.id, OwnAccess.READ)
             assert (await program.own_user()).name == "Bo"
             assert await _refused(program, "tokens") == 403
             off = await client.switch_user_off(user_id)

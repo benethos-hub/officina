@@ -10,7 +10,7 @@ from benethos_officina_common.users import Access
 
 # Whether a project is private until its owner shares it. Without it every user has the
 # rights of the owner in every project.
-_PRIVATE: Final[bool] = False
+_PRIVATE: Final[bool] = True
 
 # What an id of a request can stand for.
 Thing = Literal["project", "thread", "chat", "run", "agent", "point", "file"]
