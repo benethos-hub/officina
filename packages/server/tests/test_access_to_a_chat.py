@@ -264,6 +264,27 @@ async def test_a_pause_in_a_chat_is_ended_by_who_can_write(
     assert await family.state() == AgentState.READY
 
 
+async def test_a_file_that_a_writer_sends_along_is_of_the_chat(
+    people: dict[str, Page], chat: dict[str, Any]
+) -> None:
+    owner, writer = people["owner"], people["writer"]
+    sent = (await writer.api.post("/api/files/gas.csv", content=b"3;4")).json()["id"]
+    content = f"/api/files/{sent}/content"
+    assert (await owner.api.get(content)).status_code == 404
+    text = {"text": "And gas?", "attachments": [sent]}
+    entered = await writer.ask("POST /api/chats/{chat_id}/runs", text, **chat)
+    assert entered.status_code == 201, entered.text
+    for who in LETS_DO:
+        assert (await people[who].api.get(content)).content == b"3;4", who
+    for who in NOBODY:
+        assert (await people[who].api.get(content)).status_code == 404, who
+    # It goes out of sight with the chat, also for the one who sent it.
+    end = f"DELETE /api/chats/{chat['chat_id']}/members/{writer.id}"
+    assert (await owner.ask(end)).status_code == 204
+    assert (await writer.api.get(content)).status_code == 404
+    assert (await owner.api.get(content)).content == b"3;4"
+
+
 async def test_an_access_to_one_chat_opens_no_other(
     people: dict[str, Page], chat: dict[str, Any]
 ) -> None:
