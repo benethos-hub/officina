@@ -172,3 +172,28 @@ test("who may answer gets the question from the list, and only once", async () =
   expect(card.getByRole("heading", { name: "The agent 1 reader asks you" })).toBeTruthy();
   expect(card.getByRole("textbox", { name: "Answer" })).toBeTruthy();
 });
+
+const listed = (call_id: string) =>
+  aQuestion("cars-1", {
+    agent_id: "a",
+    thread_id: "cars",
+    question: null,
+    command: { ...COMMAND, call_id },
+  });
+
+test("the card says since when a command waits, as the list of what waits has it", async () => {
+  server.gives.set("/api/waiting", [listed("call")]);
+  await open();
+  send(waits());
+  const card = page().getByRole("article", { name: "A command of 1 reader" });
+  expect(card.textContent).toContain("1 reader asks, since");
+});
+
+test("a card whose command the list does not hold says no time", async () => {
+  server.gives.set("/api/waiting", [listed("another")]);
+  await open();
+  send(waits());
+  const card = page().getByRole("article", { name: "A command of 1 reader" });
+  expect(card.textContent).not.toContain("since");
+});
+

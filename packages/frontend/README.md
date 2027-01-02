@@ -657,7 +657,8 @@ Except on the page of a run, the lists of what waits are for those who may act. 
 and the console take these cards from the run that works there. The field that shows how far
 that run is follows it for its agents alone, so the page opens no further connection.
 `views/followedRuns.ts` hands the agents to the page. A command on the page of a thread comes
-from there for everybody.
+from there for everybody. A run does not tell since when it waits, so the card takes that from
+the list where the list holds the command.
 
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
 person come first, then those that work. The page asks the server for ten threads of each

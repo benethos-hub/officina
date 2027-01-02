@@ -3,13 +3,13 @@
 
 import { Fragment } from "react";
 
-import type { Agent, RunOfThread } from "../api/types";
+import type { Agent, RunOfThread, WaitingForPerson } from "../api/types";
 import type { Step } from "../blocks/PageHead";
 import { useMay } from "./access";
 import { runAddress } from "./address";
 import { nameAgents } from "./AgentTree";
 import { isPausedForPerson } from "./atWork";
-import { Commands } from "./Commands";
+import { Commands, keyOf } from "./Commands";
 import { Question } from "./Question";
 import { WaitingPause } from "./WaitingPause";
 import { isForPerson } from "./whyPaused";
@@ -19,13 +19,15 @@ interface Props {
   followed: ReadonlyMap<string, Agent[]>;
   runs: RunOfThread[];
   projectId: string;
+  /** The list of what waits, where the server gave it. It says since when. */
+  asked?: WaitingForPerson[] | undefined;
 }
 
 /**
  * The commands come from here for everybody. A question and a pause come from here for one
  * who only reads, since the lists of what waits are for those who may act.
  */
-export function FollowedCards({ followed, runs, projectId }: Props) {
+export function FollowedCards({ followed, runs, projectId, asked = [] }: Props) {
   const mayAct = useMay("operate");
   return [...followed].map(([runId, agents]) => {
     const names = nameAgents(agents);
@@ -38,7 +40,19 @@ export function FollowedCards({ followed, runs, projectId }: Props) {
       const name = names.get(agent.id) ?? "";
       return (
         <Fragment key={agent.id}>
-          <Commands agent={agent} name={name} way={way} />
+          <Commands
+            agent={agent}
+            name={name}
+            way={way}
+            sinceOf={(command) =>
+              asked.find(
+                (one) =>
+                  one.agent_id === agent.id &&
+                  one.command !== null &&
+                  keyOf(one.command) === keyOf(command),
+              )?.since
+            }
+          />
           {!mayAct && (
             <ForReader agent={agent} name={name} projectId={projectId} way={way} />
           )}

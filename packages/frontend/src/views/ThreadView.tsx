@@ -176,6 +176,7 @@ function Known({ thread, project, point }: KnownProps) {
             followed={followed}
             runs={runs ?? []}
             projectId={thread.project_id}
+            asked={asked}
           />
           {thread.held_by !== null && (
             <Pinned label="The line is held">

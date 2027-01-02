@@ -8,6 +8,7 @@ import { TextField } from "../blocks/TextField";
 import { useMay } from "./access";
 import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
+import { Time } from "./Time";
 
 export interface Asked {
   /** The way to what asks. Left out on the page of what asks. */
@@ -16,6 +17,15 @@ export interface Asked {
   since?: ReactNode;
   /** Who else can answer. */
   note?: string | undefined;
+}
+
+/** Who asks and since when, as a card says it. */
+export function AskedSince({ agent, at }: { agent: string; at: string }) {
+  return (
+    <>
+      {agent} asks, since <Time value={at} />
+    </>
+  );
 }
 
 interface Props extends Asked {
