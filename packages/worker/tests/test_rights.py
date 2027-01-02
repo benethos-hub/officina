@@ -26,6 +26,7 @@ from benethos_officina_common.messaging.subjects import (
     events_of_agent,
     tasks_for_workers,
 )
+from benethos_officina_server.data.messaging.connection import wait_until_known
 from benethos_officina_worker.connection.opening import WorkerConnection
 
 
@@ -71,7 +72,7 @@ async def test_a_worker_reports_an_event_and_asks_the_server(
         await message.respond(b"an answer")
 
     await server.subscribe(begin_turn(subject_prefix), cb=answer)
-    await server.flush()
+    await wait_until_known(server)
     await worker.report(event)
     message = await bare.client.request(begin_turn(subject_prefix), b"", timeout=30)
     assert message.data == b"an answer"
@@ -199,8 +200,6 @@ async def test_the_server_cannot_report_an_event(
 ) -> None:
     subject = events_of_agent(event.run_id, event.agent_id, subject_prefix)
     await server.publish(subject, event_to_bytes(event))
-    # The client can send the first round trip before the event.
-    await server.flush()
-    await server.flush()
+    await wait_until_known(server)
     info = await server.jetstream().stream_info(stream)
     assert info.state.messages == 0
