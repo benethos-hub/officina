@@ -42,6 +42,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
 | `users` | what the HTTP API takes and sends for the sign-in and the tokens |
+| `members` | what it takes and sends about who has access to a project or a chat |
 | `texts` | texts and names of a bounded length |
 | `links` | tells a link from the folder or the file that it leads to |
 | `forms_of_secrets` | tells a text that has the form of a password, a token or a key, and strikes these from a text |

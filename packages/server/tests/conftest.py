@@ -67,6 +67,7 @@ from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import LeftBehind
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -880,6 +881,7 @@ def app(
             links=links,
             threads=threads,
             chats=chats,
+            chat_members=ChatMembers(database),
             results=results,
             lists=lists,
             runs=runs,

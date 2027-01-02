@@ -5,17 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import (
-    ColumnElement,
-    Label,
-    Row,
-    Select,
-    Table,
-    and_,
-    delete,
-    func,
-    select,
-)
+from sqlalchemy import ColumnElement, Label, Select, Table, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -38,22 +28,13 @@ class MemberTable:
 
     async def of(self, place_id: UUID) -> list[Member]:
         """Return who has access to a place, in the order of the names."""
-        rows = await self._connection.execute(
-            self._members()
-            .where(self._table.c.place_id == place_id)
-            .order_by(users.c.name_key)
-        )
-        return [_member(row) for row in rows]
+        return await self._read(self._table.c.place_id == place_id)
 
     async def one(self, place_id: UUID, user_id: UUID) -> Member | None:
         """Return the access of a user to a place, or ``None`` without one."""
-        rows = await self._connection.execute(
-            self._members().where(self._is(place_id, user_id))
-        )
-        row = rows.one_or_none()
-        return None if row is None else _member(row)
+        return next(iter(await self._read(self._is(place_id, user_id))), None)
 
-    async def give(self, place_id: UUID, user_id: UUID, access: Access) -> None:
+    async def give(self, place_id: UUID, user_id: UUID, access: Access) -> Member:
         """Give a user access to a place, or change the one that the user has.
 
         The user is held already. Without that an ``IntegrityError`` comes when
@@ -68,6 +49,8 @@ class MemberTable:
                 set_={"access": access},
             )
         )
+        (member,) = await self._read(self._is(place_id, user_id))
+        return member
 
     async def end(self, place_id: UUID, user_id: UUID) -> bool:
         """End the access of a user to a place. Say whether there was one."""
@@ -78,12 +61,18 @@ class MemberTable:
         )
         return ended is not None
 
-    def _members(self) -> Select[*tuple[Any, ...]]:
-        """Select the accesses with the names of the users."""
+    async def _read(self, which: ColumnElement[bool]) -> list[Member]:
+        """Return accesses with the names of the users, in the order of the names."""
         table = self._table
-        return select(
-            table.c.user_id, users.c.name, table.c.access, table.c.shared_at
-        ).join(users, users.c.id == table.c.user_id)
+        rows = await self._connection.execute(
+            select(table.c.user_id, users.c.name, table.c.access, table.c.shared_at)
+            .join(users, users.c.id == table.c.user_id)
+            .where(which)
+            .order_by(users.c.name_key)
+        )
+        return [
+            Member(**{**row._mapping, "access": Access(row.access)}) for row in rows
+        ]
 
     def _is(self, place_id: UUID, user_id: UUID) -> ColumnElement[bool]:
         """Leave one access, which a user has to a place."""
@@ -115,7 +104,3 @@ def accesses_to(table: Table, place_id: ColumnElement[Any], label: str) -> Label
         .scalar_subquery()
         .label(label)
     )
-
-
-def _member(row: Row[*tuple[Any, ...]]) -> Member:
-    return Member(**{**row._mapping, "access": Access(row.access)})

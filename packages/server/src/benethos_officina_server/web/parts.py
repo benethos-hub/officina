@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -52,6 +53,7 @@ class PartsOfWeb:
     links: Links
     threads: Threads
     chats: Chats
+    chat_members: ChatMembers
     results: Results
     lists: Lists
     runs: Runs

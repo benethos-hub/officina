@@ -45,6 +45,9 @@ OF_A_CHAT: dict[str, Any] = {
     "GET /api/chats/{chat_id}": None,
     "PATCH /api/chats/{chat_id}": {"title": "Pumps"},
     "POST /api/chats/{chat_id}/runs": {"text": "Two"},
+    "GET /api/chats/{chat_id}/members": None,
+    "PUT /api/chats/{chat_id}/members/{user_id}": {"access": "read"},
+    "DELETE /api/chats/{chat_id}/members/{user_id}": None,
     "GET /api/runs/{run_id}": None,
     "GET /api/runs/{run_id}/agents": None,
     "GET /api/runs/{run_id}/events": None,
@@ -183,6 +186,7 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
         # What else some paths name.
         "name": "plan.csv",
         "removed_id": uuid4(),
+        "user_id": uuid4(),
     }
 
 
@@ -211,7 +215,8 @@ async def number(people: People, chat: dict[str, Any], database: Database) -> in
 def _nowhere() -> dict[str, Any]:
     """Return ids that nothing has."""
     ids: dict[str, Any] = {name: uuid4() for name in THINGS}
-    return ids | {"number": 10**12, "name": "plan.csv", "removed_id": uuid4()}
+    rest = {"name": "plan.csv", "removed_id": uuid4(), "user_id": uuid4()}
+    return ids | rest | {"number": 10**12}
 
 
 def _told(answer: Response) -> tuple[int, str]:

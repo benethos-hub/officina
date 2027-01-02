@@ -54,6 +54,9 @@ NO_TRACE = {
     "DELETE /api/agents/{agent_id}/compaction",
     # The file goes.
     "DELETE /api/files/{file_id}",
+    # Nobody but the owner of the chat can do these.
+    "PUT /api/chats/{chat_id}/members/{user_id}",
+    "DELETE /api/chats/{chat_id}/members/{user_id}",
 }
 
 
@@ -70,6 +73,7 @@ class Person:
         self._api = api
         self.user: dict[str, str] = {}
         self.done: set[str] = set()
+        self._other: str | None = None
 
     async def enter(self, password: str) -> None:
         await first_sign_in(self._api, NAME, password, OWN)
@@ -93,10 +97,12 @@ class Person:
         return answer.json()
 
     async def another_user(self) -> str:
-        """Make a user and return the id. It is no act of this test."""
-        new = {"name": "Bo", "proof": {"password": PASSWORD}}
-        answer = await self._api.post("/api/users", json=new, headers=OWN)
-        return str(answer.json()["user"]["id"])
+        """Return the id of another user, made once. It is no act of this test."""
+        if self._other is None:
+            new = {"name": "Bo", "proof": {"password": PASSWORD}}
+            answer = await self._api.post("/api/users", json=new, headers=OWN)
+            self._other = str(answer.json()["user"]["id"])
+        return self._other
 
     async def newest_change(self, project_id: str) -> tuple[str, list[str]]:
         """Return the newest act at a project, which this user has to have done."""
@@ -455,6 +461,10 @@ async def _talk_in_a_chat(yard: Yard) -> None:
     assert chat["opened_by_user"] == person.user
     at = {"chat_id": chat["id"]}
     await person.do("PATCH /api/chats/{chat_id}", {"title": "Ramps"}, **at)
+    member = at | {"user_id": await person.another_user()}
+    path = "/api/chats/{chat_id}/members/{user_id}"
+    await person.do(f"PUT {path}", {"access": "read"}, **member)
+    await person.do(f"DELETE {path}", **member)
     (first,) = chat["runs"]
     assert first["entered_by_user"] == person.user
     family = await yard.begin(first["id"])

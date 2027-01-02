@@ -8,6 +8,7 @@ from typing import Any, Final
 
 from fastapi import HTTPException, WebSocket
 
+from benethos_officina_server.domain.chats.chats import UnknownChatError
 from benethos_officina_server.domain.copies import NoWorkplaceAboveError
 from benethos_officina_server.domain.memory import by_person
 from benethos_officina_server.domain.memory.stories import UnknownPointError
@@ -41,6 +42,7 @@ from benethos_officina_server.domain.runs.given_files import TextFilesError
 UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project"}
 }
+UNKNOWN_CHAT: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
 # A live connection closes with this and the status that a request would get.
 _OF_LIVE: Final = 4000
 
@@ -79,6 +81,14 @@ def refuse_waiting_files() -> Iterator[None]:
 
 def unknown_project() -> HTTPException:
     return HTTPException(404, "There is no project with this id.")
+
+
+@contextmanager
+def refuse_unknown_chat() -> Iterator[None]:
+    try:
+        yield
+    except UnknownChatError:
+        raise HTTPException(404, "There is no chat with this id.") from None
 
 
 @contextmanager
