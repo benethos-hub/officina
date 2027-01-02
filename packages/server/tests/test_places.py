@@ -133,8 +133,8 @@ async def test_what_is_in_a_chat_leads_to_the_one_who_began_it(
     await leads_to(own, chat=chat.id, **ids)
     # A chat is stored as a thread. It is none for a request.
     await leads_to(None, thread=chat.id)
-    # No agent of a chat has a memory today. A point of one would still be its user's,
-    # and not for somebody who reads the project.
+    # No agent of a chat has a memory today. A point of one would still belong to the
+    # chat, and not be for somebody who reads the project.
     project = await projects.enter("pumps")
     ids["point"] = await mark(project.id, chat.id, family.root)
     await give_access(project.id, another_user_id, Access.READ)
@@ -150,6 +150,58 @@ async def test_what_is_in_a_chat_leads_to_the_one_who_began_it(
         assert await places.of(name, id_, by=user_id) == place, thing
         found = await places.of(name, id_, by=another_user_id)
         assert found == replace(place, access=Access.READ), thing
+
+
+async def test_what_is_in_a_chat_says_what_its_owner_gave(
+    places: Places,
+    projects: Projects,
+    chats: Chats,
+    database: Database,
+    work: Work,
+    mark: Mark,
+    another_user_id: UUID,
+    user_id: UUID,
+) -> None:
+    waiting = WaitingFiles(database)
+    file, waits = [await waiting.take("a.csv", b"1", by=user_id) for _ in "ab"]
+    chat = await chats.begin("Heat pumps", [file.id])
+    other = await chats.begin("Not for you")
+    (run,) = await chats.runs(chat.id)
+    agent_id = (await work(run.id)).root
+    project = await projects.enter("pumps")
+    ids: dict[Thing, UUID | int] = {
+        "chat": chat.id,
+        "run": run.id,
+        "agent": agent_id,
+        "file": file.id,
+        "point": await mark(project.id, chat.id, agent_id),
+    }
+    own = Place(owner_id=user_id)
+
+    async def says(access: Access | None) -> None:
+        """Hold what each id says to the other user, and that nobody else hears it."""
+        for thing, id_ in ids.items():
+            found = await places.of(thing, id_, by=another_user_id)
+            assert found == replace(own, access=access), thing
+            for by in (user_id, uuid4()):
+                assert await places.of(thing, id_, by=by) == own, thing
+        # An access is to one chat, and a file that waits is in none.
+        assert await places.of("chat", other.id, by=another_user_id) == own
+        assert await places.of("file", waits.id, by=another_user_id) == own
+
+    for access in Access:
+        async with database.transaction() as data:
+            await data.chat_members.give(chat.id, another_user_id, access)
+        await says(access)
+    # It counts while the owner is there and switched on.
+    for active in (False, True):
+        async with database.transaction() as data:
+            await data.users.switch(user_id, active=active)
+        await says(Access.WRITE if active else None)
+    async with database.transaction() as data:
+        await data.projects.give(project.id, another_user_id, "pumps")
+        await data.users.remove(user_id)
+    await says(None)
 
 
 @pytest.mark.parametrize("thing", get_args(Thing))

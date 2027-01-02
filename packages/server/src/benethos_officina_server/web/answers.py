@@ -120,6 +120,7 @@ def chat_page_sent(page: chats.ChatPage) -> lists.ChatPage:
         chats=[lists.ChatInList(**asdict(one)) for one in page.chats],
         older=page.older,
         by_age=lists.ChatsByAge(**page.by_age),
+        by_whose=lists.ChatsByWhose(**page.by_whose),
     )
 
 

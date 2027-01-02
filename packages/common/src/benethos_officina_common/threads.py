@@ -26,7 +26,7 @@ from benethos_officina_common.texts import (
     RemoteAddress,
     not_blank,
 )
-from benethos_officina_common.users import NamedUser
+from benethos_officina_common.users import NamedUser, OwnAccess
 
 # In characters.
 MAX_CHAT_TITLE: Final = 80
@@ -146,7 +146,10 @@ class Chat(BaseModel):
     id: UUID
     title: str
     opened_at: datetime
+    # Its owner.
     opened_by_user: NamedUser | None
+    # What the one who asks has there.
+    access: OwnAccess
     # Each text of a person is the task of a run. The oldest comes first.
     runs: list[RunOfThread]
 

@@ -3,7 +3,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Chat, RunOfThread } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aChatPage, aRunOf, aThread, join, settle, tell } from "../live/fakeServer";
+import {
+  FakeServer,
+  aChatPage,
+  aRun,
+  aRunOf,
+  aThread,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
 import { CHATS, NEW_CHAT, chatAddress, threadAddress } from "./address";
 
 let server: FakeServer;
@@ -40,6 +49,7 @@ function give(runs: RunOfThread[], changes: Partial<Chat> = {}) {
     title: TITLE,
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
+    access: "owner",
     runs,
     ...changes,
   };
@@ -284,6 +294,70 @@ test("the address of a chat that went into a project leads to its thread", async
   server.gives.set("/api/threads/c1", aThread("c1"));
   await open();
   expect(window.location.hash).toBe(threadAddress("c1"));
+});
+
+const KIM = { id: "u2", name: "Kim" };
+
+test("the owner shares the chat with a user, for reading or for writing", async () => {
+  give([aText(1)]);
+  server.gives.set(`${PATH}/members`, { members: [] });
+  server.gives.set("/api/users/active", { users: [KIM] });
+  await open();
+  expect(page().queryByText(/^A chat of/)).toBeNull();
+  fireEvent.click(page().getByRole("button", { name: "Share" }));
+  await settle();
+  const form = within(page().getByRole("form", { name: "Share the chat" }));
+  const level = form.getByRole<HTMLSelectElement>("combobox", { name: "Access" });
+  expect([...level.options].map((option) => option.textContent)).toEqual([
+    "Reading",
+    "Writing",
+  ]);
+  expect(level.value).toBe("read");
+  fireEvent.change(form.getByRole("combobox", { name: "User" }), {
+    target: { value: KIM.id },
+  });
+  fireEvent.change(level, { target: { value: "write" } });
+  fireEvent.click(form.getByRole("button", { name: "Share" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "PUT", path: `${PATH}/members/u2`, body: { access: "write" } },
+  ]);
+  fireEvent.click(page().getByRole("button", { name: "Close" }));
+  expect(page().queryByRole("form", { name: "Share the chat" })).toBeNull();
+});
+
+test("a reader sees whose chat it is and why there is no field", async () => {
+  give([aText(1, { entered_by_user: KIM })], { opened_by_user: KIM, access: "read" });
+  await open();
+  expect(page().getByText("A chat of Kim.")).toBeTruthy();
+  expect(page().getByText("You can read this chat. Kim owns it.")).toBeTruthy();
+  expect(page().queryByRole("textbox")).toBeNull();
+  expect(page().queryByRole("button", { name: "Share" })).toBeNull();
+});
+
+test("a writer writes in the chat of another user and stops its run", async () => {
+  const runs = [
+    aText(1, { entered_by_user: KIM }),
+    aText(2, { state: "running", answer: null }),
+  ];
+  give(runs, { opened_by_user: KIM, access: "write" });
+  await open();
+  expect(page().getByText("A chat of Kim.")).toBeTruthy();
+  expect(page().getByRole("textbox", { name: "Your message" })).toBeTruthy();
+  expect(page().getByRole("button", { name: "Stop the run" })).toBeTruthy();
+  for (const name of ["Rename", "Share", "Continue in a project"]) {
+    expect(page().queryByRole("button", { name })).toBeNull();
+  }
+  const [first] = talk().getAllByRole("article");
+  expect(first?.querySelector(".said.theirs")?.textContent).toContain("Kim, ");
+});
+
+test("the page of a run of a chat says whose chat it is", async () => {
+  give([aText(1)], { opened_by_user: KIM, access: "read" });
+  server.gives.set("/api/runs/c1-1", aRun("c1-1", { thread_id: "c1", project_id: null }));
+  server.gives.set("/api/runs/c1-1/points", []);
+  await open("#/runs/c1-1");
+  expect(page().getByText(/^A chat of Kim\. Entered by/)).toBeTruthy();
 });
 
 test("the page says so when the server knows no such chat", async () => {

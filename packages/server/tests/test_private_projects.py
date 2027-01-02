@@ -354,8 +354,8 @@ async def test_the_connections_of_a_user_end_when_an_access_ends(
     ):
         assert await _end_of(run_of_reader) == 4404
         live.put(change)
-        live.put(Change("thread"))
-        assert (await _next_change(of_reader))["what"] == "thread"
+        own = (await reader.api.post("/api/chats", json={"text": "Boilers"})).json()
+        assert (await _next_change(of_reader))["thread_id"] == own["id"]
 
 
 async def test_an_access_that_ends_while_a_page_joins_is_noticed(

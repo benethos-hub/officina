@@ -116,6 +116,45 @@ async def test_an_access_ends_once_and_alone(database: Database, given: Given) -
         assert len(await data.chat_members.of(given.other_chat)) == 2
 
 
+async def test_all_accesses_to_a_place_end_together(
+    database: Database, given: Given
+) -> None:
+    bo, cy = given.bo, given.cy
+    async with database.transaction() as data:
+        for user, access in ((bo, Access.READ), (cy, Access.WRITE)):
+            await data.chat_members.give(given.chat, user, access)
+        await data.chat_members.give(given.other_chat, cy, Access.READ)
+    async with database.transaction() as data:
+        assert await data.chat_members.end_all(given.chat) == {bo, cy}
+        assert await data.chat_members.end_all(given.chat) == set()
+    async with database.transaction() as data:
+        assert await data.chat_members.of(given.chat) == []
+        (left,) = await data.chat_members.of(given.other_chat)
+        assert left.user_id == cy
+
+
+async def test_the_accesses_to_several_places_are_read_at_once(
+    database: Database, given: Given
+) -> None:
+    async with database.transaction() as data:
+        members = data.chat_members
+        third = await _chat(data, given.owner)
+        await members.give(given.chat, given.bo, Access.READ)
+        await members.give(given.chat, given.cy, Access.WRITE)
+        await members.give(given.other_chat, given.cy, Access.READ)
+        await members.give(third, given.bo, Access.READ)
+        found = await members.to_any([given.chat, given.other_chat])
+        # Each comes once, in no order that somebody could rely on.
+        assert sorted(found) == sorted(
+            [
+                (given.chat, given.bo),
+                (given.chat, given.cy),
+                (given.other_chat, given.cy),
+            ]
+        )
+        assert await members.to_any([]) == []
+
+
 async def test_the_access_goes_with_the_user_who_is_removed(
     database: Database, given: Given
 ) -> None:

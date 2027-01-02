@@ -56,7 +56,7 @@ def _add_those_of_projects(app: FastAPI, members: ProjectMembers) -> None:
 
         They come in the order of the names.
         """
-        with _refuse():
+        with _refuse("project"):
             return _list_sent(await members.of(project_id, by=by))
 
     @app.put(_ONE_OF_PROJECT, responses=UNKNOWN_PROJECT | _NOT_THE_OWNER | _REFUSED)
@@ -68,7 +68,7 @@ def _add_those_of_projects(app: FastAPI, members: ProjectMembers) -> None:
         It is to read the project, or to write in it. Who writes can read, and lets the
         agents there work. The owner alone changes the project itself.
         """
-        with _refuse():
+        with _refuse("project"):
             return _sent(await members.give(project_id, user_id, given.access, by=by))
 
     @app.delete(
@@ -80,7 +80,7 @@ def _add_those_of_projects(app: FastAPI, members: ProjectMembers) -> None:
         Every live connection of the user closes with a code below 4000, and the user
         can join again.
         """
-        with _refuse():
+        with _refuse("project"):
             await members.end(project_id, user_id, by=by)
 
 
@@ -88,36 +88,41 @@ def _add_those_of_chats(app: FastAPI, members: ChatMembers) -> None:
     @app.get(_OF_CHAT, responses=UNKNOWN_CHAT | _NO_TOKEN)
     async def list_members_of_chat(chat_id: UUID, by: By) -> sent.MemberList:
         """List who has access to a chat beside its owner, in the order of the names."""
-        with _refuse():
+        with _refuse("chat"):
             return _list_sent(await members.of(chat_id, by=by))
 
-    @app.put(_ONE_OF_CHAT, responses=UNKNOWN_CHAT | _NO_TOKEN | _REFUSED)
+    @app.put(_ONE_OF_CHAT, responses=UNKNOWN_CHAT | _NOT_THE_OWNER | _REFUSED)
     async def give_access_to_chat(
         chat_id: UUID, user_id: UUID, given: sent.GivenAccess, by: By
     ) -> sent.Member:
         """Give another user access to the own chat, or change the one of that user.
 
-        No access opens the chat yet. For every other user it still does not exist.
+        With `read` that user reads the chat. With `write` the user writes into it too,
+        and stops its runs. The chat then stands in the list of that user.
         """
-        with _refuse():
+        with _refuse("chat"):
             return _sent(await members.give(chat_id, user_id, given.access, by=by))
 
-    @app.delete(_ONE_OF_CHAT, status_code=204, responses=UNKNOWN_CHAT | _NO_TOKEN)
+    @app.delete(_ONE_OF_CHAT, status_code=204, responses=UNKNOWN_CHAT | _NOT_THE_OWNER)
     async def end_access_to_chat(chat_id: UUID, user_id: UUID, by: By) -> None:
-        """End the access of a user to the own chat. One without access stays so."""
-        with _refuse():
+        """End the access of a user to the own chat. One without access stays so.
+
+        Every live connection of the user closes with a code below 4000, and the user
+        can join again.
+        """
+        with _refuse("chat"):
             await members.end(chat_id, user_id, by=by)
 
 
 @contextmanager
-def _refuse() -> Iterator[None]:
+def _refuse(what: str) -> Iterator[None]:
     try:
         with refuse_unknown_chat():
             yield
     except UnknownProjectError:
         raise unknown_project() from None
     except NotAllowedError:
-        raise HTTPException(403, "Only the owner of a project shares it.") from None
+        raise HTTPException(403, f"Only the owner of a {what} shares it.") from None
     except AccessRefusedError as error:
         raise HTTPException(409, str(error)) from None
 
