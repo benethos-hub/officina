@@ -17,6 +17,8 @@ from nats.aio.subscription import Subscription
 from nats.errors import Error as NatsError
 from nats.js.api import AckPolicy, ConsumerConfig, Header
 
+from benethos_officina_server.data.messaging.connection import wait_until_known
+
 # After this time in seconds a message that was not confirmed comes again.
 _CONFIRM_WITHIN = 10.0
 # How much longer than NATS the server waits for an answer, in seconds.
@@ -94,6 +96,4 @@ class Consumer:
         if self._answers is not None:
             with suppress(NatsError):
                 await self._answers.unsubscribe()
-                # The client can send the first round trip before that.
-                await self._client.flush()
-                await self._client.flush()
+                await wait_until_known(self._client)

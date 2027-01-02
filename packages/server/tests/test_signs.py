@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import closing
 from typing import Any
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from nats.aio.client import Client
 from benethos_officina_common.messages import to_bytes
 from benethos_officina_common.messaging.signs import SIGN_LASTS, RequestSign
 from benethos_officina_common.messaging.subjects import show_sign
+from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.signs import Signs
@@ -82,6 +84,35 @@ async def test_a_slow_page_gets_the_newest_sign_alone(live: Live, family: Any) -
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
                 await changes.next()
+
+
+async def test_nats_knows_the_subscription_before_the_server_goes_on(
+    free_port: int,
+) -> None:
+    """A sign that a worker sends right after that is not lost."""
+    said: list[bytes] = []
+
+    async def answer(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        """Stand in for NATS, which answers one command after the other."""
+        with closing(writer):
+            writer.write(b'INFO {"max_payload": 1024}\r\n')
+            while line := await reader.readline():
+                said.append(line.split()[0])
+                if said[-1] == b"PING":
+                    writer.write(b"PONG\r\n")
+
+    async def take(_: RequestSign) -> None:
+        """No sign comes here."""
+
+    async with (
+        await asyncio.start_server(answer, "127.0.0.1", free_port),
+        connect(f"nats://127.0.0.1:{free_port}", "server", "a") as client,
+    ):
+        await take_signs(client, "a", take)
+        # A round trip that began before the subscription says nothing about it.
+        assert b"PING" in said[said.index(b"SUB") :]
 
 
 async def test_the_signs_of_a_worker_arrive_in_their_order(

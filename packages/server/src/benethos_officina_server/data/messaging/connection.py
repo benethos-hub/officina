@@ -53,3 +53,14 @@ async def connect(
     finally:
         # Also after a failure: a refused connection still holds its socket.
         await client.close()
+
+
+async def wait_until_known(client: Client) -> None:
+    """Return once NATS knows all that the client sent, such as a subscription.
+
+    Without this a message of another connection can come before the subscription.
+    It is lost then.
+    """
+    # The client can send the first round trip before what still waits to be sent.
+    await client.flush()
+    await client.flush()
