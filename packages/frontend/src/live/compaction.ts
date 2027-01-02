@@ -42,8 +42,6 @@ export interface ToFold {
  * began is none of them, since the server sums up none of those.
  */
 export function runsToFold(runs: RunOfThread[]): ToFold | null {
-  // A server of an earlier version folds by itself alone.
-  if (!runs.some((run) => run.keep !== undefined)) return null;
   if (runs.some((run) => UNFINISHED.has(run.state))) return null;
   const newest = runs.findLast(
     (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,

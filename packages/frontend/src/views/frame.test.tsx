@@ -141,6 +141,7 @@ test("the bar leads to the pages over all projects and counts what waits", async
     ["Overview", "#/overview"],
     ["Waiting for you 1", "#/waiting"],
     ["Working now 2", "#/working"],
+    ["All chats", "#/chats"],
   ]);
   expect(bar().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe(
     "page",
@@ -160,6 +161,7 @@ test("the bar leads to the pages over all projects and counts what waits", async
     "Overview",
     "Waiting for you",
     "Working now",
+    "All chats",
   ]);
 });
 

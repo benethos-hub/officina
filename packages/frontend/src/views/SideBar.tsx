@@ -12,6 +12,7 @@ import {
   BarState,
 } from "../blocks/Bar";
 import { IconButton } from "../blocks/Button";
+import { Loading } from "../blocks/Loading";
 import { useTabTitle } from "../blocks/tabTitle";
 import { Spoken } from "../blocks/Unseen";
 import { ICON, NAME } from "../brand";
@@ -172,13 +173,9 @@ export function SideBar({ page }: { page: Page }) {
   );
 }
 
-/**
- * The chats with the newest texts, and the ways to a new one and to all of them. A server
- * that knows no chats leaves the group out.
- */
+/** The chats with the newest texts, and the ways to a new one and to all of them. */
 function ChatsInBar({ page }: { page: Page }) {
-  const chats = useNewestChats();
-  if (chats === null) return null;
+  const { data, unknown } = useNewestChats();
   return (
     <BarSection
       title="Chats"
@@ -192,7 +189,8 @@ function ChatsInBar({ page }: { page: Page }) {
         />
       }
     >
-      {chats.map((chat) => (
+      <Loading unknown={unknown} />
+      {data?.chats.map((chat) => (
         <BarListed
           key={chat.id}
           href={chatAddress(chat.id)}

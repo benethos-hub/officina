@@ -554,19 +554,6 @@ test("the address of the page of the files still leads here", async () => {
   expect(names("Files")).toEqual(["fees.csv"]);
 });
 
-test("a server that knows less than the page shows what it knows", async () => {
-  const older = aProject("parking");
-  delete older.links;
-  server.gives.set(PROJECT, older);
-  server.giveFiles("parking", [aFile("fees.csv")]);
-  window.location.hash = ADDRESS;
-  render(<App />);
-  await join();
-  expect(page().getByRole("button", { name: "Add a file" })).toBeTruthy();
-  expect(entry("fees.csv").getByRole("link", { name: "fees.csv" })).toBeTruthy();
-  expect(tabs()).toEqual(["Files 1*", "Links"]);
-});
-
 test("an attachment that the coordinator saved says so and leads to its run", async () => {
   const fromPerson = aFile("fees.csv");
   const fromCoordinator = aFile("rules.md", {

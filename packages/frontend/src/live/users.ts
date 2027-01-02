@@ -15,9 +15,9 @@ export function useAccounts(stand: number): Loaded<{ users: Account[] }> {
   return useLoaded<{ users: Account[] }>(USERS_PATH, never, { stand });
 }
 
-/** The names of the active users, or null before the first load. */
-export function useActiveUsers(): ActiveUser[] | null {
-  return useLoaded<{ users: ActiveUser[] }>(ACTIVE_USERS_PATH, never).data?.users ?? null;
+/** The names of the active users. */
+export function useActiveUsers(): Loaded<{ users: ActiveUser[] }> {
+  return useLoaded<{ users: ActiveUser[] }>(ACTIVE_USERS_PATH, never);
 }
 
 /** Whose entries: those of all, the own ones, or those of the user with an id. */

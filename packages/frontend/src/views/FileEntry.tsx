@@ -6,7 +6,7 @@ import type { ProjectFile } from "../api/types";
 import { Button, DownloadButton } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
-import { addressesOf, contentAddress, removeFile, sideOf, useVersions } from "../live/files";
+import { addressesOf, contentAddress, removeFile, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
 import { sayWhatStays } from "./copies";
 import { previewOf, sayKind } from "./fileKind";
@@ -121,7 +121,7 @@ export function FileEntry({ projectId, file }: Props) {
 
 /** Says in a line of its own that a version is a copy, and of what. */
 function Copied({ file }: { file: ProjectFile }) {
-  const path = file.copy_of ?? null;
+  const path = file.copy_of;
   if (path === null) return null;
   return (
     <span className="copied">
@@ -180,7 +180,9 @@ function FileName({ projectId, file }: Props) {
  * nothing is said of one whose user is not known.
  */
 function Who({ file }: { file: ProjectFile }) {
-  if (sideOf(file) === "attachments" && file.by_coordinator !== true && file.by_user == null) return null;
+  if (file.belongs_to === "attachments" && !file.by_coordinator && file.by_user == null) {
+    return null;
+  }
   return (
     <>
       {" "}
@@ -192,7 +194,7 @@ function Who({ file }: { file: ProjectFile }) {
 /** Who saved it: a person, the coordinator, or an agent of a thread. */
 function SavedBy({ file }: { file: ProjectFile }) {
   const { inside } = usePersons();
-  if (file.by_coordinator === true && file.run_id !== null) {
+  if (file.by_coordinator && file.run_id !== null) {
     return (
       <>
         the coordinator in <Link href={runAddress(file.run_id)}>a run</Link>

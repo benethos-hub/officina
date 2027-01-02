@@ -101,7 +101,7 @@ function onClosing(thread: Thread, project: Project | null, runs: RunOfThread[])
   const since = runsSince(thread, runs);
   const upTo = takenUpTo(thread);
   const after = upTo === 0 ? null : `after run ${String(upTo)}`;
-  const saved = since.some((run) => (run.files?.length ?? 0) > 0);
+  const saved = since.some((run) => run.files.length > 0);
   const files = saved ? " The files that the thread saved stay in the project." : "";
   const rest = after === null ? files : `${files} What was taken before stays taken.`;
   if (after !== null && since.length === 0) return `No run came ${after}.${rest}`;

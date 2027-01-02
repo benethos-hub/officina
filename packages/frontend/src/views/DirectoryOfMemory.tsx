@@ -10,10 +10,9 @@ import "./memory.css";
 
 /**
  * What an agent gets as the directory of the memory right now. It is folded, since a person
- * reads the entries themselves. A server without a directory gets no such part.
+ * reads the entries themselves.
  */
 export function DirectoryOfMemory({ project }: { project: Project }) {
-  if (project.directory_size === undefined) return null;
   return (
     <section className="limits" aria-label="The directory">
       <Fold summary="What an agent gets as the directory" onDemand>

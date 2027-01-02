@@ -71,13 +71,11 @@ export function RepositoryCard({ project }: { project: Project }) {
                 <Fact name="Remote">
                   <code className="branch">{remote}</code>
                 </Fact>
-                {project.git_server !== undefined && (
-                  <Fact name="Git server">
-                    {project.git_server === null
-                      ? "not named, so no request to merge is made"
-                      : GIT_SERVERS[project.git_server]}
-                  </Fact>
-                )}
+                <Fact name="Git server">
+                  {project.git_server === null
+                    ? "not named, so no request to merge is made"
+                    : GIT_SERVERS[project.git_server]}
+                </Fact>
                 <Fact name="Credential">
                   {project.has_credential
                     ? `stored${project.credential_by_user == null ? "" : ` by ${inside(project.credential_by_user)}`}. Nobody can read it here again.`
@@ -120,8 +118,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [server, setServer] = useState<string>(project.git_server ?? "");
   // Only a clone has a remote. A repository that began empty gets none.
   const takesRemote = before !== "";
-  // A server of an earlier version makes no request to merge.
-  const canName = project.git_server !== undefined && remote.trim() !== "";
+  const canName = remote.trim() !== "";
   const isNamedAnew =
     remote.trim() !== before || server !== (project.git_server ?? "");
   const { sending, failed, send } = useSending();

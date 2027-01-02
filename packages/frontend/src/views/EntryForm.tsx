@@ -31,7 +31,7 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
   const [pinned, setPinned] = useState(false);
   const kinds = kindsToPick(entry?.kind ?? null);
   const { busy, failed, act } = useActing(entry ?? project);
-  const most = project.pinned_size ?? 0;
+  const most = project.pinned_size;
   const words = { kind, text: text.trim(), line: line.trim(), reason: reason.trim() };
   const isNew = entry === undefined;
   // The server notes nothing then, and an undo would take back what was done before.

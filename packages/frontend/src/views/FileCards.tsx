@@ -76,7 +76,7 @@ export function FileCards({ label, projectId, files, withThread = false }: Props
 
 /** The thread that saved a file. The coordinator saves without one. */
 function fromThread(file: ProjectFile): ReactNode {
-  const ofThread = file.by_coordinator !== true ? file.thread_id : null;
+  const ofThread = file.by_coordinator ? null : file.thread_id;
   if (ofThread === null) return undefined;
   return (
     <>

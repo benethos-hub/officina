@@ -77,6 +77,16 @@ test("the owner hands a project over to a user who is picked", async () => {
   expect(card().queryByRole("button")).toBeNull();
 });
 
+test("a list of users that cannot be loaded is said at the choice of the next owner", async () => {
+  server.gives.delete("/api/users/active");
+  giveProject({ owner: ROBIN });
+  await open();
+  await press("Hand over");
+  expect(card().getByRole("alert").textContent).toContain("could not be loaded");
+  const field = card().getByLabelText<HTMLSelectElement>("New owner");
+  expect([...field.options].map(({ text }) => text)).toEqual(["Pick a user"]);
+});
+
 test("a project without a remote has no credential to speak of", async () => {
   giveProject({ owner: ROBIN });
   await open();

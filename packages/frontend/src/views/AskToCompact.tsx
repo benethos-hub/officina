@@ -33,9 +33,8 @@ export function AskToCompact({ agent, name, under, takesWords = true, stay }: Pr
   const { first, isOther } = usePersons();
   const [asking, setAsking] = useState(false);
   const { sending, failed, send } = useSending();
-  const wish = agent.compaction_wish ?? null;
-  // A server of an earlier version compacts nothing.
-  if (agent.compaction_wish === undefined || hasEnded(agent)) return null;
+  const wish = agent.compaction_wish;
+  if (hasEnded(agent)) return null;
   const waits = agent.state === "waiting";
 
   if (wish !== null) {

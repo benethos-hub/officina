@@ -28,7 +28,7 @@ export function EntriesInUse({ project, filter, pinned, others, none }: Props) {
   const goAlong = pinned?.page.by_state.in_use ?? 0;
   const lookedUp = others.page.by_state.in_use;
   const used = others.page.pinned_characters;
-  const most = project.pinned_size ?? 0;
+  const most = project.pinned_size;
   return (
     <>
       {goAlong === 0 && lookedUp === 0 && (

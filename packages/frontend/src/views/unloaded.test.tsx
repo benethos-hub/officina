@@ -1,10 +1,10 @@
-// What stands where the list of users or of projects cannot be loaded.
+// What stands where a list of users or of projects cannot be loaded.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import { FakeServer, join } from "../live/fakeServer";
+import { FakeServer, aChatPage, join } from "../live/fakeServer";
 import { UserContext } from "../live/session";
 
 const ROBIN = { id: "u1", name: "Robin", role: "administrator" } as const;
@@ -53,4 +53,14 @@ test("the menu of the projects says so, and not that there is no project", async
   const menu = within(bar().getByRole("group", { name: "Change the project" }));
   expect(menu.getByRole("alert").textContent).toBe(SAID);
   expect(menu.queryByText("There is no project yet.")).toBeNull();
+});
+
+test("the overview says that its lists cannot be loaded, and not that nothing waits", async () => {
+  server.gives.delete("/api/overview/projects");
+  server.gives.delete("/api/waiting/lines");
+  server.gives.set("/api/chats", aChatPage([]));
+  await open("#/overview");
+  expect(page().getAllByRole("alert").map((one) => one.textContent)).toEqual([SAID, SAID]);
+  expect(page().queryByText("Nothing waits for you.")).toBeNull();
+  expect(page().queryByText("The projects are loading.")).toBeNull();
 });

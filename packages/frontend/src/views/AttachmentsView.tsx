@@ -34,8 +34,7 @@ export function AttachmentsView({ projectId, part }: Props) {
   if (form !== null && form.on !== part) setForm(null);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
-  // A server of an earlier version knows no links.
-  const { id, name, links = [] } = project;
+  const { id, name, links } = project;
   const counts = { files: files ?? undefined, links: links.length };
   const hasRoom = { files: true, links: links.length < MAX_LINKS };
   const fitting = {

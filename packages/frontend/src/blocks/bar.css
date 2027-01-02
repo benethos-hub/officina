@@ -103,6 +103,16 @@
   margin: 2px 0 4px;
 }
 
+/* A word in the place of a list that is not there. */
+.barpart > .none {
+  margin: 4px 8px;
+  font-size: 12.5px;
+}
+
+.side.narrow .barpart > .none {
+  display: none;
+}
+
 /* The entry of the open page has a stroke at the edge of the bar. */
 .barpart > .item[aria-current]::before {
   position: absolute;

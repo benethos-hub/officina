@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ProjectDefaults } from "../api/types";
-import type { Run } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
@@ -492,16 +491,6 @@ test("the form for a thread can be put away, and an archived project has none", 
   await open("#/projects/parking/threads");
   expect(page().getByText("archived").className).toBe("chip idle");
   expect(page().queryByRole("button", { name: "New thread" })).toBeNull();
-});
-
-test("a server that knows no remote yet breaks no page of a run", async () => {
-  const run: Partial<Run> = aRun("one");
-  delete run.remote_branch;
-  delete run.remote_commit;
-  server.gives.set("/api/runs/one", run);
-  await open("#/runs/one");
-  expect(page().getByText("task one")).toBeTruthy();
-  expect(page().queryByText(/when the run began/)).toBeNull();
 });
 
 test("the page of a run says what the remote had", async () => {
