@@ -1,4 +1,5 @@
 import { Select } from "../blocks/Form";
+import { Loading } from "../blocks/Loading";
 import { useActiveUsers } from "../live/users";
 import { showHidden } from "./hidden";
 
@@ -13,24 +14,27 @@ interface Props {
 
 /** The choice of the user who gets a project. Only an active user can be picked. */
 export function NextOwner({ label, before, picked, pick }: Props) {
-  const users = useActiveUsers();
-  const others = (users ?? []).filter((one) => one.id !== before);
+  const { data, unknown } = useActiveUsers();
+  const others = (data?.users ?? []).filter((one) => one.id !== before);
   const nobody =
-    users === null
+    data === null && !unknown
       ? "The users are loading."
-      : others.length === 0
+      : data !== null && others.length === 0
         ? "There is no other user"
         : "Pick a user";
   return (
-    <Select
-      label={label}
-      value={picked}
-      change={pick}
-      required
-      choices={[
-        ["", nobody] as const,
-        ...others.map(({ id, name }) => [id, showHidden(name)] as const),
-      ]}
-    />
+    <>
+      <Select
+        label={label}
+        value={picked}
+        change={pick}
+        required
+        choices={[
+          ["", nobody] as const,
+          ...others.map(({ id, name }) => [id, showHidden(name)] as const),
+        ]}
+      />
+      <Loading unknown={unknown} />
+    </>
   );
 }

@@ -7,11 +7,11 @@ import { Chip, Count } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Picks, SearchField } from "../blocks/Filters";
 import { ButtonLink, Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Tile, Tiles } from "../blocks/Rows";
-import { useNewestChats } from "../live/chats";
 import { useProjectList } from "../live/projects";
 import { isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
@@ -41,9 +41,7 @@ type State = "all" | ProjectInList["standing"];
  */
 export function Overview({ entering: fromStart }: { entering: boolean }) {
   const [entering, setEntering] = useState(fromStart);
-  const { waiting, complete } = useWaiting();
-  // A server of an earlier version knows no chats.
-  const withChats = useNewestChats() !== null;
+  const { waiting, complete, unknown } = useWaiting();
   return (
     <Page>
       <PageHead title="Overview">
@@ -59,11 +57,9 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
         >
           New project
         </Button>
-        {withChats && (
-          <ButtonLink main href={NEW_CHAT}>
-            New chat
-          </ButtonLink>
-        )}
+        <ButtonLink main href={NEW_CHAT}>
+          New chat
+        </ButtonLink>
       </PageHead>
       <Sheet>
         {entering && (
@@ -81,9 +77,10 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
           }
         >
           <LastAct />
-          {waiting.length === 0 && (
-            <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
-          )}
+          <Loading unknown={unknown}>
+            {!complete && waiting.length === 0 && "The list is loading."}
+          </Loading>
+          {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
           {waiting.slice(0, FIRST).map((one) => (
             <WaitingEntry key={nameOf(one)} one={one} short />
           ))}
@@ -100,7 +97,7 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
   const [words, setWords] = useState("");
   const [state, setState] = useState<State>("all");
   const text = words.trim();
-  const list = useProjectList(state === "all" ? null : state, text);
+  const { data: list, unknown } = useProjectList(state === "all" ? null : state, text);
   const counts = list?.by_state;
   const all = list?.projects.length ?? null;
   const soFar = useSoFar({ filter: `${state} ${text}`, all });
@@ -134,7 +131,7 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
         )
       }
     >
-      {list === null && <None>The projects are loading.</None>}
+      <Loading unknown={unknown}>{list === null && "The projects are loading."}</Loading>
       {list?.projects.length === 0 && (
         <None>{some ? "No project fits." : "There is no project yet."}</None>
       )}

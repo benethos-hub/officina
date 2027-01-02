@@ -75,6 +75,7 @@ export class FakeServer {
   /** What a path gives. A path that is missing here does not exist. */
   readonly gives = new Map<string, unknown>([
     ["/api/projects", []],
+    ["/api/chats", aChatPage([])],
     ["/api/overview/projects", aProjectList([])],
     ["/api/runs?at_work=true", []],
     ["/api/waiting", []],
