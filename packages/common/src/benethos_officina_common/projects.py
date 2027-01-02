@@ -119,7 +119,7 @@ class ProjectStep(BaseModel):
     # The name is missing once the user is removed. The whole is missing when nobody was
     # signed in.
     by_user: NamedUser | None
-    # The user who got the project, when it was handed over.
+    # The user who got the project, or whose access it is about.
     about_user: NamedUser | None
 
 

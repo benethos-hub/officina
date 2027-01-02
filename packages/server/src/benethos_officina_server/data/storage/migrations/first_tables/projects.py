@@ -48,6 +48,16 @@ STATEMENTS: Final = (
     """,
     "CREATE INDEX ON projects (owner_user_id)",
     """
+    CREATE TABLE project_members (
+        project_id uuid NOT NULL REFERENCES projects (id),
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        access text NOT NULL CHECK (access IN ('read', 'write')),
+        shared_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+        PRIMARY KEY (project_id, user_id)
+    )
+    """,
+    "CREATE INDEX ON project_members (user_id)",
+    """
     CREATE TABLE settings_for_all (
         is_only boolean PRIMARY KEY,
         writing_rules text NOT NULL,
@@ -77,11 +87,13 @@ STATEMENTS: Final = (
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
                 'repository_packed', 'result_asked_for', 'result_left',
-                'thread_opened_again', 'handed_over')),
+                'thread_opened_again', 'handed_over', 'shared', 'access_changed',
+                'share_ended')),
         about text[] NOT NULL,
         about_user_id uuid,
         CONSTRAINT project_changes_about_user_check
-            CHECK ((about_user_id IS NOT NULL) = (what = 'handed_over'))
+            CHECK ((about_user_id IS NOT NULL) = (what IN ('handed_over', 'shared',
+                'access_changed', 'share_ended')))
     )
     """,
     "CREATE INDEX ON project_changes (project_id, position)",

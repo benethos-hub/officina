@@ -13539,7 +13539,10 @@
           "result_asked_for",
           "result_left",
           "thread_opened_again",
-          "handed_over"
+          "handed_over",
+          "shared",
+          "access_changed",
+          "share_ended"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."

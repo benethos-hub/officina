@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import get_args
+from typing import Final, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -17,6 +17,7 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
+    column,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -25,8 +26,21 @@ from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.packs import KindOfState
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import PackState, ProjectAct
-from benethos_officina_server.data.storage.tables.columns import one_of, set_by_clock
+from benethos_officina_common.users import Access
+from benethos_officina_server.data.storage.tables.columns import (
+    is_among,
+    one_of,
+    set_by_clock,
+)
 from benethos_officina_server.data.storage.tables.metadata import metadata
+
+# What a person does with a project that another user gets or loses.
+_ABOUT_A_USER: Final = (
+    ProjectAct.HANDED_OVER,
+    ProjectAct.SHARED,
+    ProjectAct.ACCESS_CHANGED,
+    ProjectAct.SHARE_ENDED,
+)
 
 projects = Table(
     "projects",
@@ -96,6 +110,20 @@ projects = Table(
 )
 
 
+# The users whom the owner of a project let in. The owner has no row.
+project_members = Table(
+    "project_members",
+    metadata,
+    Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
+    Column(
+        "user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    ),
+    one_of("access", Access, nullable=False),
+    set_by_clock("shared_at"),
+    Index(None, "user_id"),
+)
+
+
 # What a person sets for all projects. It has one row at most.
 settings_for_all = Table(
     "settings_for_all",
@@ -136,10 +164,10 @@ project_changes = Table(
     one_of("what", ProjectAct, nullable=False),
     # The names of what it was done with, such as fields, a link or a file.
     Column("about", ARRAY(Text), nullable=False),
-    # The user who got the project, when it was handed over.
+    # The user who got the project, or whose access it is about.
     Column("about_user_id", Uuid),
     CheckConstraint(
-        f"(about_user_id IS NOT NULL) = (what = '{ProjectAct.HANDED_OVER}')",
+        column("about_user_id").is_not(None) == is_among("what", _ABOUT_A_USER),
         name="about_user",
     ),
     Index(None, "project_id", "number"),

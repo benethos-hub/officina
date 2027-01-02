@@ -22,5 +22,5 @@ class ProjectStep:
     about: tuple[str, ...]
     # Missing when nobody was signed in.
     by_user: Named | None
-    # The user who got the project, when it was handed over.
+    # The user who got the project, or whose access it is about.
     about_user: Named | None
