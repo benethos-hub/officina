@@ -7,7 +7,8 @@ import { Picks } from "../blocks/Filters";
 import { Form, Input, Select } from "../blocks/Form";
 import { Loading } from "../blocks/Loading";
 import { Link } from "../blocks/Link";
-import { moveChat } from "../live/chats";
+import { apiPathOfChat, moveChat } from "../live/chats";
+import { useMembers } from "../live/members";
 import { useLoadedProjects } from "../live/projects";
 import { useMayAt } from "./access";
 import { ALL_SETTINGS, threadAddress } from "./address";
@@ -70,6 +71,7 @@ export function MoveChat({ chat, moves, cancel }: Props) {
 
 function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] }) {
   const persons = usePersons();
+  const { data: shared } = useMembers(apiPathOfChat(chat.id), 0);
   const [way, setWay] = useState<To | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -165,7 +167,14 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
         </>
       )}
       {why === null ? (
-        into !== null && <WhatFollows into={into} isNew={to === "new"} files={files} />
+        into !== null && (
+          <WhatFollows
+            into={into}
+            isNew={to === "new"}
+            files={files}
+            isShared={shared !== null && shared.members.length > 0}
+          />
+        )
       ) : (
         <p className="note" role="alert">
           {why}
@@ -213,9 +222,11 @@ interface FollowsProps {
   isNew: boolean;
   /** How many files went with the texts of the chat. */
   files: number;
+  /** Other users have access to the chat. */
+  isShared: boolean;
 }
 
-function WhatFollows({ into, isNew, files }: FollowsProps) {
+function WhatFollows({ into, isNew, files, isShared }: FollowsProps) {
   return (
     <ul className="follows" aria-label="What follows">
       <li>The chat becomes a thread of {into} and leaves the list of the chats.</li>
@@ -234,6 +245,12 @@ function WhatFollows({ into, isNew, files }: FollowsProps) {
         <li>
           {files === 1 ? "Its file becomes a file" : `Its ${String(files)} files become files`}{" "}
           of the project. A file whose name is taken there gets a number behind its name.
+        </li>
+      )}
+      {isShared && (
+        <li>
+          Those you shared the chat with lose their access to it. Who has access to the project
+          sees it there.
         </li>
       )}
       <li>

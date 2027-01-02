@@ -121,6 +121,24 @@ test("the projects in which the user can write are offered too, each with its ow
   ]);
 });
 
+test("the form says that those who share the chat lose it", async () => {
+  const line =
+    "Those you shared the chat with lose their access to it. Who has access to the project sees it there.";
+  server.gives.set(`${PATH}/members`, { members: [] });
+  give([aText(1)]);
+  await open();
+  expect(follows()).not.toContain(line);
+  // The owner shares it in another window.
+  const kim = {
+    user: { id: "u2", name: "Kim" },
+    access: "read",
+    shared_at: "2026-01-02T03:04:05Z",
+  };
+  server.gives.set(`${PATH}/members`, { members: [kim] });
+  await tell({ what: "thread", thread_id: "c1" });
+  expect(follows()).toContain(line);
+});
+
 test("the button and what follows say whose the picked project is", async () => {
   const ofKim = { name: "parking", owner: { id: "u2", name: "Kim" } };
   server.gives.set("/api/projects", [
