@@ -12,7 +12,7 @@ from uuid import UUID
 from benethos_officina_common.messaging.files import FileSide, SavePart
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.copies import is_in_console
-from benethos_officina_server.domain.runs.person import NOBODY_ASKED, person_in
+from benethos_officina_server.domain.runs.person import person_in
 from benethos_officina_server.shared.files import StoredFile
 
 _OF_THE_COORDINATOR: Final = (
@@ -37,14 +37,20 @@ async def why_not_there(
     """Say why an agent cannot save a file on its side, or return ``None``."""
     if side_of(newest, request) == FileSide.RESULTS:
         return _IS_A_RESULT if request.as_attachment else None
-    return await _why_no_attachment(data, request.agent_id)
+    return await _why_no_attachment(data, request.agent_id, request.name)
 
 
-async def _why_no_attachment(data: Transaction, agent_id: UUID) -> str | None:
+async def _why_no_attachment(
+    data: Transaction, agent_id: UUID, name: str
+) -> str | None:
     run_id = await data.agents.run_of(agent_id)
     run = None if run_id is None else await data.runs.one(run_id)
     if run is None or not await is_in_console(data, run):
         return _OF_THE_COORDINATOR
-    # The earlier versions stay. So it is enough that a person took part.
     person = await person_in(data, run, agent_id)
-    return None if person.took_part else NOBODY_ASKED
+    why = person.why_not()
+    # The earlier versions stay. So with the owner alone in the run it is enough that
+    # the owner took part.
+    if why is None and person.others:
+        why = person.why_not_this("file", name)
+    return why

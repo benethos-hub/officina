@@ -1,35 +1,45 @@
 """What a person had to do with a run of a console.
 
-The coordinator may change some things only when a person asks for it. The server reads
-from what is stored whether one took part, and which addresses, names of files and
-other words stood before that person.
+The coordinator may change some things only when a person asks for it who may change
+them: the owner of the project. The server reads from what is stored whether the owner
+took part, and which addresses, names of files and other words stood before the owner.
+What another user wrote, or was told, counts for nothing here. While every project is
+open, each user has the right of the owner.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.rights import Right, has_right_at
 from benethos_officina_server.shared.runs import Run
 
-# What the coordinator is told that wants to change something by itself, and that wants
-# to change more than the person named.
-NOBODY_ASKED: Final = "No person asked for this in this run. Suggest it in your answer."
-NOT_NAMED: Final = (
-    "The person has not named this {what}. Ask with ask_above and name it. One question"
-    " can name several {what}s."
+# What the coordinator is told that wants to change something by itself, or for somebody
+# who may not do it, and that wants to change more than the owner named.
+_NOBODY_ASKED: Final = (
+    "No person asked for this in this run. Suggest it in your answer."
+)
+_NOT_THE_OWNER: Final = (
+    "Only the owner of the project can have this changed, and the owner took no part in"
+    " this run. Say so in your answer."
+)
+_NOT_NAMED: Final = (
+    "{who} has not named this {what}. Ask with ask_above and name it. One question can"
+    " name several {what}s."
 )
 
 
 @dataclass(frozen=True)
 class Person:
-    """The part of a person in one run of a console."""
+    """The part that the owner of the project had in one run of a console."""
 
-    # Whether a person began the run, wrote to the coordinator while it worked, or
+    # Whether the owner began the run, wrote to the coordinator while it worked, or
     # answered a question of it.
     took_part: bool
     # What the person wrote, and what of the coordinator the person has read.
@@ -37,6 +47,25 @@ class Person:
     # Those of them that belong to this run: what the person wrote in it, the questions
     # that were answered in it, and the answer that its task replies to.
     of_this_run: tuple[str, ...] = ()
+    # Whether another user took part too, or alone.
+    others: bool = False
+
+    @property
+    def who(self) -> str:
+        """The words for the owner. With others in the run "the person" is not clear."""
+        return "The owner of the project" if self.others else "The person"
+
+    def why_not(self) -> str | None:
+        """Say why nothing can be changed for anybody in this run, or ``None``."""
+        if self.took_part:
+            return None
+        return _NOT_THE_OWNER if self.others else _NOBODY_ASKED
+
+    def why_not_this(self, what: str, name: str) -> str | None:
+        """Say why a thing cannot be changed that has to be named, or ``None``."""
+        if self.named(name):
+            return None
+        return _NOT_NAMED.format(who=self.who, what=what)
 
     def saw(self, address: str) -> bool:
         """Say whether an address stands in one of the texts, and not a part of one."""
@@ -44,7 +73,7 @@ class Person:
         return any(wanted in _addresses_in(text) for text in self.texts)
 
     def named(self, name: str) -> bool:
-        """Say whether the name of a file or a folder stands in a text as a whole word.
+        """Say whether the name of a file or a link stands in a text as a whole word.
 
         Capital letters make no difference. A path that ends with the name is no such
         word, since it can lead to another file.
@@ -68,25 +97,70 @@ class Person:
 
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
-    """Return what a person had to do with a run. ``agent_id`` is its coordinator."""
-    wrote = await data.person_messages.held_by(agent_id)
-    answered = await data.calls.answered(agent_id)
-    took_part = run.entered_by == Author.PERSON or bool(wrote or answered)
-    now: list[str | None] = [one.text for one in wrote]
-    now += [text for call in answered for text in (call.question, call.result)]
+    """Return what the owner had to do with a run. ``agent_id`` is its coordinator.
+
+    The owner is the one of this moment.
+    """
+    owns = await _owner_of(data, run)
+    said = await data.taking_part.said_to(agent_id)
+    of_owner = [one for one in said if owns(one.by)]
+    began = owns(run.entered_by_id)
+    others = len(of_owner) < len(said) or (
+        run.entered_by == Author.PERSON and not began
+    )
+    now: list[str | None] = [text for one in of_owner for text in one.texts]
     line = await data.runs.of_thread(run.thread_id)
     texts = [
         # The server wrote the task of a run that folds.
         one.task if one.folds_to is None else one.keep
         for one in line
-        if one.entered_by == Author.PERSON and one.place <= run.place
+        if owns(one.entered_by_id) and one.place <= run.place
     ]
-    newest = await data.conversations.newest_answered(run.thread_id, run.place)
-    texts.append(None if newest is None else newest.answer)
-    if run.entered_by == Author.PERSON:
+    answer = await _newest_answer(data, line, run, owns)
+    texts.append(answer)
+    if began:
         # The task can be a yes to what the coordinator asked at the end.
-        now += [run.task, None if newest is None else newest.answer]
-    return Person(took_part, _given(texts + now), _given(now))
+        now += [run.task, answer]
+    return Person(
+        took_part=began or bool(of_owner),
+        texts=_given(texts + now),
+        of_this_run=_given(now),
+        others=others,
+    )
+
+
+async def _owner_of(data: Transaction, run: Run) -> Callable[[UUID | None], bool]:
+    """Return what says whether a user may change the project of a run."""
+    found = None if run.project_id is None else await data.projects.one(run.project_id)
+
+    def owns(by: UUID | None) -> bool:
+        if by is None or found is None:
+            return False
+        return bool(has_right_at(by, Right.OWN, found.place_for(by)))
+
+    return owns
+
+
+async def _newest_answer(
+    data: Transaction,
+    line: Sequence[Run],
+    run: Run,
+    owns: Callable[[UUID | None], bool],
+) -> str | None:
+    """Return the newest answer before a run, when it was for nobody but the owner.
+
+    A short yes of the owner can mean something else when the answer was for another
+    user. An answer to notices was for everybody who led to it.
+    """
+    newest = await data.conversations.newest_answered(run.thread_id, run.place)
+    if newest is None:
+        return None
+    (answered,) = (one for one in line if one.place == newest.place)
+    if answered.entered_by == Author.PERSON:
+        users = await data.taking_part.users_in(answered.id)
+    else:
+        users = await data.taking_part.users_until(run.thread_id, answered.place)
+    return newest.answer if all(owns(one) for one in users) else None
 
 
 def _given(texts: list[str | None]) -> tuple[str, ...]:
