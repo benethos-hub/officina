@@ -20,33 +20,28 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_common.users import Access
-from benethos_officina_server.data.storage.tables.projects import (
-    project_members,
-    projects,
-)
+from benethos_officina_server.data.storage.members import shared_with
+from benethos_officina_server.data.storage.tables.members import project_members
+from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.shared.places import projects_are_private
 
 
 def readable_projects(by: UUID) -> Select[tuple[UUID]]:
     """Select the ids of the projects that a user reads."""
-    return _projects_of(by, Access.READ, Access.WRITE)
+    return _own_and(shared_with(project_members, by), by)
 
 
 def operable_projects(by: UUID) -> Select[tuple[UUID]]:
     """Select the ids of the projects in which a user lets agents work."""
-    return _projects_of(by, Access.WRITE)
+    return _own_and(shared_with(project_members, by, to_write=True), by)
 
 
-def _projects_of(by: UUID, *enough: Access) -> Select[tuple[UUID]]:
-    """Select the projects of a user, and those to which one of these accesses leads."""
+def _own_and(shared: Select[tuple[UUID]], by: UUID) -> Select[tuple[UUID]]:
+    """Select the projects of a user and the shared ones, or all while all are open."""
     every = select(projects.c.id)
     if not projects_are_private():
         return every
-    given = select(project_members.c.project_id).where(
-        project_members.c.user_id == by, project_members.c.access.in_(enough)
-    )
-    return every.where(or_(projects.c.owner_id == by, projects.c.id.in_(given)))
+    return every.where(or_(projects.c.owner_id == by, projects.c.id.in_(shared)))
 
 
 def in_readable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]:

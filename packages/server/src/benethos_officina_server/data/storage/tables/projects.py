@@ -26,7 +26,6 @@ from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.packs import KindOfState
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_common.states import PackState, ProjectAct
-from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.tables.columns import (
     is_among,
     one_of,
@@ -109,20 +108,6 @@ projects = Table(
         postgresql_where=text("archived_at IS NULL"),
     ),
     Index(None, "owner_id"),
-)
-
-
-# The users whom the owner of a project let in. The owner has no row.
-project_members = Table(
-    "project_members",
-    metadata,
-    Column("project_id", Uuid, ForeignKey("projects.id"), primary_key=True),
-    Column(
-        "user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    ),
-    one_of("access", Access, nullable=False),
-    set_by_clock("shared_at"),
-    Index(None, "user_id"),
 )
 
 

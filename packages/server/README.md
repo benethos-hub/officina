@@ -87,9 +87,10 @@ entered there.
 
 `data/storage/members.py` stores to whom an owner gave access, for reading or for
 writing. It works with each table of `tables/members.py`, and whoever uses it names the
-table. `chat_members` holds the accesses to the chats, one row for each chat and user. An
-owner needs no row there and can have one. The rows of a user go when the user is
-removed. No request fills the table yet, so a chat is still there for its owner alone.
+table. `project_members` holds the accesses to the projects, one row for each project and
+user, and `chat_members` those to the chats. An owner needs no row there and can have one.
+The rows of a user go when the user is removed. No request fills the second table yet, so a
+chat is still there for its owner alone.
 
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
@@ -292,7 +293,7 @@ the rights of the owner in each of them.
   agents there work. The owner alone changes the project itself.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
-- The table `project_members` holds one row for each project and user. The owner has none.
+- The table `project_members` holds one row for each project and user who has an access.
 - Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
   a user has at one project, and `data/storage/project_access.py` says it for a list.
 - To hand a project over takes its real owner, also while every project is open.

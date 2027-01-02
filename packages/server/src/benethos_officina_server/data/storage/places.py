@@ -23,11 +23,9 @@ from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.chats import private_to
 from benethos_officina_server.data.storage.given_files import file_private_to
 from benethos_officina_server.data.storage.tables.files import files
+from benethos_officina_server.data.storage.tables.members import project_members
 from benethos_officina_server.data.storage.tables.memory import points
-from benethos_officina_server.data.storage.tables.projects import (
-    project_members,
-    projects,
-)
+from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import agents, runs, threads
 from benethos_officina_server.shared.places import Place, Thing
 
@@ -44,7 +42,7 @@ def _at(found: Select[*tuple[Any, ...]]) -> Select[*tuple[Any, ...]]:
     """
     here = found.subquery()
     given = and_(
-        project_members.c.project_id == here.c.project_id,
+        project_members.c.place_id == here.c.project_id,
         project_members.c.user_id == _BY,
     )
     return (

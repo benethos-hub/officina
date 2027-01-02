@@ -23,7 +23,6 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
-from sqlalchemy import insert
 
 from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
@@ -64,7 +63,6 @@ from benethos_officina_server.data.messaging.stream import create_stream, stream
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.data.storage.tables.all_tables import metadata
-from benethos_officina_server.data.storage.tables.projects import project_members
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
@@ -247,11 +245,8 @@ def give_access(database: Database) -> GiveAccess:
     """Let a user into a project of another one, straight at the storage."""
 
     async def give(project_id: UUID, user_id: UUID, access: Access) -> None:
-        row = insert(project_members).values(
-            project_id=project_id, user_id=user_id, access=access
-        )
         async with database.transaction() as data:
-            await data.projects._connection.execute(row)
+            await data.project_members.give(project_id, user_id, access)
 
     return give
 

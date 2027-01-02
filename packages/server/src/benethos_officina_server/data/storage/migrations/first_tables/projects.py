@@ -48,16 +48,6 @@ STATEMENTS: Final = (
     """,
     "CREATE INDEX ON projects (owner_user_id)",
     """
-    CREATE TABLE project_members (
-        project_id uuid NOT NULL REFERENCES projects (id),
-        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-        access text NOT NULL CHECK (access IN ('read', 'write')),
-        shared_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-        PRIMARY KEY (project_id, user_id)
-    )
-    """,
-    "CREATE INDEX ON project_members (user_id)",
-    """
     CREATE TABLE settings_for_all (
         is_only boolean PRIMARY KEY,
         writing_rules text NOT NULL,
