@@ -34,5 +34,7 @@ def _members(name: str, place: str, refers_to: str) -> Table:
     )
 
 
+# Who has access to a project beside its owner.
+project_members = _members("project_members", "project_id", "projects.id")
 # Who has access to a chat beside the user who began it.
 chat_members = _members("chat_members", "chat_id", "threads.id")

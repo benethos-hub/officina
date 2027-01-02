@@ -31,7 +31,7 @@ class ProjectStepTable:
     ) -> None:
         """Keep that a person did something, and the names of what it was done with.
 
-        ``about_user`` is the one who got the project, when it was handed over.
+        ``about_user`` is the one who got the project, or whose access it is about.
         """
         await self._connection.execute(
             insert(project_changes).values(

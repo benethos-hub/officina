@@ -17,6 +17,7 @@ The class `Client` has one method for each request of the API:
 | `archive_project`, `take_project_back` | put a project into the archive in which nothing works or waits, and take it out again |
 | `changes_of_project` | reads what persons did with a project itself, the newest first |
 | `hand_project_over` | gives the own project to another user. It needs a session. |
+| `members_of_project`, `give_access_to_project`, `end_access_to_project` | read who has access to a project beside its owner, give another user access to the own one, and end it. All three need a session. |
 | `set_credential`, `remove_credential` | give the server the credential for the remote of a project, and take it away. No method returns it |
 | `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
 | `files` | reads the newest version of each file of a project |

@@ -171,6 +171,12 @@ async def _change_the_project(person: Person, project: str) -> None:
     assert changed == ("link_changed", ["docs"])
     gone = await does(f"DELETE {path}/links/{{name}}", name="guide")
     assert gone == ("link_removed", ["guide"])
+    other = await person.another_user()
+    member = f"{path}/members/{{user_id}}"
+    shared = await does(f"PUT {member}", {"access": "read"}, user_id=other)
+    assert shared == ("shared", ["read"])
+    ended = await does(f"DELETE {member}", user_id=other)
+    assert ended == ("share_ended", [])
     assert await does(f"POST {path}/archive") == ("archived", [])
     assert await does(f"POST {path}/take-back") == ("taken_back", [])
 

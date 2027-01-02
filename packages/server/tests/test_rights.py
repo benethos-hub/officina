@@ -7,13 +7,14 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.users import Access, Role
-from benethos_officina_server.domain.rights import Right, Ruling, has_right
+from benethos_officina_common.users import Access, OwnAccess, Role
+from benethos_officina_server.domain.rights import Right, Ruling, access_at, has_right
 from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.users import User
 
 OF_A_PLACE = (Right.READ, Right.OPERATE, Right.OWN)
 ALLOWED, REFUSED, UNKNOWN = Ruling.ALLOWED, Ruling.REFUSED, Ruling.UNKNOWN
+OPEN, PRIVATE = pytest.mark.projects("open"), pytest.mark.projects("private")
 
 
 @pytest.mark.parametrize("role", Role)
@@ -22,16 +23,26 @@ def test_an_administrator_alone_has_the_right_of_one(role: Role) -> None:
     assert has_right(_user(role), Right.ADMINISTER) is ruling
 
 
+@OPEN
 @pytest.mark.parametrize("role", Role)
-@pytest.mark.parametrize("right", OF_A_PLACE)
-def test_in_a_project_without_an_owner_every_user_has_every_right(
-    role: Role, right: Right
+@pytest.mark.parametrize("access", [None, *Access])
+def test_while_projects_are_open_every_user_has_every_right_in_each(
+    role: Role, access: Access | None
 ) -> None:
-    assert has_right(_user(role), right, Place(project_id=uuid4())) is ALLOWED
+    place = Place(project_id=uuid4(), owner_id=uuid4(), access=access)
+    assert [has_right(_user(role), one, place) for one in OF_A_PLACE] == [ALLOWED] * 3
 
 
 @pytest.mark.parametrize("role", Role)
-@pytest.mark.parametrize("project_id", [None, uuid4()], ids=["chat", "project"])
+@pytest.mark.parametrize(
+    "project_id",
+    [
+        pytest.param(uuid4(), id="project", marks=PRIVATE),
+        pytest.param(None, id="chat", marks=PRIVATE),
+        # No chat is ever open to everybody.
+        pytest.param(None, id="chat beside open projects", marks=OPEN),
+    ],
+)
 @pytest.mark.parametrize(
     ("access", "rulings"),
     [
@@ -51,6 +62,16 @@ def test_who_owns_a_place_has_every_right_and_others_have_what_they_were_given(
     other = Place(project_id=project_id, owner_id=uuid4(), access=access)
     assert [has_right(user, one, own) for one in OF_A_PLACE] == [ALLOWED] * 3
     assert tuple(has_right(user, one, other) for one in OF_A_PLACE) == rulings
+    # The same in one word, as a page is told it.
+    assert access_at(user.id, own) == OwnAccess.OWNER
+    assert access_at(user.id, other) == access
+
+
+@PRIVATE
+def test_an_access_takes_nothing_from_the_owner() -> None:
+    user = _user(Role.USER)
+    place = Place(project_id=uuid4(), owner_id=user.id, access=Access.READ)
+    assert access_at(user.id, place) == OwnAccess.OWNER
 
 
 @pytest.mark.parametrize("right", OF_A_PLACE)

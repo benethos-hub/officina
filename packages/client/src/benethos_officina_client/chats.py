@@ -8,7 +8,6 @@ from uuid import UUID
 
 from benethos_officina_client.connection import Connection, body_of, read, sent
 from benethos_officina_common.lists import ChatPage
-from benethos_officina_common.members import GivenAccess, Member, MemberList
 from benethos_officina_common.runs import Run
 from benethos_officina_common.states import ChatAge, Whose
 from benethos_officina_common.threads import (
@@ -19,11 +18,10 @@ from benethos_officina_common.threads import (
     TextForChat,
     Thread,
 )
-from benethos_officina_common.users import Access
 
 
 class ChatRequests(Connection):
-    """Reads the chats, writes into them and says who else has access."""
+    """Reads the chats and writes into them."""
 
     async def chats(
         self,
@@ -85,20 +83,3 @@ class ChatRequests(Connection):
         path = f"/api/chats/{chat_id}/move"
         answer = await self._ask("POST", path, sent(move))
         return read(Thread, answer)
-
-    async def members_of_chat(self, chat_id: UUID) -> MemberList:
-        """Return who has access to a chat beside its owner."""
-        answer = await self._ask("GET", f"/api/chats/{chat_id}/members")
-        return read(MemberList, answer)
-
-    async def give_access_to_chat(
-        self, chat_id: UUID, user_id: UUID, access: Access
-    ) -> Member:
-        """Give another user access to the own chat, or change the one they have."""
-        path = f"/api/chats/{chat_id}/members/{user_id}"
-        body = body_of(GivenAccess, access=access)
-        return read(Member, await self._ask("PUT", path, body))
-
-    async def end_access_to_chat(self, chat_id: UUID, user_id: UUID) -> None:
-        """End the access of a user to the own chat."""
-        await self._ask("DELETE", f"/api/chats/{chat_id}/members/{user_id}")

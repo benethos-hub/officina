@@ -53,7 +53,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, whether the work that it speaks of is missing, and the directory of the lines | none |
-| `domain/projects` | enter a project, read the projects and change one, hand one over to another user, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it and open a closed one again, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, say who has access to one, hand one over to another user, keep the credential for its Git remote and hand it to a worker, keep the files of a project and those that wait for a text, bring a removed one back, let a worker pack the repository, change its links one by one, open a thread in it and open a closed one again, the console, enter runs in the line of a thread, write the record of a thread, and hand a project out as an archive with the histories of its threads | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, the signs of answers on their way, the run that writes the directory of a memory by subject, and the one that makes a request to merge | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, what an agent waits for, and the end of a pause | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `chats`, `console`, `memory`, `projects`, `runs`, `tree` |
@@ -75,19 +75,22 @@ the `skill_folders`, and the `sealing` of what is stored encrypted.
 The test `tests/test_layers.py` holds these rules.
 
 `data/storage/project_access.py` says which projects a user reads, and in which the
-user lets agents work. Every list over several projects asks for the first: the
-projects, the overview with its counts, the search, the runs, what waits, the state, the
-skills and the live news. So do the move of a chat and `after` in the runs. The request
-that ends every pause acts on what it finds, so it asks for the second. Every user has
-both in every project so far. `tests/test_project_access.py` names for each list which
-of the two it asks, leaves one project out and wants it in none of them. A new list
-without the id of a project is entered there.
+user lets agents work. The lists over several projects ask for the first: the
+projects, the overview, the search, the runs, the state, the skills and the live news.
+So does `after` in the runs. What waits for a person asks for the second, in its lists and
+in every count of it. So does the request that ends every pause, since it acts on what it
+finds.
+[Who has access to a project](#who-has-access-to-a-project) says who has which.
+`tests/test_project_access.py` names for each list which of the two it asks, leaves one
+project out and wants it in none of them. A new list without the id of a project is
+entered there.
 
 `data/storage/members.py` stores to whom an owner gave access, for reading or for
 writing. It works with each table of `tables/members.py`, and whoever uses it names the
-table. `chat_members` holds the accesses to the chats, one row for each chat and user. An
-owner needs no row there and can have one. The rows of a user go when the user is
-removed. [The chats](#the-chats) say who reads the rows.
+table. `project_members` holds the accesses to the projects, one row for each project and
+user, and `chat_members` those to the chats. An owner needs no row there and can have one.
+The rows of a user go when the user is removed. [The chats](#the-chats) say who reads the
+rows of the second table.
 
 `data/storage/chat_access.py` says for a query which chats of others a user can reach.
 
@@ -260,19 +263,63 @@ task to bring a result in, since the next result of the project waits for it.
 Each project belongs to one user. That is who entered it, also by taking a chat into a new
 project.
 
-- `owner` of a project names the user. Everybody still works in every project.
+- `owner` of a project names the user.
 - A user who was removed or switched off while the request came in enters no project.
   The answer is 401.
 - `PUT /api/projects/{id}/owner` with a `user_id` gives the project to another user. Only
   the owner does this, and no administrator does it for them. A token does not reach it.
 - The next owner has to be active. A project in the archive can be given too.
+- No two projects of one owner have the same name, unless one is in the archive. So two
+  users can give their projects the same name. When the next owner has a project with the
+  name, the one that comes gets a number behind it, as in `cars-2`. The act `handed_over`
+  names it in `about`.
+- A project in the archive keeps its name when it is given. The name can be taken when the
+  next owner takes the project back. The request then has to give another one.
 - The credential for the remote is removed with it, since the owner before gave it. The
   next run of a private repository fails until somebody gives a new one.
 - The act `handed_over` names both, the one who did it and in `about_user` the one who got
   the project. Giving a project to the own user changes nothing.
+- The owner before keeps an access to read the project. Who had an access before keeps it
+  too. An access of the next owner goes, since an owner needs none.
 - A user who is switched off keeps the projects. Nothing else happens to them.
 - A user who owns a project is removed only together with a next owner for it.
   [Managing the users](#managing-the-users) says how.
+
+## Who has access to a project
+
+A project is for its owner, and for the users to whom the owner gave an access. The server
+can hold that, and it does not do so yet. **Every project is open today.** Every user has
+the rights of the owner in each of them.
+
+- `projects_are_private` in `shared/places.py` says which of the two holds. It is a
+  constant in the code and no setting.
+- An access is to read the project, or to write in it. Who writes can read, and lets the
+  agents there work. The owner alone changes the project itself.
+- An administrator has no more than others. Who has no access gets the answer of a project
+  that is not there.
+- A project says in `access` what the one who asks has there: `owner`, `write` or `read`.
+  `shared` says whether anybody has an access beside the owner. While every project is open,
+  `access` is `owner` for every user.
+- The table `project_members` holds one row for each project and user who has an access.
+  `project_changes` keeps who gave, changed or ended one, with the name of the user.
+- Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
+  a user has at one project, and `data/storage/project_access.py` says it for a list.
+- To share a project and to hand it over takes its real owner, also while every project is
+  open.
+- When an access to a project ends, every live connection of its user closes with the code
+  1000. The web interface joins again and loads what it shows anew. A run that the user no
+  longer sees then closes with 4404. No news could tell the page, since a user gets none of
+  a project that they do not read.
+
+| Request | What it does |
+|---|---|
+| `GET /api/projects/{id}/members` | lists who has access to the project beside its owner, in the order of the names |
+| `PUT /api/projects/{id}/members/{user_id}` | gives a user access. `access` is `read`. The server refuses `write` with 422 so far. |
+| `DELETE /api/projects/{id}/members/{user_id}` | ends the access of a user |
+
+Everybody with access reads the list, and gets 403 for the other two. While every project is
+open that is every user but the owner. In all else the three are like those about
+[a chat](#the-chats). A project in the archive can be shared too.
 
 ## The archive
 
@@ -287,8 +334,9 @@ project.
   directory of the memory by subject is no open work. It is stopped.
 - `GET /api/projects` leaves archived projects out. With `archived=true` they are among
   the others.
-- The name is free for another project. `POST /api/projects/{id}/take-back` takes the
-  project out again. When its name is taken by then, the request has to give another one.
+- The name is free for another project of its owner. `POST /api/projects/{id}/take-back`
+  takes the project out again. When its owner has a project with that name by then, the
+  request has to give another one.
 - The settings, the files and the credential of an archived project can still be
   changed.
 
@@ -636,6 +684,11 @@ and change them too. No other agent gets them.
 | `GET /api/waiting/results` | the results on which a person decides. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
+Each holds what waits for the one who asks. That is what waits in the own chats and in the
+projects in which the user lets agents work. Who only reads a project has nothing of it in
+a list, and every count of what waits there is 0. The owner alone decides on a command and
+on a point. They still stand in the lists of a user who may write in the project.
+
 Each begins with what waits longest, and each takes a `project`. The live connection of
 the lists sends one change, `waiting`, for the first four, and `memory` for the last.
 The line of a console counts too, also when it is held since too many runs began with
@@ -901,7 +954,8 @@ the one that was opened last first.
 - `waiting` leaves the threads in which a question or a command waits for a person, those
   whose line is held while runs wait in it, and those on whose result a person decides. The
   `standing` of the second ones is `held`. That of a thread whose result the coordinator
-  checked is `to_confirm`.
+  checked is `to_confirm`. It leaves none to a user who only reads the project. How a thread
+  stands is the same for everybody.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. A commit that was brought in before the thread was opened again does not
@@ -970,7 +1024,8 @@ of the kind `chat`, and it is the only thread without a project.
 - A list, a count and a search hold the own chats alone. `whose` below makes the one
   exception. A live connection knows who asks, and it leaves out what is of a chat of
   somebody else.
-- A chat that moved into a project is open to every user, with all its runs and files.
+- A chat that moved into a project is there for all who read the project, with all its
+  runs and files.
 - Each text of a person is a run in the line of the chat. A text that comes while the agent
   works waits. The next run begins when the one before it has ended, also when that one
   failed or was stopped. A chat is never held.
@@ -1040,9 +1095,11 @@ then on, with the same id, the same title and all its runs. There is no way back
   has a name. `makes_repository` asks for an empty repository, and `remote` for one from a
   Git server. A project with an empty one gets no remote later. The project and the move
   are one step, so none stays behind when the chat cannot go.
+- The user has to own the project. For one that the user only has an access to the answer is
+  403.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
-  archive, for a name that another project has and when the project cannot take the files of
-  the chat.
+  archive, for a name that another project of the user has and when the project cannot take
+  the files of the chat.
 - The thread gets a short form from the title that is free in the project. `from_chat` says
   after which run it left the chats, and when.
 - The agents of the next run get the instructions, the repository and the memory of the
@@ -1126,9 +1183,10 @@ person asks for it. The server keeps both in PostgreSQL.
     place in the archive. Of a removed file it says who removed it and until when it can
     come back. A file goes along as it is, and nothing in it is struck.
   - `project.json` holds every setting of the project, in the form of
-    `GET /api/projects/{id}`. It says whether there is a credential for the remote and who
-    set it. The credential itself is in no file. `changes.md` tells what persons did with
-    the project itself, as `GET /api/projects/{id}/changes` does, the first change first.
+    `GET /api/projects/{id}` for the one who takes it along. It says whether there is a
+    credential for the remote and who set it. The credential itself is in no file.
+    `changes.md` tells what persons did with the project itself, as
+    `GET /api/projects/{id}/changes` does, the first change first.
   - The memory is in the folder `memory`, with a Markdown file for each point. These are
     the entries of the project and the points of its threads and of single agents, in every
     state, and the notes of the coordinator. A file says at its top whose the point is and
@@ -1216,9 +1274,8 @@ person asks for it. The server keeps both in PostgreSQL.
   - A worker that is lost leaves its task to another one. After three attempts, or three
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.
-  - Every user sees every project today, and can start an agent that reads its repository.
-    So a pack opens nothing more. To ask for one needs the right to read the project, and
-    so does the download.
+  - To ask for a pack needs the right to read the project, and so does the download. So who
+    reads a project can take the files of its repository along.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
@@ -1402,9 +1459,9 @@ sends a token of a user.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
   it shows it once. The database holds its SHA-256. That is enough for a value that nobody
   can guess, and so it is for a session.
-- A token does not reach the users, the record of the sign-ins, who has access to a chat,
-  or what lies below `/api/me`. Only `GET /api/me` is open to it. It reads the settings for
-  all projects and does not change them.
+- A token does not reach the users, the record of the sign-ins, who has access to a project
+  or a chat, or what lies below `/api/me`. Only `GET /api/me` is open to it. It reads the
+  settings for all projects and does not change them.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.
@@ -1427,17 +1484,21 @@ fails. The server refuses such a path with 403 and writes an error into its log.
 | `NOTHING` | the sign-in | everybody |
 | `SIGN_IN` | the own user, the lists over all projects, a new project and a new chat | every user |
 | `ADMINISTER` | the users, the record of the sign-ins, a change of the settings for all projects | an administrator |
-| `READ` | read a project or a chat and what belongs to it | in a project every user, in a chat the one who began it |
-| `OPERATE` | let the agents there work: give them a task, write to them, stop them | the same |
-| `OWN` | change the project or the chat itself | the same |
+| `READ` | read a project or a chat and what belongs to it | its owner, and who has an access |
+| `OPERATE` | let the agents there work: give them a task, write to them, stop them | its owner, and who has an access to write |
+| `OWN` | change the project or the chat itself | its owner |
 
 - The last three are about one project or one chat. One query finds it from the id in the
-  path, also when that is the id of a thread, a run, an agent, a point or a file. A file
-  that waits for its text is for the one who sent it.
+  path, also when that is the id of a thread, a run, an agent, a point or a file. It gives
+  the owner and the access of the one who asks along. A file that waits for its text is for
+  the one who sent it.
+- A chat belongs to the one who began it, and an access to one opens nothing yet. While
+  [every project is open](#who-has-access-to-a-project), every user has the three in every
+  project.
 - A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
   says what of it its reader gets.
-- Every user has `OWN` in every project today. To hand one over takes its owner all the
-  same. The domain asks for that in `may_hand_over`.
+- To share a project and to hand it over takes its real owner, also while every user has
+  `OWN` in it. The domain asks for that in `is_owner`.
 - A user who does not see the project or the chat gets 404, in the same words as for an id
   that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
   do this, which is 403.
@@ -1622,8 +1683,10 @@ session or the token of the request. No request names one.
   was entered, changed, archived or taken back, its links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
   chat that was taken in, a repository that was packed, a result that somebody asked for
-  or left on its branch, a closed thread that was opened again, and that it was handed
-  over. It names the thing, the fields or the user, and never a value. A change that changes nothing leaves no row.
+  or left on its branch, a closed thread that was opened again, that it was handed over,
+  and who got an access to it, another one or none any more. It names the thing, the
+  fields, the user or the access, and never the value of a field. A change that changes
+  nothing leaves no row.
 - The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
   confirmed result, or asked for one that nobody had confirmed, which confirms it. The act
   `result_left` stands for a use of `leave-result`.
@@ -1636,8 +1699,8 @@ session or the token of the request. No request names one.
   from before.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
-- Every user does everything in every project. The settings for all projects are for an
-  administrator alone. A chat and a file that waits for its text belong to one user.
+- The settings for all projects are for an administrator alone. A chat and a file that
+  waits for its text belong to one user.
 - The chats of a user who was removed are seen by nobody. They stay in the store. This is
   a known limit.
 

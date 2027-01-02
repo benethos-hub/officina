@@ -31,7 +31,7 @@ from benethos_officina_common.texts import (
     PlainName,
     RemoteAddress,
 )
-from benethos_officina_common.users import NamedUser
+from benethos_officina_common.users import NamedUser, OwnAccess
 
 # Each one needs a worker.
 ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
@@ -49,6 +49,10 @@ class Project(BaseModel):
     id: UUID
     # Who entered it, or got it from the owner before.
     owner: NamedUser
+    # What the one who asks has there.
+    access: OwnAccess
+    # Whether anybody has an access beside the owner.
+    shared: bool
     name: str
     description: str
     # Every agent of the project gets them, behind the instructions of its type.
@@ -114,12 +118,13 @@ class ProjectStep(BaseModel):
     time: datetime
     what: ProjectAct
     # The names of what it was done with, such as the fields that have another value
-    # now, a link or a file. A value never stands here.
+    # now, a link or a file. The value of a field never stands here. An act about a user
+    # names the access that the user got, or what a project handed over is called now.
     about: list[str]
     # The name is missing once the user is removed. The whole is missing when nobody was
     # signed in.
     by_user: NamedUser | None
-    # The user who got the project, when it was handed over.
+    # The user who got the project, or whose access it is about.
     about_user: NamedUser | None
 
 

@@ -9,6 +9,8 @@ type Schemas = components["schemas"];
 export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 export type Project = Schemas["Project"];
+/** What the one who asks has at a project. */
+export type OwnAccess = Schemas["OwnAccess"];
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /** One version of a file of a project. */

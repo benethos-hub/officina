@@ -226,6 +226,10 @@ class ProjectAct(StrEnum):
     THREAD_OPENED_AGAIN = "thread_opened_again"
     # The project got another owner.
     HANDED_OVER = "handed_over"
+    # Its owner let another user in, gave that user another access, or took it back.
+    SHARED = "shared"
+    ACCESS_CHANGED = "access_changed"
+    SHARE_ENDED = "share_ended"
 
 
 class NoticeReason(StrEnum):

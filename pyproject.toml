@@ -63,6 +63,7 @@ pythonpath = ["tests", "packages/worker/tests"]
 asyncio_mode = "auto"
 markers = [
     "nobody_signed_in: the test begins without a user",
+    "projects(side): the test needs projects that are 'private', or 'open' to everybody",
     # The conftest.py beside this file sets these by what a test asks for.
     "sandbox: the test starts a container of the sandbox",
     "git_server: the test needs the Git server",

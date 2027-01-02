@@ -21,6 +21,7 @@ from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.web.answers import event_sent, project_sent
+from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.files import AS_DOWNLOAD
 from benethos_officina_server.web.packs import BYTES_OF_ZIP, ZIP, add_pack_routes
 from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, refuse_project_files
@@ -47,7 +48,7 @@ def add_download_routes(
         response_class=StreamingResponse,
         responses=_ARCHIVE,
     )
-    async def download_project(project_id: UUID) -> StreamingResponse:
+    async def download_project(project_id: UUID, by: By) -> StreamingResponse:
         """Hand out a project as a ZIP archive.
 
         It holds the newest version of each file, in the folders `attachments` and
@@ -74,7 +75,7 @@ def add_download_routes(
             repository = await packs.ready(project_id)
             parts = (
                 chosen.told,
-                settings_of(project, project_sent(project).model_dump(mode="json")),
+                settings_of(project, project_sent(project, by).model_dump(mode="json")),
                 await memory.of_project(project_id),
                 await histories.of_project(project, event_sent),
             )

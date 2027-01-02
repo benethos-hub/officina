@@ -13,7 +13,12 @@ from httpx import AsyncClient
 
 from benethos_officina_common.messaging import event_data
 from benethos_officina_common.messaging import events as kinds
-from benethos_officina_common.states import Author, RunState, ThreadKind
+from benethos_officina_common.states import (
+    Author,
+    ProjectAct,
+    RunState,
+    ThreadKind,
+)
 from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
@@ -158,6 +163,32 @@ async def test_what_persons_did_with_the_project_goes_along(
         f"- {by}: link added: docs\n"
         f"- {by}: changed: description, notices\n"
     )
+
+
+@pytest.mark.usefixtures("one_time")
+async def test_what_a_person_did_about_another_user_names_that_user(
+    api: AsyncClient,
+    project: Project,
+    database: Database,
+    signed_in: Any,
+    another_user_id: UUID,
+) -> None:
+    acts: list[tuple[ProjectAct, tuple[str, ...], str]] = [
+        (ProjectAct.SHARED, ("read",), "shared with Bo: read"),
+        (ProjectAct.ACCESS_CHANGED, ("write",), "access changed for Bo: write"),
+        (ProjectAct.SHARE_ENDED, (), "share ended with Bo"),
+        (ProjectAct.HANDED_OVER, ("parking-2",), "handed over to Bo: parking-2"),
+    ]
+    async with database.transaction() as data:
+        for act, about, _ in acts:
+            await data.project_steps.add(
+                project.id, act, signed_in.user_id, *about, about_user=another_user_id
+            )
+    told = (await _archive(api, project.id))["changes.md"].splitlines()
+    by = f"- {THEN}, {signed_in.user['name']}"
+    assert told[-4:] == [f"{by}: {words}" for *_, words in acts]
+    # Each act about a user has its words.
+    assert {act for act, *_ in acts} == histories._LINKS.keys()
 
 
 async def test_what_has_the_form_of_a_secret_is_struck_in_every_file(

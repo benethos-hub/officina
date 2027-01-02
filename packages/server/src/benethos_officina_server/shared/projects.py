@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TypedDict
 from uuid import UUID
@@ -20,6 +20,8 @@ from benethos_officina_common.states import (
     ThreadKind,
     ThreadState,
 )
+from benethos_officina_common.users import Access
+from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.results import StoredResult
 from benethos_officina_server.shared.users import Named
 
@@ -86,6 +88,8 @@ class NewProject:
 @dataclass(frozen=True, kw_only=True)
 class Project(NewProject):
     owner: Named
+    # To whom an access was given, and which.
+    accesses: Mapping[UUID, Access] = field(default_factory=dict)
     # Whether a credential for its remote is stored.
     has_credential: bool
     # Who set it.
@@ -93,6 +97,11 @@ class Project(NewProject):
     created_at: datetime
     # Missing unless it is archived.
     archived_at: datetime | None
+
+    def place_for(self, by: UUID) -> Place:
+        """Return the project as the place that a right of a user is about."""
+        access = self.accesses.get(by)
+        return Place(project_id=self.id, owner_id=self.owner_id, access=access)
 
 
 @dataclass(frozen=True, kw_only=True)

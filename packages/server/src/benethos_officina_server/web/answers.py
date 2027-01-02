@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict, replace
-from typing import Literal
+from typing import Any, Literal
+from uuid import UUID
 
 from benethos_officina_common import lists
 from benethos_officina_common import projects as project_forms
@@ -15,8 +16,10 @@ from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.stored_events import Event
 from benethos_officina_common.users import NamedUser
 from benethos_officina_server.domain.chats import chats
+from benethos_officina_server.domain.errors import UnknownProjectError
 from benethos_officina_server.domain.memory.clearing import is_full
 from benethos_officina_server.domain.projects import files, listing, projects, threads
+from benethos_officina_server.domain.rights import access_at
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.files import GivenFile
 from benethos_officina_server.shared.runs import StoredCall
@@ -27,8 +30,21 @@ def user_sent(user: Named | None) -> NamedUser | None:
     return None if user is None else NamedUser(id=user.id, name=user.name)
 
 
-def project_sent(project: projects.Project) -> project_forms.Project:
-    return project_forms.Project(**asdict(project))
+def project_sent(project: projects.Project, by: UUID) -> project_forms.Project:
+    """Return a project as ``by`` gets it, or raise ``UnknownProjectError``."""
+    return project_forms.Project(**_of_project(project, by))
+
+
+def _of_project(project: projects.Project, by: UUID) -> dict[str, Any]:
+    """Return the fields of a project, with what ``by`` has there.
+
+    Raise ``UnknownProjectError`` when the access of ``by`` ended a moment ago.
+    """
+    access = access_at(by, project.place_for(by))
+    if access is None:
+        raise UnknownProjectError(str(project.id))
+    shared = any(user_id != project.owner_id for user_id in project.accesses)
+    return asdict(project) | {"access": access, "shared": shared}
 
 
 def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
@@ -108,18 +124,19 @@ def chat_page_sent(page: chats.ChatPage) -> lists.ChatPage:
     )
 
 
-def project_list_sent(found: listing.ProjectList) -> lists.ProjectList:
+def project_list_sent(found: listing.ProjectList, by: UUID) -> lists.ProjectList:
     return lists.ProjectList(
-        projects=[_listed_project(one) for one in found.projects],
+        projects=[_listed_project(one, by) for one in found.projects],
         by_state=lists.ProjectsByState(**found.by_state),
     )
 
 
-def _listed_project(one: listing.ListedProject) -> lists.ProjectInList:
+def _listed_project(one: listing.ListedProject, by: UUID) -> lists.ProjectInList:
     counted = asdict(one)
     size = counted.pop("archive_bytes")
+    del counted["project"]
     return lists.ProjectInList(
-        **counted.pop("project"),
+        **_of_project(one.project, by),
         **counted,
         archive_full=is_full(size, one.project.archive_size),
         standing=listing.standing_of_project(one),

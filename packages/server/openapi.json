@@ -1959,7 +1959,7 @@
       },
       "post": {
         "summary": "Enter Project",
-        "description": "Enter a project. It belongs to the user who does it.",
+        "description": "Enter a project. It belongs to the user who does it.\n\nTwo users can give their projects the same name.",
         "operationId": "enter_project_api_projects_post",
         "requestBody": {
           "required": true,
@@ -2099,7 +2099,7 @@
     "/api/projects/{project_id}/archive": {
       "post": {
         "summary": "Archive Project",
-        "description": "Archive a project. All of it can still be read, and it takes no task.\n\nIts name is free for another project.",
+        "description": "Archive a project. All of it can still be read, and it takes no task.\n\nIts name is free for another project of its owner.",
         "operationId": "archive_project_api_projects__project_id__archive_post",
         "parameters": [
           {
@@ -2146,7 +2146,7 @@
     "/api/projects/{project_id}/take-back": {
       "post": {
         "summary": "Take Project Back",
-        "description": "Take a project out of the archive.\n\nIt needs another name when a project has its own by now.",
+        "description": "Take a project out of the archive.\n\nIt needs another name when its owner has a project with its own by now.",
         "operationId": "take_project_back_api_projects__project_id__take_back_post",
         "parameters": [
           {
@@ -2210,7 +2210,7 @@
     "/api/projects/{project_id}/owner": {
       "put": {
         "summary": "Hand Project Over",
-        "description": "Give the own project to another user. The credential for its remote goes.\n\nA program with a token does not do this.",
+        "description": "Give the own project to another user. The credential for its remote goes.\n\nThe owner before can still read it. A program with a token does not do this.",
         "operationId": "hand_project_over_api_projects__project_id__owner_put",
         "parameters": [
           {
@@ -4594,7 +4594,7 @@
     "/api/chats/{chat_id}/move": {
       "post": {
         "summary": "Move Chat",
-        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThere is no way back. The server refuses it while a run of the chat works or\nwaits.",
+        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThe user has to own the project. There is no way back. The server refuses it\nwhile a run of the chat works or waits.",
         "operationId": "move_chat_api_chats__chat_id__move_post",
         "parameters": [
           {
@@ -4628,6 +4628,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The project belongs to another user"
           },
           "404": {
             "description": "Unknown chat or project"
@@ -4691,6 +4694,171 @@
           },
           "409": {
             "description": "A file cannot go along"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/members": {
+      "get": {
+        "summary": "List Members Of Project",
+        "description": "List who has access to a project beside its owner.\n\nThey come in the order of the names.",
+        "operationId": "list_members_of_project_api_projects__project_id__members_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "403": {
+            "description": "A program with a token does not do this"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/members/{user_id}": {
+      "put": {
+        "summary": "Give Access To Project",
+        "description": "Give another user access to the own project, or change the one of that user.\n\nIt is to read the project. The server takes no access to write in one yet.",
+        "operationId": "give_access_to_project_api_projects__project_id__members__user_id__put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GivenAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "403": {
+            "description": "Only the owner does this, and no program with a token"
+          },
+          "409": {
+            "description": "The user is not active, or is the owner"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Access To Project",
+        "description": "End the access of a user to the own project. One without access stays so.\n\nEvery live connection of the user closes with a code below 4000, and the user\ncan join again.",
+        "operationId": "end_access_to_project_api_projects__project_id__members__user_id__delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "403": {
+            "description": "Only the owner does this, and no program with a token"
           },
           "422": {
             "description": "Validation Error",
@@ -4807,7 +4975,7 @@
             "description": "A program with a token does not do this"
           },
           "409": {
-            "description": "The user is not active, or owns the chat"
+            "description": "The user is not active, or is the owner"
           },
           "422": {
             "description": "Validation Error",
@@ -4984,7 +5152,7 @@
     "/api/projects/{project_id}/threads/page": {
       "get": {
         "summary": "Page Threads",
-        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow.",
+        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow. With `waiting` there\nare none in a project in which the reader does not let agents work.",
         "operationId": "page_threads_api_projects__project_id__threads_page_get",
         "parameters": [
           {
@@ -12280,6 +12448,16 @@
         "title": "OpenPoint",
         "description": "A point that a person decides on."
       },
+      "OwnAccess": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "write",
+          "read"
+        ],
+        "title": "OwnAccess",
+        "description": "What the one who asks has at a project or a chat."
+      },
       "OwnSecondFactor": {
         "properties": {
           "devices": {
@@ -13575,6 +13753,13 @@
           "owner": {
             "$ref": "#/components/schemas/NamedUser"
           },
+          "access": {
+            "$ref": "#/components/schemas/OwnAccess"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -13758,6 +13943,8 @@
         "required": [
           "id",
           "owner",
+          "access",
+          "shared",
           "name",
           "description",
           "instructions",
@@ -13810,7 +13997,10 @@
           "result_asked_for",
           "result_left",
           "thread_opened_again",
-          "handed_over"
+          "handed_over",
+          "shared",
+          "access_changed",
+          "share_ended"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -14293,6 +14483,13 @@
           "owner": {
             "$ref": "#/components/schemas/NamedUser"
           },
+          "access": {
+            "$ref": "#/components/schemas/OwnAccess"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -14535,6 +14732,8 @@
         "required": [
           "id",
           "owner",
+          "access",
+          "shared",
           "name",
           "description",
           "instructions",

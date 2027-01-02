@@ -6,6 +6,7 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
+from psycopg.errors import UniqueViolation
 from sqlalchemy import (
     ColumnElement,
     Row,
@@ -22,12 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
+from benethos_officina_common.users import Access
+from benethos_officina_server.data.storage.members import accesses_to
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.project_access import (
     in_readable,
     is_readable,
 )
 from benethos_officina_server.data.storage.tables.columns import by_key
+from benethos_officina_server.data.storage.tables.members import project_members
 from benethos_officina_server.data.storage.tables.projects import (
     project_credentials,
     projects,
@@ -40,6 +44,7 @@ from benethos_officina_server.shared.projects import NewProject, Project
 PROJECTS = select(
     *by_key(*projects.c),
     named(projects.c.owner_id, "owner"),
+    accesses_to(project_members, projects.c.id, "accesses"),
     exists()
     .where(project_credentials.c.project_id == projects.c.id)
     .label("has_credential"),
@@ -80,12 +85,13 @@ class ProjectTable:
         self._connection = connection
 
     async def add(self, project: NewProject) -> bool:
-        """Store a project. Return ``False`` when its name is taken."""
+        """Store a project. Return ``False`` when its owner has one of that name."""
         added = await self._connection.scalar(
             insert_or_skip(projects)
             .values(_as_stored(asdict(project)))
             .on_conflict_do_nothing(
-                index_elements=["name"], index_where=projects.c.archived_at.is_(None)
+                index_elements=[projects.c.owner_id, projects.c.name],
+                index_where=projects.c.archived_at.is_(None),
             )
             .returning(projects.c.id)
         )
@@ -138,18 +144,22 @@ class ProjectTable:
         row = rows.one_or_none()
         return None if row is None else project_of(row)
 
-    async def lock_of_owner(self, user_id: UUID) -> list[UUID]:
+    async def lock_of_owner(self, user_id: UUID) -> list[Project]:
         """Return the projects of a user and hold back other writers of them.
 
         Those in the archive are among them. They are locked in one order.
         """
-        rows = await self._connection.scalars(
+        of_user = projects.c.owner_id == user_id
+        await self._connection.execute(
             select(projects.c.id)
-            .where(projects.c.owner_id == user_id)
+            .where(of_user)
             .order_by(projects.c.id)
             .with_for_update()
         )
-        return list(rows)
+        rows = await self._connection.execute(
+            PROJECTS.where(of_user).order_by(projects.c.id)
+        )
+        return [project_of(row) for row in rows]
 
     async def count_by_owner(self) -> dict[UUID, int]:
         """Say how many projects each user owns, those in the archive included."""
@@ -165,13 +175,29 @@ class ProjectTable:
             .values(_as_stored(fields))
         )
 
+    async def give(self, project_id: UUID, to: UUID, name: str) -> bool:
+        """Let a user own a project under a name.
+
+        Return ``False`` and change nothing when that user has another one with it. Only
+        the database can say so, since another project can come to the user meanwhile.
+        """
+        try:
+            async with self._connection.begin_nested():
+                await self.change(project_id, {"owner_id": to, "name": name})
+        except IntegrityError as error:
+            if isinstance(error.orig, UniqueViolation):
+                return False
+            raise
+        return True
+
     async def archive(self, project_id: UUID) -> None:
         await self.change(project_id, {"archived_at": func.clock_timestamp()})
 
     async def take_back(self, project_id: UUID, name: str) -> bool:
         """Take a project out of the archive under a name.
 
-        Return ``False`` when the name is taken. The transaction is of no use then.
+        Return ``False`` when its owner has another one with it. The transaction is of
+        no use then.
         """
         try:
             await self.change(project_id, {"archived_at": None, "name": name})
@@ -191,6 +217,10 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     fields: dict[str, Any] = {
         **{name: row._mapping[name] for name in names},
         "owner": user_in(row.owner),
+        "accesses": {
+            UUID(user_id): Access(access)
+            for user_id, access in (row.accesses or {}).items()
+        },
         "credential_by_user": user_in(row.credential_by_user),
         "papers": tuple(row.papers),
         "results": Mode(row.results),

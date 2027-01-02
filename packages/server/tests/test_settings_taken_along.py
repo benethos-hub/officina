@@ -47,6 +47,8 @@ FIELDS = {
     "created_at",
     "archived_at",
     "credential_by_user",
+    "access",
+    "shared",
     "owner",
     "owner.id",
     "owner.name",

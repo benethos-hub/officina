@@ -107,7 +107,7 @@ def create_app(
     add_thread_routes(app, parts.reader, parts.threads, parts.results)
     add_console_routes(app, parts.reader, parts.console)
     add_chat_routes(app, parts.reader, parts.chats)
-    add_member_routes(app, parts.chat_members)
+    add_member_routes(app, parts.project_members, parts.chat_members)
     add_list_routes(app, parts.lists)
     add_note_routes(app, parts.points, parts.memory)
     add_point_routes(app, parts.points, parts.threads, parts.projects)

@@ -12,7 +12,7 @@ import asyncio
 import logging
 import time
 from collections.abc import AsyncGenerator, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from typing import Literal, TypeAlias
 from uuid import UUID
@@ -34,6 +34,8 @@ _PAGE = 100
 
 _log = logging.getLogger(__name__)
 
+# What to set when something is new, by the id that it is about.
+_Events: TypeAlias = dict[UUID, set[asyncio.Event]]
 # Everything that waits for a person, but for the points of a memory.
 _Waiting: TypeAlias = tuple[
     list[WaitingForPerson],
@@ -71,7 +73,9 @@ class Live:
 
     def __init__(self, reader: Reader) -> None:
         self._reader = reader
-        self._followers: dict[UUID, set[asyncio.Event]] = {}
+        self._followers: _Events = {}
+        # What ends the open connections of each user.
+        self._ends: _Events = {}
         self._listeners: set[Changes] = set()
         self._signs: dict[UUID, _Shown] = {}
 
@@ -148,7 +152,7 @@ class Live:
         again each time it changed. Whether the reader sees the run is asked before.
         """
         sent: dict[UUID, Agent] = {}
-        with self._news_of(run_id) as news:
+        with _event_for(run_id, self._followers) as news:
             while True:
                 # Cleared before reading. An event that is stored meanwhile
                 # sets it again and is read in the next round.
@@ -177,24 +181,40 @@ class Live:
         finally:
             self._listeners.discard(changes)
 
-    @contextmanager
-    def _news_of(self, run_id: UUID) -> Iterator[asyncio.Event]:
-        news = asyncio.Event()
-        listeners = self._followers.setdefault(run_id, set())
-        listeners.add(news)
-        try:
-            yield news
-        finally:
-            listeners.discard(news)
-            if not listeners:
-                self._followers.pop(run_id, None)
+    def connection_of(self, user_id: UUID) -> AbstractContextManager[asyncio.Event]:
+        """Count an open connection of a user. The event says that it has to end."""
+        return _event_for(user_id, self._ends)
+
+    def end_connections_of(self, user_id: UUID) -> None:
+        """End every connection of a user who sees less from now on.
+
+        That is so when an access to a project or a chat ends. No news could tell the
+        page, since nothing of what the user does not see is passed on. So it joins
+        again and loads what it shows anew.
+        """
+        for end in self._ends.get(user_id, ()):
+            end.set()
+
+
+@contextmanager
+def _event_for(id_: UUID, events: _Events) -> Iterator[asyncio.Event]:
+    """Keep an event under an id for as long as somebody waits for it."""
+    event = asyncio.Event()
+    waiting = events.setdefault(id_, set())
+    waiting.add(event)
+    try:
+        yield event
+    finally:
+        waiting.discard(event)
+        if not waiting:
+            events.pop(id_, None)
 
 
 class Changes:
     """The changes that one listener has not taken yet.
 
-    A change that comes again before it was taken is given once. What waits for a
-    person follows from many events. So the lists are read again after each of them,
+    A change that comes again before it was taken is given once. What waits for the
+    user follows from many events. So the lists are read again after each of them,
     and only a difference counts. No event tells of a result on which a person decides,
     so a change of a thread or a project has them read too. What is private to another
     user than ``by`` is no change for this listener. Nor is what belongs to a project
