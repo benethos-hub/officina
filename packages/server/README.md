@@ -341,6 +341,8 @@ access.
   agents there work. The owner alone changes the project itself.
 - A command of an agent can read the credential for the remote, so who writes can get hold
   of it. Give a credential that reaches this one repository alone.
+- Who reads can have the repository packed anew for a download. A project has one pack,
+  and the new one takes the place of the one that was there.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
 - A project says in `access` what the one who asks has there: `owner`, `write` or `read`.

@@ -23,7 +23,7 @@ const READING: Level = {
   label: "Reading",
   says:
     "They see all of the project and can download it, with its memory and histories." +
-    " They change nothing in it.",
+    " They can have its repository packed anew for that. They change nothing else in it.",
 };
 
 /** What the owner of a project can give to another user. The first is picked at the start. */

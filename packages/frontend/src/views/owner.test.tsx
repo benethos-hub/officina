@@ -66,7 +66,9 @@ test("the owner shares a project for reading", async () => {
   giveMembers();
   await open();
   expect(sharing().getByText("You own this project.")).toBeTruthy();
-  expect(sharing().getByText(/^They see all of the project/)).toBeTruthy();
+  expect(sharing().getByText(/^They see all of the project/).textContent).toContain(
+    "They can have its repository packed anew for that. They change nothing else in it.",
+  );
   fireEvent.change(sharing().getByLabelText("User"), { target: { value: KIM.id } });
   giveMembers(KIM);
   fireEvent.click(sharing().getByRole("button", { name: "Share" }));
