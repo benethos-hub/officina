@@ -40,11 +40,11 @@ class Owners:
         """
         async with self._database.transaction() as data:
             # A user is held before a project, as the removal of one does it.
-            is_there = await data.users.hold(to)
-            if not await data.users.hold(by):
+            there = await data.users.hold_all(to, by)
+            if by not in there:
                 raise UserGoneError
             project = await hold_own(data, project_id, by)
-            if not is_there:
+            if to not in there:
                 raise NoNextOwnerError
             if to == by:
                 return project

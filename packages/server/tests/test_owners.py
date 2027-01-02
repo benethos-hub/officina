@@ -299,6 +299,37 @@ async def test_a_user_who_goes_at_that_moment_gets_no_project(
             await giving
 
 
+@pytest.mark.parametrize("giver", ["an administrator", "the one who goes"])
+async def test_a_project_is_given_while_one_of_the_two_users_goes(
+    giver: str,
+    ada: Person,
+    bo: Person,
+    cy: Person,
+    owners: Owners,
+    database: Database,
+    until_waiting: Any,
+) -> None:
+    """Both acts hold Ada and Bo. In two orders they would wait for each other."""
+    by, to = (ada, bo) if giver == "an administrator" else (bo, ada)
+    path = await by.enters("cars")
+    project = UUID(path.rpartition("/")[2])
+    async with asyncio.timeout(10):
+        async with database.transaction() as data:
+            await data.users.hold(bo.id)
+            removing = asyncio.create_task(ada.ask(*_remove(bo, cy)))
+            # It holds every administrator from here on, and waits for Bo.
+            await until_waiting(1)
+            giving = asyncio.create_task(owners.hand_over(project, to.id, by=by.id))
+            await until_waiting(2)
+        ends = await asyncio.gather(removing, giving, return_exceptions=True)
+    gone, given = ends
+    assert isinstance(gone, Response), gone
+    assert gone.status_code == 204
+    assert type(given) is (NoNextOwnerError if by is ada else UserGoneError), given
+    owner = ada if by is ada else cy
+    assert (await owner.read(path))["owner"] == owner.user
+
+
 async def test_the_archive_of_a_project_tells_who_gave_it_to_whom(
     bo: Person, cy: Person
 ) -> None:
