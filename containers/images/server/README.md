@@ -21,6 +21,10 @@ the lock files `uv.lock` and `packages/frontend/package-lock.json`.
 One stage builds the pages with Node. No package runs a script of its own while it is
 installed there. The image takes the built files from that stage and nothing else.
 
+The licences of the packages in the pages are in `/app/pages/.vite/license.md`. The build of
+the pages writes that file. The server hands it out at `/.vite/license.md`, as every file of
+that folder.
+
 ## Settings
 
 The server needs a PostgreSQL and a NATS with JetStream. The rights that its user needs

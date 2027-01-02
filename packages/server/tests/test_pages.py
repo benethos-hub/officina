@@ -28,8 +28,11 @@ FILES = {
     "assets/index-DzzdWiPn.css": "body { margin: 0 }",
     "assets/icon.svg": "<svg/>",
     "robots.txt": "User-agent: *",
+    ".vite/license.md": "# Licenses",
 }
 SCRIPT = "/assets/index-DVW_0RE0.js"
+# The build writes the licences of the packages in the scripts there.
+NOTICES = ".vite/license.md"
 
 
 @pytest.fixture
@@ -60,11 +63,12 @@ async def test_a_stranger_gets_every_file_of_the_build(stranger: AsyncClient) ->
         answer = await stranger.get("/" if name == "index.html" else f"/{name}")
         assert (answer.status_code, answer.text) == (200, FILES[name]), name
         found[name] = answer.headers["content-type"].partition(";")[0]
-    # Python 3.11 has the older name for a script.
+    # Python 3.11 has the older name for a script, and none for Markdown.
     assert found.pop("assets/index-DVW_0RE0.js") in {
         "text/javascript",
         "application/javascript",
     }
+    assert found.pop(NOTICES) in {"text/markdown", "application/octet-stream"}
     assert found == {
         "index.html": "text/html",
         "assets/index-DzzdWiPn.css": "text/css",
@@ -175,7 +179,7 @@ async def test_a_browser_keeps_what_has_a_hash_in_its_name(
         told = (await stranger.get(path)).headers
         assert told.get_list("cache-control") == ["max-age=31536000, immutable"], path
     # Everything else is asked anew each time, the page before all.
-    for path in ("/", "/assets/icon.svg", "/robots.txt", "/nothing"):
+    for path in ("/", "/assets/icon.svg", "/robots.txt", f"/{NOTICES}", "/nothing"):
         told = (await stranger.get(path)).headers
         assert told.get_list("cache-control") == ["no-store"], path
 

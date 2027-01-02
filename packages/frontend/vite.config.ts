@@ -7,6 +7,9 @@ export default defineConfig({
   // A long text is formatted in a worker of the browser, which has no `document`. Under this
   // name a package gives the form that does without.
   resolve: { conditions: ["worker", ...defaultClientConditions] },
+  // The build takes the comments with the licences out of the scripts. So it writes the
+  // licence of each package in them into a file of its own, ".vite/license.md".
+  build: { license: true },
   server: {
     host: "127.0.0.1",
     // The icon lies with the pictures of the repository, outside this package.

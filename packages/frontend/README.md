@@ -25,6 +25,11 @@ sends a policy along, and the server for development does not. Under that policy
 runs no script and no style that stands in `index.html` itself, and it loads nothing from
 another address. So try a change that touches one of these with the built pages too.
 
+The build takes the comments with the licences out of the scripts. So it also writes
+`dist/.vite/license.md`, with the name, the version and the licence of each package in them.
+Vite does not look into the script that runs as a worker of the browser.
+`src/licences.test.ts` holds that the file names the packages of that script too.
+
 `src/api/schema.ts` holds the types of the API. It is generated from the
 description of the API in `packages/server/openapi.json`. After a change of
 that file `npm run types` writes it anew.
