@@ -121,6 +121,43 @@ test("the projects in which the user can write are offered too, each with its ow
   ]);
 });
 
+test("the button and what follows say whose the picked project is", async () => {
+  const ofKim = { name: "parking", owner: { id: "u2", name: "Kim" } };
+  server.gives.set("/api/projects", [
+    own("parking"),
+    aProject("parking-of-kim", { ...ofKim, access: "write" }),
+  ]);
+  give([aText(1)]);
+  const form = await open();
+  fireEvent.change(form.getByRole("combobox", { name: "Project" }), {
+    target: { value: "parking-of-kim" },
+  });
+  expect(form.getByRole("button", { name: "Continue in parking, of Kim" })).toBeTruthy();
+  expect(follows()[0]).toMatch(/a thread of parking, of Kim and/);
+});
+
+test("no other project takes the place of the picked one when that goes", async () => {
+  give([aText(1)]);
+  const form = await open();
+  const project = form.getByRole<HTMLSelectElement>("combobox", { name: "Project" });
+  fireEvent.change(project, { target: { value: "parking" } });
+  server.gives.set("/api/projects", [own("invoice-export"), own("trains")]);
+  await tell({ what: "project", project_id: "parking" });
+  expect([...project.options].map((option) => option.textContent)).toEqual([
+    "Pick a project",
+    "invoice-export",
+    "trains",
+  ]);
+  expect(project.selectedOptions[0]?.textContent).toBe("Pick a project");
+  const go = form.getByRole<HTMLButtonElement>("button", { name: "Continue in the project" });
+  expect(go.disabled).toBe(true);
+  expect(form.queryByRole("list", { name: "What follows" })).toBeNull();
+  fireEvent.change(project, { target: { value: "trains" } });
+  expect(form.getByRole<HTMLButtonElement>("button", { name: "Continue in trains" }).disabled).toBe(
+    false,
+  );
+});
+
 test("the chat goes into the picked project and the page shows its thread", async () => {
   give([aText(1, { attachments: [CHART] })]);
   const form = await open();

@@ -8,6 +8,7 @@ import { isLine, isOnPoints, isPause, isResult, useWaiting } from "../live/waiti
 import type { Waiting } from "../live/waiting";
 import { MayDoAll } from "./access";
 import { LastAct } from "./LastAct";
+import { useChoiceOf } from "./persons";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 import { EveryPause } from "./WaitingPause";
 
@@ -22,11 +23,11 @@ function kindOf(one: Waiting): Kind {
 }
 
 /** The projects that something waits in, each once, with how much waits there. */
-function projectsOf(waiting: Waiting[]) {
+function projectsOf(waiting: Waiting[], choice: ReturnType<typeof useChoiceOf>) {
   const found = new Map<string, { value: string; label: string; count: number }>();
   for (const { project_id: id, project } of waiting) {
     if (id === null) continue;
-    const one = found.get(id) ?? { value: id, label: project ?? "", count: 0 };
+    const one = found.get(id) ?? { value: id, label: choice(id, project ?? ""), count: 0 };
     found.set(id, { ...one, count: one.count + 1 });
   }
   return [...found.values()];
@@ -43,7 +44,7 @@ export function WaitingList() {
   const { waiting, complete, unknown } = useWaiting();
   const [kind, setKind] = useState<Kind | "all">("all");
   const [chosen, setChosen] = useState("");
-  const projects = projectsOf(waiting);
+  const projects = projectsOf(waiting, useChoiceOf());
   // The last thing of a project can be answered while its filter is picked.
   const project = projects.some((one) => one.value === chosen) ? chosen : "";
   const shown = waiting.filter(

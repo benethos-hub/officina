@@ -31,6 +31,9 @@ import {
   userAddress,
 } from "./address";
 
+/** What makes a project one of the user who reads the page. */
+const OWN = { owner: { id: "reader", name: "Reader" } };
+
 let server: FakeServer;
 
 beforeEach(() => {
@@ -166,7 +169,7 @@ test("the bar leads to the pages over all projects and counts what waits", async
 });
 
 test("the bar belongs to one project, also on a page above the projects", async () => {
-  server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
+  server.gives.set("/api/projects", [aProject("parking", OWN), aProject("trains", OWN)]);
   const atWork = ["a", "b", "c"].map((id) =>
     aRun(id, { project_id: id === "c" ? "trains" : "parking" }),
   );
@@ -287,7 +290,7 @@ test("a mark shows the way to what waits in the memory", async () => {
 });
 
 test("the menu of the bar changes the project", async () => {
-  server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
+  server.gives.set("/api/projects", [aProject("parking", OWN), aProject("trains", OWN)]);
   server.gives.set("/api/waiting", [aQuestion("a", { project_id: "trains" })]);
   await open("#/projects/parking");
   fireEvent.click(screen.getByTitle("Change the project"));
@@ -308,6 +311,21 @@ test("the menu of the bar changes the project", async () => {
   expect(links(menu).map(([text]) => text)).toEqual(["trains", "All projects", "New project"]);
   fireEvent.change(menu.getByLabelText("Find a project"), { target: { value: "x" } });
   expect(menu.getByText("No project fits.")).toBeTruthy();
+});
+
+test("the menu and the bar say whose a project is when it is not the own one", async () => {
+  const bo = { id: "u2", name: "Bo" };
+  const ofBo = aProject("cars-of-bo", { name: "cars", owner: bo });
+  server.gives.set("/api/projects", [aProject("cars", OWN), ofBo]);
+  await open("#/projects/cars-of-bo");
+  const button = screen.getByTitle("Change the project");
+  expect(button.textContent).toContain("cars, of Bo");
+  fireEvent.click(button);
+  const menu = within(screen.getByRole("group", { name: "Change the project" }));
+  expect(links(menu).slice(0, 2)).toEqual([
+    ["cars", "#/projects/cars"],
+    ["cars, of Bo", "#/projects/cars-of-bo"],
+  ]);
 });
 
 test("a thread and a run belong to the threads of their project in the bar", async () => {

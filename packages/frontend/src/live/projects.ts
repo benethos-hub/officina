@@ -31,6 +31,12 @@ export function useLoadedProjects(): Loaded<Project[]> {
   return useLoaded<Project[]>("/api/projects", (change) => change.what === "project");
 }
 
+/** Every project, those in the archive too. */
+export function useEveryProject(): Loaded<Project[]> {
+  const path = "/api/projects?archived=true";
+  return useLoaded<Project[]>(path, (change) => change.what === "project");
+}
+
 /**
  * The projects with how each one stands, in the order of their names, or null
  * before the first load. The server filters by state and by a part of the name

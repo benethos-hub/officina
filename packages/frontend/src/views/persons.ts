@@ -1,4 +1,5 @@
-import type { NamedUser } from "../api/types";
+import type { NamedUser, Project } from "../api/types";
+import { useEveryProject } from "../live/projects";
 import { useUser } from "../live/session";
 import { showHidden } from "./hidden";
 
@@ -26,5 +27,30 @@ export function usePersons(): Persons {
     inside: (user) => named(user, "you", "a removed user", "a person"),
     first: (user) => named(user, "You", "A removed user", "A person"),
     isOther: (user): user is NamedUser => user != null && user.id !== own,
+  };
+}
+
+/**
+ * The name of a project where others stand beside it. Two users can give theirs the same
+ * one, so the project of another user says whose it is.
+ */
+export function choiceOf(
+  { name, owner }: Pick<Project, "name" | "owner">,
+  { inside, isOther }: Persons,
+): string {
+  return isOther(owner) ? `${name}, of ${inside(owner)}` : name;
+}
+
+/**
+ * The same for a list that knows of a project its id and its name alone. Until the projects
+ * are loaded the name stands for itself.
+ */
+export function useChoiceOf(): (id: string | null, name: string) => string {
+  const persons = usePersons();
+  const { data: projects } = useEveryProject();
+  const owners = new Map(projects?.map(({ id, owner }) => [id, owner]));
+  return (id, name) => {
+    const owner = id === null ? undefined : owners.get(id);
+    return owner === undefined ? name : choiceOf({ name, owner }, persons);
   };
 }

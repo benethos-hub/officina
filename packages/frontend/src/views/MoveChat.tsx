@@ -19,8 +19,7 @@ import {
   credentialOf,
   keepCredential,
 } from "./RepositoryChoice";
-import { usePersons } from "./persons";
-import type { Persons } from "./persons";
+import { choiceOf, usePersons } from "./persons";
 import { whyNot as whyNotRepository } from "./repositoryRule";
 import { useSending } from "./sending";
 import "./chat.css";
@@ -69,11 +68,6 @@ export function MoveChat({ chat, moves, cancel }: Props) {
   );
 }
 
-/** The name of a project in the choice. Two users can give theirs the same one. */
-function choiceOf({ name, owner }: Project, { inside, isOther }: Persons): string {
-  return isOther(owner) ? `${name}, of ${inside(owner)}` : name;
-}
-
 function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] }) {
   const persons = usePersons();
   const [way, setWay] = useState<To | null>(null);
@@ -85,8 +79,15 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
   const { sending, failed, send } = useSending();
   // Without a project there is none to pick.
   const to = way ?? (projects.length === 0 ? "new" : "there");
-  const target =
-    to === "there" ? (projects.find((one) => one.id === picked) ?? projects[0]) : undefined;
+  // The first one holds until a person picks. When the picked one goes, no other takes its
+  // place, since nobody would see that.
+  const there = picked === null ? projects[0] : projects.find((one) => one.id === picked);
+  const target = to === "there" ? there : undefined;
+  const choices = projects.map((one) => [one.id, choiceOf(one, persons)] as const);
+  // The name of where the chat goes, or null while no project is picked.
+  const newName = name === "" ? "the new project" : name;
+  const picks = target === undefined ? null : choiceOf(target, persons);
+  const into = to === "new" ? newName : picks;
   const files = chat.runs.reduce((count, run) => count + run.attachments.length, 0);
   const why = whyNot(chat);
 
@@ -145,7 +146,7 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
           label="Project"
           value={target?.id ?? ""}
           change={setPicked}
-          choices={projects.map((one) => [one.id, choiceOf(one, persons)] as const)}
+          choices={target === undefined ? [["", "Pick a project"], ...choices] : choices}
         />
       ) : (
         <>
@@ -164,7 +165,7 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
         </>
       )}
       {why === null ? (
-        <WhatFollows target={target} name={name} files={files} />
+        into !== null && <WhatFollows into={into} isNew={to === "new"} files={files} />
       ) : (
         <p className="note" role="alert">
           {why}
@@ -178,14 +179,15 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
             sending ||
             why !== null ||
             notStored !== null ||
+            into === null ||
             (to === "new" && name === "") ||
             (server && address === "") ||
             wrong !== null
           }
         >
-          {target === undefined
+          {to === "new"
             ? "Enter the project and continue there"
-            : `Continue in ${target.name}`}
+            : `Continue in ${into ?? "the project"}`}
         </Button>
         <Button onClick={cancel}>Stay in the chat</Button>
       </Buttons>
@@ -206,19 +208,19 @@ function whyNot(chat: Chat): string | null {
 }
 
 interface FollowsProps {
-  target: Project | undefined;
-  name: string;
+  /** The name of the project that the chat goes into. */
+  into: string;
+  isNew: boolean;
   /** How many files went with the texts of the chat. */
   files: number;
 }
 
-function WhatFollows({ target, name, files }: FollowsProps) {
-  const project = target?.name ?? (name === "" ? "the new project" : name);
+function WhatFollows({ into, isNew, files }: FollowsProps) {
   return (
     <ul className="follows" aria-label="What follows">
-      <li>The chat becomes a thread of {project} and leaves the list of the chats.</li>
+      <li>The chat becomes a thread of {into} and leaves the list of the chats.</li>
       <li>
-        {target === undefined ? (
+        {isNew ? (
           <>
             The project begins with the values from the{" "}
             <Link href={ALL_SETTINGS}>settings for all projects</Link>. Its own settings can

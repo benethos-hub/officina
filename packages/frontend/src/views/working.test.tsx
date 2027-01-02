@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import { FakeServer, aQuestion, aRun, aWaitingPause, join } from "../live/fakeServer";
+import { FakeServer, aProject, aQuestion, aRun, aWaitingPause, join } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -105,4 +105,29 @@ test("many runs at work come in parts", async () => {
   expect(rest()).toBeUndefined();
   fireEvent.click(page().getByRole("button", { name: "All 45" }));
   expect(rest()).toBe("20 of 45Show more");
+});
+
+/** Two projects of one name. The second one is in the archive and belongs to another user. */
+function giveTwoOfOneName() {
+  const own = aProject("cars", { owner: { id: "reader", name: "Reader" } });
+  const other = aProject("cars-of-bo", {
+    name: "cars",
+    owner: { id: "u2", name: "Bo" },
+    archived_at: "2026-01-03T03:04:05Z",
+  });
+  server.gives.set("/api/projects", [own]);
+  server.gives.set("/api/projects?archived=true", [own, other]);
+}
+
+test("a run says whose its project is when it is not the own one", async () => {
+  giveTwoOfOneName();
+  server.gives.set("/api/runs?at_work=true", [
+    aRun("a", { state: "running", project_id: "cars", project: "cars" }),
+    aRun("b", { state: "running", project_id: "cars-of-bo", project: "cars" }),
+  ]);
+  await open();
+  expect(rows().map(([, what]) => what)).toEqual([
+    "thread fees, run 1cars",
+    "thread fees, run 1cars, of Bo",
+  ]);
 });

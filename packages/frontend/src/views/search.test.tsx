@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Found } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aChatPage, join, settle } from "../live/fakeServer";
+import { FakeServer, aChatPage, aProject, join, settle } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -145,4 +145,43 @@ test("the search shows the chats whose titles fit in a group of their own", asyn
   expect(hit.getAttribute("href")).toBe("#/chats/c1");
   expect(group.getByText("More fit. A longer text narrows them.")).toBeTruthy();
   expect(screen.queryByText("Nothing fits.")).toBeNull();
+});
+
+/** Two projects of one name. The second one is in the archive and belongs to another user. */
+function giveTwoOfOneName() {
+  const own = aProject("cars", { owner: { id: "reader", name: "Reader" } });
+  const other = aProject("cars-of-bo", {
+    name: "cars",
+    owner: { id: "u2", name: "Bo" },
+    archived_at: "2026-01-03T03:04:05Z",
+  });
+  server.gives.set("/api/projects", [own]);
+  server.gives.set("/api/projects?archived=true", [own, other]);
+}
+
+test("the search says whose a project is, also beside a thread", async () => {
+  giveTwoOfOneName();
+  const hit = { name: "cars", description: "", archived: false };
+  const thread = { title: "Count cars", state: "open", project: "cars", archived: false } as const;
+  const answer = found({
+    projects: { hits: [{ id: "cars", ...hit }, { id: "cars-of-bo", ...hit }], more: false },
+    threads: {
+      hits: [
+        { id: "t", project_id: "cars", ...thread },
+        { id: "u", project_id: "cars-of-bo", ...thread },
+      ],
+      more: false,
+    },
+  });
+  server.gives.set("/api/search?text=cars", answer);
+  await open();
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  await ask("cars");
+  const dialog = within(screen.getByRole("dialog", { name: "Search" }));
+  const hits = (title: string) =>
+    within(dialog.getByRole("region", { name: title }))
+      .getAllByRole("link")
+      .map((one) => one.textContent);
+  expect(hits("Projects")).toEqual(["cars", "cars, of Bo"]);
+  expect(hits("Threads")).toEqual(["Count carscars", "Count carscars, of Bo"]);
 });

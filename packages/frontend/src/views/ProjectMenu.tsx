@@ -6,6 +6,7 @@ import { Icon } from "../blocks/Icon";
 import { Loading } from "../blocks/Loading";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { NEW_PROJECT, OVERVIEW, projectAddress } from "./address";
+import { choiceOf, usePersons } from "./persons";
 import { sayStanding, standingOf } from "./standing";
 import type { Everywhere } from "./standing";
 
@@ -22,6 +23,7 @@ interface Props {
 
 /** The choice of the project that the bar belongs to. */
 export function ProjectMenu({ projects, unknown, chosen, all }: Props) {
+  const persons = usePersons();
   const button =
     chosen === undefined ? (
       <>
@@ -33,7 +35,7 @@ export function ProjectMenu({ projects, unknown, chosen, all }: Props) {
       <>
         <span className="letter">{chosen.name.slice(0, 1)}</span>
         <span className="label">
-          {chosen.name}
+          {choiceOf(chosen, persons)}
           <small>{sayStanding(standingOf(chosen, all))}</small>
         </span>
         <Icon name="updown" />
@@ -55,6 +57,7 @@ export function ProjectMenu({ projects, unknown, chosen, all }: Props) {
 
 /** The projects of the menu. The words of the field are new each time it opens. */
 function Choices({ projects, unknown, chosen, all }: Props) {
+  const persons = usePersons();
   const [words, setWords] = useState("");
   const fitting = (projects ?? []).filter((one) => holds(one.name, words));
   return (
@@ -75,7 +78,7 @@ function Choices({ projects, unknown, chosen, all }: Props) {
             )
           }
         >
-          {one.name}
+          {choiceOf(one, persons)}
         </MenuItem>
       ))}
     </>

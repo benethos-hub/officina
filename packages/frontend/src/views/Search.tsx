@@ -6,6 +6,7 @@ import { None } from "../blocks/Page";
 import { Hit, HitGroup, Hits, Palette, PaletteField } from "../blocks/Palette";
 import { useFound } from "../live/search";
 import { chatAddress, projectAddress, threadAddress } from "./address";
+import { useChoiceOf } from "./persons";
 
 /** Open the search with Ctrl and K, on a Mac with the command key and K. */
 export function useSearchKeys(open: () => void) {
@@ -52,6 +53,7 @@ const MORE = "More fit. A longer text narrows them.";
 
 function FoundFor({ text, pick }: { text: string; pick: () => void }) {
   const { data: found, unknown } = useFound(text);
+  const choice = useChoiceOf();
   if (unknown) return <Loading unknown />;
   if (found === null) return null;
   const { projects, threads, chats } = found;
@@ -66,7 +68,7 @@ function FoundFor({ text, pick }: { text: string; pick: () => void }) {
               key={hit.id}
               href={projectAddress(hit.id)}
               icon="folder"
-              title={hit.name}
+              title={choice(hit.id, hit.name)}
               about={hit.description === "" ? undefined : hit.description}
               beside={hit.archived && <Chip look="idle">archived</Chip>}
               pick={pick}
@@ -84,7 +86,7 @@ function FoundFor({ text, pick }: { text: string; pick: () => void }) {
               title={hit.title}
               beside={
                 <>
-                  <small>{hit.project}</small>
+                  <small>{choice(hit.project_id, hit.project)}</small>
                   {hit.archived && <Chip look="idle">archived</Chip>}
                   {!hit.archived && hit.state === "closed" && (
                     <Chip look="idle">closed</Chip>
