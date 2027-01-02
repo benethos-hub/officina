@@ -1,0 +1,22 @@
+# The context of every image in containers/images/ is the root of the repository. This
+# file lets in what a build copies, and nothing else.
+**
+!pyproject.toml
+!uv.lock
+!config
+!containers/images/sandbox/libraries.txt
+!packages/client
+!packages/common
+!packages/server
+!packages/worker
+
+# Nothing of this goes into an image, wherever it lies.
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/tests
+**/secrets
+**/.env
+**/*.env
+**/*.key
+**/*.pem
