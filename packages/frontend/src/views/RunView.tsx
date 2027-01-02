@@ -9,11 +9,14 @@ import { Beside, Columns, Page, Sides } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
 import { isCompacting, marksOf } from "../live/compaction";
+import { useChat } from "../live/chats";
 import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { usePointsOfRun } from "../live/points";
+import { useProject } from "../live/projects";
 import { useRun } from "../live/runs";
 import { useKindOf } from "../live/threads";
+import { AccessTo, OnlyReading, useMay } from "./access";
 import {
   OVERVIEW,
   CHATS,
@@ -66,6 +69,9 @@ export function RunView({ runId, point }: Props) {
   const run = useRun(runId);
   const { data: points, unknown: noPoints } = usePointsOfRun(runId, timeline.events);
   const projectId = run?.project_id ?? null;
+  // The acts of a run are those of its project or of its chat.
+  const { data: project } = useProject(projectId);
+  const { data: chat } = useChat(chatOf(run), 0);
   // A chat is no thread for the server, so only a run of a project asks what its thread is.
   const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
   const isWhole = points !== null && run !== null && !isAtWork([run]);
@@ -97,80 +103,82 @@ export function RunView({ runId, point }: Props) {
 
   if (unknown) return <Unknown what="run" />;
   return (
-    <Page>
-      <PageHead
-        steps={run === null ? undefined : stepsTo(run, inConsole)}
-        title={nameOf(run)}
-        lead={run === null ? undefined : <Began run={run} />}
-        tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
-        within={projectId}
-      >
-        {agents.some(asksAPerson) ? (
-          <Chip look="wait">asks</Chip>
-        ) : (
-          run !== null && <RunChip state={run.state} />
-        )}
-        {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
-      </PageHead>
-      <Columns three>
-        <Talk>
-          <Timeline
-            timeline={timeline}
-            run={run}
-            known={known}
-            picked={picked}
-            pick={pick}
-          />
-          <Waiting timeline={timeline} picked={picked} projectId={projectId} />
-          <Field
-            picked={picked}
-            agents={agents}
-            projectId={projectId}
-            chat={chatOf(run)}
-            leaves={leaves(run)}
-            writes={writes}
-            hold={(holds) => {
-              setWrites(holds);
-              if (holds) stay();
-            }}
-          />
-        </Talk>
-        {picked !== undefined && (
-          <Sides>
-            <Beside label="The agents of the run" left>
-              <section aria-label="Agents">
-                <h2>Agents</h2>
-                <AgentTree agents={agents} picked={picked.id} pick={pick} />
-              </section>
-              <NotMerged
-                events={timeline.events}
-                agents={agents}
-                names={known.names}
-                pick={pick}
-              />
-            </Beside>
-            <Beside label="The agent that is picked">
-              <AgentCard
-                agent={picked}
-                name={known.names.get(picked.id) ?? ""}
-                marks={marksOf(timeline.events, picked.id)}
-                compacts={isCompacting(timeline.events, picked.id)}
-                takesWords={!leaves(run)}
-                stay={stay}
-              />
-              {point !== undefined && isWhole && !known.points.has(point) && (
-                <NoPoint key={point} number={point} />
-              )}
-              <Loading unknown={noPoints} />
-              <PointsOf agent={picked} agents={agents} known={known} led={point} />
-              <CommandsOf
-                events={timeline.events.filter((event) => event.agent_id === picked.id)}
-              />
-            </Beside>
-          </Sides>
-        )}
-      </Columns>
-    </Page>
+    <AccessTo at={project ?? chat}>
+      <Page>
+        <PageHead
+          steps={run === null ? undefined : stepsTo(run, inConsole)}
+          title={nameOf(run)}
+          lead={run === null ? undefined : <Began run={run} />}
+          tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
+          within={projectId}
+        >
+          {agents.some(asksAPerson) ? (
+            <Chip look="wait">asks</Chip>
+          ) : (
+            run !== null && <RunChip state={run.state} />
+          )}
+          {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
+        </PageHead>
+        <Columns three>
+          <Talk>
+            <Timeline
+              timeline={timeline}
+              run={run}
+              known={known}
+              picked={picked}
+              pick={pick}
+            />
+            <Waiting timeline={timeline} picked={picked} projectId={projectId} />
+            <Field
+              picked={picked}
+              agents={agents}
+              projectId={projectId}
+              chat={chatOf(run)}
+              leaves={leaves(run)}
+              writes={writes}
+              hold={(holds) => {
+                setWrites(holds);
+                if (holds) stay();
+              }}
+            />
+          </Talk>
+          {picked !== undefined && (
+            <Sides>
+              <Beside label="The agents of the run" left>
+                <section aria-label="Agents">
+                  <h2>Agents</h2>
+                  <AgentTree agents={agents} picked={picked.id} pick={pick} />
+                </section>
+                <NotMerged
+                  events={timeline.events}
+                  agents={agents}
+                  names={known.names}
+                  pick={pick}
+                />
+              </Beside>
+              <Beside label="The agent that is picked">
+                <AgentCard
+                  agent={picked}
+                  name={known.names.get(picked.id) ?? ""}
+                  marks={marksOf(timeline.events, picked.id)}
+                  compacts={isCompacting(timeline.events, picked.id)}
+                  takesWords={!leaves(run)}
+                  stay={stay}
+                />
+                {point !== undefined && isWhole && !known.points.has(point) && (
+                  <NoPoint key={point} number={point} />
+                )}
+                <Loading unknown={noPoints} />
+                <PointsOf agent={picked} agents={agents} known={known} led={point} />
+                <CommandsOf
+                  events={timeline.events.filter((event) => event.agent_id === picked.id)}
+                />
+              </Beside>
+            </Sides>
+          )}
+        </Columns>
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -218,10 +226,11 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
   const root = agents.find((agent) => agent.parent_id === null);
   const asks = agents.some(asksAPerson);
   const onTheWay = picked?.messages ?? [];
+  const mayAct = useMay("operate");
   return (
     <>
       <Connection connected={connected} known={events.length > 0} />
-      {(asks || onTheWay.length > 0) && (
+      {mayAct && (asks || onTheWay.length > 0) && (
         <Pinned label="Waiting for you">
           {root !== undefined && root.question !== null && (
             // The key empties the field for the next question.
@@ -258,7 +267,9 @@ interface FieldProps {
 
 /** The field to write to the agent that is picked, or the reason why there is none. */
 function Field({ picked, agents, projectId, chat, leaves, writes, hold }: FieldProps) {
+  const mayWrite = useMay("operate");
   if (picked === undefined) return null;
+  if (!mayWrite) return <OnlyReading />;
   const name = nameAgents(agents).get(picked.id) ?? "";
   if (hasEnded(picked) && !writes) return <NoField>{sayEnded(name)}</NoField>;
   if (chat !== null) {

@@ -5,6 +5,7 @@ import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { letLineGoOn } from "../live/threads";
+import { useMay } from "./access";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { useSending } from "./sending";
 import { Time } from "./Time";
@@ -13,31 +14,36 @@ import "./turn.css";
 /** Says on the page of a thread why its line is held, and lets it go on. */
 export function Held({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const waiting = runs.filter((run) => run.state === "waiting").length;
   return (
     <div className="note held">
       <p>
-        {reasonOf(thread, runs)}
+        {reasonOf(thread, runs, mayAct)}
         {waiting > 0 && ` ${String(waiting)} in line.`}
       </p>
-      <Button small disabled={sending} onClick={() => void send(() => letLineGoOn(thread.id))}>
-        Let the line go on
-      </Button>
+      {mayAct && (
+        <Button small disabled={sending} onClick={() => void send(() => letLineGoOn(thread.id))}>
+          Let the line go on
+        </Button>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </div>
   );
 }
 
-function reasonOf(thread: Thread, runs: RunOfThread[]): string {
+function reasonOf(thread: Thread, runs: RunOfThread[], mayLet: boolean): string {
   if (thread.held_for === "notices") {
-    return (
-      "The coordinator worked several times in a row without a text of yours. It goes" +
-      " on when you write to it or let the line go on."
-    );
+    return mayLet
+      ? "The coordinator worked several times in a row without a text of yours. It goes" +
+          " on when you write to it or let the line go on."
+      : "The coordinator worked several times in a row without a text of a person. It" +
+          " goes on when somebody writes to it or lets the line go on.";
   }
   const holding = runs.find((run) => run.id === thread.held_by);
   const why = holding === undefined ? "" : `Run ${String(holding.place)} ${endOf(holding)}. `;
-  return `${why}The line is held until you let it go on.`;
+  const who = mayLet ? "you let" : "somebody lets";
+  return `${why}The line is held until ${who} it go on.`;
 }
 
 function endOf({ state }: Pick<RunOfThread, "state">): string {
@@ -58,6 +64,7 @@ export function HeldEntry({ line, note }: EntryProps) {
   // The entry goes away when the server says that the line goes on.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const holding = (
     <Link href={runAddress(line.held_by)}>{`Run ${String(line.place)}`}</Link>
   );
@@ -95,11 +102,13 @@ export function HeldEntry({ line, note }: EntryProps) {
         </p>
       )}
       {note !== undefined && <p className="hint">{note}</p>}
-      <Buttons>
-        <Button disabled={sending || sent} onClick={letGoOn}>
-          Let the line go on
-        </Button>
-      </Buttons>
+      {mayAct && (
+        <Buttons>
+          <Button disabled={sending || sent} onClick={letGoOn}>
+            Let the line go on
+          </Button>
+        </Buttons>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );

@@ -12,6 +12,7 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Row, Rows } from "../blocks/Rows";
 import { openThread, useProject, useThreadPage } from "../live/projects";
 import type { ThreadFilter } from "../live/projects";
+import { AccessTo, May } from "./access";
 import { threadAddress } from "./address";
 import { usePersons } from "./persons";
 import type { Persons } from "./persons";
@@ -37,30 +38,34 @@ export function ThreadList({ projectId, outside }: ListProps) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
-    <Page>
-      <ProjectHead project={project} open="threads">
-        {project.archived_at == null && (
-          <Button
-            look="main"
-            aria-expanded={opening}
-            onClick={() => {
-              setOpening(!opening);
-            }}
-          >
-            New thread
-          </Button>
-        )}
-      </ProjectHead>
-      <Threads
-        project={project}
-        // The open threads are what a person looks for first.
-        begin={outside ? "outside" : "open"}
-        opening={opening}
-        cancel={() => {
-          setOpening(false);
-        }}
-      />
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="threads">
+          {project.archived_at == null && (
+            <May act="operate">
+              <Button
+                look="main"
+                aria-expanded={opening}
+                onClick={() => {
+                  setOpening(!opening);
+                }}
+              >
+                New thread
+              </Button>
+            </May>
+          )}
+        </ProjectHead>
+        <Threads
+          project={project}
+          // The open threads are what a person looks for first.
+          begin={outside ? "outside" : "open"}
+          opening={opening}
+          cancel={() => {
+            setOpening(false);
+          }}
+        />
+      </Page>
+    </AccessTo>
   );
 }
 

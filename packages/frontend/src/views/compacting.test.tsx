@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aRun, anAgent, join, settle } from "../live/fakeServer";
+import { FakeServer, aProject, aRun, anAgent, join, settle } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 import { ContextUsed } from "./ContextUsed";
 
@@ -12,6 +12,8 @@ let server: FakeServer;
 beforeEach(() => {
   server = new FakeServer();
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {

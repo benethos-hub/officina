@@ -1,5 +1,6 @@
 import { post } from "../api/post";
 import { Button } from "../blocks/Button";
+import { useMay } from "./access";
 import { useSending } from "./sending";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 /** The button to stop a run. It goes away when the run is at its end. */
 export function StopRun({ runId, small = false }: Props) {
   const { sending, failed, send } = useSending();
+  if (!useMay("operate")) return null;
 
   async function stop() {
     await post(`/api/runs/${encodeURIComponent(runId)}/stop`);

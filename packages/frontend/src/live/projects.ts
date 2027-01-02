@@ -51,9 +51,10 @@ export function useProjectList(
   );
 }
 
-export function useProject(id: string): Loaded<Project> {
+/** One project. Without an id there is none to load. */
+export function useProject(id: string | null): Loaded<Project> {
   return useLoaded<Project>(
-    pathOf(id),
+    id === null ? null : pathOf(id),
     (change) => change.what === "project" && change.project_id === id,
   );
 }

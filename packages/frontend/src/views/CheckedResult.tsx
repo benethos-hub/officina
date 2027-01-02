@@ -5,6 +5,7 @@ import { Ask } from "../blocks/Ask";
 import { HintedButton, HintedButtons } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { closeThread } from "../live/threads";
+import { useMay } from "./access";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { onDeciding } from "./result";
 import { useSending } from "./sending";
@@ -24,6 +25,7 @@ export function CheckedResult({ one, atThread = false }: Props) {
   // The entry goes away when the server says that it does not wait any more.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const follows = onDeciding(one);
 
   function close(takeResult: boolean) {
@@ -53,30 +55,34 @@ export function CheckedResult({ one, atThread = false }: Props) {
         What it checked and what it could not check stands in{" "}
         <Link href={runAddress(one.checked_in)}>the answer of its run</Link>.
       </p>
-      <HintedButtons>
-        <HintedButton
-          disabled={sending || sent}
-          onClick={() => {
-            close(true);
-          }}
-          hint={follows.take}
-        >
-          Take the result
-        </HintedButton>
-        <HintedButton
-          disabled={sending || sent}
-          onClick={() => {
-            close(false);
-          }}
-          hint={follows.close}
-        >
-          Close without the result
-        </HintedButton>
-      </HintedButtons>
-      <p className="hint">
-        Both close the thread. When something is missing, give the thread a further task
-        instead.
-      </p>
+      {mayAct && (
+        <>
+        <HintedButtons>
+          <HintedButton
+            disabled={sending || sent}
+            onClick={() => {
+              close(true);
+            }}
+            hint={follows.take}
+          >
+            Take the result
+          </HintedButton>
+          <HintedButton
+            disabled={sending || sent}
+            onClick={() => {
+              close(false);
+            }}
+            hint={follows.close}
+          >
+            Close without the result
+          </HintedButton>
+        </HintedButtons>
+        <p className="hint">
+          Both close the thread. When something is missing, give the thread a further task
+          instead.
+        </p>
+        </>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );

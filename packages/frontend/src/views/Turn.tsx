@@ -6,6 +6,7 @@ import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
 import { LongText } from "../blocks/LongText";
 import { takeOut } from "../live/threads";
+import { useMay } from "./access";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { FileCards } from "./FileCards";
@@ -163,6 +164,7 @@ export function WhyFailed({ failure }: { failure: Failure }) {
 /** The button that takes a run out of its line before it begins. */
 function TakeOut({ run }: { run: RunOfThread }) {
   const { sending, failed, send } = useSending();
+  if (!useMay("operate")) return null;
   return (
     <>
       <Button
@@ -185,11 +187,12 @@ interface TooLateProps {
 
 /** A message that no agent took. It can become the next task. */
 export function TooLate({ message, offer }: TooLateProps) {
+  const mayAct = useMay("operate");
   return (
     <div className="note">
       <p>This message came too late for the run.</p>
       <p className="quoted">{message}</p>
-      {offer !== undefined && (
+      {mayAct && offer !== undefined && (
         <Button
           small
           onClick={() => {

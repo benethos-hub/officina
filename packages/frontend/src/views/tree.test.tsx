@@ -2,8 +2,9 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
+import { ChangesProvider } from "../live/changes";
 import { RunView } from "./RunView";
-import { anAgent } from "../live/fakeServer";
+import { aProject, aRun, anAgent, join, settle } from "../live/fakeServer";
 import { FakeSocket, installFakeSocket } from "../live/fakeSocket";
 
 function requested(position: number, agentId: string): Event {
@@ -23,21 +24,38 @@ function requested(position: number, agentId: string): Event {
 
 let answerWith: (status: number) => void;
 
-beforeEach(() => {
+// The acts of a run are those of its project, so the two are there from the start.
+const THERE = new Map<string, unknown>([
+  ["/api/runs/run", aRun("run")],
+  ["/api/projects/parking", aProject("parking")],
+]);
+
+beforeEach(async () => {
   installFakeSocket();
   vi.stubGlobal(
     "fetch",
-    vi.fn(
-      () =>
-        new Promise<Response>((resolve) => {
-          answerWith = (status) => {
-            resolve(new Response(null, { status }));
-          };
-        }),
-    ),
+    vi.fn((path: string) => {
+      const there = THERE.get(path);
+      if (there !== undefined) return Promise.resolve(Response.json(there));
+      return new Promise<Response>((resolve) => {
+        answerWith = (status) => {
+          resolve(new Response(null, { status }));
+        };
+      });
+    }),
   );
-  render(<RunView runId="run" />);
+  const page = render(<ChangesProvider>{null}</ChangesProvider>);
+  await join();
+  // The page opens its connection after that one, so the last one is that of the run.
+  page.rerender(
+    <ChangesProvider>
+      <RunView runId="run" />
+    </ChangesProvider>,
+  );
   act(() => FakeSocket.last.onopen?.());
+  await settle();
+  // The tests count what a person sends, and not what the page loaded.
+  vi.mocked(fetch).mockClear();
 });
 
 afterEach(() => {

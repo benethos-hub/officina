@@ -5,6 +5,7 @@ import { post } from "../api/post";
 import { Ask } from "../blocks/Ask";
 import type { Step } from "../blocks/PageHead";
 import { TextField } from "../blocks/TextField";
+import { useMay } from "./access";
 import { useFilesIn } from "./heldFiles";
 import { useSending } from "./sending";
 
@@ -34,6 +35,7 @@ export function Question(props: Props) {
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
   const files = useFilesIn(projectId);
+  const mayAnswer = useMay("operate");
 
   function give() {
     void send(async () => {
@@ -49,21 +51,25 @@ export function Question(props: Props) {
       <h3>{name === undefined ? "The agent asks you" : `The agent ${name} asks you`}</h3>
       <p className="asked">{question}</p>
       {note !== undefined && <p className="hint">{note}</p>}
-      <TextField
-        inCard
-        label="Answer"
-        placeholder="Your answer"
-        text={answer}
-        change={setAnswer}
-        send={give}
-        button="Send the answer"
-        sending={sending || sent}
-        // The limit of a text in the contract of the server.
-        most={16_000}
-        failed={failed === null ? null : `The answer could not be sent. ${failed}`}
-        files={files.field}
-      />
-      {files.about !== undefined && <p className="hint">{files.about}</p>}
+      {mayAnswer && (
+        <>
+        <TextField
+          inCard
+          label="Answer"
+          placeholder="Your answer"
+          text={answer}
+          change={setAnswer}
+          send={give}
+          button="Send the answer"
+          sending={sending || sent}
+          // The limit of a text in the contract of the server.
+          most={16_000}
+          failed={failed === null ? null : `The answer could not be sent. ${failed}`}
+          files={files.field}
+        />
+        {files.about !== undefined && <p className="hint">{files.about}</p>}
+        </>
+      )}
     </Ask>
   );
 }
