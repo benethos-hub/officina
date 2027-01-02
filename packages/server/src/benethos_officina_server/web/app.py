@@ -26,6 +26,7 @@ from benethos_officina_server.web.headers import OwnHeaders
 from benethos_officina_server.web.links import add_link_routes
 from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import add_live_routes
+from benethos_officina_server.web.members import add_member_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
 from benethos_officina_server.web.owners import add_owner_routes
@@ -106,6 +107,7 @@ def create_app(
     add_thread_routes(app, parts.reader, parts.threads, parts.results)
     add_console_routes(app, parts.reader, parts.console)
     add_chat_routes(app, parts.reader, parts.chats)
+    add_member_routes(app, parts.project_members, parts.chat_members)
     add_list_routes(app, parts.lists)
     add_note_routes(app, parts.points, parts.memory)
     add_point_routes(app, parts.points, parts.threads, parts.projects)

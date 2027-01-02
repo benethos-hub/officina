@@ -2,18 +2,14 @@
 // that. The caller gives the address of the thing, as `/api/chats/<id>`.
 
 import { post } from "../api/post";
-import type { NamedUser } from "../api/types";
+import type { components } from "../api/schema";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
-export type Access = "read" | "write";
+export type Access = components["schemas"]["Access"];
 
-/** A user with an access. Written by hand until the description of the API has it. */
-export interface Member {
-  user: NamedUser;
-  access: Access;
-  shared_at: string;
-}
+/** A user with an access. */
+export type Member = components["schemas"]["Member"];
 
 /** The server tells no change of an access. A card loads again after its own ones. */
 const never = () => false;

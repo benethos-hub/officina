@@ -19,6 +19,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import LeftBehind
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -40,6 +41,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -236,6 +238,7 @@ def _parts_of_web(
         reader=reader,
         projects=Projects(database, live, tasks, catalog, settings.remotes_without_tls),
         owners=Owners(database, live),
+        project_members=ProjectMembers(database, live),
         credentials=Credentials(database, live, seal),
         files=Files(database, live),
         removed_files=RemovedFiles(database, live),
@@ -244,6 +247,7 @@ def _parts_of_web(
         links=Links(database, live),
         threads=Threads(database, live, tasks, catalog),
         chats=Chats(database, live, tasks, catalog, settings.remotes_without_tls),
+        chat_members=ChatMembers(database),
         results=Results(database, live, tasks, catalog),
         lists=Lists(database),
         runs=Runs(database, live, tasks, catalog),

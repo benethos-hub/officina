@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vitest";
 
 import type { Chat } from "../api/types";
 import { aProject } from "../live/fakeServer";
-import { AccessNotSentYet, AccessTo, May, MayDoAll, OnlyReading } from "./access";
+import { AccessTo, May, MayDoAll, OnlyReading } from "./access";
 import type { Access } from "./access";
 
 afterEach(cleanup);
@@ -34,15 +34,17 @@ function Acts() {
   );
 }
 
-function shownTo(access: Access, at: Parameters<typeof AccessTo>[0]["at"] = PROJECT) {
+function shown(at: Parameters<typeof AccessTo>[0]["at"]) {
   render(
-    <AccessNotSentYet value={access}>
-      <AccessTo at={at}>
-        <Acts />
-      </AccessTo>
-    </AccessNotSentYet>,
+    <AccessTo at={at}>
+      <Acts />
+    </AccessTo>,
   );
   return screen.queryAllByRole("button").map((one) => one.textContent);
+}
+
+function shownTo(access: Access) {
+  return shown({ ...PROJECT, access });
 }
 
 test.each<[Access, string[]]>([
@@ -59,16 +61,16 @@ test("who only reads is told so, with the owner, in the place of a text field", 
 });
 
 test("a chat says it in the same words", () => {
-  shownTo("read", CHAT);
+  shown(CHAT);
   expect(screen.getByText("You can read this chat. Kim owns it.")).toBeTruthy();
 });
 
 test("the access at a chat is the one that the chat names", () => {
-  expect(shownTo("owner", { ...CHAT, access: "write" })).toEqual(["Send"]);
+  expect(shown({ ...CHAT, access: "write" })).toEqual(["Send"]);
 });
 
 test("while the project loads, nothing is shown and nothing is said", () => {
-  expect(shownTo("owner", null)).toEqual([]);
+  expect(shown(null)).toEqual([]);
   expect(screen.queryByText(/You can read/)).toBeNull();
 });
 

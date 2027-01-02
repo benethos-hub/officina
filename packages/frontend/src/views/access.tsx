@@ -10,20 +10,10 @@ import { NoField } from "../blocks/History";
 import { usePersons } from "./persons";
 
 /** What the one who asks is at a project or at a chat. */
-export type Access = "owner" | "write" | "read";
+export type Access = Project["access"];
 
 /** To let the agents there work, or to change the project or the chat itself. */
 export type Act = "operate" | "own";
-
-// S4a: the server names the access with each project and each chat. Then `useAccessOf`
-// reads it there, and this context goes.
-export const AccessNotSentYet = createContext<Access>("owner");
-
-/** Reads the access at a project or a chat. Nothing else does. */
-function useAccessOf(): (at: Project | Chat) => Access {
-  const notSent = use(AccessNotSentYet);
-  return (at) => ("access" in at ? at.access : notSent); // S4a: at.access
-}
 
 function lets(access: Access, act: Act): boolean {
   return act === "own" ? access === "owner" : access !== "read";
@@ -45,11 +35,11 @@ interface AccessToProps {
 
 /** Let what stands inside ask for the acts of a project or of a chat. */
 export function AccessTo({ at, children }: AccessToProps) {
-  const accessOf = useAccessOf();
-  return <Place value={at === null ? null : hereAt(at, accessOf(at))}>{children}</Place>;
+  return <Place value={at === null ? null : hereAt(at)}>{children}</Place>;
 }
 
-function hereAt(at: Project | Chat, access: Access): Here {
+function hereAt(at: Project | Chat): Here {
+  const { access } = at;
   return "owner" in at
     ? { access, what: "project", owner: at.owner }
     : { access, what: "chat", owner: at.opened_by_user };
@@ -73,8 +63,7 @@ export function useMay(act: Act): boolean {
 
 /** The same for each of several projects, for a choice among them. */
 export function useMayAt(): (at: Project, act: Act) => boolean {
-  const accessOf = useAccessOf();
-  return (at, act) => lets(accessOf(at), act);
+  return (at, act) => lets(at.access, act);
 }
 
 interface MayProps {

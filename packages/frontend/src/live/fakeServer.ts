@@ -64,6 +64,7 @@ export class Refusal {
 const EMPTY: readonly (readonly [RegExp, unknown])[] = [
   [/^\/api\/projects\/[^/]+\/removed-files\?belongs_to=/, { files: [], total: 0, more: false }],
   [/^\/api\/projects\/[^/]+\/notes$/, []],
+  [/^\/api\/projects\/[^/]+\/members$/, { members: [] }],
   [/^\/api\/threads\/[^/]+\/points\?/, []],
 ];
 
@@ -86,6 +87,7 @@ export class FakeServer {
     ["/api/me/sessions", { sessions: [] }],
     ["/api/me/tokens", { tokens: [] }],
     ["/api/me/sign-ins", { entries: [], older: false, total: 0 }],
+    ["/api/users/active", { users: [] }],
   ]);
   /** The answers to the requests that change something, by their path. */
   readonly answers = new Map<
@@ -277,6 +279,8 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     id: name,
     name,
     owner: { id: "user-1", name: "Ada" },
+    access: "owner",
+    shared: false,
     repository: null,
     makes_repository: false,
     description: "",

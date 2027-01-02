@@ -42,8 +42,8 @@ class Reader(Protocol):
     """What reads the runs.
 
     ``by`` is the user who reads. A run of a chat that is private to another user does
-    not exist for them. The lists over several projects hold those of the projects that
-    ``by`` reads.
+    not exist for them, and neither does one of a project that they do not read. The
+    lists over several projects hold those of the projects that ``by`` reads.
     """
 
     async def runs(
@@ -134,9 +134,6 @@ class StoredRuns:
         most: int | None = None,
     ) -> list[Run]:
         last = None if after is None else await self.run(after, by=by)
-        # A run of a project that the user does not read is no run to begin behind.
-        if last is not None and not await self.reads(last.project_id, by=by):
-            raise UnknownRunError(str(after))
         async with self._database.transaction() as data:
             return await data.runs.every(
                 project_id, at_work=at_work, by=by, after=last, most=most
@@ -144,9 +141,9 @@ class StoredRuns:
 
     async def run(self, run_id: UUID, *, by: UUID) -> Run:
         run = await self.run_of_anybody(run_id)
-        if not may_see(by, run.private_to):
-            raise UnknownRunError(str(run_id))
-        return run
+        if may_see(by, run.private_to) and await self.reads(run.project_id, by=by):
+            return run
+        raise UnknownRunError(str(run_id))
 
     async def run_of_anybody(self, run_id: UUID) -> Run:
         async with self._database.transaction() as data:

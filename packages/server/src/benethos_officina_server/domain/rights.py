@@ -1,8 +1,9 @@
 """Say in one place whether a user may do something.
 
 Each path of the server names the right that it needs, in ``web/paths.py``. Two users
-differ in their role and in the chats that are theirs. In a project they differ in
-one thing: its owner alone hands it over.
+differ in their role, in what is theirs, and in what its owner gave them an access to.
+While ``projects_are_private`` says no, every user has the rights of the owner in every
+project. To hand one over stays with its real owner, which ``is_owner`` says.
 """
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ from enum import Enum, auto
 from typing import Final
 from uuid import UUID
 
-from benethos_officina_common.users import Access, Role
-from benethos_officina_server.shared.places import Place
+from benethos_officina_common.users import OwnAccess, Role
+from benethos_officina_server.shared.places import Place, projects_are_private
 from benethos_officina_server.shared.users import User
 
 
@@ -51,10 +52,11 @@ class Ruling(Enum):
         return self is Ruling.ALLOWED
 
 
-# What an access lets its user do. The owner does everything.
-_LETS_DO: Final[Mapping[Access, frozenset[Right]]] = {
-    Access.READ: frozenset({Right.READ}),
-    Access.WRITE: frozenset({Right.READ, Right.OPERATE}),
+# What one may do at a place, by what one has there.
+_LETS_DO: Final[Mapping[OwnAccess, frozenset[Right]]] = {
+    OwnAccess.READ: frozenset({Right.READ}),
+    OwnAccess.WRITE: frozenset({Right.READ, Right.OPERATE}),
+    OwnAccess.OWNER: frozenset({Right.READ, Right.OPERATE, Right.OWN}),
 }
 
 
@@ -78,20 +80,25 @@ def has_right(user: User, right: Right, place: Place | None = None) -> Ruling:
         case Right.ADMINISTER:
             return _allowed_if(user.role == Role.ADMINISTRATOR)
         case Right.READ | Right.OPERATE | Right.OWN:
-            return _at(user, right, place)
+            return has_right_at(user.id, right, place)
 
 
-def _at(user: User, right: Right, place: Place | None) -> Ruling:
-    if place is None:
-        return Ruling.UNKNOWN
-    if place.owner_id is None:
-        # A project comes without its owner. Every user has every right there today.
-        return Ruling.UNKNOWN if place.project_id is None else Ruling.ALLOWED
-    if place.owner_id == user.id:
-        return Ruling.ALLOWED
-    if place.access is None:
-        return Ruling.UNKNOWN
-    return _allowed_if(right in _LETS_DO[place.access])
+def has_right_at(by: UUID, right: Right, place: Place | None) -> Ruling:
+    """Say whether a user has one of the three rights that are about a place."""
+    has = None if place is None else access_at(by, place)
+    return Ruling.UNKNOWN if has is None else _allowed_if(right in _LETS_DO[has])
+
+
+def access_at(by: UUID, place: Place) -> OwnAccess | None:
+    """Say what a user has at a project or a chat. One who does not see it has nothing.
+
+    An administrator has no more than others. ``data/storage/project_access.py`` says
+    the same of many projects.
+    """
+    is_open = place.project_id is not None and not projects_are_private()
+    if is_open or by == place.owner_id:
+        return OwnAccess.OWNER
+    return None if place.access is None else OwnAccess(place.access)
 
 
 def _allowed_if(allowed: bool) -> Ruling:
@@ -110,15 +117,16 @@ def may_see(by: UUID | None, private_to: UUID | None) -> bool:
     """Say whether a user sees a chat, or a run or a file of one, and may work with it.
 
     Only the user who opened the chat does. An administrator sees no more than others.
-    ``private_to`` is that user. What belongs to a project has none and is open to all.
+    ``private_to`` is that user. What belongs to a project has none and passes here.
+    ``access_at`` says what a user has there.
     """
     return private_to is None or by == private_to
 
 
-def may_hand_over(by: UUID, owner: UUID) -> bool:
-    """Say whether a user may give a project to another one.
+def is_owner(by: UUID, owner: UUID) -> bool:
+    """Say whether a user really owns a project, or a chat.
 
-    Only its owner may, and an administrator is no exception. ``Right.OWN`` says less,
-    since every user has it in every project.
+    To give it to somebody else takes that, and an administrator is no exception.
+    ``Right.OWN`` says less while every user has it in every project.
     """
     return by == owner

@@ -37,11 +37,11 @@ import {
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 import { UserContext } from "../live/session";
-import { AccessNotSentYet } from "./access";
 import type { Access } from "./access";
 
 const ADA = { id: "user-1", name: "Ada" };
 const BO = { id: "user-2", name: "Bo" };
+const CY = { id: "user-3", name: "Cy" };
 const AT = "2026-01-02T03:04:05Z";
 const WAYS = { project_id: "parking", project: "parking" };
 const COMMAND = { step: 2, call_id: "call", command: "rm -r build", reason: "It removes." };
@@ -176,9 +176,11 @@ function giveChats(access: Access = "owner") {
   set("/api/runs/c1-1", aRun("c1-1", OF_CHAT));
 }
 
-beforeEach(() => {
-  server = new FakeServer();
+/** The project, as the server gives it to one with that access. */
+function giveProject(access: Access) {
   const project = aProject("parking", {
+    access,
+    shared: true,
     owner: ADA,
     repository: "parking",
     remote: "https://example.org/parking.git",
@@ -189,11 +191,17 @@ beforeEach(() => {
   });
   set("/api/projects", [project]);
   set("/api/projects/parking", project);
+}
+
+beforeEach(() => {
+  server = new FakeServer();
   set("/api/projects/parking/repository-pack", null);
   for (const run of ["one", "cars-1", "c1-1"]) set(`/api/runs/${run}/points`, []);
   set("/api/skills", aSkillList([aSkill("letter")]));
   set("/api/settings", someSettings());
-  set("/api/users/active", [ADA, BO]);
+  set("/api/users/active", { users: [ADA, BO, CY] });
+  const member = { user: BO, access: "read", shared_at: AT };
+  set("/api/projects/parking/members", { members: [member] });
   giveThreads();
   giveHeld();
   giveWaiting();
@@ -240,12 +248,11 @@ interface Seen {
 async function see(address: string, access: Access, press: string[]): Promise<Seen> {
   giveChats(access);
   window.location.hash = address;
+  giveProject(access);
   const user = { ...(access === "owner" ? ADA : BO), role: "user" } as const;
   render(
     <UserContext value={user}>
-      <AccessNotSentYet value={access}>
-        <App />
-      </AccessNotSentYet>
+      <App />
     </UserContext>,
   );
   await join();
@@ -453,9 +460,12 @@ const PAGES: Page[] = [
     owner: [
       "Archive the project",
       "Change",
+      "End the access of Bo",
       "Hand over",
       "Remove it",
       "Replace the credential",
+      "Share",
+      "User",
     ],
   },
 ];

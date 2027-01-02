@@ -18,6 +18,7 @@ from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.turns import Task
 from benethos_officina_common.states import AgentState, PointLevel
+from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.rights import UserGoneError
@@ -45,6 +46,9 @@ OF_A_CHAT: dict[str, Any] = {
     "GET /api/chats/{chat_id}": None,
     "PATCH /api/chats/{chat_id}": {"title": "Pumps"},
     "POST /api/chats/{chat_id}/runs": {"text": "Two"},
+    "GET /api/chats/{chat_id}/members": None,
+    "PUT /api/chats/{chat_id}/members/{user_id}": {"access": "read"},
+    "DELETE /api/chats/{chat_id}/members/{user_id}": None,
     "GET /api/runs/{run_id}": None,
     "GET /api/runs/{run_id}/agents": None,
     "GET /api/runs/{run_id}/events": None,
@@ -183,6 +187,7 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
         # What else some paths name.
         "name": "plan.csv",
         "removed_id": uuid4(),
+        "user_id": uuid4(),
     }
 
 
@@ -211,7 +216,8 @@ async def number(people: People, chat: dict[str, Any], database: Database) -> in
 def _nowhere() -> dict[str, Any]:
     """Return ids that nothing has."""
     ids: dict[str, Any] = {name: uuid4() for name in THINGS}
-    return ids | {"number": 10**12, "name": "plan.csv", "removed_id": uuid4()}
+    rest = {"name": "plan.csv", "removed_id": uuid4(), "user_id": uuid4()}
+    return ids | rest | {"number": 10**12}
 
 
 def _told(answer: Response) -> tuple[int, str]:
@@ -362,8 +368,8 @@ async def test_a_file_that_waits_is_read_by_the_one_who_sent_it(
         assert (await other.browser.get(path)).status_code == 404
 
 
-async def test_a_chat_in_a_project_is_seen_by_everyone(
-    people: People, work: Work
+async def test_a_chat_in_a_project_is_seen_by_those_who_read_the_project(
+    people: People, work: Work, give_access: Any
 ) -> None:
     file_id = await people.bo.send("plan.csv")
     chat_id = await people.bo.begin("Heat pumps", file_id)
@@ -372,8 +378,9 @@ async def test_a_chat_in_a_project_is_seen_by_everyone(
     await family.finish(family.root, "Loud.")
     move = {"new_project": {"name": "pumps"}}
     act = "POST /api/chats/{chat_id}/move"
-    assert (await people.bo.ask(act, move, chat_id=chat_id)).is_success
-    for person in (people.ada, people.cy, people.bo):
+    moved = (await people.bo.ask(act, move, chat_id=chat_id)).json()
+    await give_access(UUID(moved["project_id"]), people.ids["Cy"], Access.READ)
+    for person in (people.cy, people.bo):
         (seen,) = await person.read(f"/api/threads/{chat_id}/runs")
         assert (seen["id"], seen["answer"]) == (run["id"], "Loud.")
         assert (await person.read(f"/api/runs/{run['id']}"))["id"] == run["id"]
@@ -433,7 +440,12 @@ async def _news(connection: Any, last: str) -> list[dict[str, Any]]:
 
 
 async def test_the_news_of_a_chat_reach_its_user_alone(
-    people: People, address: str, work: Work, database: Database, live: Any
+    people: People,
+    address: str,
+    work: Work,
+    database: Database,
+    live: Any,
+    give_access: Any,
 ) -> None:
     def follow(person: Person) -> connect:
         there = f"{address}/api/live/changes"
@@ -464,9 +476,13 @@ async def test_the_news_of_a_chat_reach_its_user_alone(
             assert first["kind"] == "request_at_work"
             await family.ask(family.root)
             await family.wait("ask")
-            # Everyone hears of a project, so what came before it is all there was.
             made = await people.ada.ask("POST /api/projects", {"name": "parking"})
             last = made.json()["id"]
+            for user_id in people.ids.values():
+                await give_access(UUID(last), user_id, Access.READ)
+            # Everyone hears of this change, so what came before it is all there was.
+            path = f"PATCH /api/projects/{last}"
+            assert (await people.ada.ask(path, {"description": "Cars."})).is_success
             assert await _news(other, last) == []
         for connection in (cy, ada):
             assert await _news(connection, last) == []
@@ -532,6 +548,7 @@ async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
     live: Live,
     tasks: Tasks,
     published: list[Task],
+    give_access: Any,
 ) -> None:
     bo, own = people.bo, chat["chat_id"]
     for text in ("Two", "Three"):
@@ -540,8 +557,9 @@ async def test_what_works_in_the_chats_of_a_user_who_goes_is_stopped(
     (run,) = (await people.bo.read(f"/api/chats/{second}"))["runs"]
     others = await people.cy.begin("Boilers")
     # What works in a project is of more than one user. It goes on.
-    made = await people.cy.ask("POST /api/projects", {"name": "parking"})
-    path = f"POST /api/projects/{made.json()['id']}/threads"
+    project = (await people.cy.ask("POST /api/projects", {"name": "parking"})).json()
+    await give_access(UUID(project["id"]), people.ids["Bo"], Access.WRITE)
+    path = f"POST /api/projects/{project['id']}/threads"
     fees = (await bo.ask(path, {"title": "Fees"})).json()["id"]
     path = f"POST /api/threads/{fees}/runs"
     assert (await bo.ask(path, {"task": "Find the fees."})).status_code == 201

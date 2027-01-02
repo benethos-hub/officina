@@ -24,7 +24,7 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.project_access import in_readable
+from benethos_officina_server.data.storage.project_access import in_operable
 from benethos_officina_server.data.storage.projects import moves_start
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
@@ -187,7 +187,7 @@ class PointTable:
         """Return the offers that a person decides on, by age.
 
         They are those of a project, or those of every one outside the archive. Only a
-        project that the user reads is among them.
+        project in which the user lets agents work is among them.
         """
         live = select(projects.c.id).where(projects.c.archived_at.is_(None))
         which = [
@@ -195,7 +195,7 @@ class PointTable:
             points.c.state == PointState.OFFERED,
             points.c.for_person.is_(True),
             points.c.project_id.in_(live),
-            in_readable(by, points.c.project_id),
+            in_operable(by, points.c.project_id),
         ]
         if project_id is not None:
             which.append(points.c.project_id == project_id)

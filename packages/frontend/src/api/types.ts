@@ -9,6 +9,8 @@ type Schemas = components["schemas"];
 export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 export type Project = Schemas["Project"];
+/** What the one who asks has at a project. */
+export type OwnAccess = Schemas["OwnAccess"];
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /** One version of a file of a project. */
@@ -45,7 +47,7 @@ export type ChatPage = Omit<Schemas["ChatPage"], "chats"> & {
  * and the run names the files that went with the text. `access` says what the one who
  * asks is at it. It is written by hand until the description of the API has it.
  */
-export type Chat = Schemas["Chat"] & { access: "owner" | "write" | "read" };
+export type Chat = Schemas["Chat"] & { access: OwnAccess };
 /** A file that the server took and that waits for its text. */
 export type FileTaken = Schemas["FileTaken"];
 /** A file that went with a text. The server hands its content out under its id. */

@@ -48,7 +48,7 @@ __all__ = [
 
 
 class NameTakenError(Exception):
-    """Another project has this name."""
+    """The owner of a project has another one with this name."""
 
 
 class ProjectAtWorkError(Exception):
@@ -130,9 +130,9 @@ class Projects:
         """Store a project with its console.
 
         With ``makes_repository`` it gets an empty repository, and with a remote a
-        clone of it. A worker makes either one. Raise ``NameTakenError`` when its name
-        is not free, ``UnknownTypeError`` when it names an unknown type for its
-        coordinator, ``RemoteRefusedError``, and ``UserGoneError``.
+        clone of it. A worker makes either one. Raise ``NameTakenError`` when the user
+        has a project with its name, ``UnknownTypeError`` when it names an unknown type
+        for its coordinator, ``RemoteRefusedError``, and ``UserGoneError``.
         """
         new = new_project(name, by=by, makes_repository=makes_repository, **fields)
         self._refuse_unusable(new)
@@ -183,7 +183,7 @@ class Projects:
         """Take a project out of the archive, under another name when one is given.
 
         One that is not there stays as it is. Raise ``UnknownProjectError``, or
-        ``NameTakenError`` when another project has the name.
+        ``NameTakenError`` when its owner has another project with the name.
         """
         async with self._database.transaction() as data:
             project = _known(await data.projects.lock(project_id), project_id)
@@ -319,7 +319,8 @@ def new_project(
 async def add_project(data: Transaction, new: NewProject) -> None:
     """Store a project with its console.
 
-    Raise ``NameTakenError`` when its name is not free, and ``UserGoneError``.
+    Raise ``NameTakenError`` when its owner has one with its name, and
+    ``UserGoneError``.
     """
     # Whoever enters it can be removed at the same moment.
     if not await data.users.hold(new.owner_id):

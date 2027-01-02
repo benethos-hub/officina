@@ -94,9 +94,24 @@ MARKS = {
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Add what names one part of the tests, such as ``2/3`` for the second of three.
 
-    It is no variable, since a test that starts pytest itself would hand that on.
+    The other one says whether projects are private. Both are no variables, since a test
+    that starts pytest itself would hand those on.
     """
     parser.addoption("--part", help="run one part of the tests, such as 2/3")
+    parser.addoption(
+        "--projects",
+        choices=("private", "open"),
+        help="let projects be private or open to everybody, where a test names neither",
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Turn the switch of the server for private projects, when a run names a side."""
+    if side := config.getoption("projects"):
+        # This file is also copied to a folder without the packages.
+        from benethos_officina_server.shared import places
+
+        pytest.MonkeyPatch().setattr(places, "_PRIVATE", side == "private")
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -423,19 +438,27 @@ def let_in() -> Callable[..., SignedIn]:
 
     It passes the sign-in by, since most tests are about something else. No password is
     hashed, so that they do not wait for it. A port belongs to a server that listens.
-    With ``nobody`` it lets nobody in, for a test that signs in by itself.
+    With ``nobody`` it lets nobody in, for a test that signs in by itself. A second user
+    of a test needs a name of their own.
     """
 
-    def let_in(url: str, port: int | None = None, *, nobody: bool = False) -> SignedIn:
+    def let_in(
+        url: str,
+        port: int | None = None,
+        *,
+        name: str = "Pat",
+        role: str = "administrator",
+        nobody: bool = False,
+    ) -> SignedIn:
         if nobody:
             return SignedIn()
-        secret, user, name = secrets.token_urlsafe(32), uuid4(), "Pat"
+        secret, user = secrets.token_urlsafe(32), uuid4()
         with psycopg.connect(url) as connection:
             connection.execute(
                 "INSERT INTO users (id, name, name_key, role, active, password_hash,"
                 " password_set_at)"
-                " VALUES (%s, %s, %s, 'administrator', true, '', now())",
-                (user, name, name.casefold()),
+                " VALUES (%s, %s, %s, %s, true, '', now())",
+                (user, name, name.casefold(), role),
             )
             connection.execute(
                 "INSERT INTO sessions (id, user_id, secret_hash, browser, begun_at,"
