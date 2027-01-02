@@ -4343,9 +4343,18 @@
     "/api/chats": {
       "get": {
         "summary": "Page Chats",
-        "description": "List the own chats, the one with the newest text of a person first.\n\nFor the chat of another user every request answers that there is none.\n\n`title` is a part of the title. `day_began` is when the day of the reader\nbegan. `week` holds the last seven days, today included. `after` is the id of\nthe last chat that the reader has.",
+        "description": "List the own chats, the one with the newest text of a person first.\n\nWith `shared` in `whose` it lists those of others to which the reader has\naccess. For every other chat each request answers that there is none.\n\n`title` is a part of the title. `day_began` is when the day of the reader\nbegan. `week` holds the last seven days, today included. `after` is the id of\nthe last chat that the reader has.",
         "operationId": "page_chats_api_chats_get",
         "parameters": [
+          {
+            "name": "whose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Whose",
+              "default": "own"
+            }
+          },
           {
             "name": "age",
             "in": "query",
@@ -4746,7 +4755,7 @@
     "/api/chats/{chat_id}/members/{user_id}": {
       "put": {
         "summary": "Give Access To Chat",
-        "description": "Give another user access to the own chat, or change the one of that user.\n\nNo access opens the chat yet. For every other user it still does not exist.",
+        "description": "Give another user access to the own chat, or change the one of that user.\n\nThe access puts the chat into the list of that user. It opens nothing more yet.",
         "operationId": "give_access_to_chat_api_chats__chat_id__members__user_id__put",
         "parameters": [
           {
@@ -8790,6 +8799,16 @@
             "type": "string",
             "title": "Title"
           },
+          "opened_by_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_text_at": {
             "type": "string",
             "format": "date-time",
@@ -8800,6 +8819,7 @@
         "required": [
           "id",
           "title",
+          "opened_by_user",
           "last_text_at"
         ],
         "title": "ChatInList",
@@ -8820,13 +8840,17 @@
           },
           "by_age": {
             "$ref": "#/components/schemas/ChatsByAge"
+          },
+          "by_whose": {
+            "$ref": "#/components/schemas/ChatsByWhose"
           }
         },
         "type": "object",
         "required": [
           "chats",
           "older",
-          "by_age"
+          "by_age",
+          "by_whose"
         ],
         "title": "ChatPage",
         "description": "Some of the chats, the one with the newest text first."
@@ -8859,6 +8883,25 @@
         ],
         "title": "ChatsByAge",
         "description": "How many chats each filter would show under the title that was given."
+      },
+      "ChatsByWhose": {
+        "properties": {
+          "own": {
+            "type": "integer",
+            "title": "Own"
+          },
+          "shared": {
+            "type": "integer",
+            "title": "Shared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "shared"
+        ],
+        "title": "ChatsByWhose",
+        "description": "How many chats fit the title that was given, of every age."
       },
       "Check": {
         "properties": {
@@ -18229,6 +18272,15 @@
         ],
         "title": "WebSearchedData",
         "description": "What left the system for a search of the web, and the pages it returned."
+      },
+      "Whose": {
+        "type": "string",
+        "enum": [
+          "own",
+          "shared"
+        ],
+        "title": "Whose",
+        "description": "Whose chats a list holds."
       },
       "Workflow": {
         "properties": {

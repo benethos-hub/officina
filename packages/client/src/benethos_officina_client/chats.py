@@ -10,7 +10,7 @@ from benethos_officina_client.connection import Connection, body_of, read, sent
 from benethos_officina_common.lists import ChatPage
 from benethos_officina_common.members import GivenAccess, Member, MemberList
 from benethos_officina_common.runs import Run
-from benethos_officina_common.states import ChatAge
+from benethos_officina_common.states import ChatAge, Whose
 from benethos_officina_common.threads import (
     Chat,
     ChatChange,
@@ -28,6 +28,7 @@ class ChatRequests(Connection):
     async def chats(
         self,
         *,
+        whose: Whose = Whose.OWN,
         age: ChatAge | None = None,
         title: str = "",
         day_began: datetime | None = None,
@@ -36,10 +37,11 @@ class ChatRequests(Connection):
     ) -> ChatPage:
         """Return chats, the one with the newest text of a person first.
 
+        They are the own ones, or those of others to which the user has access.
         ``title`` is a part of the title. ``day_began`` is when the day of the reader
         began, with a zone. Those behind the chat ``after`` follow it.
         """
-        query: dict[str, str | int] = {"title": title, "most": most}
+        query: dict[str, str | int] = {"whose": whose, "title": title, "most": most}
         given = {"age": age, "after": after}
         query |= {name: str(one) for name, one in given.items() if one is not None}
         if day_began is not None:

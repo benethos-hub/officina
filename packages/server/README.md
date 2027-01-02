@@ -87,7 +87,9 @@ without the id of a project is entered there.
 writing. It works with each table of `tables/members.py`, and whoever uses it names the
 table. `chat_members` holds the accesses to the chats, one row for each chat and user. An
 owner needs no row there and can have one. The rows of a user go when the user is
-removed. Nothing but [the list of them](#the-chats) reads the rows yet.
+removed. [The chats](#the-chats) say who reads the rows.
+
+`data/storage/chat_access.py` says for a query which chats of others a user can reach.
 
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
@@ -965,8 +967,9 @@ of the kind `chat`, and it is the only thread without a project.
 - A chat belongs to the user who began it. For every other user it does not exist, and
   neither do its runs, its files, its points and what waits in it. Each request for one of
   them answers as for an id that nobody has. An administrator sees no more than others.
-- A list, a count and a search hold the own chats alone. A live connection knows who asks,
-  and it leaves out what is of a chat of somebody else.
+- A list, a count and a search hold the own chats alone. `whose` below makes the one
+  exception. A live connection knows who asks, and it leaves out what is of a chat of
+  somebody else.
 - A chat that moved into a project is open to every user, with all its runs and files.
 - Each text of a person is a run in the line of the chat. A text that comes while the agent
   works waits. The next run begins when the one before it has ended, also when that one
@@ -1003,6 +1006,9 @@ of the kind `chat`, and it is the only thread without a project.
 | `PUT /api/chats/{id}/members/{user_id}` | gives a user access, or changes it. `access` is `read` or `write`. |
 | `DELETE /api/chats/{id}/members/{user_id}` | ends the access of a user |
 
+- `whose` says whose chats the list holds. That is `own`, also without it, or `shared` for
+  the chats of others to which the reader has access. `by_whose` counts both under the
+  title that was given, of every age. `opened_by_user` names the owner of each chat.
 - `age` filters the list by the newest text: `today`, `week` or `older`. A week is the last
   seven days, today included. The answer counts what each filter would show under the title
   that was given.
@@ -1014,13 +1020,15 @@ of the kind `chat`, and it is the only thread without a project.
   group of its own.
 
 The owner of a chat can give other users access to it, for reading or for writing. The
-server stores that and nothing more so far. For a user with access the chat still does
-not exist, as for every other user.
+list of a user with access names the chat, and nothing more is built so far. For every
+other request the chat still does not exist for that user.
 
 - The owner alone gives an access and ends it. A token reaches none of the three requests.
 - The server refuses with 409 to give access to the owner, and to a user who is not there
   or is switched off.
 - A user who is switched off later keeps the access. The owner can end it.
+- While the owner of a chat is switched off, the chat is out of sight for the others. Once
+  the owner is removed it stays so.
 - `shared_at` says since when the user has access. It stays when `access` changes.
 - It changes nothing to give the access that is there, or to end one that is not there.
 - Nothing keeps who had access before.

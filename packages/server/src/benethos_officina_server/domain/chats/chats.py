@@ -7,7 +7,7 @@ from datetime import UTC, datetime, time
 from typing import Final
 from uuid import UUID, uuid4
 
-from benethos_officina_common.states import ChatAge, RunState
+from benethos_officina_common.states import ChatAge, RunState, Whose
 from benethos_officina_common.texts import cut_name
 from benethos_officina_common.threads import MAX_CHAT_TITLE
 from benethos_officina_server.data.storage.database import Database, Transaction
@@ -67,7 +67,7 @@ class Chats:
     """What a person does with the chats.
 
     ``by`` is the user who acts or reads. Each sees the own chats alone. For another
-    user a chat does not exist.
+    user a chat does not exist, but the list names one to which that user has access.
     """
 
     def __init__(
@@ -129,6 +129,7 @@ class Chats:
     async def page(
         self,
         *,
+        whose: Whose = Whose.OWN,
         age: ChatAge | None = None,
         title: str = "",
         day_began: datetime | None = None,
@@ -142,18 +143,25 @@ class Chats:
         that the reader has. Raise ``UnknownChatError`` when there is no such chat.
         """
         wanted = WantedChats(
-            day_began=day_began or _midnight(), age=age, title=title.strip(), by=by
+            day_began=day_began or _midnight(),
+            age=age,
+            title=title.strip(),
+            by=by,
+            whose=whose,
         )
         async with self._database.transaction() as data:
-            if after is not None:
-                # A chat that moved into a project is still a place in the list.
-                owner = await data.chats.owner_of_place(after)
-                if owner is None or not may_see(by, owner):
-                    raise UnknownChatError(str(after))
+            if after is not None and not await data.chats.is_place(after, by):
+                raise UnknownChatError(str(after))
             # One more than asked for says whether others follow.
             found = await data.chats.page(wanted, after, most + 1)
-            counts = await data.chats.counts(wanted)
-        return ChatPage(chats=found[:most], older=len(found) > most, by_age=counts)
+            by_age = await data.chats.counts(wanted)
+            by_whose = await data.chats.counts_by_whose(wanted)
+        return ChatPage(
+            chats=found[:most],
+            older=len(found) > most,
+            by_age=by_age,
+            by_whose=by_whose,
+        )
 
     async def runs(self, chat_id: UUID, *, by: UUID) -> list[RunOfThread]:
         """Return the runs of a chat with their answers, in the order of its line."""

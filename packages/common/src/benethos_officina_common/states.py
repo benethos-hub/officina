@@ -160,6 +160,14 @@ class ChatAge(StrEnum):
     OLDER = "older"
 
 
+class Whose(StrEnum):
+    """Whose chats a list holds."""
+
+    OWN = "own"
+    # Those of others, to which the one who asks has access.
+    SHARED = "shared"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.

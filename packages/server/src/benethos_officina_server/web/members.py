@@ -41,7 +41,7 @@ def add_member_routes(app: FastAPI, of_chats: ChatMembers) -> None:
     ) -> sent.Member:
         """Give another user access to the own chat, or change the one of that user.
 
-        No access opens the chat yet. For every other user it still does not exist.
+        The access puts the chat into the list of that user. It opens nothing more yet.
         """
         with _refuse():
             return _sent(await of_chats.give(chat_id, user_id, given.access, by=by))

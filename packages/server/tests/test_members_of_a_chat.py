@@ -18,26 +18,13 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import UnknownChatError
 from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.errors import AccessRefusedError
-from given_browsers import another_browser
+from given_people import Person, people_at
 
 pytestmark = pytest.mark.nobody_signed_in
 NO_SUCH_USER = "There is no such user, or the user is switched off."
 GIVE = "PUT /api/chats/{chat_id}/members/{user_id}"
 END = "DELETE /api/chats/{chat_id}/members/{user_id}"
 LIST = "GET /api/chats/{chat_id}/members"
-
-
-class Person:
-    """A user with a browser."""
-
-    def __init__(self, browser: AsyncClient, signed_in: Any) -> None:
-        self._browser = browser
-        self.id: UUID = signed_in.user_id
-        self.user: dict[str, str] = signed_in.user
-
-    async def ask(self, act: str, body: Any = None, **ids: Any) -> Response:
-        method, path = act.split()
-        return await self._browser.request(method, path.format(**ids), json=body)
 
 
 @dataclass(frozen=True)
@@ -65,24 +52,14 @@ async def people(
     api: AsyncClient, database: Database, tables: str, let_in: Callable[..., Any]
 ) -> AsyncIterator[list[Person]]:
     """Ada, who manages the users, and Bo, Cy and Di, who do not."""
-    people, browsers = [], []
-    for name in ("Ada", "Bo", "Cy", "Di"):
-        role = "administrator" if name == "Ada" else "user"
-        signed_in = let_in(tables, name=name, role=role)
-        browsers.append(another_browser(api))
-        browsers[-1].headers.update(signed_in.headers)
-        people.append(Person(browsers[-1], signed_in))
-    yield people
-    for one in browsers:
-        await one.aclose()
+    async with people_at(api, tables, let_in, "Ada", "Bo", "Cy", "Di") as people:
+        yield people
 
 
 @pytest.fixture
 async def talk(people: list[Person]) -> Talk:
     _, bo, *_ = people
-    begun = await bo.ask("POST /api/chats", {"text": "Heat pumps"})
-    assert begun.status_code == 201, begun.text
-    return Talk(UUID(begun.json()["id"]), bo)
+    return Talk(await bo.begin("Heat pumps"), bo)
 
 
 @pytest.fixture

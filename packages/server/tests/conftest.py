@@ -180,6 +180,20 @@ def until_waiting(tables: str) -> UntilWaiting:
 
 
 @pytest.fixture
+def written(tables: str) -> Callable[..., None]:
+    """Set when a text of a chat was written, the first one without a place."""
+
+    def at(chat: UUID, time: datetime, place: int = 1) -> None:
+        with psycopg.connect(tables) as connection:
+            connection.execute(
+                "UPDATE runs SET opened_at = %s WHERE thread_id = %s AND place = %s",
+                (time, chat, place),
+            )
+
+    return at
+
+
+@pytest.fixture
 def in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
     """Write every time as the one in UTC, wherever a test runs."""
     monkeypatch.setattr(times, "of_this_machine", lambda at: at.astimezone(UTC))

@@ -1586,7 +1586,8 @@ export interface paths {
          * Page Chats
          * @description List the own chats, the one with the newest text of a person first.
          *
-         *     For the chat of another user every request answers that there is none.
+         *     With `shared` in `whose` it lists those of others to which the reader has
+         *     access. For every other chat each request answers that there is none.
          *
          *     `title` is a part of the title. `day_began` is when the day of the reader
          *     began. `week` holds the last seven days, today included. `after` is the id of
@@ -1701,7 +1702,7 @@ export interface paths {
          * Give Access To Chat
          * @description Give another user access to the own chat, or change the one of that user.
          *
-         *     No access opens the chat yet. For every other user it still does not exist.
+         *     The access puts the chat into the list of that user. It opens nothing more yet.
          */
         put: operations["give_access_to_chat_api_chats__chat_id__members__user_id__put"];
         post?: never;
@@ -3290,6 +3291,7 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            opened_by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Last Text At
              * Format: date-time
@@ -3306,6 +3308,7 @@ export interface components {
             /** Older */
             older: boolean;
             by_age: components["schemas"]["ChatsByAge"];
+            by_whose: components["schemas"]["ChatsByWhose"];
         };
         /**
          * ChatsByAge
@@ -3320,6 +3323,16 @@ export interface components {
             week: number;
             /** Older */
             older: number;
+        };
+        /**
+         * ChatsByWhose
+         * @description How many chats fit the title that was given, of every age.
+         */
+        ChatsByWhose: {
+            /** Own */
+            own: number;
+            /** Shared */
+            shared: number;
         };
         /** Check */
         Check: {
@@ -7069,6 +7082,12 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /**
+         * Whose
+         * @description Whose chats a list holds.
+         * @enum {string}
+         */
+        Whose: "own" | "shared";
         /** Workflow */
         Workflow: {
             /** Name */
@@ -10827,6 +10846,7 @@ export interface operations {
     page_chats_api_chats_get: {
         parameters: {
             query?: {
+                whose?: components["schemas"]["Whose"];
                 age?: components["schemas"]["ChatAge"] | null;
                 title?: string;
                 day_began?: string | null;

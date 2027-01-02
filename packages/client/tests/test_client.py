@@ -53,6 +53,7 @@ from benethos_officina_common.states import (
     RunState,
     ThreadFilter,
     ThreadState,
+    Whose,
 )
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.system import SettingsForAll
@@ -698,6 +699,9 @@ async def _share_a_chat(client: Client, other: UUID, ids: dict[str, str]) -> Non
     assert (await client.members_of_chat(chat.id)).members == [changed]
     await client.end_access_to_chat(chat.id, other)
     assert (await client.members_of_chat(chat.id)).members == []
+    # Nobody shares a chat with the one who asks.
+    page = await client.chats(whose=Whose.SHARED)
+    assert (page.chats, page.by_whose.shared, page.by_whose.own > 0) == ([], 0, True)
 
 
 async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) -> None:
