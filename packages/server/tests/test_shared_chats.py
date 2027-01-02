@@ -16,6 +16,8 @@ from given_people import Person, people_at
 pytestmark = pytest.mark.nobody_signed_in
 END = "DELETE /api/chats/{chat_id}/members/{user_id}"
 MOVE = "POST /api/chats/{chat_id}/move"
+# Gives a user an access to a project.
+MEMBER = "PUT /api/projects/{project_id}/members/{user_id}"
 Work = Callable[[UUID], Awaitable[Any]]
 # When the day of the readers began.
 DAY = datetime.fromisoformat("2026-12-28T00:00:00+00:00")
@@ -154,6 +156,45 @@ async def test_a_chat_of_others_that_moved_is_in_no_list_of_chats(
     for person, status in ((bo, 200), (cy, 404)):
         after = await person.browser.get("/api/chats", params={"after": str(shared)})
         assert after.status_code == status
+
+
+@pytest.mark.projects("private")
+async def test_a_shared_chat_goes_into_a_project_of_another_user(
+    people: list[Person], work: Work, database: Database
+) -> None:
+    _, bo, cy, di = people
+    shared = await bo.begin("Heat pumps")
+    assert (await bo.share(shared, cy, "write")).status_code == 200
+    (run,) = (await bo.read(f"/api/chats/{shared}"))["runs"]
+    family = await work(UUID(run["id"]))
+    await family.finish(family.root, "Done.")
+    made = await di.ask("POST /api/projects", {"name": "pumps"})
+    project = made.json()["id"]
+
+    async def let_in(person: Person, access: str) -> None:
+        body, ids = {"access": access}, {"project_id": project, "user_id": person.id}
+        given = await di.ask(MEMBER, body, **ids)
+        assert given.status_code == 200, given.text
+
+    async def answers(person: Person, thread: UUID, run: object) -> list[Any]:
+        paths = f"/api/chats/{thread}", f"/api/threads/{thread}", f"/api/runs/{run}"
+        got = [await person.browser.get(path) for path in paths]
+        return [(one.status_code, one.text) for one in got]
+
+    await let_in(bo, "write")
+    moved = await bo.ask(MOVE, {"project_id": project}, chat_id=shared)
+    assert moved.status_code == 200, moved.text
+    async with database.transaction() as data:
+        assert await data.chat_members.of(shared) == []
+    # The access to the chat was to write, and nothing of it is left.
+    assert await answers(cy, shared, run["id"]) == await answers(cy, uuid4(), uuid4())
+    await let_in(cy, "read")
+    for person in (bo, cy, di):
+        chat, thread, of_run = await answers(person, shared, run["id"])
+        assert (chat[0], thread, of_run[0]) == (404, (200, moved.text), 200)
+    more = "POST /api/threads/{thread_id}/runs"
+    refused = await cy.ask(more, {"task": "Go on."}, thread_id=shared)
+    assert refused.status_code == 403, refused.text
 
 
 async def test_the_chats_of_an_owner_who_is_switched_off_are_in_no_list(

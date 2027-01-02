@@ -31,7 +31,7 @@ def add_owner_routes(app: FastAPI, owners: Owners) -> None:
     async def hand_project_over(project_id: UUID, to: NextOwner, by: By) -> Project:
         """Give the own project to another user. The credential for its remote goes.
 
-        The owner before can still read it. A program with a token does not do this.
+        The owner before can still write in it. A program with a token does not do this.
         """
         try:
             with refuse_gone():
