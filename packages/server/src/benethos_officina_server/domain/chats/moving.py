@@ -53,9 +53,9 @@ async def hold_project(
     """Return the project that a chat goes into, held until the end.
 
     That is done before the chat is held, as everywhere. ``by`` is the user, who takes a
-    chat into the own projects alone. Raise ``UnknownProjectError`` for one that ``by``
-    does not read, ``NotAllowedError`` for one that ``by`` only has an access to,
-    ``ProjectArchivedError``, or ``NameTakenError``, ``RemoteRefusedError`` or
+    chat into a project in which ``by`` lets agents work. Raise ``UnknownProjectError``
+    for one that ``by`` does not read, ``NotAllowedError`` for one that ``by`` can only
+    read, ``ProjectArchivedError``, or ``NameTakenError``, ``RemoteRefusedError`` or
     ``UserGoneError`` for a new one.
     """
     if isinstance(to, ProjectForChat):
@@ -67,7 +67,7 @@ async def hold_project(
         return new.id
     await data.projects.lock(to)
     place = await data.places.of("project", to, by=by)
-    ruling = has_right_at(by, Right.OWN, place)
+    ruling = has_right_at(by, Right.OPERATE, place)
     if ruling is Ruling.UNKNOWN:
         raise UnknownProjectError(str(to))
     if not ruling:

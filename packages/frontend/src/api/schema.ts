@@ -894,7 +894,7 @@ export interface paths {
          * Hand Project Over
          * @description Give the own project to another user. The credential for its remote goes.
          *
-         *     The owner before can still read it. A program with a token does not do this.
+         *     The owner before can still write in it. A program with a token does not do this.
          */
         put: operations["hand_project_over_api_projects__project_id__owner_put"];
         post?: never;
@@ -1643,8 +1643,8 @@ export interface paths {
          * Move Chat
          * @description Take a chat into a project. It is a thread there, with the same id.
          *
-         *     The user has to own the project. There is no way back. The server refuses it
-         *     while a run of the chat works or waits.
+         *     The user has to own the project, or to write in it. There is no way back. The
+         *     server refuses it while a run of the chat works or waits.
          */
         post: operations["move_chat_api_chats__chat_id__move_post"];
         delete?: never;
@@ -1707,7 +1707,8 @@ export interface paths {
          * Give Access To Project
          * @description Give another user access to the own project, or change the one of that user.
          *
-         *     It is to read the project. The server takes no access to write in one yet.
+         *     It is to read the project, or to write in it. Who writes can read, and lets the
+         *     agents there work. The owner alone changes the project itself.
          */
         put: operations["give_access_to_project_api_projects__project_id__members__user_id__put"];
         post?: never;
@@ -11104,7 +11105,7 @@ export interface operations {
                     "application/json": components["schemas"]["Thread"];
                 };
             };
-            /** @description The project belongs to another user */
+            /** @description The user can only read the project */
             403: {
                 headers: {
                     [name: string]: unknown;

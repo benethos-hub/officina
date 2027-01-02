@@ -205,7 +205,7 @@ async def test_a_project_says_what_the_one_who_asks_has_there(
     assert (alone["access"], alone["shared"]) == ("owner", False)
 
 
-async def test_who_hands_a_project_over_can_only_read_it_then(
+async def test_who_hands_a_project_over_can_still_write_in_it(
     people: dict[str, AsyncClient], project: dict[str, Any], somebody: Any
 ) -> None:
     cy = await somebody("Cy")
@@ -216,12 +216,13 @@ async def test_who_hands_a_project_over_can_only_read_it_then(
     told = given.json()
     assert (told["owner"]["name"], told["access"], told["shared"]) == (
         "Cy",
-        "read",
+        "write",
         True,
     )
     assert (await before.get(path)).json() == told
-    for act in ("PATCH /api/projects/{project_id}", "POST /api/runs/{run_id}/stop"):
-        assert (await _ask(before, act, project)).status_code == 403
+    change = "PATCH /api/projects/{project_id}"
+    assert (await _ask(before, change, project)).status_code == 403
+    assert (await _ask(before, "POST /api/runs/{run_id}/stop", project)).is_success
     # It is the next owner who has every right now.
     assert (await cy.api.get(path)).json()["access"] == "owner"
     assert (await cy.api.patch(path, json={"description": "Cars."})).is_success

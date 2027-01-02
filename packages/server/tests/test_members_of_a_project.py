@@ -118,17 +118,22 @@ async def test_the_owner_gives_access_and_ends_it(
 
 
 async def test_another_access_takes_the_place_of_the_first(
-    shared: Shared, somebody: Any, give_access: Any
+    shared: Shared, somebody: Any
 ) -> None:
     cy = await somebody("Cy")
     first = (await shared.give(cy.id)).json()
-    # No request gives this one yet.
-    await give_access(shared.id, cy.id, Access.WRITE)
+    to_write = await shared.give(cy.id, "write")
+    assert (to_write.status_code, to_write.json()) == (200, first | {"access": "write"})
     assert await shared.members() == [first | {"access": "write"}]
+    page = await cy.api.get(f"/api/projects/{shared.id}")
+    assert page.json()["access"] == "write"
     changed = await shared.give(cy.id)
     # It is the same access since then, so its time stays.
     assert (changed.status_code, changed.json()) == (200, first)
-    assert (await shared.steps())[-1] == ("access_changed", ["read"], "Cy")
+    assert (await shared.steps())[-2:] == [
+        ("access_changed", ["write"], "Cy"),
+        ("access_changed", ["read"], "Cy"),
+    ]
 
 
 async def test_what_changes_nothing_leaves_no_step_and_is_no_news(
@@ -220,11 +225,9 @@ async def test_who_cannot_get_access_is_refused_with_the_reason(
         {"access": "owner"},
         {"access": None},
         {"access": "read", "until": 1},
-        # Nobody can write in a project of somebody else yet.
-        {"access": "write"},
     ],
 )
-async def test_a_project_is_shared_for_reading_alone(
+async def test_an_access_is_to_read_or_to_write(
     body: dict[str, Any], shared: Shared, somebody: Any
 ) -> None:
     cy = await somebody("Cy")
@@ -331,7 +334,7 @@ async def test_a_project_that_is_handed_over_at_that_moment_is_not_shared(
     database: Database,
     until_waiting: Any,
 ) -> None:
-    """Whoever comes second finds another owner, and can only read the project."""
+    """Whoever comes second finds another owner, and can only write in the project."""
     cy, di = await somebody("Cy"), await somebody("Di")
     await shared.give(di.id)
     async with asyncio.timeout(10):
