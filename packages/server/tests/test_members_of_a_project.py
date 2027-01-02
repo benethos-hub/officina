@@ -334,7 +334,7 @@ async def test_a_project_that_is_handed_over_at_that_moment_is_not_shared(
     database: Database,
     until_waiting: Any,
 ) -> None:
-    """Whoever comes second finds another owner, and can only read the project."""
+    """Whoever comes second finds another owner, and can only write in the project."""
     cy, di = await somebody("Cy"), await somebody("Di")
     await shared.give(di.id)
     async with asyncio.timeout(10):
