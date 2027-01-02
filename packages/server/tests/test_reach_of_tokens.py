@@ -119,6 +119,9 @@ GET /api/waiting/results
 """
 
 CLOSED = """
+GET /api/chats/{chat_id}/members
+DELETE /api/chats/{chat_id}/members/{user_id}
+PUT /api/chats/{chat_id}/members/{user_id}
 PUT /api/projects/{project_id}/owner
 PUT /api/settings
 PATCH /api/me

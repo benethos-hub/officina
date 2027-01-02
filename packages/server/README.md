@@ -49,7 +49,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/chats` | begin a chat, write the next text into it, put together what was said before, take it into a project, stop what works in the chats of a user who is removed or switched off, and give the projects of a removed one to another user | `projects`, `runs` |
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, say who has access to it, take it into a project, stop what works in the chats of a user who is removed or switched off, and give the projects of a removed one to another user | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, how a decision is taken back, how an entry is written in one line, whether the work that it speaks of is missing, and the directory of the lines | none |
@@ -87,7 +87,7 @@ without the id of a project is entered there.
 writing. It works with each table of `tables/members.py`, and whoever uses it names the
 table. `chat_members` holds the accesses to the chats, one row for each chat and user. An
 owner needs no row there and can have one. The rows of a user go when the user is
-removed. No request fills the table yet, so a chat is still there for its owner alone.
+removed. Nothing but [the list of them](#the-chats) reads the rows yet.
 
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
@@ -999,6 +999,9 @@ of the kind `chat`, and it is the only thread without a project.
 | `PATCH /api/chats/{id}` | gives a chat another title |
 | `POST /api/chats/{id}/runs` | enters the next text |
 | `POST /api/chats/{id}/move` | takes the chat into a project |
+| `GET /api/chats/{id}/members` | lists who has access to the chat beside its owner, in the order of the names |
+| `PUT /api/chats/{id}/members/{user_id}` | gives a user access, or changes it. `access` is `read` or `write`. |
+| `DELETE /api/chats/{id}/members/{user_id}` | ends the access of a user |
 
 - `age` filters the list by the newest text: `today`, `week` or `older`. A week is the last
   seven days, today included. The answer counts what each filter would show under the title
@@ -1009,6 +1012,18 @@ of the kind `chat`, and it is the only thread without a project.
   the front again, so a reader that goes through all pages can miss it there.
 - For the requests of threads a chat does not exist. The search finds it by its title, in a
   group of its own.
+
+The owner of a chat can give other users access to it, for reading or for writing. The
+server stores that and nothing more so far. For a user with access the chat still does
+not exist, as for every other user.
+
+- The owner alone gives an access and ends it. A token reaches none of the three requests.
+- The server refuses with 409 to give access to the owner, and to a user who is not there
+  or is switched off.
+- A user who is switched off later keeps the access. The owner can end it.
+- `shared_at` says since when the user has access. It stays when `access` changes.
+- It changes nothing to give the access that is there, or to end one that is not there.
+- Nothing keeps who had access before.
 
 A chat goes on in a project when a person moves it there. It is a thread of the project from
 then on, with the same id, the same title and all its runs. There is no way back.
@@ -1379,9 +1394,9 @@ sends a token of a user.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
   it shows it once. The database holds its SHA-256. That is enough for a value that nobody
   can guess, and so it is for a session.
-- A token does not reach the users, the record of the sign-ins, or what lies below
-  `/api/me`. Only `GET /api/me` is open to it. It reads the settings for all projects and
-  does not change them.
+- A token does not reach the users, the record of the sign-ins, who has access to a chat,
+  or what lies below `/api/me`. Only `GET /api/me` is open to it. It reads the settings for
+  all projects and does not change them.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.

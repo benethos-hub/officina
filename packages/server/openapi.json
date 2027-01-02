@@ -4696,6 +4696,171 @@
         }
       }
     },
+    "/api/chats/{chat_id}/members": {
+      "get": {
+        "summary": "List Members Of Chat",
+        "description": "List who has access to a chat beside its owner, in the order of the names.",
+        "operationId": "list_members_of_chat_api_chats__chat_id__members_get",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "403": {
+            "description": "A program with a token does not do this"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/members/{user_id}": {
+      "put": {
+        "summary": "Give Access To Chat",
+        "description": "Give another user access to the own chat, or change the one of that user.\n\nNo access opens the chat yet. For every other user it still does not exist.",
+        "operationId": "give_access_to_chat_api_chats__chat_id__members__user_id__put",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GivenAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "403": {
+            "description": "A program with a token does not do this"
+          },
+          "409": {
+            "description": "The user is not active, or owns the chat"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Access To Chat",
+        "description": "End the access of a user to the own chat. One without access stays so.",
+        "operationId": "end_access_to_chat_api_chats__chat_id__members__user_id__delete",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "403": {
+            "description": "A program with a token does not do this"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/overview/projects": {
       "get": {
         "summary": "List Standing Projects",
@@ -6582,6 +6747,15 @@
         ],
         "title": "Ability",
         "description": "What an agent or a project can need of a worker."
+      },
+      "Access": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ],
+        "title": "Access",
+        "description": "What the owner of a project or a chat gives to another user."
       },
       "Account": {
         "properties": {
@@ -9950,6 +10124,20 @@
         "title": "GitServer",
         "description": "Which product the remote of a project is. A person names it.\n\nEach takes another push. A push for the wrong product can succeed and open nothing."
       },
+      "GivenAccess": {
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "access"
+        ],
+        "title": "GivenAccess",
+        "description": "What the owner gives to one user."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -10310,6 +10498,46 @@
         ],
         "title": "MadeUser",
         "description": "A user that was made just now, with the password to hand on."
+      },
+      "Member": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/NamedUser"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "shared_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Shared At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user",
+          "access",
+          "shared_at"
+        ],
+        "title": "Member",
+        "description": "A user to whom the owner gave access."
+      },
+      "MemberList": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "title": "MemberList",
+        "description": "Who has access beside the owner, in the order of the names."
       },
       "MemoryArchive": {
         "properties": {

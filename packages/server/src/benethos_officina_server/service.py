@@ -19,6 +19,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import LeftBehind
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.requests import Console
@@ -244,6 +245,7 @@ def _parts_of_web(
         links=Links(database, live),
         threads=Threads(database, live, tasks, catalog),
         chats=Chats(database, live, tasks, catalog, settings.remotes_without_tls),
+        chat_members=ChatMembers(database),
         results=Results(database, live, tasks, catalog),
         lists=Lists(database),
         runs=Runs(database, live, tasks, catalog),

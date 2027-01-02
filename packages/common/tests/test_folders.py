@@ -44,6 +44,7 @@ IMPORTS: dict[str, set[str]] = {
     "points": {"messaging", "states", "users"},
     "stored_events": {"messaging", "users"},
     "users": {"texts"},
+    "members": {"users"},
 }
 
 
