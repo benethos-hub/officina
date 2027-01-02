@@ -199,7 +199,8 @@ joins two decisions.
 - Four kinds of commands pass by a fixed rule for every agent with
   commands: the tests with `uv`, the name of the last commit, the
   date, and a look into the history of the repository with options
-  that only read. (2027-01-01)
+  that only read. They came in addition to those that passed already,
+  and the folder `config/checks` holds the whole list. (2027-01-01)
 - Commands that only read pass by a fixed rule as well: `echo` with
   plain words, `find` without an option that writes or starts
   something, `sed -n` that prints lines by their numbers, and an error
