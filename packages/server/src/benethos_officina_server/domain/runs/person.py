@@ -3,7 +3,8 @@
 The coordinator may change some things only when a person asks for it who may change
 them: the owner of the project. The server reads from what is stored whether the owner
 took part, and which addresses, names of files and other words stood before the owner.
-What another user wrote, or was told, counts for nothing here.
+What another user wrote, or was told, counts for nothing here. When another user took
+part in the run too, only what stood before the owner in this run counts.
 """
 
 from __future__ import annotations
@@ -29,8 +30,8 @@ _NOT_THE_OWNER: Final = (
     " this run. Say so in your answer."
 )
 _NOT_NAMED: Final = (
-    "{who} has not named this {what}. Ask with ask_above and name it. One question can"
-    " name several {what}s."
+    "{who} has not named this {what}{where}. Ask with ask_above and name it. One"
+    " question can name several {what}s."
 )
 
 
@@ -54,6 +55,20 @@ class Person:
         """The words for the owner. With others in the run "the person" is not clear."""
         return "The owner of the project" if self.others else "The person"
 
+    @property
+    def where(self) -> str:
+        """The words for the texts that count, to stand behind ``who`` has not done."""
+        return " in this run" if self.others else ""
+
+    @property
+    def _counting(self) -> tuple[str, ...]:
+        """The texts in which something can be named.
+
+        With the owner alone in the run these are the texts of earlier runs too. With
+        another user in it they are those of this run.
+        """
+        return self.of_this_run if self.others else self.texts
+
     def why_not(self) -> str | None:
         """Say why nothing can be changed for anybody in this run, or ``None``."""
         if self.took_part:
@@ -64,15 +79,15 @@ class Person:
         """Say why a thing cannot be changed that has to be named, or ``None``."""
         if self.named(name):
             return None
-        return _NOT_NAMED.format(who=self.who, what=what)
+        return _NOT_NAMED.format(who=self.who, what=what, where=self.where)
 
     def saw(self, address: str) -> bool:
-        """Say whether an address stands in one of the texts, and not a part of one."""
+        """Say whether an address stands in a text that counts, not as a part of one."""
         wanted = _plain(address)
-        return any(wanted in _addresses_in(text) for text in self.texts)
+        return any(wanted in _addresses_in(text) for text in self._counting)
 
     def named(self, name: str) -> bool:
-        """Say whether the name of a file or a link stands in a text as a whole word.
+        """Say whether a file or a link is named in a text that counts, as a whole word.
 
         Capital letters make no difference. A path that ends with the name is no such
         word, since it can lead to another file.
@@ -80,7 +95,7 @@ class Person:
         word = re.compile(
             rf"(?<![\w./\\-]){re.escape(name)}(?![\w-]|\.[\w-])", re.IGNORECASE
         )
-        return any(word.search(text) for text in self.texts)
+        return any(word.search(text) for text in self._counting)
 
     def read(self, words: str) -> bool:
         """Say whether these words stand in a text of this run, one behind the other.

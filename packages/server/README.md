@@ -637,14 +637,17 @@ began the run, wrote to the coordinator or answered a question of it.
 
 - **What another user writes counts for nothing here.** The coordinator is told that only
   the owner can have it changed. When others took part in the run too, the owner has to have
-  named a link that goes or gets another address, and an attachment that is saved.
+  named a link that goes or gets another address, and an attachment that is saved. What the
+  owner named in an earlier run does not count then.
 - **The newest answer counts when it was for the owner alone.** A short yes can mean
   something else when the answer was for another user. An answer to notices was for
   everybody who took part until then, in the console and in the threads that the notices
   tell of. The server does not store for whom the coordinator entered a run in a thread.
 - **What opens something new, or cannot be taken back, takes more.** A new address has
   to stand in what the owner wrote, or in a question or the newest answer that the
-  owner got. The same holds for the name of a file that is to go.
+  owner got. The same holds for the name of a file that is to go. With the owner alone in
+  the run a text of an earlier run counts as well. When others took part too, it has to be
+  one of this run. The newest answer is one when the owner began the run.
 - **The instructions of the project reach every agent of every later run.** So the exact
   words have to have stood before the owner in this very run, those that come and those
   that go: in what the owner wrote, in a question that the owner answered, or in the
