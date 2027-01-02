@@ -40,7 +40,9 @@ def fetched(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
     """The addresses that were fetched, and whether one could lie inside."""
     asked = []
 
-    async def fetch(address: str, *, inside: bool = False) -> Page:
+    async def fetch(
+        address: str, *, inside: bool = False, below: str | None = None
+    ) -> Page:
         asked.append((address, inside))
         if address.endswith("away"):
             raise PageError("Its server answered with status 404.")

@@ -192,6 +192,58 @@ async def test_a_way_on_to_elsewhere_is_not_followed(
     assert len(web.asked) == 1
 
 
+@pytest.mark.parametrize(
+    ("target", "read"),
+    [
+        ("/guide/a/", True),
+        ("/guide/b?page=2", True),
+        ("/prices", False),
+        ("/guide/%2e%2e/prices", False),
+        ("http://pages.example/guide/b", False),
+        ("https://pages.example:8443/guide/b", False),
+    ],
+)
+async def test_a_page_below_a_link_sends_on_below_it_alone(
+    target: str, read: bool, web: Web
+) -> None:
+    web.answer = lambda request: (
+        _on_to(target) if request.url.path == "/guide/a" else _html("<p>Here.")
+    )
+    page, link = "https://pages.example/guide/a", "https://pages.example/guide/"
+    if read:
+        assert (await fetch(page, below=link)).lines == ["Here."]
+    else:
+        with pytest.raises(PageError, match="not below the address of the link"):
+            await fetch(page, below=link)
+        assert len(web.asked) == 1
+
+
+async def test_a_page_below_a_link_can_send_on_to_the_encrypted_one(web: Web) -> None:
+    web.answer = lambda request: (
+        _html("<p>Here.")
+        if request.url.scheme == "https"
+        else _on_to(f"https://pages.example{request.url.path}")
+    )
+    link = "http://pages.example/guide/"
+    page = await fetch(f"{link}a", below=link)
+    assert (page.address, page.lines) == ("https://pages.example/guide/a", ["Here."])
+
+
+@pytest.mark.parametrize("kind", ["text/html", "text/plain"])
+async def test_a_page_says_where_its_links_lead(kind: str, web: Web) -> None:
+    """They count from the address at which the page was found."""
+    text = '<a href="b">B</a> https://pages.example/c'
+    found = httpx2.Response(200, text=text, headers={"content-type": kind})
+    web.answer = lambda request: (
+        found if request.url.path == "/guide/" else _on_to("/guide/")
+    )
+    page = await fetch("https://pages.example/guide")
+    found_at = "guide/b" if kind == "text/html" else "c"
+    assert [one.address for one in page.targets] == [
+        f"https://pages.example/{found_at}"
+    ]
+
+
 async def test_a_way_on_carries_no_name_and_no_password(web: Web) -> None:
     web.answer = lambda request: (
         _html("<p>Here.")

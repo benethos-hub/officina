@@ -7,12 +7,17 @@ holds something from outside begins with these words.
 from __future__ import annotations
 
 
-def behind_link(name: str, commit: str | None = None) -> str:
+def behind_link(
+    name: str, commit: str | None = None, *, page: str | None = None
+) -> str:
     """Name the source to which a link of the project leads.
 
-    The files of a repository are those of one commit. A page has none.
+    The files of a repository are those of one commit. A page has none. ``page`` is the
+    path of one that lies below the address of the link.
     """
     link = f"the link {name} of the project"
+    if page is not None:
+        return f"the page {page} below {link}"
     return link if commit is None else f"the commit {commit} behind {link}"
 
 
