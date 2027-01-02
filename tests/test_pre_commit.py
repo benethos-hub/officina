@@ -128,6 +128,9 @@ SECRETS = {
     f"Kennwort={MIXED}": "Kennwort=",
     f"psql --password {VALUE}": "--password ",
     f'"db_password": "{VALUE}$x"': "password",
+    # The values differ from those above, so that each line has a find of its own.
+    f"GITHUB_TOKEN_FILE=ghp_{MIXED[1:]}": "ghp_b1Ab",
+    f"ANTHROPIC_KEY_FILE: sk-ant-{MIXED[1:]}": "sk-ant-b1Ab",
 }
 
 
@@ -179,6 +182,8 @@ def test_an_ordinary_text_passes(yard: Yard) -> None:
         "key: IdempotencyKey = made",
         "refresh_token = tokens.refresh_token",
         "OFFICINA_POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password",
+        "GITHUB_TOKEN_FILE=deploy/token_of_server_2",
+        "anthropic_key_file: deploy/key_of_server_2",
         'idempotency_key = "send-2024-order-17"',
         "Co-Authored-By: Claude <noreply@anthropic.com>",
         "The basic idea is the first-of-its-kind.",

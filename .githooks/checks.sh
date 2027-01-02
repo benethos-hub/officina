@@ -126,7 +126,7 @@ with_both() { grep -aE '://[^@]*[0-9]' | grep -aE '://[^@]*[A-Za-z]'; }
 # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
 # parts such as _ENV or with a number, then = or :, maybe a quote, then the value.
 # _KEYWORD is no such name. A value that starts with / is a path.
-credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_?[0-9]+|_[A-Z0-9]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
+by_name="(TOKEN|SECRET|PASSWORD|_KEY)(_?[0-9]+|_[A-Z0-9]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
 # The same in any case, as JSON and YAML write it: a name that ends in
 # token, secret, password or _key, then = or :, then a quoted value, or a
 # bare one that ends the line or a word. A bare value with a dot or a
@@ -220,10 +220,11 @@ unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\2
 # nothing: everyone can read them here, and they are no credential, address
 # or path of anyone.
 made_up='Q7made0up'
-exact="$credential|$address_with_token|$wide_env|$address|$place|$drive"
+exact="$credential|$by_name|$address_with_token|$wide_env|$address|$place|$drive"
 for_exact="ghp_""$made_up$made_up
 https:/""/$made_up$made_up@git/
 PASSWORD1=""$made_up
+TOKEN_A: ""$made_up$made_up
 nobody@""made-up-by-the-hooks.zz
 \\\\""made-up-by-the-hooks\\nothing
 Q:""/made_up_by_the_hooks"
@@ -236,6 +237,7 @@ for_unseen=$(printf '\342\200\213')
 as_credentials="ghp_$made_up$made_up
 https://$made_up$made_up@
 PASSWORD1=$made_up
+TOKEN_A: $made_up$made_up
 TOKEN $made_up$made_up
 passwd: $made_up$made_up
 pwd: '$made_up'"
@@ -297,6 +299,10 @@ without_key_of_nothing() {
     sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g"
 }
 
+without_blanks_around() {
+    sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+}
+
 # look_closer <lines> <what they are, for the notes>
 look_closer() {
     added=$(printf '%s\n' "$1" "$for_exact" "$for_any_case" \
@@ -307,13 +313,15 @@ look_closer() {
             printf '%s\n' "$keyless" | grep -aoE "$credential"
             printf '%s\n' "$keyless" | grep -aoiE "$header" | with_digit
             printf '%s\n' "$keyless" | grep -aoE "$address_with_token" | with_both
-            printf '%s\n' "$keyless" | grep -aoiE "$named"
-            printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed
-            printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed
-        } \
-            | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
-            | grep -avE "$reference" \
-            | awk '!seen[$0]++'
+            # What only a name tells of can be a reference. What has the form of a
+            # provider, of a header or of an address is none, whatever name it has.
+            {
+                printf '%s\n' "$keyless" | grep -aoE "$by_name"
+                printf '%s\n' "$keyless" | grep -aoiE "$named"
+                printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed
+                printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed
+            } | without_blanks_around | grep -avE "$reference"
+        } | without_blanks_around | awk '!seen[$0]++'
     ) || broken
     others_than "$found" "$as_credentials"
     if [ -n "$others" ]; then
