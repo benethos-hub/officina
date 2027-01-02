@@ -27,10 +27,11 @@ export function ChatView({ chatId }: { chatId: string | null }) {
   const { data: chat, unknown } = useChat(chatId, stand);
   const [asked, setAsked] = useState<"rename" | "move" | "share" | null>(null);
   const [text, setText, addToText] = useNextText();
-  const whose = useWhoseChat(chat);
+  const whoseChat = useWhoseChat();
   if (chatId !== null && unknown) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
   const title = chat?.title ?? "New chat";
+  const whose = chat === null ? undefined : whoseChat(chat);
   const page = (
     <Page>
       <PageHead
@@ -40,7 +41,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
           { label: title },
         ]}
         title={title}
-        lead={whose}
+        lead={whose === undefined ? undefined : `${whose}.`}
       >
         {chat !== null && (
           <May act="own">

@@ -46,7 +46,7 @@ export function EndOfUser({ user, changed }: OfUser) {
       )}
       {asking === "off" && (
         <Removing
-          question={`Switch ${user.name} off? Their sessions and tokens end. Switching on again does not bring those back.`}
+          question={`Switch ${user.name} off? Their sessions and tokens end. The chats that they shared go out of sight until they are switched on again. Sessions and tokens do not come back then.`}
           button={`Switch ${user.name} off`}
           stay="Cancel"
           remove={async () => {

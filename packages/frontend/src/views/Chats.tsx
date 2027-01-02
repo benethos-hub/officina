@@ -9,10 +9,11 @@ import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
-import { dayBegan, useChatPage } from "../live/chats";
-import type { ChatFilter } from "../live/chats";
+import { countOfShared, dayBegan, useChatPage } from "../live/chats";
+import type { ChatFilter, Whose } from "../live/chats";
 import { CHATS, NEW_CHAT, OVERVIEW, chatAddress } from "./address";
 import { Time } from "./Time";
+import { useWhoseChat } from "./whoseChat";
 
 /** How many chats the overview shows. The page of the chats shows all. */
 const ON_OVERVIEW = 6;
@@ -20,13 +21,21 @@ const ON_OVERVIEW = 6;
 type Age = "all" | ChatAge;
 
 /** What a person picked to narrow the chats, and the fields to pick it with. */
-function useFilters(): { filter: ChatFilter; fields: (page: ChatPage) => ReactNode } {
+function useFilters(whose: Whose): {
+  filter: ChatFilter;
+  fields: (page: ChatPage) => ReactNode;
+} {
   const [words, setWords] = useState("");
   const [age, setAge] = useState<Age>("all");
   // The day stays the one in which the page opened.
   const [began] = useState(dayBegan);
   return {
-    filter: { age: age === "all" ? null : age, title: words.trim(), dayBegan: began },
+    filter: {
+      whose,
+      age: age === "all" ? null : age,
+      title: words.trim(),
+      dayBegan: began,
+    },
     fields: ({ by_age: counts }) => (
       <>
         <SearchField label="Find a chat" words={words} change={setWords} />
@@ -46,9 +55,13 @@ function useFilters(): { filter: ChatFilter; fields: (page: ChatPage) => ReactNo
   };
 }
 
-/** The page with every chat, the one with the newest text first. */
+/**
+ * The page with the chats of the user, or with those that others have shared with them,
+ * the one with the newest text first.
+ */
 export function ChatList() {
-  const { filter, fields } = useFilters();
+  const [whose, setWhose] = useState<Whose>("own");
+  const { filter, fields } = useFilters(whose);
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
   const { data: page, unknown } = useChatPage(filter, soFar.most);
   return (
@@ -64,7 +77,20 @@ export function ChatList() {
           </ButtonLink>
         )}
       </PageHead>
-      {page !== null && <Tools>{fields(page)}</Tools>}
+      {page !== null && (
+        <Tools>
+          <Picks
+            label="Whose chats"
+            choices={[
+              { value: "own", label: "Yours" },
+              { value: "shared", label: "Shared with you", count: countOfShared(page) },
+            ]}
+            picked={whose}
+            pick={setWhose}
+          />
+          {fields(page)}
+        </Tools>
+      )}
       <Sheet>
         <Loading unknown={unknown} />
         {page !== null && (
@@ -91,7 +117,7 @@ export function ChatList() {
  * part is not there either.
  */
 export function RecentChats() {
-  const { filter, fields } = useFilters();
+  const { filter, fields } = useFilters("own");
   const { data: page, unknown } = useChatPage(filter, ON_OVERVIEW);
   if (page === null) return <Loading unknown={unknown} />;
   // Without a chat there is nothing to filter.
@@ -117,6 +143,7 @@ export function RecentChats() {
 }
 
 function ChatRows({ page }: { page: ChatPage }) {
+  const whoseChat = useWhoseChat();
   return (
     <Rows label="Chats" plain>
       {page.chats.map((chat) => (
@@ -124,6 +151,7 @@ function ChatRows({ page }: { page: ChatPage }) {
           key={chat.id}
           href={chatAddress(chat.id)}
           title={chat.title}
+          about={whoseChat(chat)}
           when={<Time value={chat.last_text_at} />}
         />
       ))}
@@ -133,6 +161,6 @@ function ChatRows({ page }: { page: ChatPage }) {
 
 /** What a list says in place of its rows. */
 function wordsWithout(page: ChatPage, filter: ChatFilter): string {
-  if (filter.title === "" && page.by_age.every === 0) return "There is no chat yet.";
-  return "No chat fits.";
+  if (filter.title !== "" || page.by_age.every > 0) return "No chat fits.";
+  return filter.whose === "own" ? "There is no chat yet." : "Nobody has shared a chat with you.";
 }

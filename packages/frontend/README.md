@@ -80,9 +80,15 @@ page says "a person". A text of another user stands on the other side of a talk.
 
 `views/access.tsx` decides whether a page shows an act. A page view wraps its content in
 `AccessTo`, and a module with an act asks there. A user who only reads sees who owns the
-project or the chat where a text field would stand. The server does not name the access yet,
-so everybody counts as the owner. `views/readerPages.test.tsx` lists what each page offers
-to an owner, a writer and a reader.
+project or the chat where a text field would stand. The server names the access with each
+chat. With a project it does not name it yet, so everybody counts as the owner there.
+`views/readerPages.test.tsx` lists what each page offers to an owner, a writer and a reader.
+
+The owner of a chat shares it from its page with `views/SharingCard.tsx`, for reading or
+for writing. The head of the chat and of its runs tells every other user whose chat it is.
+The page of the chats shows a person their own ones or those shared with them. The overview,
+the bar and the form that moves a chat stay with their own. The page of a user says before
+somebody switches them off or removes them that their shared chats go out of sight.
 
 `src/api/session.ts` holds the requests of the sign-in. Every page stands below the entrance,
 and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
@@ -131,8 +137,8 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
-| the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
-| a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
+| the chats | `#/chats` | the talks of a person with one agent, without a project, their own or shared with them: find one and open it |
+| a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, sharing, and the way into a project. `#/chats/new` is a chat without a text yet. |
 | the settings for all projects | `#/settings` | the writing rules and the language of the answers for every project and every chat, the values that a new project begins with, the workers, the state of the server and what it read from its files |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |

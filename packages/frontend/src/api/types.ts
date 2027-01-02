@@ -27,12 +27,18 @@ export type GitServer = Schemas["GitServer"];
 export type ProjectInList = Schemas["ProjectInList"];
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
-/** A chat in a list, with the time of its newest text. */
-export type ChatInList = Schemas["ChatInList"];
+/** A chat in a list, with the time of its newest text and with its owner. */
+export type ChatInList = Schemas["ChatInList"] & Pick<Schemas["Chat"], "opened_by_user">;
 /** The filters of the chats by the time of the newest text. */
 export type ChatAge = Schemas["ChatAge"];
-/** One page of chats, and how many each filter would show. */
-export type ChatPage = Schemas["ChatPage"];
+/**
+ * One page of chats, how many each filter would show, and how many chats of others the
+ * user has access to. Written by hand until the description of the API has it.
+ */
+export type ChatPage = Omit<Schemas["ChatPage"], "chats"> & {
+  chats: ChatInList[];
+  shared: number;
+};
 /**
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,
  * and the run names the files that went with the text. `access` says what the one who

@@ -15,8 +15,12 @@ import { readSomeChats } from "./pages";
 
 const PATH = "/api/chats";
 
+/** The chats of the user, or those that others have shared with them. */
+export type Whose = "own" | "shared";
+
 /** Which chats a page asks for. */
 export interface ChatFilter {
+  whose: Whose;
   /** Null for every time. */
   age: ChatAge | null;
   /** A part of the title. Empty for any title. */
@@ -36,6 +40,8 @@ function concerns(change: Change): boolean {
  */
 export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> {
   const asked = new URLSearchParams();
+  // Without it the server gives the own ones, as the bar asks for them.
+  if (filter.whose === "shared") asked.set("whose", filter.whose);
   if (filter.age !== null) asked.set("age", filter.age);
   if (filter.title !== "") asked.set("title", filter.title);
   asked.set("day_began", filter.dayBegan);
@@ -43,6 +49,11 @@ export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> 
   return useLoaded<ChatPage>(`${PATH}?${asked.toString()}`, concerns, {
     read: readSomeChats,
   });
+}
+
+/** How many chats of others the user has access to. */
+export function countOfShared(page: ChatPage): number {
+  return page.shared;
 }
 
 /** How many chats the bar lists. */
