@@ -30,6 +30,7 @@ from pydantic_ai.models.function import (
 from benethos_officina_common.messages import from_bytes
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.subjects import show_sign
+from benethos_officina_server.data.messaging.connection import wait_until_known
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.turns.signs import Signs, Watched
 from one_part import InOnePart
@@ -164,7 +165,7 @@ async def test_a_worker_may_send_a_sign(
     worker: WorkerConnection, server: Client, subject_prefix: str
 ) -> None:
     signs = await server.subscribe(show_sign(subject_prefix))
-    await server.flush()
+    await wait_until_known(server)
     sign = RequestSign(
         run_id=uuid4(), agent_id=uuid4(), turn=1, phase="thinks", seconds=2, tokens=9
     )
