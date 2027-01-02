@@ -36,7 +36,7 @@ day.
 | [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) | Attachments and results of a project. An agent looks at pictures and reads documents. The console shows a saved file as a card. An agent changes a Word document in place. | built | 2026-12-30 | [worker](../packages/worker/README.md#pictures-and-documents), [web interface](../packages/frontend/README.md#the-attachments-and-the-results-of-a-project) |
 | [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md) | A writer, a product owner, a keeper of the memory, and an engineer that prepares a release. | built | each way on 2026-12-30 | [config](../config/README.md) |
 | [MEMORY_DIRECTORY.md](MEMORY_DIRECTORY.md) | The directory of the memory that an agent gets with its task. | built | 2026-12-31 | [server](../packages/server/README.md#the-directory-by-subject) |
-| [SANDBOX.md](SANDBOX.md) | What the sandbox of an agent is, and how it could last and belong to a project. | the first step, the name, is built. From section 4 on it is a proposal. | | [sandbox](../containers/sandbox/README.md), [worker](../packages/worker/README.md#commands) |
+| [SANDBOX.md](SANDBOX.md) | What the sandbox of an agent is, and how it could last and belong to a project. | the first step, the name, is built. From section 4 on it is a proposal. | | [sandbox](../containers/images/sandbox/README.md), [worker](../packages/worker/README.md#commands) |
 | [PROJECT_LEVEL.md](PROJECT_LEVEL.md) | The picture of a project, and where its parts end. | a proposal | | |
 
 One part has no design of its own. The branch that new threads start
