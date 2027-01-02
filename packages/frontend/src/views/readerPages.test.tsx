@@ -95,7 +95,13 @@ function giveHeld() {
   ]);
 }
 
-function giveWaiting() {
+/**
+ * The lists of what waits, as the server gives them to one with that access. A command and
+ * a point of the memory are for the owner. Who only reads gets nothing.
+ */
+function giveWaiting(access: Access) {
+  const owns = access === "owner";
+  const acts = access !== "read";
   const question = aQuestion("cars-1", { ...WAYS, thread_id: "cars", thread: "Count cars" });
   const command = { ...question, agent_id: "b", question: null, command: COMMAND };
   const offered = {
@@ -111,13 +117,15 @@ function giveWaiting() {
     steps: [],
     entries: [],
   };
+  const given = (list: unknown[]) => (acts ? list : []);
   for (const of of ["", "?project=parking"]) {
-    set(`/api/waiting${of}`, [question, command]);
-    set(`/api/waiting/points${of}`, [aPointQuestion([offered])]);
+    set(`/api/waiting${of}`, given(owns ? [question, command] : [question]));
+    set(`/api/waiting/points${of}`, owns ? [aPointQuestion([offered])] : []);
   }
-  set("/api/waiting/lines?project=parking", [aHeldLine("cars")]);
-  set("/api/waiting/results?project=parking", [aCheckedResult("fees"), aMissingResult("gone")]);
-  set("/api/waiting/pauses?project=parking", [aWaitingPause("cars-1", WAYS)]);
+  set("/api/waiting/lines?project=parking", given([aHeldLine("cars")]));
+  const results = [aCheckedResult("fees"), aMissingResult("gone")];
+  set("/api/waiting/results?project=parking", given(results));
+  set("/api/waiting/pauses?project=parking", given([aWaitingPause("cars-1", WAYS)]));
 }
 
 function giveMemory() {
@@ -204,7 +212,6 @@ beforeEach(() => {
   set("/api/projects/parking/members", { members: [member] });
   giveThreads();
   giveHeld();
-  giveWaiting();
   giveMemory();
   giveFiles();
   giveChats();
@@ -249,6 +256,10 @@ async function see(address: string, access: Access, press: string[]): Promise<Se
   giveChats(access);
   window.location.hash = address;
   giveProject(access);
+  // The two pages over all projects show what they are given and ask nobody. So all three
+  // are given the same there.
+  const overAll = address === "#/overview" || address === "#/waiting";
+  giveWaiting(overAll ? "owner" : access);
   const user = { ...(access === "owner" ? ADA : BO), role: "user" } as const;
   render(
     <UserContext value={user}>
@@ -458,8 +469,10 @@ const PAGES: Page[] = [
     address: "#/projects/parking/settings",
     stays: ["Pack the repository"],
     owner: [
+      "Access",
       "Archive the project",
       "Change",
+      "Change the access of Bo",
       "End the access of Bo",
       "Hand over",
       "Remove it",
@@ -485,6 +498,31 @@ test.each(PAGES)("$address $press", async (page) => {
   expect(instead?.[1]).toBe(page.insteadOfField);
   expect(write.text + own.text).not.toContain("You can read this");
 });
+
+test.each(["#/runs/one", "#/threads/cars"])(
+  "%s shows a waiting command to everybody, and says who decides to all but the owner",
+  async (address) => {
+    const asked = /May the agent [^?]+ run this command\?/g;
+    const words = "Only Ada decides on this command.";
+    for (const access of ["read", "write"] as const) {
+      const { text } = await see(address, access, []);
+      expect(text.match(asked)).toHaveLength(1);
+      expect(text).toContain(words);
+    }
+    const own = await see(address, "owner", []);
+    expect(own.text.match(asked)).toHaveLength(1);
+    expect(own.text).not.toContain(words);
+  },
+);
+
+test.each(["#/runs/one", "#/threads/cars"])(
+  "%s shows a question to one who reads, who is not asked",
+  async (address) => {
+    const { text } = await see(address, "read", []);
+    expect(text).toMatch(/The agent( \d+ \w+)? asksWhich rate\?/);
+    expect(text).not.toContain("asks you");
+  },
+);
 
 // The server gives these pages only what the one who asks may act on, and a new chat is
 // open to every user. So all three can use the same.

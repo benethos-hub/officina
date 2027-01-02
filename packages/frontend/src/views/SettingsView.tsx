@@ -18,16 +18,34 @@ import { SharingCard } from "./SharingCard";
 import type { Level } from "./SharingCard";
 import { Unknown } from "./Unknown";
 
-/** What the owner of a project can give to another user. */
-const LEVELS: [Level] = [
-  {
-    access: "read",
-    label: "Reading",
-    says:
-      "They see all of the project and can download it, with its memory and histories." +
-      " They change nothing in it.",
-  },
-];
+const READING: Level = {
+  access: "read",
+  label: "Reading",
+  says:
+    "They see all of the project and can download it, with its memory and histories." +
+    " They change nothing in it.",
+};
+
+/** What the owner of a project can give to another user. The first is picked at the start. */
+function levelsOf({ remote }: Project): [Level, Level] {
+  const push =
+    remote === null
+      ? ""
+      : " Agents that they set to work can push to the Git server of the project, with" +
+        " its credential where it has one. A plain push that their task asks for can run" +
+        " without a question to you.";
+  const says =
+    "They read all of it and set the agents to work. They open and close threads, with or" +
+    " without the result, give tasks, answer questions, stop runs and let paused work and" +
+    " held lines go on. Files sent with their texts become attachments. They change no" +
+    " setting, link or instructions, remove no file and decide on no point of the memory" +
+    " themselves. A command that a person has to allow waits for you." +
+    push +
+    " For their texts too, the coordinator confirms results and takes points into the" +
+    " memory where your settings let it. It changes links, instructions and attachments," +
+    " and removes files, only when you ask.";
+  return [READING, { access: "write", label: "Writing", says }];
+}
 
 /** The settings of a project: how it works and where its work lies. */
 export function SettingsView({ projectId }: { projectId: string }) {
@@ -54,7 +72,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
   );
 }
 
-/** Who else can read the project. */
+/** Who else has access to the project. */
 function Sharing({ project }: { project: Project }) {
   const mayChange = useMay("own");
   return (
@@ -64,7 +82,7 @@ function Sharing({ project }: { project: Project }) {
       at={`/api/projects/${encodeURIComponent(project.id)}`}
       thing="project"
       owner={project.owner}
-      levels={LEVELS}
+      levels={levelsOf(project)}
       mayChange={mayChange}
     />
   );

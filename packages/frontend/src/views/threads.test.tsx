@@ -440,7 +440,7 @@ test("a thread that the server does not know is said", async () => {
 
 function change(...agents: Agent[]) {
   act(() => {
-    const socket = FakeSocket.to("/api/live/runs/cars-1?after=0");
+    const socket = FakeSocket.ofRun("cars-1");
     for (const agent of agents) socket.send({ kind: "agent_changed", agent });
   });
 }

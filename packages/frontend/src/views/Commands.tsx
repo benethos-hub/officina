@@ -4,23 +4,36 @@ import { post } from "../api/post";
 import type { Agent } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
-import { useMay } from "./access";
+import { OnlyOwnerDecides, useMay } from "./access";
 import { showHidden } from "./hidden";
+import { AskedSince } from "./Question";
 import type { Asked } from "./Question";
 import { useSending } from "./sending";
 
 type Command = Agent["commands"][number];
 
 /** The commands of an agent that run only when a person allows them. */
-export function Commands({ agent, name }: { agent: Agent; name: string }) {
-  return agent.commands.map((command) => (
-    <WaitingCommand
-      key={keyOf(command)}
-      agentId={agent.id}
-      name={name}
-      command={command}
-    />
-  ));
+export function Commands({ agent, name, way, sinceOf }: OfAgentProps) {
+  return agent.commands.map((command) => {
+    const at = sinceOf?.(command);
+    return (
+      <WaitingCommand
+        key={keyOf(command)}
+        agentId={agent.id}
+        name={name}
+        command={command}
+        way={way}
+        since={at === undefined ? undefined : <AskedSince agent={name} at={at} />}
+      />
+    );
+  });
+}
+
+interface OfAgentProps extends Pick<Asked, "way"> {
+  agent: Agent;
+  name: string;
+  /** Since when a command waits, where the page knows it. A run does not tell it. */
+  sinceOf?: ((command: Command) => string | undefined) | undefined;
 }
 
 /** An id can come again in a later answer of the model. */
@@ -66,7 +79,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
         The judge is unsure. <span className="asked">{showHidden(command.reason)}</span>
       </p>
       {note !== undefined && <p className="hint">{note}</p>}
-      {mayDecide && (
+      {mayDecide ? (
         <Buttons>
           <Button
             look="main"
@@ -88,6 +101,8 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
             Refuse
           </Button>
         </Buttons>
+      ) : (
+        <OnlyOwnerDecides />
       )}
       {failed !== null && <p role="alert">The verdict could not be sent. {failed}</p>}
     </Ask>

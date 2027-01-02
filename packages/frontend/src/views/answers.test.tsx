@@ -62,7 +62,7 @@ async function openThread(run: RunOfThread, kind: "work" | "console" = "work") {
 
 function showAgents(...agents: Agent[]) {
   act(() => {
-    const run = FakeSocket.to(`/api/live/runs/${RUN}?after=0`);
+    const run = FakeSocket.ofRun(RUN);
     for (const agent of agents) run.send({ kind: "agent_changed", agent });
   });
 }
@@ -117,7 +117,7 @@ test("the page of a run says how far the answer is", async () => {
   await open(`#/runs/${RUN}`);
   showAgents(anAgent("a", null, { context_tokens: 500, context_window: null }));
   act(() => {
-    FakeSocket.to(`/api/live/runs/${RUN}?after=0`).send({
+    FakeSocket.ofRun(RUN).send({
       position: 1,
       contract: 6,
       id: "event",

@@ -25,6 +25,7 @@ import { ClosedThread } from "./ClosedThread";
 import { CloseThread } from "./CloseThread";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
+import { askingRuns, hasPaused, useFollowedRuns } from "./followedRuns";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { useNextText } from "./nextText";
@@ -36,11 +37,11 @@ import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { runsSince } from "./takenBefore";
 import { ThreadChip } from "./ThreadChip";
+import { ThreadWaiting } from "./ThreadWaiting";
 import { ResultChip, ThreadResult } from "./ThreadResult";
 import { Time } from "./Time";
 import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
-import { WaitingEntry, nameOf } from "./WaitingEntry";
 
 interface Props {
   id: string;
@@ -96,16 +97,18 @@ function Known({ thread, project, point }: KnownProps) {
   const mayAct = useMay("operate");
   const { data: runs, unknown: noRuns } = useRunsOfThread(thread.id, thread.project_id);
   const soFar = useSoFar({ all: runs?.length ?? null });
-  const shown = runs?.slice(-soFar.most) ?? [];
+  const shown = shownRuns(runs ?? [], soFar.most);
   const { data: points, unknown: noPoints } = usePointsOfThread(thread.id);
   const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const asked = useAsked().filter((one) => one.thread_id === thread.id);
   const pauses = usePauses().filter((one) => one.thread_id === thread.id);
-  const asking = new Set(asked.map((one) => one.run_id));
+  const [followed, report] = useFollowedRuns();
+  const asking = askingRuns(asked, followed);
   const toConfirm = useResultToConfirm(thread.project_id, thread.id);
-  const waiting: Waiting[] = [...asked, ...pauses];
-  if (toConfirm !== null) waiting.push(toConfirm);
+  // The commands come from the run that works, as all that waits does for a reader.
+  const listed: Waiting[] = [...asked.filter((one) => one.command === null), ...pauses];
+  if (toConfirm !== null) listed.push(toConfirm);
   const [task, setTask, addToTask] = useNextText();
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
@@ -124,7 +127,7 @@ function Known({ thread, project, point }: KnownProps) {
         lead={sayOpened(thread, persons)}
         within={thread.project_id}
       >
-        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
+        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0 || hasPaused(followed)} />
         {project !== null && runs !== null && (
           <ResultChip
             thread={thread}
@@ -156,6 +159,7 @@ function Known({ thread, project, point }: KnownProps) {
                   asks={asking.has(run.id)}
                   ofThread={thread.branch}
                   offer={thread.state === "open" && !archived ? addToTask : undefined}
+                  report={report}
                 />,
                 fromChat != null && run.place === fromChat.after_run && (
                   <ChatEnded
@@ -167,13 +171,13 @@ function Known({ thread, project, point }: KnownProps) {
               ])}
             </LongList>
           </History>
-          {mayAct && waiting.length > 0 && (
-            <Pinned label="Waiting for you">
-              {waiting.map((one) => (
-                <WaitingEntry key={nameOf(one)} one={one} from="thread" />
-              ))}
-            </Pinned>
-          )}
+          <ThreadWaiting
+            listed={listed}
+            followed={followed}
+            runs={runs ?? []}
+            projectId={thread.project_id}
+            asked={asked}
+          />
           {thread.held_by !== null && (
             <Pinned label="The line is held">
               <Held thread={thread} runs={runs ?? []} />
@@ -255,6 +259,13 @@ function Known({ thread, project, point }: KnownProps) {
       </Columns>
     </Page>
   );
+}
+
+/** The newest runs, and the one that works even when a long line stands behind it. */
+function shownRuns(runs: RunOfThread[], most: number): RunOfThread[] {
+  const working = runs.findIndex((run) => run.state === "running");
+  const from = runs.length - most;
+  return runs.slice(Math.max(0, working < 0 ? from : Math.min(from, working)));
 }
 
 interface FieldProps {
