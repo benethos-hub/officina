@@ -513,8 +513,8 @@ results says that a change here does not reach the repository. So do the form fo
 version and the question before a file goes. `views/copies.ts` holds these words.
 
 A file is removed after a question, since it goes with all its versions. The coordinator
-removes a result too when a person asks for it. A turn of the console says so then, with
-what the server answered.
+removes a result too when the owner of the project asks for it. A turn of the console says
+so then, with what the server answered.
 
 The page of the results has a row of tabs below the tabs of the project. The first tab holds
 the saved files. A project with a repository has a second one, which shows the repository in
