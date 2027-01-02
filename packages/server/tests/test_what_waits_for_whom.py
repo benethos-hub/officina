@@ -191,7 +191,6 @@ async def test_the_filter_of_the_threads_leaves_what_waits_for_its_reader(
     found = await filling("parking")
     people = await let_in_to(found.id)
     path = f"/api/projects/{found.id}/threads/page"
-    wholes = []
     for who in READS:
         page = await _read(people[who], path, state="waiting")
         wanted = {
@@ -201,12 +200,26 @@ async def test_the_filter_of_the_threads_leaves_what_waits_for_its_reader(
         }
         assert {one["id"] for one in page["threads"]} == wanted, who
         assert page["by_state"]["waiting"] == len(wanted), who
-        wholes.append((await _read(people[who], path))["threads"])
-    # How the threads stand, and what waits in them, is the same for everybody.
-    of_owner, of_writer, of_reader = wholes
+
+
+async def test_a_thread_and_a_run_say_to_every_reader_what_waits_there(
+    filling: Filling, let_in_to: LetIn
+) -> None:
+    found = await filling("parking")
+    people = await let_in_to(found.id)
+    path = f"/api/projects/{found.id}/threads/page"
+    of_owner, of_writer, of_reader = [
+        (await _read(people[who], path))["threads"] for who in READS
+    ]
     assert of_owner == of_writer == of_reader
     for number in ("questions_waiting", "commands_waiting", "pauses_waiting"):
         assert sum(one[number] for one in of_reader) == 1
+    asks = {"asks": "question", "confirms": "commands", "pays": "pause_reason"}
+    for thread, names_it in asks.items():
+        run = f"/api/runs/{found.families[thread].run_id}"
+        for who in READS:
+            (agent,) = await _read(people[who], f"{run}/agents")
+            assert agent[names_it], (who, thread)
 
 
 @pytest.mark.parametrize("kind", [one for one in WAITS if one != "point"])

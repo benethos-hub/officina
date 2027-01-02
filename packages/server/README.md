@@ -693,8 +693,9 @@ Each holds what waits for the one who asks.
 
 Who only reads a project has nothing of it in these lists. The list of the projects counts
 by the same rule, and so do its filter `needs_person` and the filter `waiting` of the
-threads. The numbers at a thread say what waits there, whoever decides on it. Everybody who
-reads the project gets the same ones.
+threads. What a thread and a run say themselves is the same for everybody who reads the
+project. So the numbers at a thread count what waits there, whoever decides on it, and an
+agent names its question or its command.
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
 the lists sends one change, `waiting`, for the first four, and `memory` for the last.
