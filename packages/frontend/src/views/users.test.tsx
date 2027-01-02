@@ -113,6 +113,16 @@ test("the list names each user, how they stand and who one is", async () => {
   expect(rows[2]?.textContent).toBe("Saminvitednever signed in");
 });
 
+test("the page says which projects a user sees", async () => {
+  await open("#/users");
+  expect(
+    screen.getByText(
+      "Every user sees the own projects and those shared with that user." +
+        " That holds for an administrator too, who also manages the users.",
+    ),
+  ).toBeDefined();
+});
+
 test("a long list of users comes in parts", async () => {
   give(Array.from({ length: 25 }, (_, at) => anAccount(`u${String(at)}`, `n${String(at)}`)));
   await open("#/users");
