@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, time
 from typing import Final
 from uuid import UUID, uuid4
 
-from benethos_officina_common.states import ChatAge, RunState
+from benethos_officina_common.states import ChatAge, RunState, Whose
 from benethos_officina_common.texts import cut_name
 from benethos_officina_common.threads import MAX_CHAT_TITLE
 from benethos_officina_server.data.storage.database import Database, Transaction
@@ -18,7 +19,8 @@ from benethos_officina_server.domain.chats.moving import (
     hold_project,
     move_chat,
 )
-from benethos_officina_server.domain.rights import UserGoneError, may_see
+from benethos_officina_server.domain.places import need_right
+from benethos_officina_server.domain.rights import Right, UserGoneError
 from benethos_officina_server.domain.runs.first_agents import (
     add_run,
     chat_partner,
@@ -66,8 +68,11 @@ class UnknownChatError(Exception):
 class Chats:
     """What a person does with the chats.
 
-    ``by`` is the user who acts or reads. Each sees the own chats alone. For another
-    user a chat does not exist.
+    ``by`` is the user who acts or reads. Each sees the own chats, and those of others
+    to which the user has an access. With one to read a user reads the chat, and with
+    one to write the user writes into it too. Its owner alone renames and moves it.
+    For every other user a chat does not exist. What changes a chat can raise
+    ``NotAllowedError``.
     """
 
     def __init__(
@@ -95,7 +100,7 @@ class Chats:
         async with self._database.transaction() as data:
             await _hold(data, by)
             await data.chats.add(chat_id, _title_of(text), _SHORT, by)
-            chat = _known(await data.chats.lock(chat_id), chat_id, by)
+            chat = await hold_chat(data, chat_id, Right.OWN, by=by)
             run_id, begun = await self._enter(data, chat, text, files, by)
         self._tell(chat)
         await self._pass_on(run_id, begun)
@@ -116,7 +121,7 @@ class Chats:
         """
         async with self._database.transaction() as data:
             await _hold(data, by)
-            chat = _known(await data.chats.lock(chat_id), chat_id, by)
+            chat = await hold_chat(data, chat_id, Right.OPERATE, by=by)
             run_id, begun = await self._enter(data, chat, text, files, by)
         await self._pass_on(run_id, begun)
         return run_id
@@ -124,11 +129,12 @@ class Chats:
     async def one(self, chat_id: UUID, *, by: UUID) -> Chat:
         """Return a chat or raise ``UnknownChatError``."""
         async with self._database.transaction() as data:
-            return _known(await data.chats.one(chat_id), chat_id, by)
+            return await _chat_for(data, chat_id, Right.READ, by=by)
 
     async def page(
         self,
         *,
+        whose: Whose = Whose.OWN,
         age: ChatAge | None = None,
         title: str = "",
         day_began: datetime | None = None,
@@ -142,23 +148,30 @@ class Chats:
         that the reader has. Raise ``UnknownChatError`` when there is no such chat.
         """
         wanted = WantedChats(
-            day_began=day_began or _midnight(), age=age, title=title.strip(), by=by
+            day_began=day_began or _midnight(),
+            age=age,
+            title=title.strip(),
+            by=by,
+            whose=whose,
         )
         async with self._database.transaction() as data:
-            if after is not None:
-                # A chat that moved into a project is still a place in the list.
-                owner = await data.chats.owner_of_place(after)
-                if owner is None or not may_see(by, owner):
-                    raise UnknownChatError(str(after))
+            if after is not None and not await data.chats.is_place(after, by):
+                raise UnknownChatError(str(after))
             # One more than asked for says whether others follow.
             found = await data.chats.page(wanted, after, most + 1)
-            counts = await data.chats.counts(wanted)
-        return ChatPage(chats=found[:most], older=len(found) > most, by_age=counts)
+            by_age = await data.chats.counts(wanted)
+            by_whose = await data.chats.counts_by_whose(wanted)
+        return ChatPage(
+            chats=found[:most],
+            older=len(found) > most,
+            by_age=by_age,
+            by_whose=by_whose,
+        )
 
     async def runs(self, chat_id: UUID, *, by: UUID) -> list[RunOfThread]:
         """Return the runs of a chat with their answers, in the order of its line."""
         async with self._database.transaction() as data:
-            _known(await data.chats.one(chat_id), chat_id, by)
+            await _chat_for(data, chat_id, Right.READ, by=by)
             return await runs_with_files(data, chat_id)
 
     async def rename(self, chat_id: UUID, title: str, *, by: UUID) -> Chat:
@@ -167,27 +180,30 @@ class Chats:
         Nothing keeps who does it.
         """
         async with self._database.transaction() as data:
-            _known(await data.chats.lock(chat_id), chat_id, by)
+            chat = await hold_chat(data, chat_id, Right.OWN, by=by)
             await data.chats.rename(chat_id, title)
-            chat = _known(await data.chats.one(chat_id), chat_id, by)
         self._tell(chat)
-        return chat
+        return replace(chat, title=title)
 
     async def move(
         self, chat_id: UUID, to: UUID | ProjectForChat, *, by: UUID
     ) -> Thread:
         """Take a chat into a project, where it is a thread from now on.
 
-        There is no way back. Raise ``UnknownChatError``, and what ``hold_project`` and
-        ``move_chat`` raise. The files of the chat become attachments.
+        There is no way back. Every access to the chat ends, since those to the project
+        say from now on who reads it. The files of the chat become attachments. Raise
+        ``UnknownChatError``, and what ``hold_project`` and ``move_chat`` raise.
         """
         async with self._database.transaction() as data:
             project_id = await hold_project(data, to, by, self._without_tls)
-            chat = _known(await data.chats.lock(chat_id), chat_id, by)
+            chat = await hold_chat(data, chat_id, Right.OWN, by=by)
             thread = await move_chat(data, chat, project_id, by)
+            had_access = await data.chat_members.end_all(chat_id)
         if isinstance(to, ProjectForChat):
             self._live.put(Change("project", project_id=project_id))
         self._live.put(Change("thread", thread_id=chat_id, project_id=project_id))
+        for user_id in had_access:
+            self._live.end_connections_of(user_id)
         return thread
 
     async def _enter(
@@ -219,8 +235,7 @@ class Chats:
         await pass_on(effect, run_id, self._tasks, self._live)
 
     def _tell(self, chat: Chat) -> None:
-        private_to = chat.private_to
-        self._live.put(Change("thread", thread_id=chat.id, private_to=private_to))
+        self._live.put(Change("thread", thread_id=chat.id))
 
 
 async def _hold(data: Transaction, by: UUID) -> None:
@@ -228,16 +243,35 @@ async def _hold(data: Transaction, by: UUID) -> None:
 
     The removal stops what works in the chats, and so does switching the user off. A
     text after it would work for nobody. The user is held before the chat, as both of
-    them do it.
+    them do it. The owner of a chat that somebody else writes into needs no hold. Both
+    hold the chats of that user, and the right is asked for once the chat is held.
     """
     if not await data.users.hold(by):
         raise UserGoneError
 
 
-def _known(chat: Chat | None, chat_id: UUID, by: UUID) -> Chat:
-    if chat is None or not may_see(by, chat.private_to):
+async def hold_chat(
+    data: Transaction, chat_id: UUID, right: Right, *, by: UUID
+) -> Chat:
+    """Hold a chat until the end for what a user does with it, and return it.
+
+    Raise ``UnknownChatError``, or ``NotAllowedError`` for a user who reads the chat
+    and lacks the right.
+    """
+    await data.chats.lock(chat_id)
+    return await _chat_for(data, chat_id, right, by=by)
+
+
+async def _chat_for(
+    data: Transaction, chat_id: UUID, right: Right, *, by: UUID
+) -> Chat:
+    access = await need_right(
+        data, right, "chat", chat_id, by=by, unknown=UnknownChatError
+    )
+    chat = await data.chats.one(chat_id)
+    if chat is None:
         raise UnknownChatError(str(chat_id))
-    return chat
+    return replace(chat, access=access)
 
 
 def _title_of(text: str) -> str:

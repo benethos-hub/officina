@@ -18,26 +18,15 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import UnknownChatError
 from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.errors import AccessRefusedError
-from given_browsers import another_browser
+from benethos_officina_server.domain.rights import NotAllowedError
+from benethos_officina_server.domain.runs.live import Live
+from given_people import Person, people_at
 
 pytestmark = pytest.mark.nobody_signed_in
 NO_SUCH_USER = "There is no such user, or the user is switched off."
 GIVE = "PUT /api/chats/{chat_id}/members/{user_id}"
 END = "DELETE /api/chats/{chat_id}/members/{user_id}"
 LIST = "GET /api/chats/{chat_id}/members"
-
-
-class Person:
-    """A user with a browser."""
-
-    def __init__(self, browser: AsyncClient, signed_in: Any) -> None:
-        self._browser = browser
-        self.id: UUID = signed_in.user_id
-        self.user: dict[str, str] = signed_in.user
-
-    async def ask(self, act: str, body: Any = None, **ids: Any) -> Response:
-        method, path = act.split()
-        return await self._browser.request(method, path.format(**ids), json=body)
 
 
 @dataclass(frozen=True)
@@ -65,29 +54,19 @@ async def people(
     api: AsyncClient, database: Database, tables: str, let_in: Callable[..., Any]
 ) -> AsyncIterator[list[Person]]:
     """Ada, who manages the users, and Bo, Cy and Di, who do not."""
-    people, browsers = [], []
-    for name in ("Ada", "Bo", "Cy", "Di"):
-        role = "administrator" if name == "Ada" else "user"
-        signed_in = let_in(tables, name=name, role=role)
-        browsers.append(another_browser(api))
-        browsers[-1].headers.update(signed_in.headers)
-        people.append(Person(browsers[-1], signed_in))
-    yield people
-    for one in browsers:
-        await one.aclose()
+    async with people_at(api, tables, let_in, "Ada", "Bo", "Cy", "Di") as people:
+        yield people
 
 
 @pytest.fixture
 async def talk(people: list[Person]) -> Talk:
     _, bo, *_ = people
-    begun = await bo.ask("POST /api/chats", {"text": "Heat pumps"})
-    assert begun.status_code == 201, begun.text
-    return Talk(UUID(begun.json()["id"]), bo)
+    return Talk(await bo.begin("Heat pumps"), bo)
 
 
 @pytest.fixture
-def chat_members(database: Database) -> ChatMembers:
-    return ChatMembers(database)
+def chat_members(database: Database, live: Live) -> ChatMembers:
+    return ChatMembers(database, live)
 
 
 async def test_the_owner_gives_access_changes_it_and_ends_it(
@@ -113,20 +92,6 @@ async def test_the_owner_gives_access_changes_it_and_ends_it(
     ended = await talk.end(cy.id)
     assert (ended.status_code, ended.content) == (204, b"")
     assert await talk.members() == [of_di]
-
-
-async def test_an_access_opens_no_chat_yet(people: list[Person], talk: Talk) -> None:
-    *_, cy, di = people
-    nothing = {"detail": "There is no chat with this id."}
-    for access in Access:
-        assert (await talk.give(cy.id, access)).status_code == 200
-        for act in ("GET /api/chats/{chat_id}", LIST):
-            answer = await cy.ask(act, chat_id=talk.id)
-            assert (answer.status_code, answer.json()) == (404, nothing)
-        for refused in (await talk.give(di.id, "read", cy), await talk.end(cy.id, cy)):
-            assert (refused.status_code, refused.json()) == (404, nothing)
-    assert (await cy.ask("GET /api/chats")).json()["chats"] == []
-    assert [one["access"] for one in await talk.members()] == ["write"]
 
 
 async def test_who_cannot_get_access_is_refused_with_the_reason(
@@ -200,10 +165,12 @@ async def test_the_owner_alone_changes_who_has_access(
     ada, _, cy, di = people
     await talk.give(cy.id, "write")
     before = await talk.members()
-    for other in (ada, cy, di):
-        with pytest.raises(UnknownChatError):
+    # That the chat is there is no secret to Cy, who writes in it.
+    refusals = ((ada, UnknownChatError), (cy, NotAllowedError), (di, UnknownChatError))
+    for other, refusal in refusals:
+        with pytest.raises(refusal):
             await chat_members.give(talk.id, di.id, Access.READ, by=other.id)
-        with pytest.raises(UnknownChatError):
+        with pytest.raises(refusal):
             await chat_members.end(talk.id, cy.id, by=other.id)
     assert await talk.members() == before
 

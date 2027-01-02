@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
-import psycopg
-import pytest
 from httpx import AsyncClient
 
 from benethos_officina_server.domain.chats.chats import Chats
@@ -27,25 +25,12 @@ def _titles(page: dict[str, Any]) -> list[str]:
     return [one["title"] for one in page["chats"]]
 
 
-@pytest.fixture
-def written(tables: str) -> Any:
-    """Set when the texts of a chat were written."""
-
-    def at(chat: UUID, time: datetime, place: int = 1) -> None:
-        with psycopg.connect(tables) as connection:
-            connection.execute(
-                "UPDATE runs SET opened_at = %s WHERE thread_id = %s AND place = %s",
-                (time, chat, place),
-            )
-
-    return at
-
-
 async def test_a_chat_is_begun_read_and_gone_on_with(api: AsyncClient) -> None:
     begun = await api.post("/api/chats", json={"text": "Heat pumps?\nIn short."})
     assert begun.status_code == 201
     chat = begun.json()
-    assert chat.keys() == {"id", "title", "opened_at", "opened_by_user", "runs"}
+    fields = {"id", "title", "opened_at", "opened_by_user", "access", "runs"}
+    assert chat.keys() == fields
     path = f"/api/chats/{chat['id']}"
     entered = await api.post(f"{path}/runs", json={"text": "And gas?"})
     assert (entered.status_code, entered.json()["state"]) == (201, "waiting")

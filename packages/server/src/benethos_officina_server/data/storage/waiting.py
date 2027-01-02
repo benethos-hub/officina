@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
-from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.chat_access import writable_by
 from benethos_officina_server.data.storage.project_access import (
     in_operable,
     in_owned,
@@ -50,7 +50,7 @@ class WaitingTable:
         The one that waits longest comes first. Without a user the server reads for
         itself. It then gets no chat, and every project.
         """
-        every = every_waiting(seen_by(None) if by is None else waits_for(by))
+        every = every_waiting(writable_by(None) if by is None else waits_for(by))
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
@@ -77,12 +77,12 @@ class WaitingTable:
 def waits_for(by: UUID) -> ColumnElement[bool]:
     """Leave the questions and the commands on which a user decides.
 
-    Who lets the agents there work answers a question. A command is for the owner of the
-    project or of the chat alone. The calls and their threads have to be in the query.
+    Who can write in the project or the chat answers a question. A command is for its
+    owner alone. The calls and their threads have to be in the query.
     """
     project_id, is_question = threads.c.project_id, calls.c.command.is_(None)
     return and_(
-        seen_by(by),
+        writable_by(by),
         in_operable(by, project_id),
         or_(is_question, in_owned(by, project_id, threads.c.opened_by_id)),
     )

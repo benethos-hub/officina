@@ -1,9 +1,11 @@
 """No list over several projects holds a project that the user does not read.
 
 Most tests let a condition in ``data/storage/project_access.py`` leave one of two
-projects out. What is there of that project is then in no list, no count and no live
-news. The last tests are about the three conditions themselves, and about the users whom
-they let through. ``test_what_waits_for_whom.py`` tells what waits for which of them.
+projects out. What is there of that project is then in no list and no count. The user
+then finds no place of it either, as it is without an access, so the live news say
+nothing of it. The last tests are about the three conditions themselves, and about the
+users whom they let through. ``test_what_waits_for_whom.py`` tells what waits for which
+of them.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.storage import project_access
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.places import PlaceTable
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
@@ -33,6 +36,7 @@ from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.skills import Skill, Skills
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.workers import Workers
+from benethos_officina_server.shared.places import Thing
 from benethos_officina_server.web.paths import PATHS
 from given_news import told
 from given_projects import Filled, Filling
@@ -119,10 +123,22 @@ def _every_other(project_id: UUID) -> Callable[[UUID], Select[tuple[UUID]]]:
 
 @pytest.fixture
 def leave_out(monkeypatch: pytest.MonkeyPatch) -> LeaveOut:
-    """Let one condition, the reading one without a name, leave a project out."""
+    """Let one condition, the reading one without a name, leave a project out.
+
+    Who does not read a project finds nothing of it by an id either.
+    """
+    look, hidden = PlaceTable.of, set[UUID | None]()
+
+    async def of(self: PlaceTable, thing: Thing, id_: Any, *, by: UUID) -> Any:
+        place = await look(self, thing, id_, by=by)
+        return None if place and place.project_id in hidden else place
+
+    monkeypatch.setattr(PlaceTable, "of", of)
 
     def out(project_id: UUID, condition: str = READS) -> None:
         monkeypatch.setattr(project_access, condition, _every_other(project_id))
+        if condition == READS:
+            hidden.add(project_id)
 
     return out
 
@@ -319,14 +335,14 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
 
 
 async def test_a_page_that_is_opened_later_gets_no_sign_of_what_is_left_out(
-    database: Database, live: Live, fill: Fill, leave_out: LeaveOut
+    database: Database, live: Live, fill: Fill, leave_out: LeaveOut, user_id: UUID
 ) -> None:
     kept, out = await fill("parking"), await fill("harbor")
     signs = Signs(database, live)
     for found in (kept, out):
         await signs.take(_sign(found))
     leave_out(out.id)
-    with live.changes(by=uuid4()) as changes:
+    with live.changes(by=user_id) as changes:
         await changes.begin()
         news = await told(changes)
     assert [one.run_id for one in news if isinstance(one, RequestSign)] == [

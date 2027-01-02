@@ -52,7 +52,8 @@ def add_action_routes(
             await runs.stop(run_id, by=by)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
-        return run_sent(await reader.run(run_id, by=by))
+        # It is done. That counts also for a user whose access ends right now.
+        return run_sent(await reader.run_of_anybody(run_id))
 
     @app.post(
         "/api/runs/{run_id}/take-out",
@@ -69,7 +70,7 @@ def add_action_routes(
             raise HTTPException(404, "There is no run with this id.") from None
         except NotWaitingError:
             raise HTTPException(409, "The run does not wait any more.") from None
-        return run_sent(await reader.run(run_id, by=by))
+        return run_sent(await reader.run_of_anybody(run_id))
 
     _add_routes_to_agents(app, messages, verdicts)
     _add_routes_to_histories(app, wishes)
@@ -196,7 +197,7 @@ def _add_routes_to_pauses(app: FastAPI, pauses: Pauses) -> None:
     async def end_every_pause(body: EveryPause, by: By) -> None:
         """Let all agents go on now that are paused for this reason.
 
-        Those of the chats of others stay paused.
+        It ends the pauses that the user could end one by one.
         """
         await pauses.every_go_on(body.reason, by=by)
 

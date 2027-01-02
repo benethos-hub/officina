@@ -51,6 +51,34 @@ test("the chats have addresses of their own", () => {
   expect(pageOf("#/chats/c1/files")).toEqual({ name: "unknown" });
 });
 
+test("a person picks the chats that others have shared with them", async () => {
+  const counts = { by_whose: { own: 1, shared: 1 } };
+  server.gives.set(PATH, aChatPage([TABLE], counts));
+  await open(CHATS);
+  const picks = within(page().getByRole("group", { name: "Whose chats" }));
+  expect(picks.getByRole("button", { name: "Yours 1" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+  expect(server.asked.some((path) => path.includes("whose="))).toBe(false);
+  const kim = { id: "u2", name: "Kim" };
+  const theirs = aChat("c3", { title: "Tide tables", opened_by_user: kim });
+  server.gives.set(`${PATH}?whose=shared`, aChatPage([theirs], counts));
+  fireEvent.click(picks.getByRole("button", { name: "Shared with you 1" }));
+  await settle();
+  expect(server.asked.at(-1)).toMatch(/\?whose=shared&/);
+  const row = page().getByRole("link", { name: /Tide tables/ });
+  expect(row.textContent).toContain("A chat of Kim");
+});
+
+test("the page says so when nobody has shared a chat", async () => {
+  server.gives.set(PATH, aChatPage([]));
+  server.gives.set(`${PATH}?whose=shared`, aChatPage([]));
+  await open(CHATS);
+  fireEvent.click(page().getByRole("button", { name: "Shared with you 0" }));
+  await settle();
+  expect(page().getByText("Nobody has shared a chat with you.")).toBeTruthy();
+});
+
 test("the day of a person begins at their midnight", () => {
   const began = new Date(dayBegan(new Date(2026, 11, 30, 9, 15)));
   expect([began.getFullYear(), began.getMonth(), began.getDate()]).toEqual([2026, 11, 30]);

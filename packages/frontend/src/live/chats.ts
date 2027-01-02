@@ -8,6 +8,7 @@ import type {
   ChatPage,
   MoveOfChat,
   Thread,
+  Whose,
 } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
@@ -17,6 +18,7 @@ const PATH = "/api/chats";
 
 /** Which chats a page asks for. */
 export interface ChatFilter {
+  whose: Whose;
   /** Null for every time. */
   age: ChatAge | null;
   /** A part of the title. Empty for any title. */
@@ -36,6 +38,8 @@ function concerns(change: Change): boolean {
  */
 export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> {
   const asked = new URLSearchParams();
+  // Without it the server gives the own ones, as the bar asks for them.
+  if (filter.whose === "shared") asked.set("whose", filter.whose);
   if (filter.age !== null) asked.set("age", filter.age);
   if (filter.title !== "") asked.set("title", filter.title);
   asked.set("day_began", filter.dayBegan);
@@ -66,7 +70,8 @@ export const MAX_TITLE = 80;
 /** The most characters of a text, as for a task. */
 export const MAX_TEXT = 16_000;
 
-function pathOf(id: string): string {
+/** The address of one chat in the API. */
+export function apiPathOfChat(id: string): string {
   return `${PATH}/${encodeURIComponent(id)}`;
 }
 
@@ -76,7 +81,7 @@ function pathOf(id: string): string {
  */
 export function useChat(id: string | null, stand: number): Loaded<Chat> {
   return useLoaded<Chat>(
-    id === null ? null : pathOf(id),
+    id === null ? null : apiPathOfChat(id),
     (change: Change) => change.thread_id === id,
     { stand },
   );
@@ -95,11 +100,11 @@ export async function beginChat(text: string, files: string[]): Promise<string> 
 
 /** Send the next text. It waits while the agent still answers. */
 export async function writeInChat(id: string, text: string, files: string[]) {
-  await post(`${pathOf(id)}/runs`, bodyOf(text, files));
+  await post(`${apiPathOfChat(id)}/runs`, bodyOf(text, files));
 }
 
 export async function renameChat(id: string, title: string) {
-  await post(pathOf(id), { title }, "PATCH");
+  await post(apiPathOfChat(id), { title }, "PATCH");
 }
 
 /**
@@ -107,6 +112,6 @@ export async function renameChat(id: string, title: string) {
  * there is no way back. The server refuses it while a run of the chat works or waits.
  */
 export async function moveChat(id: string, to: MoveOfChat): Promise<Thread> {
-  const answer = await post(`${pathOf(id)}/move`, to);
+  const answer = await post(`${apiPathOfChat(id)}/move`, to);
   return (await answer.json()) as Thread;
 }

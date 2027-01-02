@@ -20,8 +20,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy import ColumnElement, Select, and_, or_, select
 
 from benethos_officina_server.data.storage.members import shared_with
 from benethos_officina_server.data.storage.tables.members import project_members
@@ -57,15 +56,9 @@ def in_readable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]
     """Leave out what belongs to a project that a user does not read.
 
     ``project_id`` is the column with the id of that project. A row without one is about
-    a chat and passes. Who sees a chat is said by ``seen_by``.
+    a chat and passes. ``chat_access.py`` says who reads that, and who writes there.
     """
     return or_(project_id.is_(None), project_id.in_(readable_projects(by)))
-
-
-async def is_readable(connection: AsyncConnection, by: UUID, project_id: UUID) -> bool:
-    """Say whether a user reads one project."""
-    found = readable_projects(by).where(projects.c.id == project_id)
-    return bool(await connection.scalar(select(exists(found))))
 
 
 def in_operable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]:

@@ -27,9 +27,8 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
     ) -> list[WaitingForPerson]:
         """List every question and every command that waits for the user.
 
-        Who lets the agents of a project work answers a question. A command is for the
-        owner of the project alone. Those of the chats of others are left out. `project`
-        leaves those of a project.
+        They come from the projects and the chats in which the user can write. A command
+        is for the owner alone. `project` leaves those of a project.
         """
         return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
 
@@ -63,7 +62,7 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
         """List every paused agent that waits for the user.
 
         Money, a key or the model is the reason. An agent whose provider is away goes on
-        by itself and is not here. Those of the chats of others are left out. `project`
-        leaves those of a project.
+        by itself and is not here. They come from the projects and the chats in which
+        the user can write. `project` leaves those of a project.
         """
         return [pause_sent(one) for one in await reader.waiting_pauses(project, by=by)]

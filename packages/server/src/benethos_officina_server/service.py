@@ -247,7 +247,7 @@ def _parts_of_web(
         links=Links(database, live),
         threads=Threads(database, live, tasks, catalog),
         chats=Chats(database, live, tasks, catalog, settings.remotes_without_tls),
-        chat_members=ChatMembers(database),
+        chat_members=ChatMembers(database, live),
         results=Results(database, live, tasks, catalog),
         lists=Lists(database),
         runs=Runs(database, live, tasks, catalog),

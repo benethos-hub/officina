@@ -144,9 +144,8 @@ class Lists:
         """Return what holds a text, at most so many of each kind.
 
         A project holds it in its name or its description, a thread and a chat in the
-        title. A chat that is private to another user than ``by`` is not found, nor
-        anything of a project that ``by`` does not read.
-        Without a text there is nothing to find.
+        title. A chat that ``by`` does not read is not found, nor anything of a project
+        that ``by`` does not read. Without a text there is nothing to find.
         """
         projects: list[Project] = []
         threads: list[ThreadHit] = []

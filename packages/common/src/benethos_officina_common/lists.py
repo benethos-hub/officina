@@ -342,6 +342,8 @@ class ChatInList(BaseModel):
 
     id: UUID
     title: str
+    # Its owner.
+    opened_by_user: NamedUser | None
     # When a person wrote into it last.
     last_text_at: datetime
 
@@ -355,6 +357,14 @@ class ChatsByAge(BaseModel):
     older: int
 
 
+class ChatsByWhose(BaseModel):
+    """How many chats fit the title that was given, of every age."""
+
+    own: int
+    # Those of others, to which the one who asks has access.
+    shared: int
+
+
 class ChatPage(BaseModel):
     """Some of the chats, the one with the newest text first."""
 
@@ -362,6 +372,7 @@ class ChatPage(BaseModel):
     # Whether others follow. The id of the last one here asks for them.
     older: bool
     by_age: ChatsByAge
+    by_whose: ChatsByWhose
 
 
 ChatsInPage = Annotated[int, Field(ge=1, le=100)]

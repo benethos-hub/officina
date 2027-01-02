@@ -8,7 +8,8 @@ from uuid import UUID
 
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.rights import may_see
+from benethos_officina_server.domain.rights import Right, has_right_at
+from benethos_officina_server.shared.places import Thing
 from benethos_officina_server.shared.runs import Agent, Run, StoredEvent
 from benethos_officina_server.shared.waiting import (
     HeldLine,
@@ -41,9 +42,9 @@ class UnknownRunError(Exception):
 class Reader(Protocol):
     """What reads the runs.
 
-    ``by`` is the user who reads. A run of a chat that is private to another user does
-    not exist for them, and neither does one of a project that they do not read. The
-    lists over several projects hold those of the projects that ``by`` reads.
+    ``by`` is the user who reads. A run of a project or a chat that the user does not
+    read does not exist for them. The lists over several of them hold what ``by``
+    reads. What waits in a chat is there for who can write into it.
     """
 
     async def runs(
@@ -57,7 +58,7 @@ class Reader(Protocol):
     ) -> list[Run]:
         """Return every run, the newest first.
 
-        Only the projects that ``by`` reads are in it.
+        Only the projects and the chats that ``by`` reads are in it.
 
         A project leaves those of the project, and ``at_work`` those that have begun and
         not ended, or begin next. With ``after`` they begin behind that run. At most
@@ -113,8 +114,8 @@ class Reader(Protocol):
         """Return the paused agents that wait for a person, the oldest first."""
         ...
 
-    async def reads(self, project_id: UUID | None, *, by: UUID) -> bool:
-        """Say whether ``by`` reads a project. Without one it is about a chat."""
+    async def reads(self, thing: Thing, id_: UUID, *, by: UUID) -> bool:
+        """Say whether ``by`` reads the project or the chat of what has this id."""
         ...
 
 
@@ -140,10 +141,9 @@ class StoredRuns:
             )
 
     async def run(self, run_id: UUID, *, by: UUID) -> Run:
-        run = await self.run_of_anybody(run_id)
-        if may_see(by, run.private_to) and await self.reads(run.project_id, by=by):
-            return run
-        raise UnknownRunError(str(run_id))
+        if not await self.reads("run", run_id, by=by):
+            raise UnknownRunError(str(run_id))
+        return await self.run_of_anybody(run_id)
 
     async def run_of_anybody(self, run_id: UUID) -> Run:
         async with self._database.transaction() as data:
@@ -197,8 +197,7 @@ class StoredRuns:
         async with self._database.transaction() as data:
             return await data.waiting_pauses.every(project_id, by=by)
 
-    async def reads(self, project_id: UUID | None, *, by: UUID) -> bool:
-        if project_id is None:
-            return True
+    async def reads(self, thing: Thing, id_: UUID, *, by: UUID) -> bool:
         async with self._database.transaction() as data:
-            return await data.projects.is_read_by(project_id, by)
+            place = await data.places.of(thing, id_, by=by)
+        return bool(has_right_at(by, Right.READ, place))
