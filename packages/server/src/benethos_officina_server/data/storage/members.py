@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 from uuid import UUID
 
@@ -60,6 +61,25 @@ class MemberTable:
             .returning(self._table.c.user_id)
         )
         return ended is not None
+
+    async def end_all(self, place_id: UUID) -> set[UUID]:
+        """End every access to a place. Return the users who had one."""
+        ended = await self._connection.scalars(
+            delete(self._table)
+            .where(self._table.c.place_id == place_id)
+            .returning(self._table.c.user_id)
+        )
+        return set(ended)
+
+    async def to_any(self, place_ids: Collection[UUID]) -> list[tuple[UUID, UUID]]:
+        """Return each access to one of these places, as the place and the user."""
+        table = self._table
+        rows = await self._connection.execute(
+            select(table.c.place_id, table.c.user_id).where(
+                table.c.place_id.in_(place_ids)
+            )
+        )
+        return [(row.place_id, row.user_id) for row in rows]
 
     async def _read(self, which: ColumnElement[bool]) -> list[Member]:
         """Return accesses with the names of the users, in the order of the names."""

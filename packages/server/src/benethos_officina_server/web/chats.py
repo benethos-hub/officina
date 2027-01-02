@@ -145,7 +145,8 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """Enter the next text of a person. It waits while the agent answers."""
         with refuse_gone(), refuse_unknown_chat(), refuse_waiting_files():
             run_id = await chats.write(chat_id, new.text, new.attachments, by=by)
-        return run_sent(await reader.run(run_id, by=by))
+        # It is entered. That counts also for a user whose access ends right now.
+        return run_sent(await reader.run_of_anybody(run_id))
 
 
 def _goal_of(move: MoveOfChat) -> UUID | ProjectForChat:

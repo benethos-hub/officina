@@ -8,6 +8,7 @@ from datetime import datetime
 from uuid import UUID
 
 from benethos_officina_common.states import ChatAge, Whose
+from benethos_officina_common.users import OwnAccess
 from benethos_officina_server.shared.users import Named
 
 
@@ -18,9 +19,10 @@ class Chat:
     id: UUID
     title: str
     opened_at: datetime
+    # Its owner.
     opened_by_user: Named | None = None
-    # The user who alone sees it.
-    private_to: UUID | None = None
+    # What the one who asks has there. The storage does not say it.
+    access: OwnAccess | None = None
 
 
 @dataclass(frozen=True)

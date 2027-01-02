@@ -13,13 +13,13 @@ export interface paths {
         };
         /**
          * List Runs
-         * @description List the runs, the newest first, without those of the chats of others.
+         * @description List the runs of the projects and the chats that the reader has access to.
          *
-         *     `project` leaves those of a project. `at_work` leaves out those that wait in a
-         *     line or have ended. `after` is the id of the last run that the reader has. Those
-         *     that were entered before it follow. Without `most` at most 100 come, and with
-         *     `at_work` all of them. A run that writes the directory of a memory is in no
-         *     list. It is read under its own address.
+         *     The newest comes first. `project` leaves those of a project. `at_work` leaves
+         *     out those that wait in a line or have ended. `after` is the id of the last run
+         *     that the reader has. Those that were entered before it follow. Without `most` at
+         *     most 100 come, and with `at_work` all of them. A run that writes the directory
+         *     of a memory is in no list. It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
@@ -92,7 +92,8 @@ export interface paths {
          * List What Waits
          * @description List every question and every command that waits for a person.
          *
-         *     Those of the chats of others are left out. `project` leaves those of a project.
+         *     They come from the projects and the chats in which the reader can write. Only
+         *     the owner decides on a command. `project` leaves those of a project.
          */
         get: operations["list_what_waits_api_waiting_get"];
         put?: never;
@@ -163,8 +164,8 @@ export interface paths {
          * @description List every paused agent that waits for a person.
          *
          *     Money, a key or the model is the reason. An agent whose provider is away goes on
-         *     by itself and is not here. Those of the chats of others are left out. `project`
-         *     leaves those of a project.
+         *     by itself and is not here. They come from the projects and the chats in which
+         *     the reader can write. `project` leaves those of a project.
          */
         get: operations["list_waiting_pauses_api_waiting_pauses_get"];
         put?: never;
@@ -1330,8 +1331,8 @@ export interface paths {
          * Load File Of Text
          * @description Hand a file out by its id, as a download. A picture says its kind.
          *
-         *     Until a text takes it along, its sender alone reads it. In a chat it is the user
-         *     whose chat it is.
+         *     Until a text takes it along, its sender alone reads it. From then on it is for
+         *     those who read the chat or the project.
          */
         get: operations["load_file_of_text_api_files__file_id__content_get"];
         put?: never;
@@ -1755,13 +1756,17 @@ export interface paths {
          * Give Access To Chat
          * @description Give another user access to the own chat, or change the one of that user.
          *
-         *     The access puts the chat into the list of that user. It opens nothing more yet.
+         *     With `read` that user reads the chat. With `write` the user writes into it too,
+         *     and stops its runs. The chat then stands in the list of that user.
          */
         put: operations["give_access_to_chat_api_chats__chat_id__members__user_id__put"];
         post?: never;
         /**
          * End Access To Chat
          * @description End the access of a user to the own chat. One without access stays so.
+         *
+         *     Every live connection of the user closes with a code below 4000, and the user
+         *     can join again.
          */
         delete: operations["end_access_to_chat_api_chats__chat_id__members__user_id__delete"];
         options?: never;
@@ -1801,9 +1806,10 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search projects by name and description, threads and the own chats by title.
+         * @description Search projects by name and description, threads and chats by title.
          *
-         *     `most` is how many hits a group holds at most. An empty text finds nothing.
+         *     Only what the reader has access to is found. `most` is how many hits a group
+         *     holds at most. An empty text finds nothing.
          */
         get: operations["search_api_search_get"];
         put?: never;
@@ -2446,7 +2452,7 @@ export interface paths {
          * End Every Pause
          * @description Let all agents go on now that are paused for this reason.
          *
-         *     Those of the chats of others stay paused.
+         *     It ends the pauses that the user could end one by one.
          */
         post: operations["end_every_pause_api_agents_go_on_post"];
         delete?: never;
@@ -3296,6 +3302,7 @@ export interface components {
              */
             opened_at: string;
             opened_by_user: components["schemas"]["NamedUser"] | null;
+            access: components["schemas"]["OwnAccess"];
             /** Runs */
             runs: components["schemas"]["RunOfThread"][];
         };
@@ -11393,7 +11400,7 @@ export interface operations {
                     "application/json": components["schemas"]["Member"];
                 };
             };
-            /** @description A program with a token does not do this */
+            /** @description Only the owner does this, and no program with a token */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11444,7 +11451,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A program with a token does not do this */
+            /** @description Only the owner does this, and no program with a token */
             403: {
                 headers: {
                     [name: string]: unknown;

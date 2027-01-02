@@ -8,7 +8,7 @@
     "/api/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "List the runs, the newest first, without those of the chats of others.\n\n`project` leaves those of a project. `at_work` leaves out those that wait in a\nline or have ended. `after` is the id of the last run that the reader has. Those\nthat were entered before it follow. Without `most` at most 100 come, and with\n`at_work` all of them. A run that writes the directory of a memory is in no\nlist. It is read under its own address.",
+        "description": "List the runs of the projects and the chats that the reader has access to.\n\nThe newest comes first. `project` leaves those of a project. `at_work` leaves\nout those that wait in a line or have ended. `after` is the id of the last run\nthat the reader has. Those that were entered before it follow. Without `most` at\nmost 100 come, and with `at_work` all of them. A run that writes the directory\nof a memory is in no list. It is read under its own address.",
         "operationId": "list_runs_api_runs_get",
         "parameters": [
           {
@@ -269,7 +269,7 @@
     "/api/waiting": {
       "get": {
         "summary": "List What Waits",
-        "description": "List every question and every command that waits for a person.\n\nThose of the chats of others are left out. `project` leaves those of a project.",
+        "description": "List every question and every command that waits for a person.\n\nThey come from the projects and the chats in which the reader can write. Only\nthe owner decides on a command. `project` leaves those of a project.",
         "operationId": "list_what_waits_api_waiting_get",
         "parameters": [
           {
@@ -425,7 +425,7 @@
     "/api/waiting/pauses": {
       "get": {
         "summary": "List Waiting Pauses",
-        "description": "List every paused agent that waits for a person.\n\nMoney, a key or the model is the reason. An agent whose provider is away goes on\nby itself and is not here. Those of the chats of others are left out. `project`\nleaves those of a project.",
+        "description": "List every paused agent that waits for a person.\n\nMoney, a key or the model is the reason. An agent whose provider is away goes on\nby itself and is not here. They come from the projects and the chats in which\nthe reader can write. `project` leaves those of a project.",
         "operationId": "list_waiting_pauses_api_waiting_pauses_get",
         "parameters": [
           {
@@ -3580,7 +3580,7 @@
     "/api/files/{file_id}/content": {
       "get": {
         "summary": "Load File Of Text",
-        "description": "Hand a file out by its id, as a download. A picture says its kind.\n\nUntil a text takes it along, its sender alone reads it. In a chat it is the user\nwhose chat it is.",
+        "description": "Hand a file out by its id, as a download. A picture says its kind.\n\nUntil a text takes it along, its sender alone reads it. From then on it is for\nthose who read the chat or the project.",
         "operationId": "load_file_of_text_api_files__file_id__content_get",
         "parameters": [
           {
@@ -4923,7 +4923,7 @@
     "/api/chats/{chat_id}/members/{user_id}": {
       "put": {
         "summary": "Give Access To Chat",
-        "description": "Give another user access to the own chat, or change the one of that user.\n\nThe access puts the chat into the list of that user. It opens nothing more yet.",
+        "description": "Give another user access to the own chat, or change the one of that user.\n\nWith `read` that user reads the chat. With `write` the user writes into it too,\nand stops its runs. The chat then stands in the list of that user.",
         "operationId": "give_access_to_chat_api_chats__chat_id__members__user_id__put",
         "parameters": [
           {
@@ -4972,7 +4972,7 @@
             "description": "Unknown chat"
           },
           "403": {
-            "description": "A program with a token does not do this"
+            "description": "Only the owner does this, and no program with a token"
           },
           "409": {
             "description": "The user is not active, or is the owner"
@@ -4991,7 +4991,7 @@
       },
       "delete": {
         "summary": "End Access To Chat",
-        "description": "End the access of a user to the own chat. One without access stays so.",
+        "description": "End the access of a user to the own chat. One without access stays so.\n\nEvery live connection of the user closes with a code below 4000, and the user\ncan join again.",
         "operationId": "end_access_to_chat_api_chats__chat_id__members__user_id__delete",
         "parameters": [
           {
@@ -5023,7 +5023,7 @@
             "description": "Unknown chat"
           },
           "403": {
-            "description": "A program with a token does not do this"
+            "description": "Only the owner does this, and no program with a token"
           },
           "422": {
             "description": "Validation Error",
@@ -5099,7 +5099,7 @@
     "/api/search": {
       "get": {
         "summary": "Search",
-        "description": "Search projects by name and description, threads and the own chats by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
+        "description": "Search projects by name and description, threads and chats by title.\n\nOnly what the reader has access to is found. `most` is how many hits a group\nholds at most. An empty text finds nothing.",
         "operationId": "search_api_search_get",
         "parameters": [
           {
@@ -6882,7 +6882,7 @@
     "/api/agents/go-on": {
       "post": {
         "summary": "End Every Pause",
-        "description": "Let all agents go on now that are paused for this reason.\n\nThose of the chats of others stay paused.",
+        "description": "Let all agents go on now that are paused for this reason.\n\nIt ends the pauses that the user could end one by one.",
         "operationId": "end_every_pause_api_agents_go_on_post",
         "requestBody": {
           "content": {
@@ -8869,6 +8869,9 @@
               }
             ]
           },
+          "access": {
+            "$ref": "#/components/schemas/OwnAccess"
+          },
           "runs": {
             "items": {
               "$ref": "#/components/schemas/RunOfThread"
@@ -8883,6 +8886,7 @@
           "title",
           "opened_at",
           "opened_by_user",
+          "access",
           "runs"
         ],
         "title": "Chat",

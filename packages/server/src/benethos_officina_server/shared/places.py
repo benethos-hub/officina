@@ -33,5 +33,6 @@ class Place:
     project_id: UUID | None = None
     # Who owns the project, who began the chat, or who sent the file that waits.
     owner_id: UUID | None = None
-    # What the owner gave to the one who asks.
+    # What the owner gave to the one who asks. An access to a chat counts only while
+    # the owner is there and switched on.
     access: Access | None = None

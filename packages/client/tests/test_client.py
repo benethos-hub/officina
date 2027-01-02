@@ -177,7 +177,7 @@ class Server:
                     links=Links(database, live),
                     threads=Threads(database, live, self._tasks, catalog),
                     chats=Chats(database, live, self._tasks, catalog),
-                    chat_members=ChatMembers(database),
+                    chat_members=ChatMembers(database, live),
                     results=Results(database, live, self._tasks, catalog),
                     lists=Lists(database),
                     runs=runs,

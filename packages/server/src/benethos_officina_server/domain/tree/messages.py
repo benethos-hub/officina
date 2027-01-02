@@ -24,7 +24,8 @@ from benethos_officina_common.messaging.turns import PersonMessage
 from benethos_officina_common.states import RunPurpose, ThreadKind
 from benethos_officina_common.texts import MAX_WITH_FILES
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.rights import may_see
+from benethos_officina_server.domain.places import need_right
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.given_files import (
     give_to_project,
     with_files,
@@ -112,10 +113,11 @@ class Messages:
 
         ``by`` is the user. No agent learns who it is.
 
-        Raise ``UnknownReceiverError``, ``MessageRefusedError`` or ``TextFilesError``.
+        Raise ``UnknownReceiverError``, ``NotAllowedError``, ``MessageRefusedError`` or
+        ``TextFilesError``.
         """
         async with self._database.transaction() as data:
-            run = await lock_run_of(data, message.to, by)
+            run = await lock_run_of(data, message.to, Right.OPERATE, by=by)
             await _count_anew(data, run)
             told = await _with_their_files(data, run.id, message.text, files, by)
             goes_on = await deliver(data, None, message, told.text, by)
@@ -134,11 +136,12 @@ class Messages:
 
         ``by`` is the user. No agent learns who it is.
 
-        Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
-        is at its end, works alone or answers in a chat, and ``TextFilesError``.
+        Raise ``UnknownReceiverError``, ``NotAllowedError``, or ``MessageRefusedError``
+        when the agent is at its end, works alone or answers in a chat, and
+        ``TextFilesError``.
         """
         async with self._database.transaction() as data:
-            run = await lock_run_of(data, agent_id, by)
+            run = await lock_run_of(data, agent_id, Right.OPERATE, by=by)
             await _refuse_in_chat(data, run)
             await _count_anew(data, run)
             told = await _with_their_files(data, run.id, text, files, by)
@@ -156,14 +159,20 @@ class Messages:
         await self._live.tell(run_id, run_changed=False)
 
 
-async def lock_run_of(data: Transaction, agent_id: UUID, by: UUID | None) -> Run:
+async def lock_run_of(
+    data: Transaction, agent_id: UUID, right: Right, *, by: UUID
+) -> Run:
     """Hold the run of an agent for what a person does with the agent.
 
-    Raise ``UnknownReceiverError``, also when ``by`` does not see the run.
+    Raise ``UnknownReceiverError``, also when ``by`` does not see the run, and
+    ``NotAllowedError`` when ``by`` lacks the right.
     """
     run_id = await data.agents.run_of(agent_id)
     run = None if run_id is None else await data.runs.lock(run_id)
-    if run is None or not may_see(by, run.private_to):
+    await need_right(
+        data, right, "agent", agent_id, by=by, unknown=UnknownReceiverError
+    )
+    if run is None:
         raise UnknownReceiverError(str(agent_id))
     return run
 

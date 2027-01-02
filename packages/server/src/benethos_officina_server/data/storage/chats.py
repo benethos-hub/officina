@@ -12,7 +12,6 @@ from sqlalchemy import (
     Row,
     Subquery,
     and_,
-    case,
     func,
     insert,
     or_,
@@ -39,7 +38,6 @@ _CHATS = select(
     threads.c.title,
     threads.c.opened_at,
     named(threads.c.opened_by_id, "opened_by_user"),
-    threads.c.opened_by_id.label("private_to"),
 ).where(threads.c.kind == ThreadKind.CHAT)
 
 # Today is the last one of them.
@@ -92,12 +90,17 @@ class ChatTable:
         )
         return None if chat_id is None else await self.one(chat_id)
 
-    async def lock(self, chat_id: UUID) -> Chat | None:
-        """Return a chat and hold back other writers of its line until the end."""
-        rows = await self._connection.execute(
-            _CHATS.where(threads.c.id == chat_id).with_for_update(of=threads)
+    async def lock(self, chat_id: UUID) -> None:
+        """Hold back other writers of a chat and its line until the end.
+
+        What the chat is then, and who has access to it, is asked for afterwards. A
+        query that waits for the lock sees other tables as they were before.
+        """
+        await self._connection.execute(
+            select(threads.c.id)
+            .where(threads.c.id == chat_id, threads.c.kind == ThreadKind.CHAT)
+            .with_for_update()
         )
-        return _chat(rows.one_or_none())
 
     async def lock_of_user(self, user_id: UUID) -> list[UUID]:
         """Return the chats that a user began and hold back other writers of them."""
@@ -182,22 +185,6 @@ class ChatTable:
             query = select(func.count()).select_from(threads).where(fits)
             found[whose.value] = await self._connection.scalar(query) or 0
         return found
-
-
-def private_to() -> ColumnElement[UUID | None]:
-    """Return the user who alone sees a thread. It has to be in the query.
-
-    A chat has one. A thread of a project has none.
-    """
-    return case((threads.c.kind == ThreadKind.CHAT, threads.c.opened_by_id))
-
-
-def seen_by(user_id: UUID | None) -> ColumnElement[bool]:
-    """Leave out the chats that are private to another user.
-
-    It says the same as ``may_see`` in ``domain/rights.py``, for a list.
-    """
-    return or_(private_to().is_(None), private_to() == user_id)
 
 
 def _chat(row: Row[*tuple[Any, ...]] | None) -> Chat | None:

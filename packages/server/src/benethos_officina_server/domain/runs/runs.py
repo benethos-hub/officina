@@ -8,7 +8,8 @@ from uuid import UUID
 from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.rights import may_see
+from benethos_officina_server.domain.places import need_right
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.closing import close_copies
 from benethos_officina_server.domain.runs.line import ENDS, Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
@@ -37,7 +38,11 @@ async def stop_run(data: Transaction, catalog: Catalog, run: Run) -> Effect:
 
 
 class Runs:
-    """What a person does with the runs. ``by`` is the user who does it."""
+    """What a person does with the runs. ``by`` is the user who does it.
+
+    The user needs the right to let the agents of the project or the chat work. Each
+    method can raise ``NotAllowedError``.
+    """
 
     def __init__(
         self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
@@ -63,10 +68,13 @@ class Runs:
         """
         await self._stop(run_id, by, only_waiting=True)
 
-    async def _stop(self, run_id: UUID, by: UUID | None, *, only_waiting: bool) -> None:
+    async def _stop(self, run_id: UUID, by: UUID, *, only_waiting: bool) -> None:
         async with self._database.transaction() as data:
             run = await data.runs.lock(run_id)
-            if run is None or not may_see(by, run.private_to):
+            await need_right(
+                data, Right.OPERATE, "run", run_id, by=by, unknown=UnknownRunError
+            )
+            if run is None:
                 raise UnknownRunError(str(run_id))
             if only_waiting and run.state != RunState.WAITING:
                 raise NotWaitingError(str(run_id))

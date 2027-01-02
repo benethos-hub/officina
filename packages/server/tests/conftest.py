@@ -897,7 +897,7 @@ def app(
             links=links,
             threads=threads,
             chats=chats,
-            chat_members=ChatMembers(database),
+            chat_members=ChatMembers(database, live),
             results=results,
             lists=lists,
             runs=runs,

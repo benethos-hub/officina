@@ -29,7 +29,8 @@ async def test_a_chat_is_begun_read_and_gone_on_with(api: AsyncClient) -> None:
     begun = await api.post("/api/chats", json={"text": "Heat pumps?\nIn short."})
     assert begun.status_code == 201
     chat = begun.json()
-    assert chat.keys() == {"id", "title", "opened_at", "opened_by_user", "runs"}
+    fields = {"id", "title", "opened_at", "opened_by_user", "access", "runs"}
+    assert chat.keys() == fields
     path = f"/api/chats/{chat['id']}"
     entered = await api.post(f"{path}/runs", json={"text": "And gas?"})
     assert (entered.status_code, entered.json()["state"]) == (201, "waiting")

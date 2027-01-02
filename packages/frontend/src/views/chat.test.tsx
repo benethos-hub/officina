@@ -40,6 +40,7 @@ function give(runs: RunOfThread[], changes: Partial<Chat> = {}) {
     title: TITLE,
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
+    access: "owner",
     runs,
     ...changes,
   };

@@ -17,7 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
-from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.chat_access import writable_by
 from benethos_officina_server.data.storage.project_access import in_operable
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
@@ -43,10 +43,11 @@ class WaitingTable:
     ) -> list[WaitingForPerson]:
         """Return all of them on which a user decides, or those of a project.
 
-        The one that waits longest comes first. Without a user the server reads for
-        itself. It then gets no chat, and every project.
+        They are those of a project or a chat in which the user can write. The one that
+        waits longest comes first. Without a user the server reads for itself. It then
+        gets no chat, and every project.
         """
-        every = every_waiting(seen_by(by))
+        every = every_waiting(writable_by(by))
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
