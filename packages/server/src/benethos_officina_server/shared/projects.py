@@ -37,6 +37,8 @@ class NewProject:
     """A project that is not stored yet."""
 
     id: UUID
+    # The user who enters it.
+    owner_id: UUID
     name: str
     # The name of the repository that its agents work on.
     repository: str | None = None
@@ -83,6 +85,7 @@ class NewProject:
 
 @dataclass(frozen=True, kw_only=True)
 class Project(NewProject):
+    owner: Named
     # Whether a credential for its remote is stored.
     has_credential: bool
     # Who set it.

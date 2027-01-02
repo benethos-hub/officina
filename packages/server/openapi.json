@@ -921,7 +921,7 @@
       },
       "delete": {
         "summary": "Remove User",
-        "description": "Remove another user. What they did stays. Nothing brings the user back.",
+        "description": "Remove another user. What they did stays. Nothing brings the user back.\n\n`next_owner` gets every project that the user owns. The request is refused when\nthere are any and it names no active user.",
         "operationId": "remove_user_api_users__user_id__delete",
         "parameters": [
           {
@@ -940,7 +940,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProofOfAsker"
+                "$ref": "#/components/schemas/UserRemoval"
               }
             }
           }
@@ -1274,6 +1274,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/users/active": {
+      "get": {
+        "summary": "List Active Users",
+        "description": "List the names of the active users, for whoever chooses one of them.",
+        "operationId": "list_active_users_api_users_active_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveUserList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
           }
         }
       }
@@ -1937,6 +1959,7 @@
       },
       "post": {
         "summary": "Enter Project",
+        "description": "Enter a project. It belongs to the user who does it.",
         "operationId": "enter_project_api_projects_post",
         "requestBody": {
           "required": true,
@@ -2170,6 +2193,66 @@
           },
           "409": {
             "description": "The name is taken"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/owner": {
+      "put": {
+        "summary": "Hand Project Over",
+        "description": "Give the own project to another user. The credential for its remote goes.\n\nA program with a token does not do this.",
+        "operationId": "hand_project_over_api_projects__project_id__owner_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextOwner"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "403": {
+            "description": "Only the owner does this"
+          },
+          "409": {
+            "description": "The next owner is not active"
           },
           "422": {
             "description": "Validation Error",
@@ -6576,6 +6659,10 @@
             },
             "type": "array",
             "title": "Second Factors"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
           }
         },
         "type": "object",
@@ -6589,7 +6676,8 @@
           "last_sign_in",
           "sessions",
           "tokens",
-          "second_factors"
+          "second_factors",
+          "projects"
         ],
         "title": "Account",
         "description": "A user, as an administrator sees them."
@@ -6610,6 +6698,43 @@
         ],
         "title": "AccountList",
         "description": "Every user, in the order of their names."
+      },
+      "ActiveUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ActiveUser",
+        "description": "A user who is not switched off, as every other user sees them."
+      },
+      "ActiveUserList": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveUser"
+            },
+            "type": "array",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "title": "ActiveUserList",
+        "description": "The active users, in the order of their names."
       },
       "Agent": {
         "properties": {
@@ -11502,6 +11627,22 @@
         "title": "NewUser",
         "description": "A user that is to be made."
       },
+      "NextOwner": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "NextOwner",
+        "description": "What the owner gives to hand a project over."
+      },
       "Notice": {
         "properties": {
           "thread_id": {
@@ -13160,6 +13301,9 @@
             "format": "uuid",
             "title": "Id"
           },
+          "owner": {
+            "$ref": "#/components/schemas/NamedUser"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -13342,6 +13486,7 @@
         "type": "object",
         "required": [
           "id",
+          "owner",
           "name",
           "description",
           "instructions",
@@ -13393,7 +13538,8 @@
           "repository_packed",
           "result_asked_for",
           "result_left",
-          "thread_opened_again"
+          "thread_opened_again",
+          "handed_over"
         ],
         "title": "ProjectAct",
         "description": "What a person did with a project itself."
@@ -13873,6 +14019,9 @@
             "format": "uuid",
             "title": "Id"
           },
+          "owner": {
+            "$ref": "#/components/schemas/NamedUser"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -14114,6 +14263,7 @@
         "type": "object",
         "required": [
           "id",
+          "owner",
           "name",
           "description",
           "instructions",
@@ -14259,6 +14409,16 @@
                 "type": "null"
               }
             ]
+          },
+          "about_user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14267,7 +14427,8 @@
           "time",
           "what",
           "about",
-          "by_user"
+          "by_user",
+          "about_user"
         ],
         "title": "ProjectStep",
         "description": "One thing that a person did with a project itself."
@@ -17280,6 +17441,32 @@
         "type": "object",
         "title": "UserChange",
         "description": "One change of a user: another name, another role, or whether they can sign in.\n\nWhat opens a way in, or changes one, needs the proof of the administrator who does\nit. That is all but switching off."
+      },
+      "UserRemoval": {
+        "properties": {
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          },
+          "next_owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proof"
+        ],
+        "title": "UserRemoval",
+        "description": "What removes a user for good."
       },
       "ValidationError": {
         "properties": {

@@ -1,31 +1,69 @@
-"""Stop what works in the chats of a user who is removed or switched off.
+"""What becomes of the chats and the projects of a user who goes.
 
-Nobody sees these chats afterwards. So nobody could stop an agent there.
+What works in the chats is stopped when the user is removed or switched off. Nobody sees
+these chats afterwards, so nobody could stop an agent there. The projects go to another
+user when their owner is removed.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.owners import give
 from benethos_officina_server.domain.runs.line import Effect, pass_on
-from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.runs import stop_run
 from benethos_officina_server.domain.tasks import Tasks
 
 Stopped = list[tuple[UUID, Effect]]
 
 
-class ChatsLeftBehind:
-    """The chats of users who are removed or switched off."""
+class ProjectsLeftError(Exception):
+    """A user owns projects, and nobody is there to get them."""
+
+    def __init__(self, count: int, *, is_named: bool) -> None:
+        owns = "one project" if count == 1 else f"{count} projects"
+        why = (
+            "The one you named is not there or is switched off."
+            if is_named
+            else "Name who gets what they own."
+        )
+        super().__init__(f"This user owns {owns}. {why}")
+
+
+class LeftBehind:
+    """What belongs to users who are removed or switched off."""
 
     def __init__(self, live: Live, tasks: Tasks, catalog: Catalog) -> None:
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
 
-    async def stop(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
+    async def give_projects(
+        self, data: Transaction, user_id: UUID, to: UUID | None, by: UUID
+    ) -> list[UUID]:
+        """Give every project of a user to another one, those in the archive included.
+
+        ``by`` is the user who does it. Both users of the projects are held, and the
+        chats are not yet, since a project is held before a chat. Raise
+        ``ProjectsLeftError`` when there are projects and nobody to take them. Return
+        what ``tell_of_projects`` needs.
+        """
+        # A user is held before a project.
+        is_there = to is not None and to != user_id and await data.users.hold(to)
+        given = await data.projects.lock_of_owner(user_id)
+        if not given:
+            return []
+        if to is None or not is_there:
+            raise ProjectsLeftError(len(given), is_named=to is not None)
+        for project_id in given:
+            await give(data, project_id, to, by=by)
+        return given
+
+    async def stop_chats(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
         """Stop every run in the chats of a user that works or waits.
 
         ``by`` is the user who does it to the other one. The user is locked, so no text
@@ -39,6 +77,11 @@ class ChatsLeftBehind:
             await data.runs.stopped_by(run.id, by)
             stopped.append((run.id, await stop_run(data, self._catalog, run)))
         return stopped
+
+    def tell_of_projects(self, given: Sequence[UUID]) -> None:
+        """Tell of the projects that were given away, once the transaction has ended."""
+        for project_id in given:
+            self._live.put(Change("project", project_id=project_id))
 
     async def tell(self, stopped: Stopped) -> None:
         """Tell of the runs that were stopped, once the transaction has ended."""

@@ -182,10 +182,13 @@ interface SelectProps extends Named {
   choices: Options;
   /** More choices, below a name for each group of them. An empty group is left out. */
   groups?: { label: string; choices: Options }[];
+  /** The form is not sent while the choice with an empty value is picked. */
+  required?: boolean;
 }
 
 /** A choice of one among a few. */
-export function Select({ label, hint, value, change, choices, groups }: SelectProps) {
+export function Select(props: SelectProps) {
+  const { label, hint, value, change, choices, groups, required = false } = props;
   const id = useId();
   return (
     <>
@@ -195,6 +198,7 @@ export function Select({ label, hint, value, change, choices, groups }: SelectPr
         className="field"
         aria-describedby={hint === undefined ? undefined : `${id}-hint`}
         value={value}
+        required={required}
         onChange={(changed) => {
           change(changed.target.value);
         }}

@@ -37,7 +37,7 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
-from given_browsers import first_sign_in
+from given_browsers import PASSWORD, first_sign_in
 from given_messages import given
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -92,6 +92,12 @@ class Person:
         assert answer.is_success, (path, answer.text)
         return answer.json()
 
+    async def another_user(self) -> str:
+        """Make a user and return the id. It is no act of this test."""
+        new = {"name": "Bo", "proof": {"password": PASSWORD}}
+        answer = await self._api.post("/api/users", json=new, headers=OWN)
+        return str(answer.json()["user"]["id"])
+
     async def newest_change(self, project_id: str) -> tuple[str, list[str]]:
         """Return the newest act at a project, which this user has to have done."""
         page = await self.read(f"/api/projects/{project_id}/changes", most=1)
@@ -135,6 +141,11 @@ async def _change_the_remote(person: Person) -> None:
     kept = await person.read(f"/api/projects/{project}")
     assert kept["credential_by_user"] == person.user
     assert await does(f"DELETE {path}/credential") == ("credential_removed", [])
+    other_user = await person.another_user()
+    assert await does(f"PUT {path}/owner", {"user_id": other_user}) == (
+        "handed_over",
+        [],
+    )
 
 
 async def _change_the_project(person: Person, project: str) -> None:

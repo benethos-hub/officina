@@ -16,12 +16,15 @@ export type Role = Schemas["Role"];
 export type Account = Schemas["Account"];
 /** A password that the server says this one time. No page keeps it. */
 export type OneTime = Schemas["OneTimePassword"];
+/** A user as every other user sees them. */
+export type ActiveUser = Schemas["ActiveUser"];
 /** One thing that happened to an account. */
 export type SignInEntry = Schemas["SignInEntry"];
 /** A part of the record, the newest first. */
 export type SignInPage = Schemas["SignInPage"];
 
 export const USERS_PATH = "/api/users";
+export const ACTIVE_USERS_PATH = "/api/users/active";
 
 function pathOf(id: string, part = ""): string {
   return `${USERS_PATH}/${encodeURIComponent(id)}${part}`;
@@ -67,7 +70,11 @@ export async function endAll(id: string, what: "sessions" | "tokens") {
   await post(pathOf(id, `/${what}`), undefined, "DELETE");
 }
 
-/** Nothing brings the user back, so an open session alone is not enough for it. */
-export async function removeUser(id: string, proof: Proof) {
-  await post(pathOf(id), { proof }, "DELETE");
+/**
+ * Nothing brings the user back, so an open session alone is not enough for it. `nextOwner` is
+ * the user who gets their projects, or null when they own none.
+ */
+export async function removeUser(id: string, proof: Proof, nextOwner: string | null) {
+  const removal = nextOwner === null ? { proof } : { proof, next_owner: nextOwner };
+  await post(pathOf(id), removal, "DELETE");
 }

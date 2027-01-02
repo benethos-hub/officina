@@ -8,6 +8,7 @@ from benethos_officina_client.connection import Connection, body_of, read
 from benethos_officina_common.users import (
     Account,
     AccountList,
+    ActiveUserList,
     MadeUser,
     NewUser,
     OneTimePassword,
@@ -16,11 +17,12 @@ from benethos_officina_common.users import (
     Role,
     SignInPage,
     UserChange,
+    UserRemoval,
 )
 
 
 class AccountRequests(Connection):
-    """Manages the users. It needs the session of an administrator.
+    """Manages the users. All but one need the session of an administrator.
 
     ``proof`` is that of the administrator who asks: the password, and a second factor
     when there is one.
@@ -29,6 +31,10 @@ class AccountRequests(Connection):
     async def users(self) -> AccountList:
         """Return every user, in the order of their names."""
         return read(AccountList, await self._ask("GET", "/api/users"))
+
+    async def active_users(self) -> ActiveUserList:
+        """Return the names of the active users. Every user who signed in can ask."""
+        return read(ActiveUserList, await self._ask("GET", "/api/users/active"))
 
     async def make_user(
         self, name: str, proof: Proof, *, role: Role = Role.USER
@@ -79,9 +85,14 @@ class AccountRequests(Connection):
         body = body_of(ProofOfAsker, proof=proof)
         await self._ask("DELETE", f"/api/users/{user_id}/second-factor", body)
 
-    async def remove_user(self, user_id: UUID, proof: Proof) -> None:
-        """Remove another user. What they did stays. Nothing brings the user back."""
-        body = body_of(ProofOfAsker, proof=proof)
+    async def remove_user(
+        self, user_id: UUID, proof: Proof, next_owner: UUID | None = None
+    ) -> None:
+        """Remove another user. What they did stays. Nothing brings the user back.
+
+        ``next_owner`` is the id of the user who gets their projects, if there are any.
+        """
+        body = body_of(UserRemoval, proof=proof, next_owner=next_owner)
         await self._ask("DELETE", f"/api/users/{user_id}", body)
 
     async def sign_ins(

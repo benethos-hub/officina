@@ -1,7 +1,8 @@
-// The users of the server and the record, for an administrator.
+// The users of the server and the record, for an administrator. The names of the active
+// users are for everybody.
 
-import { USERS_PATH } from "../api/users";
-import type { Account, SignInPage } from "../api/users";
+import { ACTIVE_USERS_PATH, USERS_PATH } from "../api/users";
+import type { Account, ActiveUser, SignInPage } from "../api/users";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 import { readSomeSignIns } from "./pages";
@@ -12,6 +13,11 @@ const never = () => false;
 /** All users. `stand` is another one after each change of the page. */
 export function useAccounts(stand: number): Loaded<{ users: Account[] }> {
   return useLoaded<{ users: Account[] }>(USERS_PATH, never, { stand });
+}
+
+/** The names of the active users, or null before the first load. */
+export function useActiveUsers(): ActiveUser[] | null {
+  return useLoaded<{ users: ActiveUser[] }>(ACTIVE_USERS_PATH, never).data?.users ?? null;
 }
 
 /** Whose entries: those of all, the own ones, or those of the user with an id. */

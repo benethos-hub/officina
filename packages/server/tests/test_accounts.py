@@ -92,6 +92,26 @@ async def test_the_list_says_what_belongs_to_a_user(
     assert found["last_sign_in"] is not None
 
 
+async def test_every_user_reads_the_names_of_the_active_ones_and_no_more(
+    ada: AsyncClient, bo: AsyncClient, api: AsyncClient
+) -> None:
+    for name in ("Di", "Cy"):
+        assert (await _make(ada, name)).status_code == 201
+    gone = await _account(ada, "Cy")
+    path = f"/api/users/{gone['id']}"
+    assert (await ada.patch(path, json={"switched_off": True})).is_success
+    # Di has a one-time password and did not come yet. That makes no difference.
+    names = ("Ada", "Bo", "Di")
+    active = [{"id": (await _account(ada, one))["id"], "name": one} for one in names]
+    for browser in (ada, bo):
+        answer = await browser.get("/api/users/active")
+        assert answer.json() == {"users": active}
+    assert (await api.get("/api/users/active")).status_code == 401
+    program = await _with_a_token(bo, api)
+    refused = await program.get("/api/users/active")
+    assert refused.json() == {"detail": "A token does not reach this."}
+
+
 @pytest.mark.parametrize(
     ("method", "path", "body"),
     [

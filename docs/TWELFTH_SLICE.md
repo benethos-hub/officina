@@ -129,6 +129,7 @@ Each user has one role: administrator or user. There are no others.
 | May | every user | administrator |
 |---|---|---|
 | see and do everything in the projects, allowing commands included | yes | yes |
+| hand over a project that the user owns | yes | yes |
 | keep the own page | yes | yes |
 | manage the users and read the record of all sign-ins | | yes |
 | change the settings for all projects | | yes |
@@ -163,6 +164,13 @@ Each user has one role: administrator or user. There are no others.
   and the tokens. What they did stays and names a person who is gone.
   What works or waits in the chats of that user is stopped in the same
   step.
+- Since 2027-01-02 each project belongs to one user, who entered it or
+  got it from the owner before. The owner hands it over to another
+  active user. The credential for its remote is removed then. A program
+  with a token does not hand a project over.
+- An administrator who removes a user with projects names one active
+  user who gets all of them. A user who is switched off keeps them.
+- Each user sees the names of the active users, to choose one of them.
 - Nobody switches off or removes the own user, or changes its role.
   The server also holds that one administrator is left when two of
   them change each other at the same time.
@@ -357,7 +365,8 @@ planned here.
   entered, changed, archived, the links and folders, the credential, a
   removed file, a cleared archive, a repository that was packed. It
   names what was changed and holds no value. Since 2027-01-01 a
-  project names no folder of a worker, so the list holds none.
+  project names no folder of a worker, so the list holds none. Since
+  2027-01-02 it says as well who handed the project over, and to whom.
 - Two acts leave no trace: another title for a chat, and letting a line
   of runs go on.
 - A file that waits for its text can be used and removed by the user

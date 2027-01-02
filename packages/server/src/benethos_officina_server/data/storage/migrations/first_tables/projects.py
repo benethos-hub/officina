@@ -8,6 +8,7 @@ STATEMENTS: Final = (
     """
     CREATE TABLE projects (
         id uuid PRIMARY KEY,
+        owner_user_id uuid NOT NULL REFERENCES users (id),
         name text NOT NULL,
         description text NOT NULL,
         instructions text NOT NULL,
@@ -45,6 +46,7 @@ STATEMENTS: Final = (
     CREATE UNIQUE INDEX projects_name_key ON projects (name)
     WHERE archived_at IS NULL
     """,
+    "CREATE INDEX ON projects (owner_user_id)",
     """
     CREATE TABLE settings_for_all (
         is_only boolean PRIMARY KEY,
@@ -75,8 +77,11 @@ STATEMENTS: Final = (
                 'link_removed', 'credential_set', 'credential_removed', 'file_removed',
                 'file_brought_back', 'file_deleted', 'archive_cleared', 'chat_taken_in',
                 'repository_packed', 'result_asked_for', 'result_left',
-                'thread_opened_again')),
-        about text[] NOT NULL
+                'thread_opened_again', 'handed_over')),
+        about text[] NOT NULL,
+        about_user_id uuid,
+        CONSTRAINT project_changes_about_user_check
+            CHECK ((about_user_id IS NOT NULL) = (what = 'handed_over'))
     )
     """,
     "CREATE INDEX ON project_changes (project_id, position)",
