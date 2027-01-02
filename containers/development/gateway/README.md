@@ -141,7 +141,7 @@ version and once without.
 LiteLLM keeps the header with the ids to itself. That holds as long as the setting
 `forward_client_headers_to_llm_api` stays off, as it is here. With it LiteLLM
 hands every header that begins with `x-` on to the provider, the ids among
-them. A test holds that the setting is missing. Version 1.108.35 behaves like
+them. A test holds that the setting is missing. Version 1.108.36 behaves like
 this, with the protocol of Anthropic too.
 
 ## The admin pages
@@ -202,7 +202,7 @@ Reports about the use of LiteLLM are off until an admin switches them on.
 `LITELLM_TELEMETRY_DISABLED` keeps them off. What the admin pages contact
 stands in their section above.
 
-The source of version 1.108.35 says so. What the container sends is not
+The source of version 1.108.36 says so. What the container sends is not
 tested.
 
 ## Notes
