@@ -158,7 +158,6 @@ async def test_a_chat_of_others_that_moved_is_in_no_list_of_chats(
         assert after.status_code == status
 
 
-@pytest.mark.projects("private")
 async def test_a_shared_chat_goes_into_a_project_of_another_user(
     people: list[Person], work: Work, database: Database
 ) -> None:

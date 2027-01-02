@@ -22,10 +22,10 @@ from benethos_officina_server.domain.errors import (
 )
 from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
-from benethos_officina_server.domain.rights import NotAllowedError
+from benethos_officina_server.domain.rights import NotAllowedError, Ruling
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.web import who_may
 
-pytestmark = pytest.mark.projects("private")
 NO_SUCH_USER = "There is no such user, or the user is switched off."
 
 
@@ -266,26 +266,22 @@ async def test_the_owner_alone_changes_who_has_access(
     assert await shared.members() == before
 
 
-@pytest.mark.projects("open")
-async def test_while_projects_are_open_the_real_owner_shares_one(
-    shared: Shared, somebody: Any
+async def test_who_is_not_the_owner_any_more_hears_who_shares_a_project(
+    shared: Shared, somebody: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every user has the other rights of the owner then."""
-    cy, di = await somebody("Cy"), await somebody("Di", Role.ADMINISTRATOR)
-    given = (await shared.give(cy.id)).json()
-    for other in (cy, di):
-        assert await shared.members(other.api) == [given]
-        for refused in (
-            await shared.give(di.id, by=other.api),
-            await shared.end(cy.id, other.api),
-        ):
-            assert (refused.status_code, refused.json()) == (
-                403,
-                {"detail": "Only the owner of a project shares it."},
-            )
+    """The owner can be another one after the server asked in front of the path."""
+    cy, di = await somebody("Cy"), await somebody("Di")
+    given = (await shared.give(cy.id, "write")).json()
+    monkeypatch.setattr(who_may, "has_right", lambda *_: Ruling.ALLOWED)
+    for refused in (
+        await shared.give(di.id, by=cy.api),
+        await shared.end(cy.id, cy.api),
+    ):
+        assert (refused.status_code, refused.json()) == (
+            403,
+            {"detail": "Only the owner of a project shares it."},
+        )
     assert await shared.members() == [given]
-    assert (await shared.end(cy.id)).status_code == 204
-    assert [what for what, *_ in await shared.steps()] == ["shared", "share_ended"]
 
 
 async def test_a_project_in_the_archive_can_be_shared(

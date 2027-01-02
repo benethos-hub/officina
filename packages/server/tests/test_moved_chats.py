@@ -263,7 +263,6 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
     assert (await api.post(path, json={"project_id": project})).status_code == 404
 
 
-@pytest.mark.projects("private")
 @pytest.mark.parametrize("where", ["own", "other"])
 async def test_a_chat_goes_where_its_user_can_write(
     where: str, api: AsyncClient, work: Any, somebody: Any, give_access: Any

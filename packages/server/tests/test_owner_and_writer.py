@@ -26,8 +26,6 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.shared.projects import LinkFields
 from given_messages import given
 
-pytestmark = pytest.mark.projects("private")
-
 DOCS = "https://docs.example/parking"
 NOT_THE_OWNER = (
     "Only the owner of the project can have this changed, and the owner took no part in"
@@ -319,14 +317,3 @@ async def test_after_handing_over_the_next_owner_counts(
     assert await coordinator.add() == NOT_SEEN
     await coordinator.gets(f"Add {DOCS}.", by=writer)
     assert (await coordinator.add()).startswith("The link docs is added.")
-
-
-@pytest.mark.usefixtures("filled")
-@pytest.mark.projects("open")
-async def test_while_projects_are_open_everybody_counts(
-    coordinator: Any, changes: Changes, another_user_id: UUID
-) -> None:
-    await coordinator.begin("Hello.")
-    await coordinator.gets(ALL_OF_IT, by=another_user_id)
-    for told in await _everything(coordinator, changes):
-        assert told.startswith(("The link", "The instructions", "The attach", "saved"))

@@ -108,16 +108,6 @@ def test_the_parts_of_a_run_hold_every_test_once(folder: Path) -> None:
     assert sorted(sum(parts, [])) == sorted(ALL)
 
 
-@pytest.mark.parametrize("side", ["private", "open"])
-def test_a_run_says_whether_projects_are_private(folder: Path, side: str) -> None:
-    (folder / "test_any.py").write_text(
-        "from benethos_officina_server.shared.places import projects_are_private\n"
-        f"def test_side():\n    assert projects_are_private() is {side == 'private'}\n"
-    )
-    done = _run(folder, "--projects", side)
-    assert done.returncode == 0, done.stdout
-
-
 @pytest.mark.parametrize("part", ["0/3", "4/3"])
 def test_a_part_that_is_none_ends_the_run(folder: Path, part: str) -> None:
     assert _collected(folder, "--part", part)[0] == pytest.ExitCode.USAGE_ERROR

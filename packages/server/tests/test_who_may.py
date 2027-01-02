@@ -23,7 +23,6 @@ from benethos_officina_server.web.paths import PATHS
 from benethos_officina_server.web.who_may import THINGS, WhoMay
 
 # What somebody has in a project of somebody else counts on this side alone.
-pytestmark = pytest.mark.projects("private")
 ROUTER = without_parts().router
 IDS: dict[str, Any] = {name: uuid4() for name in THINGS} | {"number": 7}
 REACHED = "reached"
@@ -150,14 +149,6 @@ async def test_the_owner_reaches_every_path() -> None:
             # What follows a live connection can ask whose it is.
             at_a_place = any(f"{{{name}}}" in act for name in THINGS)
             assert front.known.pop() == (place if at_a_place else None), act
-
-
-@pytest.mark.projects("open")
-async def test_while_projects_are_open_every_user_reaches_every_path_of_each() -> None:
-    front = Front(_asks(), Place(project_id=uuid4(), owner_id=uuid4()))
-    for act, needs in PATHS.items():
-        status = 403 if needs.right == Right.ADMINISTER else 200
-        assert (await front.ask(act)).status == status, act
 
 
 async def test_an_id_is_looked_up_as_what_its_name_says() -> None:

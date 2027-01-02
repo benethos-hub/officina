@@ -476,11 +476,6 @@ GitHub they do so without that option. With `--part 2/3` a run holds the second 
 three parts of the tests. Each test carries a mark for what it starts, such as
 `sandbox`, so `-m "not sandbox"` leaves those out. `pytest --markers` lists the marks.
 
-The server has a switch that says
-[whether projects are private](packages/server/README.md#who-has-access-to-a-project).
-With `--projects private` the tests run on that side of it, and with `--projects open` on
-the other one. A test that is about one side names it with a mark.
-
 The variable `OFFICINA_NO_SKIPS` with any value lets each skipped test fail. Set it for a
 run on Linux with all the variables above, which is meant to skip nothing.
 

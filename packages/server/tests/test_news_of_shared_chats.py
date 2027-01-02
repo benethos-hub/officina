@@ -237,7 +237,6 @@ async def test_a_chat_that_moves_is_out_of_sight_for_who_had_access(
     assert (await bo.api.get(path)).json()["members"] == []
 
 
-@pytest.mark.projects("private")
 async def test_an_access_to_a_chat_opens_no_project_that_it_moves_into(
     chat: UUID,
     bo: Any,

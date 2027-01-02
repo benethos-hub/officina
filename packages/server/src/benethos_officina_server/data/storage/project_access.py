@@ -25,7 +25,6 @@ from sqlalchemy import ColumnElement, Select, and_, or_, select
 from benethos_officina_server.data.storage.members import shared_with
 from benethos_officina_server.data.storage.tables.members import project_members
 from benethos_officina_server.data.storage.tables.projects import projects
-from benethos_officina_server.shared.places import projects_are_private
 
 
 def readable_projects(by: UUID) -> Select[tuple[UUID]]:
@@ -44,12 +43,9 @@ def owned_projects(by: UUID) -> Select[tuple[UUID]]:
 
 
 def _own_and(by: UUID, *shared: Select[tuple[UUID]]) -> Select[tuple[UUID]]:
-    """Select the projects of a user and the shared ones, or all while all are open."""
-    every = select(projects.c.id)
-    if not projects_are_private():
-        return every
+    """Select the projects of a user and the shared ones."""
     given = (projects.c.id.in_(one) for one in shared)
-    return every.where(or_(projects.c.owner_id == by, *given))
+    return select(projects.c.id).where(or_(projects.c.owner_id == by, *given))
 
 
 def in_readable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]:
