@@ -223,7 +223,7 @@ async def test_without_a_project_the_type_decides(
 
 @pytest.mark.parametrize("network", [True, False])
 async def test_a_skill_that_needs_a_network_is_for_agents_that_have_one(
-    network: bool, database: Database, catalog: Catalog
+    network: bool, database: Database, catalog: Catalog, user_id: UUID
 ) -> None:
     post = Skill(name="post", description="Sends.", instructions="Send.", network=True)
     allows_all = catalog.root.model_copy(update={"network": network})
@@ -236,7 +236,7 @@ async def test_a_skill_that_needs_a_network_is_for_agents_that_have_one(
         found = {one.name for one in skills_for(changed, agent, None)}
         assert found == others | ({"post"} if network else set())
     # A person sees the same.
-    listed = await SkillLists(database, changed).every()
+    listed = await SkillLists(database, changed).every(by=user_id)
     types = {one.skill.name: one.types for one in listed.skills}
     assert types["post"] == (["dispatcher", "reader"] if network else [])
     # The skill is there, so no type names one that is missing.
@@ -368,7 +368,7 @@ async def test_a_person_sees_the_skills_and_what_is_wrong(api: AsyncClient) -> N
 
 
 async def test_a_type_that_gets_no_skills_is_named_nowhere(
-    database: Database, catalog: Catalog
+    database: Database, catalog: Catalog, user_id: UUID
 ) -> None:
     helper = catalog.type("helper")
     assert helper is not None
@@ -379,7 +379,7 @@ async def test_a_type_that_gets_no_skills_is_named_nowhere(
     ]
     writer = helper.model_copy(update={"name": "directory-writer"} | allowed)
     changed = Catalog([*types, writer], skills=catalog.skills)
-    found = await SkillLists(database, changed).every()
+    found = await SkillLists(database, changed).every(by=user_id)
     named = {name for one in found.skills for name in one.types}
     assert named == {"dispatcher", "reader"}
     assert [(one.name, one.type) for one in found.missing] == [("lost", "reader")]

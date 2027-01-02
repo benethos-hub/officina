@@ -60,7 +60,7 @@ async def standings(data: Transaction, project: Project) -> list[Standing]:
     Those that are open come first, and the newest first among them.
     """
     unfinished = await data.runs.unfinished(project.id)
-    waiting = await data.waiting.every(project.id)
+    waiting = await data.waiting.every(project.id, by=None)
     paused = await data.waiting_pauses.of_project(project.id)
     found = [
         Standing(

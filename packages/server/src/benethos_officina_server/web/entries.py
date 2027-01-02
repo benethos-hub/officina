@@ -40,12 +40,14 @@ def add_entry_routes(
         return Point(**point_fields((await stories.one(number, by=by)).story))
 
     @app.get("/api/waiting/points")
-    async def list_point_questions(project: UUID | None = None) -> list[PointQuestion]:
+    async def list_point_questions(
+        by: By, project: UUID | None = None
+    ) -> list[PointQuestion]:
         """List the points for the memory of a project that a person decides on.
 
         No run waits for them. `project` leaves those of a project.
         """
-        return [_question(one) for one in await waiting.every(project)]
+        return [_question(one) for one in await waiting.every(project, by=by)]
 
     @app.post(
         "/api/points/{number}/decision",

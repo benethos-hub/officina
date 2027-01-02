@@ -308,7 +308,7 @@ async def test_the_newest_run_of_a_project_can_stand_before_the_notices(
 
 
 async def test_a_console_is_held_after_too_many_notices(
-    yard: Yard, threads: Threads, database: Database
+    yard: Yard, threads: Threads, database: Database, user_id: UUID
 ) -> None:
     await _use_up(yard)
     assert not (await threads.one(yard.console)).held
@@ -318,7 +318,7 @@ async def test_a_console_is_held_after_too_many_notices(
     assert (held.held_by, held.held_for) == (before.id, HeldFor.NOTICES)
     assert last.state == WAITING
     async with database.transaction() as data:
-        (line,) = await data.waiting.held_lines()
+        (line,) = await data.waiting.held_lines(by=user_id)
     assert (line.kind, line.held_for) == (ThreadKind.CONSOLE, HeldFor.NOTICES)
     # What comes now joins the run that waits.
     await yard.do()

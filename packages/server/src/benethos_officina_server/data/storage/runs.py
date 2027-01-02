@@ -42,6 +42,7 @@ from benethos_officina_server.data.storage.named import (
     user_in,
     user_of_event,
 )
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.run_states import AT_WORK, UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.files import files, given_files
@@ -152,19 +153,22 @@ class RunTable:
         project_id: UUID | None = None,
         *,
         at_work: bool,
-        by: UUID | None,
+        by: UUID,
         after: Run | None = None,
         most: int | None = None,
     ) -> list[Run]:
         """Return every run but those for the upkeep of a project, the newest first.
 
-        Those of a chat that ``by`` does not see are left out. A project leaves those of
+        Those of a chat that ``by`` does not see and of a project that ``by`` does not
+        read are left out. A project leaves those of
         the project, and ``at_work`` those that have begun and not ended, or begin next.
         With ``after`` they begin behind that run. At most ``most`` come.
         """
-        query = _RUNS.where(threads.c.kind != ThreadKind.UPKEEP, seen_by(by)).order_by(
-            runs.c.opened_at.desc(), runs.c.id
-        )
+        query = _RUNS.where(
+            threads.c.kind != ThreadKind.UPKEEP,
+            seen_by(by),
+            in_readable(by, threads.c.project_id),
+        ).order_by(runs.c.opened_at.desc(), runs.c.id)
         if after is not None:
             at_once = and_(runs.c.opened_at == after.opened_at, runs.c.id > after.id)
             query = query.where(or_(runs.c.opened_at < after.opened_at, at_once))

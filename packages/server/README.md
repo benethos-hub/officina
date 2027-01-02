@@ -74,6 +74,15 @@ stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
+`data/storage/project_access.py` says which projects a user reads, and in which the
+user lets agents work. Every list over several projects asks for the first: the
+projects, the overview with its counts, the search, the runs, what waits, the state, the
+skills and the live news. So do the move of a chat and `after` in the runs. The request
+that ends every pause acts on what it finds, so it asks for the second. Every user has
+both in every project so far. `tests/test_project_access.py` names for each list which
+of the two it asks, leaves one project out and wants it in none of them. A new list
+without the id of a project is entered there.
+
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
 

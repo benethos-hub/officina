@@ -23,7 +23,7 @@ class Signs:
             agent = await data.agents.one(sign.agent_id)
             run = await data.runs.one(sign.run_id)
         if run is not None and _is_of_open_turn(sign, agent):
-            self._live.show(sign, run.private_to)
+            self._live.show(sign, run.private_to, run.project_id)
 
 
 def _is_of_open_turn(sign: RequestSign, agent: Agent | None) -> bool:

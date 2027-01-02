@@ -15,19 +15,20 @@ from benethos_officina_common.skills import (
     UnmetNeeds,
 )
 from benethos_officina_server.domain.projects import skills
+from benethos_officina_server.web.asking import By
 
 
 def add_skill_routes(app: FastAPI, lists: skills.SkillLists) -> None:
     """Add the request that lists the skills."""
 
     @app.get("/api/skills")
-    async def list_skills() -> SkillList:
+    async def list_skills(by: By) -> SkillList:
         """List the skills that the server read when it started.
 
         `refused` holds the folders that it could not use, with the reason. `missing`
         holds the names in a type or in a project for which there is no skill.
         """
-        found = await lists.every()
+        found = await lists.every(by=by)
         return SkillList(
             skills=[_skill_sent(one) for one in found.skills],
             refused=[

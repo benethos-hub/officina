@@ -142,13 +142,13 @@ class Projects:
         self._live.put(Change("project", project_id=project.id))
         return project
 
-    async def every(self, *, archived: bool = False) -> list[Project]:
-        """Return the projects in the order of their names.
+    async def every(self, *, by: UUID, archived: bool = False) -> list[Project]:
+        """Return the projects that a user reads, in the order of their names.
 
         ``archived`` says whether those in the archive are among them.
         """
         async with self._database.transaction() as data:
-            return await data.projects.every(archived=archived)
+            return await data.projects.every(by=by, archived=archived)
 
     async def archive(self, project_id: UUID, *, by: UUID) -> Project:
         """Put a project into the archive. Everything in it stays and can be read.
@@ -354,7 +354,7 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Runs at work": len(others) - in_line,
         "Runs waiting in a line": in_line,
         "Questions and commands for a person": len(
-            await data.waiting.every(project_id)
+            await data.waiting.every(project_id, by=None)
         ),
         "Results that are on their way": len(await on_their_way(data, project_id)),
     }

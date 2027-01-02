@@ -41,7 +41,9 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
 
     @app.get("/api/overview/projects")
     async def list_standing_projects(
-        state: ProjectFilter | None = None, text: Annotated[Name, Query()] = ""
+        by: By,
+        state: ProjectFilter | None = None,
+        text: Annotated[Name, Query()] = "",
     ) -> ProjectList:
         """List projects with how each one stands, in the order of their names.
 
@@ -49,7 +51,7 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         the description.
         """
         wanted = WantedProjects(state=state, text=text.strip())
-        return project_list_sent(await lists.projects(wanted))
+        return project_list_sent(await lists.projects(wanted, by=by))
 
     @app.get("/api/search")
     async def search(

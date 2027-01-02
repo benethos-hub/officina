@@ -13,7 +13,7 @@ import logging
 import time
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, TypeAlias
 from uuid import UUID
 
@@ -44,6 +44,17 @@ _Waiting: TypeAlias = tuple[
 
 
 @dataclass(frozen=True)
+class _Shown:
+    """The newest sign of a running request, and who gets it."""
+
+    came: float
+    sign: RequestSign
+    # The user who alone sees its run.
+    private_to: UUID | None
+    project_id: UUID | None
+
+
+@dataclass(frozen=True)
 class Change:
     """Something is new or changed that a list shows."""
 
@@ -62,8 +73,7 @@ class Live:
         self._reader = reader
         self._followers: dict[UUID, set[asyncio.Event]] = {}
         self._listeners: set[Changes] = set()
-        # The newest sign of each running request, when it came and who alone sees it.
-        self._signs: dict[UUID, tuple[float, RequestSign, UUID | None]] = {}
+        self._signs: dict[UUID, _Shown] = {}
 
     async def tell(self, run_id: UUID, *, run_changed: bool) -> None:
         """Pass on that something about a run is stored.
@@ -92,32 +102,41 @@ class Live:
         for listener in self._listeners:
             listener.put(change)
 
-    def show(self, sign: RequestSign, private_to: UUID | None = None) -> None:
+    def show(
+        self,
+        sign: RequestSign,
+        private_to: UUID | None = None,
+        project_id: UUID | None = None,
+    ) -> None:
         """Pass on how far the answer to an agent is.
 
-        ``private_to`` is the user who alone sees its run.
+        ``private_to`` is the user who alone sees its run, and ``project_id`` is the
+        project of that run. A run of a chat has none.
         """
         if sign.phase is None:
             self._signs.pop(sign.agent_id, None)
         else:
-            self._signs[sign.agent_id] = (time.monotonic(), sign, private_to)
+            shown = _Shown(time.monotonic(), sign, private_to, project_id)
+            self._signs[sign.agent_id] = shown
         for listener in self._listeners:
-            listener.show(sign, private_to)
+            listener.show(sign, private_to, project_id)
 
-    def _shown(self) -> list[tuple[RequestSign, UUID | None]]:
+    def _shown(self) -> list[_Shown]:
         """Return the signs that still count, with the time that went by since."""
         now = time.monotonic()
         self._signs = {
             agent: shown
             for agent, shown in self._signs.items()
-            if now - shown[0] < SIGN_LASTS
+            if now - shown.came < SIGN_LASTS
         }
         return [
-            (
-                sign.model_copy(update={"seconds": sign.seconds + int(now - came)}),
-                private_to,
+            replace(
+                shown,
+                sign=shown.sign.model_copy(
+                    update={"seconds": shown.sign.seconds + int(now - shown.came)}
+                ),
             )
-            for came, sign, private_to in self._signs.values()
+            for shown in self._signs.values()
         ]
 
     async def follow(
@@ -150,8 +169,8 @@ class Live:
     def changes(self, *, by: UUID) -> Iterator[Changes]:
         """Collect what changes from now on in the lists that a user sees."""
         changes = Changes(self._reader, by)
-        for sign, private_to in self._shown():
-            changes.show(sign, private_to)
+        for shown in self._shown():
+            changes.show(shown.sign, shown.private_to, shown.project_id)
         self._listeners.add(changes)
         try:
             yield changes
@@ -178,14 +197,17 @@ class Changes:
     person follows from many events. So the lists are read again after each of them,
     and only a difference counts. No event tells of a result on which a person decides,
     so a change of a thread or a project has them read too. What is private to another
-    user than ``by`` is no change for this listener.
+    user than ``by`` is no change for this listener. Nor is what belongs to a project
+    that ``by`` does not read. That is asked when a change or a sign is taken, so it
+    holds at that moment.
     """
 
     def __init__(self, reader: Reader, by: UUID) -> None:
         self._reader = reader
         self._by = by
         self._changes: dict[Change, None] = {}
-        self._signs: dict[UUID, RequestSign] = {}
+        # With the project of each.
+        self._signs: dict[UUID, tuple[RequestSign, UUID | None]] = {}
         self._waiting: _Waiting = [], [], [], []
         self._look = False
         self._filled = asyncio.Event()
@@ -198,11 +220,16 @@ class Changes:
             self._look = True
         self._filled.set()
 
-    def show(self, sign: RequestSign, private_to: UUID | None = None) -> None:
+    def show(
+        self,
+        sign: RequestSign,
+        private_to: UUID | None = None,
+        project_id: UUID | None = None,
+    ) -> None:
         """Take a sign in place of the one before it."""
         if not may_see(self._by, private_to):
             return
-        self._signs[sign.agent_id] = sign
+        self._signs[sign.agent_id] = sign, project_id
         self._filled.set()
 
     def look(self) -> None:
@@ -217,18 +244,24 @@ class Changes:
     async def _read(self) -> _Waiting:
         waiting = await self._reader.waiting(by=self._by)
         pauses = await self._reader.waiting_pauses(by=self._by)
-        lines = await self._reader.held_lines()
-        return waiting, pauses, lines, await self._reader.waiting_results()
+        lines = await self._reader.held_lines(by=self._by)
+        results = await self._reader.waiting_results(by=self._by)
+        return waiting, pauses, lines, results
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""
         while True:
             if self._signs:
-                return self._signs.pop(next(iter(self._signs)))
+                sign, project_id = self._signs.pop(next(iter(self._signs)))
+                if await self._reader.reads(project_id, by=self._by):
+                    return sign
+                continue
             if self._changes:
                 change = next(iter(self._changes))
                 del self._changes[change]
-                return change
+                if await self._reader.reads(change.project_id, by=self._by):
+                    return change
+                continue
             if self._look:
                 self._look = False
                 before, self._waiting = self._waiting, await self._read()

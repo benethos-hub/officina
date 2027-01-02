@@ -23,6 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.project_access import (
+    in_readable,
+    is_readable,
+)
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import (
     project_credentials,
@@ -87,12 +91,13 @@ class ProjectTable:
         )
         return added is not None
 
-    async def every(self, *, archived: bool) -> list[Project]:
-        """Return the projects in the order of the names.
+    async def every(self, *, by: UUID, archived: bool) -> list[Project]:
+        """Return the projects that a user reads, in the order of the names.
 
         ``archived`` says whether those in the archive are among them.
         """
-        query = PROJECTS.order_by(projects.c.name, projects.c.created_at)
+        query = PROJECTS.where(in_readable(by, projects.c.id))
+        query = query.order_by(projects.c.name, projects.c.created_at)
         if not archived:
             query = query.where(projects.c.archived_at.is_(None))
         rows = await self._connection.execute(query)
@@ -100,6 +105,10 @@ class ProjectTable:
 
     async def one(self, project_id: UUID) -> Project | None:
         return await self._one(project_id, lock=False)
+
+    async def is_read_by(self, project_id: UUID, by: UUID) -> bool:
+        """Say whether a user reads a project. One that is not there is read by none."""
+        return await is_readable(self._connection, by, project_id)
 
     async def of_run(self, run_id: UUID) -> Project | None:
         """Return the project of a run, or ``None`` when it has none."""
