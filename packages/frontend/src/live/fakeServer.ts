@@ -812,7 +812,7 @@ export function aChatPage(chats: ChatInList[], changes: Partial<ChatPage> = {}):
   return {
     chats,
     older: false,
-    shared: 0,
+    by_whose: { own: every, shared: 0 },
     by_age: { every, today: every, week: every, older: 0 },
     ...changes,
   };

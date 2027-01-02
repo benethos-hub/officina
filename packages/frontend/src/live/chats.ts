@@ -51,9 +51,9 @@ export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> 
   });
 }
 
-/** How many chats of others the user has access to. */
-export function countOfShared(page: ChatPage): number {
-  return page.shared;
+/** How many chats each pick of whose would show under the title that was given. */
+export function countsByWhose(page: ChatPage): Record<Whose, number> {
+  return page.by_whose;
 }
 
 /** How many chats the bar lists. */

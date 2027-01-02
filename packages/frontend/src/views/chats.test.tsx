@@ -52,16 +52,17 @@ test("the chats have addresses of their own", () => {
 });
 
 test("a person picks the chats that others have shared with them", async () => {
-  server.gives.set(PATH, aChatPage([TABLE], { shared: 1 }));
+  const counts = { by_whose: { own: 1, shared: 1 } };
+  server.gives.set(PATH, aChatPage([TABLE], counts));
   await open(CHATS);
   const picks = within(page().getByRole("group", { name: "Whose chats" }));
-  expect(picks.getByRole("button", { name: "Yours" }).getAttribute("aria-pressed")).toBe(
+  expect(picks.getByRole("button", { name: "Yours 1" }).getAttribute("aria-pressed")).toBe(
     "true",
   );
   expect(server.asked.some((path) => path.includes("whose="))).toBe(false);
   const kim = { id: "u2", name: "Kim" };
   const theirs = aChat("c3", { title: "Tide tables", opened_by_user: kim });
-  server.gives.set(`${PATH}?whose=shared`, aChatPage([theirs], { shared: 1 }));
+  server.gives.set(`${PATH}?whose=shared`, aChatPage([theirs], counts));
   fireEvent.click(picks.getByRole("button", { name: "Shared with you 1" }));
   await settle();
   expect(server.asked.at(-1)).toMatch(/\?whose=shared&/);

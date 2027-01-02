@@ -32,12 +32,13 @@ export type ChatInList = Schemas["ChatInList"] & Pick<Schemas["Chat"], "opened_b
 /** The filters of the chats by the time of the newest text. */
 export type ChatAge = Schemas["ChatAge"];
 /**
- * One page of chats, how many each filter would show, and how many chats of others the
- * user has access to. Written by hand until the description of the API has it.
+ * One page of chats, how many each filter would show, and how many chats are the user's own
+ * and how many are shared with them. Written by hand until the description of the API has
+ * it.
  */
 export type ChatPage = Omit<Schemas["ChatPage"], "chats"> & {
   chats: ChatInList[];
-  shared: number;
+  by_whose: { own: number; shared: number };
 };
 /**
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,

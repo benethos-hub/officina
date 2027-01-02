@@ -8,7 +8,7 @@ const LEVELS: readonly [Level, ...Level[]] = [
   {
     access: "write",
     label: "Writing",
-    says: "Also writes to the agent, answers what it asks and stops its runs.",
+    says: "Also writes to the agent, adds files and stops its runs.",
   },
 ];
 

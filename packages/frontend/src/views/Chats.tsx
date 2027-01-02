@@ -9,7 +9,7 @@ import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
-import { countOfShared, dayBegan, useChatPage } from "../live/chats";
+import { countsByWhose, dayBegan, useChatPage } from "../live/chats";
 import type { ChatFilter, Whose } from "../live/chats";
 import { CHATS, NEW_CHAT, OVERVIEW, chatAddress } from "./address";
 import { Time } from "./Time";
@@ -79,15 +79,7 @@ export function ChatList() {
       </PageHead>
       {page !== null && (
         <Tools>
-          <Picks
-            label="Whose chats"
-            choices={[
-              { value: "own", label: "Yours" },
-              { value: "shared", label: "Shared with you", count: countOfShared(page) },
-            ]}
-            picked={whose}
-            pick={setWhose}
-          />
+          <WhosePicks page={page} picked={whose} pick={setWhose} />
           {fields(page)}
         </Tools>
       )}
@@ -109,6 +101,28 @@ export function ChatList() {
         )}
       </Sheet>
     </Page>
+  );
+}
+
+interface WhoseProps {
+  page: ChatPage;
+  picked: Whose;
+  pick: (whose: Whose) => void;
+}
+
+/** The pick between the own chats and those of others. */
+function WhosePicks({ page, picked, pick }: WhoseProps) {
+  const counts = countsByWhose(page);
+  return (
+    <Picks
+      label="Whose chats"
+      choices={[
+        { value: "own", label: "Yours", count: counts.own },
+        { value: "shared", label: "Shared with you", count: counts.shared },
+      ]}
+      picked={picked}
+      pick={pick}
+    />
   );
 }
 
