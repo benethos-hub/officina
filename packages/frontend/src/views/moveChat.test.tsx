@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Chat, FileOfText, Project, RunOfThread, Thread } from "../api/types";
@@ -11,7 +11,9 @@ import {
   aThread,
   join,
   settle,
+  tell,
 } from "../live/fakeServer";
+import { FakeSocket } from "../live/fakeSocket";
 import { ALL_SETTINGS, chatAddress, threadAddress } from "./address";
 
 let server: FakeServer;
@@ -172,7 +174,9 @@ const REMOTE = "https://git.example.org/team/tables.git";
 async function moveToRepositoryOfServer() {
   give([aText(1)]);
   const form = await open();
-  fireEvent.click(form.getByRole("button", { name: "A new project" }));
+  // Without a project there is no choice, and the form asks for a new one.
+  const another = form.queryByRole("button", { name: "A new project" });
+  if (another !== null) fireEvent.click(another);
   fireEvent.change(form.getByRole("textbox", { name: "Name" }), {
     target: { value: "table-files" },
   });
@@ -222,18 +226,67 @@ test("a chat goes into a new project with a repository of a Git server", async (
   expect(window.location.hash).toBe(threadAddress("c1"));
 });
 
+/** The chat is a thread from the first request on, and the news of it come before the answer. */
+function moveIsToldAtOnce() {
+  const path = `${PATH}/move`;
+  const during = () => {
+    server.gives.delete(PATH);
+    const news = { what: "thread", run_id: null, thread_id: "c1", project_id: "tables" };
+    FakeSocket.to("/api/live/changes").send(news);
+  };
+  server.answers.set(path, { status: 200, ...server.answers.get(path), during });
+}
+
 test("a credential that is not stored is said after the chat has moved", async () => {
+  // The user has no other project, so the new one is the first of the list.
+  server.gives.set("/api/projects", []);
   const { form, go } = await moveToRepositoryOfServer();
+  moveIsToldAtOnce();
   const detail = "The server keeps no credentials.";
   server.answers.set("/api/projects/tables/credential", { status: 409, body: { detail } });
   fireEvent.click(go);
   await settle();
+  server.gives.set("/api/projects", [own("tables")]);
+  await tell({ what: "project", project_id: "tables" });
   const said = form.getByRole("alert");
   expect(said.textContent).toContain(`its credential was not stored. ${detail}`);
   expect(within(said).getByRole("link").getAttribute("href")).toBe(
     "#/projects/tables/settings",
   );
   expect(go.disabled).toBe(true);
+  expect(form.getByRole("textbox", { name: "Name" })).toBeTruthy();
+  expect(window.location.hash).toBe(chatAddress("c1"));
+  // There is no chat any more in which a person could stay.
+  fireEvent.click(form.getByRole("button", { name: "Stay in the chat" }));
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
+});
+
+test("a chat that somebody else moved leads to its thread, also with the form open", async () => {
+  give([aText(1)]);
+  await open();
+  server.gives.delete(PATH);
+  server.gives.set("/api/threads/c1", aThread("c1"));
+  await tell({ what: "thread", thread_id: "c1", project_id: "parking" });
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
+});
+
+test("a move that is refused since the chat is gone leads to its thread", async () => {
+  give([aText(1)]);
+  const form = await open();
+  const answer = { status: 404, body: { detail: "There is no such chat." } };
+  server.answers.set(`${PATH}/move`, answer);
+  server.gives.set("/api/threads/c1", aThread("c1"));
+  server.gives.delete(PATH);
+  fireEvent.click(form.getByRole("button", { name: /^Continue in/ }));
+  await settle();
+  await tell({ what: "thread", thread_id: "c1", project_id: "parking" });
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
 });
 
 test("without a project the form asks for a new one alone", async () => {

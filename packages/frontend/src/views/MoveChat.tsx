@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Chat, MoveOfChat, Project } from "../api/types";
+import type { Chat, MoveOfChat, Project, Thread } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Picks } from "../blocks/Filters";
@@ -34,6 +34,11 @@ const WAYS = [
 
 interface Props {
   chat: Chat;
+  /**
+   * Called with true when the move begins, and with false when it is refused. While it is
+   * under way the chat can be gone already, and the note behind it still has to be read.
+   */
+  moves: (now: boolean) => void;
   cancel: () => void;
 }
 
@@ -43,7 +48,7 @@ interface Props {
  * It says what follows before a person presses the button, since there is no way back. Until
  * then the chat is seen by its owner and by those it is shared with.
  */
-export function MoveChat({ chat, cancel }: Props) {
+export function MoveChat({ chat, moves, cancel }: Props) {
   const { data: all, unknown } = useLoadedProjects();
   const mayAt = useMayAt();
   return (
@@ -54,6 +59,7 @@ export function MoveChat({ chat, cancel }: Props) {
       {all !== null && (
         <Where
           chat={chat}
+          moves={moves}
           projects={all.filter((one) => one.archived_at == null && mayAt(one, "operate"))}
           cancel={cancel}
         />
@@ -67,7 +73,7 @@ function choiceOf({ name, owner }: Project, { inside, isOther }: Persons): strin
   return isOther(owner) ? `${name}, of ${inside(owner)}` : name;
 }
 
-function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
+function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] }) {
   const persons = usePersons();
   const [way, setWay] = useState<To | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -102,8 +108,11 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
           ? null
           : { project_id: target.id };
     if (where === null) return;
+    // The list of the projects changes with the move, and the form stays as it is.
+    setWay(to);
+    moves(true);
     void send(async () => {
-      const thread = await moveChat(chat.id, where);
+      const thread = await moved(where);
       const credential = to === "new" ? credentialOf(repository) : null;
       const failed = await keepCredential(thread.project_id, credential);
       if (failed !== null) {
@@ -113,6 +122,15 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
       // The chat is a thread now, with the id that it had. The way back has no chat.
       window.location.replace(threadAddress(chat.id));
     });
+  }
+
+  async function moved(where: MoveOfChat): Promise<Thread> {
+    try {
+      return await moveChat(chat.id, where);
+    } catch (error) {
+      moves(false);
+      throw error;
+    }
   }
 
   return (

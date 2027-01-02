@@ -38,6 +38,14 @@ import type {
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
+interface Answer {
+  status: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+  /** What happens while the request is under way. */
+  during?: () => void;
+}
+
 interface Sent {
   method: string;
   path: string;
@@ -90,10 +98,7 @@ export class FakeServer {
     ["/api/users/active", { users: [] }],
   ]);
   /** The answers to the requests that change something, by their path. */
-  readonly answers = new Map<
-    string,
-    { status: number; body?: unknown; headers?: Record<string, string> }
-  >();
+  readonly answers = new Map<string, Answer>();
   readonly sent: Sent[] = [];
   readonly asked: string[] = [];
 
@@ -149,7 +154,8 @@ export class FakeServer {
         ? JSON.parse(request.body)
         : (request?.body ?? undefined);
     this.sent.push({ method, path, body });
-    const answer = this.answers.get(path) ?? { status: 204 };
+    const answer: Answer = this.answers.get(path) ?? { status: 204 };
+    answer.during?.();
     return new Response(
       answer.body === undefined ? null : JSON.stringify(answer.body),
       { status: answer.status, headers: answer.headers },
