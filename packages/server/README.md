@@ -297,6 +297,10 @@ the rights of the owner in each of them.
 - Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
   a user has at one project, and `data/storage/project_access.py` says it for a list.
 - To hand a project over takes its real owner, also while every project is open.
+- When an access ends, every live connection of its user closes with the code 1000. That
+  holds for a chat as for a project. The web interface joins again and loads what it shows
+  anew. A run that the user no longer sees then closes with 4404. No news could tell the
+  page, since a user gets none of a project that they do not read.
 
 ## The archive
 
