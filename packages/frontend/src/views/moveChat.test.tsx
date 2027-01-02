@@ -14,7 +14,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
-import { ALL_SETTINGS, chatAddress, threadAddress } from "./address";
+import { CHATS, ALL_SETTINGS, chatAddress, threadAddress } from "./address";
 
 let server: FakeServer;
 
@@ -224,6 +224,19 @@ test("a chat goes into a new project with a repository of a Git server", async (
     },
   ]);
   expect(window.location.hash).toBe(threadAddress("c1"));
+});
+
+test("a person who leaves while the chat moves stays where they went", async () => {
+  const { go } = await moveToRepositoryOfServer();
+  const body = aThread("c1", { project_id: "tables" });
+  const during = () => {
+    window.location.hash = CHATS;
+  };
+  server.answers.set(`${PATH}/move`, { status: 200, body, during });
+  fireEvent.click(go);
+  await settle();
+  expect(server.sent).toHaveLength(2);
+  expect(window.location.hash).toBe(CHATS);
 });
 
 /** The chat is a thread from the first request on, and the news of it come before the answer. */

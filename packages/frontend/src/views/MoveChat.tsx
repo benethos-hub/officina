@@ -11,6 +11,7 @@ import { moveChat } from "../live/chats";
 import { useLoadedProjects } from "../live/projects";
 import { useMayAt } from "./access";
 import { ALL_SETTINGS, threadAddress } from "./address";
+import { fromHere } from "./fromHere";
 import {
   NO_REPOSITORY,
   NotStored,
@@ -111,6 +112,7 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
     // The list of the projects changes with the move, and the form stays as it is.
     setWay(to);
     moves(true);
+    const goOn = fromHere();
     void send(async () => {
       const thread = await moved(where);
       const credential = to === "new" ? credentialOf(repository) : null;
@@ -120,7 +122,7 @@ function Where({ chat, moves, projects, cancel }: Props & { projects: Project[] 
         return;
       }
       // The chat is a thread now, with the id that it had. The way back has no chat.
-      window.location.replace(threadAddress(chat.id));
+      goOn(threadAddress(chat.id), "replace");
     });
   }
 

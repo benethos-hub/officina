@@ -12,6 +12,7 @@ import { useThread } from "../live/threads";
 import { AccessTo, May, MayDoAll, OnlyReading } from "./access";
 import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
+import { fromHere } from "./fromHere";
 import { useFilesOfText } from "./heldFiles";
 import { MoveChat } from "./MoveChat";
 import { useNextText } from "./nextText";
@@ -178,11 +179,12 @@ function ToAgent({ chat, text, setText }: ToAgentProps) {
   const files = useFilesOfText();
 
   function enter() {
+    const go = fromHere();
     void send(async () => {
       if (chat === null) {
         const id = await beginChat(text, files.ids);
         // The way back leads past the empty chat.
-        window.location.replace(chatAddress(id));
+        go(chatAddress(id), "replace");
         return;
       }
       await writeInChat(chat.id, text, files.ids);

@@ -72,6 +72,11 @@ function talk() {
   return within(page().getByRole("log", { name: "The talk" }));
 }
 
+/** Go to another page, as by a link of the bar. */
+function leave() {
+  window.location.hash = CHATS;
+}
+
 async function write(text: string) {
   fireEvent.change(page().getByRole("textbox", { name: "Your message" }), {
     target: { value: text },
@@ -256,6 +261,15 @@ test("a new chat begins with its first text and opens under its id", async () =>
   expect(page().getByRole("heading", { level: 1, name: TITLE })).toBeTruthy();
   const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Your message" });
   expect(field.value).toBe("");
+});
+
+test("a person who leaves before the new chat is there stays where they went", async () => {
+  server.answers.set("/api/chats", { status: 201, body: { id: "c1" }, during: leave });
+  give([aText(1)]);
+  await open(NEW_CHAT);
+  await write("Which libraries?");
+  expect(server.sent).toHaveLength(1);
+  expect(window.location.hash).toBe(CHATS);
 });
 
 test("a person gives a chat another title", async () => {
