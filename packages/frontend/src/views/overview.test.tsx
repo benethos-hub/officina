@@ -76,7 +76,7 @@ test("the points of a thread are one thing that waits, on the tile as in the bar
   expect(waiting.getByRole("heading", { level: 2 }).textContent).toBe("Waiting for you 1");
   expect(waiting.getByRole("article", { name: "Points for the memory" })).toBeTruthy();
   const tile = part("Projects").getByRole("link");
-  expect(tile.textContent).toBe("parkingneeds youBelongs to Ada1 waits for you");
+  expect(tile.textContent).toBe("parkingneeds youPrivate1 waits for you");
 });
 
 test("a tile shows how its project stands, as the server says it", async () => {
@@ -105,18 +105,18 @@ test("a tile shows how its project stands, as the server says it", async () => {
     ["parking", "trains", "planes", "boats", "ships"].map((id) => `#/projects/${id}`),
   );
   const [parking, trains, planes, boats, ships] = tiles.map((tile) => tile.textContent);
-  expect(parking).toBe("parkingneeds youLots.Belongs to Ada2 wait for you, 1 works");
-  expect(trains).toBe("trainsworkingBelongs to Ada2 work1 result not brought in by the server");
+  expect(parking).toBe("parkingneeds youLots.Private2 wait for you, 1 works");
+  expect(trains).toBe("trainsworkingPrivate2 work1 result not brought in by the server");
   // What the server did not bring in is said of a project at rest as well.
   expect(planes).toMatch(
-    /^planesat restBelongs to AdaLast work .*3 results not brought in by the server$/,
+    /^planesat restPrivateLast work .*3 results not brought in by the server$/,
   );
   expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
   // An archive that is full holds nobody up, so the project does not wait for a person.
-  expect(boats).toBe("boatsat restBelongs to AdaNo work yetThe archive of its memory is full");
+  expect(boats).toBe("boatsat restPrivateNo work yetThe archive of its memory is full");
   // A line that is held while tasks wait in it needs a person too, and so does a result
   // that did not arrive.
-  expect(ships).toBe("shipsneeds youBelongs to Ada2 wait for you");
+  expect(ships).toBe("shipsneeds youPrivate2 wait for you");
   // The numbers are those of the server. Nothing is archived, so no filter for it.
   const states = within(part("Projects").getByRole("group", { name: "State" }));
   expect(names(states, "button")).toEqual([
@@ -210,14 +210,14 @@ test("the archived projects stand under a filter of their own", async () => {
   );
   await open();
   const projects = part("Projects");
-  expect(names(projects, "link")).toEqual(["parkingat restBelongs to AdaNo work yet"]);
+  expect(names(projects, "link")).toEqual(["parkingat restPrivateNo work yet"]);
   expect(projects.getByRole("button", { name: /^All/ }).textContent).toBe("All 1");
   fireEvent.click(projects.getByRole("button", { name: "Archived 1" }));
   await settle();
   const [trial] = projects.getAllByRole("link");
   expect(trial?.className).toBe("card tile quiet");
   expect(trial?.getAttribute("href")).toBe("#/projects/trial");
-  expect(trial?.textContent).toContain("trialarchivedBelongs to AdaIn the archive since");
+  expect(trial?.textContent).toContain("trialarchivedPrivateIn the archive since");
 });
 
 test("a project in the archive alone still shows the filters", async () => {

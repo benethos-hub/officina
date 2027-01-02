@@ -65,6 +65,7 @@ test("the settings are a tab of the project, with a card for each matter", async
   expect(titles).toEqual([
     "Project",
     "Owner",
+    "Who has access",
     "Coordinator and threads",
     "Repository",
     "Download",

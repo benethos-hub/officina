@@ -14,7 +14,20 @@ import { OwnerCard } from "./OwnerCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
+import { SharingCard } from "./SharingCard";
+import type { Level } from "./SharingCard";
 import { Unknown } from "./Unknown";
+
+/** What the owner of a project can give to another user. */
+const LEVELS: [Level] = [
+  {
+    access: "read",
+    label: "Reading",
+    says:
+      "They see all of the project and can download it, with its memory and histories." +
+      " They change nothing in it.",
+  },
+];
 
 /** The settings of a project: how it works and where its work lies. */
 export function SettingsView({ projectId }: { projectId: string }) {
@@ -29,6 +42,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <Section title="Settings of the project" bare>
             <About project={project} />
             <OwnerCard project={project} />
+            <Sharing project={project} />
             <CoordinatorCard project={project} />
             <RepositoryCard project={project} />
             <DownloadCard project={project} />
@@ -37,6 +51,22 @@ export function SettingsView({ projectId }: { projectId: string }) {
         </Sheet>
       </Page>
     </AccessTo>
+  );
+}
+
+/** Who else can read the project. */
+function Sharing({ project }: { project: Project }) {
+  const mayChange = useMay("own");
+  return (
+    <SharingCard
+      // After a hand-over the card begins anew. It would keep its old list otherwise.
+      key={project.owner.id}
+      at={`/api/projects/${encodeURIComponent(project.id)}`}
+      thing="project"
+      owner={project.owner}
+      levels={LEVELS}
+      mayChange={mayChange}
+    />
   );
 }
 
