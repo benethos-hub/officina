@@ -11,9 +11,10 @@ from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.rights import (
     NotAllowedError,
+    Right,
+    Ruling,
     UserGoneError,
-    access_at,
-    is_owner,
+    has_right_at,
 )
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.shared.projects import Project
@@ -58,15 +59,18 @@ class Owners:
 
 
 async def hold_own(data: Transaction, project_id: UUID, by: UUID) -> Project:
-    """Hold a project until the end for its real owner, and return it.
+    """Hold a project until the end for its owner, and return it.
 
     Raise ``UnknownProjectError`` for a user who does not see it, and
     ``NotAllowedError`` for one who does.
     """
     project = await data.projects.lock(project_id)
-    if project is None or access_at(by, project.place_for(by)) is None:
+    if project is None:
         raise UnknownProjectError(str(project_id))
-    if not is_owner(by, project.owner_id):
+    ruling = has_right_at(by, Right.OWN, project.place_for(by))
+    if ruling is Ruling.UNKNOWN:
+        raise UnknownProjectError(str(project_id))
+    if not ruling:
         raise NotAllowedError(str(project_id))
     return project
 

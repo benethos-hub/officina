@@ -112,7 +112,6 @@ from benethos_officina_server.domain.users import passwords
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
-from benethos_officina_server.shared import places
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
@@ -150,17 +149,6 @@ def cheap_hashes(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setattr(passwords, "_MEMORY", 8)
     monkeypatch.setattr(passwords, "_PASSES", 1)
-
-
-@pytest.fixture(autouse=True)
-def side_of_the_switch(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Let projects be private, or open to everybody, for a test that names a side."""
-    mark = request.node.get_closest_marker("projects")
-    if mark is not None:
-        (side,) = mark.args
-        monkeypatch.setattr(places, "_PRIVATE", side == "private")
 
 
 @pytest.fixture(scope="session")

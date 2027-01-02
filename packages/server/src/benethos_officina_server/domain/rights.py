@@ -2,8 +2,6 @@
 
 Each path of the server names the right that it needs, in ``web/paths.py``. Two users
 differ in their role, in what is theirs, and in what its owner gave them an access to.
-While ``projects_are_private`` says no, every user has the rights of the owner in every
-project. To hand one over stays with its real owner, which ``is_owner`` says.
 """
 
 from __future__ import annotations
@@ -14,7 +12,7 @@ from typing import Final
 from uuid import UUID
 
 from benethos_officina_common.users import OwnAccess, Role
-from benethos_officina_server.shared.places import Place, projects_are_private
+from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.users import User
 
 
@@ -95,8 +93,7 @@ def access_at(by: UUID, place: Place) -> OwnAccess | None:
     An administrator has no more than others. ``data/storage/project_access.py`` says
     the same of many projects, and ``data/storage/chat_access.py`` of many chats.
     """
-    is_open = place.project_id is not None and not projects_are_private()
-    if is_open or by == place.owner_id:
+    if by == place.owner_id:
         return OwnAccess.OWNER
     return None if place.access is None else OwnAccess(place.access)
 
@@ -111,12 +108,3 @@ def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:
     Only the one who sent it may.
     """
     return by == sent_by
-
-
-def is_owner(by: UUID, owner: UUID) -> bool:
-    """Say whether a user really owns a project, or a chat.
-
-    To give it to somebody else takes that, and an administrator is no exception.
-    ``Right.OWN`` says less while every user has it in every project.
-    """
-    return by == owner

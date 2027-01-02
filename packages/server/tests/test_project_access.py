@@ -379,7 +379,6 @@ async def given(
     await projects.enter("theirs", by=another_user_id)
 
 
-@pytest.mark.projects("private")
 @pytest.mark.usefixtures("given")
 async def test_a_user_has_the_own_projects_and_those_that_were_shared(
     database: Database, user_id: UUID, another_user_id: UUID
@@ -395,7 +394,6 @@ async def test_a_user_has_the_own_projects_and_those_that_were_shared(
             assert await _names(database, condition, by) == names, condition
 
 
-@pytest.mark.projects("private")
 @pytest.mark.usefixtures("workers_heard")
 async def test_each_list_is_for_who_has_the_right_in_the_project(
     api: AsyncClient, fill: Fill, somebody: Any, give_access: Any
@@ -417,13 +415,3 @@ async def test_each_list_is_for_who_has_the_right_in_the_project(
         ):
             there = _in(await _text_of(page, route), found)
             assert bool(there) == (QUERIES[route].condition in has), (route, there)
-
-
-@pytest.mark.projects("open")
-@pytest.mark.usefixtures("given")
-async def test_while_projects_are_open_every_user_has_them_all(
-    database: Database, user_id: UUID
-) -> None:
-    for by in (user_id, uuid4()):
-        for condition in (READS, OPERATES, OWNS):
-            assert len(await _names(database, condition, by)) == 4

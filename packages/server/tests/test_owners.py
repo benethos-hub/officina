@@ -18,14 +18,17 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.owners import (
     NoNextOwnerError,
     Owners,
+    hold_own,
 )
+from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.rights import (
     NotAllowedError,
+    Ruling,
     UserGoneError,
-    is_owner,
 )
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.web import who_may
 from given_browsers import PASSWORD, another_browser, first_sign_in
 
 pytestmark = pytest.mark.nobody_signed_in
@@ -139,19 +142,27 @@ async def test_a_project_goes_to_another_user_without_its_credential(
     assert (await cy.gives(path, bo)).json()["owner"] == bo.user
 
 
-@pytest.mark.projects("open")
 async def test_nobody_but_the_owner_hands_a_project_over(
-    ada: Person, bo: Person, cy: Person
+    ada: Person,
+    bo: Person,
+    cy: Person,
+    give_access: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Everybody has the other rights of the owner while every project is open."""
+    """The owner can be another one after the server asked in front of the path."""
     path = await bo.enters("cars", remote=REMOTE)
     await bo.ask(f"PUT {path}/credential", {"secret": "made-up-one", "user": "git"})
+    await give_access(UUID(path.rpartition("/")[2]), cy.id, Access.WRITE)
     before = await bo.read(path)
+    monkeypatch.setattr(who_may, "has_right", lambda *_: Ruling.ALLOWED)
     # An administrator is no exception, and nobody takes a project.
     for person, to in ((cy, cy), (cy, ada), (ada, ada), (ada, bo)):
         refused = await person.gives(path, to)
-        assert refused.status_code == 403
-        assert refused.json() == {"detail": NOT_THE_OWNER}
+        if person is cy:
+            assert refused.status_code == 403
+            assert refused.json() == {"detail": NOT_THE_OWNER}
+        else:
+            assert refused.status_code == 404
     assert await bo.read(path) == before
 
 
@@ -409,6 +420,30 @@ async def test_the_right_is_looked_at_in_the_domain_too(
         await owners.hand_over(project, cy.id, by=cy.id)
 
 
+async def test_a_project_is_held_for_its_owner_alone(
+    ada: Person, bo: Person, cy: Person, database: Database, give_access: Any
+) -> None:
+    project = UUID((await bo.enters("cars")).rpartition("/")[2])
+
+    async def held(by: UUID, project_id: UUID = project) -> object:
+        """Return the owner of the project that is held, or why none is."""
+        try:
+            async with database.transaction() as data:
+                return (await hold_own(data, project_id, by)).owner_id
+        except (NotAllowedError, UnknownProjectError) as error:
+            return type(error)
+
+    assert await held(bo.id) == bo.id
+    assert await held(bo.id, uuid4()) is UnknownProjectError
+    # Ada is an administrator, who has no more than others.
+    others = (cy.id, ada.id)
+    assert [await held(one) for one in others] == [UnknownProjectError] * 2
+    for access in Access:
+        for one in others:
+            await give_access(project, one, access)
+        assert [await held(one) for one in others] == [NotAllowedError] * 2, access
+
+
 def _remove(one: Person, next_owner: Person | UUID | None = None) -> tuple[str, Any]:
     body: dict[str, Any] = {"proof": PROOF}
     if next_owner is not None:
@@ -429,7 +464,7 @@ async def test_the_projects_of_a_removed_user_go_to_one_other(
     await bo.ask(f"PUT {cars}/credential", {"secret": "made-up-one", "user": "git"})
     fees = await bo.enters("fees")
     assert (await bo.ask(f"POST {fees}/archive")).is_success
-    # Somebody else owns this one, also while every project is open.
+    # Somebody else owns this one.
     other = await ada.enters("yard")
     # The next owner has one of that name.
     await cy.enters("cars")
@@ -512,9 +547,3 @@ async def test_a_project_that_comes_while_its_user_is_removed_is_not_lost(
     owner = (await cy.read(path))["owner"]
     # Either one can come first. The project has an owner in both cases.
     assert (ends, owner) in (((204, 409), cy.user), ((409, 200), bo.user))
-
-
-def test_the_owner_alone_owns_it() -> None:
-    owner = uuid4()
-    assert is_owner(owner, owner)
-    assert not is_owner(uuid4(), owner)

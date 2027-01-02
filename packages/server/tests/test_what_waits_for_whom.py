@@ -26,8 +26,6 @@ from given_chats import chat_that_waits, store_command
 from given_news import told
 from given_projects import Filling
 
-pytestmark = pytest.mark.projects("private")
-
 # The users of a place by what they have there.
 People = dict[str, Any]
 LetIn = Callable[..., Awaitable[People]]
@@ -331,16 +329,3 @@ async def test_what_waits_moves_when_an_access_or_the_owner_changes(
         assert await change("owner", user_id=str(writer.id)) == {"owner", "writer"}
         assert await _listed(writer) == ["command", "question"]
     assert "command" not in await _listed(people["owner"])
-
-
-@pytest.mark.projects("open")
-async def test_while_projects_are_open_everything_waits_for_everybody(
-    filling: Filling, let_in_to: LetIn
-) -> None:
-    found = await filling("parking")
-    path = f"/api/projects/{found.id}/threads/page"
-    for who, person in (await let_in_to(found.id)).items():
-        assert await _listed(person) == sorted(WAITS), who
-        (row,) = (await _read(person, "/api/overview/projects"))["projects"]
-        assert [row[one.number] for one in WAITS.values()] == [1] * len(WAITS), who
-        assert (await _read(person, path))["by_state"]["waiting"] == 5, who

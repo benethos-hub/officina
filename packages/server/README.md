@@ -295,9 +295,6 @@ project.
 A project is private. It is for its owner, and for the users to whom the owner gave an
 access.
 
-- `projects_are_private` in `shared/places.py` says so. It is a constant in the code and no
-  setting. With it turned off, every user has the rights of the owner in every project, and
-  `access` says `owner` to every user.
 - An access is to read the project, or to write in it. Who writes can read, and lets the
   agents there work. The owner alone changes the project itself.
 - An administrator has no more than others. Who has no access gets the answer of a project
@@ -306,9 +303,8 @@ access.
   `shared` says whether anybody has an access beside the owner.
 - The table `project_members` holds one row for each project and user who has an access.
   `project_changes` keeps who gave, changed or ended one, with the name of the user.
-- Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
-  a user has at one project, and `data/storage/project_access.py` says it for a list.
-- To share a project and to hand it over takes its real owner, also with the switch off.
+- Two modules hold this rule. `access_at` in `domain/rights.py` says what a user has at one
+  project, and `data/storage/project_access.py` says it for a list.
 - When an access to a project ends, every live connection of its user closes with the code
   1000. The web interface joins again and loads what it shows anew. A run that the user no
   longer sees then closes with 4404. No news could tell the page, since a user gets none of
@@ -637,8 +633,7 @@ command that waits for a verdict.
 
 The coordinator changes links, instructions and attachments, and it removes
 files. It does so only in a run in which the owner of the project took part. The owner
-began the run, wrote to the coordinator or answered a question of it. With the switch for
-private projects off, each user counts as the owner here.
+began the run, wrote to the coordinator or answered a question of it.
 
 - **What another user writes counts for nothing here.** The coordinator is told that only
   the owner can have it changed. When others took part in the run too, the owner has to have
@@ -1119,7 +1114,7 @@ then on, with the same id, the same title and all its runs. There is no way back
 ### Who has access to a chat
 
 A chat is private. It is for its owner, and for the users to whom the owner gave an
-access. `projects_are_private` says nothing about a chat.
+access.
 
 - An access is to read the chat, or to write in it. Who writes can read too, enters the
   next text, stops a run and ends a pause of the agent. That counts for the runs of the
@@ -1532,8 +1527,8 @@ fails. The server refuses such a path with 403 and writes an error into its log.
   [a chat](#who-has-access-to-a-chat).
 - A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
   says what of it its reader gets.
-- To share a project and to hand it over takes its real owner, also with the switch off,
-  when every user has `OWN` in it. The domain asks for that in `is_owner`.
+- To share a project and to hand it over takes its owner. The domain asks for that once
+  more while it holds the project.
 - A user who does not see the project or the chat gets 404, in the same words as for an id
   that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
   do this, which is 403.

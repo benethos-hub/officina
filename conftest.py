@@ -94,24 +94,9 @@ MARKS = {
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Add what names one part of the tests, such as ``2/3`` for the second of three.
 
-    The other one says whether projects are private. Both are no variables, since a test
-    that starts pytest itself would hand those on.
+    It is no variable, since a test that starts pytest itself would hand that on.
     """
     parser.addoption("--part", help="run one part of the tests, such as 2/3")
-    parser.addoption(
-        "--projects",
-        choices=("private", "open"),
-        help="let projects be private or open to everybody, where a test names neither",
-    )
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    """Turn the switch of the server for private projects, when a run names a side."""
-    if side := config.getoption("projects"):
-        # This file is also copied to a folder without the packages.
-        from benethos_officina_server.shared import places
-
-        pytest.MonkeyPatch().setattr(places, "_PRIVATE", side == "private")
 
 
 @pytest.hookimpl(tryfirst=True)

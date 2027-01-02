@@ -21,7 +21,7 @@ class ProjectMembers:
     """Who has access to the projects. ``by`` is the user who reads or acts.
 
     Everybody with access to a project reads who else has it. Its owner alone changes
-    it, also while every project is open.
+    it.
     """
 
     def __init__(self, database: Database, live: Live) -> None:

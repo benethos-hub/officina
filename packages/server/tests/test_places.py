@@ -1,7 +1,6 @@
 """Every id of a request leads to its project or its chat, and to who owns it.
 
-It also leads to what the one who asks was given there. Whether that counts is said
-elsewhere, so nothing here depends on the switch.
+It also leads to what the one who asks was given there.
 """
 
 from __future__ import annotations
