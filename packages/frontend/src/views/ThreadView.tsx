@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Agent, Project, RunOfThread, Thread, WaitingForPerson } from "../api/types";
+import type { Project, RunOfThread, Thread } from "../api/types";
 import { Loading } from "../blocks/Loading";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
@@ -19,14 +19,13 @@ import { useAsked, usePauses, useResultToConfirm } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { AccessTo, May, OnlyReading, useMay } from "./access";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
-import { asksAPerson } from "./atWork";
 import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
 import { ClosedThread } from "./ClosedThread";
 import { CloseThread } from "./CloseThread";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
-import { useFollowedRuns } from "./followedRuns";
+import { askingRuns, hasPaused, useFollowedRuns } from "./followedRuns";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { useNextText } from "./nextText";
@@ -107,7 +106,7 @@ function Known({ thread, project, point }: KnownProps) {
   const [followed, report] = useFollowedRuns();
   const asking = askingRuns(asked, followed);
   const toConfirm = useResultToConfirm(thread.project_id, thread.id);
-  // The commands come from the run that works, which everybody who reads the thread gets.
+  // The commands come from the run that works, as all that waits does for a reader.
   const listed: Waiting[] = [...asked.filter((one) => one.command === null), ...pauses];
   if (toConfirm !== null) listed.push(toConfirm);
   const [task, setTask, addToTask] = useNextText();
@@ -128,7 +127,7 @@ function Known({ thread, project, point }: KnownProps) {
         lead={sayOpened(thread, persons)}
         within={thread.project_id}
       >
-        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
+        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0 || hasPaused(followed)} />
         {project !== null && runs !== null && (
           <ResultChip
             thread={thread}
@@ -172,7 +171,12 @@ function Known({ thread, project, point }: KnownProps) {
               ])}
             </LongList>
           </History>
-          <ThreadWaiting listed={listed} followed={followed} runs={runs ?? []} />
+          <ThreadWaiting
+            listed={listed}
+            followed={followed}
+            runs={runs ?? []}
+            projectId={thread.project_id}
+          />
           {thread.held_by !== null && (
             <Pinned label="The line is held">
               <Held thread={thread} runs={runs ?? []} />
@@ -261,15 +265,6 @@ function shownRuns(runs: RunOfThread[], most: number): RunOfThread[] {
   const working = runs.findIndex((run) => run.state === "running");
   const from = runs.length - most;
   return runs.slice(Math.max(0, working < 0 ? from : Math.min(from, working)));
-}
-
-/** The runs in which something waits, as far as the page knows. */
-function askingRuns(
-  asked: WaitingForPerson[],
-  followed: ReadonlyMap<string, Agent[]>,
-): Set<string> {
-  const followedAsking = [...followed].filter(([, agents]) => agents.some(asksAPerson));
-  return new Set([...asked.map((one) => one.run_id), ...followedAsking.map(([id]) => id)]);
 }
 
 interface FieldProps {

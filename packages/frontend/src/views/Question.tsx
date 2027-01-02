@@ -36,6 +36,7 @@ export function Question(props: Props) {
   const { sending, failed, send } = useSending();
   const files = useFilesIn(projectId);
   const mayAnswer = useMay("operate");
+  const who = name === undefined ? "The agent" : `The agent ${name}`;
 
   function give() {
     void send(async () => {
@@ -48,7 +49,7 @@ export function Question(props: Props) {
 
   return (
     <Ask label={`A question of ${name ?? "the agent"}`} way={way} since={since}>
-      <h3>{name === undefined ? "The agent asks you" : `The agent ${name} asks you`}</h3>
+      <h3>{mayAnswer ? `${who} asks you` : `${who} asks`}</h3>
       <p className="asked">{question}</p>
       {note !== undefined && <p className="hint">{note}</p>}
       {mayAnswer && (

@@ -504,6 +504,15 @@ test.each(["#/runs/one", "#/threads/cars"])(
   },
 );
 
+test.each(["#/runs/one", "#/threads/cars"])(
+  "%s shows a question to one who reads, who is not asked",
+  async (address) => {
+    const { text } = await see(address, "read", []);
+    expect(text).toMatch(/The agent( \d+ \w+)? asksWhich rate\?/);
+    expect(text).not.toContain("asks you");
+  },
+);
+
 // The server gives these pages only what the one who asks may act on, and a new chat is
 // open to every user. So all three can use the same.
 test.each(["#/overview", "#/waiting", "#/chats", "#/chats/new"])(

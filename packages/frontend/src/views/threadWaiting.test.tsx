@@ -1,5 +1,5 @@
-// A command that waits in the run that works in a thread. The page of the thread follows
-// that run, as the page of a run does, so the card is there without the waiting lists.
+// What waits in the run that works in a thread. The page of the thread follows that run,
+// as the page of a run does, so the cards are there without the waiting lists.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -9,6 +9,7 @@ import { App } from "../App";
 import {
   FakeServer,
   aProject,
+  aQuestion,
   aRunOf,
   aThread,
   anAgent,
@@ -124,4 +125,50 @@ test("the run that works is followed also behind a long line", async () => {
   await open([working(), ...line]);
   send(waits());
   expect(page().getByRole("heading", { name: ASKS })).toBeTruthy();
+});
+
+const asks = () => anAgent("a", null, { state: "waiting", question: "Which one?" });
+const paused = (pause_reason: "money" | "provider_away") =>
+  anAgent("a", null, {
+    state: "paused",
+    pause_reason,
+    paused_since: "2026-01-02T03:04:05Z",
+  });
+
+test("one who reads sees the question of the run, without a field for the answer", async () => {
+  await open([working()], { access: "read" });
+  send(asks());
+  const card = within(page().getByRole("article", { name: "A question of 1 reader" }));
+  expect(card.getByRole("heading", { name: "The agent 1 reader asks" })).toBeTruthy();
+  expect(card.getByText("Which one?")).toBeTruthy();
+  expect(card.getByRole("link", { name: "Run 1" })).toBeTruthy();
+  expect(card.queryByRole("textbox")).toBeNull();
+  expect(page().getByRole("region", { name: "Waiting" })).toBeTruthy();
+  expect(page().getAllByText("asks").length).toBeGreaterThan(0);
+});
+
+test("one who reads sees a pause that waits for a person, without a way to end it", async () => {
+  await open([working()], { access: "read" });
+  send(paused("money"));
+  const card = within(page().getByRole("article", { name: "The pause of 1 reader" }));
+  expect(card.getByRole("heading", { name: "The money for the model is used up." })).toBeTruthy();
+  expect(card.queryByRole("button")).toBeNull();
+  expect(page().getByRole("region", { name: "Waiting" })).toBeTruthy();
+});
+
+test("a pause that ends by itself waits for nobody", async () => {
+  await open([working()], { access: "read" });
+  send(paused("provider_away"));
+  expect(page().queryByRole("region", { name: "Waiting" })).toBeNull();
+});
+
+test("who may answer gets the question from the list, and only once", async () => {
+  server.gives.set("/api/waiting", [
+    aQuestion("cars-1", { agent_id: "a", agent: "1 reader", thread_id: "cars" }),
+  ]);
+  await open([working()], { access: "write" });
+  send(asks());
+  const card = within(page().getByRole("article", { name: "A question of 1 reader" }));
+  expect(card.getByRole("heading", { name: "The agent 1 reader asks you" })).toBeTruthy();
+  expect(card.getByRole("textbox", { name: "Answer" })).toBeTruthy();
 });

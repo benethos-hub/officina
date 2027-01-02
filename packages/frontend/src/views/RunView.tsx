@@ -227,16 +227,16 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
   const onTheWay = picked?.messages ?? [];
   const mayAct = useMay("operate");
   const mayDecide = useMay("own");
-  // A command is shown to everybody who reads the run. The rest is for those who may act.
+  // What asks is shown to everybody who reads the run. A text on its way is for those who
+  // may act.
   const commands = agents.some((agent) => agent.commands.length > 0);
-  const toAct = mayAct && (agents.some(asksAPerson) || onTheWay.length > 0);
   const own = mayAct && (root?.question != null || onTheWay.length > 0);
   return (
     <>
       <Connection connected={connected} known={events.length > 0} />
-      {(commands || toAct) && (
+      {(agents.some(asksAPerson) || (mayAct && onTheWay.length > 0)) && (
         <Pinned label={own || (commands && mayDecide) ? "Waiting for you" : "Waiting"}>
-          {mayAct && root !== undefined && root.question !== null && (
+          {root !== undefined && root.question !== null && (
             // The key empties the field for the next question.
             <Question
               key={root.question}

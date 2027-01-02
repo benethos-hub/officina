@@ -134,8 +134,10 @@ export interface Timeline {
 }
 
 /**
- * The largest position that the server takes. A connection that begins after it sends the
- * agents of a run and none of its events.
+ * The largest position that the server takes. The live connection of a run sends the events
+ * after the position that it names, and each agent of the run whenever it has changed. No
+ * event has a later position than this one, so such a connection sends the agents alone.
+ * A field of progress shows nothing of the events and joins so.
  */
 export const AGENTS_ALONE = Number.MAX_SAFE_INTEGER;
 
