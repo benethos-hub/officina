@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from benethos_officina_server.data.storage.tables import (
     files,
+    members,
     memory,
     projects,
     results,
@@ -16,4 +17,13 @@ from benethos_officina_server.data.storage.tables import (
 )
 from benethos_officina_server.data.storage.tables.metadata import metadata
 
-__all__ = ["files", "memory", "metadata", "projects", "results", "threads", "users"]
+__all__ = [
+    "files",
+    "members",
+    "memory",
+    "metadata",
+    "projects",
+    "results",
+    "threads",
+    "users",
+]

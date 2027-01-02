@@ -49,6 +49,7 @@ HOLDS: dict[str, dict[str, Any]] = {
     "agents": {"state": "ready"},
     "calls": {"question": "Which file?"},
     "catalog_entries": {"kind": "agent_type"},
+    "chat_members": {"access": "read"},
     "memory_directories": {},
     "file_removals": {"removed_by": "coordinator"},
     "files": {"belongs_to": "results", "project_id": SOME_ID, "run_id": SOME_ID},
