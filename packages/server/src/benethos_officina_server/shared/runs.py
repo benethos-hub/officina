@@ -249,6 +249,15 @@ class StoredCall:
 
 
 @dataclass(frozen=True)
+class SaidToAgent:
+    """A message that an agent took, or its question with the answer to it."""
+
+    # The user who wrote the message or the answer.
+    by: UUID | None
+    texts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class StoredEvent:
     """An event and its place in the order in which the server stored them."""
 

@@ -9,7 +9,7 @@ from benethos_officina_common.messaging.console import AddLink, RemoveLink
 from benethos_officina_common.messaging.links import MAX_LINKS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.runs.person import NOBODY_ASKED, Person
+from benethos_officina_server.domain.runs.person import Person
 from benethos_officina_server.shared.projects import LinkFields, Project
 
 LinkRequest = AddLink | RemoveLink
@@ -23,8 +23,8 @@ async def do_with_links(
     data: Transaction, project: Project, person: Person, request: LinkRequest
 ) -> Outcome:
     """Add a link or remove one, or raise ``NotDoneError``."""
-    if not person.took_part:
-        raise NotDoneError(NOBODY_ASKED)
+    if (why := person.why_not()) is not None:
+        raise NotDoneError(why)
     # A person can change the project at the same time.
     locked = await data.projects.lock(project.id) or project
     links = {one["name"]: one for one in locked.links}
@@ -34,6 +34,7 @@ async def do_with_links(
         case RemoveLink(name=name):
             if name not in links:
                 raise NotDoneError(f"The project has no link {name}.")
+            _refuse_unnamed(person, name)
             address = links.pop(name)["address"]
             text = f"The link {name} is removed. Its address was:\n{address}"
     await data.projects.change(project.id, {"links": list(links.values())})
@@ -60,6 +61,15 @@ def _add(links: dict[str, LinkFields], person: Person, asked: AddLink) -> str:
     return f"{text} The old one was:\n{before['address']}"
 
 
+def _refuse_unnamed(person: Person, name: str) -> None:
+    """Refuse to take an address away that the owner did not name.
+
+    With the owner alone in the run it is enough that the owner took part.
+    """
+    if person.others and (why := person.why_not_this("link", name)) is not None:
+        raise NotDoneError(why)
+
+
 def _refuse_wrong(
     links: Collection[str], before: LinkFields | None, person: Person, asked: AddLink
 ) -> None:
@@ -71,8 +81,10 @@ def _refuse_wrong(
         raise NotDoneError(f"The link {asked.name} has this address already.")
     if not person.saw(asked.address):
         raise NotDoneError(
-            "The person has not seen this address. Ask with ask_above and name it."
+            f"{person.who} has not seen this address. Ask with ask_above and name it."
         )
+    if before is not None:
+        _refuse_unnamed(person, asked.name)
     if before is None and len(links) >= MAX_LINKS:
         raise NotDoneError(
             f"The project has {MAX_LINKS} links, which is the limit. Ask the person"

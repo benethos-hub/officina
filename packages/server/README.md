@@ -627,15 +627,23 @@ command that waits for a verdict.
 ### What needs a person in the run
 
 The coordinator changes links, instructions and attachments, and it removes
-files. It does so only in a run in which a person took part. That person began the run,
-wrote to the coordinator or answered a question of it.
+files. It does so only in a run in which the owner of the project took part. The owner
+began the run, wrote to the coordinator or answered a question of it. While every project
+is open, each user counts as the owner here.
 
+- **What another user writes counts for nothing here.** The coordinator is told that only
+  the owner can have it changed. When others took part in the run too, the owner has to have
+  named a link that goes or gets another address, and an attachment that is saved.
+- **The newest answer counts when it was for the owner alone.** A short yes can mean
+  something else when the answer was for another user. An answer to notices was for
+  everybody who took part until then, in the console and in the threads that the notices
+  tell of. The server does not store for whom the coordinator entered a run in a thread.
 - **What opens something new, or cannot be taken back, takes more.** A new address has
-  to stand in what that person wrote, or in a question or the newest answer that the
-  person got. The same holds for the name of a file that is to go.
+  to stand in what the owner wrote, or in a question or the newest answer that the
+  owner got. The same holds for the name of a file that is to go.
 - **The instructions of the project reach every agent of every later run.** So the exact
-  words have to have stood before the person in this very run, those that come and those
-  that go: in what the person wrote, in a question that the person answered, or in the
+  words have to have stood before the owner in this very run, those that come and those
+  that go: in what the owner wrote, in a question that the owner answered, or in the
   answer that the task of the run replies to. What goes is made of whole sentences or
   whole lines, and a sentence that goes over several lines counts as one. The coordinator
   gets the earlier text back. It stands in the timeline of the run and nowhere else.
@@ -1125,8 +1133,8 @@ person asks for it. The server keeps both in PostgreSQL.
 
   The answer says in `more` whether others follow. `total` counts all files of the side.
   `by_group` counts those that hold the words, for every group.
-- A person removes a file. The coordinator of the project can do so when a person took part
-  in its run and the name of the file stood before that person.
+- A person removes a file. The coordinator of the project can do so when the owner took
+  part in its run and the name of the file stood before the owner.
 - A removed file is kept for 30 days with all its versions. No agent sees it, and its name
   is free for another one.
   - `GET /api/projects/{id}/removed-files` lists them in pages, the one removed last first.
@@ -1139,7 +1147,7 @@ person asks for it. The server keeps both in PostgreSQL.
   - `DELETE /api/projects/{id}/removed-files/{removed_id}` deletes it for good.
   - No tool of an agent does any of this.
   - The server deletes what is older at its start and once an hour.
-- The coordinator saves an attachment, or gives one a new version, when a person took part
+- The coordinator saves an attachment, or gives one a new version, when the owner took part
   in its run. The field `by_coordinator` of a version says that it did. The name of a
   result it cannot take for that.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is

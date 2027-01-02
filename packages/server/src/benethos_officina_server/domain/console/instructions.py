@@ -8,7 +8,6 @@ from benethos_officina_common.messaging.turns import MAX_INSTRUCTIONS
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.runs.person import (
-    NOBODY_ASKED,
     Person,
     begins_with_mark,
     is_mark,
@@ -25,8 +24,8 @@ async def change_instructions(
     have stood before the person in this run, those that go as well as those that come.
     The answer holds the earlier text, which is stored nowhere else.
     """
-    if not person.took_part:
-        raise NotDoneError(NOBODY_ASKED)
+    if (why := person.why_not()) is not None:
+        raise NotDoneError(why)
     # A person can change the project at the same time.
     locked = await data.projects.lock(project.id) or project
     before = locked.instructions.replace("\r\n", "\n")
@@ -140,11 +139,11 @@ def _refuse_wrong(person: Person, passage: str | None, new: str, after: str) -> 
         )
     if passage is not None and not person.read(passage):
         raise NotDoneError(
-            "The person has not seen in this run what would go. Ask with ask_above and"
-            " give the passage and the new text word for word."
+            f"{person.who} has not seen in this run what would go. Ask with ask_above"
+            " and give the passage and the new text word for word."
         )
     if new and not person.read(new):
         raise NotDoneError(
-            "The person has not seen these words in this run. Ask with ask_above and"
+            f"{person.who} has not seen these words in this run. Ask with ask_above and"
             " give them word for word."
         )
