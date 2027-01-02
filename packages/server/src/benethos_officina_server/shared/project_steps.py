@@ -17,8 +17,9 @@ class ProjectStep:
     number: int
     time: datetime
     what: ProjectAct
-    # The names of what it was done with, such as fields, a link or a file. A value
-    # never stands here.
+    # The names of what it was done with, such as fields, a link or a file. The value of
+    # a field never stands here. An act about a user names the access that the user got,
+    # or what a project handed over is called now.
     about: tuple[str, ...]
     # Missing when nobody was signed in.
     by_user: Named | None

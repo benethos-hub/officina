@@ -1648,8 +1648,10 @@ session or the token of the request. No request names one.
   was entered, changed, archived or taken back, its links and credential, a file
   that was removed, brought back or deleted for good, a cleared archive of the memory, a
   chat that was taken in, a repository that was packed, a result that somebody asked for
-  or left on its branch, a closed thread that was opened again, and that it was handed
-  over. It names the thing, the fields or the user, and never a value. A change that changes nothing leaves no row.
+  or left on its branch, a closed thread that was opened again, that it was handed over,
+  and who got an access to it, another one or none any more. It names the thing, the
+  fields, the user or the access, and never the value of a field. A change that changes
+  nothing leaves no row.
 - The act `result_asked_for` stands for a use of `bring-in`: somebody asked once more for a
   confirmed result, or asked for one that nobody had confirmed, which confirms it. The act
   `result_left` stands for a use of `leave-result`.

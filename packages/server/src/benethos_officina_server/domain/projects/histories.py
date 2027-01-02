@@ -15,7 +15,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from benethos_officina_common.forms_of_secrets import STRUCK
-from benethos_officina_common.states import ThreadKind
+from benethos_officina_common.states import ProjectAct, ThreadKind
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.archives import PartOfArchive, TextFile, struck
 from benethos_officina_server.domain.projects.steps_in_words import Steps
@@ -51,6 +51,14 @@ _ABOUT: Final = (
     "What an agent sent to its model, word for word, is not in this archive. What the"
     " model answered and which tools it called is."
 )
+
+# What stands between an act and the name of the user whom it is about.
+_LINKS: Final = {
+    ProjectAct.HANDED_OVER: "to",
+    ProjectAct.SHARED: "with",
+    ProjectAct.ACCESS_CHANGED: "for",
+    ProjectAct.SHARE_ENDED: "with",
+}
 
 # Makes of a stored event what the API sends.
 Sent: TypeAlias = Callable[[StoredEvent], BaseModel]
@@ -124,8 +132,9 @@ def _about_changes(project: Project, steps: Sequence[ProjectStep]) -> str:
     lines = []
     for one in steps:
         about = f": {in_one_line(', '.join(one.about))}" if one.about else ""
-        to = "" if one.about_user is None else f" to {name_of(one.about_user)}"
-        did = f"{name_of(one.by_user)}: {in_words(one.what)}{to}{about}"
+        user = one.about_user
+        whom = "" if user is None else f" {_LINKS[one.what]} {name_of(user)}"
+        did = f"{name_of(one.by_user)}: {in_words(one.what)}{whom}{about}"
         lines.append(f"{when(one.time)}, {did}")
     return f"# What persons did with {project.name}\n\n{listed(lines)}\n"
 

@@ -118,7 +118,8 @@ class ProjectStep(BaseModel):
     time: datetime
     what: ProjectAct
     # The names of what it was done with, such as the fields that have another value
-    # now, a link or a file. A value never stands here.
+    # now, a link or a file. The value of a field never stands here. An act about a user
+    # names the access that the user got, or what a project handed over is called now.
     about: list[str]
     # The name is missing once the user is removed. The whole is missing when nobody was
     # signed in.
