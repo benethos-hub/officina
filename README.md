@@ -207,8 +207,9 @@ also needs Linux, Docker and an image. On Windows it runs in the Windows Subsyst
 Linux, with Docker there. The two folders below then belong on the file system
 of Linux.
 
-The first line builds the image. The next two make the folder for the
-repositories and the folder for the copies.
+The first line builds the image. Run it in the root of the repository,
+which is what the build reads from. The next two lines make the folder for
+the repositories and the folder for the copies.
 
 ```
 sh containers/images/sandbox/build.sh
