@@ -628,8 +628,8 @@ command that waits for a verdict.
 
 The coordinator changes links, instructions and attachments, and it removes
 files. It does so only in a run in which the owner of the project took part. The owner
-began the run, wrote to the coordinator or answered a question of it. While every project
-is open, each user counts as the owner here.
+began the run, wrote to the coordinator or answered a question of it. With the switch for
+private projects off, each user counts as the owner here.
 
 - **What another user writes counts for nothing here.** The coordinator is told that only
   the owner can have it changed. When others took part in the run too, the owner has to have
