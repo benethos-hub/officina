@@ -78,11 +78,17 @@ removed a file, or changed the memory. `views/persons.ts` holds the one form for
 "you", and a user who was removed is "a removed user". Where the server knows nobody, the
 page says "a person". A text of another user stands on the other side of a talk.
 
+A project is private until its owner shares it. The owner does that on the settings page,
+in the card of `views/SharingCard.tsx`. A tile of the overview says at an own project whether
+it is private or shared, and at another one whose it is. When an access ends, the server
+closes the live connections of that user. The page joins again and then knows no such
+project.
+
 `views/access.tsx` decides whether a page shows an act. A page view wraps its content in
-`AccessTo`, and a module with an act asks there. A user who only reads sees who owns the
-project or the chat where a text field would stand. The server does not name the access yet,
-so everybody counts as the owner. `views/readerPages.test.tsx` lists what each page offers
-to an owner, a writer and a reader.
+`AccessTo`, and a module with an act asks there. The server names the access with each
+project. A user who only reads sees who owns the project where a text field would stand. A
+chat names no access yet and counts as the own one. `views/readerPages.test.tsx` lists what
+each page offers to an owner, a writer and a reader.
 
 `src/api/session.ts` holds the requests of the sign-in. Every page stands below the entrance,
 and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
@@ -129,7 +135,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
-| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, its coordinator, its repository, the place of its files, its download and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, who else has access, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
 | a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
