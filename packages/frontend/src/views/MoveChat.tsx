@@ -207,8 +207,8 @@ function WhatFollows({ target, name, files }: FollowsProps) {
         </li>
       )}
       <li>
-        From then on every user of this server sees the whole chat and its files,{" "}
-        <b>and there is no way back.</b>
+        From then on everybody with access to the project sees the whole chat and its
+        files, <b>and there is no way back.</b>
       </li>
     </ul>
   );
