@@ -266,7 +266,7 @@ async def test_the_owner_alone_changes_who_has_access(
     assert await shared.members() == before
 
 
-async def test_who_is_not_the_owner_any_more_hears_who_shares_a_project(
+async def test_a_writer_is_told_that_the_owner_alone_shares_a_project(
     shared: Shared, somebody: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The owner can be another one after the server asked in front of the path."""

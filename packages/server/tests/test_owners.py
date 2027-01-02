@@ -18,7 +18,9 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.owners import (
     NoNextOwnerError,
     Owners,
+    hold_own,
 )
+from benethos_officina_server.domain.projects.projects import UnknownProjectError
 from benethos_officina_server.domain.rights import (
     NotAllowedError,
     Ruling,
@@ -417,6 +419,30 @@ async def test_the_right_is_looked_at_in_the_domain_too(
     await give_access(project, cy.id, Access.WRITE)
     with pytest.raises(NotAllowedError):
         await owners.hand_over(project, cy.id, by=cy.id)
+
+
+async def test_a_project_is_held_for_its_owner_alone(
+    ada: Person, bo: Person, cy: Person, database: Database, give_access: Any
+) -> None:
+    project = UUID((await bo.enters("cars")).rpartition("/")[2])
+
+    async def held(by: UUID, project_id: UUID = project) -> object:
+        """Return the owner of the project that is held, or why none is."""
+        try:
+            async with database.transaction() as data:
+                return (await hold_own(data, project_id, by)).owner_id
+        except (NotAllowedError, UnknownProjectError) as error:
+            return type(error)
+
+    assert await held(bo.id) == bo.id
+    assert await held(bo.id, uuid4()) is UnknownProjectError
+    # Ada is an administrator, who has no more than others.
+    others = (cy.id, ada.id)
+    assert [await held(one) for one in others] == [UnknownProjectError] * 2
+    for access in Access:
+        for one in others:
+            await give_access(project, one, access)
+        assert [await held(one) for one in others] == [NotAllowedError] * 2, access
 
 
 def _remove(one: Person, next_owner: Person | UUID | None = None) -> tuple[str, Any]:
