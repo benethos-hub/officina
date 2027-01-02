@@ -23,6 +23,8 @@ let server: FakeServer;
 beforeEach(() => {
   server = new FakeServer();
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {

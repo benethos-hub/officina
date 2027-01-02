@@ -6,6 +6,7 @@ import { Fact, Facts, Written } from "../blocks/Card";
 import { Unfold } from "../blocks/Unfold";
 import { canChangeMemory, newestDecision, undoDecision } from "../live/memory";
 import { takeNoteBack } from "../live/notes";
+import { useMay } from "./access";
 import { useActing } from "./acting";
 import { showHidden } from "./hidden";
 import "./memory.css";
@@ -60,6 +61,7 @@ function LastChange({ note: { state, steps } }: { note: Point }) {
 
 function Opened({ note, project }: Omit<Props, "open">) {
   const [changing, setChanging] = useState(false);
+  const mayChange = useMay("own");
   if (changing) {
     return (
       <NoteForm
@@ -71,7 +73,7 @@ function Opened({ note, project }: Omit<Props, "open">) {
       />
     );
   }
-  const canChange = canChangeMemory(project);
+  const canChange = mayChange && canChangeMemory(project);
   const isInUse = note.state === "in_use";
   const known = knownOf([note], []);
   const newest = newestDecision(note);

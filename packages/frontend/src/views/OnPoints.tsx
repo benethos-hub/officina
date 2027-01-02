@@ -1,5 +1,6 @@
 import type { PointQuestion } from "../api/types";
 import type { Step } from "../blocks/PageHead";
+import { useMay } from "./access";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { AskedPoint } from "./AskedPoint";
 import { PointsToDecide } from "./PointsToDecide";
@@ -14,8 +15,10 @@ interface Props {
 
 /** Points on which a person decides: one that the coordinator asks about, or several. */
 export function OnPoints({ question, short = false, inProject = false }: Props) {
+  const mayDecide = useMay("own");
   const [first] = question.points;
-  if (first === undefined) return null;
+  // The card asks for a decision and holds nothing else.
+  if (!mayDecide || first === undefined) return null;
   const way = wayTo(question).slice(inProject ? 1 : 0);
   if (question.question === null) return <PointsToDecide question={question} way={way} />;
   return (

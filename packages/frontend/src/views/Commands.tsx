@@ -4,6 +4,7 @@ import { post } from "../api/post";
 import type { Agent } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
+import { useMay } from "./access";
 import { showHidden } from "./hidden";
 import type { Asked } from "./Question";
 import { useSending } from "./sending";
@@ -41,6 +42,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
   // The command goes away when the server says that the agent changed.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayDecide = useMay("own");
   const id = useId();
   const lines = command.command.trimEnd().split("\n").length;
 
@@ -64,27 +66,29 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
         The judge is unsure. <span className="asked">{showHidden(command.reason)}</span>
       </p>
       {note !== undefined && <p className="hint">{note}</p>}
-      <Buttons>
-        <Button
-          look="main"
-          aria-describedby={id}
-          disabled={sending || sent}
-          onClick={() => {
-            decide("allow");
-          }}
-        >
-          Allow
-        </Button>
-        <Button
-          aria-describedby={id}
-          disabled={sending || sent}
-          onClick={() => {
-            decide("refuse");
-          }}
-        >
-          Refuse
-        </Button>
-      </Buttons>
+      {mayDecide && (
+        <Buttons>
+          <Button
+            look="main"
+            aria-describedby={id}
+            disabled={sending || sent}
+            onClick={() => {
+              decide("allow");
+            }}
+          >
+            Allow
+          </Button>
+          <Button
+            aria-describedby={id}
+            disabled={sending || sent}
+            onClick={() => {
+              decide("refuse");
+            }}
+          >
+            Refuse
+          </Button>
+        </Buttons>
+      )}
       {failed !== null && <p role="alert">The verdict could not be sent. {failed}</p>}
     </Ask>
   );

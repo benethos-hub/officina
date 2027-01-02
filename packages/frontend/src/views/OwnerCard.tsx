@@ -6,6 +6,7 @@ import { Card } from "../blocks/Card";
 import { Form } from "../blocks/Form";
 import { handProjectOver } from "../live/projects";
 import { useUser } from "../live/session";
+import { useMay } from "./access";
 import { NextOwner } from "./NextOwner";
 import { usePersons } from "./persons";
 import { useSending } from "./sending";
@@ -14,9 +15,11 @@ import { useSending } from "./sending";
 export function OwnerCard({ project }: { project: Project }) {
   const { first } = usePersons();
   const own = useUser().id;
+  const mayOwn = useMay("own");
   const [giving, setGiving] = useState(false);
   const { owner } = project;
-  if (owner.id !== own) {
+  // S4a: the access says who the owner is. Then the ids are not compared here.
+  if (!mayOwn || owner.id !== own) {
     return (
       <Card title="Owner">
         <p>

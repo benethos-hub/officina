@@ -9,6 +9,7 @@ import { Loading } from "../blocks/Loading";
 import { Link } from "../blocks/Link";
 import { moveChat } from "../live/chats";
 import { useLoadedProjects } from "../live/projects";
+import { useMayAt } from "./access";
 import { ALL_SETTINGS, threadAddress } from "./address";
 import {
   NO_REPOSITORY,
@@ -42,6 +43,7 @@ interface Props {
  */
 export function MoveChat({ chat, cancel }: Props) {
   const { data: all, unknown } = useLoadedProjects();
+  const mayAt = useMayAt();
   return (
     <Ask label="Continue in a project" putAway={cancel}>
       <h3>In which project does this chat go on?</h3>
@@ -50,7 +52,7 @@ export function MoveChat({ chat, cancel }: Props) {
       {all !== null && (
         <Where
           chat={chat}
-          projects={all.filter((one) => one.archived_at == null)}
+          projects={all.filter((one) => one.archived_at == null && mayAt(one, "own"))}
           cancel={cancel}
         />
       )}

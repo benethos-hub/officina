@@ -3,6 +3,7 @@ import { useState } from "react";
 import { RefusedError, post } from "../api/post";
 import type { Agent } from "../api/types";
 import { Button } from "../blocks/Button";
+import { useMay } from "./access";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import { isForPerson, sayWhatHelps, sayWhy } from "./whyPaused";
@@ -29,6 +30,7 @@ function Pause({ agent, name }: Props) {
   const { paused_since: since, goes_on_at: until, pause_reason: reason } = agent;
   const { sending, failed, send } = useSending();
   const [over, setOver] = useState(false);
+  const mayAct = useMay("operate");
 
   async function goOn() {
     try {
@@ -63,14 +65,16 @@ function Pause({ agent, name }: Props) {
               </>
             )}
           </p>
-          <Button
-            small
-            aria-label={`Let ${name} go on now`}
-            disabled={sending}
-            onClick={() => void send(goOn)}
-          >
-            Go on now
-          </Button>
+          {mayAct && (
+            <Button
+              small
+              aria-label={`Let ${name} go on now`}
+              disabled={sending}
+              onClick={() => void send(goOn)}
+            >
+              Go on now
+            </Button>
+          )}
           {failed !== null && <p role="alert">{failed}</p>}
         </>
       )}

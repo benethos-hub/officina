@@ -85,6 +85,12 @@ since it acts on what it finds.
 project out and wants it in none of them. A new list without the id of a project is
 entered there.
 
+`data/storage/members.py` stores to whom an owner gave access, for reading or for
+writing. It works with each table of `tables/members.py`, and whoever uses it names the
+table. `chat_members` holds the accesses to the chats, one row for each chat and user. An
+owner needs no row there and can have one. The rows of a user go when the user is
+removed. No request fills the table yet, so a chat is still there for its owner alone.
+
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
 

@@ -78,6 +78,12 @@ removed a file, or changed the memory. `views/persons.ts` holds the one form for
 "you", and a user who was removed is "a removed user". Where the server knows nobody, the
 page says "a person". A text of another user stands on the other side of a talk.
 
+`views/access.tsx` decides whether a page shows an act. A page view wraps its content in
+`AccessTo`, and a module with an act asks there. A user who only reads sees who owns the
+project or the chat where a text field would stand. The server does not name the access yet,
+so everybody counts as the owner. `views/readerPages.test.tsx` lists what each page offers
+to an owner, a writer and a reader.
+
 `src/api/session.ts` holds the requests of the sign-in. Every page stands below the entrance,
 and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
 page without the entrance gets a user from `src/setupTests.ts`, unless it names one.

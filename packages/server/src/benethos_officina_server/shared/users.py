@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from benethos_officina_common.users import Happened, Role
+from benethos_officina_common.users import Access, Happened, Role
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,17 @@ class Named:
 
     id: UUID
     name: str | None
+
+
+@dataclass(frozen=True)
+class Member:
+    """A user to whom the owner of a project or a chat gave access."""
+
+    user_id: UUID
+    name: str
+    access: Access
+    # When the user first got access.
+    shared_at: datetime
 
 
 @dataclass(frozen=True)

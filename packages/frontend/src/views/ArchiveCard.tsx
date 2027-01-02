@@ -5,11 +5,14 @@ import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Form, Input } from "../blocks/Form";
 import { archiveProject, takeBackProject } from "../live/projects";
+import { useMay } from "./access";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 
 /** The way of a project into the archive and back. */
 export function ArchiveCard({ project }: { project: Project }) {
+  // The card holds an act and nothing else.
+  if (!useMay("own")) return null;
   if (project.archived_at === null) return <Archive project={project} />;
   return <TakeBack project={project} since={project.archived_at} />;
 }
