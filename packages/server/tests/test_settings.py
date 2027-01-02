@@ -81,6 +81,14 @@ def test_a_server_that_lets_others_in_without_care_does_not_start(
     assert secret not in str(refused.value)
 
 
+def test_an_empty_folder_of_the_pages_is_none(
+    secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The image names one. This is the way to its API alone."""
+    monkeypatch.setenv(f"{PREFIX}PAGES_FOLDER", "")
+    assert Settings().pages_folder is None
+
+
 def test_an_empty_public_address_is_none(
     secret: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

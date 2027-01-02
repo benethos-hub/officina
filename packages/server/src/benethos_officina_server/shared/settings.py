@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     session_hours: Annotated[int, Field(ge=1)] = 24
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400
+    # The folder with the built pages of the web interface. Without it the server
+    # answers its API alone.
+    pages_folder: Annotated[Path | None, BeforeValidator(_none_when_empty)] = None
     # What a person types to reach the page, when a proxy stands in front of it.
     public_address: Annotated[
         Annotated[str, AfterValidator(_is_an_address)] | None,

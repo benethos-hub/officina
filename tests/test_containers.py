@@ -115,7 +115,9 @@ def test_a_build_gets_what_it_copies_and_no_secret() -> None:
                 ), f"{file.parent.name}: {source}"
     # The last line that fits counts, so these stand below those that let in.
     last = max(index for index, rule in enumerate(rules) if rule.startswith("!"))
-    assert {"**/secrets", "**/.env", "**/*.env", "**/*.key"} <= set(rules[last:])
+    # The build of the pages reads .env.local too, when it finds one.
+    kept_out = {"**/secrets", "**/.env", "**/.env.*", "**/*.env", "**/*.key"}
+    assert kept_out <= set(rules[last:])
 
 
 @pytest.mark.parametrize("file", DOCKERFILES, ids=lambda path: path.parent.name)
@@ -125,6 +127,21 @@ def test_an_image_is_named_for_its_folder(file: Path) -> None:
     assert f"--file containers/images/{name}/Dockerfile" in script
     assert f"--tag benethos-officina-{name} ." in script
     assert (file.parent / "README.md").is_file()
+
+
+def test_the_image_of_the_server_takes_the_built_pages_and_no_tool() -> None:
+    file = CONTAINERS / "images" / "server" / "Dockerfile"
+    *_, pages, runs = file.read_text(encoding="utf-8").split("\nFROM ")
+    assert pages.startswith("node:")
+    # The packages are those of the lock file, and none runs a script of its own.
+    assert re.findall(r"^RUN (.+)$", pages, re.MULTILINE) == [
+        "npm ci --ignore-scripts --no-audit --no-fund",
+        "npm run build",
+    ]
+    assert runs.startswith("python:")
+    taken = re.findall(r"^COPY --from=pages (\S+) (\S+)$", runs, re.MULTILINE)
+    assert taken == [("/src/packages/frontend/dist", "/app/pages")]
+    assert re.search(r"\bOFFICINA_SERVER_PAGES_FOLDER=/app/pages\s", runs)
 
 
 @pytest.mark.parametrize(

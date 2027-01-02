@@ -154,6 +154,48 @@ the folder `config` says [what counts as one](../../config/README.md#the-links-o
 `benethos_officina_common`, such as in its modules `threads`, `runs` and `projects`,
 because the Python client uses them too.
 
+## The pages of the web interface
+
+The server can hand out the built pages of the
+[web interface](../frontend/README.md), at its own address and beside the API. The image
+of the server does so. `OFFICINA_SERVER_PAGES_FOLDER` names the folder with them. Without
+it the server answers its API alone, and another program has to serve the pages.
+
+```
+npm run build --prefix packages/frontend
+```
+
+This line writes them into `packages/frontend/dist`. The server reads the files once, at
+its start. A folder without `index.html` and `assets` stops the start with a sentence that
+names it.
+
+- The page opens at `/`. The address of each further page stands behind the `#`, and a
+  browser sends nothing of that. So no other path leads to a page.
+- `/api` and every path below it belong to the API, also a path that it does not know. No
+  answer there is a page.
+- The pages are open to everybody who reaches the server, since a person signs in there.
+  They hold the program and nothing of what the server stores.
+- Only a file that lay in the folder at the start is handed out. A path that names no such
+  file gets 404. So no path leads out of the folder, and no folder is listed. A link in it
+  that leads to a place outside is left out.
+- A page is read with `GET` and `HEAD`. Every other method gets 405.
+- Under a name that is not one of [the server's own](#when-another-machine-reaches-the-server)
+  the pages get 400, as the API does.
+
+| Header | What a page gets |
+|---|---|
+| `Cache-Control` | `max-age=31536000, immutable` for a file in `assets` with a hash in its name. Another content has another name, so a browser may keep it for a year. `no-store` for the rest, so the first page is asked anew each time. |
+| `Content-Security-Policy` | Scripts, styles, workers and requests go to the server alone. A picture can also have an address of the form `data:` or `blob:`, which the page makes itself. A frame has a `blob:` alone, in which the browser shows a PDF. No page can lie in a frame of another one. |
+| `X-Content-Type-Options`, `Referrer-Policy` | the same as every other answer |
+
+A browser runs no script and no style that stands in `index.html` itself. The test
+`tests/test_policy_of_the_page.py` of the repository holds that there is none. The server
+does not compress a page.
+
+The pages were tried under this policy on 2027-01-02, with Chrome 159, Edge 159 and
+Firefox 162: the sign-in, a live connection, a picture, a long text, a PDF in the viewer
+of the browser, and the picture for a second factor.
+
 ## The day
 
 Every agent is told at its start which day it is, in a line right before its task:
@@ -1457,15 +1499,17 @@ sends a token of a user.
 - After a one-time password the state is `password_due`. Nothing else opens before a new
   password was chosen, and `proof` is left out for it. The one-time password is used up by
   then. Whoever closes the browser before choosing needs another one.
-- One place in front of all paths looks who asks. Without a session every path but those
-  of `/api/session` answers 401, and nothing else gives that status. What a user may not
-  do gets 403. The server serves no page. The files of one would have to be open.
+- One place in front of all paths of the API looks who asks. Without a session every path
+  but those of `/api/session` answers 401, and nothing else gives that status. What a user
+  may not do gets 403. The [built pages](#the-pages-of-the-web-interface) are open when the
+  server has them.
 - A request of the sign-in has at most 64 kilobytes, and every other one at most 2
   megabytes. A larger one gets 413, and the server reads no more of it. A request that
   sends a file has the limit of a file.
-- Every answer carries `Cache-Control: no-store`, so that a browser keeps none of them
-  after the sign-out. It also carries `X-Content-Type-Options`, `Referrer-Policy` and a
-  `Content-Security-Policy` that lets nothing in it run. A file has a policy of its own.
+- Every answer of the API carries `Cache-Control: no-store`, so that a browser keeps none
+  of them after the sign-out. It also carries `X-Content-Type-Options`, `Referrer-Policy`
+  and a `Content-Security-Policy` that lets nothing in it run. A file has a policy of its
+  own, and so have the built pages.
 - At most 60 passwords are checked or wait for it at the same time, from all addresses
   together. The next one gets 429. That counts as no wrong try.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that

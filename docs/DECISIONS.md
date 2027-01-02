@@ -374,10 +374,9 @@ joins two decisions.
   person named. It names every other address in its answer, and the
   person decides. A page that a search of the same run found is read
   as before. (2027-01-01)
-- A file that an agent saves for a project loads nothing from outside
-  when it is opened. Officina refuses a file that does and says why.
-  Plain links stay allowed. This is checked for the files of Office,
-  for HTML and for SVG. Other kinds are saved unchecked. (2027-01-02)
+- A file that an agent saves for a project may load something from
+  outside when it is opened, and a page may hold a script. Officina
+  refuses no file for that. (2027-01-02)
 - An agent is told at its start which attachments there are. It reads
   the files among them, and what lies behind a link by the rule on
   sources from outside. It changes none, apart from the coordinator. A

@@ -21,6 +21,7 @@ from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.users import UserRefusedError, Users
 from benethos_officina_server.service import serve
 from benethos_officina_server.shared.settings import Settings
+from benethos_officina_server.web.pages import PagesError
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -61,6 +62,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         KeyFileError,
         MessagingError,
         NameRefusedError,
+        PagesError,
         StorageError,
         UserRefusedError,
     ) as error:
