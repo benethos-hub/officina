@@ -19,6 +19,12 @@ from benethos_officina_server.domain.projects.projects import (
     new_project,
     refuse_remote,
 )
+from benethos_officina_server.domain.rights import (
+    NotAllowedError,
+    Right,
+    Ruling,
+    has_right_at,
+)
 from benethos_officina_server.domain.runs.given_files import move_to_project
 from benethos_officina_server.domain.runs.line import ENDS
 from benethos_officina_server.shared.chats import Chat
@@ -46,10 +52,11 @@ async def hold_project(
 ) -> UUID:
     """Return the project that a chat goes into, held until the end.
 
-    That is done before the chat is held, as everywhere. ``by`` is the user. A project
-    that ``by`` does not read is one that is not there. Raise
-    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError``,
-    ``RemoteRefusedError`` or ``UserGoneError`` for a new one.
+    That is done before the chat is held, as everywhere. ``by`` is the user, who takes a
+    chat into the own projects alone. Raise ``UnknownProjectError`` for one that ``by``
+    does not read, ``NotAllowedError`` for one that ``by`` only has an access to,
+    ``ProjectArchivedError``, or ``NameTakenError``, ``RemoteRefusedError`` or
+    ``UserGoneError`` for a new one.
     """
     if isinstance(to, ProjectForChat):
         new = new_project(
@@ -58,10 +65,13 @@ async def hold_project(
         refuse_remote(new, without_tls)
         await add_project(data, new)
         return new.id
-    if await data.projects.lock(to) is None or not await data.projects.is_read_by(
-        to, by
-    ):
+    await data.projects.lock(to)
+    place = await data.places.of("project", to, by=by)
+    ruling = has_right_at(by, Right.OWN, place)
+    if ruling is Ruling.UNKNOWN:
         raise UnknownProjectError(str(to))
+    if not ruling:
+        raise NotAllowedError(str(to))
     await refuse_archived(data, to)
     return to
 

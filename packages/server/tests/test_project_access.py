@@ -360,24 +360,6 @@ async def test_an_id_outside_of_a_path_finds_nothing_that_is_left_out(
     assert (await _read(api, "/api/runs", after=str(kept.run_ids[0]))).is_success
 
 
-async def test_a_chat_does_not_move_into_a_project_that_is_left_out(
-    api: AsyncClient, fill: Fill, leave_out: LeaveOut
-) -> None:
-    out = await fill("harbor")
-    chat = (await api.post("/api/chats", json={"text": "Pumps"})).json()
-    path = f"/api/chats/{chat['id']}/move"
-
-    async def move(to: UUID) -> tuple[int, Any]:
-        answer = await api.post(path, json={"project_id": str(to)})
-        return answer.status_code, answer.json()
-
-    # The chat is at work. A project that is there says so.
-    assert (await move(out.id))[0] == 409
-    leave_out(out.id)
-    assert await move(out.id) == await move(uuid4())
-    assert (await move(out.id))[0] == 404
-
-
 async def test_a_text_takes_no_file_of_a_project_that_is_left_out(
     api: AsyncClient, fill: Fill, threads: Threads, leave_out: LeaveOut
 ) -> None:

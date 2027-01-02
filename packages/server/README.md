@@ -77,9 +77,9 @@ The test `tests/test_layers.py` holds these rules.
 `data/storage/project_access.py` says which projects a user reads, and in which the
 user lets agents work. The lists over several projects ask for the first: the
 projects, the overview, the search, the runs, the state, the skills and the live news.
-So do the move of a chat and `after` in the runs. What waits for a person asks for the
-second, in its lists and in every count of it. So does the request that ends every pause,
-since it acts on what it finds.
+So does `after` in the runs. What waits for a person asks for the second, in its lists and
+in every count of it. So does the request that ends every pause, since it acts on what it
+finds.
 [Who has access to a project](#who-has-access-to-a-project) says who has which.
 `tests/test_project_access.py` names for each list which of the two it asks, leaves one
 project out and wants it in none of them. A new list without the id of a project is
@@ -1051,9 +1051,11 @@ then on, with the same id, the same title and all its runs. There is no way back
   has a name. `makes_repository` asks for an empty repository, and `remote` for one from a
   Git server. A project with an empty one gets no remote later. The project and the move
   are one step, so none stays behind when the chat cannot go.
+- The user has to own the project. For one that the user only has an access to the answer is
+  403.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
-  archive, for a name that another project has and when the project cannot take the files of
-  the chat.
+  archive, for a name that another project of the user has and when the project cannot take
+  the files of the chat.
 - The thread gets a short form from the title that is free in the project. `from_chat` says
   after which run it left the chats, and when.
 - The agents of the next run get the instructions, the repository and the memory of the

@@ -4585,7 +4585,7 @@
     "/api/chats/{chat_id}/move": {
       "post": {
         "summary": "Move Chat",
-        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThere is no way back. The server refuses it while a run of the chat works or\nwaits.",
+        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThe user has to own the project. There is no way back. The server refuses it\nwhile a run of the chat works or waits.",
         "operationId": "move_chat_api_chats__chat_id__move_post",
         "parameters": [
           {
@@ -4619,6 +4619,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The project belongs to another user"
           },
           "404": {
             "description": "Unknown chat or project"

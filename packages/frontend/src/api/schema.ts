@@ -1641,8 +1641,8 @@ export interface paths {
          * Move Chat
          * @description Take a chat into a project. It is a thread there, with the same id.
          *
-         *     There is no way back. The server refuses it while a run of the chat works or
-         *     waits.
+         *     The user has to own the project. There is no way back. The server refuses it
+         *     while a run of the chat works or waits.
          */
         post: operations["move_chat_api_chats__chat_id__move_post"];
         delete?: never;
@@ -10932,6 +10932,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Thread"];
                 };
+            };
+            /** @description The project belongs to another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unknown chat or project */
             404: {
