@@ -87,7 +87,7 @@ export function ThreadResult({ thread, project, runs, entries }: Props) {
       {way !== null && (
         <Ask threadId={thread.id} button={way.button} follows={way.follows} />
       )}
-      {before != null && <TakenBefore before={before} runs={runs} now={result ?? null} />}
+      {before != null && <TakenBefore before={before} runs={runs} now={result} />}
     </section>
   );
 }

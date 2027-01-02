@@ -181,7 +181,7 @@ function asksAPerson(agent: Agent): boolean {
 /** Who entered the run and when, and what the remote had when it began. */
 function Began({ run }: { run: Run }) {
   const { first, inside } = usePersons();
-  // A server of an earlier version does not give the fields of the remote.
+  // A run of a project without a remote has none of the two.
   const { remote_branch: branch, remote_commit: commit } = run;
   return (
     <>

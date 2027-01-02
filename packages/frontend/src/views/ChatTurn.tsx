@@ -37,7 +37,7 @@ export function ChatTurn({ run, offer }: Props) {
       >
         <LongText text={run.task} whole={withLines("The whole text", run.task)} />
       </Said>
-      <FilesOfText files={run.attachments ?? []} />
+      <FilesOfText files={run.attachments} />
       <div className="card pad outcome">
         <RunHead run={run} asks={false} />
         {run.answer !== null && (

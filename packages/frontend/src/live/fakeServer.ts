@@ -717,6 +717,11 @@ export function aRunOf(
     notices: [],
     files: [],
     began: true,
+    summary: null,
+    folds_to: null,
+    conversation: null,
+    keep: null,
+    attachments: [],
     ...changes,
   };
 }
@@ -745,6 +750,10 @@ export function anAgent(
     messages: [],
     working_copy: null,
     branch: null,
+    context_tokens: null,
+    context_window: null,
+    compacts_at: null,
+    compaction_wish: null,
     created_at: "2026-01-02T03:04:05Z",
     ...changes,
   };

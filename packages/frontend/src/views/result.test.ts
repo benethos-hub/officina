@@ -43,7 +43,7 @@ function result(state: State, changes: Partial<ResultOfThread> = {}): ResultOfTh
 }
 
 /** A closed thread that left work, unless a test says otherwise. */
-function ended(what: State | ResultOfThread | null | undefined, changes = {}) {
+function ended(what: State | ResultOfThread | null, changes = {}) {
   const state: Thread["state"] = "closed";
   return {
     state,
@@ -102,7 +102,7 @@ test("a result that stayed out says why, without a word of Git", () => {
     expect(words).not.toMatch(/conflict|merge|being built/i);
   }
   expect(long({ reason: "tests_failed" })).toContain("After that a test failed.");
-  // A server of an earlier version gives no reason.
+  // Without a reason the words are the same.
   expect(long({})).toBe(long({ reason: null }));
   expect(long({})).toContain("This result does not build on it, so it was not brought in.");
 });
@@ -125,8 +125,6 @@ test("a result that nobody asked for reads by what the project does", () => {
 
 test("there is nothing to say without a result, or without a repository", () => {
   expect(wordsOf(ended(null, { state: "open" }), moving)).toBeNull();
-  // A server of an earlier version leaves the result out.
-  expect(wordsOf(ended(undefined), moving)).toBeNull();
   expect(wordsOf(ended("not_asked"), text)).toBeNull();
 });
 
@@ -228,7 +226,7 @@ test("a person can bring in whatever the start lacks", () => {
 });
 
 test("there is no way in where the server would refuse it", () => {
-  for (const what of [...STATES, null, undefined]) {
+  for (const what of [...STATES, null]) {
     expect(wayIn(ended(what), remote)).toBeNull();
     expect(wayIn(ended(what), text)).toBeNull();
     const archived = { ...moving, archived_at: "2026-01-02T03:04:05Z" };

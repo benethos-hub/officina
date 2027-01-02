@@ -448,8 +448,6 @@ const WISH = "/api/agents/a/compaction";
 
 test("a person asks an agent to compact its history and says what to keep", async () => {
   await open(started());
-  // A server of an earlier version compacts nothing, so the page offers nothing.
-  expect(card().queryByRole("button", { name: /Compact/ })).toBeNull();
   follow(anAgent("a", null, { ...SIZES, compaction_wish: null }));
   fireEvent.click(card().getByRole("button", { name: "Compact the history of 1 reader now" }));
   const form = within(card().getByRole("form", { name: "Compact the history of 1 reader" }));

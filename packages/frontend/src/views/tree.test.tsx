@@ -107,7 +107,7 @@ test("the agent that is picked is shown at the side", () => {
   expect(button("works 2 reader").getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(button("waits 1 reader"));
   expect(card("1 reader")).toBe(
-    "1 readerStatewaits for a resultModeldefaultTurn1Tokens12 in, 34 out",
+    "1 readerStatewaits for a resultModeldefaultTurn1Tokens12 in, 34 outCompact now",
   );
   // It stays, whoever works next.
   change(anAgent("c", "a"));

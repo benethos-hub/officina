@@ -37,7 +37,7 @@ export type ChatPage = Schemas["ChatPage"];
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,
  * and the run names the files that went with the text.
  */
-export type Chat = Omit<Schemas["Chat"], "runs"> & { runs: RunOfThread[] };
+export type Chat = Schemas["Chat"];
 /** A file that the server took and that waits for its text. */
 export type FileTaken = Schemas["FileTaken"];
 /** A file that went with a text. The server hands its content out under its id. */
@@ -51,39 +51,22 @@ export type ProjectChange = Partial<Schemas["ProjectChange"]>;
 /** Who decides on a matter of a project. */
 export type Mode = Schemas["Mode"];
 export type MemoryMode = Schemas["MemoryMode"];
-/** What the server told a console. One of an earlier version leaves the files out. */
-export type Notice = Omit<Schemas["Notice"], "files"> & { files?: ProjectFile[] };
-/** The page can be newer than the server. What a server left out counts as null. */
-export type Run = Omit<Schemas["Run"], "purpose"> &
-  Partial<Pick<Schemas["Run"], "purpose">>;
-export type RunOfThread = Omit<Schemas["RunOfThread"], New | "files" | "notices"> &
-  Partial<Pick<Schemas["RunOfThread"], New>> & {
-    files?: ProjectFile[];
-    notices: Notice[];
-  };
-type New =
-  "summary" | "folds_to" | "conversation" | "keep" | "purpose" | "attachments";
+/** What the server told a console. */
+export type Notice = Schemas["Notice"];
+export type Run = Schemas["Run"];
+export type RunOfThread = Schemas["RunOfThread"];
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
-/** What a server leaves out that is older than the page counts as null. */
-export type Agent = Omit<Schemas["Agent"], Context> &
-  Partial<Pick<Schemas["Agent"], Context>>;
-type Context =
-  "context_tokens" | "context_window" | "compacts_at" | "compaction_wish";
+export type Agent = Schemas["Agent"];
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
-/** A server of an earlier version says nothing on the result of a thread. */
-export type Thread = Omit<Schemas["Thread"], "result"> &
-  Partial<Pick<Schemas["Thread"], "result">>;
+export type Thread = Schemas["Thread"];
 /** What became of the result of a closed thread. */
 export type ResultOfThread = Schemas["ResultOfThread"];
 /** One page of the threads of a project, with how many each filter would show. */
-export type ThreadPage = Omit<Schemas["ThreadPage"], "threads"> & {
-  threads: ThreadInPage[];
-};
+export type ThreadPage = Schemas["ThreadPage"];
 /** A thread in a page of the list, with how it stands. */
-export type ThreadInPage = Omit<Schemas["ThreadInPage"], "result" | "pauses_waiting"> &
-  Partial<Pick<Schemas["ThreadInPage"], "result" | "pauses_waiting">>;
+export type ThreadInPage = Schemas["ThreadInPage"];
 export type ThreadStanding = Schemas["ThreadStanding"];
 /** A question or a command of an agent. */
 export type WaitingForPerson = Schemas["WaitingForPerson"];

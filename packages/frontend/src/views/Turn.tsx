@@ -34,8 +34,7 @@ interface Props {
 /** One run of a thread: what was asked for and what came of it. */
 export function Turn({ run, asks, ofThread, offer }: Props) {
   const persons = usePersons();
-  // A server of an earlier version says nothing about files.
-  const files = run.files ?? [];
+  const { files } = run;
   return (
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
       <Said
@@ -53,7 +52,7 @@ export function Turn({ run, asks, ofThread, offer }: Props) {
           <ToBringIn purpose={run.purpose} task={run.task} />
         )}
       </Said>
-      <FilesOfText files={run.attachments ?? []} />
+      <FilesOfText files={run.attachments} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
         {run.answer !== null && (
