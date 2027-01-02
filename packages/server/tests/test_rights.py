@@ -8,20 +8,12 @@ from uuid import UUID, uuid4
 import pytest
 
 from benethos_officina_common.users import Access, Role
-from benethos_officina_server.domain.rights import Act, Right, Ruling, has_right, may
+from benethos_officina_server.domain.rights import Right, Ruling, has_right
 from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.users import User
 
 OF_A_PLACE = (Right.READ, Right.OPERATE, Right.OWN)
 ALLOWED, REFUSED, UNKNOWN = Ruling.ALLOWED, Ruling.REFUSED, Ruling.UNKNOWN
-
-
-@pytest.mark.parametrize("act", Act)
-@pytest.mark.parametrize("role", Role)
-def test_the_acts_of_an_administrator_are_closed_to_every_other_role(
-    role: Role, act: Act
-) -> None:
-    assert may(_user(role), act) is (role == Role.ADMINISTRATOR)
 
 
 @pytest.mark.parametrize("role", Role)

@@ -25,8 +25,6 @@ from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.asking import (
     NOBODY,
     TOO_MANY,
-    Managing,
-    ReadingAll,
     Somebody,
     given_with,
     refuse_what_does_not_hold,
@@ -62,13 +60,13 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
     accounts = entrance.accounts
 
     @app.get(_PATH, responses=_NOT_ALLOWED)
-    async def list_users(asks: Managing) -> sent.AccountList:
+    async def list_users() -> sent.AccountList:
         """List every user, in the order of their names."""
         return sent.AccountList(users=[_sent(one) for one in await accounts.all()])
 
     @app.post(_PATH, status_code=201, responses=_NOT_ALLOWED | _TAKEN | TOO_MANY)
     async def make_user(
-        new: sent.NewUser, request: Request, asks: Managing
+        new: sent.NewUser, request: Request, asks: Somebody
     ) -> sent.MadeUser:
         """Make a user with a one-time password. No later answer holds it."""
         with _refuse():
@@ -84,7 +82,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.patch(_ONE, responses=_ABOUT_ONE | TOO_MANY)
     async def change_user(
-        user_id: UUID, change: sent.UserChange, request: Request, asks: Managing
+        user_id: UUID, change: sent.UserChange, request: Request, asks: Somebody
     ) -> sent.Account:
         """Change one thing of a user.
 
@@ -100,7 +98,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         user_id: UUID,
         proof: sent.ProofOfAsker,
         request: Request,
-        asks: Managing,
+        asks: Somebody,
     ) -> sent.OneTimePassword:
         """Give another user a one-time password. Their sessions and tokens end.
 
@@ -114,7 +112,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE | TOO_MANY)
     async def remove_user(
-        user_id: UUID, removal: sent.UserRemoval, request: Request, asks: Managing
+        user_id: UUID, removal: sent.UserRemoval, request: Request, asks: Somebody
     ) -> None:
         """Remove another user. What they did stays. Nothing brings the user back.
 
@@ -126,13 +124,13 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
             await accounts.remove(asks.user, given, user_id, removal.next_owner)
 
     @app.delete(_ONE + "/sessions", status_code=204, responses=_ABOUT_ONE)
-    async def end_sessions(user_id: UUID, request: Request, asks: Managing) -> None:
+    async def end_sessions(user_id: UUID, request: Request, asks: Somebody) -> None:
         """End every session of another user."""
         with _refuse():
             await accounts.end_sessions(asks.user, given_with(request, None), user_id)
 
     @app.delete(_ONE + "/tokens", status_code=204, responses=_ABOUT_ONE)
-    async def end_tokens(user_id: UUID, request: Request, asks: Managing) -> None:
+    async def end_tokens(user_id: UUID, request: Request, asks: Somebody) -> None:
         """End every token of another user."""
         with _refuse():
             await accounts.end_tokens(asks.user, given_with(request, None), user_id)
@@ -141,7 +139,7 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         _ONE + "/second-factor", status_code=204, responses=_ABOUT_ONE | TOO_MANY
     )
     async def take_second_factor(
-        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
+        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Somebody
     ) -> None:
         """Take every second factor of another user away. Their sessions and tokens end.
 
@@ -153,7 +151,6 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.get("/api/sign-ins", responses=_NOT_ALLOWED)
     async def read_sign_ins(
-        asks: ReadingAll,
         most: sent.EntriesInPage = 50,
         after: AfterEntry = None,
         user: Annotated[UUID | None, Query()] = None,

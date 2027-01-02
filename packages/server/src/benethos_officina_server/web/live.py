@@ -26,11 +26,9 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.web.answers import agent_sent, event_sent, sign_sent
 from benethos_officina_server.web.asking import By
+from benethos_officina_server.web.refusals import close_live
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
-
-# The codes from 4000 on are free for an application.
-UNKNOWN_RUN = 4404
 
 
 def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
@@ -71,7 +69,7 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
         try:
             await reader.run(run_id, by=by)
         except UnknownRunError:
-            await websocket.close(UNKNOWN_RUN, "There is no run with this id.")
+            await close_live(websocket, 404, "There is no run with this id.")
             return
         await _until_closed(websocket, send())
 

@@ -33,6 +33,7 @@ from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
 from benethos_officina_server.web.public_address import OwnNames
+from benethos_officina_server.web.refusals import wrong_fields
 from benethos_officina_server.web.removed_files import add_removed_file_routes
 from benethos_officina_server.web.runs import add_run_routes
 from benethos_officina_server.web.session import add_session_routes
@@ -44,6 +45,7 @@ from benethos_officina_server.web.tokens import add_token_routes
 from benethos_officina_server.web.users import add_active_user_routes, add_user_routes
 from benethos_officina_server.web.waiting import add_waiting_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
+from benethos_officina_server.web.who_may import WhoMay
 
 # The longest text of a request takes about a tenth of it. A route that takes a file
 # has a limit of its own, and so has one that answers before the sign-in.
@@ -69,15 +71,12 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    _add_layers(app, parts.sign_in, host, public_address)
+    _add_layers(app, parts, host, public_address)
 
     @app.exception_handler(RequestValidationError)
     async def refuse(_: Request, error: Exception) -> JSONResponse:
-        """Name the fields that are wrong. What was sent can be a secret."""
         problems = error.errors() if isinstance(error, RequestValidationError) else ()
-        told = ("type", "loc", "msg")
-        said = [{name: one[name] for name in told} for one in problems]
-        return JSONResponse({"detail": said}, 422)
+        return JSONResponse({"detail": wrong_fields(problems)}, 422)
 
     add_run_routes(app, parts.reader)
     add_waiting_routes(app, parts.reader)
@@ -128,12 +127,13 @@ def create_app(
 
 
 def _add_layers(
-    app: FastAPI, sign_in: SignIn, host: str, public_address: str | None
+    app: FastAPI, parts: PartsOfWeb, host: str, public_address: str | None
 ) -> None:
     """Add what stands in front of every route. The last one comes first."""
-    # A stranger gets the answer of ``WhoAsks``, whatever was sent.
+    # A stranger gets the answer of ``WhoAsks`` or ``WhoMay``, whatever was sent.
     app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MOST_IN_A_REQUEST)
-    app.add_middleware(WhoAsks, sign_in=sign_in)
+    app.add_middleware(WhoMay, router=app.router, places=parts.places)
+    app.add_middleware(WhoAsks, sign_in=parts.sign_in)
     app.add_middleware(OwnNames, host=host, public_address=public_address)
     app.add_middleware(OwnHeaders)
 

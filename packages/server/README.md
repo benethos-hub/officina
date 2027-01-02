@@ -67,10 +67,10 @@ work of a type can reach a network, the `workers` that are there, the `system` w
 the server stands, the `skills`, the `tasks` for the workers, the `copies` in which
 agents work, `bringing_in` for what follows from the result of a thread and what
 shortens `texts`, the `errors` that several folders raise, the `rights` that say what a
-user may do, what a text in the `archives` of a download looks like, the zone of the
-`times` there, and what does work again and again, `repeating`. In `data` they are the
-reading of the `description_files` and the `skill_folders`, and the `sealing` of what is
-stored encrypted.
+user may do, the `places` that find the project or the chat behind an id, what a text in
+the `archives` of a download looks like, the zone of the `times` there, and what does work
+again and again, `repeating`. In `data` they are the reading of the `description_files` and
+the `skill_folders`, and the `sealing` of what is stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
@@ -1188,8 +1188,8 @@ person asks for it. The server keeps both in PostgreSQL.
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.
   - Every user sees every project today, and can start an agent that reads its repository.
-    So a pack opens nothing more. When there are rights for a single project, the pack and
-    the download have to ask for them in `domain/rights.py`.
+    So a pack opens nothing more. To ask for one needs the right to read the project, and
+    so does the download.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
@@ -1385,6 +1385,42 @@ sends a token of a user.
   cookies of two ports apart. Over HTTPS it begins with `__Host-`. The server of a
   neighbouring name cannot set such a cookie, and so nobody works in the session of
   somebody else.
+
+### The right that a path needs
+
+One check in front of all paths asks whether the user may do what the path is for.
+`web/paths.py` lists every path with the right that it needs, and says whether a token
+reaches it. A new path is entered there. Without an entry the test `tests/test_paths.py`
+fails. The server refuses such a path with 403 and writes an error into its log.
+
+| Right | What it is for | Who has it today |
+|---|---|---|
+| `NOTHING` | the sign-in | everybody |
+| `SIGN_IN` | the own user, the lists over all projects, a new project and a new chat | every user |
+| `ADMINISTER` | the users, the record of the sign-ins, a change of the settings for all projects | an administrator |
+| `READ` | read a project or a chat and what belongs to it | in a project every user, in a chat the one who began it |
+| `OPERATE` | let the agents there work: give them a task, write to them, stop them | the same |
+| `OWN` | change the project or the chat itself | the same |
+
+- The last three are about one project or one chat. One query finds it from the id in the
+  path, also when that is the id of a thread, a run, an agent, a point or a file. A file
+  that waits for its text is for the one who sent it.
+- A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
+  says what of it its reader gets.
+- Every user has `OWN` in every project today. To hand one over takes its owner all the
+  same. The domain asks for that in `may_hand_over`.
+- A user who does not see the project or the chat gets 404, in the same words as for an id
+  that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
+  do this, which is 403.
+- Nothing of a body is read before the check. So the answer is the same whatever was sent.
+- `HEAD` needs what `GET` needs.
+- A live connection is accepted and closed at once, with the status and 4000 more as its
+  code, such as 4404. A browser is not told the code of one that was never accepted.
+- The check is a layer in front of the application, in `web/who_may.py`, and no dependency
+  of the framework. The framework reads the body before it asks a dependency. So it would
+  first judge what a stranger sends, and wait for all of it. A dependency would also refuse
+  a live connection before it is accepted.
+- An act in a chat asks once more inside its own transaction.
 
 ### When another machine reaches the server
 

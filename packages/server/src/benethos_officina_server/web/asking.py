@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import UUID
@@ -11,7 +11,7 @@ from fastapi import Depends, HTTPException, Request
 from starlette.requests import HTTPConnection
 
 from benethos_officina_common.users import Proof, SecondFactor
-from benethos_officina_server.domain.rights import Act, NotAllowedError, may
+from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.factors import Second
 from benethos_officina_server.domain.users.names import NameRefusedError
@@ -32,7 +32,7 @@ NOT_AN_ADMINISTRATOR: dict[int | str, dict[str, Any]] = {
     403: {"description": "Only an administrator does this"}
 }
 NO_PASSKEY = "You have no passkey for this address."
-_NOT_ALLOWED = "Only an administrator does this."
+ONLY_AN_ADMINISTRATOR = "Only an administrator does this."
 
 
 def _anybody(connection: HTTPConnection) -> SignedIn | None:
@@ -56,26 +56,6 @@ def _user_id(found: Annotated[SignedIn, Depends(_somebody)]) -> UUID:
 Anybody = Annotated[SignedIn | None, Depends(_anybody)]
 Somebody = Annotated[SignedIn, Depends(_somebody)]
 By = Annotated[UUID, Depends(_user_id)]
-
-
-def _who_may(act: Act) -> Callable[[SignedIn], SignedIn]:
-    def check(asks: Somebody) -> SignedIn:
-        if not may(asks.user, act):
-            raise HTTPException(403, _NOT_ALLOWED)
-        return asks
-
-    return check
-
-
-# Who asks and may do it, or a refusal.
-Managing = Annotated[SignedIn, Depends(_who_may(Act.MANAGE_USERS))]
-ReadingAll = Annotated[SignedIn, Depends(_who_may(Act.READ_EVERY_SIGN_IN))]
-
-
-def refuse_other_users(found: Somebody) -> None:
-    """Refuse the settings for all projects to one who is no administrator."""
-    if not may(found.user, Act.CHANGE_SETTINGS_FOR_ALL):
-        raise HTTPException(403, _NOT_ALLOWED)
 
 
 def given_with(request: Request, proof: Proof | None) -> Given:
@@ -126,7 +106,7 @@ def refuse_what_does_not_hold() -> Iterator[None]:
         parts = "password or the second factor" if error.with_a_factor else "password"
         raise HTTPException(403, f"The {parts} is wrong.") from None
     except NotAllowedError:
-        raise HTTPException(403, _NOT_ALLOWED) from None
+        raise HTTPException(403, ONLY_AN_ADMINISTRATOR) from None
     except NameRefusedError as error:
         raise HTTPException(422, str(error)) from None
     except TooManyTriesError as error:

@@ -46,6 +46,7 @@ from benethos_officina_server.data.storage.given_files import GivenFileTable
 from benethos_officina_server.data.storage.memory import PointTable
 from benethos_officina_server.data.storage.messages import PersonMessageTable
 from benethos_officina_server.data.storage.packs import PackTable
+from benethos_officina_server.data.storage.places import PlaceTable
 from benethos_officina_server.data.storage.project_lists import ProjectListTable
 from benethos_officina_server.data.storage.project_steps import ProjectStepTable
 from benethos_officina_server.data.storage.projects import ProjectTable
@@ -102,6 +103,7 @@ class Transaction:
     def __init__(
         self, connection: AsyncConnection, entries: dict[UUID, CatalogEntry]
     ) -> None:
+        self.places = PlaceTable(connection)
         self.projects = ProjectTable(connection)
         self.project_lists = ProjectListTable(connection)
         self.project_steps = ProjectStepTable(connection)

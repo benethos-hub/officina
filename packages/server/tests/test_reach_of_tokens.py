@@ -2,7 +2,7 @@
 
 A new path fails this test until it stands in one of the two lists. What makes a way
 in, or tells of one, belongs in the second list, and so does what changes all projects
-at once. ``web/who_asks.py`` has to name such a path too.
+at once. ``web/paths.py`` says so of such a path too.
 """
 
 from __future__ import annotations
