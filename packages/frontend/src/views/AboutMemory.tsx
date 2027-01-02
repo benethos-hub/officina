@@ -2,6 +2,7 @@ import type { Project } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { canChangeMemory } from "../live/memory";
+import { useMay } from "./access";
 import { instructionsAddress } from "./address";
 import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
@@ -15,21 +16,24 @@ interface Props {
 /** What the memory is for. The rest is folded, for a person who wants to know more. */
 export function AboutMemory({ project, empty }: Props) {
   const byPerson = project.memory === "manual";
+  const mayChange = useMay("own");
+  const person = mayChange ? "you" : "a person";
   return (
     <div className="aboutmemory">
       <p>
         The memory holds what this project has learned, so that no thread begins from nothing.
         The agents mark what would cost the next one time.{" "}
-        {byPerson ? "You take in" : "The coordinator takes in"} what helps later work.
-        {canChangeMemory(project) && " You can change all of it."}
+        {byPerson ? `${mayChange ? "You take" : "A person takes"} in` : "The coordinator takes in"}{" "}
+        what helps later work.
+        {mayChange && canChangeMemory(project) && " You can change all of it."}
       </p>
       {empty && (
         <p className="nothing">
           This project has learned nothing yet. When a thread comes to rest,{" "}
           {byPerson
-            ? "what its agents marked waits for you here."
+            ? `what its agents marked waits for ${person} here.`
             : "the coordinator looks at what its agents marked."}
-          {canChangeMemory(project) && " You can also write the first entry yourself."}
+          {mayChange && canChangeMemory(project) && " You can also write the first entry yourself."}
         </p>
       )}
       <Fold summary="How the memory works" open={empty}>
@@ -45,9 +49,10 @@ export function AboutMemory({ project, empty }: Props) {
           </li>
           <li>
             {byPerson
-              ? "When the thread comes to rest, you take a point into the memory or leave it out."
-              : "Once the thread is at rest, the coordinator takes a point into the memory or leaves it out with its next run, and says why. When it is unsure, it asks you and goes on."}{" "}
-            A point that was taken in is an <b>entry</b>. You can take every decision back.
+              ? `When the thread comes to rest, ${mayChange ? "you take" : "a person takes"} a point into the memory or ${mayChange ? "leave" : "leaves"} it out.`
+              : `Once the thread is at rest, the coordinator takes a point into the memory or leaves it out with its next run, and says why. When it is unsure, it asks ${person} and goes on.`}{" "}
+            A point that was taken in is an <b>entry</b>.
+            {mayChange && " You can take every decision back."}
           </li>
         </ol>
         <h3>What the words in front mean</h3>

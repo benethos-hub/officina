@@ -8,6 +8,7 @@ import { Form, Input } from "../blocks/Form";
 import { Meter } from "../blocks/Meter";
 import { canChangeMemory } from "../live/memory";
 import { MAX_PART_OF_TASK, changeProject } from "../live/projects";
+import { useMay } from "./access";
 import { ClearArchive } from "./ClearArchive";
 import { useSending } from "./sending";
 import { saySize } from "./size";
@@ -30,6 +31,7 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
   const { pinned_size: pinned, thread_points_size: ofThread, archive_size: kept } = project;
   const { directory_size: directory } = project;
   const [doing, setDoing] = useState<"change" | "clear" | null>(clearing ? "clear" : null);
+  const mayChange = useMay("own");
   const close = () => {
     setDoing(null);
   };
@@ -83,26 +85,28 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
                 close={close}
               />
             ) : (
-              <Buttons>
-                <Button
-                  small
-                  onClick={() => {
-                    setDoing("change");
-                  }}
-                >
-                  Change the limits
-                </Button>
-                {archive !== null && canChangeMemory(project) && (
+              mayChange && (
+                <Buttons>
                   <Button
                     small
                     onClick={() => {
-                      setDoing("clear");
+                      setDoing("change");
                     }}
                   >
-                    Make room
+                    Change the limits
                   </Button>
-                )}
-              </Buttons>
+                  {archive !== null && canChangeMemory(project) && (
+                    <Button
+                      small
+                      onClick={() => {
+                        setDoing("clear");
+                      }}
+                    >
+                      Make room
+                    </Button>
+                  )}
+                </Buttons>
+              )
             )}
           </>
         )}
