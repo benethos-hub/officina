@@ -43,7 +43,11 @@ from benethos_officina_worker.turns.skills import skills_for
 from benethos_officina_worker.turns.sources import SourcesOfAgent
 from benethos_officina_worker.turns.turn import work_turn
 from benethos_officina_worker.turns.web import WebOfAgent
-from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
+from benethos_officina_worker.turns.workplace import (
+    Making,
+    PlaceOfAgent,
+    WorkplaceOfAgent,
+)
 
 
 @dataclass(frozen=True)
@@ -107,9 +111,12 @@ class TurnRequests:
 
 
 async def work_on(
-    means: Means, task: Task, briefing: Briefing, reporter: Reporter
+    means: Means, task: Task, briefing: Briefing, reporter: Reporter, making: Making
 ) -> None:
-    """Let the agent of a task work until its turn ends."""
+    """Let the agent of a task work until its turn ends.
+
+    ``making`` shows whether its place is still being made.
+    """
     marks = Marks(task.run_id, task.agent_id, briefing.project_id)
     asks = TurnRequests(means.connection, task.agent_id, briefing.turn)
     signs = Signs(
@@ -127,7 +134,7 @@ async def work_on(
     )
     attachments = AttachmentsOfAgent(briefing, means.connection, task.agent_id)
     briefing, place = await _place_for(
-        means, task, briefing, marks, asks, attachments, reporter
+        means, task, briefing, marks, asks, attachments, reporter, making
     )
 
     def build(briefing: Briefing) -> RunnableAgent:
@@ -149,6 +156,7 @@ async def _place_for(
     asks: TurnRequests,
     attachments: AttachmentsOfAgent,
     reporter: Reporter,
+    making: Making,
 ) -> tuple[Briefing, PlaceOfAgent]:
     """Return where the agent works, and its briefing.
 
@@ -189,6 +197,7 @@ async def _place_for(
         skills=skills_for(briefing, connection, agent_id, reporter, contents),
         reader=means.reader,
         ask_to_merge=None if request is None else request.open,
+        making=making,
     )
     return briefing, place
 

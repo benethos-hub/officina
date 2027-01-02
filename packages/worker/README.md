@@ -872,6 +872,9 @@ somebody else runs one. It is not built.
   the request to the model or the command that is under way, confirms the task and takes
   the next one. NATS does not keep that message. A worker that misses it learns of the
   stop with its next request to the server.
+- A worker that is still making the workplace of a stopped agent, or the files that it
+  reads, cannot call that off. It waits until they are there and gives the task back. The
+  server then has them removed.
 - A worker that is told to stop in the middle of a turn gives the turn back, and another
   one goes on after the last stored step. When the last event of the turn is stored
   already, it confirms the task and gives nothing back.
