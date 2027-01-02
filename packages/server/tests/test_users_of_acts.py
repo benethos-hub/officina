@@ -23,6 +23,7 @@ from benethos_officina_common.messaging.tree import AskVerdict
 from benethos_officina_common.messaging.turns import AddStep, Step
 from benethos_officina_common.states import Author
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects import waiting_files
 from benethos_officina_server.domain.projects.projects import Projects
@@ -83,6 +84,22 @@ async def bo(api: AsyncClient, ada: Person) -> Person:
     return await Person(api, "Bo", OWN).enter(made["password"])
 
 
+@pytest.fixture
+async def parking(ada: Person, bo: Person, give_access: Any) -> str:
+    """The path of a project of Ada, in which Bo can write."""
+    fields = {"name": "parking", "makes_repository": True}
+    project = (await ada.post("/api/projects", fields))["id"]
+    await give_access(UUID(project), UUID(bo.user["id"]), Access.WRITE)
+    return f"/api/projects/{project}"
+
+
+@pytest.fixture
+async def line(ada: Person, parking: str) -> str:
+    """The address at which both enter runs in the line of one thread."""
+    thread = await ada.post(f"{parking}/threads", {"title": "Line"})
+    return f"/api/threads/{thread['id']}/runs"
+
+
 async def test_a_token_counts_as_its_user(
     api: AsyncClient, bo: Person, line: str
 ) -> None:
@@ -108,9 +125,12 @@ async def test_no_request_takes_a_user(
 async def test_a_removed_user_leaves_the_id_and_no_name(
     ada: Person, bo: Person
 ) -> None:
-    project = await ada.post("/api/projects", {"name": "parking"})
-    await bo.post(f"/api/projects/{project['id']}/archive", {"archived": True})
+    project = await bo.post("/api/projects", {"name": "parking"})
     changes = f"/api/projects/{project['id']}/changes"
+    given = await bo.browser.put(
+        f"/api/projects/{project['id']}/owner", json={"user_id": ada.user["id"]}
+    )
+    assert given.is_success, given.text
     assert (await ada.get(changes))["steps"][0]["by_user"] == bo.user
     path = f"/api/users/{bo.user['id']}"
     changed = await ada.browser.patch(path, json={"name": "Bob", "proof": PROOF})
@@ -125,20 +145,16 @@ async def test_a_removed_user_leaves_the_id_and_no_name(
 
 
 async def test_a_project_belongs_to_the_user_who_enters_it(
-    ada: Person, bo: Person, line: str
+    ada: Person, bo: Person, parking: str
 ) -> None:
-    project = await bo.post("/api/projects", {"name": "parking"})
-    assert project["owner"] == bo.user
-    path = f"/api/projects/{project['id']}"
-    # Everybody works in it, and it stays with its owner.
-    changed = await ada.browser.patch(path, json={"description": "Counts cars."})
-    assert changed.json()["owner"] == bo.user
-    (found,) = [one for one in await ada.get("/api/projects") if one["id"] in path]
-    assert found["owner"] == bo.user
-    page = await ada.get("/api/overview/projects")
-    owners = {one["name"]: one["owner"] for one in page["projects"]}
-    assert owners.pop("parking") == bo.user
-    assert owners != {"line": bo.user}
+    yard = await bo.post("/api/projects", {"name": "yard"})
+    assert yard["owner"] == bo.user
+    # Whoever reads a project is told whose it is.
+    owners = {one["name"]: one["owner"] for one in await bo.get("/api/projects")}
+    assert owners == {"parking": ada.user, "yard": bo.user}
+    page = await bo.get("/api/overview/projects")
+    assert {one["name"]: one["owner"] for one in page["projects"]} == owners
+    assert (await bo.get(parking))["owner"] == ada.user
 
 
 async def test_a_chat_that_begins_a_project_gives_it_its_user(
@@ -276,12 +292,15 @@ async def test_a_change_that_changes_nothing_leaves_no_trace(ada: Person) -> Non
     ]
 
 
-async def test_the_changes_of_a_project_come_in_pages(ada: Person, bo: Person) -> None:
-    project = await ada.post("/api/projects", {"name": "parking"})
-    path = f"/api/projects/{project['id']}"
+async def test_the_changes_of_a_project_come_in_pages(
+    ada: Person, bo: Person, parking: str
+) -> None:
+    path = parking
     for person, name in ((bo, "one"), (ada, "two"), (bo, "three")):
-        link = {"name": name, "address": "https://docs.example.org/"}
-        await person.post(f"{path}/links", link)
+        thread = await person.post(f"{path}/threads", {"title": name})
+        at = f"/api/threads/{thread['id']}"
+        await person.post(f"{at}/close", {"take_result": False})
+        await person.post(f"{at}/reopen")
     first = await ada.get(f"{path}/changes", most=3)
     assert [(one["about"], one["by_user"]) for one in first["steps"]] == [
         (["three"], bo.user),
@@ -298,18 +317,17 @@ async def test_the_changes_of_a_project_come_in_pages(ada: Person, bo: Person) -
 
 
 async def test_what_no_person_did_names_no_user(
-    ada: Person, projects: Projects, database: Database, stored_user_id: UUID
+    ada: Person, database: Database, parking: str
 ) -> None:
-    project = await projects.enter("parking", by=stored_user_id)
-    path = f"/api/projects/{project.id}"
-    saved = await ada.browser.post(f"{path}/files/plan.csv", content=b"1;2")
+    saved = await ada.browser.post(f"{parking}/files/plan.csv", content=b"1;2")
     assert saved.json()["by_user"] == ada.user
+    project_id = UUID(parking.rpartition("/")[2])
     # The coordinator removes a file straight at the storage.
     async with database.transaction() as data:
-        await data.files.remove(project.id, "plan.csv", Author.COORDINATOR, None)
-    (removed,) = (await ada.get(f"{path}/removed-files"))["files"]
+        await data.files.remove(project_id, "plan.csv", Author.COORDINATOR, None)
+    (removed,) = (await ada.get(f"{parking}/removed-files"))["files"]
     assert (removed["removed_by"], removed["removed_by_user"]) == ("coordinator", None)
-    (console,) = await ada.get(f"{path}/threads")
+    (console,) = await ada.get(f"{parking}/threads")
     assert (console["opened_by_user"], console["closed_by_user"]) == (None, None)
 
 
@@ -377,12 +395,13 @@ async def test_an_event_names_the_user_whose_act_it_tells_of(
 
 
 async def test_a_thread_closed_without_confirming_names_nobody_for_the_result(
-    ada: Person, bo: Person
+    ada: Person, bo: Person, give_access: Any
 ) -> None:
-    project = await ada.post("/api/projects", {"name": "parking"})
+    project = (await ada.post("/api/projects", {"name": "parking"}))["id"]
+    await give_access(UUID(project), UUID(bo.user["id"]), Access.WRITE)
     ends = []
     for take in (False, True):
-        path = f"/api/projects/{project['id']}/threads"
+        path = f"/api/projects/{project}/threads"
         thread = await ada.post(path, {"title": "Count"})
         body = {"take_result": take}
         closed = await bo.post(f"/api/threads/{thread['id']}/close", body)
@@ -394,15 +413,13 @@ async def test_a_thread_closed_without_confirming_names_nobody_for_the_result(
 
 @pytest.mark.parametrize("take", [True, False])
 async def test_who_asks_again_does_not_become_who_confirmed(
-    take: bool, ada: Person, bo: Person
+    take: bool, ada: Person, bo: Person, parking: str
 ) -> None:
-    fields = {"name": "parking", "makes_repository": True}
-    at = f"/api/projects/{(await ada.post('/api/projects', fields))['id']}"
-    thread = (await ada.post(f"{at}/threads", {"title": "Count"}))["id"]
+    thread = (await ada.post(f"{parking}/threads", {"title": "Count"}))["id"]
     await bo.post(f"/api/threads/{thread}/close", {"take_result": take})
     asked = await ada.post(f"/api/threads/{thread}/bring-in")
     # Where nobody confirmed the result, asking does.
     assert asked["result"]["confirmed_by_user"] == (bo.user if take else ada.user)
-    (newest, *_) = (await bo.get(f"{at}/changes"))["steps"]
+    (newest, *_) = (await bo.get(f"{parking}/changes"))["steps"]
     assert (newest["what"], newest["about"]) == ("result_asked_for", ["Count"])
     assert newest["by_user"] == ada.user

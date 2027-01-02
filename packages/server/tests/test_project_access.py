@@ -432,6 +432,7 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
     threads: Threads,
     work: Work,
     leave_out: LeaveOut,
+    user_id: UUID,
 ) -> None:
     kept, out = await fill("parking"), await fill("harbor")
     for condition in conditions:
@@ -455,7 +456,7 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
         assert str(other) not in str(told)
         return {one.what if isinstance(one, Change) else "sign" for one in told}
 
-    with live.changes(by=uuid4()) as changes:
+    with live.changes(by=user_id) as changes:
         await changes.begin()
         assert await news_of(out) == heard
         everything = {"run", "thread", "project", "memory", "sign", "waiting"}

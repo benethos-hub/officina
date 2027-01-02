@@ -1,4 +1,4 @@
-"""The tests carry marks for what they start, and a run can be cut into parts."""
+"""The tests carry marks for what they start, and a run takes options of its own."""
 
 from __future__ import annotations
 
@@ -71,15 +71,19 @@ def folder(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _collected(folder: Path, *options: str) -> tuple[int, list[str]]:
-    """Return how pytest ended and the names of the tests that it would run."""
-    done = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q", *options],
+def _run(folder: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", *options],
         cwd=folder,
         check=False,
         capture_output=True,
         text=True,
     )
+
+
+def _collected(folder: Path, *options: str) -> tuple[int, list[str]]:
+    """Return how pytest ended and the names of the tests that it would run."""
+    done = _run(folder, "--collect-only", *options)
     lines = done.stdout.splitlines()
     return done.returncode, [one.split("::")[1] for one in lines if "::" in one]
 
@@ -102,6 +106,16 @@ def test_the_parts_of_a_run_hold_every_test_once(folder: Path) -> None:
     parts = [_collected(folder, "--part", f"{one}/3")[1] for one in (1, 2, 3)]
     assert [len(part) for part in parts] == [3, 3, 2]
     assert sorted(sum(parts, [])) == sorted(ALL)
+
+
+@pytest.mark.parametrize("side", ["private", "open"])
+def test_a_run_says_whether_projects_are_private(folder: Path, side: str) -> None:
+    (folder / "test_any.py").write_text(
+        "from benethos_officina_server.shared.places import projects_are_private\n"
+        f"def test_side():\n    assert projects_are_private() is {side == 'private'}\n"
+    )
+    done = _run(folder, "--projects", side)
+    assert done.returncode == 0, done.stdout
 
 
 @pytest.mark.parametrize("part", ["0/3", "4/3"])

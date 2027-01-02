@@ -236,6 +236,12 @@ async def test_while_projects_are_open_everybody_counts_as_the_owner(
     for who, page in people.items():
         found = await _sent_of(page, project["project_id"])
         assert found == [("owner", True)] * 3, who
+    # Each of them changes it, and it stays with its owner.
+    path = f"/api/projects/{project['project_id']}"
+    change = {"description": "Counts cars."}
+    changed = await people["stranger"].patch(path, json=change)
+    assert changed.json()["description"] == "Counts cars."
+    assert changed.json()["owner"]["name"] == "Pat"
 
 
 async def test_an_access_that_ends_while_a_project_is_read_hides_it(

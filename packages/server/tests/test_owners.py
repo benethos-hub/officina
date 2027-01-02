@@ -125,7 +125,7 @@ async def test_a_project_goes_to_another_user_without_its_credential(
         async with asyncio.timeout(5):
             assert str((await changes.next()).project_id) in path
     project = given.json()
-    assert project == await cy.read(path)
+    assert project | {"access": "owner"} == await cy.read(path)
     assert project["owner"] == cy.user
     assert (project["has_credential"], project["credential_by_user"]) == (False, None)
     newest, *_ = (await bo.read(f"{path}/changes"))["steps"]
@@ -134,9 +134,8 @@ async def test_a_project_goes_to_another_user_without_its_credential(
     # The other steps name one user alone.
     _, *older = (await bo.read(f"{path}/changes"))["steps"]
     assert {one["about_user"] for one in older} == {None}
-    # It is the new owner who can hand it over now. The former one still works in it.
+    # It is the new owner who can hand it over now.
     assert (await bo.gives(path, bo)).status_code == 403
-    assert (await bo.ask(f"PATCH {path}", {"description": "Cars."})).is_success
     assert (await cy.gives(path, bo)).json()["owner"] == bo.user
 
 
@@ -184,7 +183,8 @@ async def test_a_project_goes_to_an_active_user_alone(
     assert await bo.read(path) == before
     # Whoever may not do it learns nothing of the other user.
     refused = await ada.ask(f"PUT {path}/owner", {"user_id": str(cy.id)})
-    assert refused.json() == {"detail": NOT_THE_OWNER}
+    assert refused.status_code in {403, 404}
+    assert refused.json() != {"detail": NO_SUCH_USER}
 
 
 async def test_a_project_that_its_owner_gives_to_the_own_user_stays_as_it_is(
@@ -401,9 +401,10 @@ async def test_somebody_who_goes_at_that_moment_hands_nothing_over(
 
 
 async def test_the_right_is_looked_at_in_the_domain_too(
-    bo: Person, cy: Person, owners: Owners
+    bo: Person, cy: Person, owners: Owners, give_access: Any
 ) -> None:
     project = UUID((await bo.enters("cars")).rpartition("/")[2])
+    await give_access(project, cy.id, Access.WRITE)
     with pytest.raises(NotAllowedError):
         await owners.hand_over(project, cy.id, by=cy.id)
 
@@ -447,7 +448,7 @@ async def test_the_projects_of_a_removed_user_go_to_one_other(
         assert newest["about_user"] == cy.user
     assert (await cy.read(cars))["name"] == "cars-2"
     assert (await cy.read(fees))["archived_at"] is not None
-    assert (await cy.read(other))["owner"] == ada.user
+    assert (await ada.read(other))["owner"] == ada.user
     assert await _count_of(ada, cy) == 3
     # The new owner can hand them over.
     assert (await cy.gives(cars, ada)).is_success

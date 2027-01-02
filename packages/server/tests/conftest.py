@@ -159,7 +159,7 @@ def side_of_the_switch(
     mark = request.node.get_closest_marker("projects")
     if mark is not None:
         (side,) = mark.args
-        monkeypatch.setattr(places, "_PRIVATE", {"private": True, "open": False}[side])
+        monkeypatch.setattr(places, "_PRIVATE", side == "private")
 
 
 @pytest.fixture(scope="session")
