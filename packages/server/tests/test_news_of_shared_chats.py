@@ -71,6 +71,12 @@ async def test_an_access_that_changes_is_told_to_who_reads_the_chat(
     async def give(access: Access) -> None:
         await chat_members.give(chat, cy.id, access, by=bo.id)
 
+    async def end(user: UUID) -> bool:
+        """End an access, and say whether the connections of its user end."""
+        with live.connection_of(user) as joins_again:
+            await chat_members.end(chat, user, by=bo.id)
+            return joins_again.is_set()
+
     with (
         live.changes(by=bo.id) as of_owner,
         live.changes(by=cy.id) as of_cy,
@@ -82,10 +88,14 @@ async def test_an_access_that_changes_is_told_to_who_reads_the_chat(
             # It is there already, so nothing changes.
             await give(access)
             assert (await _told(of_owner), await _told(of_cy)) == ([], []), access
-        for user in (user_id, cy.id, cy.id):
-            await chat_members.end(chat, user, by=bo.id)
+        # A user without an access has none that could end.
+        assert not await end(user_id)
+        assert (await _told(of_owner), await _told(of_cy)) == ([], [])
         # Who lost it is told nothing. The connections of that user end instead.
+        assert await end(cy.id)
         assert (await _told(of_owner), await _told(of_cy)) == (told, [])
+        assert not await end(cy.id)
+        assert (await _told(of_owner), await _told(of_cy)) == ([], [])
         assert await _told(of_administrator) == []
 
 

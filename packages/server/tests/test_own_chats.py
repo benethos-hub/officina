@@ -1,4 +1,4 @@
-"""A user sees the own chats alone. Another one gets the answer of what is not there."""
+"""A chat is for its owner until the owner shares it. For others it does not exist."""
 
 from __future__ import annotations
 
@@ -14,10 +14,9 @@ from httpx import ASGITransport, AsyncClient, Response
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.turns import Task
-from benethos_officina_common.states import AgentState, PointLevel
+from benethos_officina_common.states import AgentState
 from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import Chats
@@ -27,12 +26,18 @@ from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.users import end_all
-from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.web.app import MOST_IN_A_REQUEST
 from benethos_officina_server.web.paths import PATHS
 from benethos_officina_server.web.who_may import THINGS
 from given_browsers import PASSWORD, first_sign_in
-from given_chats import OF_A_CHAT, WENT_ALONG, chat_that_waits, nowhere, told
+from given_chats import (
+    OF_A_CHAT,
+    WENT_ALONG,
+    chat_that_waits,
+    nowhere,
+    point_in,
+    told,
+)
 
 pytestmark = pytest.mark.nobody_signed_in
 OWN = {"Origin": "http://127.0.0.1"}
@@ -131,24 +136,8 @@ async def chat(people: People, work: Work, database: Database) -> dict[str, Any]
 
 @pytest.fixture
 async def number(people: People, chat: dict[str, Any], database: Database) -> int:
-    """The number of a point of the agent of the chat.
-
-    No agent of a chat has a memory today, so the test stores the point itself.
-    """
-    made = await people.ada.ask("POST /api/projects", {"name": "parking"})
-    async with database.transaction() as data:
-        return await data.points.add(
-            NewPoint(
-                level=PointLevel.AGENT,
-                project_id=UUID(made.json()["id"]),
-                thread_id=UUID(chat["chat_id"]),
-                agent_id=chat["agent_id"],
-                turn=1,
-                kind=PointKind.FACT,
-                text="A pump is loud.",
-                found_by=chat["agent_id"],
-            )
-        )
+    """The number of a point of the agent of the chat."""
+    return await point_in(chat, people.ada.browser, database)
 
 
 def test_every_path_to_something_of_a_chat_is_tried() -> None:

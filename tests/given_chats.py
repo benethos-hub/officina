@@ -7,7 +7,10 @@ from uuid import UUID, uuid4
 
 from httpx import AsyncClient, Response
 
+from benethos_officina_common.messaging.memory import PointKind
+from benethos_officina_common.states import PointLevel
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.shared.runs import StoredCall
 from benethos_officina_server.web.who_may import THINGS
 
@@ -88,6 +91,29 @@ async def chat_that_waits(
         "removed_id": uuid4(),
         "user_id": uuid4(),
     }
+
+
+async def point_in(chat: dict[str, Any], page: AsyncClient, database: Database) -> int:
+    """Store a point of the agent of a chat, and return its number.
+
+    No agent of a chat has a memory today. A point names a project, so the user of
+    the page enters one.
+    """
+    project = await page.post("/api/projects", json={"name": "parking"})
+    assert project.status_code == 201, project.text
+    async with database.transaction() as data:
+        return await data.points.add(
+            NewPoint(
+                level=PointLevel.AGENT,
+                project_id=UUID(project.json()["id"]),
+                thread_id=UUID(chat["chat_id"]),
+                agent_id=chat["agent_id"],
+                turn=1,
+                kind=PointKind.FACT,
+                text="A pump is loud.",
+                found_by=chat["agent_id"],
+            )
+        )
 
 
 def nowhere() -> dict[str, Any]:
