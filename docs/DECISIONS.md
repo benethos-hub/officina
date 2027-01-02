@@ -200,6 +200,13 @@ joins two decisions.
   commands: the tests with `uv`, the name of the last commit, the
   date, and a look into the history of the repository with options
   that only read. (2027-01-01)
+- Commands that only read pass by a fixed rule as well: `echo` with
+  plain words, `find` without an option that writes or starts
+  something, `sed -n` that prints lines by their numbers, and an error
+  output that is thrown away. (2027-01-02)
+- A test that passes by a fixed rule runs on a copy of the folder. The
+  copy is thrown away after the run, and nothing that the test wrote
+  stays. (2027-01-02)
 - Where the type of an agent has a network, adding a package that the
   task needs counts as ordinary work. The judge lets it pass.
   (2027-01-01)
@@ -367,6 +374,10 @@ joins two decisions.
   person named. It names every other address in its answer, and the
   person decides. A page that a search of the same run found is read
   as before. (2027-01-01)
+- A file that an agent saves for a project loads nothing from outside
+  when it is opened. Officina refuses a file that does and says why.
+  Plain links stay allowed. This is checked for the files of Office,
+  for HTML and for SVG. Other kinds are saved unchecked. (2027-01-02)
 - An agent is told at its start which attachments there are. It reads
   the files among them, and what lies behind a link by the rule on
   sources from outside. It changes none, apart from the coordinator. A
