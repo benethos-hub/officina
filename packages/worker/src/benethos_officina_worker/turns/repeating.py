@@ -17,6 +17,9 @@ from benethos_officina_worker.turns.trouble import pause_reason
 # The seconds before the first repeated request. Each further wait is twice as long.
 _FIRST_WAIT = 2.0
 _LONGEST_WAIT = 60.0
+# So long a request is repeated at most for which an agent waits in the middle of its
+# work: for the judge of a command, and for a search of the web.
+BRIEFLY = 30.0
 
 _log = logging.getLogger(__name__)
 

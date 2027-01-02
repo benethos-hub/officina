@@ -74,6 +74,7 @@ from benethos_officina_server.domain.memory.questions import PointQuestions
 from benethos_officina_server.domain.memory.requests import Memory
 from benethos_officina_server.domain.memory.stories import PointStories
 from benethos_officina_server.domain.memory.written_out import MemoryWrittenOut
+from benethos_officina_server.domain.places import Places
 from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.credentials import Credentials, Seal
 from benethos_officina_server.domain.projects.files import Files
@@ -834,6 +835,7 @@ def app(
     """The server of a test, without NATS."""
     return create_app(
         PartsOfWeb(
+            places=Places(database),
             reader=stored_runs,
             projects=projects,
             owners=Owners(database, live),

@@ -44,6 +44,7 @@ from benethos_officina_common.messaging.turns import (
     ReadSteps,
     StartFound,
 )
+from benethos_officina_server.data.messaging.connection import wait_until_known
 from benethos_officina_server.intake.parts import PartsOfIntake
 from benethos_officina_server.intake.places import place_of
 
@@ -129,10 +130,7 @@ async def answer_requests(
     await _answer_each(
         client, subjects.pack_failed(prefix), PackFailed, parts.packs.failed
     )
-    # The subscriptions are known to NATS after the second round trip. The
-    # client can send the first one before them.
-    await client.flush()
-    await client.flush()
+    await wait_until_known(client)
 
 
 async def _answer_each(

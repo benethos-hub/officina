@@ -727,6 +727,7 @@ search fails with a reason. The log says at the start whether the worker searche
 
 - A search is a request of its own to that model. The search runs at the provider of
   the model, so the worker contacts no search service.
+- A search has 90 seconds as a whole. After that it fails.
 - Only the search of Anthropic is supported, directly or through the gateway. An entry
   of the gateway then has to name the protocol of Anthropic. With another one the
   worker does not search, and its log says why.
@@ -822,8 +823,10 @@ An agent pauses then, and it says why. It fails only when its own request is at 
 - When an agent pauses or fails, its page shows the same two. After a failure the agent
   above reads them too. What the provider or the gateway answered is not passed on, since
   it can hold a part of a key. The lines of the worker in the log do not hold it either.
-- This holds for the requests of an agent. The judge of a command and the search of the web
-  are asked once. A command that has no verdict counts as unsure.
+- The judge of a command and the search of the web are asked again in the same way, for 30
+  seconds at most. `OFFICINA_WORKER_REPEAT_WITHIN` can make that shorter. The judge has 60
+  seconds as a whole and a search has 90, with every try counted. No agent pauses for them.
+  A command that has no verdict then counts as unsure, and the search fails.
 
 ## Signs of an answer
 

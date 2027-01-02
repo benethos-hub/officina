@@ -199,7 +199,7 @@ async def test_no_path_answers_without_a_user(api: AsyncClient, one_time: str) -
             answer = await api.request(method, path, headers=OWN)
             # This path is open and answers 401 by itself when no sign-in waits.
             let_through = answer.status_code != 401 or "is over" in answer.text
-            assert let_through is ((method, path) in OPEN), (method, path)
+            assert let_through is (f"{method} {path}" in OPEN), (method, path)
             asked += 1
     assert asked > 60
     for path in ("/", "/api/session/", "/api/session/x", "/api//session", "/api/no"):

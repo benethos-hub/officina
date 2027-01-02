@@ -5,7 +5,7 @@ name: officina-development-gateway
 
 services:
   gateway:
-    image: ghcr.io/berriai/litellm:1.108.35-lts@sha256:131a01b2ca3ae85d279c5d99b5e97de4aceaee3167d15de8fd344baef80d3556
+    image: ghcr.io/berriai/litellm:1.108.36-lts@sha256:d99a87ebbfc0499cd8b19dadb06a2d98b3489eb107953a953e71035f7a14fc73
     # The image itself would run as root.
     user: "65532:65532"
     entrypoint: ["sh", "/etc/litellm/start.sh"]

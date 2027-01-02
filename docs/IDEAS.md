@@ -1516,20 +1516,39 @@ is enough.
 - **Idea.** Podman is left out for now. Its strength is running without
   a root daemon, which matters where a worker starts containers itself.
 - **Idea, 2027-01-01.** Three practices for the images that Officina
-  builds. None is decided. They come from a summary and were not checked
-  against a source **(to verify)**.
-  - An image is built in stages. The last stage holds what runs and
-    nothing that built it: no shell, no package manager and no tool of
-    the system. Base images of that kind are called distroless or
-    hardened. Where this fits is to be explored. The sandbox is the
-    case where it does not fit as it stands, since it exists to give an
-    agent a shell.
-  - A published image carries a list of what it contains and a
-    signature. A system then starts only an image that it can check.
-  - A container alone may not hold code that nobody trusts, such as a
-    command of an agent. A small virtual machine or a sandbox of the
-    kernel holds more. gVisor and Firecracker are two names for it.
-    This concerns the sandbox of [section 9](#9-security).
+  builds and for the containers that it starts. None is decided, and
+  none was tried. They were checked on 2027-01-02 against the pages
+  that [section 17](#17-sources) lists.
+  - An image is built in stages, and the last stage starts from a small
+    base. The stages leave the tools of the build behind. The base
+    decides whether the image has a shell and a package manager. A base
+    without them is called distroless. Hardened is a wider word. It also
+    covers updates and a user other than root, and some hardened images
+    have a shell. A base without a shell could fit the image of the
+    server. The worker starts Git itself, so its image needs that
+    program. The sandbox exists to give an agent a shell, so such a base
+    does not fit it. The price is that nobody can open a shell in a
+    running container. A check of its health has to do without one as
+    well.
+  - A published image comes with a list of what it contains and with a
+    signature. Both lie beside the image in the registry. The signature
+    shows who signed the image and whether it was changed since. It does
+    not show that the image is safe, and it helps only where somebody
+    checks it. No setting of Docker or Compose was found that refuses an
+    image without one. The documentation of Kubernetes names an addition
+    that can.
+  - Containers share the kernel of their machine, so one flaw in it can
+    be enough to leave a container. Code that nobody trusts, such as a
+    command of an agent, could run behind a further layer. gVisor is a
+    kernel of its own that runs as an ordinary program, and Docker can
+    start a container with it. It slows down work with files, and it
+    needs a setting of its own to find names in a network that somebody
+    made with Docker. Firecracker starts a small virtual machine. The
+    machine below has to offer virtualization for that, and the two
+    share no folder. A third way is a machine of its own for a worker
+    and its sandboxes. None of them protects what a sandbox is given,
+    such as a network or the credential for a remote. This concerns the
+    sandbox of [section 9](#9-security).
 - **Idea.** The packages are laid out so that they can be published,
   and publishing itself waits.
 - **Proposed 2026-12-30** for the time on GitHub. The packages `common`,
@@ -1932,6 +1951,36 @@ Read on 2026-12-28.
   instructions for agents in a repository, who keeps it, which
   tools read it and which file counts in a folder:
   <https://agents.md/>
+- Read on 2027-01-02, for the images and the containers of
+  [section 14](#14-deployment):
+  - Docker, building in stages:
+    <https://docs.docker.com/build/building/multi-stage/>
+  - Distroless, base images without a shell:
+    <https://github.com/GoogleContainerTools/distroless>
+  - Docker, what a hardened image is:
+    <https://docs.docker.com/dhi/explore/what/>
+  - Docker, what hardening covers:
+    <https://docs.docker.com/dhi/explore/security-concepts/hardening/>
+  - Docker, kinds of hardened images:
+    <https://docs.docker.com/dhi/explore/available/>
+  - Docker, the list of what an image contains:
+    <https://docs.docker.com/build/metadata/attestations/>
+  - GitHub, what a signed record says and what it does not say:
+    <https://docs.github.com/en/actions/concepts/security/artifact-attestations>
+  - Kubernetes, checking the signature of an image:
+    <https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/>
+  - NIST, guide to the security of containers, SP 800-190:
+    <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf>
+  - Kubernetes, sandboxes and machines of their own:
+    <https://kubernetes.io/docs/concepts/security/multi-tenancy/>
+  - gVisor, what it is and what it does not protect:
+    <https://gvisor.dev/docs/architecture_guide/intro/>
+  - gVisor, names in a network of Docker:
+    <https://gvisor.dev/docs/user_guide/faq/>
+  - gVisor, what it costs in speed:
+    <https://gvisor.dev/docs/user_guide/production/>
+  - Firecracker, its devices and what it runs on:
+    <https://github.com/firecracker-microvm/firecracker/blob/main/FAQ.md>
 
 ## 18. Open questions
 

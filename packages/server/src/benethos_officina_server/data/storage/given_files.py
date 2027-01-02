@@ -19,6 +19,19 @@ from benethos_officina_server.data.storage.tables.threads import runs, threads
 from benethos_officina_server.shared.files import GivenFile
 
 _WAITS = files.c.project_id.is_(None) & files.c.chat_id.is_(None)
+
+
+def file_private_to() -> ColumnElement[UUID | None]:
+    """Return the user who alone sees a file. Its chat has to be in the query.
+
+    In a project it is private to nobody.
+    """
+    return case(
+        (_WAITS, files.c.by_id),
+        (files.c.chat_id.is_not(None), threads.c.opened_by_id),
+    )
+
+
 _FILES = select(
     files.c.id,
     files.c.name,
@@ -30,11 +43,7 @@ _FILES = select(
     # A file that is back under that name has no other one to be known by.
     func.nullif(given_files.c.named_before, files.c.name).label("named_before"),
     files.c.by_id.label("by_id"),
-    # In a project it is private to nobody.
-    case(
-        (_WAITS, files.c.by_id),
-        (files.c.chat_id.is_not(None), threads.c.opened_by_id),
-    ).label("private_to"),
+    file_private_to().label("private_to"),
 ).select_from(
     files.outerjoin(given_files, given_files.c.file_id == files.c.id)
     .outerjoin(runs, runs.c.id == given_files.c.run_id)

@@ -1,7 +1,8 @@
 """Say in one place whether a user may do something.
 
 Each path of the server names the right that it needs, in ``web/paths.py``. Two users
-differ in their role and in the chats that are theirs. In a project they do not.
+differ in their role and in the chats that are theirs. In a project they differ in
+one thing: its owner alone hands it over.
 """
 
 from __future__ import annotations
@@ -57,23 +58,6 @@ _LETS_DO: Final[Mapping[Access, frozenset[Right]]] = {
 }
 
 
-class Act(Enum):
-    """What a user wants to do."""
-
-    MANAGE_USERS = auto()
-    READ_EVERY_SIGN_IN = auto()
-    CHANGE_SETTINGS_FOR_ALL = auto()
-
-
-# What each role allows beyond what every user may do.
-_ALLOWED: Final[dict[Role, frozenset[Act]]] = {
-    Role.ADMINISTRATOR: frozenset(
-        {Act.MANAGE_USERS, Act.READ_EVERY_SIGN_IN, Act.CHANGE_SETTINGS_FOR_ALL}
-    ),
-    Role.USER: frozenset(),
-}
-
-
 class NotAllowedError(Exception):
     """The user may not do this."""
 
@@ -101,7 +85,7 @@ def _at(user: User, right: Right, place: Place | None) -> Ruling:
     if place is None:
         return Ruling.UNKNOWN
     if place.owner_id is None:
-        # No project names its owner today, and every user does everything there.
+        # A project comes without its owner. Every user has every right there today.
         return Ruling.UNKNOWN if place.project_id is None else Ruling.ALLOWED
     if place.owner_id == user.id:
         return Ruling.ALLOWED
@@ -112,11 +96,6 @@ def _at(user: User, right: Right, place: Place | None) -> Ruling:
 
 def _allowed_if(allowed: bool) -> Ruling:
     return Ruling.ALLOWED if allowed else Ruling.REFUSED
-
-
-def may(user: User, act: Act) -> bool:
-    """Say whether a user may do something."""
-    return act in _ALLOWED[user.role]
 
 
 def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:

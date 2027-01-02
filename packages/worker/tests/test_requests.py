@@ -24,6 +24,7 @@ from benethos_officina_common.messaging.turns import (
     StepStored,
     Task,
 )
+from benethos_officina_server.data.messaging.connection import wait_until_known
 from benethos_officina_worker.connection.opening import WorkerConnection, connect
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
 from given_messages import given
@@ -58,9 +59,7 @@ async def _answer(
             await message.respond(data)
 
     await server.subscribe(subject, cb=respond)
-    # The client can send the first round trip before the subscription.
-    await server.flush()
-    await server.flush()
+    await wait_until_known(server)
     return asked
 
 
