@@ -308,7 +308,7 @@ The [README of the worker](packages/worker/README.md) describes the options, and
 [README of the server](packages/server/README.md) the limits of files and links.
 
 The search opens from the bar and with Ctrl and K. It finds projects by name and
-description. It finds threads and your chats by their titles.
+description. It finds threads and chats by their titles.
 
 ### The coordinator of a project
 

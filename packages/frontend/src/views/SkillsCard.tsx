@@ -10,6 +10,7 @@ import { Check, Form, Group, Select } from "../blocks/Form";
 import { Unfold, Unfolds } from "../blocks/Unfold";
 import { changeProject } from "../live/projects";
 import { useSkills } from "../live/skills";
+import { useMay } from "./access";
 import { showHidden } from "./hidden";
 import { sayNeeds } from "./needs";
 import { NewestLoad } from "./NewestLoad";
@@ -25,11 +26,13 @@ const NOT_THERE = "There is no skill with this name.";
 export function SkillsCard({ project, chosen }: { project: Project; chosen: Chosen }) {
   const [changing, setChanging] = useState(false);
   const { data: list, unknown } = useSkills();
+  const mayChange = useMay("own");
   const canChoose = list !== null && list.skills.length + lostIn(chosen, list).length > 0;
   return (
     <Card
       title="Skills"
       tools={
+        mayChange &&
         !changing &&
         canChoose && (
           <Button

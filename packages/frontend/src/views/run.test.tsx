@@ -3,13 +3,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aRun, anAgent, join } from "../live/fakeServer";
+import { FakeServer, aChat, aProject, aRun, anAgent, join } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
 let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {
@@ -189,6 +191,7 @@ test("the way to a run of a chat leads through its chat", async () => {
 
 test("the agent of a chat takes no message on the page of its run", async () => {
   server.gives.set("/api/runs/one", OF_CHAT);
+  server.gives.set("/api/chats/talk", aChat("talk"));
   await open();
   follow(anAgent("a", null, { state: "working", turn: 1 }));
   const line = page().getByText(/^The agent of a chat takes no message here/);

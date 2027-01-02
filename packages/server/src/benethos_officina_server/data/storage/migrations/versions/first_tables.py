@@ -6,13 +6,14 @@ from alembic import op
 
 from benethos_officina_server.data.storage.migrations.first_tables import (
     files,
+    members,
     memory,
     projects,
     threads,
     users,
 )
 
-revision = "1022"
+revision = "1024"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -20,6 +21,6 @@ depends_on = None
 
 def upgrade() -> None:
     # A table comes after those that it refers to.
-    for subject in (users, projects, threads, files, memory):
+    for subject in (users, projects, threads, members, files, memory):
         for statement in subject.STATEMENTS:
             op.execute(statement)

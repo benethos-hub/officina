@@ -18,8 +18,8 @@ class Place:
 
     # Missing for a chat, and for a file that waits for its text.
     project_id: UUID | None = None
-    # Who began the chat, or who sent the file that waits. It is missing for a project,
-    # since every user has every right there today.
+    # Who owns the project, who began the chat, or who sent the file that waits.
     owner_id: UUID | None = None
-    # What the owner gave to the one who asks. Nobody can give any today.
+    # What the owner gave to the one who asks. An access to a chat counts only while
+    # the owner is there and switched on.
     access: Access | None = None

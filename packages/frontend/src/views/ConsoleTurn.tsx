@@ -15,6 +15,7 @@ import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { usePersons } from "./persons";
 import { PointsGone } from "./PointsGone";
+import type { ReportAgents } from "./followedRuns";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
 import { withLines } from "./TextOfRun";
@@ -31,14 +32,17 @@ interface Props {
   asks: boolean;
   /** Put a text into the field for the coordinator. Left out where there is no field. */
   offer: ((text: string) => void) | undefined;
+  /** Where the page wants to know the agents of the run. */
+  report: ReportAgents;
 }
 
 /** One run of the console: what was said to the coordinator and what it did. */
-export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
+export function ConsoleTurn({ run, project, threads, asks, offer, report }: Props) {
   const { first, isOther } = usePersons();
   const name = `Run ${String(run.place)}`;
   if (run.folds_to != null) {
-    return <Folding run={run} name={name} to={run.folds_to} project={project} />;
+    const folding = { run, name, to: run.folds_to, project, report };
+    return <Folding {...folding} />;
   }
   const writer = run.entered_by_user;
   const byOther = isOther(writer);
@@ -94,7 +98,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        <Progress run={run} projectId={project.id} offer={offer} />
+        <Progress run={run} projectId={project.id} offer={offer} report={report} />
       </div>
     </article>
   );
@@ -106,6 +110,7 @@ interface FoldingProps {
   /** The last run that is folded. */
   to: number;
   project: Project;
+  report: ReportAgents;
 }
 
 /**
@@ -113,7 +118,7 @@ interface FoldingProps {
  * that is written it is a mark across the talk, as a compaction is in the history of an
  * agent. For a person both are the same thing.
  */
-function Folding({ run, name, to, project }: FoldingProps) {
+function Folding({ run, name, to, project, report }: FoldingProps) {
   const { inside } = usePersons();
   // The server folds by itself too. Two marks can follow one press of a person.
   const asked = run.entered_by === "person";
@@ -155,7 +160,12 @@ function Folding({ run, name, to, project }: FoldingProps) {
           </small>
         </div>
         <AskedFor run={run} />
-        <Progress run={run} projectId={project.id} takesMessages={false} />
+        <Progress
+          run={run}
+          projectId={project.id}
+          takesMessages={false}
+          report={report}
+        />
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>

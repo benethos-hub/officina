@@ -22,6 +22,7 @@ from benethos_officina_server.web.app import without_parts
 from benethos_officina_server.web.paths import PATHS
 from benethos_officina_server.web.who_may import THINGS, WhoMay
 
+# What somebody has in a project of somebody else counts on this side alone.
 ROUTER = without_parts().router
 IDS: dict[str, Any] = {name: uuid4() for name in THINGS} | {"number": 7}
 REACHED = "reached"
@@ -45,8 +46,10 @@ class Front:
         self.looked_for: list[tuple[Thing, UUID | int]] = []
         self.known: list[Place | None] = []
 
-    async def of(self, thing: Thing, id_: UUID | int) -> Place | None:
+    async def of(self, thing: Thing, id_: UUID | int, *, by: UUID) -> Place | None:
         """Stand for the search. Every id leads to the same place."""
+        assert self._asks is not None
+        assert by == self._asks.user.id
         self.looked_for.append((thing, id_))
         return self._place
 
@@ -138,8 +141,8 @@ async def test_every_path_asks_for_the_right_that_it_needs(
 
 async def test_the_owner_reaches_every_path() -> None:
     asks = _asks(Role.ADMINISTRATOR)
-    # Everybody does in a project that names no owner.
-    for place in (Place(owner_id=asks.user.id), Place(project_id=uuid4())):
+    own = asks.user.id
+    for place in (Place(owner_id=own), Place(project_id=uuid4(), owner_id=own)):
         front = Front(asks, place)
         for act in PATHS:
             assert (await front.ask(act)) == (200, REACHED), act
@@ -202,7 +205,8 @@ async def test_what_no_route_has_is_left_to_the_application(act: str) -> None:
 
 async def test_head_needs_what_get_needs() -> None:
     """The framework answers it with what answers ``GET``."""
-    front = Front(_asks(), Place(project_id=uuid4()))
+    asks = _asks()
+    front = Front(asks, Place(project_id=uuid4(), owner_id=asks.user.id))
     assert (await front.ask("HEAD /api/users")).status == 403
     assert (await front.ask("HEAD /api/runs/{run_id}")).status == 200
     assert front.looked_for == [("run", IDS["run_id"])]

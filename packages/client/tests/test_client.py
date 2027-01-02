@@ -53,17 +53,19 @@ from benethos_officina_common.states import (
     RunState,
     ThreadFilter,
     ThreadState,
+    Whose,
 )
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.system import SettingsForAll
 from benethos_officina_common.texts import cut_text
 from benethos_officina_common.threads import ProjectForChat, Thread
-from benethos_officina_common.users import Proof, Role
+from benethos_officina_common.users import Access, Proof, Role
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.chats.leaving import LeftBehind
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -77,6 +79,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -163,6 +166,7 @@ class Server:
                     reader=reader,
                     projects=Projects(database, live, self._tasks, catalog),
                     owners=Owners(database, live),
+                    project_members=ProjectMembers(database, live),
                     credentials=Credentials(
                         database, live, Seal(secrets.token_bytes(32))
                     ),
@@ -173,6 +177,7 @@ class Server:
                     links=Links(database, live),
                     threads=Threads(database, live, self._tasks, catalog),
                     chats=Chats(database, live, self._tasks, catalog),
+                    chat_members=ChatMembers(database, live),
                     results=Results(database, live, self._tasks, catalog),
                     lists=Lists(database),
                     runs=runs,
@@ -664,6 +669,8 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     assert names[:2] == ["Ada", "Bo"]
     active = (await client.active_users()).users
     assert [one.name for one in active] == names
+    await _share_a_chat(client, user.id, ids)
+    await _share_a_project(client, user.id, ids)
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     changed = await client.give_role(user.id, Role.ADMINISTRATOR, own)
     assert changed.role == Role.ADMINISTRATOR
@@ -682,6 +689,35 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
     after = await client.sign_ins(after=newest.entries[0].number)
     assert after.entries[0].kind == "tokens_ended"
+
+
+async def _share_a_chat(client: Client, other: UUID, ids: dict[str, str]) -> None:
+    """Give another user access to a chat, change it and end it."""
+    chat = await client.begin_chat("Count cows")
+    ids[str(chat.id)] = "{chat_id}"
+    given = await client.give_access_to_chat(chat.id, other, Access.READ)
+    assert (given.user.id, given.access) == (other, Access.READ)
+    changed = await client.give_access_to_chat(chat.id, other, Access.WRITE)
+    assert changed == given.model_copy(update={"access": Access.WRITE})
+    assert (await client.members_of_chat(chat.id)).members == [changed]
+    await client.end_access_to_chat(chat.id, other)
+    assert (await client.members_of_chat(chat.id)).members == []
+    # Nobody shares a chat with the one who asks.
+    page = await client.chats(whose=Whose.SHARED)
+    assert (page.chats, page.by_whose.shared, page.by_whose.own > 0) == ([], 0, True)
+
+
+async def _share_a_project(client: Client, other: UUID, ids: dict[str, str]) -> None:
+    """Give another user access to a project and end it."""
+    project = await client.enter_project(NewProject(name="herds"))
+    ids[str(project.id)] = "{project_id}"
+    given = await client.give_access_to_project(project.id, other, Access.READ)
+    assert (given.user.id, given.access) == (other, Access.READ)
+    changed = await client.give_access_to_project(project.id, other, Access.WRITE)
+    assert changed == given.model_copy(update={"access": Access.WRITE})
+    assert (await client.members_of_project(project.id)).members == [changed]
+    await client.end_access_to_project(project.id, other)
+    assert (await client.members_of_project(project.id)).members == []
 
 
 async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) -> None:

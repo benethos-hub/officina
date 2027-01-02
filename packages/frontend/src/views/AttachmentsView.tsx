@@ -6,6 +6,7 @@ import { Page } from "../blocks/Page";
 import { Tabs } from "../blocks/Tabs";
 import { useCountOfFiles } from "../live/files";
 import { useProject } from "../live/projects";
+import { AccessTo, May } from "./access";
 import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
 import { WORDS } from "./attached";
@@ -53,42 +54,46 @@ export function AttachmentsView({ projectId, part }: Props) {
     },
   };
   return (
-    <Page>
-      <ProjectHead
-        project={project}
-        open="attachments"
-        part={{
-          name: WORDS[part].page,
-          tabs: (
-            <Tabs
-              label={`Attachments of ${name}`}
-              tabs={ATTACHED.map((one) => ({
-                label: WORDS[one].page,
-                address: attachmentsAddress(id, one),
-                icon: WORDS[one].icon,
-                count: counts[one],
-              }))}
-              open={attachmentsAddress(id, part)}
-            />
-          ),
-        }}
-      >
-        {hasRoom[part] && (
-          <Button
-            look="main"
-            aria-expanded={adding}
-            onClick={() => {
-              setForm(adding ? null : { on: part });
-            }}
-          >
-            Add a {WORDS[part].one}
-          </Button>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead
+          project={project}
+          open="attachments"
+          part={{
+            name: WORDS[part].page,
+            tabs: (
+              <Tabs
+                label={`Attachments of ${name}`}
+                tabs={ATTACHED.map((one) => ({
+                  label: WORDS[one].page,
+                  address: attachmentsAddress(id, one),
+                  icon: WORDS[one].icon,
+                  count: counts[one],
+                }))}
+                open={attachmentsAddress(id, part)}
+              />
+            ),
+          }}
+        >
+          {hasRoom[part] && (
+            <May act="own">
+              <Button
+                look="main"
+                aria-expanded={adding}
+                onClick={() => {
+                  setForm(adding ? null : { on: part });
+                }}
+              >
+                Add a {WORDS[part].one}
+              </Button>
+            </May>
+          )}
+        </ProjectHead>
+        {part === "files" && <AttachedFiles shared={shared} />}
+        {part === "links" && (
+          <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
         )}
-      </ProjectHead>
-      {part === "files" && <AttachedFiles shared={shared} />}
-      {part === "links" && (
-        <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
-      )}
-    </Page>
+      </Page>
+    </AccessTo>
   );
 }

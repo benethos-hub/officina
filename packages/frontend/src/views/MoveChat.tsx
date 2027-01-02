@@ -9,6 +9,7 @@ import { Loading } from "../blocks/Loading";
 import { Link } from "../blocks/Link";
 import { moveChat } from "../live/chats";
 import { useLoadedProjects } from "../live/projects";
+import { useMayAt } from "./access";
 import { ALL_SETTINGS, threadAddress } from "./address";
 import {
   NO_REPOSITORY,
@@ -17,6 +18,8 @@ import {
   credentialOf,
   keepCredential,
 } from "./RepositoryChoice";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { whyNot as whyNotRepository } from "./repositoryRule";
 import { useSending } from "./sending";
 import "./chat.css";
@@ -38,10 +41,11 @@ interface Props {
  * The form that takes a chat into a project.
  *
  * It says what follows before a person presses the button, since there is no way back. Until
- * then the chat is seen by its user alone.
+ * then the chat is seen by its owner and by those it is shared with.
  */
 export function MoveChat({ chat, cancel }: Props) {
   const { data: all, unknown } = useLoadedProjects();
+  const mayAt = useMayAt();
   return (
     <Ask label="Continue in a project" putAway={cancel}>
       <h3>In which project does this chat go on?</h3>
@@ -50,7 +54,7 @@ export function MoveChat({ chat, cancel }: Props) {
       {all !== null && (
         <Where
           chat={chat}
-          projects={all.filter((one) => one.archived_at == null)}
+          projects={all.filter((one) => one.archived_at == null && mayAt(one, "operate"))}
           cancel={cancel}
         />
       )}
@@ -58,7 +62,13 @@ export function MoveChat({ chat, cancel }: Props) {
   );
 }
 
+/** The name of a project in the choice. Two users can give theirs the same one. */
+function choiceOf({ name, owner }: Project, { inside, isOther }: Persons): string {
+  return isOther(owner) ? `${name}, of ${inside(owner)}` : name;
+}
+
 function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
+  const persons = usePersons();
   const [way, setWay] = useState<To | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -115,7 +125,7 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
           label="Project"
           value={target?.id ?? ""}
           change={setPicked}
-          choices={projects.map((one) => [one.id, one.name] as const)}
+          choices={projects.map((one) => [one.id, choiceOf(one, persons)] as const)}
         />
       ) : (
         <>
@@ -205,8 +215,8 @@ function WhatFollows({ target, name, files }: FollowsProps) {
         </li>
       )}
       <li>
-        From then on every user of this server sees the whole chat and its files,{" "}
-        <b>and there is no way back.</b>
+        From then on everybody with access to the project sees the whole chat and its
+        files, <b>and there is no way back.</b>
       </li>
     </ul>
   );

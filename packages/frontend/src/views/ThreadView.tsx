@@ -17,6 +17,7 @@ import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
 import { useAsked, usePauses, useResultToConfirm } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
+import { AccessTo, May, OnlyReading, useMay } from "./access";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
 import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
@@ -24,6 +25,7 @@ import { ClosedThread } from "./ClosedThread";
 import { CloseThread } from "./CloseThread";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
+import { askingRuns, hasPaused, useFollowedRuns } from "./followedRuns";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { useNextText } from "./nextText";
@@ -35,11 +37,11 @@ import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { runsSince } from "./takenBefore";
 import { ThreadChip } from "./ThreadChip";
+import { ThreadWaiting } from "./ThreadWaiting";
 import { ResultChip, ThreadResult } from "./ThreadResult";
 import { Time } from "./Time";
 import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
-import { WaitingEntry, nameOf } from "./WaitingEntry";
 
 interface Props {
   id: string;
@@ -64,9 +66,16 @@ export function ThreadView({ id, point }: Props) {
   const { data: thread, unknown } = useThread(id);
   const isConsole = thread?.kind === "console";
   useProjectOfPage(thread?.project_id ?? null, isConsole);
+  // The console loads its project by itself.
+  const { data: project } = useProject(isConsole ? null : (thread?.project_id ?? null));
   if (isConsole) return <ConsoleView projectId={thread.project_id} />;
   if (unknown) return <Unknown what="thread" />;
-  return thread === null ? null : <Known thread={thread} point={point} />;
+  if (thread === null) return null;
+  return (
+    <AccessTo at={project}>
+      <Known thread={thread} project={project} point={point} />
+    </AccessTo>
+  );
 }
 
 /** Who opened the thread, unless the person who reads the page did, or nobody knows it. */
@@ -76,21 +85,30 @@ function sayOpened(thread: Thread, { first, isOther }: Persons): string | undefi
   return isOther(user) ? `${first(user)} opened it.` : undefined;
 }
 
-function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
+interface KnownProps {
+  thread: Thread;
+  /** The project of the thread, or null while it loads. */
+  project: Project | null;
+  point: number | undefined;
+}
+
+function Known({ thread, project, point }: KnownProps) {
   const persons = usePersons();
-  const { data: project } = useProject(thread.project_id);
+  const mayAct = useMay("operate");
   const { data: runs, unknown: noRuns } = useRunsOfThread(thread.id, thread.project_id);
   const soFar = useSoFar({ all: runs?.length ?? null });
-  const shown = runs?.slice(-soFar.most) ?? [];
+  const shown = shownRuns(runs ?? [], soFar.most);
   const { data: points, unknown: noPoints } = usePointsOfThread(thread.id);
   const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const asked = useAsked().filter((one) => one.thread_id === thread.id);
   const pauses = usePauses().filter((one) => one.thread_id === thread.id);
-  const asking = new Set(asked.map((one) => one.run_id));
+  const [followed, report] = useFollowedRuns();
+  const asking = askingRuns(asked, followed);
   const toConfirm = useResultToConfirm(thread.project_id, thread.id);
-  const waiting: Waiting[] = [...asked, ...pauses];
-  if (toConfirm !== null) waiting.push(toConfirm);
+  // The commands come from the run that works, as all that waits does for a reader.
+  const listed: Waiting[] = [...asked.filter((one) => one.command === null), ...pauses];
+  if (toConfirm !== null) listed.push(toConfirm);
   const [task, setTask, addToTask] = useNextText();
   const [closing, setClosing] = useState(false);
   const archived = project?.archived_at != null;
@@ -109,7 +127,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
         lead={sayOpened(thread, persons)}
         within={thread.project_id}
       >
-        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0} />
+        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} paused={pauses.length > 0 || hasPaused(followed)} />
         {project !== null && runs !== null && (
           <ResultChip
             thread={thread}
@@ -117,7 +135,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
             left={leftWork(runsSince(thread, runs))}
           />
         )}
-        {thread.state === "open" && (
+        {mayAct && thread.state === "open" && (
           <Button
             aria-expanded={closing}
             onClick={() => {
@@ -141,6 +159,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
                   asks={asking.has(run.id)}
                   ofThread={thread.branch}
                   offer={thread.state === "open" && !archived ? addToTask : undefined}
+                  report={report}
                 />,
                 fromChat != null && run.place === fromChat.after_run && (
                   <ChatEnded
@@ -152,19 +171,19 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
               ])}
             </LongList>
           </History>
-          {waiting.length > 0 && (
-            <Pinned label="Waiting for you">
-              {waiting.map((one) => (
-                <WaitingEntry key={nameOf(one)} one={one} from="thread" />
-              ))}
-            </Pinned>
-          )}
+          <ThreadWaiting
+            listed={listed}
+            followed={followed}
+            runs={runs ?? []}
+            projectId={thread.project_id}
+            asked={asked}
+          />
           {thread.held_by !== null && (
             <Pinned label="The line is held">
               <Held thread={thread} runs={runs ?? []} />
             </Pinned>
           )}
-          {closing && thread.state === "open" && runs !== null && (
+          {mayAct && closing && thread.state === "open" && runs !== null && (
             <Pinned label="Close the thread">
               <CloseThread
                 thread={thread}
@@ -242,6 +261,13 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   );
 }
 
+/** The newest runs, and the one that works even when a long line stands behind it. */
+function shownRuns(runs: RunOfThread[], most: number): RunOfThread[] {
+  const working = runs.findIndex((run) => run.state === "running");
+  const from = runs.length - most;
+  return runs.slice(Math.max(0, working < 0 ? from : Math.min(from, working)));
+}
+
 interface FieldProps {
   thread: Thread;
   /** The project of the thread, or null while it loads. */
@@ -255,7 +281,11 @@ function Field({ thread, project, children }: FieldProps) {
   if (project?.archived_at != null) {
     return <NoField>The project is archived. It takes no task.</NoField>;
   }
-  return children;
+  return (
+    <May act="operate" otherwise={<OnlyReading />}>
+      {children}
+    </May>
+  );
 }
 
 /** Whether the work can be at the Git server, as far as the server knows. */

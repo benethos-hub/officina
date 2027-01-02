@@ -300,8 +300,34 @@ joins two decisions.
 - An administrator who removes a user names the user who gets the
   projects of the removed one. (2027-01-01)
 - Every user sees the names of all active users. (2027-01-01)
-- A user sees the own chats alone. An administrator sees no chats of
-  other users either. (2026-12-31 and 2027-01-01)
+- A project is private until its owner shares it. For now the owner
+  shares it with single users, named one by one, for reading or for
+  writing. (2027-01-01)
+- A user with reading access sees all of a project. The download of
+  the project for such a user holds its memory, its histories and the
+  files of its repository. (2027-01-01)
+- A user with writing access to a project operates its agents, inside
+  the settings of the project. Such a user changes no setting of it.
+  This stays so for now. (2027-01-01)
+- For now a user with writing access does not decide on a command
+  that the check stopped, and removes no file from the results.
+  (2027-01-01)
+- A user with writing access does not delete a project for good.
+  (2027-01-01)
+- Who hands a project over keeps writing access to it. The new owner
+  can end that access. (2027-01-01)
+- An administrator sees no project of another user without an access
+  to it. (2027-01-01)
+- Two users can give their projects the same name. (2027-01-01)
+- A user sees the own chats and those shared with that user. An
+  administrator sees no chat of another user without an access to it.
+  (2026-12-31 and 2027-01-01)
+- The owner of a chat shares it with single users, for reading or for
+  writing. Only a user with writing access writes in a shared chat.
+  (2027-01-01)
+- A chat has one owner, the user who began it. It is not handed over
+  for now. The chats of a removed user are shown to nobody any more,
+  the shared ones too. (2027-01-01)
 - For now a person attaches files to a text in the console and in a
   thread as well, as in a chat. In a project such a file becomes an
   attachment of the project. (2026-12-31)
@@ -447,6 +473,7 @@ joins two decisions.
 - A token for a program reaches what its user reaches. That includes
   the answers that the system asks of a person, such as the verdict on
   a command. This stays so for now. (2027-01-01)
+- A program with a token does not share a project. (2027-01-01)
 - Before a user is removed, the runs in the chats of that user are
   stopped. (2026-12-31)
 - Each user has one role. Today there are two, administrator and user.

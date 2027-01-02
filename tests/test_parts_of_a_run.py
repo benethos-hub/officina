@@ -1,4 +1,4 @@
-"""The tests carry marks for what they start, and a run can be cut into parts."""
+"""The tests carry marks for what they start, and a run takes options of its own."""
 
 from __future__ import annotations
 
@@ -71,15 +71,19 @@ def folder(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _collected(folder: Path, *options: str) -> tuple[int, list[str]]:
-    """Return how pytest ended and the names of the tests that it would run."""
-    done = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q", *options],
+def _run(folder: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", *options],
         cwd=folder,
         check=False,
         capture_output=True,
         text=True,
     )
+
+
+def _collected(folder: Path, *options: str) -> tuple[int, list[str]]:
+    """Return how pytest ended and the names of the tests that it would run."""
+    done = _run(folder, "--collect-only", *options)
     lines = done.stdout.splitlines()
     return done.returncode, [one.split("::")[1] for one in lines if "::" in one]
 

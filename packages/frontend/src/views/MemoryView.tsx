@@ -14,6 +14,7 @@ import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
+import { AccessTo, May, useMay } from "./access";
 import { AboutMemory } from "./AboutMemory";
 import { memoryAddress, threadAddress } from "./address";
 import { DirectoryOfMemory } from "./DirectoryOfMemory";
@@ -60,9 +61,19 @@ const MEANS: Record<Exclude<State, "in_use">, string> = {
   blocked:
     "A person took these away from the agents. No agent reads them. A new point that says the same, word for word, comes here by itself.",
 };
+/** The same for one who may not decide. */
+const OFFERED_TO_READ =
+  "The agents of a thread marked these. Nobody has decided on them yet.";
 /** What stands under "Offered" when the coordinator does not decide. */
 const FOR_PERSON =
   "The agents of a thread marked these. In this project a person decides on each of them.";
+
+/** What stands above the points of one state. */
+function meansOf(state: Exclude<State, "in_use">, project: Project, mayDecide: boolean) {
+  if (state !== "offered") return MEANS[state];
+  if (project.memory === "manual") return FOR_PERSON;
+  return mayDecide ? MEANS.offered : OFFERED_TO_READ;
+}
 
 interface Props {
   projectId: string;
@@ -83,33 +94,43 @@ export function MemoryView({ projectId, entry, from, notes = false }: Props) {
   const [writing, setWriting] = useState(false);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
-  if (entry !== undefined) return <OneEntry project={project} number={entry} />;
+  if (entry !== undefined) {
+    return (
+      <AccessTo at={project}>
+        <OneEntry project={project} number={entry} />
+      </AccessTo>
+    );
+  }
   return (
-    <Page>
-      <ProjectHead project={project} open="memory">
-        {/* What a person writes comes from no thread. */}
-        {canChangeMemory(project) && from === undefined && (
-          <Button
-            look="main"
-            aria-expanded={writing}
-            onClick={() => {
-              setWriting(!writing);
-            }}
-          >
-            Write an entry
-          </Button>
-        )}
-      </ProjectHead>
-      <Entries
-        project={project}
-        from={from}
-        notes={notes}
-        writing={writing}
-        close={() => {
-          setWriting(false);
-        }}
-      />
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="memory">
+          {/* What a person writes comes from no thread. */}
+          {canChangeMemory(project) && from === undefined && (
+            <May act="own">
+              <Button
+                look="main"
+                aria-expanded={writing}
+                onClick={() => {
+                  setWriting(!writing);
+                }}
+              >
+                Write an entry
+              </Button>
+            </May>
+          )}
+        </ProjectHead>
+        <Entries
+          project={project}
+          from={from}
+          notes={notes}
+          writing={writing}
+          close={() => {
+            setWriting(false);
+          }}
+        />
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -128,6 +149,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     text: "",
     thread: from,
   });
+  const mayChange = useMay("own");
   const [filter, setFilter] = useState(atFirst);
   const { state, kind, text } = filter;
   const waiting = usePointsWaiting(project.id).filter(
@@ -182,7 +204,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     ALL_STATES.every((one) => first.by_state[one] === 0);
   const isNarrowed = kind !== null || isSearch(filter) || from !== undefined;
   const none = isNarrowed ? "No entry fits." : STATES[state].none;
-  const asks = waiting.length > 0 && state !== "offered";
+  const asks = mayChange && waiting.length > 0 && state !== "offered";
   const inUse = !hasPins
     ? { others: { page: first, soFar } }
     : pins !== null && unpinned !== null
@@ -236,15 +258,17 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             {isFull && (
               <p className="hint onpage">
                 The archive of the memory is full. It still takes new points.{" "}
-                <Button
-                  small
-                  onClick={() => {
-                    setFilter({ ...atFirst });
-                    setClearings(clearings + 1);
-                  }}
-                >
-                  Make room
-                </Button>
+                <May act="own">
+                  <Button
+                    small
+                    onClick={() => {
+                      setFilter({ ...atFirst });
+                      setClearings(clearings + 1);
+                    }}
+                  >
+                    Make room
+                  </Button>
+                </May>
               </p>
             )}
             {asks && (
@@ -301,7 +325,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
         {state !== "in_use" && (
           <Section title={STATES[state].label} bare>
             <p className="hint onpage">
-              {state === "offered" && project.memory === "manual" ? FOR_PERSON : MEANS[state]}
+              {meansOf(state, project, mayChange)}
             </p>
             <Others
               project={project}
@@ -359,11 +383,14 @@ interface OthersProps {
 /** The points that no agent looks up. What waits for a person stands first, in cards. */
 function Others({ project, filter, page, soFar, none, isNarrowed }: OthersProps) {
   const { points } = page;
+  const mayDecide = useMay("own");
   const questions = usePointsWaiting(project.id);
   // Under a filter a card stands there when the server found one of its points.
   const found = new Set(points.map((one) => one.id));
+  // Without a card the points stand as rows.
   const cards = questions.filter(
     (one) =>
+      mayDecide &&
       filter.state === "offered" &&
       (!isNarrowed || one.points.some(({ id }) => found.has(id))),
   );

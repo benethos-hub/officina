@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Agent } from "../api/types";
 import { Button } from "../blocks/Button";
 import { askToCompact, takeWishBack } from "../live/compaction";
+import { useMay } from "./access";
 import { hasEnded } from "./atWork";
 import { showHidden } from "./hidden";
 import { KeepForm } from "./KeepForm";
@@ -33,6 +34,7 @@ export function AskToCompact({ agent, name, under, takesWords = true, stay }: Pr
   const { first, isOther } = usePersons();
   const [asking, setAsking] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const wish = agent.compaction_wish;
   if (hasEnded(agent)) return null;
   const waits = agent.state === "waiting";
@@ -46,7 +48,7 @@ export function AskToCompact({ agent, name, under, takesWords = true, stay }: Pr
           {isOther(wish.by_user) ? first(wish.by_user) : "You"} asked for a compaction, <Time value={wish.time} />. {sayWhen(atIt, waits)}
         </p>
         {wish.keep !== null && <p className="quoted">{showHidden(wish.keep)}</p>}
-        {!atIt && (
+        {mayAct && !atIt && (
           <Button
             small
             disabled={sending}
@@ -63,7 +65,7 @@ export function AskToCompact({ agent, name, under, takesWords = true, stay }: Pr
       </div>
     );
   }
-  if (under) return null;
+  if (!mayAct || under) return null;
   if (!asking) {
     return (
       <div className="asked-for">

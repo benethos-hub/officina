@@ -21,9 +21,8 @@ class Signs:
         """Show a sign, unless the turn of its agent is over."""
         async with self._database.transaction() as data:
             agent = await data.agents.one(sign.agent_id)
-            run = await data.runs.one(sign.run_id)
-        if run is not None and _is_of_open_turn(sign, agent):
-            self._live.show(sign, run.private_to, run.project_id)
+        if _is_of_open_turn(sign, agent):
+            self._live.show(sign)
 
 
 def _is_of_open_turn(sign: RequestSign, agent: Agent | None) -> bool:

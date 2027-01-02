@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
+from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
@@ -26,6 +27,7 @@ from benethos_officina_server.web.headers import OwnHeaders
 from benethos_officina_server.web.links import add_link_routes
 from benethos_officina_server.web.lists import add_list_routes
 from benethos_officina_server.web.live import add_live_routes
+from benethos_officina_server.web.members import add_member_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
 from benethos_officina_server.web.owners import add_owner_routes
@@ -33,7 +35,7 @@ from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
 from benethos_officina_server.web.public_address import OwnNames
-from benethos_officina_server.web.refusals import wrong_fields
+from benethos_officina_server.web.refusals import NO_MORE, wrong_fields
 from benethos_officina_server.web.removed_files import add_removed_file_routes
 from benethos_officina_server.web.runs import add_run_routes
 from benethos_officina_server.web.session import add_session_routes
@@ -78,6 +80,11 @@ def create_app(
         problems = error.errors() if isinstance(error, RequestValidationError) else ()
         return JSONResponse({"detail": wrong_fields(problems)}, 422)
 
+    @app.exception_handler(NotAllowedError)
+    async def refuse_late(_: Request, _error: Exception) -> JSONResponse:
+        # ``WhoMay`` let it through, and the access was lowered since.
+        return JSONResponse({"detail": NO_MORE}, 403)
+
     add_run_routes(app, parts.reader)
     add_waiting_routes(app, parts.reader)
     add_session_routes(app, parts.sign_in)
@@ -106,6 +113,7 @@ def create_app(
     add_thread_routes(app, parts.reader, parts.threads, parts.results)
     add_console_routes(app, parts.reader, parts.console)
     add_chat_routes(app, parts.reader, parts.chats)
+    add_member_routes(app, parts.project_members, parts.chat_members)
     add_list_routes(app, parts.lists)
     add_note_routes(app, parts.points, parts.memory)
     add_point_routes(app, parts.points, parts.threads, parts.projects)

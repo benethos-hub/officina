@@ -6,6 +6,7 @@ import { Card, Fact, Facts } from "../blocks/Card";
 import { Form, Input } from "../blocks/Form";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, useProject } from "../live/projects";
+import { AccessTo, useMay } from "./access";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { DownloadCard } from "./DownloadCard";
@@ -13,7 +14,38 @@ import { OwnerCard } from "./OwnerCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
+import { SharingCard } from "./SharingCard";
+import type { Level } from "./SharingCard";
 import { Unknown } from "./Unknown";
+
+const READING: Level = {
+  access: "read",
+  label: "Reading",
+  says:
+    "They see all of the project and can download it, with its memory and histories." +
+    " They change nothing in it.",
+};
+
+/** What the owner of a project can give to another user. The first is picked at the start. */
+function levelsOf({ remote }: Project): [Level, Level] {
+  const push =
+    remote === null
+      ? ""
+      : " Agents that they set to work can push to the Git server of the project, with" +
+        " its credential where it has one. A plain push that their task asks for can run" +
+        " without a question to you.";
+  const says =
+    "They read all of it and set the agents to work. They open and close threads, with or" +
+    " without the result, give tasks, answer questions, stop runs and let paused work and" +
+    " held lines go on. Files sent with their texts become attachments. They change no" +
+    " setting, link or instructions, remove no file and decide on no point of the memory" +
+    " themselves. A command that a person has to allow waits for you." +
+    push +
+    " For their texts too, the coordinator confirms results and takes points into the" +
+    " memory where your settings let it. It changes links, instructions and attachments," +
+    " and removes files, only when you ask.";
+  return [READING, { access: "write", label: "Writing", says }];
+}
 
 /** The settings of a project: how it works and where its work lies. */
 export function SettingsView({ projectId }: { projectId: string }) {
@@ -21,19 +53,38 @@ export function SettingsView({ projectId }: { projectId: string }) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
-    <Page>
-      <ProjectHead project={project} open="settings" />
-      <Sheet slim>
-        <Section title="Settings of the project" bare>
-          <About project={project} />
-          <OwnerCard project={project} />
-          <CoordinatorCard project={project} />
-          <RepositoryCard project={project} />
-          <DownloadCard project={project} />
-          <ArchiveCard project={project} />
-        </Section>
-      </Sheet>
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="settings" />
+        <Sheet slim>
+          <Section title="Settings of the project" bare>
+            <About project={project} />
+            <OwnerCard project={project} />
+            <Sharing project={project} />
+            <CoordinatorCard project={project} />
+            <RepositoryCard project={project} />
+            <DownloadCard project={project} />
+            <ArchiveCard project={project} />
+          </Section>
+        </Sheet>
+      </Page>
+    </AccessTo>
+  );
+}
+
+/** Who else has access to the project. */
+function Sharing({ project }: { project: Project }) {
+  const mayChange = useMay("own");
+  return (
+    <SharingCard
+      // After a hand-over the card begins anew. It would keep its old list otherwise.
+      key={project.owner.id}
+      at={`/api/projects/${encodeURIComponent(project.id)}`}
+      thing="project"
+      owner={project.owner}
+      levels={levelsOf(project)}
+      mayChange={mayChange}
+    />
   );
 }
 
@@ -41,6 +92,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
 function About({ project }: { project: Project }) {
   const [draft, setDraft] = useState<string | null>(null);
   const { sending, failed, send } = useSending();
+  const mayChange = useMay("own");
 
   function keep() {
     void send(async () => {
@@ -53,6 +105,7 @@ function About({ project }: { project: Project }) {
     <Card
       title="Project"
       tools={
+        mayChange &&
         draft === null && (
           <Button
             small

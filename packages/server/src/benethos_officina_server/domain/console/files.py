@@ -11,11 +11,7 @@ from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
 from benethos_officina_server.domain.projects.removed_files import DAYS_KEPT
-from benethos_officina_server.domain.runs.person import (
-    NOBODY_ASKED,
-    NOT_NAMED,
-    Person,
-)
+from benethos_officina_server.domain.runs.person import Person
 from benethos_officina_server.shared.files import StoredFile
 from benethos_officina_server.shared.projects import Project
 
@@ -36,18 +32,16 @@ async def remove_file(
 ) -> Outcome:
     """Remove a file with all its versions, or raise ``NotDoneError``.
 
-    Only a person brings it back. So it is not enough that one took part. The person
-    has to have named the file. The project is locked, together with the run.
+    Only a person brings it back. So it is not enough that the owner took part. The
+    owner has to have named the file. The project is locked, together with the run.
     """
     name = request.name
     given = isinstance(request, RemoveAttachment)
     side = FileSide.ATTACHMENTS if given else FileSide.RESULTS
     versions = await data.files.versions(project.id, name)
     _refuse_what_stays(name, versions, side)
-    if not person.took_part:
-        raise NotDoneError(NOBODY_ASKED)
-    if not person.named(name):
-        raise NotDoneError(NOT_NAMED.format(what="file"))
+    if (why := person.why_not() or person.why_not_this("file", name)) is not None:
+        raise NotDoneError(why)
     await data.files.remove(project.id, name, Author.COORDINATOR)
     text = f"The {_ONE[side]} {name} is removed."
     text += (

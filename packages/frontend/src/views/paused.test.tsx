@@ -23,6 +23,8 @@ let server: FakeServer;
 beforeEach(() => {
   server = new FakeServer();
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {
@@ -44,7 +46,7 @@ async function openAt(address: string) {
 }
 
 function follow(...sent: (Event | Agent)[]) {
-  const socket = FakeSocket.to("/api/live/runs/one?after=0");
+  const socket = FakeSocket.ofRun("one");
   act(() => {
     socket.onopen?.();
     for (const one of sent) {
@@ -275,6 +277,7 @@ function giveEverywhere() {
     title: "How many cars are there?",
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
+    access: "owner",
     runs: [run],
   };
   server.gives.set("/api/projects/parking", aProject("parking"));

@@ -15,6 +15,7 @@ import { Tile, Tiles } from "../blocks/Rows";
 import { useProjectList } from "../live/projects";
 import { isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
+import { MayDoAll, useMayAt } from "./access";
 import {
   NEW_CHAT,
   NEW_PROJECT,
@@ -43,52 +44,54 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
   const [entering, setEntering] = useState(fromStart);
   const { waiting, complete, unknown } = useWaiting();
   return (
-    <Page>
-      <PageHead title="Overview">
-        <Button
-          aria-expanded={entering}
-          onClick={() => {
-            // The address of the form would open it again on the way back.
-            if (window.location.hash === NEW_PROJECT) {
-              window.history.replaceState(null, "", OVERVIEW);
+    <MayDoAll>
+      <Page>
+        <PageHead title="Overview">
+          <Button
+            aria-expanded={entering}
+            onClick={() => {
+              // The address of the form would open it again on the way back.
+              if (window.location.hash === NEW_PROJECT) {
+                window.history.replaceState(null, "", OVERVIEW);
+              }
+              setEntering(!entering);
+            }}
+          >
+            New project
+          </Button>
+          <ButtonLink main href={NEW_CHAT}>
+            New chat
+          </ButtonLink>
+        </PageHead>
+        <Sheet>
+          {entering && (
+            <div className="alone">
+              <EnterProject />
+            </div>
+          )}
+          <Section
+            title="Waiting for you"
+            mark={waiting.length > 0 ? <Count of={waiting.length} look="wait" /> : undefined}
+            tools={
+              waiting.length > FIRST && (
+                <Link href={WAITING}>Show all {waiting.length}</Link>
+              )
             }
-            setEntering(!entering);
-          }}
-        >
-          New project
-        </Button>
-        <ButtonLink main href={NEW_CHAT}>
-          New chat
-        </ButtonLink>
-      </PageHead>
-      <Sheet>
-        {entering && (
-          <div className="alone">
-            <EnterProject />
-          </div>
-        )}
-        <Section
-          title="Waiting for you"
-          mark={waiting.length > 0 ? <Count of={waiting.length} look="wait" /> : undefined}
-          tools={
-            waiting.length > FIRST && (
-              <Link href={WAITING}>Show all {waiting.length}</Link>
-            )
-          }
-        >
-          <LastAct />
-          <Loading unknown={unknown}>
-            {!complete && waiting.length === 0 && "The list is loading."}
-          </Loading>
-          {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
-          {waiting.slice(0, FIRST).map((one) => (
-            <WaitingEntry key={nameOf(one)} one={one} short />
-          ))}
-        </Section>
-        <Projects waiting={waiting} />
-        <RecentChats />
-      </Sheet>
-    </Page>
+          >
+            <LastAct />
+            <Loading unknown={unknown}>
+              {!complete && waiting.length === 0 && "The list is loading."}
+            </Loading>
+            {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
+            {waiting.slice(0, FIRST).map((one) => (
+              <WaitingEntry key={nameOf(one)} one={one} short />
+            ))}
+          </Section>
+          <Projects waiting={waiting} />
+          <RecentChats />
+        </Sheet>
+      </Page>
+    </MayDoAll>
   );
 }
 
@@ -146,7 +149,7 @@ function Projects({ waiting }: { waiting: Waiting[] }) {
               about={project.description === "" ? undefined : project.description}
               foot={
                 <>
-                  <OwnerLine owner={project.owner} />
+                  <OwnerLine project={project} />
                   {footOf(project, waiting)}
                 </>
               }
@@ -172,12 +175,14 @@ function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
   return <Chip look={look}>{words}</Chip>;
 }
 
-/** Whose project it is. */
-function OwnerLine({ owner }: { owner: ProjectInList["owner"] }) {
+/** Whose project it is, or whether the own one is shared. */
+function OwnerLine({ project }: { project: ProjectInList }) {
   const { inside } = usePersons();
+  const own = useMayAt()(project, "own");
+  const mine = project.shared ? "Shared" : "Private";
   return (
     <>
-      Belongs to {inside(owner)}
+      {own ? mine : `Belongs to ${inside(project.owner)}`}
       <br />
     </>
   );

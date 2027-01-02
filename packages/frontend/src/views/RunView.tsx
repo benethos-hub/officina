@@ -9,11 +9,14 @@ import { Beside, Columns, Page, Sides } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
 import { isCompacting, marksOf } from "../live/compaction";
+import { useChat } from "../live/chats";
 import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { usePointsOfRun } from "../live/points";
+import { useProject } from "../live/projects";
 import { useRun } from "../live/runs";
 import { useKindOf } from "../live/threads";
+import { AccessTo, OnlyReading, useMay } from "./access";
 import {
   OVERVIEW,
   CHATS,
@@ -26,7 +29,7 @@ import {
 } from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
-import { atWork, hasEnded, sayEnded } from "./atWork";
+import { asksAPerson, atWork, hasEnded, sayEnded } from "./atWork";
 import { useProjectOfPage } from "./chosen";
 import { Commands } from "./Commands";
 import { CommandsOf } from "./CommandsOf";
@@ -47,6 +50,7 @@ import { StopRun } from "./StopRun";
 import { Time } from "./Time";
 import { Timeline } from "./Timeline";
 import { Unknown } from "./Unknown";
+import { useWhoseChat } from "./whoseChat";
 
 const WHO: Record<Exclude<Run["entered_by"], "person">, string> = {
   coordinator: "the coordinator",
@@ -66,6 +70,11 @@ export function RunView({ runId, point }: Props) {
   const run = useRun(runId);
   const { data: points, unknown: noPoints } = usePointsOfRun(runId, timeline.events);
   const projectId = run?.project_id ?? null;
+  // The acts of a run are those of its project or of its chat.
+  const { data: project } = useProject(projectId);
+  const { data: chat } = useChat(chatOf(run), 0);
+  const whoseChat = useWhoseChat();
+  const whose = chat === null ? undefined : whoseChat(chat);
   // A chat is no thread for the server, so only a run of a project asks what its thread is.
   const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
   const isWhole = points !== null && run !== null && !isAtWork([run]);
@@ -97,94 +106,93 @@ export function RunView({ runId, point }: Props) {
 
   if (unknown) return <Unknown what="run" />;
   return (
-    <Page>
-      <PageHead
-        steps={run === null ? undefined : stepsTo(run, inConsole)}
-        title={nameOf(run)}
-        lead={run === null ? undefined : <Began run={run} />}
-        tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
-        within={projectId}
-      >
-        {agents.some(asksAPerson) ? (
-          <Chip look="wait">asks</Chip>
-        ) : (
-          run !== null && <RunChip state={run.state} />
-        )}
-        {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
-      </PageHead>
-      <Columns three>
-        <Talk>
-          <Timeline
-            timeline={timeline}
-            run={run}
-            known={known}
-            picked={picked}
-            pick={pick}
-          />
-          <Waiting timeline={timeline} picked={picked} projectId={projectId} />
-          <Field
-            picked={picked}
-            agents={agents}
-            projectId={projectId}
-            chat={chatOf(run)}
-            leaves={leaves(run)}
-            writes={writes}
-            hold={(holds) => {
-              setWrites(holds);
-              if (holds) stay();
-            }}
-          />
-        </Talk>
-        {picked !== undefined && (
-          <Sides>
-            <Beside label="The agents of the run" left>
-              <section aria-label="Agents">
-                <h2>Agents</h2>
-                <AgentTree agents={agents} picked={picked.id} pick={pick} />
-              </section>
-              <NotMerged
-                events={timeline.events}
-                agents={agents}
-                names={known.names}
-                pick={pick}
-              />
-            </Beside>
-            <Beside label="The agent that is picked">
-              <AgentCard
-                agent={picked}
-                name={known.names.get(picked.id) ?? ""}
-                marks={marksOf(timeline.events, picked.id)}
-                compacts={isCompacting(timeline.events, picked.id)}
-                takesWords={!leaves(run)}
-                stay={stay}
-              />
-              {point !== undefined && isWhole && !known.points.has(point) && (
-                <NoPoint key={point} number={point} />
-              )}
-              <Loading unknown={noPoints} />
-              <PointsOf agent={picked} agents={agents} known={known} led={point} />
-              <CommandsOf
-                events={timeline.events.filter((event) => event.agent_id === picked.id)}
-              />
-            </Beside>
-          </Sides>
-        )}
-      </Columns>
-    </Page>
+    <AccessTo at={project ?? chat}>
+      <Page>
+        <PageHead
+          steps={run === null ? undefined : stepsTo(run, inConsole)}
+          title={nameOf(run)}
+          lead={run === null ? undefined : <Began run={run} whose={whose} />}
+          tabName={run === null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
+          within={projectId}
+        >
+          {agents.some(asksAPerson) ? (
+            <Chip look="wait">asks</Chip>
+          ) : (
+            run !== null && <RunChip state={run.state} />
+          )}
+          {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
+        </PageHead>
+        <Columns three>
+          <Talk>
+            <Timeline
+              timeline={timeline}
+              run={run}
+              known={known}
+              picked={picked}
+              pick={pick}
+            />
+            <Waiting timeline={timeline} picked={picked} projectId={projectId} />
+            <Field
+              picked={picked}
+              agents={agents}
+              projectId={projectId}
+              chat={chatOf(run)}
+              leaves={leaves(run)}
+              writes={writes}
+              hold={(holds) => {
+                setWrites(holds);
+                if (holds) stay();
+              }}
+            />
+          </Talk>
+          {picked !== undefined && (
+            <Sides>
+              <Beside label="The agents of the run" left>
+                <section aria-label="Agents">
+                  <h2>Agents</h2>
+                  <AgentTree agents={agents} picked={picked.id} pick={pick} />
+                </section>
+                <NotMerged
+                  events={timeline.events}
+                  agents={agents}
+                  names={known.names}
+                  pick={pick}
+                />
+              </Beside>
+              <Beside label="The agent that is picked">
+                <AgentCard
+                  agent={picked}
+                  name={known.names.get(picked.id) ?? ""}
+                  marks={marksOf(timeline.events, picked.id)}
+                  compacts={isCompacting(timeline.events, picked.id)}
+                  takesWords={!leaves(run)}
+                  stay={stay}
+                />
+                {point !== undefined && isWhole && !known.points.has(point) && (
+                  <NoPoint key={point} number={point} />
+                )}
+                <Loading unknown={noPoints} />
+                <PointsOf agent={picked} agents={agents} known={known} led={point} />
+                <CommandsOf
+                  events={timeline.events.filter((event) => event.agent_id === picked.id)}
+                />
+              </Beside>
+            </Sides>
+          )}
+        </Columns>
+      </Page>
+    </AccessTo>
   );
 }
 
-function asksAPerson(agent: Agent): boolean {
-  return agent.commands.length > 0 || (agent.parent_id === null && agent.question !== null);
-}
-
 /** Who entered the run and when, and what the remote had when it began. */
-function Began({ run }: { run: Run }) {
+function Began({ run, whose }: { run: Run; whose: string | undefined }) {
   const { first, inside } = usePersons();
   // A run of a project without a remote has none of the two.
   const { remote_branch: branch, remote_commit: commit } = run;
   return (
     <>
+      {whose !== undefined && `${whose}. `}
       {run.state === "waiting" ? "It waits in line. " : ""}
       Entered by{" "}
       {run.entered_by === "person" ? inside(run.entered_by_user) : WHO[run.entered_by]},{" "}
@@ -216,13 +224,18 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
   const { agents, events, connected } = timeline;
   const names = nameAgents(agents);
   const root = agents.find((agent) => agent.parent_id === null);
-  const asks = agents.some(asksAPerson);
   const onTheWay = picked?.messages ?? [];
+  const mayAct = useMay("operate");
+  const mayDecide = useMay("own");
+  // What asks is shown to everybody who reads the run. A text on its way is for those who
+  // may act.
+  const commands = agents.some((agent) => agent.commands.length > 0);
+  const own = mayAct && (root?.question != null || onTheWay.length > 0);
   return (
     <>
       <Connection connected={connected} known={events.length > 0} />
-      {(asks || onTheWay.length > 0) && (
-        <Pinned label="Waiting for you">
+      {(agents.some(asksAPerson) || (mayAct && onTheWay.length > 0)) && (
+        <Pinned label={own || (commands && mayDecide) ? "Waiting for you" : "Waiting"}>
           {root !== undefined && root.question !== null && (
             // The key empties the field for the next question.
             <Question
@@ -235,7 +248,7 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
           {agents.map((agent) => (
             <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
           ))}
-          <OnTheWay messages={onTheWay} />
+          {mayAct && <OnTheWay messages={onTheWay} />}
         </Pinned>
       )}
     </>
@@ -258,7 +271,9 @@ interface FieldProps {
 
 /** The field to write to the agent that is picked, or the reason why there is none. */
 function Field({ picked, agents, projectId, chat, leaves, writes, hold }: FieldProps) {
+  const mayWrite = useMay("operate");
   if (picked === undefined) return null;
+  if (!mayWrite) return <OnlyReading />;
   const name = nameAgents(agents).get(picked.id) ?? "";
   if (hasEnded(picked) && !writes) return <NoField>{sayEnded(name)}</NoField>;
   if (chat !== null) {

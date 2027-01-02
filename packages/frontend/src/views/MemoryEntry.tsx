@@ -4,6 +4,7 @@ import type { Point, Project } from "../api/types";
 import { Unfold } from "../blocks/Unfold";
 import { canChangeMemory } from "../live/memory";
 import { usePoint } from "../live/points";
+import { useMay } from "./access";
 import { AboutPoint } from "./AboutPoint";
 import { EntryForm } from "./EntryForm";
 import { FoundBy } from "./FoundBy";
@@ -76,9 +77,10 @@ function sayWhy(entry: Point, { inside }: Persons): string | undefined {
 function Opened({ entry, project, pinned }: Omit<Props, "open">) {
   const { data: whole } = usePoint(entry.id, project.id);
   const [changing, setChanging] = useState(false);
+  const mayChange = useMay("own");
   const originals = whole?.originals ?? [];
   const known = knownOf([entry, ...originals], []);
-  const canChange = canChangeMemory(project);
+  const canChange = mayChange && canChangeMemory(project);
   const against = whole?.entries ?? null;
   if (changing) {
     return (

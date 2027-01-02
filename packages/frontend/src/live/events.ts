@@ -133,13 +133,24 @@ export interface Timeline {
   unknown: boolean;
 }
 
-/** Follow one run. The component that uses it stays with that run. */
-export function useTimeline(runId: string): Timeline {
+/**
+ * The largest position that the server takes. The live connection of a run sends the events
+ * after the position that it names, and each agent of the run whenever it has changed. No
+ * event has a later position than this one, so such a connection sends the agents alone.
+ * A field of progress shows nothing of the events and joins so.
+ */
+export const AGENTS_ALONE = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Follow one run, with its events after a position. The component that uses it stays with
+ * that run.
+ */
+export function useTimeline(runId: string, after = 0): Timeline {
   const [events, setEvents] = useState<Event[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [connected, setConnected] = useState(false);
   const [unknown, setUnknown] = useState(false);
-  const last = useRef(0);
+  const last = useRef(after);
 
   useEffect(() => {
     const run = encodeURIComponent(runId);

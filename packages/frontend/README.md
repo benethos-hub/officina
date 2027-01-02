@@ -78,6 +78,26 @@ removed a file, or changed the memory. `views/persons.ts` holds the one form for
 "you", and a user who was removed is "a removed user". Where the server knows nobody, the
 page says "a person". A text of another user stands on the other side of a talk.
 
+A project is private until its owner shares it. The owner does that on the settings page,
+in the card of `views/SharingCard.tsx`, for reading or for writing. Who writes sets the
+agents of the project to work, and changes nothing of the project itself. A tile of the
+overview says at an own project whether it is private or shared, and at another one whose it
+is. A chat can go into each project in which its owner lets agents work, and the choice says
+whose each other project is. When an access ends, the server closes the live connections of
+that user. The page joins again and then knows no such project.
+
+`views/access.tsx` decides whether a page shows an act. A page view wraps its content in
+`AccessTo`, and a module with an act asks there. A user who only reads sees who owns the
+project or the chat where a text field would stand. The server names the access with each
+project and each chat. `views/readerPages.test.tsx` lists what each page offers to an
+owner, a writer and a reader.
+
+The owner of a chat shares it from its page with `views/SharingCard.tsx`, for reading or
+for writing. The head of the chat and of its runs tells every other user whose chat it is.
+The page of the chats shows a person their own ones or those shared with them. The overview,
+the bar and the form that moves a chat stay with their own. The page of a user says before
+somebody switches them off or removes them that their shared chats go out of sight.
+
 `src/api/session.ts` holds the requests of the sign-in. Every page stands below the entrance,
 and `useUser` in `live/session.ts` gives it the user who is signed in. A test that shows a
 page without the entrance gets a user from `src/setupTests.ts`, unless it names one.
@@ -123,10 +143,10 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the repository of a project | `#/projects/<id>/results/repository` | the files of the state that was packed last, as a tree: open a folder, look at a file and load it, choose another state and have it packed, and load all of it |
-| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, its coordinator, its repository, the place of its files, its download and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its owner with a way to hand it over, who else has access, its coordinator, its repository, the place of its files, its download and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
-| the chats | `#/chats` | the talks of a person with one agent, without a project: find one and open it |
-| a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, and the way into a project. `#/chats/new` is a chat without a text yet. |
+| the chats | `#/chats` | the talks of a person with one agent, without a project, their own or shared with them: find one and open it |
+| a chat | `#/chats/<id>` | its texts and answers in their order, the next text, a new title, sharing, and the way into a project. `#/chats/new` is a chat without a text yet. |
 | the settings for all projects | `#/settings` | the writing rules and the language of the answers for every project and every chat, the values that a new project begins with, the workers, the state of the server and what it read from its files |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 | your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
@@ -626,7 +646,19 @@ says there how far the coordinator is with it, when it can deal with it too. In 
 field the Enter key sends, and Shift with Enter makes a new line.
 
 A command on which a person decides is shown as a whole on every page. One with more than
-20 lines says how many it has.
+20 lines says how many it has. Only the owner decides on it. The page of a run and the page
+of a thread show it to everybody who reads them, and say to the others who decides.
+
+A question and a pause that waits for a person are shown to a user who only reads as well,
+without the field for the answer and the button. That holds on the page of a run, of a thread
+and of the console.
+
+Except on the page of a run, the lists of what waits are for those who may act. So a thread
+and the console take these cards from the run that works there. The field that shows how far
+that run is follows it for its agents alone, so the page opens no further connection.
+`views/followedRuns.ts` hands the agents to the page. A command on the page of a thread comes
+from there for everybody. A run does not tell since when it waits, so the card takes that from
+the list where the list holds the command.
 
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
 person come first, then those that work. The page asks the server for ten threads of each
