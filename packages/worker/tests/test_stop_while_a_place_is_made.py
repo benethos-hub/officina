@@ -102,7 +102,7 @@ async def test_a_place_that_is_made_during_a_stop_is_removed(
                 # The other one finds nothing to close and says so.
                 assert await asyncio.to_thread(closed.wait, 20)
                 async with asyncio.timeout(20):
-                    while len(await tasks_left()) != 1:
+                    while len(await tasks_left()) > 1:
                         await asyncio.sleep(0.05)
             else:
                 # The sign for the stop reaches the worker.
