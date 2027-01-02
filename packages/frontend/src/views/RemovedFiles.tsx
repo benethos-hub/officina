@@ -11,6 +11,7 @@ import { LongList, useSoFar } from "../blocks/LongList";
 import { None } from "../blocks/Page";
 import { Entry, Rows } from "../blocks/Rows";
 import { useRemovedFiles } from "../live/removedFiles";
+import { useMay } from "./access";
 import { sayKind } from "./fileKind";
 import { NewName } from "./NewName";
 import { usePersons } from "./persons";
@@ -69,6 +70,7 @@ function RemovedEntry({ projectId, file }: EntryProps) {
   const [open, setOpen] = useState<"naming" | "removing" | null>(null);
   const { sending, failed, send } = useSending();
   const persons = usePersons();
+  const mayChange = useMay("own");
   const { id, name } = file;
   const needsName = file.name_taken;
   const close = () => {
@@ -95,27 +97,29 @@ function RemovedEntry({ projectId, file }: EntryProps) {
       }
       when={saySize(file.size)}
       tools={
-        <>
-          <Button
-            small
-            disabled={sending}
-            aria-label={`Bring ${name} back`}
-            aria-expanded={needsName ? open === "naming" : undefined}
-            onClick={back}
-          >
-            Bring back
-          </Button>
-          <Button
-            small
-            aria-label={`Remove ${name} for good`}
-            aria-expanded={open === "removing"}
-            onClick={() => {
-              setOpen(open === "removing" ? null : "removing");
-            }}
-          >
-            Remove for good
-          </Button>
-        </>
+        mayChange && (
+          <>
+            <Button
+              small
+              disabled={sending}
+              aria-label={`Bring ${name} back`}
+              aria-expanded={needsName ? open === "naming" : undefined}
+              onClick={back}
+            >
+              Bring back
+            </Button>
+            <Button
+              small
+              aria-label={`Remove ${name} for good`}
+              aria-expanded={open === "removing"}
+              onClick={() => {
+                setOpen(open === "removing" ? null : "removing");
+              }}
+            >
+              Remove for good
+            </Button>
+          </>
+        )
       }
     >
       {open === "naming" ? (

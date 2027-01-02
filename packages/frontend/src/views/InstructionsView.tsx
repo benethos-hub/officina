@@ -6,6 +6,7 @@ import { Card, Written } from "../blocks/Card";
 import { Area, Form } from "../blocks/Form";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, MAX_INSTRUCTIONS, useProject } from "../live/projects";
+import { AccessTo, useMay } from "./access";
 import { forgetGiven, givenToInstructions } from "./forInstructions";
 import { ProjectHead } from "./ProjectHead";
 import { useSending } from "./sending";
@@ -17,14 +18,16 @@ export function InstructionsView({ projectId }: { projectId: string }) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
-    <Page>
-      <ProjectHead project={project} open="instructions" />
-      <Sheet slim>
-        <Section title="Instructions of the project" bare>
-          <Instructions project={project} />
-        </Section>
-      </Sheet>
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="instructions" />
+        <Sheet slim>
+          <Section title="Instructions of the project" bare>
+            <Instructions project={project} />
+          </Section>
+        </Sheet>
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -40,6 +43,7 @@ function Instructions({ project }: { project: Project }) {
     return project.instructions === "" ? brought : `${project.instructions}\n\n${brought}`;
   });
   const { sending, failed, send } = useSending();
+  const mayChange = useMay("own");
   useEffect(() => forgetGiven, []);
 
   function close() {
@@ -58,6 +62,7 @@ function Instructions({ project }: { project: Project }) {
     <Card
       title="Instructions"
       tools={
+        mayChange &&
         draft === null && (
           <Button
             small
@@ -72,8 +77,9 @@ function Instructions({ project }: { project: Project }) {
     >
       {draft === null && project.instructions === "" && (
         <p>
-          None yet. Write here what holds in all work of this project, such as the language of
-          an answer or how a change is tested.
+          None yet.
+          {mayChange &&
+            " Write here what holds in all work of this project, such as the language of an answer or how a change is tested."}
         </p>
       )}
       {draft === null && project.instructions !== "" && (

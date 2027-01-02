@@ -11,6 +11,7 @@ import { Rows } from "../blocks/Rows";
 import { Tabs } from "../blocks/Tabs";
 import { countOf, useFilePage } from "../live/files";
 import { downloadOfResultsAddress, useProject } from "../live/projects";
+import { AccessTo, useMay } from "./access";
 import { OF_RESULTS, resultsAddress } from "./address";
 import type { PartOfResults } from "./address";
 import { sayCopies } from "./copies";
@@ -70,13 +71,15 @@ export function ResultsView({ projectId, part }: Props) {
     </ProjectHead>
   );
   return (
-    <Page>
-      {shown === "files" ? (
-        <Results project={project} head={head} />
-      ) : (
-        <RepositoryFiles project={project} head={head} />
-      )}
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        {shown === "files" ? (
+          <Results project={project} head={head} />
+        ) : (
+          <RepositoryFiles project={project} head={head} />
+        )}
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -88,6 +91,7 @@ interface PartProps {
 
 function Results({ project, head }: PartProps) {
   const [words, setWords] = useState("");
+  const mayChange = useMay("own");
   const [picked, setPicked] = useState(ALL_FILES);
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
@@ -119,8 +123,8 @@ function Results({ project, head }: PartProps) {
       <Sheet slim>
         <Section title="Results" bare>
           <p className="hint onpage">
-            Agents save here what they made. You can give a file a new version, for example one with
-            corrections.
+            Agents save here what they made.
+            {mayChange && " You can give a file a new version, for example one with corrections."}
             {sayCopies(files)}
           </p>
           <Loading unknown={unknown}>{page === null && "The results are loading."}</Loading>
