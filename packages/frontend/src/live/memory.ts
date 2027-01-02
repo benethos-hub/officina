@@ -25,10 +25,10 @@ export const MAX_LINE = 120;
 
 /**
  * Whether a person can write into the memory of a project. An archived project takes
- * nothing, and a server of an earlier version has no such requests.
+ * nothing.
  */
-export function canChangeMemory({ archived_at: archived, pinned_size: size }: Project) {
-  return archived == null && size !== undefined;
+export function canChangeMemory({ archived_at: archived }: Project) {
+  return archived == null;
 }
 
 function pathOfPoints(projectId: string): string {
@@ -92,8 +92,8 @@ function pathOfArchive(projectId: string): string {
 }
 
 /**
- * What the archive of a memory holds and what each clearing would remove. Null at a server
- * without it, and as long as a page does not ask for it. A new `stand` loads it again.
+ * What the archive of a memory holds and what each clearing would remove. Null before the
+ * load, and as long as a page does not ask for it. A new `stand` loads it again.
  */
 export function useArchive(projectId: string | null, stand = 0): MemoryArchive | null {
   return useLoaded<MemoryArchive>(

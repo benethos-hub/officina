@@ -8,22 +8,7 @@ type Schemas = components["schemas"];
 /** A project to enter. The server fills in what is left out. */
 export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
-/**
- * A project. The page can be newer than the server. A server that
- * knows no archive leaves the time of the archive out. One that knows
- * no links leaves them out. One that makes no request to
- * merge leaves out what runs at the remote.
- */
-export type Project = Omit<Schemas["Project"], Later> &
-  Partial<Pick<Schemas["Project"], Later>>;
-type Later =
-  | "archived_at"
-  | "git_server"
-  | "links"
-  | OfMemory;
-/** How the memory of a project is kept. A server of an earlier version has none. */
-type OfMemory =
-  "memory" | "pinned_size" | "thread_points_size" | "directory_size" | "archive_size";
+export type Project = Schemas["Project"];
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /**
@@ -41,25 +26,10 @@ export type FilePage = Omit<Schemas["FilePage"], "files"> & { files: ProjectFile
 export type FileGroup = Schemas["FileGroup"];
 export type FileOrder = Schemas["FileOrder"];
 /** The projects with how each one stands, and how many each filter would show. */
-export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
-  projects: ProjectInList[];
-};
+export type ProjectList = Schemas["ProjectList"];
 /** The products at a remote that the server knows. */
 export type GitServer = Schemas["GitServer"];
-/**
- * A server of an earlier version counts no held lines, no pauses and no results that did
- * not arrive, and it has no memory.
- */
-export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
-  Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
-type LaterInList =
-  | "lines_waiting"
-  | "results_waiting"
-  | "pauses_waiting"
-  | "points_waiting"
-  | "archive_full"
-  | "git_server"
-  | OfMemory;
+export type ProjectInList = Schemas["ProjectInList"];
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** A chat in a list, with the time of its newest text. */

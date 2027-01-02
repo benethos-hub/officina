@@ -198,13 +198,7 @@ test("a run for the directory is not named while no agent needs it", async () =>
   expect(part().queryByRole("status")).toBeNull();
 });
 
-test("without an entry and at an older server there is no such part", async () => {
+test("without an entry there is no such part", async () => {
   await open([]);
-  expect(screen.queryByText(SUMMARY)).toBeNull();
-  cleanup();
-  const older = aProject("parking");
-  delete older.directory_size;
-  server.gives.set(PATH, older);
-  await open();
   expect(screen.queryByText(SUMMARY)).toBeNull();
 });

@@ -10,14 +10,6 @@ import { Time } from "./Time";
 
 /** The way of a project into the archive and back. */
 export function ArchiveCard({ project }: { project: Project }) {
-  // A server of an earlier version has no archive.
-  if (project.archived_at === undefined) {
-    return (
-      <Card title="Archive" dashed>
-        <p>This server has no archive yet.</p>
-      </Card>
-    );
-  }
   if (project.archived_at === null) return <Archive project={project} />;
   return <TakeBack project={project} since={project.archived_at} />;
 }

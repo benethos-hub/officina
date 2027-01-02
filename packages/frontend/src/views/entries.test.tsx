@@ -467,13 +467,8 @@ test("the words of an entry go into the instructions", async () => {
   expect(page().queryByRole("textbox")).toBeNull();
 });
 
-test.each([
-  ["in the archive", { archived_at: "2026-01-02T03:04:05Z" }],
-  ["on a server of an earlier version", { pinned_size: undefined }],
-])("nobody changes the memory of a project %s", async (_, changes) => {
-  const entry = anEntry(7);
-  delete entry.took_place_of;
-  await open([entry], changes);
+test("nobody changes the memory of a project in the archive", async () => {
+  await open([anEntry(7)], { archived_at: "2026-01-02T03:04:05Z" });
   const row = await unfold("point 7");
   expect(row.getByText("Number")).toBeTruthy();
   expect(row.queryAllByRole("button")).toHaveLength(0);

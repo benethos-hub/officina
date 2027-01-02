@@ -135,15 +135,6 @@ test("a person says who decides on the memory", async () => {
   expect(server.sent[0]?.body).toMatchObject({ memory: "manual", results: "auto" });
 });
 
-test("a server without a memory has nobody chosen who decides on it", async () => {
-  const older = aProject("parking");
-  delete older.memory;
-  server.gives.set(PATH, older);
-  await open();
-  await press("Change", card("Coordinator and threads"));
-  expect(page().queryByLabelText("Who takes a point into the memory")).toBeNull();
-});
-
 test("settings that the server refuses stay in the form", async () => {
   giveProject({ notices: false });
   await open();
@@ -305,22 +296,6 @@ test("the credential for the remote is set and never shown", async () => {
   await press("Remove it");
   await press("Remove the credential");
   expect(server.sent[2]).toEqual({ method: "DELETE", path, body: undefined });
-});
-
-test("a server that knows no remote and no archive yet breaks no page", async () => {
-  const project: Partial<Project> = aProject("parking", { repository: "Parking" });
-  delete project.remote;
-  delete project.has_credential;
-  delete project.archived_at;
-  server.gives.set(PATH, project);
-  await open();
-  expect(page().getByText("what is checked out")).toBeTruthy();
-  expect(page().queryByText("Remote")).toBeNull();
-  await press("Change", card("Repository"));
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).not.toHaveProperty("remote");
-  expect(card("Archive").getByText("This server has no archive yet.")).toBeTruthy();
-  expect(card("Archive").queryByRole("button")).toBeNull();
 });
 
 test("a project goes into the archive, and the server says what is still open", async () => {

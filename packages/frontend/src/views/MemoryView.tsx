@@ -152,7 +152,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     soFar.most,
   );
   const [stand, setStand] = useState(0);
-  const archive = useArchive(project.archive_size === undefined ? null : project.id, stand);
+  const archive = useArchive(project.id, stand);
   // Nobody makes room in the archive of an archived project.
   const isFull = canChangeMemory(project) && archive?.full === true;
   /** How often a person came from the line that says so. Each time the question opens. */

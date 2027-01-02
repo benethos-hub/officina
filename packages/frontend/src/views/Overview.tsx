@@ -204,7 +204,7 @@ function footOf(project: ProjectInList, waiting: Waiting[]): ReactNode {
           {sayOutside(project.threads_outside)}
         </>
       )}
-      {project.archive_full === true && (
+      {project.archive_full && (
         <>
           <br />
           The archive of its memory is full
@@ -221,9 +221,9 @@ function activityOf(project: ProjectInList, everywhere: Waiting[]): ReactNode {
   const waiting =
     project.questions_waiting +
     project.commands_waiting +
-    (project.lines_waiting ?? 0) +
-    (project.results_waiting ?? 0) +
-    (project.pauses_waiting ?? 0) +
+    project.lines_waiting +
+    project.results_waiting +
+    project.pauses_waiting +
     onPoints.length;
   const working = project.runs_working;
   if (waiting > 0 || working > 0) return sayStanding({ waiting, working });

@@ -1513,15 +1513,6 @@ test("the console is reached from the project, the bar and its thread", async ()
   );
 });
 
-test("a server that knows no archive leaves the console as it is", async () => {
-  const older: Partial<Project> = aProject("parking");
-  delete older.archived_at;
-  server.gives.set("/api/projects/parking", older);
-  await open();
-  expect(page().getByLabelText("To the coordinator")).toBeTruthy();
-  expect(page().getByText("at rest").className).toBe("chip idle");
-});
-
 test("the console of an archived project shows the talk and takes no text", async () => {
   const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
   server.gives.set("/api/projects/parking", archived);

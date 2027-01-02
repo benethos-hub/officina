@@ -21,9 +21,9 @@ export const ON_NAMING =
 
 /**
  * What runs at the remote of the project, or null where a taken result makes no request
- * to merge. A server of an earlier version makes none.
+ * to merge.
  */
 export function requestsAt(project: Project): GitServer | null {
   if (project.repository === null || (project.remote ?? "") === "") return null;
-  return project.git_server ?? null;
+  return project.git_server;
 }

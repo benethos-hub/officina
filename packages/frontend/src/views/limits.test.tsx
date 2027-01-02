@@ -113,19 +113,6 @@ test("a person sets how much of the memory goes along with a task", async () => 
   expect(limits().queryByRole("form")).toBeNull();
 });
 
-test("a server that writes no directory has no size for it", async () => {
-  const older = aProject("parking");
-  delete older.directory_size;
-  give({});
-  server.gives.set(PATH, older);
-  await open();
-  expect(part().textContent).not.toContain("directory");
-  await press("Change the limits");
-  expect(limits().queryByLabelText("Characters of the directory")).toBeNull();
-  await press("Keep the limits");
-  expect(server.sent.at(-1)?.body).not.toHaveProperty("directory_size");
-});
-
 test("the page says how full the archive is, and that a full one stops nothing", async () => {
   give(FILLED);
   await open();
@@ -228,23 +215,12 @@ test("a person sets how much the archive holds", async () => {
   expect(server.sent[0]?.body).toMatchObject({ archive_size: 20_000_000 });
 });
 
-test("a server without an archive says only what it knows", async () => {
+test("without its archive the card says the limit alone", async () => {
   give(FILLED);
   server.gives.delete(ARCHIVE);
   await open();
   expect(limits().getByText("up to 10 MB")).toBeTruthy();
   expect(limits().queryByRole("button", { name: "Make room" })).toBeNull();
-
-  cleanup();
-  const older = aProject("parking");
-  delete older.archive_size;
-  server.gives.set(PATH, older);
-  await open();
-  expect(limits().queryByText("Archive")).toBeNull();
-  await press("Change the limits");
-  expect(limits().queryByLabelText("Megabytes of the archive")).toBeNull();
-  await press("Keep the limits");
-  expect(server.sent[0]?.body).not.toHaveProperty("archive_size");
 });
 
 test("a line says that the archive is full and leads to the question what goes", async () => {
@@ -281,14 +257,3 @@ test("in an archived project nobody is asked to make room", async () => {
   expect(limits().getByText(/^The archive is full\. It still takes new points\./)).toBeTruthy();
 });
 
-test("a server without a memory has no limits for it", async () => {
-  const older = aProject("parking");
-  delete older.pinned_size;
-  delete older.thread_points_size;
-  server.gives.set(PATH, older);
-  server.gives.set(`${PATH}/points?state=in_use`, aPointPage([]));
-  window.location.hash = "#/projects/parking/memory";
-  render(<App />);
-  await join();
-  expect(screen.queryByRole("region", { name: "Limits and archive" })).toBeNull();
-});

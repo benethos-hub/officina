@@ -100,7 +100,7 @@ export function useCountOfFiles(
  * load of the number of files.
  */
 export function useCountOfAttachments(project: Project): number | null {
-  const { id, links = [] } = project;
+  const { id, links } = project;
   const files = useCountOfFiles(id, "attachments", { keep: true });
   return files === null ? null : files + links.length;
 }
