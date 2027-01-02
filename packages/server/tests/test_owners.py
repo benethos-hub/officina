@@ -25,7 +25,6 @@ from benethos_officina_server.domain.rights import (
     NotAllowedError,
     Ruling,
     UserGoneError,
-    is_owner,
 )
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -548,9 +547,3 @@ async def test_a_project_that_comes_while_its_user_is_removed_is_not_lost(
     owner = (await cy.read(path))["owner"]
     # Either one can come first. The project has an owner in both cases.
     assert (ends, owner) in (((204, 409), cy.user), ((409, 200), bo.user))
-
-
-def test_the_owner_alone_owns_it() -> None:
-    owner = uuid4()
-    assert is_owner(owner, owner)
-    assert not is_owner(uuid4(), owner)

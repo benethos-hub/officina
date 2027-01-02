@@ -108,11 +108,3 @@ def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:
     Only the one who sent it may.
     """
     return by == sent_by
-
-
-def is_owner(by: UUID, owner: UUID) -> bool:
-    """Say whether a user really owns a project, or a chat.
-
-    To give it to somebody else takes that, and an administrator is no exception.
-    """
-    return by == owner

@@ -1528,7 +1528,7 @@ fails. The server refuses such a path with 403 and writes an error into its log.
 - A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
   says what of it its reader gets.
 - To share a project and to hand it over takes its owner. The domain asks for that once
-  more in `is_owner`, while it holds the project.
+  more while it holds the project.
 - A user who does not see the project or the chat gets 404, in the same words as for an id
   that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
   do this, which is 403.
