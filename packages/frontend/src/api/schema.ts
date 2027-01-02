@@ -1669,6 +1669,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Members Of Chat
+         * @description List who has access to a chat beside its owner, in the order of the names.
+         */
+        get: operations["list_members_of_chat_api_chats__chat_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Access To Chat
+         * @description Give another user access to the own chat, or change the one of that user.
+         *
+         *     No access opens the chat yet. For every other user it still does not exist.
+         */
+        put: operations["give_access_to_chat_api_chats__chat_id__members__user_id__put"];
+        post?: never;
+        /**
+         * End Access To Chat
+         * @description End the access of a user to the own chat. One without access stays so.
+         */
+        delete: operations["end_access_to_chat_api_chats__chat_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview/projects": {
         parameters: {
             query?: never;
@@ -2364,6 +2410,12 @@ export interface components {
          * @enum {string}
          */
         Ability: "model" | "search" | "commands" | "repository";
+        /**
+         * Access
+         * @description What the owner of a project or a chat gives to another user.
+         * @enum {string}
+         */
+        Access: "read" | "write";
         /**
          * Account
          * @description A user, as an administrator sees them.
@@ -3849,6 +3901,13 @@ export interface components {
          * @enum {string}
          */
         GitServer: "forgejo" | "gitea" | "gitlab" | "github";
+        /**
+         * GivenAccess
+         * @description What the owner gives to one user.
+         */
+        GivenAccess: {
+            access: components["schemas"]["Access"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4034,6 +4093,27 @@ export interface components {
              */
             until: string;
             user: components["schemas"]["Account"];
+        };
+        /**
+         * Member
+         * @description A user to whom the owner gave access.
+         */
+        Member: {
+            user: components["schemas"]["NamedUser"];
+            access: components["schemas"]["Access"];
+            /**
+             * Shared At
+             * Format: date-time
+             */
+            shared_at: string;
+        };
+        /**
+         * MemberList
+         * @description Who has access beside the owner, in the order of the names.
+         */
+        MemberList: {
+            /** Members */
+            members: components["schemas"]["Member"][];
         };
         /**
          * MemoryArchive
@@ -10988,6 +11068,152 @@ export interface operations {
             };
             /** @description A file cannot go along */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_of_chat_api_chats__chat_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
+                };
+            };
+            /** @description A program with a token does not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_access_to_chat_api_chats__chat_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description A program with a token does not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user is not active, or owns the chat */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_access_to_chat_api_chats__chat_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A program with a token does not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

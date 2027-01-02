@@ -42,6 +42,7 @@ The class `Client` has one method for each request of the API:
 | `chats`, `chat` | read the chats page by page, and one of them with all its runs |
 | `rename_chat` | gives a chat another title |
 | `move_chat` | takes a chat into a project, where it goes on as a thread. There is no way back |
+| `members_of_chat`, `give_access_to_chat`, `end_access_to_chat` | read who has access to a chat beside its owner, give another user access to the own one or change it, and end it. All three need a session. |
 | `runs`, `run` | read a page of the runs, of all or of one project, or every run at work, and one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |

@@ -89,11 +89,14 @@ async def test_another_access_takes_the_place_of_the_first(
     database: Database, given: Given
 ) -> None:
     wanted, seen = [Access.READ, Access.WRITE, Access.WRITE, Access.READ], []
+    async with database.transaction() as data:
+        other = await data.chat_members.give(given.chat, given.bo, Access.READ)
     for access in wanted:
         async with database.transaction() as data:
-            await data.chat_members.give(given.chat, given.bo, access)
+            returned = await data.chat_members.give(given.chat, given.cy, access)
         async with database.transaction() as data:
-            seen += await data.chat_members.of(given.chat)
+            assert await data.chat_members.of(given.chat) == [other, returned]
+        seen.append(returned)
     assert [one.access for one in seen] == wanted
     # Since when somebody has access does not change with it.
     assert len({one.shared_at for one in seen}) == 1
