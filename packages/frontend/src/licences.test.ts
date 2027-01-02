@@ -2,13 +2,17 @@ import { build } from "vite";
 import type { Rolldown } from "vite";
 import { expect, test, vi } from "vitest";
 
+// Two builds take about half a second alone, and several among all the other tests. That
+// was more than the five seconds that a test has by itself.
+const LIMIT = 60_000;
 const PACKAGE = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
-/** What the build makes, with the settings of the web interface. */
+/** What the build makes, with the settings of the web interface. Nothing is written. */
 async function built(input?: string): Promise<Rolldown.RolldownOutput["output"]> {
   const made = await build({
     logLevel: "silent",
-    build: { write: false, rolldownOptions: input ? { input } : {} },
+    // Short names in the scripts change nothing of what is in them.
+    build: { write: false, minify: false, rolldownOptions: input ? { input } : {} },
   });
   const [{ output }] = [made].flat() as [Rolldown.RolldownOutput];
   return output;
@@ -19,7 +23,9 @@ function packagesIn(output: Rolldown.RolldownOutput["output"]): string[] {
   return modules.flatMap((id) => PACKAGE.exec(id.replaceAll("\\", "/"))?.[1] ?? []);
 }
 
-test("the build writes the licence of every package in the scripts into one file", async () => {
+const TITLE = "the build writes the licence of every package in the scripts into one file";
+
+test(TITLE, { timeout: LIMIT }, async () => {
   // Under the name that the tests have, a few packages give a form for development.
   vi.stubEnv("NODE_ENV", "production");
   const pages = await built();
