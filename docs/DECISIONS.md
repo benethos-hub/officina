@@ -300,6 +300,14 @@ joins two decisions.
 - An administrator who removes a user names the user who gets the
   projects of the removed one. (2027-01-01)
 - Every user sees the names of all active users. (2027-01-01)
+- A project is private until its owner shares it. For now the owner
+  shares it with single users, named one by one. (2027-01-01)
+- A user with reading access sees all of a project. The download of
+  the project for such a user holds its memory, its histories and the
+  files of its repository. (2027-01-01)
+- An administrator sees no project of another user without an access
+  to it. (2027-01-01)
+- Two users can give their projects the same name. (2027-01-01)
 - A user sees the own chats alone. An administrator sees no chats of
   other users either. (2026-12-31 and 2027-01-01)
 - For now a person attaches files to a text in the console and in a
@@ -447,6 +455,7 @@ joins two decisions.
 - A token for a program reaches what its user reaches. That includes
   the answers that the system asks of a person, such as the verdict on
   a command. This stays so for now. (2027-01-01)
+- A program with a token does not share a project. (2027-01-01)
 - Before a user is removed, the runs in the chats of that user are
   stopped. (2026-12-31)
 - Each user has one role. Today there are two, administrator and user.
