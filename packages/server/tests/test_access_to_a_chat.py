@@ -172,7 +172,7 @@ async def test_a_point_in_a_chat_is_for_who_reads_the_chat(
         for who in LETS_DO:
             answer = await people[who].ask(act, number=number)
             assert answer.json()["text"] == "A pump is loud.", who
-        # That holds for the owner of the project too which the point names.
+        # The administrator owns the project of the point. That opens nothing.
         for who in NOBODY:
             assert told(await people[who].ask(act, number=number)) == nothing, who
         # The second time the check in front of the path lets everybody through.
