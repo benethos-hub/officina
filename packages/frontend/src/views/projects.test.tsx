@@ -88,6 +88,21 @@ test("a project is entered and its page opens", async () => {
   expect(window.location.hash).toBe("#/projects/parking");
 });
 
+/** Go to another page, as by a link of the bar. */
+function leave() {
+  window.location.hash = "#/working";
+}
+
+test("a person who leaves before a project is entered stays where they went", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  const body = aProject("parking");
+  server.answers.set("/api/projects", { status: 201, body, during: leave });
+  await press("Enter the project");
+  expect(server.sent).toHaveLength(1);
+  expect(window.location.hash).toBe("#/working");
+});
+
 test("the form says in words what the server would refuse of a repository", async () => {
   await open("#/overview/new");
   fill("Name", "parking");
@@ -478,6 +493,18 @@ test("a thread is opened and its page opens", async () => {
     { method: "POST", path, body: { title: "Count cars" } },
   ]);
   expect(window.location.hash).toBe("#/threads/count-cars");
+});
+
+test("a person who leaves before a thread is opened stays where they went", async () => {
+  giveProject();
+  await open("#/projects/parking/threads");
+  await press("New thread");
+  fill("Title of the thread", "Count cars");
+  const answer = { status: 201, body: aThread("count-cars"), during: leave };
+  server.answers.set("/api/projects/parking/threads", answer);
+  await press("Open the thread");
+  expect(server.sent).toHaveLength(1);
+  expect(window.location.hash).toBe("#/working");
 });
 
 test("the form for a thread can be put away, and an archived project has none", async () => {

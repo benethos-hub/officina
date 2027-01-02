@@ -42,8 +42,9 @@ export function OwnTokens({ stand, changed }: Props) {
       }
     >
       <p className="hint">
-        A program uses the API with a token and may do there what you may. It reaches neither
-        users nor passwords nor other tokens.
+        A program uses the API with a token and may do there what you may, apart from a few
+        things. It reaches neither users nor passwords nor other tokens. It shares nothing,
+        hands no project over and does not change the settings for all projects.
       </p>
       {making && (
         <NewToken

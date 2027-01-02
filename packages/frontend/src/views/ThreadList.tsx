@@ -14,6 +14,7 @@ import { openThread, useProject, useThreadPage } from "../live/projects";
 import type { ThreadFilter } from "../live/projects";
 import { AccessTo, May } from "./access";
 import { threadAddress } from "./address";
+import { fromHere } from "./fromHere";
 import { usePersons } from "./persons";
 import type { Persons } from "./persons";
 import { ProjectHead } from "./ProjectHead";
@@ -210,9 +211,10 @@ function OpenThread({ projectId, cancel }: { projectId: string; cancel: () => vo
   const { sending, failed, send } = useSending();
 
   function open() {
+    const go = fromHere();
     void send(async () => {
       const thread = await openThread(projectId, title);
-      window.location.hash = threadAddress(thread.id);
+      go(threadAddress(thread.id));
     });
   }
 

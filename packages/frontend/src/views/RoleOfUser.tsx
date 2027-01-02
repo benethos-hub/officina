@@ -35,7 +35,8 @@ export function RoleOfUser({ user, own, changed }: OfUser) {
       <p>
         {administrator
           ? "Yes. An administrator makes, changes and removes users and reads the record."
-          : "No. This user works in all projects and does not manage users."}
+          : "No. This user works in their own projects and in those shared with them for" +
+              " writing, and does not manage users."}
       </p>
       {changing && (
         <ProofForm

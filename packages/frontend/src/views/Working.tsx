@@ -11,6 +11,7 @@ import { Row, Rows } from "../blocks/Rows";
 import { useLoadedRunsAtWork } from "../live/runs";
 import { useAsked, usePauses } from "../live/waiting";
 import { runAddress } from "./address";
+import { useChoiceOf } from "./persons";
 import { RunChip } from "./RunChip";
 import { Time } from "./Time";
 
@@ -30,6 +31,7 @@ function nameOf(run: Run): string {
 export function Working() {
   const { data: loaded, unknown } = useLoadedRunsAtWork();
   const runs = loaded ?? [];
+  const choice = useChoiceOf();
   const asking = new Set(useAsked().map((one) => one.run_id));
   const paused = new Set(usePauses().map((one) => one.run_id));
   const needsPerson = (run: Run) => asking.has(run.id) || paused.has(run.id);
@@ -75,7 +77,7 @@ export function Working() {
                     key={run.id}
                     href={runAddress(run.id)}
                     title={nameOf(run)}
-                    about={run.project ?? "A chat"}
+                    about={run.project == null ? "A chat" : choice(run.project_id, run.project)}
                     state={
                       asking.has(run.id) ? (
                         <Chip look="wait">asks</Chip>

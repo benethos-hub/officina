@@ -4,6 +4,7 @@ import { removeUser, switchOff, switchOn } from "../api/users";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { USERS } from "./address";
+import { fromHere } from "./fromHere";
 import { NextOwner } from "./NextOwner";
 import { ProofForm } from "./ProofForm";
 import { Removing } from "./Removing";
@@ -76,6 +77,7 @@ export function EndOfUser({ user, changed }: OfUser) {
           risk
           cancel={close}
           send={async (proof) => {
+            const go = fromHere();
             try {
               await removeUser(user.id, proof, owns ? nextOwner : null);
             } catch (error) {
@@ -83,7 +85,7 @@ export function EndOfUser({ user, changed }: OfUser) {
               changed();
               throw error;
             }
-            window.location.hash = USERS;
+            go(USERS);
           }}
         >
           <p>

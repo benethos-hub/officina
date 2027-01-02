@@ -128,6 +128,9 @@ SECRETS = {
     f"Kennwort={MIXED}": "Kennwort=",
     f"psql --password {VALUE}": "--password ",
     f'"db_password": "{VALUE}$x"': "password",
+    # The values differ from those above, so that each line has a find of its own.
+    f"GITHUB_TOKEN_FILE=ghp_{MIXED[1:]}": "ghp_b1Ab",
+    f"ANTHROPIC_KEY_FILE: sk-ant-{MIXED[1:]}": "sk-ant-b1Ab",
 }
 
 
@@ -179,6 +182,8 @@ def test_an_ordinary_text_passes(yard: Yard) -> None:
         "key: IdempotencyKey = made",
         "refresh_token = tokens.refresh_token",
         "OFFICINA_POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password",
+        "GITHUB_TOKEN_FILE=deploy/token_of_server_2",
+        "anthropic_key_file: deploy/key_of_server_2",
         'idempotency_key = "send-2024-order-17"',
         "Co-Authored-By: Claude <noreply@anthropic.com>",
         "The basic idea is the first-of-its-kind.",
@@ -307,9 +312,39 @@ def test_a_path_of_a_machine_is_refused(yard: Yard) -> None:
     assert _listed(said) >= begins | {f"{shared}."}
 
 
-def test_a_character_nobody_sees_is_refused(yard: Yard) -> None:
-    yard.stage("notes.txt", "one\u200btwo\n")
+@pytest.mark.parametrize(
+    "unseen",
+    [
+        *("\x01", "\x08", "\x0b", "\x0c", "\x0e", "\x1b", "\x7f", "\x80", "\x9f"),
+        *("\u00ad", "\u034f", "\u061c", "\u115f", "\u1160", "\u180b", "\u180e"),
+        *("\u200b", "\u202e", "\u2060", "\u206a", "\u206f", "\u3164", "\ufe00"),
+        *("\ufe0e", "\ufeff", "\uffa0", "\ufff9", "\ufffb"),
+        *("\U000e0001", "\U000e0041", "\U000e007f", "\U000e0100", "\U000e01ef"),
+    ],
+    ids=ascii,
+)
+def test_a_character_nobody_sees_is_refused(yard: Yard, unseen: str) -> None:
+    yard.stage("notes.txt", f"one{unseen}two\n")
     assert "a character nobody sees" in yard.refusal()
+
+
+def test_what_a_person_sees_passes(yard: Yard) -> None:
+    lines = [
+        "one\ttwo",
+        "the end of a line on Windows\r",
+        "Grüße, à bientôt, 5\u00a0€ – „so“ …",
+        "\u2764\ufe0f \u2705 \U0001f600",
+        "漢字とかな, 中文, 한국어, ㄱㅏ, ᠮᠣᠩᠭᠣᠯ",
+        "Русский, Ελληνικά, עברית, العربية, हिन्दी",
+    ]
+    yard.stage("notes.txt", "\n".join(lines) + "\n")
+    assert yard.refusal() == ""
+
+
+def test_the_bytes_of_a_photo_are_no_text(yard: Yard) -> None:
+    yard.stage("one.heic", "\x01\x1b\n")
+    yard.stage("two.HEIC", "\x01\x1b\n")
+    assert yard.refusal() == ""
 
 
 def test_a_commit_is_stopped(yard: Yard) -> None:
@@ -445,3 +480,30 @@ def test_a_push_reads_what_solved_a_conflict(other_side: Yard) -> None:
     other_side.stage("notes.txt", f"ghp_{MIXED}\n")
     other_side.git("commit", "--quiet", "--no-verify", "--message", "Merge the other")
     assert "look like a credential" in other_side.ask("push", "origin", "main").stderr
+
+
+def test_a_push_reads_the_message_of_a_tag(other_side: Yard) -> None:
+    """The commit behind the tag is on the other side already."""
+    other_side.git("tag", "--annotate", "--message", f"One\n\nghp_{MIXED}", "one")
+    # This one has a message that passes, and it leads to the other.
+    other_side.git("tag", "--annotate", "--message", "Two", "two", "one")
+    for name in ("one", "two"):
+        pushed = other_side.ask("push", "origin", name)
+        assert pushed.returncode != 0
+        said = "lines of the message of a tag look like a credential"
+        assert said in pushed.stderr
+    assert other_side.git("ls-remote", "--tags", "origin") == ""
+
+
+def test_an_ordinary_tag_is_pushed(other_side: Yard) -> None:
+    other_side.git("tag", "--annotate", "--message", "Ask ann@example.org.", "one")
+    other_side.git("tag", "--annotate", "--message", "", "no-message")
+    other_side.git("tag", "light")
+    other_side.git("push", "--quiet", "origin", "one", "no-message", "light")
+    there = other_side.git("ls-remote", "--tags", "--refs", "origin")
+    assert [line.rpartition("/")[2] for line in there.splitlines()] == [
+        "light",
+        "no-message",
+        "one",
+    ]
+    other_side.git("push", "--quiet", "origin", "--delete", "one")

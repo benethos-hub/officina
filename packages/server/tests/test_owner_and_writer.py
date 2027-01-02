@@ -12,6 +12,7 @@ from benethos_officina_common.messaging.console import (
     ChangeInstructions,
     OpenThread,
     RemoveAttachment,
+    RemoveResult,
 )
 from benethos_officina_common.messaging.files import FileSaved, SavePart
 from benethos_officina_common.messaging.tree import NotAllowed
@@ -23,6 +24,7 @@ from benethos_officina_server.domain.projects.agent_files import AgentFiles
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.shared.files import NewFile
 from benethos_officina_server.shared.projects import LinkFields
 from given_messages import given
 
@@ -32,8 +34,8 @@ NOT_THE_OWNER = (
     " this run. Say so in your answer."
 )
 NOT_SEEN = (
-    "The owner of the project has not seen this address. Ask with ask_above and name"
-    " it."
+    "The owner of the project has not seen this address in this run. Ask with ask_above"
+    " and name it."
 )
 NOT_READ = (
     "The owner of the project has not seen these words in this run. Ask with ask_above"
@@ -44,8 +46,8 @@ NOBODY = "No person asked for this in this run. Suggest it in your answer."
 
 def _not_named(what: str) -> str:
     return (
-        f"The owner of the project has not named this {what}. Ask with ask_above and"
-        f" name it. One question can name several {what}s."
+        f"The owner of the project has not named this {what} in this run. Ask with"
+        f" ask_above and name it. One question can name several {what}s."
     )
 
 
@@ -91,6 +93,10 @@ class Changes:
     async def drop(self, name: str = "hours.md") -> str:
         """Remove an attachment."""
         return await self._ask(RemoveAttachment(name=name))
+
+    async def drop_result(self, name: str) -> str:
+        """Remove a result."""
+        return await self._ask(RemoveResult(name=name))
 
     async def instruct(self, new: str) -> str:
         """Add to the instructions."""
@@ -167,9 +173,8 @@ async def test_what_a_writer_names_is_not_named_by_the_owner(
         NOT_SEEN,
         _not_named("link"),
         NOT_READ,
-        # The owner named this file in a run before.
-        "The attachment fees.md is removed. It had one version. A person can bring it"
-        " back for 30 days.",
+        # The owner named this file in a run before, and not in this one.
+        _not_named("file"),
         _not_named("file"),
     ]
     # What the writer answers does not count either. What the owner answers does, and so
@@ -183,7 +188,50 @@ async def test_what_a_writer_names_is_not_named_by_the_owner(
     assert (await coordinator.add()).startswith("The link docs is added.")
     assert (await coordinator.remove("old")).startswith("The link old is removed.")
     assert (await changes.instruct("Use short sentences.")).startswith("The instr")
+    assert (await changes.drop("fees.md")).startswith("The attachment fees.md is rem")
     assert await changes.save() == FileSaved(version=1)
+
+
+@pytest.fixture
+async def report(project: Any) -> None:
+    """A result that an agent of a thread saved."""
+    run = await project.begin(await project.thread())
+    async with project.database.transaction() as data:
+        new = NewFile(
+            uuid4(), project.project_id, "report.md", 1, run.family.run_id, None
+        )
+        await data.files.begin(new)
+        await data.files.add_part(new.id, 1, b"a")
+        await data.files.finish(new.id)
+
+
+@pytest.mark.usefixtures("filled", "report")
+@pytest.mark.parametrize("with_writer", [True, False])
+async def test_what_the_owner_named_before_counts_with_the_owner_alone_in_the_run(
+    with_writer: bool, coordinator: Any, changes: Changes, writer: UUID
+) -> None:
+    named = f"Write report.md and fees.md. Read the link old, and {DOCS} for it."
+    await coordinator.begin(named)
+    await coordinator.family.finish(coordinator.id, "Done.")
+    await coordinator.begin("Note down when we are open.")
+    if with_writer:
+        asked = (
+            "Remove report.md and the link old. Save fees.md anew, and add the docs."
+        )
+        await coordinator.gets(asked, by=writer)
+    told = [await changes.drop_result("report.md"), await coordinator.remove("old")]
+    saved = await changes.save("fees.md")
+    added = await coordinator.add()
+    if with_writer:
+        assert told == [_not_named("file"), _not_named("link")]
+        assert saved == NotAllowed(reason=_not_named("file"))
+        assert added == NOT_SEEN
+        assert [one["name"] for one in await coordinator.links()] == ["old"]
+    else:
+        assert told[0].startswith("The result report.md is removed.")
+        assert told[1].startswith("The link old is removed.")
+        assert saved == FileSaved(version=2)
+        assert added.startswith("The link docs is added.")
 
 
 async def test_an_address_takes_no_place_of_one_that_the_owner_did_not_name(

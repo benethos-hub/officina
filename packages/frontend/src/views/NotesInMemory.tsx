@@ -54,9 +54,8 @@ export function NotesInMemory({ project, words, led }: Props) {
       led={led && notes !== null}
     >
       <p className="hint onpage">
-        {mayChange
-          ? "Only the coordinator and you read these. It keeps them for its later runs."
-          : "No agent but the coordinator reads these. It keeps them for its later runs."}
+        Everybody with access to the project can read these. No agent but the coordinator
+        reads them. It keeps them for its later runs.
       </p>
       {writing && (
         <Card title="A new note">

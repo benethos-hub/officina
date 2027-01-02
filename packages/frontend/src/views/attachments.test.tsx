@@ -142,7 +142,7 @@ test("files and links are two pages in a row of tabs of their own", async () => 
   expect(signs).toEqual(["files", "link"]);
   // Each page says what belongs there, and has the one button that adds to it.
   const said = {
-    Files: /read these files and change none of them/,
+    Files: /The coordinator alone changes one, when the owner asks for it\./,
     Links: /such as the text of a page or the files of a public Git repository\./,
   };
   const adds = () => page().getAllByRole("button", { name: /^Add a / });

@@ -13,6 +13,7 @@ import {
   aCheckedResult,
   aHeldLine,
   aMissingResult,
+  aProject,
   aQuestion,
   aWaitingPause,
   join,
@@ -501,4 +502,30 @@ test("one button lets every agent go on that is paused for the same reason", asy
   await press("Let all 2 go on");
   const body = { reason: "money" };
   expect(server.sent).toEqual([{ method: "POST", path: "/api/agents/go-on", body }]);
+});
+
+/** Two projects of one name. The second one is in the archive and belongs to another user. */
+function giveTwoOfOneName() {
+  const own = aProject("cars", { owner: { id: "reader", name: "Reader" } });
+  const other = aProject("cars-of-bo", {
+    name: "cars",
+    owner: { id: "u2", name: "Bo" },
+    archived_at: "2026-01-03T03:04:05Z",
+  });
+  server.gives.set("/api/projects", [own]);
+  server.gives.set("/api/projects?archived=true", [own, other]);
+}
+
+test("the filter says whose a project is when it is not the own one", async () => {
+  giveTwoOfOneName();
+  await open(
+    aQuestion("a", { project_id: "cars", project: "cars" }),
+    aQuestion("b", { project_id: "cars-of-bo", project: "cars" }),
+  );
+  const filter = within(page().getByRole("group", { name: "Project" }));
+  expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    "All",
+    "cars 1",
+    "cars, of Bo 1",
+  ]);
 });

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Chat, FileOfText, Project, RunOfThread, Thread } from "../api/types";
@@ -11,8 +11,10 @@ import {
   aThread,
   join,
   settle,
+  tell,
 } from "../live/fakeServer";
-import { ALL_SETTINGS, chatAddress, threadAddress } from "./address";
+import { FakeSocket } from "../live/fakeSocket";
+import { CHATS, ALL_SETTINGS, chatAddress, threadAddress } from "./address";
 
 let server: FakeServer;
 
@@ -119,6 +121,61 @@ test("the projects in which the user can write are offered too, each with its ow
   ]);
 });
 
+test("the form says that those who share the chat lose it", async () => {
+  const line =
+    "Those you shared the chat with lose their access to it. Who has access to the project sees it there.";
+  server.gives.set(`${PATH}/members`, { members: [] });
+  give([aText(1)]);
+  await open();
+  expect(follows()).not.toContain(line);
+  // The owner shares it in another window.
+  const kim = {
+    user: { id: "u2", name: "Kim" },
+    access: "read",
+    shared_at: "2026-01-02T03:04:05Z",
+  };
+  server.gives.set(`${PATH}/members`, { members: [kim] });
+  await tell({ what: "thread", thread_id: "c1" });
+  expect(follows()).toContain(line);
+});
+
+test("the button and what follows say whose the picked project is", async () => {
+  const ofKim = { name: "parking", owner: { id: "u2", name: "Kim" } };
+  server.gives.set("/api/projects", [
+    own("parking"),
+    aProject("parking-of-kim", { ...ofKim, access: "write" }),
+  ]);
+  give([aText(1)]);
+  const form = await open();
+  fireEvent.change(form.getByRole("combobox", { name: "Project" }), {
+    target: { value: "parking-of-kim" },
+  });
+  expect(form.getByRole("button", { name: "Continue in parking, of Kim" })).toBeTruthy();
+  expect(follows()[0]).toMatch(/a thread of parking, of Kim and/);
+});
+
+test("no other project takes the place of the picked one when that goes", async () => {
+  give([aText(1)]);
+  const form = await open();
+  const project = form.getByRole<HTMLSelectElement>("combobox", { name: "Project" });
+  fireEvent.change(project, { target: { value: "parking" } });
+  server.gives.set("/api/projects", [own("invoice-export"), own("trains")]);
+  await tell({ what: "project", project_id: "parking" });
+  expect([...project.options].map((option) => option.textContent)).toEqual([
+    "Pick a project",
+    "invoice-export",
+    "trains",
+  ]);
+  expect(project.selectedOptions[0]?.textContent).toBe("Pick a project");
+  const go = form.getByRole<HTMLButtonElement>("button", { name: "Continue in the project" });
+  expect(go.disabled).toBe(true);
+  expect(form.queryByRole("list", { name: "What follows" })).toBeNull();
+  fireEvent.change(project, { target: { value: "trains" } });
+  expect(form.getByRole<HTMLButtonElement>("button", { name: "Continue in trains" }).disabled).toBe(
+    false,
+  );
+});
+
 test("the chat goes into the picked project and the page shows its thread", async () => {
   give([aText(1, { attachments: [CHART] })]);
   const form = await open();
@@ -172,7 +229,9 @@ const REMOTE = "https://git.example.org/team/tables.git";
 async function moveToRepositoryOfServer() {
   give([aText(1)]);
   const form = await open();
-  fireEvent.click(form.getByRole("button", { name: "A new project" }));
+  // Without a project there is no choice, and the form asks for a new one.
+  const another = form.queryByRole("button", { name: "A new project" });
+  if (another !== null) fireEvent.click(another);
   fireEvent.change(form.getByRole("textbox", { name: "Name" }), {
     target: { value: "table-files" },
   });
@@ -222,18 +281,80 @@ test("a chat goes into a new project with a repository of a Git server", async (
   expect(window.location.hash).toBe(threadAddress("c1"));
 });
 
+test("a person who leaves while the chat moves stays where they went", async () => {
+  const { go } = await moveToRepositoryOfServer();
+  const body = aThread("c1", { project_id: "tables" });
+  const during = () => {
+    window.location.hash = CHATS;
+  };
+  server.answers.set(`${PATH}/move`, { status: 200, body, during });
+  fireEvent.click(go);
+  await settle();
+  expect(server.sent).toHaveLength(2);
+  expect(window.location.hash).toBe(CHATS);
+});
+
+/** The chat is a thread from the first request on, and the news of it come before the answer. */
+function moveIsToldAtOnce() {
+  const path = `${PATH}/move`;
+  const during = () => {
+    server.gives.delete(PATH);
+    const news = { what: "thread", run_id: null, thread_id: "c1", project_id: "tables" };
+    FakeSocket.to("/api/live/changes").send(news);
+  };
+  server.answers.set(path, { status: 200, ...server.answers.get(path), during });
+}
+
 test("a credential that is not stored is said after the chat has moved", async () => {
+  // The user has no other project, so the new one is the first of the list.
+  server.gives.set("/api/projects", []);
   const { form, go } = await moveToRepositoryOfServer();
+  moveIsToldAtOnce();
   const detail = "The server keeps no credentials.";
   server.answers.set("/api/projects/tables/credential", { status: 409, body: { detail } });
   fireEvent.click(go);
   await settle();
+  server.gives.set("/api/projects", [own("tables")]);
+  await tell({ what: "project", project_id: "tables" });
   const said = form.getByRole("alert");
   expect(said.textContent).toContain(`its credential was not stored. ${detail}`);
   expect(within(said).getByRole("link").getAttribute("href")).toBe(
     "#/projects/tables/settings",
   );
   expect(go.disabled).toBe(true);
+  expect(form.getByRole("textbox", { name: "Name" })).toBeTruthy();
+  expect(window.location.hash).toBe(chatAddress("c1"));
+  // There is no chat any more in which a person could stay.
+  fireEvent.click(form.getByRole("button", { name: "Stay in the chat" }));
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
+});
+
+test("a chat that somebody else moved leads to its thread, also with the form open", async () => {
+  give([aText(1)]);
+  await open();
+  server.gives.delete(PATH);
+  server.gives.set("/api/threads/c1", aThread("c1"));
+  await tell({ what: "thread", thread_id: "c1", project_id: "parking" });
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
+});
+
+test("a move that is refused since the chat is gone leads to its thread", async () => {
+  give([aText(1)]);
+  const form = await open();
+  const answer = { status: 404, body: { detail: "There is no such chat." } };
+  server.answers.set(`${PATH}/move`, answer);
+  server.gives.set("/api/threads/c1", aThread("c1"));
+  server.gives.delete(PATH);
+  fireEvent.click(form.getByRole("button", { name: /^Continue in/ }));
+  await settle();
+  await tell({ what: "thread", thread_id: "c1", project_id: "parking" });
+  await waitFor(() => {
+    expect(window.location.hash).toBe(threadAddress("c1"));
+  });
 });
 
 test("without a project the form asks for a new one alone", async () => {

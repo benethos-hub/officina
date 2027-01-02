@@ -210,6 +210,10 @@ test("the page of a user gives them a new one-time password", async () => {
 
 test("the role of another user changes with the own password", async () => {
   await open("#/users/u2");
+  expect(card("Administrator").getByText(/^No\./).textContent).toBe(
+    "No. This user works in their own projects and in those shared with them for" +
+      " writing, and does not manage users.",
+  );
   await press("Change whether this is an administrator");
   give([anAccount("u2", "Kim", { role: "administrator" })]);
   await prove("Make them an administrator");
@@ -290,6 +294,18 @@ test("a user is removed with the own password, and the page leads back to the li
     body: { proof: PROOF },
   });
   expect(window.location.hash).toBe("#/users");
+});
+
+test("a person who leaves before a user is removed stays where they went", async () => {
+  await open("#/users/u2");
+  await press("Remove");
+  const during = () => {
+    window.location.hash = "#/working";
+  };
+  server.answers.set("/api/users/u2", { status: 204, during });
+  await prove("Remove Kim");
+  expect(server.sent).toHaveLength(1);
+  expect(window.location.hash).toBe("#/working");
 });
 
 test("the projects of a user who is removed go to somebody who is picked", async () => {

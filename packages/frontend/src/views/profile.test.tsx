@@ -140,6 +140,10 @@ test("a person ends other sessions and not the one of the page", async () => {
 
 test("a token is shown once and stays nowhere", async () => {
   await open();
+  expect(screen.getByText(/^A program uses the API/).textContent).toContain(
+    "It shares nothing, hands no project over and does not change the settings for all" +
+      " projects.",
+  );
   expect(screen.getByText("None yet.")).toBeDefined();
   await press("New token");
   write("What it is for", " editor ");

@@ -12,6 +12,7 @@ import { useThread } from "../live/threads";
 import { AccessTo, May, MayDoAll, OnlyReading } from "./access";
 import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
+import { fromHere } from "./fromHere";
 import { useFilesOfText } from "./heldFiles";
 import { MoveChat } from "./MoveChat";
 import { useNextText } from "./nextText";
@@ -26,9 +27,14 @@ export function ChatView({ chatId }: { chatId: string | null }) {
   const [stand, setStand] = useState(0);
   const { data: chat, unknown } = useChat(chatId, stand);
   const [asked, setAsked] = useState<"rename" | "move" | "share" | null>(null);
+  // The chat is on its way into a project, or the page says what went wrong with that.
+  const [moves, setMoves] = useState(false);
   const [text, setText, addToText] = useNextText();
   const whoseChat = useWhoseChat();
-  if (chatId !== null && unknown) return <Gone id={chatId} />;
+  // The form that moves the chat says itself how that ended. Until then the chat stays as
+  // it was, though the server does not know it any more.
+  const stays = chat !== null && asked === "move" && moves;
+  if (chatId !== null && unknown && !stays) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
   const title = chat?.title ?? "New chat";
   const whose = chat === null ? undefined : whoseChat(chat);
@@ -65,6 +71,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
               aria-expanded={asked === "move"}
               onClick={() => {
                 setAsked(asked === "move" ? null : "move");
+                setMoves(false);
               }}
             >
               Continue in a project
@@ -107,8 +114,10 @@ export function ChatView({ chatId }: { chatId: string | null }) {
           <Pinned label="Continue in a project">
             <MoveChat
               chat={chat}
+              moves={setMoves}
               cancel={() => {
                 setAsked(null);
+                setMoves(false);
               }}
             />
           </Pinned>
@@ -170,11 +179,12 @@ function ToAgent({ chat, text, setText }: ToAgentProps) {
   const files = useFilesOfText();
 
   function enter() {
+    const go = fromHere();
     void send(async () => {
       if (chat === null) {
         const id = await beginChat(text, files.ids);
         // The way back leads past the empty chat.
-        window.location.replace(chatAddress(id));
+        go(chatAddress(id), "replace");
         return;
       }
       await writeInChat(chat.id, text, files.ids);

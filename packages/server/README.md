@@ -339,6 +339,10 @@ access.
 
 - An access is to read the project, or to write in it. Who writes can read, and lets the
   agents there work. The owner alone changes the project itself.
+- A command of an agent can read the credential for the remote, so who writes can get hold
+  of it. Give a credential that reaches this one repository alone.
+- Who reads can have the repository packed anew for a download. A project has one pack,
+  and the new one takes the place of the one that was there.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
 - A project says in `access` what the one who asks has there: `owner`, `write` or `read`.
@@ -679,14 +683,17 @@ began the run, wrote to the coordinator or answered a question of it.
 
 - **What another user writes counts for nothing here.** The coordinator is told that only
   the owner can have it changed. When others took part in the run too, the owner has to have
-  named a link that goes or gets another address, and an attachment that is saved.
+  named a link that goes or gets another address, and an attachment that is saved. What the
+  owner named in an earlier run does not count then.
 - **The newest answer counts when it was for the owner alone.** A short yes can mean
   something else when the answer was for another user. An answer to notices was for
   everybody who took part until then, in the console and in the threads that the notices
   tell of. The server does not store for whom the coordinator entered a run in a thread.
 - **What opens something new, or cannot be taken back, takes more.** A new address has
   to stand in what the owner wrote, or in a question or the newest answer that the
-  owner got. The same holds for the name of a file that is to go.
+  owner got. The same holds for the name of a file that is to go. With the owner alone in
+  the run a text of an earlier run counts as well. When others took part too, it has to be
+  one of this run. The newest answer is one when the owner began the run.
 - **The instructions of the project reach every agent of every later run.** So the exact
   words have to have stood before the owner in this very run, those that come and those
   that go: in what the owner wrote, in a question that the owner answered, or in the
@@ -1183,8 +1190,8 @@ access.
 ## The files of a project
 
 A project has files beside its repository. What a person gives is an attachment, and what
-an agent saves is a result. The coordinator adds and changes an attachment too, when a
-person asks for it. The server keeps both in PostgreSQL.
+an agent saves is a result. The coordinator adds and changes an attachment too, when the
+owner of the project asks for it. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.
@@ -1323,8 +1330,9 @@ person asks for it. The server keeps both in PostgreSQL.
   - `left_out` names what of the commit is not in it. That is a repository inside of this
     one, a link that leads out of it, or a name that is not safe to unpack.
   - The server reads the names in a pack when its last part arrives. With a name that would
-    not land in the folder `repository` the whole pack is `failed`, and also when it cannot
-    be read. A worker leaves out such names before, so then something is wrong with the pack.
+    not land in the folder `repository` the whole pack is `failed`. That holds also when an
+    entry carries a second name, and when the pack cannot be read. A worker writes no such
+    pack, so then something is wrong with it.
   - The answer is 409 without a repository, and before the first run of the project.
   - A project has one pack. A new one takes the place of one that ended. A download of the
     one before breaks off then.
@@ -1534,9 +1542,11 @@ sends a token of a user.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
   it shows it once. The database holds its SHA-256. That is enough for a value that nobody
   can guess, and so it is for a session.
-- A token does not reach the users, the record of the sign-ins, who has access to a project
-  or a chat, or what lies below `/api/me`. Only `GET /api/me` is open to it. It reads the
-  settings for all projects and does not change them.
+- A token does not reach the users, the record of the sign-ins, the list of those with
+  access to a project or a chat, or what lies below `/api/me`. Only `GET /api/me` is open
+  to it. It reads the settings for all projects and does not change them.
+- What was changed about the access to a project stands in the changes of the project. A
+  token reads them as its user does.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.
