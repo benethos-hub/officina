@@ -226,16 +226,17 @@ async def test_the_owner_alone_decides_on_a_command(
 ) -> None:
     owner, body = people["owner"], OF_A_CHAT[VERDICT]
 
-    async def commands() -> list[str]:
-        waiting = await owner.read("/api/waiting")
+    async def commands(who: str) -> list[str]:
+        waiting = await people[who].read("/api/waiting")
         return [one["command"]["command"] for one in waiting if one["command"]]
 
     for who in ("reader", "writer"):
         refused = await people[who].ask(VERDICT, body, **chat)
         assert told(refused) == (403, '{"detail":"Only the owner does this."}')
-        assert await commands() == ["make"]
+        # It is in the list of the one who decides on it.
+        assert (await commands(who), await commands("owner")) == ([], ["make"])
     assert (await owner.ask(VERDICT, body, **chat)).status_code == 204
-    assert await commands() == []
+    assert await commands("owner") == []
 
 
 async def test_the_lists_hold_what_an_access_opens(

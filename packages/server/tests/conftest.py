@@ -121,6 +121,7 @@ from benethos_officina_worker.connection.opening import connect as connect_worke
 from given_console import Coordinator
 from given_memory import Marking, Memories, Upkeep
 from given_messages import given
+from given_projects import Filling
 from given_runs import Family, Work, Yard
 from given_times import Clock
 
@@ -1024,6 +1025,19 @@ def yard_of(
         )
 
     return yard
+
+
+@pytest.fixture
+def filling(
+    database: Database,
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    verdicts: Verdicts,
+    user_id: UUID,
+) -> Filling:
+    """Enters projects of the user of a test, and lets something wait in them."""
+    return Filling(database, projects, threads, work, verdicts, user_id)
 
 
 @pytest.fixture

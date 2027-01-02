@@ -269,7 +269,7 @@
     "/api/waiting": {
       "get": {
         "summary": "List What Waits",
-        "description": "List every question and every command that waits for a person.\n\nThey come from the projects and the chats in which the reader can write. Only\nthe owner decides on a command. `project` leaves those of a project.",
+        "description": "List every question and every command that waits for the user.\n\nThey come from the projects and the chats in which the user can write. A command\nis for the owner alone. `project` leaves those of a project.",
         "operationId": "list_what_waits_api_waiting_get",
         "parameters": [
           {
@@ -321,7 +321,7 @@
     "/api/waiting/lines": {
       "get": {
         "summary": "List Held Lines",
-        "description": "List every thread whose line is held while runs wait in it.\n\nA person or the coordinator of the project lets it go on. No agent waits there.\n`project` leaves those of a project.",
+        "description": "List every thread whose line is held while runs wait in it.\n\nThe user can let each of them go on. So can the coordinator of its project. No\nagent waits there. `project` leaves those of a project.",
         "operationId": "list_held_lines_api_waiting_lines_get",
         "parameters": [
           {
@@ -373,7 +373,7 @@
     "/api/waiting/results": {
       "get": {
         "summary": "List Waiting Results",
-        "description": "List every result on which a person decides. No run waits there.\n\nThe coordinator checked one, and a person closes its thread with it or without\nit. Or somebody took one, and it is not at the Git server of its project, or not\nin the branch that threads start from. `bring-in` asks for that one once more.\n`project` leaves those of a project.",
+        "description": "List every result on which the user decides. No run waits there.\n\nThe coordinator checked one, and a person closes its thread with it or without\nit. Or somebody took one, and it is not at the Git server of its project, or not\nin the branch that threads start from. `bring-in` asks for that one once more.\n`project` leaves those of a project.",
         "operationId": "list_waiting_results_api_waiting_results_get",
         "parameters": [
           {
@@ -425,7 +425,7 @@
     "/api/waiting/pauses": {
       "get": {
         "summary": "List Waiting Pauses",
-        "description": "List every paused agent that waits for a person.\n\nMoney, a key or the model is the reason. An agent whose provider is away goes on\nby itself and is not here. They come from the projects and the chats in which\nthe reader can write. `project` leaves those of a project.",
+        "description": "List every paused agent that waits for the user.\n\nMoney, a key or the model is the reason. An agent whose provider is away goes on\nby itself and is not here. They come from the projects and the chats in which\nthe user can write. `project` leaves those of a project.",
         "operationId": "list_waiting_pauses_api_waiting_pauses_get",
         "parameters": [
           {
@@ -5041,7 +5041,7 @@
     "/api/overview/projects": {
       "get": {
         "summary": "List Standing Projects",
-        "description": "List projects with how each one stands, in the order of their names.\n\nWithout `state` the archive is left out. `text` is a part of the name or of\nthe description.",
+        "description": "List projects with how each one stands, in the order of their names.\n\nWithout `state` the archive is left out. `text` is a part of the name or of\nthe description. A project needs a person when something there waits for the\nuser who asks.",
         "operationId": "list_standing_projects_api_overview_projects_get",
         "parameters": [
           {
@@ -5152,7 +5152,7 @@
     "/api/projects/{project_id}/threads/page": {
       "get": {
         "summary": "Page Threads",
-        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow. With `waiting` there\nare none in a project in which the reader does not let agents work.",
+        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow. With `waiting` they\nare those in which something waits for the user who asks.",
         "operationId": "page_threads_api_projects__project_id__threads_page_get",
         "parameters": [
           {
@@ -6013,7 +6013,7 @@
     "/api/waiting/points": {
       "get": {
         "summary": "List Point Questions",
-        "description": "List the points for the memory of a project that a person decides on.\n\nNo run waits for them. `project` leaves those of a project.",
+        "description": "List the points for the memory of the own projects that a person decides on.\n\nNo run waits for them. `project` leaves those of a project.",
         "operationId": "list_point_questions_api_waiting_points_get",
         "parameters": [
           {

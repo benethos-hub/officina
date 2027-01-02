@@ -3,29 +3,26 @@
 Most tests let a condition in ``data/storage/project_access.py`` leave one of two
 projects out. What is there of that project is then in no list and no count. The user
 then finds no place of it either, as it is without an access, so the live news say
-nothing of it. The last tests are about the two conditions themselves, and about the
-users whom they let through.
+nothing of it. The last tests are about the three conditions themselves, and about the
+users whom they let through. ``test_what_waits_for_whom.py`` tells what waits for which
+of them.
 """
 
 from __future__ import annotations
 
-import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
 
-import psycopg
 import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import Select, select
 
 from benethos_officina_common.messaging.event_data import SkillLoadEndedData
 from benethos_officina_common.messaging.events import SkillLoadEnded
-from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
-from benethos_officina_common.states import PointLevel, PointState
 from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.storage import project_access
 from benethos_officina_server.data.storage.database import Database
@@ -34,21 +31,23 @@ from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.runs.live import Change, Changes, Live
+from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.skills import Skill, Skills
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.workers import Workers
-from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.shared.places import Thing
 from benethos_officina_server.web.paths import PATHS
+from given_news import told
+from given_projects import Filled, Filling
 
 Work = Callable[[UUID], Awaitable[Any]]
 LeaveOut = Callable[..., None]
 
-# The two conditions.
+# The three conditions.
 READS = "readable_projects"
 OPERATES = "operable_projects"
+OWNS = "owned_projects"
 
 
 @dataclass(frozen=True)
@@ -70,7 +69,7 @@ QUERIES: dict[str, Asks] = {
     "GET /api/waiting/lines": Asks(OPERATES),
     "GET /api/waiting/results": Asks(OPERATES),
     "GET /api/waiting/pauses": Asks(OPERATES),
-    "GET /api/waiting/points": Asks(OPERATES),
+    "GET /api/waiting/points": Asks(OWNS),
     "GET /api/state": Asks(READS),
     "GET /api/skills": Asks(READS),
     "LIVE /api/live/changes": Asks(READS),
@@ -154,103 +153,20 @@ def workers_heard(workers: Workers, monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@dataclass
-class Filled:
-    """A project with something in every list, and what names it."""
-
-    id: UUID
-    name: str
-    thread_ids: list[UUID] = field(default_factory=list)
-    run_ids: list[UUID] = field(default_factory=list)
-    agent_ids: list[UUID] = field(default_factory=list)
-    paused: Any = None
-    # An agent whose turn goes on.
-    busy: Any = None
-
-    def names(self) -> list[str]:
-        ids = [self.id, *self.thread_ids, *self.run_ids, *self.agent_ids]
-        return [self.name, *map(str, ids)]
-
-
 Fill = Callable[[str], Awaitable[Filled]]
 
 
 @pytest.fixture
-def fill(
-    database: Database,
-    tables: str,
-    projects: Projects,
-    threads: Threads,
-    work: Work,
-    events: Events,
-) -> Fill:
-    async def enter(found: Filled, title: str, *tasks: str) -> UUID:
-        thread = await threads.open(found.id, f"{found.name} tide {title}", None)
-        found.thread_ids.append(thread.id)
-        for task in tasks:
-            run_id = await threads.enter(thread.id, f"{found.name} {task}", "engineer")
-            found.run_ids.append(run_id)
-        return thread.id
+def fill(filling: Filling, events: Events) -> Fill:
+    """Enter projects with something in every list. An agent there loaded a skill."""
 
-    async def begin(found: Filled) -> Any:
-        family = await work(found.run_ids[-1])
-        found.agent_ids.append(family.root)
-        return family
-
-    async def load_skill(family: Any) -> None:
-        frame = family._frame(family.root)
+    async def filled(name: str) -> Filled:
+        found = await filling(name)
+        family = found.families["works"]
         data = SkillLoadEndedData(
             call_id="a", skill="letter", loaded=True, missing=None
         )
-        await events.take(SkillLoadEnded(**frame, data=data))
-
-    async def filled(name: str) -> Filled:
-        project = await projects.enter(
-            name,
-            makes_repository=True,
-            description="tide",
-            skills=("gone",),
-            # Every thread below works at the same time.
-            threads_at_work=8,
-        )
-        found = Filled(project.id, name)
-        # A question waits.
-        await enter(found, "asks", "ask")
-        asking = await begin(found)
-        await asking.ask(asking.root, f"{name} which one?")
-        await asking.wait("ask")
-        await enter(found, "works", "work")
-        found.busy = await begin(found)
-        # An agent is paused until a person adds money. It loaded a skill before.
-        await enter(found, "pays", "pay")
-        found.paused = await begin(found)
-        await load_skill(found.paused)
-        await found.paused.pause(reason="money")
-        # A run failed, and another one is held behind it.
-        failing = await enter(found, "fails", "fail")
-        family = await begin(found)
-        run_id = await threads.enter(failing, f"{name} behind", "engineer")
-        found.run_ids.append(run_id)
-        await family.fail(family.root)
-        # A result that was checked waits, and a point for the memory.
-        checked = await enter(found, "checked")
-        with psycopg.connect(tables) as connection:
-            connection.execute(
-                "UPDATE threads SET checked_at = now(), checked_in_run_id = %s"
-                " WHERE id = %s",
-                (found.run_ids[0], checked),
-            )
-        async with database.transaction() as data:
-            number = await data.points.add(
-                NewPoint(
-                    level=PointLevel.PROJECT,
-                    project_id=found.id,
-                    kind=PointKind.FACT,
-                    text=f"{name} tide is high.",
-                    state=PointState.OFFERED,
-                )
-            )
-            await data.points.give([number], to_person=True)
+        await events.take(SkillLoadEnded(**family._frame(family.root), data=data))
         return found
 
     return filled
@@ -276,7 +192,7 @@ def test_each_list_without_an_id_is_named() -> None:
     assert read == set(LISTS) | NAMES_NO_PROJECT, "enter the new path above"
 
 
-@pytest.mark.parametrize("condition", [READS, OPERATES])
+@pytest.mark.parametrize("condition", [READS, OPERATES, OWNS])
 @pytest.mark.usefixtures("workers_heard")
 async def test_a_list_holds_no_project_that_its_condition_leaves_out(
     condition: str, api: AsyncClient, fill: Fill, leave_out: LeaveOut
@@ -290,7 +206,7 @@ async def test_a_list_holds_no_project_that_its_condition_leaves_out(
     for route in LISTS:
         after = await _text_of(api, route)
         assert _in(after, kept), route
-        # The other condition takes nothing from it.
+        # The other conditions take nothing from it.
         is_out = QUERIES[route].condition == condition
         assert (_in(after, out) == []) == is_out, route
 
@@ -312,47 +228,6 @@ async def test_the_counts_beside_the_projects_leave_one_out(
     assert (after["every"], after["needs_person"]) == (1, 1)
 
 
-async def test_what_waits_is_counted_where_the_user_decides_on_it(
-    api: AsyncClient, fill: Fill, leave_out: LeaveOut
-) -> None:
-    await fill("parking")
-    out = await fill("harbor")
-
-    async def rows() -> tuple[dict[str, Any], dict[str, int]]:
-        found = (await _read(api, "/api/overview/projects")).json()
-        return {one["name"]: one for one in found["projects"]}, found["by_state"]
-
-    async def waiting() -> tuple[list[str], int, int]:
-        path = f"/api/projects/{out.id}/threads/page"
-        listed = (await _read(api, path, state="waiting")).json()
-        counts = listed["by_state"]
-        return (
-            [one["standing"] for one in listed["threads"]],
-            counts["waiting"],
-            counts["every"],
-        )
-
-    before, counted = await rows()
-    numbers = [one for one in before["harbor"] if one.endswith("_waiting")]
-    assert len(numbers) == 7
-    assert before["harbor"]["standing"] == "needs_person"
-    assert (counted["every"], counted["needs_person"]) == (2, 2)
-    standings = ["to_confirm", "held", "asks", "asks"]
-    assert await waiting() == (standings, 4, 5)
-    # Somebody else decides there. So nothing waits for the user.
-    leave_out(out.id, OPERATES)
-    after, counted = await rows()
-    assert [after["harbor"][one] for one in numbers] == [0] * 7
-    assert after["harbor"]["standing"] == "working"
-    assert after["parking"] == before["parking"]
-    assert (counted["every"], counted["needs_person"]) == (2, 1)
-    assert await waiting() == ([], 0, 5)
-    # A thread still says how it stands.
-    path = f"/api/projects/{out.id}/threads/page"
-    page = (await _read(api, path)).json()
-    assert {one["standing"] for one in page["threads"]} == {*standings, "working"}
-
-
 async def test_an_id_outside_of_a_path_finds_nothing_that_is_left_out(
     api: AsyncClient, fill: Fill, leave_out: LeaveOut
 ) -> None:
@@ -361,8 +236,8 @@ async def test_an_id_outside_of_a_path_finds_nothing_that_is_left_out(
         assert (await _read(api, path, project=str(out.id))).json() != [], path
     behind = str(out.run_ids[0])
     assert (await _read(api, "/api/runs", after=behind)).status_code == 200
-    leave_out(out.id)
-    leave_out(out.id, OPERATES)
+    for condition in (READS, OPERATES, OWNS):
+        leave_out(out.id, condition)
     for path in FILTERED:
         assert (await _read(api, path, project=str(out.id))).json() == [], path
     # As for an id that nobody has.
@@ -386,7 +261,7 @@ async def test_a_text_takes_no_file_of_a_project_that_is_left_out(
     entered = await api.post(f"/api/threads/{theirs.id}/runs", json=body)
     assert entered.status_code == 201, entered.text
     leave_out(out.id)
-    own = f"/api/threads/{kept.thread_ids[0]}/runs"
+    own = f"/api/threads/{kept.threads['asks']}/runs"
 
     async def along(one: object) -> tuple[int, str]:
         answer = await api.post(own, json={"task": "Look.", "attachments": [str(one)]})
@@ -402,23 +277,12 @@ async def test_only_pauses_that_may_be_ended_one_by_one_end_together(
     leave_out(out.id, OPERATES)
     answer = await api.post("/api/agents/go-on", json={"reason": "money"})
     assert answer.status_code == 204, answer.text
-    assert await kept.paused.state() != "paused"
-    assert await out.paused.state() == "paused"
-
-
-async def _told(changes: Changes) -> list[Change | RequestSign]:
-    """Take what a listener gets until nothing more comes."""
-    found: list[Change | RequestSign] = []
-    try:
-        while True:
-            async with asyncio.timeout(0.5):
-                found.append(await changes.next())
-    except TimeoutError:
-        return found
+    assert await kept.families["pays"].state() != "paused"
+    assert await out.families["pays"].state() == "paused"
 
 
 def _sign(found: Filled) -> RequestSign:
-    family = found.busy
+    family = found.families["works"]
     return RequestSign(
         run_id=family.run_id,
         agent_id=family.root,
@@ -433,8 +297,8 @@ def _sign(found: Filled) -> RequestSign:
     ("conditions", "heard"),
     [
         # Who does not read a project does not decide in it either.
-        ((READS, OPERATES), set()),
-        ((OPERATES,), {"run", "thread", "project", "memory", "sign"}),
+        ((READS, OPERATES, OWNS), set()),
+        ((OPERATES, OWNS), {"run", "thread", "project", "memory", "sign"}),
     ],
     ids=["a stranger", "a reader"],
 )
@@ -443,13 +307,11 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
     heard: set[str],
     database: Database,
     live: Live,
-    fill: Fill,
-    threads: Threads,
-    work: Work,
+    filling: Filling,
     leave_out: LeaveOut,
     user_id: UUID,
 ) -> None:
-    kept, out = await fill("parking"), await fill("harbor")
+    kept, out = await filling("parking"), await filling("harbor")
     for condition in conditions:
         leave_out(out.id, condition)
     signs = Signs(database, live)
@@ -457,19 +319,13 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
     async def news_of(found: Filled) -> set[str]:
         """Change what every list shows, let a request run, and say what is told."""
         await signs.take(_sign(found))
-        thread = await threads.open(found.id, f"{found.name} tide new", None)
-        found.thread_ids.append(thread.id)
-        run_id = await threads.enter(thread.id, f"{found.name} more", "engineer")
-        found.run_ids.append(run_id)
-        family = await work(run_id)
-        await family.ask(family.root, f"{found.name} what now?")
-        await family.wait("ask")
+        await filling.question(found, "new")
         live.put(Change("project", project_id=found.id))
         live.put(Change("memory", project_id=found.id))
-        told = await _told(changes)
+        news = await told(changes)
         (other,) = {kept.id, out.id} - {found.id}
-        assert str(other) not in str(told)
-        return {one.what if isinstance(one, Change) else "sign" for one in told}
+        assert str(other) not in str(news)
+        return {one.what if isinstance(one, Change) else "sign" for one in news}
 
     with live.changes(by=user_id) as changes:
         await changes.begin()
@@ -488,9 +344,9 @@ async def test_a_page_that_is_opened_later_gets_no_sign_of_what_is_left_out(
     leave_out(out.id)
     with live.changes(by=user_id) as changes:
         await changes.begin()
-        told = await _told(changes)
-    assert [one.run_id for one in told if isinstance(one, RequestSign)] == [
-        kept.busy.run_id
+        news = await told(changes)
+    assert [one.run_id for one in news if isinstance(one, RequestSign)] == [
+        kept.families["works"].run_id
     ]
 
 
@@ -528,15 +384,15 @@ async def given(
 async def test_a_user_has_the_own_projects_and_those_that_were_shared(
     database: Database, user_id: UUID, another_user_id: UUID
 ) -> None:
-    own = {"read", "written", "kept"}
-    for by, reads, operates in (
+    own, theirs = {"read", "written", "kept"}, {"theirs"}
+    for by, *wanted in (
         # An administrator, who has no more than others.
-        (user_id, own, own),
-        (another_user_id, {"theirs", "read", "written"}, {"theirs", "written"}),
-        (uuid4(), set(), set()),
+        (user_id, own, own, own),
+        (another_user_id, theirs | {"read", "written"}, theirs | {"written"}, theirs),
+        (uuid4(), set(), set(), set()),
     ):
-        assert await _names(database, READS, by) == reads
-        assert await _names(database, OPERATES, by) == operates
+        for condition, names in zip((READS, OPERATES, OWNS), wanted, strict=True):
+            assert await _names(database, condition, by) == names, condition
 
 
 @pytest.mark.projects("private")
@@ -552,16 +408,15 @@ async def test_each_list_is_for_who_has_the_right_in_the_project(
     stranger = await somebody("Stranger")
     administrator = await somebody("Administrator", Role.ADMINISTRATOR)
     for route in LISTS:
-        reads = QUERIES[route].condition == READS
-        for page, is_there in (
-            (api, True),
-            (writer.api, True),
-            (reader.api, reads),
-            (stranger.api, False),
-            (administrator.api, False),
+        for page, has in (
+            (api, {READS, OPERATES, OWNS}),
+            (writer.api, {READS, OPERATES}),
+            (reader.api, {READS}),
+            (stranger.api, set()),
+            (administrator.api, set()),
         ):
             there = _in(await _text_of(page, route), found)
-            assert bool(there) == is_there, (route, there)
+            assert bool(there) == (QUERIES[route].condition in has), (route, there)
 
 
 @pytest.mark.projects("open")
@@ -570,5 +425,5 @@ async def test_while_projects_are_open_every_user_has_them_all(
     database: Database, user_id: UUID
 ) -> None:
     for by in (user_id, uuid4()):
-        for condition in (READS, OPERATES):
+        for condition in (READS, OPERATES, OWNS):
             assert len(await _names(database, condition, by)) == 4

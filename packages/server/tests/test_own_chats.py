@@ -256,15 +256,17 @@ async def test_the_lists_hold_the_own_chats_alone(
             ([one["id"] for one in found["chats"]["hits"]], found["chats"]["more"]),
             [one["thread_id"] for one in runs],
             [one["thread_id"] for one in at_work],
-            {one["run_id"] for one in waiting},
+            sorted((one["run_id"], one["command"] is None) for one in waiting),
         ]
 
-    whole = [[chat_id], (1, 1), ([chat_id], False), [chat_id], [chat_id], {run_id}]
+    whole = [[chat_id], (1, 1), ([chat_id], False), [chat_id], [chat_id]]
+    # A command and a question wait there.
+    whole += [[(run_id, False), (run_id, True)]]
     assert await lists(people.bo) == whole
     assert await lists(people.program) == whole
-    cy = [[of_cy], (1, 1), ([of_cy], False), [of_cy], [of_cy], set()]
+    cy = [[of_cy], (1, 1), ([of_cy], False), [of_cy], [of_cy], []]
     assert await lists(people.cy) == cy
-    assert await lists(people.ada) == [[], (0, 0), ([], False), [], [], set()]
+    assert await lists(people.ada) == [[], (0, 0), ([], False), [], [], []]
     # The place after a chat of somebody else is no place.
     after = await people.cy.browser.get("/api/chats", params={"after": chat_id})
     behind = await people.cy.browser.get("/api/chats", params={"after": str(uuid4())})

@@ -43,7 +43,7 @@ def add_entry_routes(
     async def list_point_questions(
         by: By, project: UUID | None = None
     ) -> list[PointQuestion]:
-        """List the points for the memory of a project that a person decides on.
+        """List the points for the memory of the own projects that a person decides on.
 
         No run waits for them. `project` leaves those of a project.
         """
