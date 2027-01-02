@@ -137,16 +137,19 @@ test("a project without a remote has no credential to speak of", async () => {
   expect(server.sent).toEqual([]);
 });
 
-test("the list says whose each project is", async () => {
+test("the list says whose each project is, and whether an own one is shared", async () => {
   const projects = [
     aProjectInList("parking", { owner: ROBIN }),
-    aProjectInList("trains", { owner: KIM }),
+    aProjectInList("boats", { owner: ROBIN, shared: true }),
+    aProjectInList("trains", { owner: KIM, access: "read", shared: true }),
   ];
   server.gives.set("/api/overview/projects", aProjectList(projects));
   await open("#/overview");
   const tiles = within(screen.getByRole("region", { name: "Projects" })).getAllByRole("link");
-  expect(tiles.map((tile) => /Belongs to (you|Kim)/.exec(tile.textContent)?.[1])).toEqual([
-    "you",
-    "Kim",
+  const line = /Private|Shared|Belongs to Kim/;
+  expect(tiles.map((tile) => line.exec(tile.textContent)?.[0])).toEqual([
+    "Private",
+    "Shared",
+    "Belongs to Kim",
   ]);
 });
