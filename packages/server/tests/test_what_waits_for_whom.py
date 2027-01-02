@@ -7,7 +7,6 @@ for a reader. The lists, the counts, the filters and the live news all say the s
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -20,8 +19,9 @@ from httpx import AsyncClient
 
 from benethos_officina_common.users import Access, Role
 from benethos_officina_server.domain.rights import Right
-from benethos_officina_server.domain.runs.live import Change, Changes, Live
+from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.web.paths import PATHS
+from given_news import told
 from given_projects import Filling
 
 pytestmark = pytest.mark.projects("private")
@@ -209,18 +209,6 @@ async def test_the_filter_of_the_threads_leaves_what_waits_for_its_reader(
         assert sum(one[number] for one in of_reader) == 1
 
 
-async def _is_told(changes: Changes) -> bool:
-    """Say whether a listener gets the news that something else waits."""
-    try:
-        async with asyncio.timeout(0.5):
-            while True:
-                change = await changes.next()
-                if isinstance(change, Change) and change.what == "waiting":
-                    return True
-    except TimeoutError:
-        return False
-
-
 @pytest.mark.parametrize("kind", [one for one in WAITS if one != "point"])
 async def test_the_live_news_tell_those_who_decide(
     kind: str, filling: Filling, let_in_to: LetIn, live: Live
@@ -237,8 +225,8 @@ async def test_the_live_news_tell_those_who_decide(
         await getattr(filling, kind)(found)
         # A result that was checked is told of with its thread.
         live.put(Change("thread", project_id=found.id))
-        told = await asyncio.gather(*map(_is_told, listening.values()))
-    hears = {who for who, is_told in zip(listening, told, strict=True) if is_told}
+        news = {who: await told(changes) for who, changes in listening.items()}
+    hears = {who for who, changes in news.items() if Change("waiting") in changes}
     assert hears == {who for who, decides in DECIDES_ON.items() if kind in decides}
 
 

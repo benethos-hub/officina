@@ -8,7 +8,6 @@ they let through. ``test_what_waits_for_whom.py`` tells what waits for which of 
 
 from __future__ import annotations
 
-import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -29,12 +28,13 @@ from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.threads import Threads
-from benethos_officina_server.domain.runs.live import Change, Changes, Live
+from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.signs import Signs
 from benethos_officina_server.domain.skills import Skill, Skills
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.paths import PATHS
+from given_news import told
 from given_projects import Filled, Filling
 
 Work = Callable[[UUID], Awaitable[Any]]
@@ -265,17 +265,6 @@ async def test_only_pauses_that_may_be_ended_one_by_one_end_together(
     assert await out.families["pays"].state() == "paused"
 
 
-async def _told(changes: Changes) -> list[Change | RequestSign]:
-    """Take what a listener gets until nothing more comes."""
-    found: list[Change | RequestSign] = []
-    try:
-        while True:
-            async with asyncio.timeout(0.5):
-                found.append(await changes.next())
-    except TimeoutError:
-        return found
-
-
 def _sign(found: Filled) -> RequestSign:
     family = found.families["works"]
     return RequestSign(
@@ -317,10 +306,10 @@ async def test_the_live_news_say_nothing_of_a_project_that_is_left_out(
         await filling.question(found, "new")
         live.put(Change("project", project_id=found.id))
         live.put(Change("memory", project_id=found.id))
-        told = await _told(changes)
+        news = await told(changes)
         (other,) = {kept.id, out.id} - {found.id}
-        assert str(other) not in str(told)
-        return {one.what if isinstance(one, Change) else "sign" for one in told}
+        assert str(other) not in str(news)
+        return {one.what if isinstance(one, Change) else "sign" for one in news}
 
     with live.changes(by=user_id) as changes:
         await changes.begin()
@@ -339,8 +328,8 @@ async def test_a_page_that_is_opened_later_gets_no_sign_of_what_is_left_out(
     leave_out(out.id)
     with live.changes(by=uuid4()) as changes:
         await changes.begin()
-        told = await _told(changes)
-    assert [one.run_id for one in told if isinstance(one, RequestSign)] == [
+        news = await told(changes)
+    assert [one.run_id for one in news if isinstance(one, RequestSign)] == [
         kept.families["works"].run_id
     ]
 
