@@ -116,7 +116,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     @app.post(
         "/api/chats/{chat_id}/move",
         responses={
-            403: {"description": "The project belongs to another user"},
+            403: {"description": "The user can only read the project"},
             404: {"description": "Unknown chat or project"},
             409: {"description": "The chat cannot go into this project now"},
         },
@@ -124,8 +124,8 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     async def move_chat(chat_id: UUID, move: MoveOfChat, by: By) -> Thread:
         """Take a chat into a project. It is a thread there, with the same id.
 
-        The user has to own the project. There is no way back. The server refuses it
-        while a run of the chat works or waits.
+        The user has to own the project, or to write in it. There is no way back. The
+        server refuses it while a run of the chat works or waits.
         """
         with (
             refuse_gone(),
@@ -162,7 +162,7 @@ def _refuse_move() -> Iterator[None]:
         raise unknown_project() from None
     except NotAllowedError:
         raise HTTPException(
-            403, "Only the owner of a project takes a chat into it."
+            403, "You can read this project, and a chat goes only where you can write."
         ) from None
     except ProjectArchivedError:
         raise HTTPException(409, "The project is archived. It takes no chat.") from None

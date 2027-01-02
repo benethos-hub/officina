@@ -2210,7 +2210,7 @@
     "/api/projects/{project_id}/owner": {
       "put": {
         "summary": "Hand Project Over",
-        "description": "Give the own project to another user. The credential for its remote goes.\n\nThe owner before can still read it. A program with a token does not do this.",
+        "description": "Give the own project to another user. The credential for its remote goes.\n\nThe owner before can still write in it. A program with a token does not do this.",
         "operationId": "hand_project_over_api_projects__project_id__owner_put",
         "parameters": [
           {
@@ -4585,7 +4585,7 @@
     "/api/chats/{chat_id}/move": {
       "post": {
         "summary": "Move Chat",
-        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThe user has to own the project. There is no way back. The server refuses it\nwhile a run of the chat works or waits.",
+        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThe user has to own the project, or to write in it. There is no way back. The\nserver refuses it while a run of the chat works or waits.",
         "operationId": "move_chat_api_chats__chat_id__move_post",
         "parameters": [
           {
@@ -4621,7 +4621,7 @@
             }
           },
           "403": {
-            "description": "The project belongs to another user"
+            "description": "The user can only read the project"
           },
           "404": {
             "description": "Unknown chat or project"
@@ -4749,7 +4749,7 @@
     "/api/projects/{project_id}/members/{user_id}": {
       "put": {
         "summary": "Give Access To Project",
-        "description": "Give another user access to the own project, or change the one of that user.\n\nIt is to read the project. The server takes no access to write in one yet.",
+        "description": "Give another user access to the own project, or change the one of that user.\n\nIt is to read the project, or to write in it. Who writes can read, and lets the\nagents there work. The owner alone changes the project itself.",
         "operationId": "give_access_to_project_api_projects__project_id__members__user_id__put",
         "parameters": [
           {

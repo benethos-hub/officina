@@ -33,10 +33,10 @@ class Owners:
     async def hand_over(self, project_id: UUID, to: UUID, *, by: UUID) -> Project:
         """Give a project to another user. One in the archive goes too.
 
-        The owner before can still read it, until the next one ends that. ``give`` says
-        when it gets another name. Nothing happens when the user owns it already. Raise
-        ``UnknownProjectError``, ``NoNextOwnerError``, ``NotAllowedError`` when ``by``
-        is not the owner, or ``UserGoneError``.
+        The owner before can still write in it, until the next one ends that. ``give``
+        says when it gets another name. Nothing happens when the user owns it already.
+        Raise ``UnknownProjectError``, ``NoNextOwnerError``, ``NotAllowedError`` when
+        ``by`` is not the owner, or ``UserGoneError``.
         """
         async with self._database.transaction() as data:
             # A user is held before a project, as the removal of one does it.
@@ -49,7 +49,7 @@ class Owners:
             if to == by:
                 return project
             await give(data, project, to, by=by)
-            await data.project_members.give(project_id, by, Access.READ)
+            await data.project_members.give(project_id, by, Access.WRITE)
             given = await data.projects.one(project_id)
         if given is None:  # pragma: no cover
             raise UnknownProjectError(str(project_id))
