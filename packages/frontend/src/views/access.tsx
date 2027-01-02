@@ -15,12 +15,6 @@ export type Access = Project["access"];
 /** To let the agents there work, or to change the project or the chat itself. */
 export type Act = "operate" | "own";
 
-/** The access at a project or at a chat. Nothing else reads it. */
-function accessOf(at: Project | Chat): Access {
-  // S6: a chat names its access too. Until then it counts as the own one.
-  return "owner" in at ? at.access : "owner";
-}
-
 function lets(access: Access, act: Act): boolean {
   return act === "own" ? access === "owner" : access !== "read";
 }
@@ -45,7 +39,7 @@ export function AccessTo({ at, children }: AccessToProps) {
 }
 
 function hereAt(at: Project | Chat): Here {
-  const access = accessOf(at);
+  const { access } = at;
   return "owner" in at
     ? { access, what: "project", owner: at.owner }
     : { access, what: "chat", owner: at.opened_by_user };
@@ -69,7 +63,7 @@ export function useMay(act: Act): boolean {
 
 /** The same for each of several projects, for a choice among them. */
 export function useMayAt(): (at: Project, act: Act) => boolean {
-  return (at, act) => lets(accessOf(at), act);
+  return (at, act) => lets(at.access, act);
 }
 
 interface MayProps {

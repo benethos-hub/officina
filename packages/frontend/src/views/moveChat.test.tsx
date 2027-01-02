@@ -91,7 +91,7 @@ test("the form offers the projects that take a chat and says what follows", asyn
   expect(follows()).toEqual([
     "The chat becomes a thread of invoice-export and leaves the list of the chats.",
     "The next task goes to the agents of the project. They get its instructions, and its repository when it has one.",
-    "From then on every user of this server sees the whole chat and its files, and there is no way back.",
+    "From then on everybody with access to the project sees the whole chat and its files, and there is no way back.",
   ]);
   expect(form.getByRole("button", { name: "Continue in invoice-export" })).toBeTruthy();
 });

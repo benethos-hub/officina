@@ -16,7 +16,8 @@ import { useLoaded } from "./loaded";
 import type { Loaded, Options } from "./loaded";
 import { readSomeThreads } from "./pages";
 
-function pathOf(id: string): string {
+/** The address of one project in the API. */
+export function apiPathOfProject(id: string): string {
   return `/api/projects/${encodeURIComponent(id)}`;
 }
 
@@ -54,7 +55,7 @@ export function useProjectList(
 /** One project. Without an id there is none to load. */
 export function useProject(id: string | null): Loaded<Project> {
   return useLoaded<Project>(
-    id === null ? null : pathOf(id),
+    id === null ? null : apiPathOfProject(id),
     (change) => change.what === "project" && change.project_id === id,
   );
 }
@@ -63,7 +64,7 @@ export function useProject(id: string | null): Loaded<Project> {
 export function useThreads(projectId: string): Loaded<Thread[]> {
   // The end of a run can hold the line of a thread or give it a branch.
   return useLoaded<Thread[]>(
-    `${pathOf(projectId)}/threads`,
+    `${apiPathOfProject(projectId)}/threads`,
     (change) => change.what !== "project" && change.project_id === projectId,
   );
 }
@@ -94,7 +95,7 @@ function useSomeThreads(
   asked.set("most", String(most));
   // The end of a run and a question change how a thread stands.
   return useLoaded<ThreadPage>(
-    `${pathOf(projectId)}/threads/page?${asked.toString()}`,
+    `${apiPathOfProject(projectId)}/threads/page?${asked.toString()}`,
     (change) => change.what !== "project" && change.project_id === projectId,
     options,
   );
@@ -167,35 +168,35 @@ export const MAX_INSTRUCTIONS = 4_000;
 export const MAX_PART_OF_TASK = 20_000;
 
 export async function changeProject(id: string, change: ProjectChange) {
-  await post(pathOf(id), change, "PATCH");
+  await post(apiPathOfProject(id), change, "PATCH");
 }
 
 /** Store the credential for the remote, in place of an older one. */
 export async function setCredential(id: string, credential: NewCredential) {
-  await post(`${pathOf(id)}/credential`, credential, "PUT");
+  await post(`${apiPathOfProject(id)}/credential`, credential, "PUT");
 }
 
 export async function removeCredential(id: string) {
-  await post(`${pathOf(id)}/credential`, undefined, "DELETE");
+  await post(`${apiPathOfProject(id)}/credential`, undefined, "DELETE");
 }
 
 /** Put a project into the archive. The server refuses while it has open work. */
 /** The credential for the remote goes with it. Only the owner can do this. */
 export async function handProjectOver(id: string, userId: string) {
-  await post(`${pathOf(id)}/owner`, { user_id: userId }, "PUT");
+  await post(`${apiPathOfProject(id)}/owner`, { user_id: userId }, "PUT");
 }
 
 export async function archiveProject(id: string) {
-  await post(`${pathOf(id)}/archive`);
+  await post(`${apiPathOfProject(id)}/archive`);
 }
 
 /** Take a project back from the archive, under another name when its own is taken. */
 export async function takeBackProject(id: string, name?: string) {
-  await post(`${pathOf(id)}/take-back`, name === undefined ? undefined : { name });
+  await post(`${apiPathOfProject(id)}/take-back`, name === undefined ? undefined : { name });
 }
 
 export async function openThread(projectId: string, title: string): Promise<Thread> {
-  const answer = await post(`${pathOf(projectId)}/threads`, { title });
+  const answer = await post(`${apiPathOfProject(projectId)}/threads`, { title });
   return (await answer.json()) as Thread;
 }
 
