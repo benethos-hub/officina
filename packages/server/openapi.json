@@ -1959,7 +1959,7 @@
       },
       "post": {
         "summary": "Enter Project",
-        "description": "Enter a project. It belongs to the user who does it.",
+        "description": "Enter a project. It belongs to the user who does it.\n\nTwo users can give their projects the same name.",
         "operationId": "enter_project_api_projects_post",
         "requestBody": {
           "required": true,
@@ -2099,7 +2099,7 @@
     "/api/projects/{project_id}/archive": {
       "post": {
         "summary": "Archive Project",
-        "description": "Archive a project. All of it can still be read, and it takes no task.\n\nIts name is free for another project.",
+        "description": "Archive a project. All of it can still be read, and it takes no task.\n\nIts name is free for another project of its owner.",
         "operationId": "archive_project_api_projects__project_id__archive_post",
         "parameters": [
           {
@@ -2146,7 +2146,7 @@
     "/api/projects/{project_id}/take-back": {
       "post": {
         "summary": "Take Project Back",
-        "description": "Take a project out of the archive.\n\nIt needs another name when a project has its own by now.",
+        "description": "Take a project out of the archive.\n\nIt needs another name when its owner has a project with its own by now.",
         "operationId": "take_project_back_api_projects__project_id__take_back_post",
         "parameters": [
           {

@@ -156,7 +156,7 @@ def _refuse_move() -> Iterator[None]:
     except ProjectArchivedError:
         raise HTTPException(409, "The project is archived. It takes no chat.") from None
     except NameTakenError as error:
-        raise HTTPException(409, f"Another project has the name {error}.") from None
+        raise HTTPException(409, f"You have a project with the name {error}.") from None
     except RemoteRefusedError as error:
         raise HTTPException(422, str(error)) from None
     except ChatAtWorkError:

@@ -43,7 +43,7 @@ STATEMENTS: Final = (
     )
     """,
     """
-    CREATE UNIQUE INDEX projects_name_key ON projects (name)
+    CREATE UNIQUE INDEX projects_name_key ON projects (owner_user_id, name)
     WHERE archived_at IS NULL
     """,
     "CREATE INDEX ON projects (owner_user_id)",

@@ -50,12 +50,15 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         responses={409: {"description": "The name is taken"}},
     )
     async def enter_project(new: NewProject, by: By) -> Project:
-        """Enter a project. It belongs to the user who does it."""
+        """Enter a project. It belongs to the user who does it.
+
+        Two users can give their projects the same name.
+        """
         try:
             with refuse_gone(), refuse_unknown_type(), _refuse_remote():
                 return project_sent(await projects.enter(**new.model_dump(), by=by))
         except NameTakenError:
-            raise HTTPException(409, "Another project has this name.") from None
+            raise HTTPException(409, "You have a project with this name.") from None
 
     @app.get("/api/projects/{project_id}", responses=UNKNOWN_PROJECT)
     async def read_project(project_id: UUID) -> Project:
@@ -94,7 +97,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
     async def archive_project(project_id: UUID, by: By) -> Project:
         """Archive a project. All of it can still be read, and it takes no task.
 
-        Its name is free for another project.
+        Its name is free for another project of its owner.
         """
         try:
             return project_sent(await projects.archive(project_id, by=by))
@@ -112,7 +115,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
     ) -> Project:
         """Take a project out of the archive.
 
-        It needs another name when a project has its own by now.
+        It needs another name when its owner has a project with its own by now.
         """
         name = None if back is None else back.name
         try:
@@ -120,7 +123,9 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         except UnknownProjectError:
             raise unknown_project() from None
         except NameTakenError:
-            raise HTTPException(409, "Another project has this name.") from None
+            raise HTTPException(
+                409, "Its owner has another project with this name."
+            ) from None
 
 
 @contextmanager

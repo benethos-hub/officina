@@ -197,6 +197,66 @@ async def test_a_project_in_the_archive_goes_too(bo: Person, cy: Person) -> None
     assert (given["owner"], given["archived_at"] is None) == (cy.user, False)
 
 
+async def test_two_users_give_their_projects_the_same_name(
+    bo: Person, cy: Person
+) -> None:
+    for person in (bo, cy):
+        await person.enters("cars")
+        taken = await person.ask("POST /api/projects", {"name": "cars"})
+        assert (taken.status_code, taken.json()) == (
+            409,
+            {"detail": "You have a project with this name."},
+        )
+
+
+@pytest.mark.parametrize(
+    ("name", "there", "after"),
+    [
+        ("cars", ["fees"], "cars"),
+        ("cars", ["cars"], "cars-2"),
+        ("cars", ["cars", "cars-2"], "cars-3"),
+        # A name has 60 characters at most, and no hyphen at its end.
+        ("a" * 57 + "-bc", ["a" * 57 + "-bc"], "a" * 57 + "-2"),
+    ],
+)
+async def test_a_number_goes_behind_a_name_that_the_next_owner_has(
+    name: str, there: list[str], after: str, bo: Person, cy: Person
+) -> None:
+    for one in there:
+        await cy.enters(one)
+    path = await bo.enters(name)
+    given = (await bo.gives(path, cy)).json()
+    assert (given["name"], given["owner"]) == (after, cy.user)
+    newest, *_ = (await cy.read(f"{path}/changes"))["steps"]
+    # The step names what the project is called now.
+    assert newest["about"] == [after] * (after != name)
+
+
+async def test_a_project_in_the_archive_keeps_its_name(bo: Person, cy: Person) -> None:
+    await cy.enters("cars")
+    path = await bo.enters("cars")
+    assert (await bo.ask(f"POST {path}/archive")).is_success
+    assert (await bo.gives(path, cy)).json()["name"] == "cars"
+    taken = await cy.ask(f"POST {path}/take-back")
+    assert taken.status_code == 409
+    back = await cy.ask(f"POST {path}/take-back", {"name": "old-cars"})
+    assert back.json()["name"] == "old-cars"
+
+
+async def test_two_projects_of_one_name_that_come_at_once_get_two_names(
+    ada: Person, bo: Person, cy: Person, owners: Owners
+) -> None:
+    given = [UUID((await one.enters("cars")).rpartition("/")[2]) for one in (ada, bo)]
+    async with asyncio.timeout(10):
+        ends = await asyncio.gather(
+            *(
+                owners.hand_over(project, cy.id, by=one.id)
+                for project, one in zip(given, (ada, bo), strict=True)
+            )
+        )
+    assert sorted(one.name for one in ends) == ["cars", "cars-2"]
+
+
 async def test_a_project_that_nobody_knows_is_not_handed_over(bo: Person) -> None:
     unknown = await bo.gives(f"/api/projects/{uuid4()}", bo)
     assert unknown.status_code == 404
@@ -274,6 +334,8 @@ async def test_the_projects_of_a_removed_user_go_to_one_other(
     fees = await bo.enters("fees")
     assert (await bo.ask(f"POST {fees}/archive")).is_success
     other = await ada.enters("yard")
+    # The next owner has one of that name.
+    await cy.enters("cars")
     assert await _count_of(ada, bo) == 2
     with live.changes(by=cy.id) as changes:
         gone = await ada.ask(*_remove(bo, cy))
@@ -287,9 +349,10 @@ async def test_the_projects_of_a_removed_user_go_to_one_other(
         newest, *_ = (await cy.read(f"{path}/changes"))["steps"]
         assert (newest["what"], newest["by_user"]) == ("handed_over", ada.user)
         assert newest["about_user"] == cy.user
+    assert (await cy.read(cars))["name"] == "cars-2"
     assert (await cy.read(fees))["archived_at"] is not None
     assert (await cy.read(other))["owner"] == ada.user
-    assert await _count_of(ada, cy) == 2
+    assert await _count_of(ada, cy) == 3
     # The new owner can hand them over.
     assert (await cy.gives(cars, ada)).is_success
 

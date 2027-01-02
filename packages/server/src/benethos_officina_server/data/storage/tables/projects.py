@@ -100,8 +100,10 @@ projects = Table(
     CheckConstraint(
         "git_server IS NULL OR remote IS NOT NULL", name="git_server_of_remote"
     ),
+    # Two users can give their projects the same name.
     Index(
         "projects_name_key",
+        "owner_id",
         "name",
         unique=True,
         postgresql_where=text("archived_at IS NULL"),

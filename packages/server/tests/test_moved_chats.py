@@ -252,7 +252,7 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
     taken = await api.post(path, json={"new_project": {"name": "yard"}})
     assert (taken.status_code, taken.json()["detail"]) == (
         409,
-        "Another project has the name yard.",
+        "You have a project with the name yard.",
     )
     moved = await api.post(path, json={"project_id": project})
     assert moved.status_code == 200, moved.text

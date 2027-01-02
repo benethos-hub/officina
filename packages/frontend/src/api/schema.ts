@@ -806,6 +806,8 @@ export interface paths {
         /**
          * Enter Project
          * @description Enter a project. It belongs to the user who does it.
+         *
+         *     Two users can give their projects the same name.
          */
         post: operations["enter_project_api_projects_post"];
         delete?: never;
@@ -848,7 +850,7 @@ export interface paths {
          * Archive Project
          * @description Archive a project. All of it can still be read, and it takes no task.
          *
-         *     Its name is free for another project.
+         *     Its name is free for another project of its owner.
          */
         post: operations["archive_project_api_projects__project_id__archive_post"];
         delete?: never;
@@ -870,7 +872,7 @@ export interface paths {
          * Take Project Back
          * @description Take a project out of the archive.
          *
-         *     It needs another name when a project has its own by now.
+         *     It needs another name when its owner has a project with its own by now.
          */
         post: operations["take_project_back_api_projects__project_id__take_back_post"];
         delete?: never;

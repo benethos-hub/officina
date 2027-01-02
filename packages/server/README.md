@@ -258,6 +258,12 @@ project.
 - `PUT /api/projects/{id}/owner` with a `user_id` gives the project to another user. Only
   the owner does this, and no administrator does it for them. A token does not reach it.
 - The next owner has to be active. A project in the archive can be given too.
+- No two projects of one owner have the same name, unless one is in the archive. So two
+  users can give their projects the same name. When the next owner has a project with the
+  name, the one that comes gets a number behind it, as in `cars-2`. The act `handed_over`
+  names it in `about`.
+- A project in the archive keeps its name when it is given. The name can be taken when the
+  next owner takes the project back. The request then has to give another one.
 - The credential for the remote is removed with it, since the owner before gave it. The
   next run of a private repository fails until somebody gives a new one.
 - The act `handed_over` names both, the one who did it and in `about_user` the one who got
@@ -279,8 +285,9 @@ project.
   directory of the memory by subject is no open work. It is stopped.
 - `GET /api/projects` leaves archived projects out. With `archived=true` they are among
   the others.
-- The name is free for another project. `POST /api/projects/{id}/take-back` takes the
-  project out again. When its name is taken by then, the request has to give another one.
+- The name is free for another project of its owner. `POST /api/projects/{id}/take-back`
+  takes the project out again. When its owner has a project with that name by then, the
+  request has to give another one.
 - The settings, the files and the credential of an archived project can still be
   changed.
 
