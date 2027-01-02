@@ -1,4 +1,4 @@
-"""A user sees the own chats alone. Another one gets the answer of what is not there."""
+"""A chat is for its owner until the owner shares it. For others it does not exist."""
 
 from __future__ import annotations
 
